@@ -28,9 +28,9 @@
  *  5. Resultado publicado → `final` con marcador y puntos 2/1/0; se recalcula la
  *     tabla de la fase de grupos del torneo que cambió.
  *
- * La ronda "Final" de cada fase final lleva UN solo partido (Copa de Oro, Final
- * del Campeonato, Final del Ascenso): así el trigger `g22_campeon_por_final`
- * corona solo. Plata, Bronce, ubicación y descenso van en "Ubicación".
+ * La fase final va en una ronda por copa e instancia (`rondasDeCruces`): la
+ * pestaña Playoff dibuja un cuadro por copa y el trigger `g22_campeon_por_final`
+ * corona solo con la Final de la Copa de Oro (o la Final sola, si no hay copas).
  */
 import crypto from 'node:crypto';
 
@@ -169,13 +169,80 @@ export function origenDe(rotulo: string) {
 }
 const etiquetaDe = (rotulo: string) => String(rotulo).replace(/\s*[°º]\s*/, 'º ').replace(/P\s+(\d+)/, 'P$1');
 
-export function rondaDeCruce(instancia: string): string {
-  const i = normalizar(instancia);
-  if (i.startsWith('semifinal')) return 'Semifinales';
-  if (i === 'final del campeonato' || i === 'final de copa de oro' || /^final del (masculino|femenino) ascenso/.test(i)) return 'Final';
-  return 'Ubicación';
+/**
+ * Ronda de cada cruce de la fase final, armada para que la pestaña Playoff
+ * dibuje UN cuadro por copa (`lib/playoff/bracketSplit`: "<copa> · <instancia>"):
+ *
+ *   Copa de Oro · Semifinales / Tercer puesto / Final   (Plata y Bronce igual)
+ *   Puestos 13 a 16 · Semifinales / Tercer puesto / Final
+ *   Semifinales / Tercer puesto / Final                 (cuadro principal sin copas)
+ *   19.º a 26.º puesto                                  (ubicación por zonas: un solo bloque)
+ *
+ * Los cruces "Ubicación" a secas (o "Definición por el descenso") no dicen de
+ * qué copa son: se heredan del partido del que salen ("Ganador P 47" → la copa
+ * del P47; ganador = Final, perdedor = Tercer puesto). El trigger del campeón
+ * corona "Copa de Oro · Final" o la "Final" sola: descarta las copas con
+ * puesto/plata/bronce en el prefijo.
+ */
+export function rondasDeCruces(cruces: CruceSR[], partidos: PartidoSR[]): Map<string, { nombre: string; orden: number }> {
+  const numeroDe = new Map(partidos.map((p) => [p.id, Number(p.numero)]));
+  const porNumero = new Map<number, CruceSR>();
+  for (const c of cruces) {
+    const n = numeroDe.get(c.id);
+    if (n != null && Number.isFinite(n)) porNumero.set(n, c);
+  }
+  const ETAPA = { Semifinales: 1, 'Tercer puesto': 2, Final: 3 } as const;
+  type Etapa = keyof typeof ETAPA;
+  const memo = new Map<string, { copa: string; etapa: Etapa } | null>();
+  const resolver = (c: CruceSR, visto = new Set<string>()): { copa: string; etapa: Etapa } | null => {
+    if (memo.has(c.id)) return memo.get(c.id)!;
+    if (visto.has(c.id)) return null;
+    visto.add(c.id);
+    const i = normalizar(c.instancia);
+    let r: { copa: string; etapa: Etapa } | null = null;
+    const copa = i.match(/copa de (oro|plata|bronce)/);
+    const puestos = String(c.instancia).match(/puestos\s+(\d+)\D+?(\d+)/i);
+    if (copa) {
+      r = { copa: `Copa de ${copa[1][0].toUpperCase()}${copa[1].slice(1)}`, etapa: i.startsWith('semifinal') ? 'Semifinales' : 'Final' };
+    } else if (i.startsWith('semifinal') && puestos) {
+      r = { copa: `Puestos ${puestos[1]} a ${puestos[2]}`, etapa: 'Semifinales' };
+    } else if (i.startsWith('semifinal')) {
+      r = { copa: '', etapa: 'Semifinales' };
+    } else if (i.startsWith('final del')) {
+      r = { copa: '', etapa: 'Final' };
+    } else {
+      const origen = origenDe(c.puesto1);
+      const padre = origen && 'ref' in origen ? porNumero.get(Number(String(origen.ref).slice(1))) : undefined;
+      const delPadre = padre ? resolver(padre, visto) : null;
+      if (delPadre && origen) r = { copa: delPadre.copa, etapa: origen.type === 'winner' ? 'Final' : 'Tercer puesto' };
+    }
+    memo.set(c.id, r);
+    return r;
+  };
+
+  const rangoCopa = (copa: string) => {
+    if (!copa) return 0;
+    if (/oro/i.test(copa)) return 1;
+    if (/plata/i.test(copa)) return 2;
+    if (/bronce/i.test(copa)) return 3;
+    const desde = Number(copa.match(/\d+/)?.[0] ?? 99);
+    return 4 + desde / 100;
+  };
+  const salida = new Map<string, { nombre: string; orden: number }>();
+  // Ubicación por zonas: todos sus puestos en una sola ronda "19.º a 26.º puesto".
+  const sueltos: CruceSR[] = [];
+  for (const c of cruces) {
+    const r = resolver(c);
+    if (!r) { sueltos.push(c); continue; }
+    salida.set(c.id, { nombre: r.copa ? `${r.copa} · ${r.etapa}` : r.etapa, orden: Math.round(rangoCopa(r.copa) * 10) + ETAPA[r.etapa] });
+  }
+  if (sueltos.length) {
+    const numeros = sueltos.flatMap((c) => [...String(c.instancia).matchAll(/(\d+)\s*\.?\s*[º°]/g)].map((m) => Number(m[1])));
+    const nombre = numeros.length ? `${Math.min(...numeros)}.º a ${Math.max(...numeros)}.º puesto` : 'Ubicación';
+    for (const c of sueltos) salida.set(c.id, { nombre, orden: 90 });
+  }
+  return salida;
 }
-const RONDAS_FINAL = ['Semifinales', 'Ubicación', 'Final'];
 
 /* ── Lectura de la planilla ───────────────────────────────────────────────── */
 
@@ -399,9 +466,8 @@ async function crearTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escribir: b
 async function asegurarFaseFinal(db: Rest, torneo: Fila, fases: Fila[], participantes: Fila[], cruces: CruceSR[], log: (l: string) => void): Promise<Fila> {
   const existente = fases.find((f) => f.phase_type === 'playoff');
   if (existente) return existente;
-  const porRonda = Object.fromEntries(RONDAS_FINAL.map((r) => [r, cruces.filter((c) => rondaDeCruce(c.instancia) === r).length]));
   const id = crypto.randomUUID();
-  log(`  + fase final (${RONDAS_FINAL.map((r) => `${r} ${porRonda[r]}`).join(' · ')})`);
+  log(`  + fase final (${cruces.length} cruces)`);
   await db.insertar('tournament_phases', [{
     id, tournament_id: torneo.id, season_id: torneo.current_season_id, name: 'Fase final',
     phase_type: 'playoff', order_index: 2, is_active: false,
@@ -409,9 +475,8 @@ async function asegurarFaseFinal(db: Rest, torneo: Fila, fases: Fila[], particip
       legs: 1, teamsCount: participantes.length, advanceCount: 0, group_names: [], groupTags: [], groupLabels: [],
       pointsSystem: { ...PUNTOS, allowBonusPoints: false }, tiebreakers: TIEBREAKERS,
       standings: { mode: 'automatic', editable: true }, phaseMode: 'playoff', playoffThirdPlace: false,
-      playoffStages: RONDAS_FINAL.filter((r) => porRonda[r]).map((r, i) => ({
-        id: `playoff_stage_${i + 1}`, name: r, matchCount: porRonda[r], orderIndex: i + 1,
-      })),
+      // Las rondas reales (una por copa e instancia) las crea `asegurarRondas`.
+      playoffStages: [],
       source: SR_ORIGEN,
     },
     created_at: ahora(), updated_at: ahora(),
@@ -496,9 +561,12 @@ async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escri
     if (n && !quieroGrupo.has(`Fecha ${n}`)) quieroGrupo.set(`Fecha ${n}`, { orden: n, dia: p.fecha });
   }
   const rondasGrupo = await asegurarRondas(db, faseGrupos, torneo, rondasEnBase, quieroGrupo, log);
-  const conCruces = RONDAS_FINAL.filter((r) => [...cruces.values()].some((c) => rondaDeCruce(c.instancia) === r));
-  const rondasFinal = await asegurarRondas(db, faseFinal, torneo, rondasEnBase,
-    new Map(conCruces.map((r, i) => [r, { orden: i + 1, dia: '2026-11-29' }])), log);
+  const rondaDe = rondasDeCruces([...cruces.values()], partidos);
+  const quieroFinal = new Map<string, { orden: number; dia: string }>();
+  for (const { nombre, orden } of [...rondaDe.values()].sort((a, b) => a.orden - b.orden)) {
+    if (!quieroFinal.has(nombre)) quieroFinal.set(nombre, { orden, dia: '2026-11-29' });
+  }
+  const rondasFinal = await asegurarRondas(db, faseFinal, torneo, rondasEnBase, quieroFinal, log);
 
   const enBase = await db.leer(`matches?select=id,external_id,status,score,home_club_id,away_club_id,is_visible,phase_id,date_time,pitch,venue,home_base_points,away_base_points&tournament_id=eq.${torneo.id}`);
   const porExt = new Map(enBase.filter((m) => m.external_id).map((m) => [m.external_id as string, m]));
@@ -535,7 +603,7 @@ async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escri
       const zona = cruce ? null : zonaDeEquipo.get(local ?? '') ?? null;
       if (!cruce && (!zona || zona !== zonaDeEquipo.get(visita ?? ''))) throw new Error(`${p.id}: ${p.equipo1} y ${p.equipo2} no son de la misma zona`);
       if (!cruce && !grupoDe.get(zona!)) throw new Error(`${t.nombre}: no hay grupo "${zona}" en la base`);
-      const ronda = cruce ? rondaDeCruce(cruce.instancia) : `Fecha ${fechaDe.get(p.id)}`;
+      const ronda = cruce ? rondaDe.get(cruce.id)?.nombre ?? 'Ubicación' : `Fecha ${fechaDe.get(p.id)}`;
       const fila: Fila = {
         ...comun, id: crypto.randomUUID(),
         phase_id: cruce ? faseFinal.id : faseGrupos.id,
