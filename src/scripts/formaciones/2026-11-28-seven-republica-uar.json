@@ -1,0 +1,2839 @@
+{
+  "descripcion": "Seven de la República 2026: planillas oficiales UAR (partidos de la Cordobesa, los únicos visibles con la cuenta de la Unión Cordobesa).",
+  "partidos": [
+    {
+      "id": "15f849e6-dd7d-4cce-96d5-63741f6a8eca",
+      "rotulo": "Sur vs Jujeña · Seven de la República 2026 · planilla 329921",
+      "local": {
+        "nombre": "Sur",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Nicolas Nouviale",
+            "puesto": "",
+            "id": "90bdf6bc-a7e5-43c5-8579-86f3ed77d646"
+          },
+          {
+            "numero": 2,
+            "nombre": "Juan Cruz Samuel",
+            "puesto": "",
+            "id": "096f206d-7d29-47a8-be00-b9452a589b9b"
+          },
+          {
+            "numero": 3,
+            "nombre": "Antonio Scolari",
+            "puesto": "",
+            "id": "6452c4d4-e360-4fd5-96b9-c8e527eb7fa4"
+          },
+          {
+            "numero": 4,
+            "nombre": "Tomas Bermudez Caneparis",
+            "puesto": "",
+            "id": "e42a33ed-7cd1-4afd-9174-0b91b95aca02"
+          },
+          {
+            "numero": 5,
+            "nombre": "Alan Martinez",
+            "puesto": "",
+            "id": "ee10d51f-57b3-4c02-b29b-14e6a8f96488"
+          },
+          {
+            "numero": 6,
+            "nombre": "Antonio Rey Saravia",
+            "puesto": "",
+            "id": "46fdc05e-29db-481d-b4a1-54362e1f8341"
+          },
+          {
+            "numero": 7,
+            "nombre": "Pedro Zorzano",
+            "puesto": "",
+            "id": "82034ba2-1eab-495f-b79b-1f24632f1cad"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Tobias Andrade",
+            "puesto": "",
+            "id": "21698cd6-ae17-4c08-a864-3ff17936007f"
+          },
+          {
+            "numero": 9,
+            "nombre": "Gonzalo Beramendi",
+            "puesto": "",
+            "id": "9f43c2ff-16e3-4840-ae37-05d27c2208b0"
+          },
+          {
+            "numero": 10,
+            "nombre": "Tiziano Copreni",
+            "puesto": "",
+            "id": "baf82b5f-2441-4bfd-8b6f-62c05e707c14"
+          },
+          {
+            "numero": 11,
+            "nombre": "Felipe Serrat",
+            "puesto": "",
+            "id": "34dcee7a-af11-47bc-a09e-31e6d1f9d829"
+          },
+          {
+            "numero": 12,
+            "nombre": "Fermin Otaño",
+            "puesto": "",
+            "id": "b1fb8d9a-9355-4f0f-b73c-da7cdbe0a96b"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Jujeña",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Facundo Martin Alonso",
+            "puesto": "",
+            "id": "3092486d-61be-4533-8c12-4062233ecb45"
+          },
+          {
+            "numero": 2,
+            "nombre": "Lucas Ignacio Figueroa",
+            "puesto": "",
+            "id": "244a4132-6318-40bc-98e0-287aa24a1c6e"
+          },
+          {
+            "numero": 3,
+            "nombre": "Mauro Duran",
+            "puesto": "",
+            "id": "349b57c7-3c01-461a-b236-cdf025958ce5"
+          },
+          {
+            "numero": 4,
+            "nombre": "Franco Gustavo Castellano",
+            "puesto": "",
+            "id": "ca15656f-47cb-45f1-80c6-9fb60a720baa"
+          },
+          {
+            "numero": 5,
+            "nombre": "Tomás Cardozo Zerdán",
+            "puesto": "",
+            "id": "0294df02-50a9-4aae-a13a-2cd6ad744050"
+          },
+          {
+            "numero": 6,
+            "nombre": "Santiago Gaspar",
+            "puesto": "",
+            "id": "af897d61-f0cd-402a-b285-9ad558680033"
+          },
+          {
+            "numero": 7,
+            "nombre": "Mariano Perovic",
+            "puesto": "",
+            "id": "942950c9-b77d-4968-b873-b7ca0d22daee"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Santiago Nicolas Revollo Bernardo",
+            "puesto": "",
+            "id": "cb3811b3-7e77-4597-a19a-3e52d4e7b0e6"
+          },
+          {
+            "numero": 9,
+            "nombre": "Agustin Lucas Antonio Ramos",
+            "puesto": "",
+            "id": "5440c4c4-6ec4-45f0-82b7-52b0776ea773"
+          },
+          {
+            "numero": 10,
+            "nombre": "Adrian Emiliano Mazzitelli",
+            "puesto": "",
+            "id": "0baa05ef-f448-4e73-bc5c-5b1c1a42d558"
+          },
+          {
+            "numero": 11,
+            "nombre": "Diego Joaquin Pastrana",
+            "puesto": "",
+            "id": "4f410592-6c6f-4cbb-b405-5e91c31b08f4"
+          },
+          {
+            "numero": 12,
+            "nombre": "Alvarado Alsina Pedro",
+            "puesto": "",
+            "id": "6abcd286-e8dc-4d61-81a3-0a45da6cd9dd"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Tomas Bermudez Caneparis"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Tomas Bermudez Caneparis"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Juan Cruz Samuel"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Tomas Bermudez Caneparis"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Facundo Martin Alonso",
+          "detalle": "Entra: Santiago Nicolas Revollo Bernardo"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Mauro Duran",
+          "detalle": "Entra: Agustin Lucas Antonio Ramos"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Franco Gustavo Castellano",
+          "detalle": "Entra: Adrian Emiliano Mazzitelli"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Tomás Cardozo Zerdán",
+          "detalle": "Entra: Alvarado Alsina Pedro"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Pedro Zorzano"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Tiziano Copreni"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Tobias Andrade"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Adrian Emiliano Mazzitelli"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Santiago Gaspar"
+        }
+      ]
+    },
+    {
+      "id": "d8273a1d-904a-4453-bec4-f4c9191ed118",
+      "rotulo": "Entrerriana vs Misiones · Seven de la República 2026 · planilla 329916",
+      "local": {
+        "nombre": "Entrerriana",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Angie Yinette Montaña",
+            "puesto": "",
+            "id": "0d40f7ff-a66b-4c8d-b335-c7d53832fc22"
+          },
+          {
+            "numero": 2,
+            "nombre": "Leila Strauss",
+            "puesto": "",
+            "id": "11ccd51d-707b-4a40-8701-f9436c21db10"
+          },
+          {
+            "numero": 3,
+            "nombre": "Florentina Martinez",
+            "puesto": "",
+            "id": "bcff7586-daa6-4dee-8b9d-b31850ce21be"
+          },
+          {
+            "numero": 4,
+            "nombre": "Joselina Magali Bitar",
+            "puesto": "",
+            "id": "ea5eaacd-269e-46c8-85d1-ff01c4b7c322"
+          },
+          {
+            "numero": 5,
+            "nombre": "Abigail Rivero",
+            "puesto": "",
+            "id": "660734b3-ecc9-4408-9848-83d8ffe87c22"
+          },
+          {
+            "numero": 6,
+            "nombre": "Yanina Alejandra Ortiz",
+            "puesto": "",
+            "id": "b527afea-2688-4ec2-a192-9d6c4320ae67"
+          },
+          {
+            "numero": 7,
+            "nombre": "Sofia Aurora Baldi",
+            "puesto": "",
+            "id": "25cfd999-5277-406f-b252-d858903d9d43"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Nair Belen Bianchi",
+            "puesto": "",
+            "id": "f3526aa4-0874-4c11-9637-6c9d91ca404c"
+          },
+          {
+            "numero": 9,
+            "nombre": "Andrea Florencia Caprarulo Anderson",
+            "puesto": "",
+            "id": "235f8990-9d1d-489b-a4d0-b00a0c46d0fe"
+          },
+          {
+            "numero": 10,
+            "nombre": "Melany Hernandez",
+            "puesto": "",
+            "id": "875448fa-abbe-4f64-8554-9a19d40cf6b0"
+          },
+          {
+            "numero": 11,
+            "nombre": "Ivana María Martina Pesoa",
+            "puesto": "",
+            "id": "8f19c443-115d-4202-a950-80375788d9cf"
+          },
+          {
+            "numero": 12,
+            "nombre": "Siomara Ailen Ibarra",
+            "puesto": "",
+            "id": "ad96c6ce-b354-498f-95fe-5d7e573758bd"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Misiones",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Candela Itati Tomas",
+            "puesto": "",
+            "id": "aa33fb7e-d24a-4729-a844-2b771e4767ab"
+          },
+          {
+            "numero": 2,
+            "nombre": "Araceli Graciela Aramburu",
+            "puesto": "",
+            "id": "edd21523-5422-421f-9d9c-57cbdb8b15c5"
+          },
+          {
+            "numero": 3,
+            "nombre": "Eliana Jezabel Aguero",
+            "puesto": "",
+            "id": "261789b6-c6c6-4997-9a87-acf6ff402ff0"
+          },
+          {
+            "numero": 4,
+            "nombre": "María Eugenia Pereyra",
+            "puesto": "",
+            "id": "26d50460-6f30-40ba-80a5-6cec76c628ff"
+          },
+          {
+            "numero": 5,
+            "nombre": "Victoria Mackinnon",
+            "puesto": "",
+            "id": "004c6e28-24c5-48ab-a1b3-25358a7c4dfc"
+          },
+          {
+            "numero": 6,
+            "nombre": "Macarena Xander",
+            "puesto": "",
+            "id": "6d67a4f0-ab4f-43b2-9b95-7a0c35dc3cb2"
+          },
+          {
+            "numero": 7,
+            "nombre": "María Tania Longarini",
+            "puesto": "",
+            "id": "1458a882-c8d9-488e-b57c-9f42c735621d"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Zoe Briñoccoli",
+            "puesto": "",
+            "id": "cc897c9e-fdc1-4d90-9465-3f46429348c8"
+          },
+          {
+            "numero": 9,
+            "nombre": "Ayelen Enriquez",
+            "puesto": "",
+            "id": "f588d269-ded5-4536-a612-3449e9a62fe4"
+          },
+          {
+            "numero": 10,
+            "nombre": "Angela Itati Kraus",
+            "puesto": "",
+            "id": "32b16701-18b9-48e1-897e-fa5948385093"
+          },
+          {
+            "numero": 11,
+            "nombre": "Priscila Naicet Silva",
+            "puesto": "",
+            "id": "05f9a015-268d-4568-9a6e-16f2ef7e3cef"
+          },
+          {
+            "numero": 12,
+            "nombre": "Mikaela Alejandra Zanivan Kallus",
+            "puesto": "",
+            "id": "abf17dbd-485e-4925-bfc6-3034e3a4ff08"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "substitution",
+          "jugador": "Abigail Rivero",
+          "detalle": "Entra: Ivana María Martina Pesoa"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Yanina Alejandra Ortiz"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Sofia Aurora Baldi"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "card_yellow",
+          "jugador": "Victoria Mackinnon",
+          "detalle": "Juego General (J. G.)"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Florentina Martinez"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Sofia Aurora Baldi"
+        },
+        {
+          "minuto": 8,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "María Eugenia Pereyra"
+        },
+        {
+          "minuto": 8,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Araceli Graciela Aramburu"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Candela Itati Tomas",
+          "detalle": "Entra: Mikaela Alejandra Zanivan Kallus"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "María Eugenia Pereyra",
+          "detalle": "Entra: Priscila Naicet Silva"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Ivana María Martina Pesoa",
+          "detalle": "Entra: Nair Belen Bianchi"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Joselina Magali Bitar",
+          "detalle": "Entra: Melany Hernandez"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Priscila Naicet Silva"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Leila Strauss"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Eliana Jezabel Aguero",
+          "detalle": "Entra: Angela Itati Kraus"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "María Tania Longarini"
+        }
+      ]
+    },
+    {
+      "id": "5a280b8d-8300-443d-94ca-c7730e59f34d",
+      "rotulo": "Tierra del Fuego vs Lagos del Sur · Seven de la República 2026 · planilla 329922",
+      "local": {
+        "nombre": "Tierra del Fuego",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Sebastian Katzman",
+            "puesto": "",
+            "id": "a0732a6c-04d7-4fe4-a002-94b6e0620a8d"
+          },
+          {
+            "numero": 2,
+            "nombre": "Marcos Ezequiel Montagna",
+            "puesto": "",
+            "id": "3472d1b9-6f50-46f0-8bdd-b41868e4586f"
+          },
+          {
+            "numero": 3,
+            "nombre": "Facundo Ariel Zuarez",
+            "puesto": "",
+            "id": "1762beea-1ebb-44ff-b2eb-b33224a25bfa"
+          },
+          {
+            "numero": 4,
+            "nombre": "Benjamin Castro Carrillo",
+            "puesto": "",
+            "id": "f16a6729-5fcd-494f-adf4-10dccbe34373"
+          },
+          {
+            "numero": 5,
+            "nombre": "Ramiro Valentin Correa",
+            "puesto": "",
+            "id": "4ea61211-43e4-4f07-9f16-16875a954148"
+          },
+          {
+            "numero": 6,
+            "nombre": "Nicolas Tadeo",
+            "puesto": "",
+            "id": "12188ae5-7639-4e40-8147-1821534682f2"
+          },
+          {
+            "numero": 7,
+            "nombre": "Franco Joel Zuarez",
+            "puesto": "",
+            "id": "44c2dddc-f31e-412e-965e-c43a0b939aed"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Mauro Arias",
+            "puesto": "",
+            "id": "b612e10c-0404-41cc-a71d-d5a5c3d23028"
+          },
+          {
+            "numero": 9,
+            "nombre": "Pablo Ferreyra",
+            "puesto": "",
+            "id": "d9c2d16d-050d-45cd-a278-9ce47f533144"
+          },
+          {
+            "numero": 10,
+            "nombre": "Joaquin Enrique Garcia",
+            "puesto": "",
+            "id": "c1e6af95-3e08-47f7-a084-92c2e0f0177d"
+          },
+          {
+            "numero": 11,
+            "nombre": "Hector Federico Romero Pino",
+            "puesto": "",
+            "id": "8aaf7689-1218-48bb-9836-475323d8c3aa"
+          },
+          {
+            "numero": 12,
+            "nombre": "Leandro Miguel Venegas",
+            "puesto": "",
+            "id": "31e54831-afeb-414c-af58-9a9c49c475ff"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Lagos del Sur",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Genaro Gemma",
+            "puesto": "",
+            "id": "eff15e84-43dc-48a9-b5e8-77629c193e47"
+          },
+          {
+            "numero": 2,
+            "nombre": "Michay Gonzalez Guerrico",
+            "puesto": "",
+            "id": "5f008948-1444-422a-8548-b15b03fa4547"
+          },
+          {
+            "numero": 3,
+            "nombre": "Facundo Lucas",
+            "puesto": "",
+            "id": "166f7931-7f13-4d24-a7f3-c08992428547"
+          },
+          {
+            "numero": 4,
+            "nombre": "Juan Owen Byrne Knobel",
+            "puesto": "",
+            "id": "c5424f8a-2eef-441e-8ef0-63379ffa8b07"
+          },
+          {
+            "numero": 5,
+            "nombre": "Agustin Lanfranco",
+            "puesto": "",
+            "id": "ce3b0706-412c-4b45-b014-28de5a3e4b1a"
+          },
+          {
+            "numero": 6,
+            "nombre": "Santiago Alder",
+            "puesto": "",
+            "id": "8af3adf8-0b3f-4d85-a420-5c547852aff4"
+          },
+          {
+            "numero": 7,
+            "nombre": "Tiago Peña",
+            "puesto": "",
+            "id": "b051444c-3ff2-42cd-b5a6-927616c891a3"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Daniel El Khasen",
+            "puesto": "",
+            "id": "81731e57-0188-492e-965a-a0c306827522"
+          },
+          {
+            "numero": 9,
+            "nombre": "Nahuel Francisco Lopez",
+            "puesto": "",
+            "id": "70e4fb64-7976-44ea-a724-70f2d5fb8358"
+          },
+          {
+            "numero": 10,
+            "nombre": "Santiago Marzetti",
+            "puesto": "",
+            "id": "230de6fd-ef15-418c-9602-d6bccba5b122"
+          },
+          {
+            "numero": 11,
+            "nombre": "Reniur Montenegro",
+            "puesto": "",
+            "id": "0f34ead4-0c10-45a1-b25b-cd9c1f71c8b0"
+          },
+          {
+            "numero": 12,
+            "nombre": "Joaquín Rodríguez Delisio",
+            "puesto": "",
+            "id": "92659bec-0bba-4770-8277-a8ec052e1f0e"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Nicolas Tadeo"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Benjamin Castro Carrillo"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Juan Owen Byrne Knobel"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Tiago Peña"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Tiago Peña"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Marcos Ezequiel Montagna",
+          "detalle": "Entra: Joaquin Enrique Garcia"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Facundo Lucas",
+          "detalle": "Entra: Daniel El Khasen"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Michay Gonzalez Guerrico",
+          "detalle": "Entra: Joaquín Rodríguez Delisio"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Agustin Lanfranco"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Sebastian Katzman",
+          "detalle": "Entra: Pablo Ferreyra"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Tiago Peña"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Nicolas Tadeo",
+          "detalle": "Entra: Hector Federico Romero Pino"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Tiago Peña",
+          "detalle": "Entra: Reniur Montenegro"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "card_yellow",
+          "jugador": "Reniur Montenegro",
+          "detalle": "Juego General (J. G.)"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Hector Federico Romero Pino"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Genaro Gemma",
+          "detalle": "Entra: Nahuel Francisco Lopez"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Juan Owen Byrne Knobel",
+          "detalle": "Entra: Santiago Marzetti"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Reniur Montenegro"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Agustin Lanfranco"
+        },
+        {
+          "minuto": 18,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Facundo Ariel Zuarez",
+          "detalle": "Entra: Mauro Arias"
+        }
+      ]
+    },
+    {
+      "id": "6c91f905-578e-420d-b827-052dad2cf7b0",
+      "rotulo": "Cuyo vs Alto Valle · Seven de la República 2026 · planilla 329915",
+      "arbitro": "Rivas, Bautista",
+      "local": {
+        "nombre": "Cuyo",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Valentina Verdejo",
+            "puesto": "",
+            "id": "d26aa405-3fe8-48f8-a234-918c8ce42f98"
+          },
+          {
+            "numero": 2,
+            "nombre": "Esmeralda Beatriz Olivera Aldalla",
+            "puesto": "",
+            "id": "5f147127-d140-440b-a1b8-377fff63972f"
+          },
+          {
+            "numero": 3,
+            "nombre": "Irupé Etura José",
+            "puesto": "",
+            "id": "06038771-12b1-4818-b907-09462de2af0a"
+          },
+          {
+            "numero": 4,
+            "nombre": "Magdalena Vera Muñoz",
+            "puesto": "",
+            "id": "c6aa1f6c-938d-49ca-ae46-fa5b31df7160"
+          },
+          {
+            "numero": 5,
+            "nombre": "María Lis Quiroga",
+            "puesto": "",
+            "id": "e0b85448-94bf-4b35-a1ef-f143da857e6a"
+          },
+          {
+            "numero": 6,
+            "nombre": "Guada Palero",
+            "puesto": "",
+            "id": "f4fd9672-adf6-48dd-9aef-8f3ec236bf0d"
+          },
+          {
+            "numero": 7,
+            "nombre": "Emilce Desirée Gomez Lopresti",
+            "puesto": "",
+            "id": "9088f8ae-dca4-46e0-9c96-f35704f4cd20"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Pau Márquez",
+            "puesto": "",
+            "id": "8ac736bf-306f-4b8e-984f-d16704062c1a"
+          },
+          {
+            "numero": 9,
+            "nombre": "Lourdes Marianela Castillo",
+            "puesto": "",
+            "id": "cd91c5f0-1e28-4376-a2cf-0d60c846bd30"
+          },
+          {
+            "numero": 10,
+            "nombre": "Natalia Lepez",
+            "puesto": "",
+            "id": "fe48b477-71a5-4684-a435-88168eece3cd"
+          },
+          {
+            "numero": 11,
+            "nombre": "Natasha Garnica",
+            "puesto": "",
+            "id": "ce80269b-bfb8-49ce-958d-d4f336a8d1f8"
+          },
+          {
+            "numero": 12,
+            "nombre": "Candela Ditomassi",
+            "puesto": "",
+            "id": "70bc44b6-c878-425a-97b8-880ea931714e"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Alto Valle",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Florencia Farroni Reina",
+            "puesto": "",
+            "id": "87507992-97ef-44fc-9260-ea2557a0dca8"
+          },
+          {
+            "numero": 2,
+            "nombre": "Guadalupe Santana",
+            "puesto": "",
+            "id": "f826babb-6229-482c-b3c3-4b47c9521f39"
+          },
+          {
+            "numero": 3,
+            "nombre": "Daniza Gutierrez",
+            "puesto": "",
+            "id": "17553c24-559f-426d-83e5-b2d1e48082cd"
+          },
+          {
+            "numero": 4,
+            "nombre": "Maria Pia Perea",
+            "puesto": "",
+            "id": "b36e1f77-746e-4ff7-8770-d2bf409e6b11"
+          },
+          {
+            "numero": 5,
+            "nombre": "María Florencia Nieva",
+            "puesto": "",
+            "id": "e623fbf1-ee09-416e-bb4e-a5dc56f3a5d8"
+          },
+          {
+            "numero": 6,
+            "nombre": "Pamela Florencia Esquivel",
+            "puesto": "",
+            "id": "fa6986c2-fd2e-442d-9a6c-6a6cef8ec87e"
+          },
+          {
+            "numero": 7,
+            "nombre": "Agustina Belén Sandoval",
+            "puesto": "",
+            "id": "79edf2a0-737a-4a20-b544-bea7c5f85bdd"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Morena Agustina Roldán",
+            "puesto": "",
+            "id": "8b0bb3a9-9c91-4788-907c-c62c97e2f56c"
+          },
+          {
+            "numero": 9,
+            "nombre": "Morena Paloma Sanchez Jara",
+            "puesto": "",
+            "id": "c68c1464-9a01-46ba-b6d7-4632588d5d02"
+          },
+          {
+            "numero": 10,
+            "nombre": "Shania Carolina Becerra",
+            "puesto": "",
+            "id": "0a7ae4d6-7108-4e73-9bf3-a37b1f6fea89"
+          },
+          {
+            "numero": 11,
+            "nombre": "Pia Saez",
+            "puesto": "",
+            "id": "90cbc2a7-db23-4274-8459-72b62358db20"
+          },
+          {
+            "numero": 12,
+            "nombre": "Bianca Lujan Zuñiga",
+            "puesto": "",
+            "id": "d8c09a8e-2b3e-404d-8abc-a7904e083538"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Guada Palero"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "María Lis Quiroga"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Emilce Desirée Gomez Lopresti",
+          "detalle": "Entra: Candela Ditomassi"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Florencia Farroni Reina",
+          "detalle": "Entra: Pia Saez"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Florencia Farroni Reina",
+          "detalle": "Entra: Pia Saez"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Agustina Belén Sandoval",
+          "detalle": "Entra: Shania Carolina Becerra"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Daniza Gutierrez"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "María Florencia Nieva"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Guada Palero",
+          "detalle": "Entra: Natasha Garnica"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Irupé Etura José",
+          "detalle": "Entra: Lourdes Marianela Castillo"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "María Florencia Nieva",
+          "detalle": "Entra: Morena Agustina Roldán"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Pamela Florencia Esquivel"
+        }
+      ]
+    },
+    {
+      "id": "2e1dcc68-f94d-40bb-ab1e-ad9c822b2411",
+      "rotulo": "Buenos Aires vs Tucumán · Seven de la República 2026 · planilla 329917",
+      "local": {
+        "nombre": "Buenos Aires",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Antonella Lezcano",
+            "puesto": "",
+            "id": "c5506fba-3e0c-4e30-9770-fb7ed575de37"
+          },
+          {
+            "numero": 2,
+            "nombre": "Milagros Lecuona",
+            "puesto": "",
+            "id": "e7a67563-55cd-4b45-bff7-8bfcc79de499"
+          },
+          {
+            "numero": 3,
+            "nombre": "Melina Mercado",
+            "puesto": "",
+            "id": "5f506ad4-961b-4ee0-8622-74b0698f5ba4"
+          },
+          {
+            "numero": 4,
+            "nombre": "Rocio Sabrina Osorio",
+            "puesto": "",
+            "id": "137750e6-ba95-4ca2-80e1-2a6c0ffb022a"
+          },
+          {
+            "numero": 5,
+            "nombre": "Avril Rahmer Morgantini",
+            "puesto": "",
+            "id": "29592d07-580e-4796-95c2-aee84068fc77"
+          },
+          {
+            "numero": 6,
+            "nombre": "Cecilia Altini",
+            "puesto": "",
+            "id": "bad25bf1-83a3-455f-a4a0-7284efeb7115"
+          },
+          {
+            "numero": 7,
+            "nombre": "Pierina Guerello",
+            "puesto": "",
+            "id": "656b7a56-cbbe-419c-bafb-4332f0797436"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Carolina Charamone",
+            "puesto": "",
+            "id": "c45a62d8-988c-43b5-813c-a85ab8b53465"
+          },
+          {
+            "numero": 9,
+            "nombre": "Magali Luz Arevalo Guereñu",
+            "puesto": "",
+            "id": "ea68e51d-0fec-4f74-969c-002fa977583b"
+          },
+          {
+            "numero": 10,
+            "nombre": "Deborah Fretes Hernandez",
+            "puesto": "",
+            "id": "e14df6e5-be4d-46dc-94b2-df11b45fdfc3"
+          },
+          {
+            "numero": 11,
+            "nombre": "Aisha Tachini",
+            "puesto": "",
+            "id": "8a500706-1200-4c44-b73e-d57f7c1688a9"
+          },
+          {
+            "numero": 12,
+            "nombre": "Daniela Agustina Rovelli",
+            "puesto": "",
+            "id": "74729ab9-3723-4174-8570-8f315ca764fe"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Tucumán",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Azul Medina",
+            "puesto": "",
+            "id": "ea2b9f0f-eee4-49b4-88bb-8d4a8c35e909"
+          },
+          {
+            "numero": 2,
+            "nombre": "Antonella Slame",
+            "puesto": "",
+            "id": "af00d886-ff1e-4f16-aab8-3ef202236f70"
+          },
+          {
+            "numero": 3,
+            "nombre": "Andrea Gabriela Moreno",
+            "puesto": "",
+            "id": "a2f5d50f-d7b0-431b-9164-a78e2f9ec154"
+          },
+          {
+            "numero": 4,
+            "nombre": "Nahir Argañaraz",
+            "puesto": "",
+            "id": "a763bf72-5181-4d09-ac08-c4938f9c03ff"
+          },
+          {
+            "numero": 5,
+            "nombre": "Victoria Giardelli",
+            "puesto": "",
+            "id": "67a1e088-3cd8-429d-97e6-4bd8a27ecf15"
+          },
+          {
+            "numero": 6,
+            "nombre": "Agostina Campos Ruiz",
+            "puesto": "",
+            "id": "e8c456f6-5b08-4150-b1f1-8109da7a4a5e"
+          },
+          {
+            "numero": 7,
+            "nombre": "Graciela Yanina Serrano",
+            "puesto": "",
+            "id": "6a6d00b9-bd68-4c04-b01f-2c796c411725"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Norién Candela Casola",
+            "puesto": "",
+            "id": "546694b7-b433-4671-a231-b7ad2203f875"
+          },
+          {
+            "numero": 9,
+            "nombre": "Sofía Abril Diaz",
+            "puesto": "",
+            "id": "b874c7b9-199b-4e12-85bc-de644847a7eb"
+          },
+          {
+            "numero": 10,
+            "nombre": "Camila Cardozo",
+            "puesto": "",
+            "id": "14e22236-420e-452f-ae38-89c12519a947"
+          },
+          {
+            "numero": 11,
+            "nombre": "Mayra Anahí Albornoz",
+            "puesto": "",
+            "id": "d3c1417f-e0f3-41e5-a1b3-56099bab5e4d"
+          },
+          {
+            "numero": 12,
+            "nombre": "Virginia Lucrecia Leiva Rojas",
+            "puesto": "",
+            "id": "9eee2775-78a0-4828-8dce-13f14f88de5a"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Avril Rahmer Morgantini"
+        },
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Avril Rahmer Morgantini"
+        },
+        {
+          "minuto": 2,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Milagros Lecuona"
+        },
+        {
+          "minuto": 7,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Antonella Slame",
+          "detalle": "Entra: Mayra Anahí Albornoz"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Antonella Lezcano",
+          "detalle": "Entra: Carolina Charamone"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Andrea Gabriela Moreno",
+          "detalle": "Entra: Norién Candela Casola"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Azul Medina"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Victoria Giardelli"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Milagros Lecuona",
+          "detalle": "Entra: Deborah Fretes Hernandez"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Pierina Guerello",
+          "detalle": "Entra: Magali Luz Arevalo Guereñu"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Graciela Yanina Serrano"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Virginia Lucrecia Leiva Rojas"
+        }
+      ]
+    },
+    {
+      "id": "574c578c-2760-4ceb-9f01-5a93288afa85",
+      "rotulo": "Andina vs Chubut · Seven de la República 2026 · planilla 329923",
+      "local": {
+        "nombre": "Andina",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Facundo Ortiz",
+            "puesto": "",
+            "id": "25aa6d19-8aeb-4e7e-98fd-c68b36f69d70"
+          },
+          {
+            "numero": 2,
+            "nombre": "Alexis Benjamin Ledesma",
+            "puesto": "",
+            "id": "f29ffafb-67b9-4c9c-9495-504721eebef2"
+          },
+          {
+            "numero": 3,
+            "nombre": "Jose Bautista Baigorri Santander",
+            "puesto": "",
+            "id": "25db2791-2e34-43c4-910f-0d804c735614"
+          },
+          {
+            "numero": 4,
+            "nombre": "Santino Ruiz",
+            "puesto": "",
+            "id": "bbf24b0f-e734-4870-940c-0c9de822de56"
+          },
+          {
+            "numero": 5,
+            "nombre": "Ricardo Agustin Segura De La Colina",
+            "puesto": "",
+            "id": "d6413942-c9c1-419b-b7f8-6fbe771d99f1"
+          },
+          {
+            "numero": 6,
+            "nombre": "Andrés Becerra",
+            "puesto": "",
+            "id": "d1d350a2-6727-43e1-a9cf-5d268630711c"
+          },
+          {
+            "numero": 7,
+            "nombre": "Tomás Mateosian",
+            "puesto": "",
+            "id": "c931b46e-2925-4254-bb8e-5d7c9f15191b"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Walter Geremias Ciarez",
+            "puesto": "",
+            "id": "e3bb895c-f25e-47b4-a627-dcf915776fde"
+          },
+          {
+            "numero": 9,
+            "nombre": "Emiliano Palacios",
+            "puesto": "",
+            "id": "5fa583d3-bec6-40d4-b9a7-db1a0a2c1ddc"
+          },
+          {
+            "numero": 10,
+            "nombre": "Branco Uriel Hrellac",
+            "puesto": "",
+            "id": "c4b750c2-19ff-4d2b-bbc8-d35f8a037357"
+          },
+          {
+            "numero": 11,
+            "nombre": "Axel Fredes Coulon",
+            "puesto": "",
+            "id": "27235776-c500-4987-b528-05b36532e416"
+          },
+          {
+            "numero": 12,
+            "nombre": "Ernesto Lautaro Diaz",
+            "puesto": "",
+            "id": "a29014b5-5226-4323-8fa1-60c5ad06b1fe"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Chubut",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Víctor Gabriel Gomez",
+            "puesto": "",
+            "id": "de5da615-3144-41ae-b98a-ff0a3a7d2c07"
+          },
+          {
+            "numero": 2,
+            "nombre": "Tiziano Flori",
+            "puesto": "",
+            "id": "327eaf74-dac4-4dc8-97fd-f9fa28e70741"
+          },
+          {
+            "numero": 3,
+            "nombre": "Lucas Ibañez Bastidas",
+            "puesto": "",
+            "id": "a4747ad8-91ca-40bb-abb3-c0b9543a6b3e"
+          },
+          {
+            "numero": 4,
+            "nombre": "Matias Alvarez",
+            "puesto": "",
+            "id": "210ace63-81b0-4250-8c82-8e7fec992ae2"
+          },
+          {
+            "numero": 5,
+            "nombre": "Tomas Ezequiel Martínez",
+            "puesto": "",
+            "id": "7cada95d-766e-49f8-9aea-4ea00248b27e"
+          },
+          {
+            "numero": 6,
+            "nombre": "Valentin Almada",
+            "puesto": "",
+            "id": "a8b8d3dd-3647-4ff5-8f27-c8ba160cccdc"
+          },
+          {
+            "numero": 7,
+            "nombre": "Rodrigo Ezequiel Aman",
+            "puesto": "",
+            "id": "dd6a181f-bb24-4547-9f5e-ef42e100ae69"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Gerónimo Aguilar Vernetti",
+            "puesto": "",
+            "id": "241f365d-ea84-498e-aa5e-6df0cbb18c39"
+          },
+          {
+            "numero": 9,
+            "nombre": "Manuel Rocha",
+            "puesto": "",
+            "id": "0c83ef27-a3d3-4b65-9695-f7a1c9487a45"
+          },
+          {
+            "numero": 10,
+            "nombre": "Bautista Lagarrigue",
+            "puesto": "",
+            "id": "d4426646-c3bc-4fef-b41c-aa9dffe94b32"
+          },
+          {
+            "numero": 11,
+            "nombre": "Tomas Murillo Del Prado",
+            "puesto": "",
+            "id": "d1cd5540-69c8-4097-8d2d-4e0b90d27625"
+          },
+          {
+            "numero": 12,
+            "nombre": "Santiago Francisco Martinez",
+            "puesto": "",
+            "id": "6620b8eb-9b69-4893-bebe-d0ddbecd6a43"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 2,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Lucas Ibañez Bastidas"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "substitution",
+          "jugador": "Ricardo Agustin Segura De La Colina",
+          "detalle": "Entra: Ernesto Lautaro Diaz"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "substitution",
+          "jugador": "Tiziano Flori",
+          "detalle": "Entra: Tomas Murillo Del Prado"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Matias Alvarez"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Matias Alvarez"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Lucas Ibañez Bastidas",
+          "detalle": "Entra: Bautista Lagarrigue"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Santino Ruiz",
+          "detalle": "Entra: Branco Uriel Hrellac"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Tomás Mateosian",
+          "detalle": "Entra: Walter Geremias Ciarez"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Valentin Almada",
+          "detalle": "Entra: Manuel Rocha"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Jose Bautista Baigorri Santander",
+          "detalle": "Entra: Emiliano Palacios"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Víctor Gabriel Gomez",
+          "detalle": "Entra: Gerónimo Aguilar Vernetti"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Walter Geremias Ciarez"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Alexis Benjamin Ledesma",
+          "detalle": "Entra: Axel Fredes Coulon"
+        }
+      ]
+    },
+    {
+      "id": "2ac6904b-f00d-48f5-8df1-aab50c0c5e18",
+      "rotulo": "Nordeste vs Cordobesa · Seven de la República 2026 · planilla 329918",
+      "local": {
+        "nombre": "Nordeste",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Maria Cristina Ramirez",
+            "puesto": "",
+            "id": "9a3b38df-1fed-4eb7-bd77-5bc786946137"
+          },
+          {
+            "numero": 2,
+            "nombre": "Melisa Silvana Ojeda",
+            "puesto": "",
+            "id": "ef2d7bff-4723-4891-852c-912444b2550e"
+          },
+          {
+            "numero": 3,
+            "nombre": "Marianela Rita Soledad Maidana",
+            "puesto": "",
+            "id": "5b697b8e-ad55-41fe-9f47-110c7c8f6592"
+          },
+          {
+            "numero": 4,
+            "nombre": "Sabrina Nair Osuna",
+            "puesto": "",
+            "id": "cc7f3516-b91b-4cb6-a605-4ef7922af5b9"
+          },
+          {
+            "numero": 5,
+            "nombre": "Melisa Soledad Rodich",
+            "puesto": "",
+            "id": "c592eb3f-330b-4571-ba55-117c7b22481d"
+          },
+          {
+            "numero": 6,
+            "nombre": "Zaira Florencia Gonzalez",
+            "puesto": "",
+            "id": "71f1721c-4ae8-4d91-906a-7a1524a904d7"
+          },
+          {
+            "numero": 7,
+            "nombre": "Agustina Antonella Ibañez",
+            "puesto": "",
+            "id": "25fcedb2-39ff-425f-90e8-1f8e9297d1fb"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Juana Celeste Siacia",
+            "puesto": "",
+            "id": "a3d4438d-04b2-4da6-ae1c-39e572d93f1d"
+          },
+          {
+            "numero": 9,
+            "nombre": "Patricia Soledad Ojeda",
+            "puesto": "",
+            "id": "ba29ca91-9565-4a9c-a6c1-6da7df6ddc39"
+          },
+          {
+            "numero": 10,
+            "nombre": "Eira Lelies Mikaela Mesa",
+            "puesto": "",
+            "id": "c0be9801-c14c-4f1c-8dfe-6d95dea63c10"
+          },
+          {
+            "numero": 11,
+            "nombre": "Erica Yamila Espindola",
+            "puesto": "",
+            "id": "44d8d809-ab04-4025-8aba-32525a0dab07"
+          },
+          {
+            "numero": 12,
+            "nombre": "Estefania Alvares",
+            "puesto": "",
+            "id": "c60c1313-6d17-4429-92c9-e3ca9e5e8550"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Cordobesa",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Maira Barrionuevo",
+            "puesto": "",
+            "id": "dd16053a-2d73-42e8-8792-d355b1c1e6f3"
+          },
+          {
+            "numero": 2,
+            "nombre": "Brisa Borda",
+            "puesto": "",
+            "id": "479f36b5-e025-4f46-9be6-e3b1d33cea65"
+          },
+          {
+            "numero": 3,
+            "nombre": "Melina Lopez",
+            "puesto": "",
+            "id": "378d5ada-813e-4a76-bd85-18b8ede60377"
+          },
+          {
+            "numero": 4,
+            "nombre": "Brisa Nazarena Trigo Alday",
+            "puesto": "",
+            "id": "8ff7ba51-4213-4a45-9bee-356aa65ec153"
+          },
+          {
+            "numero": 5,
+            "nombre": "Dolores Berti Baila",
+            "puesto": "",
+            "id": "2d46d634-3a66-4ba2-9c7b-6b4421c9310b"
+          },
+          {
+            "numero": 6,
+            "nombre": "Antonella Crosetto",
+            "puesto": "",
+            "id": "15fe17d0-ad80-4d3a-b7ef-6c647c0a896c"
+          },
+          {
+            "numero": 7,
+            "nombre": "Yamila Gonzalez",
+            "puesto": "",
+            "id": "898895a5-5722-4fba-8faa-3b45fb112187"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Maiara Abril Lopez Cejas",
+            "puesto": "",
+            "id": "6254c844-ad8b-419b-9daf-0d830dcc03e9"
+          },
+          {
+            "numero": 9,
+            "nombre": "Giuliana Bergoglio Vamonde",
+            "puesto": "",
+            "id": "3ef8ff00-e955-4eec-abc6-c7c5e4c0726d"
+          },
+          {
+            "numero": 10,
+            "nombre": "Dana Birreto",
+            "puesto": "",
+            "id": "ef84e239-5b6a-4359-b46a-948d10936fa7"
+          },
+          {
+            "numero": 11,
+            "nombre": "Ludmila Boca",
+            "puesto": "",
+            "id": "463266ce-8c3f-4f11-a444-f416018617c1"
+          },
+          {
+            "numero": 12,
+            "nombre": "Rocio Lourdes Salinas",
+            "puesto": "",
+            "id": "98bc35df-b8e3-4763-bcbd-1cedff684b89"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Yamila Gonzalez"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Yamila Gonzalez"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Dolores Berti Baila"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Brisa Borda"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Dolores Berti Baila"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Melisa Silvana Ojeda",
+          "detalle": "Entra: Juana Celeste Siacia"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Maira Barrionuevo",
+          "detalle": "Entra: Giuliana Bergoglio Vamonde"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Maria Cristina Ramirez",
+          "detalle": "Entra: Erica Yamila Espindola"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Melisa Soledad Rodich",
+          "detalle": "Entra: Estefania Alvares"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Agustina Antonella Ibañez",
+          "detalle": "Entra: Patricia Soledad Ojeda"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Maira Barrionuevo"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Dolores Berti Baila",
+          "detalle": "Entra: Dana Birreto"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Brisa Borda",
+          "detalle": "Entra: Maiara Abril Lopez Cejas"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Yamila Gonzalez",
+          "detalle": "Entra: Ludmila Boca"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Marianela Rita Soledad Maidana"
+        }
+      ]
+    },
+    {
+      "id": "b0e54b68-609a-4cef-8978-7846feecba6a",
+      "rotulo": "Formosa vs UER B · Seven de la República 2026 · planilla 329924",
+      "local": {
+        "nombre": "Formosa",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Lautaro Benitez",
+            "puesto": "",
+            "id": "58a4206f-72d4-43d9-b3bc-222fe30d5bf8"
+          },
+          {
+            "numero": 2,
+            "nombre": "Brandon Torrent",
+            "puesto": "",
+            "id": "219e32e2-47ff-45e3-b753-8d80ec4783c0"
+          },
+          {
+            "numero": 3,
+            "nombre": "Marcos Fabian Idoyaga",
+            "puesto": "",
+            "id": "f18a7c9f-9aa1-4791-afcb-e1f25817bacc"
+          },
+          {
+            "numero": 4,
+            "nombre": "Antonio Vergara",
+            "puesto": "",
+            "id": "3522d9da-598f-4b8a-9ae7-f587111f3eb7"
+          },
+          {
+            "numero": 5,
+            "nombre": "Antonio Rafael Idoyaga",
+            "puesto": "",
+            "id": "bc079a95-b5da-4bcc-83cc-e942f5390ebd"
+          },
+          {
+            "numero": 6,
+            "nombre": "Sergio Agustin Espinola",
+            "puesto": "",
+            "id": "98923800-76d6-4f39-9785-6af0f15e7bee"
+          },
+          {
+            "numero": 7,
+            "nombre": "Natan Fleitas Canton",
+            "puesto": "",
+            "id": "879c2837-031e-4a58-9c01-462e9df21e25"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Agustin Cabaña",
+            "puesto": "",
+            "id": "50125afb-0ec9-49f2-bfdd-9de5c5a5ff64"
+          },
+          {
+            "numero": 9,
+            "nombre": "Carlos Alberto Romero",
+            "puesto": "",
+            "id": "234ea24b-8e3e-4dc2-92a2-7e1137e4e3c8"
+          },
+          {
+            "numero": 10,
+            "nombre": "Juan Ignacio Altamirano",
+            "puesto": "",
+            "id": "7f91db19-f409-4b59-b6f3-b130d58069ef"
+          },
+          {
+            "numero": 11,
+            "nombre": "Roque Emanuel Caballero",
+            "puesto": "",
+            "id": "6a605979-d397-4014-80f5-faaebf28c5c9"
+          },
+          {
+            "numero": 12,
+            "nombre": "Jeremias Ramiro Diaz",
+            "puesto": "",
+            "id": "9091627a-8b59-42ac-8c49-753cff51cbf7"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "UER B",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Giuliano Piaggio",
+            "puesto": "",
+            "id": "cf52afca-0ddf-4a6f-afcf-24ffafe1b535"
+          },
+          {
+            "numero": 2,
+            "nombre": "Angel Patricio Ferreras",
+            "puesto": "",
+            "id": "7f62227c-5a00-4b34-aa85-f47ced308e49"
+          },
+          {
+            "numero": 3,
+            "nombre": "Nahuel Gudiño",
+            "puesto": "",
+            "id": "018d7a4d-fb6c-4d9d-8ffc-ac350792f2a7"
+          },
+          {
+            "numero": 4,
+            "nombre": "Manuel Massoni",
+            "puesto": "",
+            "id": "fd1cc5e0-6ee3-4446-8fac-90d50811a051"
+          },
+          {
+            "numero": 5,
+            "nombre": "Alan Ramón Sanchez",
+            "puesto": "",
+            "id": "b1daf992-a6b2-4a4c-a5b1-fe80be85a863"
+          },
+          {
+            "numero": 6,
+            "nombre": "Gael Medina",
+            "puesto": "",
+            "id": "eeab83ac-56d8-4142-92c6-35be8c7e35f2"
+          },
+          {
+            "numero": 7,
+            "nombre": "Manuel Vasquez",
+            "puesto": "",
+            "id": "fc6dd8d4-9ffb-45da-9e3e-50283889b356"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Simon Gogniat",
+            "puesto": "",
+            "id": "1c1c78ab-8ba9-4745-97ef-02dbd4176ec1"
+          },
+          {
+            "numero": 9,
+            "nombre": "Juan Emili Ricciardi",
+            "puesto": "",
+            "id": "f0ade4fe-363d-4943-90d0-f8ff8f30b19f"
+          },
+          {
+            "numero": 10,
+            "nombre": "Octavio Narvaja",
+            "puesto": "",
+            "id": "568fbc52-c37f-48b3-a5eb-09b2bdb9c9ee"
+          },
+          {
+            "numero": 11,
+            "nombre": "Genaro Uranga",
+            "puesto": "",
+            "id": "7425bf88-88c4-4e82-a2bf-3a216e0e389e"
+          },
+          {
+            "numero": 12,
+            "nombre": "Andres Eduardo Schroeder",
+            "puesto": "",
+            "id": "4b2da595-48a4-43b5-88d4-49b3fc046fdf"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Alan Ramón Sanchez"
+        },
+        {
+          "minuto": 4,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Manuel Vasquez"
+        },
+        {
+          "minuto": 4,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Manuel Massoni"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Nahuel Gudiño"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Natan Fleitas Canton",
+          "detalle": "Entra: Carlos Alberto Romero"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Nahuel Gudiño"
+        },
+        {
+          "minuto": 9,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Juan Emili Ricciardi"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Antonio Rafael Idoyaga",
+          "detalle": "Entra: Juan Ignacio Altamirano"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Marcos Fabian Idoyaga",
+          "detalle": "Entra: Agustin Cabaña"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Antonio Vergara",
+          "detalle": "Entra: Roque Emanuel Caballero"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Sergio Agustin Espinola",
+          "detalle": "Entra: Jeremias Ramiro Diaz"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Sergio Agustin Espinola",
+          "detalle": "Entra: Jeremias Ramiro Diaz"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Simon Gogniat"
+        },
+        {
+          "minuto": 11,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Juan Emili Ricciardi"
+        }
+      ]
+    },
+    {
+      "id": "a252d46d-efde-4718-b441-10403b83e439",
+      "rotulo": "Salta vs Sanjuanina · Seven de la República 2026 · planilla 329919",
+      "arbitro": "Maio, Juan Sebastian",
+      "local": {
+        "nombre": "Salta",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Mateo Andres Segura",
+            "puesto": "",
+            "id": "f47b1a31-d93b-4ba9-94a7-f2c36a2a96d5"
+          },
+          {
+            "numero": 2,
+            "nombre": "Gustavo Federico Goldenhorn Villalva",
+            "puesto": "",
+            "id": "ed0c86e2-b876-43a3-9227-247e93d842d8"
+          },
+          {
+            "numero": 3,
+            "nombre": "Gonzalo García Ascarate",
+            "puesto": "",
+            "id": "7de2301c-5a52-49ae-8633-1f319a653af6"
+          },
+          {
+            "numero": 4,
+            "nombre": "Tomas Trogliero",
+            "puesto": "",
+            "id": "4de99006-bb64-4428-a380-70c43eedb827"
+          },
+          {
+            "numero": 5,
+            "nombre": "Facundo Cesar Perez Ulivarri",
+            "puesto": "",
+            "id": "5878cd99-9773-48e4-8d70-6d97b9369916"
+          },
+          {
+            "numero": 6,
+            "nombre": "Mariano Garcia Ascarate",
+            "puesto": "",
+            "id": "1bd06324-5359-43e4-99b6-6e0411dc3ba8"
+          },
+          {
+            "numero": 7,
+            "nombre": "Enzo Matias Valdez Jandula",
+            "puesto": "",
+            "id": "9782c596-3cde-465c-9853-c6208dc2a9e2"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Luciano Marquieguez",
+            "puesto": "",
+            "id": "faa30bec-0af9-4813-888b-f0fe5770f891"
+          },
+          {
+            "numero": 9,
+            "nombre": "Ramiro García Ascarate",
+            "puesto": "",
+            "id": "c894a72f-2909-4650-9377-d7ad5ea2dbe8"
+          },
+          {
+            "numero": 10,
+            "nombre": "Bautista Perotti Franzini",
+            "puesto": "",
+            "id": "7efc43e1-9329-4786-9a69-ba334b962d35"
+          },
+          {
+            "numero": 11,
+            "nombre": "Tomas Flores",
+            "puesto": "",
+            "id": "796bb82d-a8e3-4c26-8cad-aee5b49cb456"
+          },
+          {
+            "numero": 12,
+            "nombre": "Gaston Bazan",
+            "puesto": "",
+            "id": "64fe6596-1fc5-4b84-8714-b184d74b6877"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Sanjuanina",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Juan Bautista Domanico Gonzalez",
+            "puesto": "",
+            "id": "9dca6f1c-a801-447e-bf05-f0118ac8c583"
+          },
+          {
+            "numero": 2,
+            "nombre": "Fabricio De Francesco",
+            "puesto": "",
+            "id": "ebba96f5-485d-4965-964b-696bc1214ceb"
+          },
+          {
+            "numero": 3,
+            "nombre": "Facundo Pérez Gutiérrez",
+            "puesto": "",
+            "id": "bdd03c04-b477-45dd-9101-e973458976dc"
+          },
+          {
+            "numero": 4,
+            "nombre": "Guillermo Quiroga Oliver",
+            "puesto": "",
+            "id": "ce385d2a-c141-4248-8141-58ecb22a148f"
+          },
+          {
+            "numero": 5,
+            "nombre": "Estiliano Battezzati",
+            "puesto": "",
+            "id": "acb15728-6fb6-4cd6-a91f-79cd66d07a18"
+          },
+          {
+            "numero": 6,
+            "nombre": "Vito Sambrizzi",
+            "puesto": "",
+            "id": "479c7b19-d6cd-4412-a31f-924ecd158c92"
+          },
+          {
+            "numero": 7,
+            "nombre": "Ian Maldonado",
+            "puesto": "",
+            "id": "98f509c2-7da3-437d-80ac-936073291275"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Valentino Tinto",
+            "puesto": "",
+            "id": "7b17911c-52c7-4a13-9c09-154a544660f4"
+          },
+          {
+            "numero": 9,
+            "nombre": "Alejo Lopez Flores",
+            "puesto": "",
+            "id": "9793b9f6-0e7e-4fac-9bc2-58dbeb783624"
+          },
+          {
+            "numero": 10,
+            "nombre": "Tomas Pallitto",
+            "puesto": "",
+            "id": "2977e0c2-7693-4e2b-a2bf-28b0b5d79e59"
+          },
+          {
+            "numero": 11,
+            "nombre": "Valentino Battezzati",
+            "puesto": "",
+            "id": "145b67af-78b3-478d-b53a-068724eb01de"
+          },
+          {
+            "numero": 12,
+            "nombre": "Ignacio Soler",
+            "puesto": "",
+            "id": "6e2ec313-28a5-4c36-9198-4293f3a7d92f"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 1,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "substitution",
+          "jugador": "Mateo Andres Segura",
+          "detalle": "Entra: Luciano Marquieguez"
+        },
+        {
+          "minuto": 3,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "substitution",
+          "jugador": "Gustavo Federico Goldenhorn Villalva",
+          "detalle": "Entra: Ramiro García Ascarate"
+        },
+        {
+          "minuto": 4,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "card_yellow",
+          "jugador": "Gustavo Federico Goldenhorn Villalva",
+          "detalle": "Amarilla Juego General (J. G.)"
+        },
+        {
+          "minuto": 4,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "substitution",
+          "jugador": "Tomas Trogliero",
+          "detalle": "Entra: Bautista Perotti Franzini"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Facundo Pérez Gutiérrez"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Mateo Andres Segura"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Facundo Cesar Perez Ulivarri"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Mateo Andres Segura"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Enzo Matias Valdez Jandula"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Facundo Cesar Perez Ulivarri"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Ignacio Soler"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Fabricio De Francesco",
+          "detalle": "Entra: Valentino Tinto"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Valentino Battezzati",
+          "detalle": "Entra: Estiliano Battezzati"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Ian Maldonado",
+          "detalle": "Entra: Ignacio Soler"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Mariano Garcia Ascarate"
+        },
+        {
+          "minuto": 14,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Facundo Cesar Perez Ulivarri"
+        }
+      ]
+    },
+    {
+      "id": "b17215cd-8325-4ed9-8df0-005349c811e8",
+      "rotulo": "Oeste vs Alto Valle · Seven de la República 2026 · planilla 329920",
+      "arbitro": "Martinez, Juan Manuel",
+      "local": {
+        "nombre": "Oeste",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Pedro Seveso",
+            "puesto": "",
+            "id": "ad79049d-4b81-47df-80ec-74db31269ce0"
+          },
+          {
+            "numero": 2,
+            "nombre": "Santiago Mayorga",
+            "puesto": "",
+            "id": "8eab6f72-40d1-458a-9e97-d766ef098d67"
+          },
+          {
+            "numero": 3,
+            "nombre": "Gregorio Penoucos",
+            "puesto": "",
+            "id": "9fb9e501-5950-4e3a-9c73-0476643fff89"
+          },
+          {
+            "numero": 4,
+            "nombre": "Tiago Randone",
+            "puesto": "",
+            "id": "6c3e27c4-dc94-4371-9f7c-1ffe4e9d87a5"
+          },
+          {
+            "numero": 5,
+            "nombre": "Juan Bautista Batac",
+            "puesto": "",
+            "id": "fda40f2b-7759-4d72-9748-bb5eb19554a1"
+          },
+          {
+            "numero": 6,
+            "nombre": "Felipe Perdomo",
+            "puesto": "",
+            "id": "5ed92a4a-2363-4339-8754-edfb2556a3db"
+          },
+          {
+            "numero": 7,
+            "nombre": "Juan Maria Louge",
+            "puesto": "",
+            "id": "654031b7-dfe9-43f1-b457-c155c6c23667"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Agustin Randone",
+            "puesto": "",
+            "id": "6b80d4d3-ba3e-4647-bd0d-fed40392888c"
+          },
+          {
+            "numero": 9,
+            "nombre": "Vicente Valicenti Fittipaldi",
+            "puesto": "",
+            "id": "955832ef-4697-4b1a-bf02-92ea3c505113"
+          },
+          {
+            "numero": 10,
+            "nombre": "Bruno Bertola",
+            "puesto": "",
+            "id": "6226eba3-bcda-418e-b9dd-d0676918308f"
+          },
+          {
+            "numero": 11,
+            "nombre": "Francisco Ortiz Massey",
+            "puesto": "",
+            "id": "3664da32-ae61-41e5-8673-5ee988c3b672"
+          },
+          {
+            "numero": 12,
+            "nombre": "Francisco Quiroga",
+            "puesto": "",
+            "id": "add0bcde-f715-4e26-a921-250bec949fbf"
+          }
+        ]
+      },
+      "visitante": {
+        "nombre": "Alto Valle",
+        "titulares": [
+          {
+            "numero": 1,
+            "nombre": "Lautaro Alejandro Cerda",
+            "puesto": "",
+            "id": "e65261d8-cbed-418d-ba6b-1c7d9d99db91"
+          },
+          {
+            "numero": 2,
+            "nombre": "Martin Romero",
+            "puesto": "",
+            "id": "2e90959c-3789-4c1b-a923-885d5a6e6f6e"
+          },
+          {
+            "numero": 3,
+            "nombre": "Juan Francisco Lanzani",
+            "puesto": "",
+            "id": "31c21bdb-d675-4f34-a570-74f59d1ede7c"
+          },
+          {
+            "numero": 4,
+            "nombre": "Santiago Fornieles",
+            "puesto": "",
+            "id": "0a297af4-bee1-4c75-a423-32d58ce828c8"
+          },
+          {
+            "numero": 5,
+            "nombre": "Gonzalo Gabriel Perez Pontis",
+            "puesto": "",
+            "id": "7f6ff998-624b-4930-ba25-a21585a388e0"
+          },
+          {
+            "numero": 6,
+            "nombre": "Ignacio Alvarez",
+            "puesto": "",
+            "id": "6a59f733-bb62-4819-8824-ca97448e0cd4"
+          },
+          {
+            "numero": 7,
+            "nombre": "Joaquin Berrios",
+            "puesto": "",
+            "id": "eca4cc35-91ce-4f2e-bc1c-fcd318a49d0d"
+          }
+        ],
+        "suplentes": [
+          {
+            "numero": 8,
+            "nombre": "Valentin Alvarez",
+            "puesto": "",
+            "id": "1bc5d689-3d6f-40a4-b256-715e1dc2f63c"
+          },
+          {
+            "numero": 9,
+            "nombre": "Alex Mateo Pugni Albanesi",
+            "puesto": "",
+            "id": "566a228b-d882-40d5-be52-6bb595c84e1a"
+          },
+          {
+            "numero": 10,
+            "nombre": "Lucas Pereira",
+            "puesto": "",
+            "id": "a1622f24-e62b-41e7-ad56-7511b34452f2"
+          },
+          {
+            "numero": 11,
+            "nombre": "Raul Emir Nieto",
+            "puesto": "",
+            "id": "6d40bfe4-e598-4c1b-8941-77c188ec2ed9"
+          },
+          {
+            "numero": 12,
+            "nombre": "Bruno Rubiños",
+            "puesto": "",
+            "id": "f9c1344c-1b74-4573-9987-fe25c8affe50"
+          }
+        ]
+      },
+      "eventos": [
+        {
+          "minuto": 2,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Joaquin Berrios"
+        },
+        {
+          "minuto": 5,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "try",
+          "jugador": "Ignacio Alvarez"
+        },
+        {
+          "minuto": 6,
+          "periodo": "1T",
+          "equipo": "visitante",
+          "tipo": "conversion",
+          "jugador": "Ignacio Alvarez"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "try",
+          "jugador": "Pedro Seveso"
+        },
+        {
+          "minuto": 7,
+          "periodo": "1T",
+          "equipo": "local",
+          "tipo": "conversion",
+          "jugador": "Juan Maria Louge"
+        },
+        {
+          "minuto": 7,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Martin Romero",
+          "detalle": "Entra: Lucas Pereira"
+        },
+        {
+          "minuto": 7,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Juan Francisco Lanzani",
+          "detalle": "Entra: Raul Emir Nieto"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Pedro Seveso",
+          "detalle": "Entra: Vicente Valicenti Fittipaldi"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Tiago Randone",
+          "detalle": "Entra: Bruno Bertola"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Gregorio Penoucos",
+          "detalle": "Entra: Francisco Ortiz Massey"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Ignacio Alvarez"
+        },
+        {
+          "minuto": 8,
+          "periodo": "2T",
+          "equipo": "visitante",
+          "absoluto": true,
+          "tipo": "conversion",
+          "jugador": "Ignacio Alvarez"
+        },
+        {
+          "minuto": 10,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Bruno Bertola"
+        },
+        {
+          "minuto": 12,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "substitution",
+          "jugador": "Juan Bautista Batac",
+          "detalle": "Entra: Francisco Quiroga"
+        },
+        {
+          "minuto": 13,
+          "periodo": "2T",
+          "equipo": "local",
+          "absoluto": true,
+          "tipo": "try",
+          "jugador": "Juan Maria Louge"
+        }
+      ]
+    }
+  ]
+}

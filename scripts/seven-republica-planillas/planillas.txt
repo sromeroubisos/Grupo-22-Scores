@@ -1,0 +1,272 @@
+# Seven de la República 2026 · planillas oficiales UAR (bd.uar.com.ar, torneos 54450 masc / 54454 fem).
+# La cuenta es de la Unión Cordobesa: el listado solo muestra Córdoba, pero /Matches/view/<n> abre cualquier partido del torneo (si el número no existe o no hay acceso, devuelve el último partido visto: verificar "Partido número").
+# Formato:
+#   @@<uuid del partido>|<rótulo>|<árbitro>|<minutos por tiempo>
+#   L|<club>|<jugadores en orden de planilla separados por ;>
+#   V|<club>|...
+#   E <L|V> <1T|2T|ET> <min> <try|con|pen|ptry|yc|rc|inj|in|out> <jugador> [| detalle]
+# El 2T viene en minutos relativos al tiempo. ET = entretiempo.
+# Cada corrida lleva SOLO las planillas nuevas (las ya cargadas tienen official_sheet_number).
+# Corrida 2026-11-29 (3): los 10 primeros partidos del domingo 29/11 (planillas 329915-329924).
+
+# 329921 · Zona Ascenso - Clasificacion · Zona 5 - Clasificacion
+@@15f849e6-dd7d-4cce-96d5-63741f6a8eca|Sur vs Jujeña · Seven de la República 2026 · planilla 329921||7
+L|Sur|Nouviale, Nicolas; Samuel, Juan Cruz; Scolari, Antonio; Bermudez Caneparis, Tomas; Martinez, Alan; Rey Saravia, Antonio; Zorzano, Pedro; Andrade, Tobias; Beramendi, Gonzalo; Copreni, Tiziano; Serrat, Felipe; Otaño, Fermin
+V|Jujeña|Alonso, Facundo Martin; Figueroa, Lucas Ignacio; Duran, Mauro; Castellano, Franco Gustavo; Cardozo Zerdán, Tomás; Gaspar, Santiago; Perovic, Mariano; Revollo Bernardo, Santiago Nicolas; Ramos, Agustin Lucas Antonio; Mazzitelli, Adrian Emiliano; Pastrana, Diego Joaquin; Pedro, Alvarado Alsina
+E L 1T 3 try Bermudez Caneparis, Tomas
+E L 1T 5 try Bermudez Caneparis, Tomas
+E L 2T 2 try Samuel, Juan Cruz
+E L 2T 2 con Bermudez Caneparis, Tomas
+E L 2T 4 try Zorzano, Pedro
+E L 2T 5 try Copreni, Tiziano
+E L 2T 5 con Andrade, Tobias
+E V 2T 3 out Alonso, Facundo Martin
+E V 2T 3 out Duran, Mauro
+E V 2T 3 out Castellano, Franco Gustavo
+E V 2T 3 out Cardozo Zerdán, Tomás
+E V 2T 3 in Revollo Bernardo, Santiago Nicolas
+E V 2T 3 in Ramos, Agustin Lucas Antonio
+E V 2T 3 in Mazzitelli, Adrian Emiliano
+E V 2T 3 in Pedro, Alvarado Alsina
+E V 2T 6 try Mazzitelli, Adrian Emiliano
+E V 2T 6 con Gaspar, Santiago
+
+# 329916 · ZONA CAMPEONATO - Definición · ZONA CAMPEONATO - Semifinales
+@@d8273a1d-904a-4453-bec4-f4c9191ed118|Entrerriana vs Misiones · Seven de la República 2026 · planilla 329916||7
+L|Entrerriana|Montaña, Angie Yinette; Strauss, Leila; Martinez, Florentina; Bitar, Joselina Magali; Rivero, Abigail; Ortiz, Yanina Alejandra; Baldi, Sofia Aurora; Bianchi, Nair Belen; Caprarulo Anderson, Andrea Florencia; Hernandez, Melany; Pesoa, Ivana María Martina; Ibarra, Siomara Ailen
+V|Misiones|Tomas, Candela Itati; Aramburu, Araceli Graciela; Aguero, Eliana Jezabel; Pereyra, María Eugenia; Mackinnon, Victoria; Xander, Macarena; Longarini, María Tania; Briñoccoli, Zoe; Enriquez, Ayelen; Kraus, Angela Itati; Silva, Priscila Naicet; Zanivan Kallus, Mikaela Alejandra
+E L 1T 1 out Rivero, Abigail
+E L 1T 1 in Pesoa, Ivana María Martina
+E L 1T 3 try Ortiz, Yanina Alejandra
+E L 1T 3 con Baldi, Sofia Aurora
+E L 1T 7 try Martinez, Florentina
+E L 1T 7 con Baldi, Sofia Aurora
+E L 2T 2 out Pesoa, Ivana María Martina
+E L 2T 2 in Bianchi, Nair Belen
+E L 2T 4 out Bitar, Joselina Magali
+E L 2T 4 in Hernandez, Melany
+E L 2T 5 try Strauss, Leila
+E V 1T 6 yc Mackinnon, Victoria | Juego General (J. G.)
+E V 1T 8 try Pereyra, María Eugenia
+E V 1T 8 con Aramburu, Araceli Graciela
+E V 2T 1 out Tomas, Candela Itati
+E V 2T 1 in Zanivan Kallus, Mikaela Alejandra
+E V 2T 1 out Pereyra, María Eugenia
+E V 2T 1 in Silva, Priscila Naicet
+E V 2T 4 try Silva, Priscila Naicet
+E V 2T 5 out Aguero, Eliana Jezabel
+E V 2T 5 in Kraus, Angela Itati
+E V 2T 7 try Longarini, María Tania
+
+# 329922 · Zona Ascenso - Clasificacion · Zona 5 - Clasificacion
+@@5a280b8d-8300-443d-94ca-c7730e59f34d|Tierra del Fuego vs Lagos del Sur · Seven de la República 2026 · planilla 329922||7
+L|Tierra del Fuego|Katzman, Sebastian; Montagna, Marcos Ezequiel; Zuarez, Facundo Ariel; Castro Carrillo, Benjamin; Correa, Ramiro Valentin; Tadeo, Nicolas; Zuarez, Franco Joel; Arias, Mauro; Ferreyra, Pablo; Garcia, Joaquin Enrique; Romero Pino, Hector Federico; Venegas, Leandro Miguel
+V|Lagos del Sur|Gemma, Genaro; Gonzalez Guerrico, Michay; Lucas, Facundo; Byrne Knobel, Juan Owen; Lanfranco, Agustin; Alder, Santiago; Peña, Tiago; El Khasen, Daniel; Lopez, Nahuel Francisco; Marzetti, Santiago; Montenegro, Reniur; Rodríguez Delisio, Joaquín
+E L 1T 3 try Tadeo, Nicolas
+E L 1T 3 con Castro Carrillo, Benjamin
+E L 2T 1 out Montagna, Marcos Ezequiel
+E L 2T 1 in Garcia, Joaquin Enrique
+E L 2T 2 out Katzman, Sebastian
+E L 2T 2 in Ferreyra, Pablo
+E L 2T 3 out Tadeo, Nicolas
+E L 2T 3 in Romero Pino, Hector Federico
+E L 2T 4 try Romero Pino, Hector Federico
+E L 2T 11 out Zuarez, Facundo Ariel
+E L 2T 11 in Arias, Mauro
+E V 1T 5 con Byrne Knobel, Juan Owen
+E V 1T 5 try Peña, Tiago
+E V 1T 7 try Peña, Tiago
+E V 2T 1 out Lucas, Facundo
+E V 2T 1 in El Khasen, Daniel
+E V 2T 1 out Gonzalez Guerrico, Michay
+E V 2T 1 in Rodríguez Delisio, Joaquín
+E V 2T 1 try Lanfranco, Agustin
+E V 2T 2 try Peña, Tiago
+E V 2T 3 out Peña, Tiago
+E V 2T 3 yc Montenegro, Reniur | Juego General (J. G.)
+E V 2T 3 in Montenegro, Reniur
+E V 2T 5 out Gemma, Genaro
+E V 2T 5 in Lopez, Nahuel Francisco
+E V 2T 5 out Byrne Knobel, Juan Owen
+E V 2T 5 in Marzetti, Santiago
+E V 2T 6 try Montenegro, Reniur
+E V 2T 7 con Lanfranco, Agustin
+
+# 329915 · ZONA CAMPEONATO - Definición · ZONA CAMPEONATO - Semifinales
+@@6c91f905-578e-420d-b827-052dad2cf7b0|Cuyo vs Alto Valle · Seven de la República 2026 · planilla 329915|Rivas, Bautista|7
+L|Cuyo|Verdejo, Valentina; Olivera Aldalla, Esmeralda Beatriz; Etura José, Irupé; Vera Muñoz, Magdalena; Quiroga, María Lis; Palero, Guada; Gomez Lopresti, Emilce Desirée; Márquez, Pau; Castillo, Lourdes Marianela; Lepez, Natalia; Garnica, Natasha; Ditomassi, Candela
+V|Alto Valle|Farroni Reina, Florencia; Santana, Guadalupe; Gutierrez, Daniza; Perea, Maria Pia; Nieva, María Florencia; Esquivel, Pamela Florencia; Sandoval, Agustina Belén; Roldán, Morena Agustina; Sanchez Jara, Morena Paloma; Becerra, Shania Carolina; Saez, Pia; Zuñiga, Bianca Lujan
+E L 1T 6 try Palero, Guada
+E L 1T 6 con Quiroga, María Lis
+E L 2T 1 out Gomez Lopresti, Emilce Desirée
+E L 2T 1 in Ditomassi, Candela
+E L 2T 4 out Palero, Guada
+E L 2T 4 in Garnica, Natasha
+E L 2T 5 out Etura José, Irupé
+E L 2T 5 in Castillo, Lourdes Marianela
+E V 2T 1 out Farroni Reina, Florencia
+E V 2T 1 in Saez, Pia
+E V 2T 1 out Farroni Reina, Florencia
+E V 2T 1 in Saez, Pia
+E V 2T 2 out Sandoval, Agustina Belén
+E V 2T 2 in Becerra, Shania Carolina
+E V 2T 3 try Gutierrez, Daniza
+E V 2T 3 con Nieva, María Florencia
+E V 2T 6 out Nieva, María Florencia
+E V 2T 6 in Roldán, Morena Agustina
+E V 2T 7 try Esquivel, Pamela Florencia
+
+# 329917 · ZONA CAMPEONATO - Definición · ZONA CAMPEONATO - Semifinales
+@@2e1dcc68-f94d-40bb-ab1e-ad9c822b2411|Buenos Aires vs Tucumán · Seven de la República 2026 · planilla 329917||7
+L|Buenos Aires|Lezcano, Antonella; Lecuona, Milagros; Mercado, Melina; Osorio, Rocio Sabrina; Rahmer Morgantini, Avril; Altini, Cecilia; Guerello, Pierina; Charamone, Carolina; Arevalo Guereñu, Magali Luz; Fretes Hernandez, Deborah; Tachini, Aisha; Rovelli, Daniela Agustina
+V|Tucumán|Medina, Azul; Slame, Antonella; Moreno, Andrea Gabriela; Argañaraz, Nahir; Giardelli, Victoria; Campos Ruiz, Agostina; Serrano, Graciela Yanina; Casola, Norién Candela; Diaz, Sofía Abril; Cardozo, Camila; Albornoz, Mayra Anahí; Leiva Rojas, Virginia Lucrecia
+E L 1T 1 try Rahmer Morgantini, Avril
+E L 1T 1 con Rahmer Morgantini, Avril
+E L 1T 2 try Lecuona, Milagros
+E L 2T 1 out Lezcano, Antonella
+E L 2T 1 in Charamone, Carolina
+E L 2T 5 out Lecuona, Milagros
+E L 2T 5 in Fretes Hernandez, Deborah
+E L 2T 5 out Guerello, Pierina
+E L 2T 5 in Arevalo Guereñu, Magali Luz
+E V 2T 1 out Moreno, Andrea Gabriela
+E V 2T 1 in Casola, Norién Candela
+E V 2T 2 try Medina, Azul
+E V 2T 4 try Giardelli, Victoria
+E V 2T 5 try Serrano, Graciela Yanina
+E V 2T 5 con Leiva Rojas, Virginia Lucrecia
+E V ET 5 out Slame, Antonella
+E V ET 5 in Albornoz, Mayra Anahí
+
+# 329923 · Zona Ascenso - Clasificacion · Zona 6 - Clasificacion
+@@574c578c-2760-4ceb-9f01-5a93288afa85|Andina vs Chubut · Seven de la República 2026 · planilla 329923||7
+L|Andina|Ortiz, Facundo; Ledesma, Alexis Benjamin; Baigorri Santander, Jose Bautista; Ruiz, Santino; Segura De La Colina, Ricardo Agustin; Becerra, Andrés; Mateosian, Tomás; Ciarez, Walter Geremias; Palacios, Emiliano; Hrellac, Branco Uriel; Fredes Coulon, Axel; Diaz, Ernesto Lautaro
+V|Chubut|Gomez, Víctor Gabriel; Flori, Tiziano; Ibañez Bastidas, Lucas; Alvarez, Matias; Martínez, Tomas Ezequiel; Almada, Valentin; Aman, Rodrigo Ezequiel; Aguilar Vernetti, Gerónimo; Rocha, Manuel; Lagarrigue, Bautista; Murillo Del Prado, Tomas; Martinez, Santiago Francisco
+E L 1T 5 out Segura De La Colina, Ricardo Agustin
+E L 1T 5 in Diaz, Ernesto Lautaro
+E L 2T 2 out Ruiz, Santino
+E L 2T 2 in Hrellac, Branco Uriel
+E L 2T 2 out Mateosian, Tomás
+E L 2T 2 in Ciarez, Walter Geremias
+E L 2T 3 out Baigorri Santander, Jose Bautista
+E L 2T 3 in Palacios, Emiliano
+E L 2T 4 try Ciarez, Walter Geremias
+E L 2T 5 out Ledesma, Alexis Benjamin
+E L 2T 5 in Fredes Coulon, Axel
+E V 1T 2 try Ibañez Bastidas, Lucas
+E V 1T 5 out Flori, Tiziano
+E V 1T 5 in Murillo Del Prado, Tomas
+E V 1T 6 try Alvarez, Matias
+E V 1T 7 con Alvarez, Matias
+E V 2T 1 out Ibañez Bastidas, Lucas
+E V 2T 1 in Lagarrigue, Bautista
+E V 2T 2 out Almada, Valentin
+E V 2T 2 in Rocha, Manuel
+E V 2T 3 out Gomez, Víctor Gabriel
+E V 2T 3 in Aguilar Vernetti, Gerónimo
+
+# 329918 · ZONA CAMPEONATO - Definición · ZONA CAMPEONATO - Semifinales
+@@2ac6904b-f00d-48f5-8df1-aab50c0c5e18|Nordeste vs Cordobesa · Seven de la República 2026 · planilla 329918||7
+L|Nordeste|Ramirez, Maria Cristina; Ojeda, Melisa Silvana; Maidana, Marianela Rita Soledad; Osuna, Sabrina Nair; Rodich, Melisa Soledad; Gonzalez, Zaira Florencia; Ibañez, Agustina Antonella; Siacia, Juana Celeste; Ojeda, Patricia Soledad; Mesa, Eira Lelies Mikaela; Espindola, Erica Yamila; Alvares, Estefania
+V|Cordobesa|Barrionuevo, Maira; Borda, Brisa; Lopez, Melina; Trigo Alday, Brisa Nazarena; Berti Baila, Dolores; Crosetto, Antonella; Gonzalez, Yamila; Lopez Cejas, Maiara Abril; Bergoglio Vamonde, Giuliana; Birreto, Dana; Boca, Ludmila; Salinas, Rocio Lourdes
+E L 2T 3 out Ojeda, Melisa Silvana
+E L 2T 3 in Siacia, Juana Celeste
+E L 2T 5 out Ramirez, Maria Cristina
+E L 2T 5 in Espindola, Erica Yamila
+E L 2T 5 out Rodich, Melisa Soledad
+E L 2T 5 in Alvares, Estefania
+E L 2T 5 out Ibañez, Agustina Antonella
+E L 2T 5 in Ojeda, Patricia Soledad
+E L 2T 7 try Maidana, Marianela Rita Soledad
+E V 1T 1 try Gonzalez, Yamila
+E V 1T 3 try Gonzalez, Yamila
+E V 1T 3 con Berti Baila, Dolores
+E V 1T 5 try Borda, Brisa
+E V 1T 6 con Berti Baila, Dolores
+E V 2T 4 out Barrionuevo, Maira
+E V 2T 4 in Bergoglio Vamonde, Giuliana
+E V 2T 5 try Barrionuevo, Maira
+E V 2T 5 out Berti Baila, Dolores
+E V 2T 5 in Birreto, Dana
+E V 2T 6 out Borda, Brisa
+E V 2T 6 in Lopez Cejas, Maiara Abril
+E V 2T 6 out Gonzalez, Yamila
+E V 2T 6 in Boca, Ludmila
+
+# 329924 · Zona Ascenso - Clasificacion · Zona 6 - Clasificacion
+@@b0e54b68-609a-4cef-8978-7846feecba6a|Formosa vs UER B · Seven de la República 2026 · planilla 329924||7
+L|Formosa|Benitez, Lautaro; Torrent, Brandon; Idoyaga, Marcos Fabian; Vergara, Antonio; Idoyaga, Antonio Rafael; Espinola, Sergio Agustin; Fleitas Canton, Natan; Cabaña, Agustin; Romero, Carlos Alberto; Altamirano, Juan Ignacio; Caballero, Roque Emanuel; Diaz, Jeremias Ramiro
+V|UER B|Piaggio, Giuliano; Ferreras, Angel Patricio; Gudiño, Nahuel; Massoni, Manuel; Sanchez, Alan Ramón; Medina, Gael; Vasquez, Manuel; Gogniat, Simon; Ricciardi, Juan Emili; Narvaja, Octavio; Uranga, Genaro; Schroeder, Andres Eduardo
+E L 2T 1 out Fleitas Canton, Natan
+E L 2T 1 in Romero, Carlos Alberto
+E L 2T 3 out Idoyaga, Antonio Rafael
+E L 2T 3 in Altamirano, Juan Ignacio
+E L 2T 4 out Idoyaga, Marcos Fabian
+E L 2T 4 in Cabaña, Agustin
+E L 2T 4 out Vergara, Antonio
+E L 2T 4 in Caballero, Roque Emanuel
+E L 2T 4 out Espinola, Sergio Agustin
+E L 2T 4 in Diaz, Jeremias Ramiro
+E L 2T 4 out Espinola, Sergio Agustin
+E L 2T 4 in Diaz, Jeremias Ramiro
+E V 1T 1 try Sanchez, Alan Ramón
+E V 1T 4 try Vasquez, Manuel
+E V 1T 4 con Massoni, Manuel
+E V 1T 6 try Gudiño, Nahuel
+E V 2T 2 try Gudiño, Nahuel
+E V 2T 2 con Ricciardi, Juan Emili
+E V 2T 4 try Gogniat, Simon
+E V 2T 4 con Ricciardi, Juan Emili
+
+# 329919 · Zona Campeonato - Definicion · Zona Campeonato - Definicion
+@@a252d46d-efde-4718-b441-10403b83e439|Salta vs Sanjuanina · Seven de la República 2026 · planilla 329919|Maio, Juan Sebastian|7
+L|Salta|Segura, Mateo Andres; Goldenhorn Villalva, Gustavo Federico; García Ascarate, Gonzalo; Trogliero, Tomas; Perez Ulivarri, Facundo Cesar; Garcia Ascarate, Mariano; Valdez Jandula, Enzo Matias; Marquieguez, Luciano; García Ascarate, Ramiro; Perotti Franzini, Bautista; Flores, Tomas; Bazan, Gaston
+V|Sanjuanina|Domanico Gonzalez, Juan Bautista; De Francesco, Fabricio; Pérez Gutiérrez, Facundo; Quiroga Oliver, Guillermo; Battezzati, Estiliano; Sambrizzi, Vito; Maldonado, Ian; Tinto, Valentino; Lopez Flores, Alejo; Pallitto, Tomas; Battezzati, Valentino; Soler, Ignacio
+E L 1T 1 out Segura, Mateo Andres
+E L 1T 1 in Marquieguez, Luciano
+E L 1T 3 out Goldenhorn Villalva, Gustavo Federico
+E L 1T 3 in García Ascarate, Ramiro
+E L 1T 4 yc Goldenhorn Villalva, Gustavo Federico | Amarilla Juego General (J. G.)
+E L 1T 4 out Trogliero, Tomas
+E L 1T 4 in Perotti Franzini, Bautista
+E L 1T 7 try Segura, Mateo Andres
+E L 1T 7 con Perez Ulivarri, Facundo Cesar
+E L 2T 1 try Segura, Mateo Andres
+E L 2T 3 try Valdez Jandula, Enzo Matias
+E L 2T 3 con Perez Ulivarri, Facundo Cesar
+E L 2T 7 try Garcia Ascarate, Mariano
+E L 2T 7 con Perez Ulivarri, Facundo Cesar
+E V 1T 5 try Pérez Gutiérrez, Facundo
+E V 2T 3 try Soler, Ignacio
+E V 2T 3 out De Francesco, Fabricio
+E V 2T 3 in Tinto, Valentino
+E V 2T 3 out Battezzati, Valentino
+E V 2T 3 in Battezzati, Estiliano
+E V 2T 3 out Maldonado, Ian
+E V 2T 3 in Soler, Ignacio
+
+# 329920 · Zona Campeonato - Definicion · Zona Campeonato - Definicion
+@@b17215cd-8325-4ed9-8df0-005349c811e8|Oeste vs Alto Valle · Seven de la República 2026 · planilla 329920|Martinez, Juan Manuel|7
+L|Oeste|Seveso, Pedro; Mayorga, Santiago; Penoucos, Gregorio; Randone, Tiago; Batac, Juan Bautista; Perdomo, Felipe; Louge, Juan Maria; Randone, Agustin; Valicenti Fittipaldi, Vicente; Bertola, Bruno; Ortiz Massey, Francisco; Quiroga, Francisco
+V|Alto Valle|Cerda, Lautaro Alejandro; Romero, Martin; Lanzani, Juan Francisco; Fornieles, Santiago; Perez Pontis, Gonzalo Gabriel; Alvarez, Ignacio; Berrios, Joaquin; Alvarez, Valentin; Pugni Albanesi, Alex Mateo; Pereira, Lucas; Nieto, Raul Emir; Rubiños, Bruno
+E L 1T 7 try Seveso, Pedro
+E L 1T 7 con Louge, Juan Maria
+E L 2T 1 out Seveso, Pedro
+E L 2T 1 in Valicenti Fittipaldi, Vicente
+E L 2T 1 out Randone, Tiago
+E L 2T 1 in Bertola, Bruno
+E L 2T 1 out Penoucos, Gregorio
+E L 2T 1 in Ortiz Massey, Francisco
+E L 2T 3 try Bertola, Bruno
+E L 2T 5 out Batac, Juan Bautista
+E L 2T 5 in Quiroga, Francisco
+E L 2T 6 try Louge, Juan Maria
+E V 1T 2 try Berrios, Joaquin
+E V 1T 5 try Alvarez, Ignacio
+E V 1T 6 con Alvarez, Ignacio
+E V 2T 1 try Alvarez, Ignacio
+E V 2T 1 con Alvarez, Ignacio
+E V ET 0 out Romero, Martin
+E V ET 0 out Lanzani, Juan Francisco
+E V ET 0 in Pereira, Lucas
+E V ET 0 in Nieto, Raul Emir

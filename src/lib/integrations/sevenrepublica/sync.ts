@@ -77,7 +77,8 @@ export interface ZonaSR {
   rama: string;
   competencia: string;
   zona: string;
-  puestos: Array<{ equipo: string }>;
+  /** En el orden de la tabla oficial; `pj` = partidos jugados con resultado publicado. */
+  puestos: Array<{ equipo: string; pj?: number }>;
 }
 export interface PlanillaSR {
   partidos: PartidoSR[];
@@ -98,7 +99,7 @@ export interface ResumenSR {
   partidosPlanilla: number;
   conResultado: number;
   actualizada: string | null;
-  torneos: Array<{ nombre: string; id: string | null; nuevos: number; actualizados: number; resultados: number }>;
+  torneos: Array<{ nombre: string; id: string | null; nuevos: number; actualizados: number; resultados: number; avanzados: number }>;
 }
 
 /* ── Configuración del torneo ─────────────────────────────────────────────── */
@@ -509,10 +510,101 @@ async function asegurarRondas(db: Rest, fase: Fila, torneo: Fila, enBase: Fila[]
   return rondas;
 }
 
+/* ── Avance automático de la fase final ───────────────────────────────────── */
+
+/** Ganador y perdedor de un cruce jugado; null si no se puede decidir (empate sin desempate). */
+function ganadorDe(m: Fila): { winner: string; loser: string } | null {
+  if (m.status !== 'final' || !m.home_club_id || !m.away_club_id) return null;
+  const s = m.score ?? {};
+  const h = numero(s.home);
+  const a = numero(s.away);
+  let lado: 'home' | 'away' | null = s.winner === 'home' || s.winner === 'away' ? s.winner : null;
+  if (!lado && h !== null && a !== null && h !== a) lado = h > a ? 'home' : 'away';
+  if (!lado && s.penalties) {
+    const ph = numero(s.penalties.home);
+    const pa = numero(s.penalties.away);
+    if (ph !== null && pa !== null && ph !== pa) lado = ph > pa ? 'home' : 'away';
+  }
+  if (!lado) return null;
+  return lado === 'home'
+    ? { winner: m.home_club_id, loser: m.away_club_id }
+    : { winner: m.away_club_id, loser: m.home_club_id };
+}
+
+/**
+ * Llena los lados vacíos de la fase final sin esperar a que la organización
+ * publique el cruce en su planilla:
+ *
+ *  - "Nº Zona X": cuando la zona terminó (en la planilla todos tienen sus
+ *    partidos jugados Y en la base todos los partidos del grupo están `final`),
+ *    el equipo de ese puesto en el orden de la tabla oficial de la planilla.
+ *  - "Ganador / Perdedor PNN": cuando el PNN del mismo torneo está `final`.
+ *
+ * Solo completa lados VACÍOS de partidos sin jugar: lo que publique la
+ * organización sigue mandando (el paso de la planilla pisa estos clubes si
+ * difieren). Repite hasta que no cambia nada, así un mismo turno puede
+ * encadenar semifinal → final.
+ */
+async function resolverCruces(
+  db: Rest, t: TorneoSR, torneo: Fila, faseGrupos: Fila, faseFinal: Fila,
+  zonas: ZonaSR[], grupoDe: Map<string, string>, entradaDe: Map<string, string | null>,
+  escribir: boolean, log: (l: string) => void,
+): Promise<number> {
+  const grupoPartidos = await db.leer(`matches?select=group_id,status&phase_id=eq.${faseGrupos.id}`);
+  const zonaTerminada = new Map<string, string[]>();
+  for (const z of zonas) {
+    const nombre = `Zona ${z.zona}`;
+    const gid = grupoDe.get(nombre);
+    const jugados = z.puestos.every((p) => Number(p.pj) === z.puestos.length - 1);
+    const enBase = grupoPartidos.filter((m) => m.group_id === gid);
+    const cerrados = enBase.length > 0 && enBase.every((m) => m.status === 'final');
+    if (gid && jugados && cerrados) zonaTerminada.set(nombre, z.puestos.map((p) => clubDe(t.rama, p.equipo)));
+  }
+
+  const cruces = await db.leer(`matches?select=id,status,score,home_club_id,away_club_id,is_visible,bracket_match_code,participant_source&phase_id=eq.${faseFinal.id}`);
+  const porCodigo = new Map(cruces.filter((m) => m.bracket_match_code).map((m) => [m.bracket_match_code as string, m]));
+  const resolver = (o: Fila | null | undefined): string | null => {
+    if (!o) return null;
+    if (o.type === 'standing') return zonaTerminada.get(o.group)?.[Number(o.position) - 1] ?? null;
+    if (o.type === 'winner' || o.type === 'loser') {
+      const r = ganadorDe(porCodigo.get(o.ref) ?? {});
+      return r ? (o.type === 'winner' ? r.winner : r.loser) : null;
+    }
+    return null;
+  };
+
+  let cambiados = 0;
+  for (let vuelta = 0; vuelta < 4; vuelta++) {
+    let enEsta = 0;
+    for (const m of cruces) {
+      if (m.status === 'final' || isMatchLive(m.status)) continue;
+      const cambios: Fila = {};
+      for (const lado of ['home', 'away'] as const) {
+        if (m[`${lado}_club_id`]) continue;
+        const club = resolver(m.participant_source?.[lado]);
+        if (!club) continue;
+        if (!entradaDe.has(club)) { log(`  ! ${m.bracket_match_code}: ${club} no es participante, no se avanza`); continue; }
+        cambios[`${lado}_club_id`] = club;
+        cambios[`${lado}_season_entry_id`] = entradaDe.get(club);
+      }
+      if (!Object.keys(cambios).length) continue;
+      Object.assign(m, cambios);
+      if (m.home_club_id && m.away_club_id && !m.is_visible) cambios.is_visible = m.is_visible = true;
+      log(`  » ${m.bracket_match_code}: ${m.home_club_id ?? '?'} v ${m.away_club_id ?? '?'} (avance automático)`);
+      if (escribir) await db.actualizar(`matches?id=eq.${m.id}`, { ...cambios, updated_at: ahora() });
+      enEsta += 1;
+    }
+    cambiados += enEsta;
+    if (!enEsta) break;
+  }
+  return cambiados;
+}
+const isMatchLive = (s: unknown) => ['live', 'playing', 'in_progress', 'half_time', 'halftime', 'paused'].includes(String(s ?? ''));
+
 /* ── Sincronización de un torneo ──────────────────────────────────────────── */
 
 async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escribir: boolean, log: (l: string) => void) {
-  const resumen = { nombre: t.nombre, id: null as string | null, nuevos: 0, actualizados: 0, resultados: 0 };
+  const resumen = { nombre: t.nombre, id: null as string | null, nuevos: 0, actualizados: 0, resultados: 0, avanzados: 0 };
   let [torneo] = await db.leer(`tournaments?select=id,name,current_season_id&slug=eq.${t.slug}`);
   if (!torneo) {
     const id = await crearTorneo(db, t, datos, escribir, log);
@@ -568,7 +660,7 @@ async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escri
   }
   const rondasFinal = await asegurarRondas(db, faseFinal, torneo, rondasEnBase, quieroFinal, log);
 
-  const enBase = await db.leer(`matches?select=id,external_id,status,score,home_club_id,away_club_id,is_visible,phase_id,date_time,pitch,venue,home_base_points,away_base_points&tournament_id=eq.${torneo.id}`);
+  const enBase = await db.leer(`matches?select=id,external_id,status,score,home_club_id,away_club_id,is_visible,phase_id,date_time,pitch,venue,home_base_points,away_base_points,official_sheet_number&tournament_id=eq.${torneo.id}`);
   const porExt = new Map(enBase.filter((m) => m.external_id).map((m) => [m.external_id as string, m]));
   const porPar = new Map(enBase.filter((m) => m.phase_id === faseGrupos.id && m.home_club_id && m.away_club_id)
     .map((m) => [[m.home_club_id, m.away_club_id].sort().join('|'), m]));
@@ -656,7 +748,9 @@ async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escri
     const visible = Boolean(casa && fuera);
     if (m.is_visible !== visible && (cruce || visible)) cambios.is_visible = visible;
 
-    if (marcador && casa && fuera) {
+    // Con la planilla oficial de la UAR cargada (official_sheet_number), el marcador sale de sus
+    // eventos y la planilla del torneo ya no lo pisa: Rosario 26-5 Santiagueña (329889) figuraba 24-5.
+    if (marcador && casa && fuera && !m.official_sheet_number) {
       const [pl, pv] = puntosDe(marcador[0], marcador[1]);
       const igual = m.status === 'final' && m.score?.home === marcador[0] && m.score?.away === marcador[1]
         && m.home_base_points === pl && m.away_base_points === pv;
@@ -695,6 +789,9 @@ async function sincronizarTorneo(db: Rest, t: TorneoSR, datos: PlanillaSR, escri
     const r = await recalculatePhaseStandingsScopes(torneo.id, faseGrupos.id, 'general', torneo.current_season_id);
     if (!r.ok) log('  ! la tabla no se pudo recalcular');
   }
+
+  // Sin esperar a la organización: zona terminada → su puesto; cruce jugado → ganador/perdedor.
+  resumen.avanzados = await resolverCruces(db, t, torneo, faseGrupos, faseFinal, zonasDelTorneo, grupoDe, entradaDe, escribir, log);
   log(`  ${resumen.nuevos} nuevos · ${resumen.actualizados} actualizados · ${resumen.resultados} resultado(s)`);
   return resumen;
 }
