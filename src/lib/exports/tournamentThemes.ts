@@ -50,6 +50,10 @@ export const TOURNAMENT_THEMES = {
     // Campeones Veco Villegas: fondo Negro, acento verde de marca (G22 Dark) y Story.
     veco: { id: 'veco', image: `${IMG}negro.jpg`, bg: '#181818', accent: '#00a365', highlight: '#ffffff', format: '1080x1920' },
     celeste: { id: 'celeste', image: `${IMG}cian.jpg`, bg: '#167c95', accent: '#ffffff', highlight: '#ffffff' },
+    // Seven de la República: la base celeste nacional de sus placas. Campeonato en
+    // blanco; Ascenso con las letras doradas.
+    sevenRepublica: { id: 'seven-republica', image: '/exports/bases/seven-republica-celeste-post-sin-foto.webp', bg: '#234f79', accent: '#ffffff', highlight: '#7dd3fc' },
+    sevenRepublicaAscenso: { id: 'seven-republica-ascenso', image: '/exports/bases/seven-republica-celeste-post-sin-foto.webp', bg: '#234f79', accent: '#F2C230', highlight: '#fde68a' },
 } as const satisfies Record<string, TournamentExportTheme>;
 
 /**
@@ -101,6 +105,8 @@ export function resolveTournamentExportTheme(tournamentName: string | null | und
 
     // ── Torneos con identidad propia ───────────────────────────────────
     if (has(name, /veco villegas/)) return T.veco;
+    // Antes que el ascenso: "seven" lo mandaba al dorado aunque fuera el Campeonato.
+    if (has(name, /seven de la republica/)) return has(name, /ascenso/) ? T.sevenRepublicaAscenso : T.sevenRepublica;
 
     // ── Internacionales ────────────────────────────────────────────────
     if (has(name, /nations championship/)) return T.nationsChampionship;

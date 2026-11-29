@@ -96,3 +96,10 @@ test('Clausura Andina: dorado de ascenso; Cordillerano: rojo de regional', () =>
     assert.equal(resolve('Torneo Apertura de la Unión Andina')?.id, T.ascenso.id);
     assert.equal(resolve('Torneo Cordillerano')?.id, T.regional.id);
 });
+
+test('Seven de la República: celeste; el Ascenso con letras doradas', () => {
+    assert.deepEqual(
+        ids(['Seven de la República - Campeonato', 'Seven de la República Femenino - Campeonato', 'Seven de la República - Ascenso', 'Seven de la República Femenino - Ascenso']),
+        [T.sevenRepublica.id, T.sevenRepublica.id, T.sevenRepublicaAscenso.id, T.sevenRepublicaAscenso.id],
+    );
+});
