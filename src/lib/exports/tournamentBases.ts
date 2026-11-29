@@ -49,9 +49,12 @@ const BASES = {
     // Celeste argentino: la misma base recoloreada por luminancia (sombras azul marino,
     // luces celeste), con el rótulo blanco intacto. Femenino y Ascenso.
     sevenRepublicaCeleste: base('seven-republica-celeste', 'Seven de la República · celeste', 'seven-republica-celeste'),
-    // El Ascenso: celeste con las letras en dorado.
+    // Azul nacional: la foto azul de los torneos de la UAR (export-backgrounds/azul.jpg),
+    // la misma de sus tablas y fixtures. Es la que lleva la República.
+    sevenRepublicaAzul: base('seven-republica-azul', 'Seven de la República', 'seven-republica-azul'),
+    // El Ascenso: azul con las letras en dorado.
     sevenRepublicaAscenso: {
-        ...base('seven-republica-ascenso', 'Seven de la República · Ascenso', 'seven-republica-celeste'),
+        ...base('seven-republica-ascenso', 'Seven de la República · Ascenso', 'seven-republica-azul'),
         ink: '#F2C230',
     },
 } as const;
@@ -66,12 +69,12 @@ const SVNS3_TOURNAMENTS = new Set([
     '20b7a516-3ff9-4c18-9b8b-ad76576b63b1', // svns3-2027-w
 ]);
 
-// Seven de la República 2026 (Paraná): los cuatro en el celeste nacional; los dos
+// Seven de la República 2026 (Paraná): los cuatro en el azul nacional; los dos
 // Ascensos, además, con letras doradas.
 const SEVEN_REPUBLICA_TOURNAMENTS = new Map<string, TournamentExportBase>([
-    ['d1e5bc34-89e7-4211-866f-0cc8393bdef9', BASES.sevenRepublicaCeleste], // Campeonato
+    ['d1e5bc34-89e7-4211-866f-0cc8393bdef9', BASES.sevenRepublicaAzul], // Campeonato
     ['4284b867-6682-4874-ae73-c636a429b5f8', BASES.sevenRepublicaAscenso], // Ascenso
-    ['6fbcdb47-78e5-49d0-b3c2-41b49e306d5d', BASES.sevenRepublicaCeleste], // Femenino - Campeonato
+    ['6fbcdb47-78e5-49d0-b3c2-41b49e306d5d', BASES.sevenRepublicaAzul], // Femenino - Campeonato
     ['f31caf4a-a366-4d69-b643-06a61244b803', BASES.sevenRepublicaAscenso], // Femenino - Ascenso
 ]);
 
