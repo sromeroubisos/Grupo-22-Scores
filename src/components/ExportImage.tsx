@@ -12029,7 +12029,9 @@ async function drawDailyMatches(
         ctx.stroke();
 
 
-        if (match.dateLabel) {
+        // Con más de 5 partidos la fila es baja y la fecha se monta sobre el
+        // nombre del visitante: ahí se saca (el día ya va en el encabezado).
+        if (match.dateLabel && matches.length <= 5) {
             ctx.textAlign = 'right';
             ctx.fillStyle = mutedColor;
             ctx.font = `700 ${isStory ? 16 : 14}px ${FONT_BODY}`;
