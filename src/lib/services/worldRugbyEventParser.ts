@@ -431,6 +431,34 @@ export function wrPhaseLabel(phase: string): string {
     return raw;
 }
 
+/**
+ * El Mundial de seven manda a veces un grupo con la fase "Pool" pelada, sin letra
+ * (Burdeos 2026: los grupos B y C llegan como "Pool B"/"Pool C" y el A como "Pool").
+ * Sin letra esos partidos caían en el cuadro. Toman la primera letra que no usa otro
+ * grupo; si hubiera dos grupos así, se separan por quién juega con quién.
+ */
+function asignarGruposSinLetra(drafts: { pool: string | null; phase: string; home: WrSide; away: WrSide }[]): void {
+    const sueltos = drafts.filter((d) => !d.pool && /^Pool$/i.test(d.phase) && !d.home.placeholder && !d.away.placeholder);
+    if (!sueltos.length) return;
+    const clave = (s: WrSide) => (s.country || s.name).toLowerCase();
+    const padre = new Map<string, string>();
+    const raiz = (x: string): string => {
+        while (padre.get(x) !== x) x = padre.get(x) as string;
+        return x;
+    };
+    for (const d of sueltos) {
+        for (const k of [clave(d.home), clave(d.away)]) if (!padre.has(k)) padre.set(k, k);
+        const a = raiz(clave(d.home));
+        const b = raiz(clave(d.away));
+        if (a !== b) padre.set(a < b ? b : a, a < b ? a : b);
+    }
+    const usadas = new Set(drafts.map((d) => d.pool).filter((p): p is string => !!p));
+    const libres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((l) => !usadas.has(l));
+    const raices = [...new Set([...padre.keys()].map(raiz))].sort();
+    const letraDe = new Map(raices.map((r, i) => [r, libres[i] ?? null]));
+    for (const d of sueltos) d.pool = letraDe.get(raiz(clave(d.home))) ?? null;
+}
+
 function dayKeyOf(kickoffMs: number, gmtOffsetHours: number): string {
     return new Date(kickoffMs + gmtOffsetHours * MS_HOUR).toISOString().slice(0, 10);
 }
@@ -497,6 +525,7 @@ export function parseWrSchedule(json: unknown, event: WrEventDef, nowMs: number)
         });
     }
 
+    asignarGruposSinLetra(drafts);
     const poolDays = [...new Set(drafts.filter((d) => d.pool && d.dayKey).map((d) => d.dayKey as string))].sort();
 
     return drafts

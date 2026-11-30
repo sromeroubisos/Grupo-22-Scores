@@ -143,12 +143,14 @@ async function asegurarParticipantes(
 ): Promise<number> {
     const [partR, fppR] = await Promise.all([
         sb.from('tournament_participants').select('id, club_id').eq('tournament_id', torneo.id).limit(1000),
-        sb.from('tournament_phase_participants').select('participant_id').eq('phase_id', faseId).limit(1000),
+        sb.from('tournament_phase_participants').select('id, participant_id, group_id').eq('phase_id', faseId).limit(1000),
     ]);
     if (partR.error) throw new Error(`no se pudieron leer los participantes (${partR.error.message})`);
     if (fppR.error) throw new Error(`no se pudieron leer los participantes de fase (${fppR.error.message})`);
     const porClub = new Map(((partR.data ?? []) as { id: string; club_id: string }[]).map((p) => [p.club_id, p.id]));
-    const enFase = new Set(((fppR.data ?? []) as { participant_id: string }[]).map((f) => f.participant_id));
+    const filasFase = (fppR.data ?? []) as { id: string; participant_id: string; group_id: string | null }[];
+    const enFase = new Set(filasFase.map((f) => f.participant_id));
+    const filaFaseDe = new Map(filasFase.map((f) => [f.participant_id, f]));
     let nuevos = 0;
 
     for (const [clubId, nombre] of clubes) {
@@ -182,6 +184,14 @@ async function asegurarParticipantes(
             });
             if (r.error) throw new Error(`participante de fase ${clubId}: ${r.error.message}`);
             enFase.add(pid);
+        } else {
+            // Ya estaba en la fase pero sin su grupo (llegó de World Rugby sin letra): se lo pone.
+            const fila = filaFaseDe.get(pid);
+            const grupo = grupoDe.get(clubId);
+            if (fila && grupo && fila.group_id !== grupo) {
+                const r = await sb.from('tournament_phase_participants').update({ group_id: grupo, updated_at: ahora }).eq('id', fila.id);
+                if (r.error) throw new Error(`grupo del participante ${clubId}: ${r.error.message}`);
+            }
         }
     }
     return nuevos;
@@ -314,7 +324,7 @@ async function asegurarCuadro(sb: Sb, faseId: string, seasonId: string | null, a
     const [faseR, partidosR, rondasR] = await Promise.all([
         sb.from('tournament_phases').select('phase_type').eq('id', faseId).single(),
         sb.from('matches').select('id, round_label, round_uuid').eq('phase_id', faseId).limit(1000),
-        sb.from('tournament_rounds').select('id, name, order_index').eq('phase_id', faseId),
+        sb.from('tournament_rounds').select('id, name, order_index, notes').eq('phase_id', faseId),
     ]);
     if (faseR.error) throw new Error(`no se pudo leer la fase (${faseR.error.message})`);
     if (partidosR.error) throw new Error(`no se pudieron leer los cruces (${partidosR.error.message})`);
@@ -354,7 +364,50 @@ async function asegurarCuadro(sb: Sb, faseId: string, seasonId: string | null, a
         if (r.error) throw new Error(`no se pudieron colgar los cruces de su ronda (${r.error.message})`);
         escritas += ids.length;
     }
+    // Una ronda que armó el sincronizador y quedó sin cruces (sus partidos volvieron al grupo) se va.
+    const enUso = new Set(partidos.map((p) => rondaPorNombre.get(rondaCuadro(p.round_label).nombre)));
+    const vacias = ((rondasR.data ?? []) as { id: string; notes?: string | null }[])
+        .filter((r) => !enUso.has(r.id) && r.notes === ORIGEN)
+        .map((r) => r.id);
+    if (vacias.length) {
+        const r = await sb.from('tournament_rounds').delete().in('id', vacias);
+        if (r.error) throw new Error(`no se pudieron borrar las rondas vacías (${r.error.message})`);
+        escritas += vacias.length;
+    }
     return escritas;
+}
+
+/**
+ * Los partidos de grupo que están guardados en la fase del cuadro pasan a la fase de grupos,
+ * con su grupo y su fecha, y sin ronda del cuadro. Pasaba con los que World Rugby mandó con la
+ * fase "Pool" sin letra. Devuelve cuántos movió.
+ */
+async function reubicarPartidosDeGrupo(
+    sb: Sb,
+    gruposId: string,
+    finalId: string,
+    vinculados: readonly { filaId: string | null; fixture: WrFixture }[],
+    grupoIdDe: ReadonlyMap<string, string>,
+    ahora: string,
+): Promise<number> {
+    const deGrupo = new Map(vinculados.filter((v) => v.fixture.pool && v.filaId).map((v) => [v.filaId as string, v.fixture]));
+    if (!deGrupo.size) return 0;
+    const { data, error } = await sb.from('matches').select('id').eq('phase_id', finalId).in('id', [...deGrupo.keys()]);
+    if (error) throw new Error(`no se pudieron leer los partidos del cuadro (${error.message})`);
+    let movidos = 0;
+    for (const { id } of (data ?? []) as { id: string }[]) {
+        const f = deGrupo.get(id) as WrFixture;
+        const r = await sb.from('matches').update({
+            phase_id: gruposId,
+            group_id: grupoIdDe.get(f.pool as string) ?? null,
+            round_label: f.stageLabel,
+            round_uuid: null,
+            updated_at: ahora,
+        }).eq('id', id);
+        if (r.error) throw new Error(`no se pudo pasar ${id} a su grupo (${r.error.message})`);
+        movidos += 1;
+    }
+    return movidos;
 }
 
 /**
@@ -525,6 +578,17 @@ export async function sincronizarEtapa(
             if (error) errors.push(`${a.id}: ${error.message}`);
         }
         base.escribio = plan.crear.length + plan.actualizar.length > 0;
+
+        // Un partido de grupo que había caído en el cuadro (World Rugby lo mandó sin letra) vuelve a su grupo.
+        if (fases.grupos && fases.final) {
+            try {
+                if ((await reubicarPartidosDeGrupo(sb, fases.grupos.id, fases.final.id, plan.vinculados, grupoIdDe, ahoraIso)) > 0) {
+                    base.escribio = true;
+                }
+            } catch (e) {
+                errors.push(`grupos: ${e instanceof Error ? e.message : 'error'}`);
+            }
+        }
 
         // La cronología de lo que se juega o ya terminó (si cambió, o todavía no la tiene).
         if (opciones.conEventos) {
