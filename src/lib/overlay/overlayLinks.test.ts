@@ -79,3 +79,16 @@ test('sameLinkTarget: editado (otro ajuste u otro partido) ya no es lo mismo', (
   assert.equal(sameLinkTarget(saved, '/overlay/partido/abc', { estilo: 'bloques', enlace: 'tok' }), false);
   assert.equal(sameLinkTarget(saved, '/overlay/partido/otro', { estilo: 'bloques', pos: 'arriba', enlace: 'tok' }), false);
 });
+
+test('un enlace permanente no vence y no avisa', async () => {
+  const { PERMANENT_EXPIRY, isPermanent, parseDuration } = await import('./overlayLinks.ts');
+  assert.equal(linkExpiry(NOW, 'permanente'), PERMANENT_EXPIRY);
+  assert.equal(isPermanent(linkExpiry(NOW, 'permanente')), true);
+  assert.equal(isPermanent(linkExpiry(NOW)), false);
+  const status = linkStatus(PERMANENT_EXPIRY, NOW);
+  assert.equal(status.state, 'vigente');
+  assert.equal(status.label, 'Permanente');
+  assert.deepEqual(linksSummary([{ expiresAt: PERMANENT_EXPIRY }], NOW), { soon: 0, expired: 0 });
+  assert.equal(parseDuration('permanente'), 'permanente');
+  assert.equal(parseDuration('siempre'), null);
+});

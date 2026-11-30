@@ -10,6 +10,7 @@ import OverlayStage from '../../_components/OverlayStage';
 import { G22Card, SetupHint } from '../../_components/G22Card';
 import MatchOverlay from '../../partido/[id]/MatchOverlay';
 import SponsorsOverlay from './SponsorsOverlay';
+import { ManualFormation, ManualStats } from './ManualMatchViews';
 import styles from '../../_components/g22.module.css';
 
 /**
@@ -19,7 +20,14 @@ import styles from '../../_components/g22.module.css';
  * ancho, con la gente hablando arriba), como el nombre de quien habla, o como
  * la tarjeta de marca.
  */
-export default function ManualOverlay({ id, config }: { id: string; config: OverlayConfig }) {
+export default function ManualOverlay({ id, config, view = 'marcador', side = 'ambos', drawing = 'auto' }: {
+  id: string;
+  config: OverlayConfig;
+  /** Qué se ve de un partido manual: el marcador, la formación o las estadísticas. */
+  view?: 'marcador' | 'formacion' | 'estadisticas';
+  side?: 'ambos' | 'local' | 'visita';
+  drawing?: 'auto' | 'cancha' | 'lista';
+}) {
   const [kind, setKind] = useState<ManualKind | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   // `/overlay/manual/demo?prueba=1`: el titular de muestra del generador.
@@ -42,8 +50,12 @@ export default function ManualOverlay({ id, config }: { id: string; config: Over
   }, [id, demo, demoSponsors]);
 
   if (demoSponsors) return <SponsorsOverlay id={id} config={config} demo />;
+  if (demo && view === 'formacion') return <ManualFormation id={id} config={config} demo side={side} view={drawing} />;
+  if (demo && view === 'estadisticas') return <ManualStats id={id} config={config} demo />;
   if (demo) return <HeadlineOverlay id={id} config={config} demo />;
   if (failure) return <SetupHint>G22 · {failure}</SetupHint>;
+  if (kind === 'marcador' && view === 'formacion') return <ManualFormation id={id} config={config} demo={false} side={side} view={drawing} />;
+  if (kind === 'marcador' && view === 'estadisticas') return <ManualStats id={id} config={config} demo={false} />;
   if (kind === 'marcador') return <MatchOverlay matchId={id} config={config} manual />;
   if (kind === 'titular') return <HeadlineOverlay id={id} config={config} />;
   if (kind === 'sponsors') {

@@ -15,7 +15,7 @@ import styles from '../../_components/g22.module.css';
  */
 
 type Player = { number: number | null; name: string; position: string | null; starter: boolean; captain: boolean };
-type Lineups = { home: Player[]; away: Player[] };
+export type Lineups = { home: Player[]; away: Player[] };
 
 /** Dónde va cada dorsal de rugby en la cancha (x, y en %), de los forwards (arriba) al fullback. */
 const RUGBY_SPOTS: Record<number, [number, number]> = {
@@ -106,7 +106,7 @@ export default function FormationOverlay({
           setLineups({ home: readLineup(raw.home), away: readLineup(raw.away) });
           setFailure(null);
         } else if (!hasData.current) {
-          setFailure(response.status === 404 ? `No se encontró el partido «${matchId}» o no es público.` : 'No se pudo leer el partido.');
+          setFailure(response.status === 404 ? (matchId === 'demo' ? 'Elegí el partido en el generador de overlays: esta URL lo muestra sola.' : `No se encontró el partido «${matchId}» o no es público.`) : 'No se pudo leer el partido.');
         }
       } catch {
         if (!cancelled && !hasData.current) setFailure('Sin conexión con g22scores. Reintentando…');
@@ -133,7 +133,7 @@ export default function FormationOverlay({
   );
 }
 
-function FormationCard({
+export function FormationCard({
   match,
   lineups,
   side,

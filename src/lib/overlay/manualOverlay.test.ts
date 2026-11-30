@@ -228,3 +228,23 @@ test('vínculo: null lo saca, otro partido arranca sin corrección y viaja con s
   const back = applyGameAction(switched, { switch: switched.queue.at(-1)!.id }, 3000);
   assert.equal(back.link?.matchId, 'm1');
 });
+
+test('un pedido del panel: lo mismo al tocar que en el servidor, en el mismo orden', async () => {
+  const { applyManualPatch } = await import('./manualOverlay.ts');
+  const start = defaultManualState('marcador');
+  const now = 1_000_000;
+  // Arranca el reloj y anota un try en el mismo pedido: el try queda en el segundo 0, con 5 puntos.
+  const after = applyManualPatch('marcador', start, { clock: 'start', score: { event: { team: 'home', type: 'try', player: null } }, state: { status: 'vivo' } }, now) as ManualScoreState;
+  assert.equal(after.home.score, 5);
+  assert.equal(after.status, 'vivo');
+  assert.equal(after.clock.running, true);
+  assert.equal(after.events.length, 1);
+  // Mismo pedido, misma hora → mismo resultado (el panel y el servidor no se contradicen).
+  // Solo el id del evento nuevo es propio de cada lado: al responder, el panel adopta el del servidor.
+  const withoutIds = (state: ManualScoreState) => ({ ...state, events: state.events.map((event) => ({ ...event, id: "" })) });
+  const kick = { score: { event: { team: 'away', type: 'penalty_goal', player: null } } };
+  assert.deepEqual(withoutIds(applyManualPatch('marcador', start, kick, now) as ManualScoreState), withoutIds(applyManualPatch('marcador', start, kick, now) as ManualScoreState));
+  // Un titular solo mezcla su estado.
+  const headline = applyManualPatch('titular', defaultManualState('titular'), { state: { visible: true }, score: { undo: true } }, now) as ManualHeadlineState;
+  assert.equal(headline.visible, true);
+});

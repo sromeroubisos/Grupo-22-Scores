@@ -13,6 +13,7 @@ import {
 } from '@/lib/overlay/sponsorsOverlay';
 import styles from './control.module.css';
 import own from './sponsorsPanel.module.css';
+import { DraftInput } from './DraftInput';
 
 /**
  * Panel del overlay de sponsors: cuatro niveles (Title, Main, Sponsor,
@@ -52,12 +53,10 @@ const cleanName = (fileName: string) => fileName.replace(/\.[a-z0-9]+$/i, '').re
 export default function SponsorsPanel({
   state,
   patchNow,
-  patchText,
   uploadLogo,
 }: {
   state: ManualSponsorsState;
   patchNow: (patch: Patch) => void;
-  patchText: (patch: Patch) => void;
   uploadLogo: (file: Blob, name: string) => Promise<UploadedLogo>;
 }) {
   const [busy, setBusy] = useState<SponsorTier | null>(null);
@@ -134,14 +133,14 @@ export default function SponsorsPanel({
           <span>Mostrar el nombre de cada nivel (“Main sponsors”, “Acompañan”)</span>
         </label>
         <div className={styles.pair}>
-          <label className={styles.field}>
+          <div className={styles.field}>
             <span>Título de la grilla (opcional)</span>
-            <input value={state.heading} maxLength={60} placeholder="Gracias a nuestros sponsors" onChange={(e) => patchText({ heading: e.target.value })} />
-          </label>
-          <label className={styles.field}>
+            <DraftInput label="Título de la grilla" value={state.heading} maxLength={60} placeholder="Gracias a nuestros sponsors" onSave={(heading) => patchNow({ heading })} />
+          </div>
+          <div className={styles.field}>
             <span>Segundos por página</span>
-            <input type="number" min={2} max={120} value={state.rotate} onChange={(e) => patchNow({ rotate: Number(e.target.value) || 8 })} />
-          </label>
+            <DraftInput label="Segundos por página" type="number" min={2} max={120} value={String(state.rotate)} onSave={(raw) => patchNow({ rotate: Number(raw) || 8 })} />
+          </div>
         </div>
         <p className={styles.muted}>{total} de {MAX_SPONSOR_LOGOS} logos cargados.</p>
       </section>
@@ -163,13 +162,13 @@ export default function SponsorsPanel({
                 {logos.map((logo, index) => (
                   <li key={`${logo.id}-${index}`}>
                     <span className={own.thumb} data-surface={state.surface}><img src={logo.url} alt="" /></span>
-                    <input
+                    <DraftInput
                       className={own.name}
                       value={logo.name}
                       maxLength={60}
-                      aria-label="Nombre del sponsor"
+                      label="Nombre del sponsor"
                       placeholder="Nombre (opcional)"
-                      onChange={(e) => patchText({ tiers: { [tier.id]: logos.map((other, at) => (at === index ? { ...other, name: e.target.value } : other)) } })}
+                      onSave={(name) => setTier(tier.id, state.tiers[tier.id].map((other, at) => (at === index ? { ...other, name } : other)))}
                     />
                     <div className={own.actions}>
                       <button type="button" aria-label="Subir" disabled={index === 0} onClick={() => move(tier.id, index, -1)}>↑</button>

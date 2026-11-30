@@ -26,8 +26,25 @@ const STRIPPED_PARAMS = ['enlace', 'prueba'];
 
 const BASE = 'https://g22.invalid';
 
-export function linkExpiry(from: number): string {
-  return new Date(from + LINK_TTL_DAYS * DAY_MS).toISOString();
+/**
+ * Un enlace PERMANENTE no vence: se guarda con este vencimiento centinela en
+ * vez de una columna aparte, así todo lo que compara `expires_at` contra la
+ * hora (la página al aire, los avisos) lo deja pasar sin enterarse.
+ */
+export const PERMANENT_EXPIRY = '9999-12-31T00:00:00.000Z';
+
+export type LinkDuration = 'temporal' | 'permanente';
+
+export function isPermanent(expiresAt: string): boolean {
+  return expiresAt.startsWith('9999-');
+}
+
+export function linkExpiry(from: number, duration: LinkDuration = 'temporal'): string {
+  return duration === 'permanente' ? PERMANENT_EXPIRY : new Date(from + LINK_TTL_DAYS * DAY_MS).toISOString();
+}
+
+export function parseDuration(raw: unknown): LinkDuration | null {
+  return raw === 'temporal' || raw === 'permanente' ? raw : null;
 }
 
 /**
@@ -100,6 +117,7 @@ export type LinkStatus = {
 };
 
 export function linkStatus(expiresAt: string, now: number): LinkStatus {
+  if (isPermanent(expiresAt)) return { state: 'vigente', daysLeft: Number.POSITIVE_INFINITY, label: 'Permanente' };
   const end = Date.parse(expiresAt);
   if (!Number.isFinite(end)) return { state: 'vencido', daysLeft: -1, label: 'Venció' };
   const left = end - now;

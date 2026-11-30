@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { LINK_TTL_DAYS, linkAirPath, linkStatus, linksSummary, normalizeLinkPath, sharePath, type SavedLink } from '@/lib/overlay/overlayLinks';
+import { LINK_TTL_DAYS, isPermanent, linkAirPath, linkStatus, linksSummary, sharePath, type SavedLink } from '@/lib/overlay/overlayLinks';
 import { KIND_DEFS } from './catalog';
 import { savedTarget } from './fromPath';
 import { Canvas } from './Canvas';
@@ -11,7 +11,8 @@ import own from './mine.module.css';
 /**
  * "Mis overlays": los enlaces guardados para OBS / vMix, con su vencimiento.
  *
- * Cada enlace vale 15 días desde que se guarda o se renueva. Renovar y EDITAR
+ * Cada enlace es temporal (15 días desde que se crea o se renueva) o permanente
+ * (no vence). Renovar, pasar a permanente y EDITAR
  * mantienen la MISMA URL: no hay que tocar la fuente en OBS. El aviso de arriba
  * cuenta los que vencen en 3 días o menos y los ya vencidos.
  */
@@ -314,7 +315,7 @@ export function MyOverlays({ origin, store, onCreate, onEdit }: { origin: string
                     <b>{linkKindLabel(link.path)}</b> · {link.path}
                   </span>
                 </div>
-                <span className={own.badge} data-state={status.state} title={`Vence el ${formatExpiry(link.expiresAt)}`}>
+                <span className={own.badge} data-state={status.state} title={isPermanent(link.expiresAt) ? 'No vence' : `Vence el ${formatExpiry(link.expiresAt)}`}>
                   {status.label}
                 </span>
                 <div className={own.actions}>
@@ -330,9 +331,20 @@ export function MyOverlays({ origin, store, onCreate, onEdit }: { origin: string
                   <button type="button" className={styles.secondary} onClick={() => void copy(link)} disabled={status.state === 'vencido'} title={status.state === 'vencido' ? 'Renovalo para volver a usarlo' : undefined}>
                     {copied === link.id ? 'Copiada' : 'Copiar URL'}
                   </button>
-                  <button type="button" className={styles.secondary} disabled={busy === link.id} onClick={() => void run(link.id, () => patch(link.id, { renovar: true }))}>
-                    {busy === link.id ? 'Renovando…' : `Renovar ${LINK_TTL_DAYS} días`}
-                  </button>
+                  {isPermanent(link.expiresAt) ? (
+                    <button type="button" className={styles.secondary} disabled={busy === link.id} onClick={() => void run(link.id, () => patch(link.id, { duracion: 'temporal' }))} title={`Pasa a vencer a los ${LINK_TTL_DAYS} días`}>
+                      Hacer temporal
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className={styles.secondary} disabled={busy === link.id} onClick={() => void run(link.id, () => patch(link.id, { renovar: true }))}>
+                        {busy === link.id ? 'Guardando…' : `Renovar ${LINK_TTL_DAYS} días`}
+                      </button>
+                      <button type="button" className={styles.secondary} disabled={busy === link.id} onClick={() => void run(link.id, () => patch(link.id, { duracion: 'permanente' }))}>
+                        Hacer permanente
+                      </button>
+                    </>
+                  )}
                   {confirming === link.id ? (
                     <>
                       <button type="button" className={own.danger} onClick={() => { setConfirming(null); void run(link.id, () => remove(link.id)); }}>
@@ -353,7 +365,7 @@ export function MyOverlays({ origin, store, onCreate, onEdit }: { origin: string
         <div className={own.empty}>
           {onCreate ? (
             <>
-              <p>Todavía no guardaste ninguno. Elegí un gráfico, personalizalo y tocá «Guardar y copiar».</p>
+              <p>Todavía no tenés ninguno. Elegí un gráfico: se crea solo, con la URL lista para OBS.</p>
               <button type="button" className={styles.primary} onClick={onCreate}>Crear mi primer overlay</button>
             </>
           ) : (
@@ -366,94 +378,102 @@ export function MyOverlays({ origin, store, onCreate, onEdit }: { origin: string
   );
 }
 
-/* ─────────────── guardar, en el editor ─────────────── */
+/* ─────────────── la URL, en el editor ─────────────── */
 
 /**
- * Guardar desde el editor. Con `editing` (se abrió desde Mis overlays) guarda
- * ENCIMA del mismo enlace: mismo token, misma URL en OBS, y la página al aire
- * se pasa sola a la configuración nueva en menos de un minuto.
+ * La URL para OBS de lo que se está editando. El overlay ya está creado al
+ * abrirlo y cada cambio se guarda solo sobre el MISMO enlace: no hay botón de
+ * guardar. Acá se copia, se renombra y se elige si vence (15 días) o no.
  */
-export function SaveLink({ relative, missing, origin, defaultTitle, store, editing, onSaved, allowNew = true }: {
-  relative: string;
-  missing: string | null;
+export function LiveLink({ link, origin, store, onChange, saveState, creating, problem, missing }: {
+  link: SavedLink | null;
   origin: string;
-  defaultTitle: string;
   store: SavedLinks;
-  editing: SavedLink | null;
-  onSaved: (link: SavedLink) => void;
-  /** false = solo gestiona overlays compartidos: no puede guardar uno nuevo. */
-  allowNew?: boolean;
+  onChange: (link: SavedLink) => void;
+  saveState: 'idle' | 'pending' | 'saved' | 'error';
+  creating: boolean;
+  problem: string | null;
+  /** Qué le falta al gráfico para mostrar datos reales (la URL igual ya anda). */
+  missing: string | null;
 }) {
-  const { save, patch, offset } = store;
-  const now = useNow(offset);
-  const [title, setTitle] = useState(editing?.title ?? '');
-  const [saved, setSaved] = useState<SavedLink | null>(editing);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const now = useNow(store.offset);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState(link?.title ?? '');
+  const savedTitle = link?.title ?? '';
+  useEffect(() => { setTitle(savedTitle); }, [savedTitle]);
 
-  // El enlace puede llegar después de montar (el manual crea el suyo al crearse).
-  useEffect(() => {
-    if (editing && editing.id !== saved?.id) {
-      setSaved(editing);
-      setTitle((value) => value || editing.title);
-    }
-  }, [editing, saved?.id]);
+  if (!link) {
+    return (
+      <div className={own.save} role="status">
+        {problem ? <p className={styles.error}>{problem}</p> : <p className={styles.hint}>{creating ? 'Creando tu overlay y su URL…' : 'Preparando…'}</p>}
+      </div>
+    );
+  }
 
-  // Lo guardado es ESTA configuración: si cambia algo, hay que guardar de nuevo.
-  const sameTitle = !saved || !title.trim() || title.trim() === saved.title;
-  const current = saved && saved.path === normalizeLinkPath(relative) && sameTitle ? saved : null;
-  const airUrl = saved ? `${origin}${linkAirPath(saved.path, saved.token)}` : '';
-  const pending = Boolean(saved) && !current;
+  const airUrl = `${origin}${linkAirPath(link.path, link.token)}`;
+  const permanent = isPermanent(link.expiresAt);
+  const status = linkStatus(link.expiresAt, now);
 
-  const flash = () => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); };
-
-  const persist = async (asNew: boolean) => {
-    if (current && !asNew) { if (await copyText(airUrl)) flash(); return; }
-    setSaving(true);
-    setProblem(null);
+  const run = async (payload: Record<string, unknown>) => {
+    setBusy(true);
+    setError(null);
     try {
-      const link = saved && !asNew
-        ? await patch(saved.id, { path: relative, title: title.trim() || saved.title })
-        : await save(relative, title.trim() || defaultTitle);
-      setSaved(link);
-      onSaved(link);
-      if (await copyText(`${origin}${linkAirPath(link.path, link.token)}`)) flash();
+      onChange(await store.patch(link.id, payload));
     } catch (failure: unknown) {
-      setProblem(failure instanceof Error ? failure.message : 'No se pudo guardar.');
+      setError(failure instanceof Error ? failure.message : 'No se pudo guardar.');
     } finally {
-      setSaving(false);
+      setBusy(false);
+    }
+  };
+  const rename = () => {
+    const value = title.trim();
+    if (value && value !== link.title) void run({ title: value });
+    else setTitle(link.title);
+  };
+  const copyUrl = async () => {
+    if (await copyText(airUrl)) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
     }
   };
 
-  const label = saving ? 'Guardando…' : copied ? 'Copiada' : current ? 'Copiar' : saved ? 'Guardar cambios' : 'Guardar y copiar';
-
   return (
     <div className={own.save}>
-      {editing ? <p className={own.editing}>Editando <b>{editing.title}</b>. Al guardar, la URL de OBS sigue siendo la misma.</p> : null}
       <label className={own.saveField}>
         <span>Nombre en Mis overlays</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle} maxLength={120} disabled={Boolean(missing)} />
+        <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
       </label>
       <div className={styles.urlRow}>
-        <input className={styles.url} readOnly value={airUrl} placeholder={missing ? 'La URL aparece acá' : 'Guardalo para tener la URL de OBS'} onFocus={(e) => e.currentTarget.select()} aria-label="URL del overlay para OBS o vMix" />
-        <button type="button" className={styles.primary} onClick={() => void persist(false)} disabled={Boolean(missing) || saving} title={missing ?? undefined}>
-          {label}
+        <input className={styles.url} readOnly value={airUrl} onFocus={(e) => e.currentTarget.select()} aria-label="URL del overlay para OBS o vMix" />
+        <button type="button" className={styles.primary} onClick={() => void copyUrl()}>{copied ? 'Copiada' : 'Copiar'}</button>
+      </div>
+      <div className={own.duration} role="radiogroup" aria-label="Cuánto dura la URL">
+        <button type="button" role="radio" aria-checked={!permanent} disabled={busy} onClick={() => { if (permanent) void run({ duracion: 'temporal' }); }}>
+          <b>Temporal</b>
+          <span>Vence a los {LINK_TTL_DAYS} días; se renueva</span>
+        </button>
+        <button type="button" role="radio" aria-checked={permanent} disabled={busy} onClick={() => { if (!permanent) void run({ duracion: 'permanente' }); }}>
+          <b>Permanente</b>
+          <span>No vence nunca</span>
         </button>
       </div>
-      {pending ? (
-        <p className={own.pendingNote}>
-          Cambiaste ajustes. «Guardar cambios» los pasa al aire con la misma URL, en menos de un minuto.{' '}
-          {allowNew ? <button type="button" className={own.asNew} onClick={() => void persist(true)} disabled={Boolean(missing) || saving}>O guardalo como un overlay nuevo</button> : null}
-        </p>
-      ) : current ? (
-        <p className={own.savedNote}>
-          Guardado en Mis overlays. <b>{linkStatus(current.expiresAt, now).label}</b> ({formatExpiry(current.expiresAt)}). Renovalo desde la lista y la URL sigue siendo la misma.
-        </p>
-      ) : (
-        <p className={styles.hint}>{missing ?? `La URL de OBS sale al guardarlo. Vale ${LINK_TTL_DAYS} días y se renueva desde Mis overlays.`}</p>
-      )}
-      {problem ? <p className={styles.error} role="alert">{problem}</p> : null}
+      <p className={own.savedNote}>
+        {saveState === 'pending' ? 'Guardando el cambio…'
+          : saveState === 'error' ? 'No se pudo guardar el último cambio. Revisá la conexión: se reintenta al cambiar algo.'
+            : permanent ? <>Listo para OBS. <b>Permanente</b>: no hay que renovarla.</>
+              : (
+                <>
+                  Listo para OBS. <b>{status.label}</b> ({formatExpiry(link.expiresAt)}).{' '}
+                  <button type="button" className={own.asNew} disabled={busy} onClick={() => void run({ renovar: true })}>Renovar {LINK_TTL_DAYS} días</button>
+                </>
+              )}
+      </p>
+      <p className={styles.hint}>
+        {missing ? `${missing} La URL ya funciona: cuando lo elijas, OBS lo muestra solo.` : 'Todo cambio se guarda solo y OBS lo toma en menos de un minuto, con la misma URL.'}
+      </p>
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { MAX_MEMBERS_PER_LINK, linkExpiry, type LinkMember, type SavedLink } from '@/lib/overlay/overlayLinks';
+import { MAX_MEMBERS_PER_LINK, linkExpiry, type LinkDuration, type LinkMember, type SavedLink } from '@/lib/overlay/overlayLinks';
 import { getOverlayPlan } from '@/lib/server/overlayPlanStore';
 
 /**
@@ -121,7 +121,7 @@ export async function countUserLinks(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-export async function insertUserLink(userId: string, link: { title: string; kind: string; path: string }): Promise<SavedLink> {
+export async function insertUserLink(userId: string, link: { title: string; kind: string; path: string; duration?: LinkDuration }): Promise<SavedLink> {
   const now = Date.now();
   const { data, error } = await createAdminClient()
     .from('overlay_links')
@@ -133,7 +133,7 @@ export async function insertUserLink(userId: string, link: { title: string; kind
       path: link.path,
       created_at: new Date(now).toISOString(),
       renewed_at: new Date(now).toISOString(),
-      expires_at: linkExpiry(now),
+      expires_at: linkExpiry(now, link.duration),
     })
     .select(COLUMNS)
     .single();
@@ -146,12 +146,13 @@ export async function insertUserLink(userId: string, link: { title: string; kind
  * y/o EDITAR (otra ruta con el mismo token: la URL de OBS no cambia y la página
  * al aire se pasa sola a la configuración nueva).
  */
-export async function updateUserLink(userId: string, id: string, patch: { renew?: boolean; title?: string; path?: string; kind?: string }): Promise<SavedLink | null> {
+export async function updateUserLink(userId: string, id: string, patch: { renew?: boolean; title?: string; path?: string; kind?: string; duration?: LinkDuration }): Promise<SavedLink | null> {
   const now = Date.now();
   const update: Record<string, string> = {};
-  if (patch.renew) {
+  // Renovar o pasar a temporal: 15 días desde hoy. Permanente: no vence más.
+  if (patch.renew || patch.duration) {
     update.renewed_at = new Date(now).toISOString();
-    update.expires_at = linkExpiry(now);
+    update.expires_at = linkExpiry(now, patch.duration ?? 'temporal');
   }
   if (patch.title) update.title = patch.title;
   if (patch.path) update.path = patch.path;

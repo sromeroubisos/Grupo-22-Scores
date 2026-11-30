@@ -1,7 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { DraftInput } from './DraftInput';
+import { MAX_STAT_ROWS, type ManualStatRow } from '@/lib/overlay/matchStats';
 import {
+  applyManualPatch,
   MAX_GAMES,
   SCORING,
   currentHeadline,
@@ -32,9 +35,9 @@ type PanelLink = { path: string; token: string; expiresAt: string };
  * (`#clave=…`, que no viaja al servidor ni queda en logs) y se recuerda en este
  * navegador para no tener que pegarla de nuevo.
  *
- * Cada botón manda el cambio al instante; los textos, medio segundo después de
- * dejar de tipear. El panel relee el estado cada dos segundos: si dos personas
- * lo manejan a la vez, ven lo mismo.
+ * Cada botón manda el cambio al instante; los textos, recién al apretar
+ * «Guardar» o Enter (DraftInput). El panel relee el estado cada dos segundos:
+ * si dos personas lo manejan a la vez, ven lo mismo.
  */
 
 const KEY_STORAGE = (id: string) => `g22-overlay-key:${id}`;
@@ -53,20 +56,6 @@ function readKey(id: string): string {
   } catch {
     return fromHash ?? '';
   }
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-/** Mezcla de un nivel: `{ clock: { countdown } }` no borra el resto del reloj. */
-function mergePatch<T extends object>(current: T, patch: Patch): T {
-  const next: Record<string, unknown> = { ...(current as Record<string, unknown>) };
-  for (const [key, value] of Object.entries(patch)) {
-    const prev = next[key];
-    next[key] = isObject(value) && isObject(prev) ? { ...prev, ...value } : value;
-  }
-  return next as T;
 }
 
 function mmss(totalSeconds: number) {
@@ -99,8 +88,15 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
   const [canEdit, setCanEdit] = useState<boolean | null>(null);
   const askedSession = useRef(false);
   const [origin, setOrigin] = useState('');
-  const pendingText = useRef<number | null>(null);
   const lastLocalEdit = useRef(0);
+  // Cada pedido lleva un número: solo la respuesta del ÚLTIMO pisa lo que se ve.
+  // Con dos toques rápidos, la del primero llegaba sin el segundo y el número
+  // retrocedía un instante.
+  const lastRequest = useRef(0);
+  const kindRef = useRef<ManualKind | null>(null);
+  const offsetRef = useRef(0);
+  useEffect(() => { kindRef.current = kind; }, [kind]);
+  useEffect(() => { offsetRef.current = offset; }, [offset]);
 
   useEffect(() => {
     setKey(initialKey || readKey(id));
@@ -165,6 +161,13 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
     }
     setSaving(true);
     const requestedAt = Date.now();
+    const request = ++lastRequest.current;
+    lastLocalEdit.current = requestedAt;
+    // Se ve al TOCAR: la misma regla que aplica el servidor, con su hora.
+    const current = kindRef.current;
+    if (current) {
+      setState((now) => (now ? applyManualPatch(current, now, payload, requestedAt + offsetRef.current) : now));
+    }
     try {
       const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, {
         method: 'PATCH',
@@ -173,30 +176,27 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
       });
       const body = await response.json().catch(() => null);
       if (response.ok && body) {
-        applyServer(body, requestedAt);
+        if (request === lastRequest.current) applyServer(body, requestedAt);
         setError(null);
       } else {
         setError(body?.error ?? 'No se pudo guardar.');
+        // Lo que se mostró al tocar no quedó: la próxima lectura trae lo guardado.
+        lastLocalEdit.current = 0;
       }
     } catch {
       setError('Sin conexión con g22scores. El cambio no se guardó.');
+      lastLocalEdit.current = 0;
     } finally {
-      setSaving(false);
+      if (request === lastRequest.current) setSaving(false);
     }
   }, [id, key, canEdit, applyServer]);
 
-  /** Cambio inmediato y optimista (botones). */
+  /**
+   * Cambio inmediato y optimista. Los textos también pasan por acá, pero recién
+   * cuando se aprieta «Guardar» (DraftInput): un pedido por texto, no por tecla.
+   */
   const patchNow = useCallback((patch: Patch) => {
-    setState((current) => (current ? mergePatch(current, patch) : current));
     void send({ state: patch });
-  }, [send]);
-
-  /** Cambio de texto: se ve al instante en el panel, se manda al dejar de tipear. */
-  const patchText = useCallback((patch: Patch) => {
-    lastLocalEdit.current = Date.now();
-    setState((current) => (current ? mergePatch(current, patch) : current));
-    if (pendingText.current) window.clearTimeout(pendingText.current);
-    pendingText.current = window.setTimeout(() => void send({ state: patch }), 450);
   }, [send]);
 
   /** Sube un logo del overlay de sponsors; devuelve su URL y su proporción ya recortada. */
@@ -260,10 +260,10 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
       )}
 
       {!state ? <p className={styles.muted}>Cargando…</p> : kind === 'titular'
-        ? <HeadlinePanel state={state as ManualHeadlineState} offset={offset} patchNow={patchNow} patchText={patchText} />
+        ? <HeadlinePanel state={state as ManualHeadlineState} offset={offset} patchNow={patchNow} />
         : kind === 'sponsors'
-          ? <SponsorsPanel state={state as ManualSponsorsState} patchNow={patchNow} patchText={patchText} uploadLogo={uploadLogo} />
-          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} patchText={patchText} send={send} />}
+          ? <SponsorsPanel state={state as ManualSponsorsState} patchNow={patchNow} uploadLogo={uploadLogo} />
+          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} send={send} />}
     </main>
   );
 }
@@ -276,13 +276,11 @@ function ScorePanel({
   state,
   offset,
   patchNow,
-  patchText,
   send,
 }: {
   state: ManualScoreState;
   offset: number;
   patchNow: (patch: Patch) => void;
-  patchText: (patch: Patch) => void;
   send: (payload: Payload) => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -347,37 +345,14 @@ function ScorePanel({
   return (
     <div className={styles.grid}>
       <GamesCard state={state} send={send} />
-      <section className={styles.card}>
-        <h2>En pantalla</h2>
-        <button type="button" className={styles.visible} data-on={state.visible ? '' : undefined} onClick={() => patchNow({ visible: !state.visible })}>
-          {state.visible ? 'Visible · tocá para ocultar' : 'Oculto · tocá para mostrar'}
-        </button>
-        <div className={styles.segment} role="radiogroup" aria-label="Estado del partido">
-          {(['previa', 'vivo', 'final'] as const).map((status) => (
-            <button key={status} type="button" role="radio" aria-checked={state.status === status} onClick={() => patchNow({ status })}>
-              {status === 'previa' ? 'Previa' : status === 'vivo' ? 'En vivo' : 'Final'}
-            </button>
+      <section className={`${styles.card} ${styles.teamsCard}`}>
+        <h2>Equipos</h2>
+        <div className={styles.teamForms}>
+          {(['home', 'away'] as const).map((side) => (
+            <TeamForm key={side} side={side} team={state[side]} onSave={(team) => patchNow({ [side]: team })} />
           ))}
         </div>
-        <div className={styles.pair}>
-          <label className={styles.field}>
-            <span>Deporte (botones de anotar)</span>
-            <select value={state.sport} onChange={(e) => patchNow({ sport: e.target.value })}>
-              {(Object.keys(SPORT_LABELS) as ManualSport[]).map((sport) => <option key={sport} value={sport}>{SPORT_LABELS[sport]}</option>)}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Título (torneo, opcional)</span>
-            <input value={state.title} maxLength={60} onChange={(e) => patchText({ title: e.target.value })} />
-          </label>
-        </div>
-      </section>
-
-      <section className={styles.card}>
-        <h2>Equipos</h2>
-        <p className={styles.muted}>
-          {state.home.name} vs {state.away.name}. Para cambiarlos, traé los dos de un partido de G22 (con colores, escudos y planteles) o elegí cada club en su tarjeta, abajo.
-        </p>
+        <p className={styles.muted}>O traé los dos juntos de un partido de G22, con colores, escudos y planteles:</p>
         <MatchPicker
           actionLabel="Traer equipos"
           onPick={(id, found) => {
@@ -401,6 +376,33 @@ function ScorePanel({
         </label>
         {loadingTeams ? <p className={styles.muted}>Trayendo equipos y planteles…</p> : null}
       </section>
+
+      <section className={styles.card}>
+        <h2>En pantalla</h2>
+        <button type="button" className={styles.visible} data-on={state.visible ? '' : undefined} onClick={() => patchNow({ visible: !state.visible })}>
+          {state.visible ? 'Visible · tocá para ocultar' : 'Oculto · tocá para mostrar'}
+        </button>
+        <div className={styles.segment} role="radiogroup" aria-label="Estado del partido">
+          {(['previa', 'vivo', 'final'] as const).map((status) => (
+            <button key={status} type="button" role="radio" aria-checked={state.status === status} onClick={() => patchNow({ status })}>
+              {status === 'previa' ? 'Previa' : status === 'vivo' ? 'En vivo' : 'Final'}
+            </button>
+          ))}
+        </div>
+        <div className={styles.pair}>
+          <label className={styles.field}>
+            <span>Deporte (botones de anotar)</span>
+            <select value={state.sport} onChange={(e) => patchNow({ sport: e.target.value })}>
+              {(Object.keys(SPORT_LABELS) as ManualSport[]).map((sport) => <option key={sport} value={sport}>{SPORT_LABELS[sport]}</option>)}
+            </select>
+          </label>
+          <div className={styles.field}>
+            <span>Título (torneo, opcional)</span>
+            <DraftInput label="Título del marcador" value={state.title} maxLength={60} placeholder="Ej. Top 12 · Fecha 5" onSave={(title) => patchNow({ title })} />
+          </div>
+        </div>
+      </section>
+
 
       <section className={styles.card}>
         <h2>Puntos</h2>
@@ -460,23 +462,24 @@ function ScorePanel({
           {['1T', '2T', 'HT', 'ET', 'PEN'].map((period) => (
             <button key={period} type="button" aria-pressed={state.period === period} onClick={() => patchNow({ period })}>{period}</button>
           ))}
-          <input value={state.period} maxLength={12} aria-label="Período (texto libre)" onChange={(e) => patchText({ period: e.target.value })} />
+          <DraftInput label="Período (texto libre)" value={state.period} maxLength={12} placeholder="Otro" onSave={(period) => patchNow({ period })} />
         </div>
         <div className={styles.pair}>
-          <label className={styles.field}>
+          <div className={styles.field}>
             <span>El período termina a los (min)</span>
-            <input
+            <DraftInput
+              label="Minuto en que termina el período"
               type="number"
               min={0}
               max={180}
-              value={Math.round(state.clock.limit / 60)}
-              onChange={(e) => patchNow({ clock: { limit: Math.max(0, Number(e.target.value) || 0) * 60 } })}
+              value={String(Math.round(state.clock.limit / 60))}
+              onSave={(raw) => patchNow({ clock: { limit: Math.max(0, Number(raw) || 0) * 60 } })}
             />
-          </label>
-          <label className={styles.field}>
+          </div>
+          <div className={styles.field}>
             <span>Sin-bin de la amarilla (min)</span>
-            <input type="number" min={0} max={20} value={Math.round(state.sinBin / 60)} onChange={(e) => patchNow({ sinBin: Math.max(0, Number(e.target.value) || 0) * 60 })} />
-          </label>
+            <DraftInput label="Minutos de sin-bin" type="number" min={0} max={20} value={String(Math.round(state.sinBin / 60))} onSave={(raw) => patchNow({ sinBin: Math.max(0, Number(raw) || 0) * 60 })} />
+          </div>
         </div>
         <label className={styles.check}>
           <input type="checkbox" checked={state.clock.countdown} onChange={(e) => patchNow({ clock: { countdown: e.target.checked } })} />
@@ -544,13 +547,7 @@ function ScorePanel({
         const team = state[side];
         return (
           <section className={styles.card} key={side} style={{ borderTopColor: team.color ?? undefined }}>
-            <div className={styles.teamHead}>
-              <h2>{side === 'home' ? 'Local' : 'Visitante'} · {team.short}</h2>
-              <label className={styles.teamColor}>
-                <span>Color</span>
-                <input type="color" value={team.color ?? '#00a365'} onChange={(e) => patchNow({ [side]: { color: e.target.value } })} aria-label={`Color del ${side === 'home' ? 'local' : 'visitante'} en el marcador`} />
-              </label>
-            </div>
+            <h2>{side === 'home' ? 'Local' : 'Visitante'} · {team.short}</h2>
             <div className={styles.score}>{teamScore(side)}</div>
             <label className={styles.field}>
               <span>Quién (opcional: sale en la placa)</span>
@@ -572,40 +569,12 @@ function ScorePanel({
               <button type="button" onClick={() => nudge(side, -1)}>−1 punto</button>
               <button type="button" onClick={() => nudge(side, 1)}>+1 punto</button>
             </div>
-            <details className={styles.details}>
-              <summary>Equipo: nombre, sigla, escudo y plantel</summary>
-              <div className={styles.field}>
-                <span>Elegir un club de G22 (nombre, sigla, color y escudo de una)</span>
-                <ClubPicker
-                  label={`Buscar club ${side === 'home' ? 'local' : 'visitante'}`}
-                  onPick={(club) => patchNow({ [side]: { name: club.name, short: club.short, color: club.color ?? team.color, logo: club.logo } })}
-                />
-              </div>
-              <label className={styles.field}>
-                <span>Nombre</span>
-                <input value={team.name} maxLength={40} onChange={(e) => patchText({ [side]: { name: e.target.value } })} />
-              </label>
-              <label className={styles.field}>
-                <span>Sigla</span>
-                <input value={team.short} maxLength={16} onChange={(e) => patchText({ [side]: { short: e.target.value } })} />
-              </label>
-              <label className={styles.field}>
-                <span>Escudo (link https a una imagen, opcional)</span>
-                <input value={team.logo ?? ''} placeholder="https://…/escudo.png" onChange={(e) => patchText({ [side]: { logo: e.target.value } })} />
-              </label>
-              <label className={styles.field}>
-                <span>Plantel (uno por renglón, ej. «10 Juan Pérez»)</span>
-                <textarea
-                  key={team.players.join('|')}
-                  rows={6}
-                  defaultValue={team.players.join('\n')}
-                  onBlur={(e) => patchNow({ [side]: { players: e.target.value.split('\n') } })}
-                />
-              </label>
-            </details>
           </section>
         );
       })}
+
+      <LineupsCard state={state} patchNow={patchNow} />
+      <StatsCard state={state} patchNow={patchNow} />
 
       <section className={styles.card}>
         <h2>Últimos cargados</h2>
@@ -625,6 +594,246 @@ function ScorePanel({
   );
 }
 
+/* ─── formaciones ─── */
+
+/**
+ * Los planteles que dibuja el overlay de formaciones: escritos a mano (uno por
+ * renglón, «10 Juan Pérez», «(C)» para el capitán) o traídos de un partido de
+ * G22. Cada lado se guarda con su botón.
+ */
+function LineupsCard({ state, patchNow }: { state: ManualScoreState; patchNow: (patch: Patch) => void }) {
+  const [loading, setLoading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <section className={`${styles.card} ${styles.teamsCard}`}>
+      <div className={styles.teamHead}>
+        <h2>Formaciones</h2>
+        <button type="button" className={styles.visible} data-on={state.showLineups ? '' : undefined} onClick={() => patchNow({ showLineups: !state.showLineups })}>
+          {state.showLineups ? 'Visible · tocá para ocultar' : 'Oculta · tocá para mostrar'}
+        </button>
+      </div>
+      <p className={styles.muted}>
+        Un jugador por renglón: «10 Juan Pérez». Sumá «(C)» al capitán. {state.sport === 'rugby' ? 'Del 1 al 15 son titulares; del 16 en adelante, suplentes.' : 'Los primeros de la lista son los titulares.'}
+      </p>
+      <div className={styles.teamForms}>
+        {(['home', 'away'] as const).map((side) => (
+          <RosterForm key={side} label={`${side === 'home' ? 'Local' : 'Visitante'} · ${state[side].short}`} players={state[side].players} onSave={(players) => patchNow({ [side]: { players } })} />
+        ))}
+      </div>
+      <div className={styles.field}>
+        <span>O traé las formaciones de un partido de G22 (reemplaza las de los dos)</span>
+        <MatchPicker
+          actionLabel="Traer formaciones"
+          onPick={(id, found) => {
+            setLoading(true);
+            setProblem(null);
+            teamsFromMatch(id, found)
+              .then((teams) => {
+                const home = teams.home?.players ?? [];
+                const away = teams.away?.players ?? [];
+                if (!home.length && !away.length) { setProblem('Ese partido todavía no tiene formaciones cargadas en G22.'); return; }
+                patchNow({ home: { players: home }, away: { players: away } });
+              })
+              .catch(() => setProblem('No se pudo leer el partido de G22.'))
+              .finally(() => setLoading(false));
+          }}
+        />
+        {loading ? <p className={styles.muted}>Trayendo formaciones…</p> : null}
+        {problem ? <p className={styles.muted} role="alert">{problem}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+function RosterForm({ label, players, onSave }: { label: string; players: string[]; onSave: (players: string[]) => void }) {
+  const saved = players.join('\n');
+  const [draft, setDraft] = useState(saved);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (!editing) setDraft(saved); }, [saved, editing]);
+  const dirty = editing && draft !== saved;
+  const count = draft.split('\n').filter((line) => line.trim()).length;
+  return (
+    <div className={styles.teamForm}>
+      <label className={styles.field}>
+        <span>{label} · {count} jugadores</span>
+        <textarea rows={8} value={draft} placeholder={'1 Juan Gómez\n2 Pedro Pérez\n…'} onChange={(e) => { setEditing(true); setDraft(e.target.value); }} />
+      </label>
+      {dirty ? (
+        <div className={styles.buttons}>
+          <button type="button" className={styles.primary} onClick={() => { setEditing(false); onSave(draft.split('\n').map((line) => line.trim()).filter(Boolean)); }}>Guardar formación</button>
+          <button type="button" onClick={() => { setEditing(false); setDraft(saved); }}>Descartar</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ─── estadísticas ─── */
+
+/**
+ * Lo que dibuja el overlay de estadísticas: las contadas de los eventos (tries,
+ * penales, tarjetas; de G22 si el marcador sigue a un partido) y filas propias.
+ */
+function StatsCard({ state, patchNow }: { state: ManualScoreState; patchNow: (patch: Patch) => void }) {
+  const setRows = (rows: ManualStatRow[]) => patchNow({ stats: rows });
+  const [label, setLabel] = useState('');
+  const [home, setHome] = useState('');
+  const [away, setAway] = useState('');
+  const full = state.stats.length >= MAX_STAT_ROWS;
+  const add = () => {
+    if (!label.trim() || full) return;
+    setRows([...state.stats, { id: `s${Date.now().toString(36)}`, label: label.trim(), home: home.trim(), away: away.trim() }]);
+    setLabel(''); setHome(''); setAway('');
+  };
+  const move = (index: number, delta: number) => {
+    const target = index + delta;
+    if (target < 0 || target >= state.stats.length) return;
+    const rows = [...state.stats];
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    setRows(rows);
+  };
+  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+
+  return (
+    <section className={`${styles.card} ${styles.teamsCard}`}>
+      <div className={styles.teamHead}>
+        <h2>Estadísticas</h2>
+        <button type="button" className={styles.visible} data-on={state.showStats ? '' : undefined} onClick={() => patchNow({ showStats: !state.showStats })}>
+          {state.showStats ? 'Visible · tocá para ocultar' : 'Oculta · tocá para mostrar'}
+        </button>
+      </div>
+      <label className={styles.check}>
+        <input type="checkbox" checked={state.statsAuto} onChange={(e) => patchNow({ statsAuto: e.target.checked })} />
+        <span>
+          Contar solas {state.sport === 'rugby' ? 'tries, conversiones, penales' : 'los tantos'} y tarjetas
+          {state.link ? ' desde el partido de G22 vinculado.' : ' desde lo que cargás en este panel.'}
+        </span>
+      </label>
+      <p className={styles.muted}>Abajo de esas van las tuyas, en este orden. Escribí lo que quieras: «55%», «12/14» o un número.</p>
+      {state.stats.length ? (
+        <ol className={styles.statRows}>
+          {state.stats.map((row, index) => (
+            <li key={row.id}>
+              <StatRowForm row={row} onSave={(next) => setRows(state.stats.map((other) => (other.id === row.id ? next : other)))} homeShort={state.home.short} awayShort={state.away.short} />
+              <span className={styles.statActions}>
+                <button type="button" aria-label={`Subir ${row.label}`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+                <button type="button" aria-label={`Sacar ${row.label}`} onClick={() => setRows(state.stats.filter((other) => other.id !== row.id))}>×</button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      <div className={styles.statNew}>
+        <input value={label} maxLength={40} placeholder="Estadística (ej. Posesión)" aria-label="Nombre de la estadística nueva" onChange={(e) => setLabel(e.target.value)} onKeyDown={enter} />
+        <input value={home} maxLength={12} placeholder={state.home.short} aria-label={`Valor de ${state.home.short}`} onChange={(e) => setHome(e.target.value)} onKeyDown={enter} />
+        <input value={away} maxLength={12} placeholder={state.away.short} aria-label={`Valor de ${state.away.short}`} onChange={(e) => setAway(e.target.value)} onKeyDown={enter} />
+        <button type="button" className={styles.primary} onClick={add} disabled={!label.trim() || full}>+ Agregar</button>
+      </div>
+      {full ? <p className={styles.muted}>Entran hasta {MAX_STAT_ROWS} filas propias.</p> : !label.trim() ? <p className={styles.muted}>Escribí el nombre de la estadística para agregarla.</p> : null}
+    </section>
+  );
+}
+
+function StatRowForm({ row, onSave, homeShort, awayShort }: { row: ManualStatRow; onSave: (row: ManualStatRow) => void; homeShort: string; awayShort: string }) {
+  const [draft, setDraft] = useState(row);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (!editing) setDraft(row); }, [row, editing]);
+  const dirty = editing && (draft.label !== row.label || draft.home !== row.home || draft.away !== row.away);
+  const change = (patch: Partial<ManualStatRow>) => { setEditing(true); setDraft((current) => ({ ...current, ...patch })); };
+  const save = () => { setEditing(false); if (draft.label.trim()) onSave({ ...draft, label: draft.label.trim() }); else setDraft(row); };
+  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { setEditing(false); setDraft(row); } };
+  return (
+    <span className={styles.statNew} data-dirty={dirty ? '' : undefined}>
+      <input value={draft.label} maxLength={40} aria-label="Estadística" onChange={(e) => change({ label: e.target.value })} onKeyDown={enter} />
+      <input value={draft.home} maxLength={12} aria-label={`Valor de ${homeShort}`} onChange={(e) => change({ home: e.target.value })} onKeyDown={enter} />
+      <input value={draft.away} maxLength={12} aria-label={`Valor de ${awayShort}`} onChange={(e) => change({ away: e.target.value })} onKeyDown={enter} />
+      {dirty ? <button type="button" className={styles.primary} onClick={save}>Guardar</button> : null}
+    </span>
+  );
+}
+
+type TeamFields = { name: string; short: string; color: string | null; logo: string | null; players: string[] };
+
+/**
+ * Un equipo del marcador, editable en cualquier momento. Elegir un club de G22
+ * lo cambia de una; lo escrito a mano se guarda junto con «Guardar equipo».
+ */
+function TeamForm({ side, team, onSave }: { side: 'home' | 'away'; team: TeamFields; onSave: (team: Partial<TeamFields>) => void }) {
+  const label = side === 'home' ? 'Local' : 'Visitante';
+  const fromTeam = () => ({ name: team.name, short: team.short, color: team.color ?? (side === 'home' ? '#00a365' : '#f2f2f2'), logo: team.logo ?? '', players: team.players.join('\n') });
+  const [draft, setDraft] = useState(fromTeam);
+  const [editing, setEditing] = useState(false);
+  const saved = fromTeam();
+  const dirty = editing && (draft.name !== saved.name || draft.short !== saved.short || draft.color !== saved.color || draft.logo !== saved.logo || draft.players !== saved.players);
+
+  // Lo que llega del servidor se muestra solo si acá no hay nada a medio escribir.
+  const savedKey = `${saved.name}|${saved.short}|${saved.color}|${saved.logo}|${saved.players}`;
+  useEffect(() => {
+    if (!editing) setDraft(fromTeam());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedKey, editing]);
+
+  const change = (patch: Partial<typeof draft>) => { setEditing(true); setDraft((current) => ({ ...current, ...patch })); };
+  const save = () => {
+    setEditing(false);
+    onSave({
+      name: draft.name.trim() || saved.name,
+      short: draft.short.trim() || saved.short,
+      color: draft.color,
+      logo: draft.logo.trim() || null,
+      players: draft.players.split('\n').map((line) => line.trim()).filter(Boolean),
+    });
+  };
+  const cancel = () => { setEditing(false); setDraft(fromTeam()); };
+
+  return (
+    <div className={styles.teamForm} style={{ ['--team-color' as string]: draft.color }}>
+      <div className={styles.teamFormHead}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- escudo de cualquier dominio, chico */}
+        {team.logo ? <img src={team.logo} alt="" loading="lazy" /> : null}
+        <div>
+          <small>{label}</small>
+          <b>{team.name}</b>
+        </div>
+      </div>
+      <div className={styles.field}>
+        <span>Cambiar por un club de G22 (nombre, sigla, color y escudo)</span>
+        <ClubPicker
+          label={`Buscar club ${label.toLowerCase()}`}
+          onPick={(club) => { setEditing(false); onSave({ name: club.name, short: club.short, color: club.color ?? team.color, logo: club.logo }); }}
+        />
+      </div>
+      <div className={styles.teamFormRow}>
+        <label className={styles.field}>
+          <span>Nombre</span>
+          <input value={draft.name} maxLength={40} onChange={(e) => change({ name: e.target.value })} />
+        </label>
+        <label className={styles.field}>
+          <span>Sigla</span>
+          <input value={draft.short} maxLength={16} onChange={(e) => change({ short: e.target.value.toUpperCase() })} />
+        </label>
+        <label className={styles.field}>
+          <span>Color</span>
+          <input type="color" value={draft.color} onChange={(e) => change({ color: e.target.value })} aria-label={`Color del ${label.toLowerCase()}`} />
+        </label>
+      </div>
+      <details className={styles.details}>
+        <summary>Escudo</summary>
+        <label className={styles.field}>
+          <span>Escudo (link https a una imagen, opcional)</span>
+          <input value={draft.logo} placeholder="https://…/escudo.png" onChange={(e) => change({ logo: e.target.value })} />
+        </label>
+      </details>
+      {dirty ? (
+        <div className={styles.buttons}>
+          <button type="button" className={styles.primary} onClick={save}>Guardar {label.toLowerCase()}</button>
+          <button type="button" onClick={cancel}>Descartar</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function labelOf(sport: ManualSport, type: string) {
   if (type === 'yellow_card') return 'Amarilla';
   if (type === 'red_card') return 'Roja';
@@ -637,12 +846,10 @@ function HeadlinePanel({
   state,
   offset,
   patchNow,
-  patchText,
 }: {
   state: ManualHeadlineState;
   offset: number;
   patchNow: (patch: Patch) => void;
-  patchText: (patch: Patch) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -651,10 +858,10 @@ function HeadlinePanel({
   }, []);
   const onAir = currentHeadline(state, now + offset).index;
 
-  const setItems = (items: HeadlineItem[], text = false) => (text ? patchText : patchNow)({ items });
-  const edit = (index: number, field: 'kicker' | 'title' | 'subtitle', value: string) =>
-    setItems(state.items.map((item, i) => (i === index ? { ...item, [field]: value } : item)), true);
-  const add = () => setItems([...state.items, { id: `h${Date.now().toString(36)}`, kicker: state.items.at(-1)?.kicker ?? '', title: '', subtitle: '' }]);
+  const setItems = (items: HeadlineItem[]) => patchNow({ items });
+  const saveItem = (index: number, fields: Pick<HeadlineItem, 'kicker' | 'title' | 'subtitle'>) =>
+    setItems(state.items.map((item, i) => (i === index ? { ...item, ...fields } : item)));
+  const add = (fields: Pick<HeadlineItem, 'kicker' | 'title' | 'subtitle'>) => setItems([...state.items, { id: `h${Date.now().toString(36)}`, ...fields }]);
   const remove = (index: number) => setItems(state.items.filter((_, i) => i !== index));
   const move = (index: number, delta: number) => {
     const target = index + delta;
@@ -681,26 +888,23 @@ function HeadlinePanel({
             <button key={style} type="button" role="radio" aria-checked={state.style === style} onClick={() => patchNow({ style })}>{label}</button>
           ))}
         </div>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span>Rotar solos cada (segundos, 0 = a mano)</span>
-          <input type="number" min={0} max={600} value={state.rotate} onChange={(e) => patchNow({ rotate: Math.max(0, Number(e.target.value) || 0) })} />
-        </label>
-        <label className={styles.field}>
+          <DraftInput label="Segundos de rotación" type="number" min={0} max={600} value={String(state.rotate)} onSave={(raw) => patchNow({ rotate: Math.max(0, Number(raw) || 0) })} />
+        </div>
+        <div className={styles.field}>
           <span>Texto que corre abajo (opcional, solo noticiero)</span>
-          <input value={state.ticker} maxLength={400} onChange={(e) => patchText({ ticker: e.target.value })} />
-        </label>
+          <DraftInput label="Texto que corre abajo" value={state.ticker} maxLength={400} onSave={(ticker) => patchNow({ ticker })} />
+        </div>
       </section>
 
       <section className={styles.card}>
         <h2>Títulos ({state.items.length})</h2>
+        <NewHeadline persona={state.style === 'persona'} kicker={state.items.at(-1)?.kicker ?? ''} disabled={state.items.length >= 30} onAdd={add} />
         <ol className={styles.headlines}>
           {state.items.map((item, index) => (
             <li key={item.id} data-on={index === onAir ? '' : undefined}>
-              <div className={styles.headlineFields}>
-                <input value={item.kicker} maxLength={40} placeholder={state.style === 'persona' ? 'Etiqueta (ej. COMENTARISTA)' : 'Antetítulo (ej. ÚLTIMO MOMENTO)'} onChange={(e) => edit(index, 'kicker', e.target.value)} />
-                <input value={item.title} maxLength={140} placeholder={state.style === 'persona' ? 'Nombre' : 'Titular'} onChange={(e) => edit(index, 'title', e.target.value)} />
-                <input value={item.subtitle} maxLength={200} placeholder={state.style === 'persona' ? 'Rol o club' : 'Bajada (opcional)'} onChange={(e) => edit(index, 'subtitle', e.target.value)} />
-              </div>
+              <HeadlineFields item={item} persona={state.style === 'persona'} onSave={(fields) => saveItem(index, fields)} />
               <div className={styles.headlineActions}>
                 <button type="button" className={index === onAir ? styles.primary : undefined} onClick={() => go(index)}>
                   {index === onAir ? 'Al aire' : 'Mostrar'}
@@ -712,8 +916,70 @@ function HeadlinePanel({
             </li>
           ))}
         </ol>
-        <button type="button" onClick={add} disabled={state.items.length >= 30}>+ Agregar título</button>
       </section>
+    </div>
+  );
+}
+
+type HeadlineText = Pick<HeadlineItem, 'kicker' | 'title' | 'subtitle'>;
+
+function headlinePlaceholders(persona: boolean) {
+  return persona
+    ? { kicker: 'Etiqueta (ej. COMENTARISTA)', title: 'Nombre', subtitle: 'Rol o club' }
+    : { kicker: 'Antetítulo (ej. ÚLTIMO MOMENTO)', title: 'Titular', subtitle: 'Bajada (opcional)' };
+}
+
+/** Un título de la lista: se corrige entero y sale al aire recién con «Guardar». */
+function HeadlineFields({ item, persona, onSave }: { item: HeadlineItem; persona: boolean; onSave: (fields: HeadlineText) => void }) {
+  const fromItem = (): HeadlineText => ({ kicker: item.kicker, title: item.title, subtitle: item.subtitle });
+  const [draft, setDraft] = useState(fromItem);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setDraft({ kicker: item.kicker, title: item.title, subtitle: item.subtitle });
+  }, [item.kicker, item.title, item.subtitle, editing]);
+  const dirty = editing && (draft.kicker !== item.kicker || draft.title !== item.title || draft.subtitle !== item.subtitle);
+  const change = (patch: Partial<HeadlineText>) => { setEditing(true); setDraft((current) => ({ ...current, ...patch })); };
+  const save = () => { setEditing(false); onSave(draft); };
+  const cancel = () => { setEditing(false); setDraft(fromItem()); };
+  const hints = headlinePlaceholders(persona);
+  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') cancel(); };
+
+  return (
+    <div className={styles.headlineFields}>
+      <input value={draft.kicker} maxLength={40} placeholder={hints.kicker} aria-label="Antetítulo" onChange={(e) => change({ kicker: e.target.value })} onKeyDown={enter} />
+      <input value={draft.title} maxLength={140} placeholder={hints.title} aria-label="Título" onChange={(e) => change({ title: e.target.value })} onKeyDown={enter} />
+      <input value={draft.subtitle} maxLength={200} placeholder={hints.subtitle} aria-label="Bajada" onChange={(e) => change({ subtitle: e.target.value })} onKeyDown={enter} />
+      {dirty ? (
+        <div className={styles.buttons}>
+          <button type="button" className={styles.primary} onClick={save} disabled={!draft.title.trim()} title={draft.title.trim() ? undefined : 'Escribí el título para guardarlo.'}>Guardar</button>
+          <button type="button" onClick={cancel}>Descartar</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Un título nuevo: se escribe todo y recién «Agregar» lo manda. */
+function NewHeadline({ persona, kicker, disabled, onAdd }: { persona: boolean; kicker: string; disabled: boolean; onAdd: (fields: HeadlineText) => void }) {
+  const empty = (): HeadlineText => ({ kicker, title: '', subtitle: '' });
+  const [draft, setDraft] = useState(empty);
+  const hints = headlinePlaceholders(persona);
+  const ready = Boolean(draft.title.trim()) && !disabled;
+  const add = () => {
+    if (!ready) return;
+    onAdd({ kicker: draft.kicker.trim(), title: draft.title.trim(), subtitle: draft.subtitle.trim() });
+    setDraft({ kicker: draft.kicker, title: '', subtitle: '' });
+  };
+  const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+
+  return (
+    <div className={styles.newHeadline}>
+      <span className={styles.muted}>Título nuevo</span>
+      <input value={draft.kicker} maxLength={40} placeholder={hints.kicker} aria-label="Antetítulo del título nuevo" onChange={(e) => setDraft({ ...draft, kicker: e.target.value })} onKeyDown={enter} />
+      <input value={draft.title} maxLength={140} placeholder={hints.title} aria-label="Título nuevo" onChange={(e) => setDraft({ ...draft, title: e.target.value })} onKeyDown={enter} />
+      <input value={draft.subtitle} maxLength={200} placeholder={hints.subtitle} aria-label="Bajada del título nuevo" onChange={(e) => setDraft({ ...draft, subtitle: e.target.value })} onKeyDown={enter} />
+      <button type="button" className={styles.primary} onClick={add} disabled={!ready}>+ Agregar título</button>
+      {!ready ? <p className={styles.muted}>{disabled ? 'Entran hasta 30 títulos. Borrá uno para sumar otro.' : 'Escribí el título para agregarlo.'}</p> : null}
     </div>
   );
 }
@@ -751,7 +1017,7 @@ function GamesCard({ state, send }: { state: ManualScoreState; send: (payload: P
   return (
     <section className={`${styles.card} ${styles.gamesCard}`}>
       <div className={styles.gamesHead}>
-        <h2>Marcadores · {state.queue.length + 1}</h2>
+        <h2>Partidos de este marcador · {state.queue.length + 1}</h2>
         {next ? (
           <button type="button" className={styles.primaryBtn} onClick={() => void send({ game: { switch: next.id } })}>
             Pasar al siguiente: {next.home.short} vs {next.away.short} →
@@ -785,7 +1051,7 @@ function GamesCard({ state, send }: { state: ManualScoreState; send: (payload: P
       </ol>
 
       {!state.queue.length ? (
-        <p className={styles.muted}>Cargá acá los partidos que vienen y, cuando termine este, pasás al siguiente sin armar otro overlay. Cada uno guarda su resultado.</p>
+        <p className={styles.muted}>¿Transmitís varios partidos? Sumalos acá y, cuando termine este, pasás al siguiente con un toque: la URL de OBS es la misma y cada partido guarda su resultado.</p>
       ) : null}
 
       {adding ? (
@@ -832,8 +1098,8 @@ function GamesCard({ state, send }: { state: ManualScoreState; send: (payload: P
           {missing ? <p className={styles.muted}>{missing}</p> : null}
         </div>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} disabled={full} title={full ? `Entran hasta ${MAX_GAMES} partidos` : undefined}>
-          + Agregar otro marcador
+        <button type="button" className={styles.primaryBtn} onClick={() => setAdding(true)} disabled={full} title={full ? `Entran hasta ${MAX_GAMES} partidos` : undefined}>
+          + Sumar otro partido
         </button>
       )}
       {full && !adding ? <p className={styles.muted}>Llegaste a {MAX_GAMES} partidos. Sacá uno que ya terminó para sumar otro.</p> : null}
