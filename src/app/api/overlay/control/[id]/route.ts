@@ -2,22 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { latestLinkForManual } from '@/lib/server/overlayLinksStore';
 import { canWriteManual } from '@/lib/server/overlayManualAuth';
-import {
-  applyClockAction,
-  applyScoreAction,
-  applyGameAction,
-  applyShotAction,
-  mergeManualState,
-  parseClockAction,
-  parseG22Score,
-  parseGameAction,
-  rebaseOnG22,
-  parseScoreAction,
-  parseShotAction,
-  readManualState,
-  type ManualKind,
-  type ManualScoreState,
-} from '@/lib/overlay/manualOverlay';
+import { applyManualPatch, readManualState, type ManualKind, type ManualPatch } from '@/lib/overlay/manualOverlay';
 
 /**
  * Un overlay manual.
@@ -85,7 +70,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return noStore({ error: key ? 'La clave del panel no es válida.' : 'Entrá con tu cuenta de G22 (la que tiene este overlay) o abrí el link del panel con su clave.' }, 403);
   }
 
-  const body = (await request.json().catch(() => ({}))) as { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown };
+  const body = (await request.json().catch(() => ({}))) as ManualPatch;
 
   // Cada guardado lee la fila, aplica el cambio y escribe el estado ENTERO. Dos
   // pedidos a la vez (dos toques rápidos, o dos personas con el panel) se
@@ -95,24 +80,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   let current = row;
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const now = Date.now();
-    let base: unknown = current.state;
-    // Corrección sobre un marcador vinculado a G22: primero, lo que se ve pasa a
-    // ser lo cargado a mano (con cómo estaba G22), y recién ahí se aplica el cambio.
-    const g22 = current.kind === 'marcador' ? parseG22Score(body.g22) : null;
-    if (g22) base = rebaseOnG22(readManualState('marcador', current.state), g22);
-    let state = mergeManualState(current.kind, base, body.state ?? {});
-    if (current.kind === 'marcador') {
-      // Pasar a otro partido va PRIMERO: lo demás del pedido cae sobre el que entra.
-      const gameAction = parseGameAction(body.game);
-      if (gameAction) state = applyGameAction(state as ManualScoreState, gameAction, now);
-      const clockAction = parseClockAction(body.clock);
-      if (clockAction) state = applyClockAction(state as ManualScoreState, clockAction, now);
-      // El tanto se registra DESPUÉS de mover el reloj: queda en el segundo correcto.
-      const scoreAction = parseScoreAction(body.score);
-      if (scoreAction) state = applyScoreAction(state as ManualScoreState, scoreAction, now);
-      const shotAction = parseShotAction(body.shot);
-      if (shotAction) state = applyShotAction(state as ManualScoreState, shotAction, now);
-    }
+    // La misma regla que aplica el panel al tocar (applyManualPatch, módulo puro).
+    const state = applyManualPatch(current.kind, current.state, body, now);
     // La marca nueva siempre posterior a la leída, aunque caigan en el mismo milisegundo.
     const stamp = new Date(Math.max(now, Date.parse(current.updated_at) + 1)).toISOString();
     const { data: written, error: updateError } = await admin

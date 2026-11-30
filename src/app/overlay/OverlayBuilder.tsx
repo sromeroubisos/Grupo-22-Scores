@@ -12,12 +12,12 @@ import {
 import { PLAN_LABELS, planAtLeast, planRules, type BrandPosition, type OverlayPlan } from '@/lib/overlay/overlayPlan';
 import { teamAcronym, type NameMode } from '@/lib/overlay/teamAcronym';
 import { Canvas } from './_builder/Canvas';
-import { ClubPicker, Crest, MatchPicker, TournamentPicker, matchWhen, type OverlaySearchMatch } from './_builder/Pickers';
+import { Crest, MatchPicker, TournamentPicker, matchWhen, type OverlaySearchMatch } from './_builder/Pickers';
 import ControlPanel from './control/[id]/ControlPanel';
-import { MyOverlays, SaveLink, useSavedLinks, type SavedLinks } from './_builder/MyOverlays';
+import { LiveLink, MyOverlays, useSavedLinks, type SavedLinks } from './_builder/MyOverlays';
 import { manualKind, reader, savedTarget } from './_builder/fromPath';
-import type { SavedLink } from '@/lib/overlay/overlayLinks';
-import { sevensClockPatch, teamFromClub, teamsFromMatch, type ManualSport, type TeamInfo } from './_builder/matchTeams';
+import { linkAirPath, normalizeLinkPath, type SavedLink } from '@/lib/overlay/overlayLinks';
+import { teamFromClub, type TeamInfo } from './_builder/matchTeams';
 import styles from './_builder/studio.module.css';
 
 /**
@@ -40,7 +40,7 @@ type Options = {
   phases: Array<{ id: string; name: string }>;
   groups: Array<{ id: string; name: string; phaseId: string; phase: string | null }>;
 };
-type ManualCreated = { id: string; key: string; kind: 'marcador' | 'titular' };
+type ManualCreated = { id: string; key: string; kind: 'marcador' | 'titular' | 'sponsors' };
 
 const POSITIONS = [
   ['arriba-izq', 'Arriba izquierda'], ['arriba', 'Arriba centro'], ['arriba-der', 'Arriba derecha'],
@@ -54,7 +54,6 @@ const SPORTS = [
   ['american-football', 'Fútbol americano'], ['futsal', 'Futsal'],
 ] as const;
 
-const MANUAL_SPORTS: Array<[ManualSport, string]> = [['rugby', 'Rugby'], ['futbol', 'Fútbol'], ['hockey', 'Hockey'], ['basquet', 'Básquet'], ['otro', 'Otro']];
 
 const LEADER_STATS = [
   ['', 'Según el deporte'], ['puntos', 'Puntos'], ['tries', 'Tries (tryman)'], ['goles', 'Goles'],
@@ -68,7 +67,6 @@ const ROLES: Array<{ id: FontRole; label: string; param: string }> = [
   { id: 'text', label: 'Texto', param: 'texto' },
 ];
 
-const HEADLINE_STYLES = [['noticiero', 'Zócalo de noticiero'], ['persona', 'Nombre de quien habla'], ['tarjeta', 'Tarjeta G22']] as const;
 
 function todayKey() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
@@ -131,7 +129,7 @@ async function kindOfSaved(link: SavedLink): Promise<Kind | null> {
   try {
     const response = await fetch(`/api/overlay/control/${target.routeId}`, { cache: 'no-store' });
     const body = await response.json().catch(() => null);
-    return typeof body?.kind === 'string' ? manualKind(body.kind) : null;
+    return typeof body?.kind === 'string' ? manualKind(body.kind, target.params.get('vista')) : null;
   } catch {
     return null;
   }
@@ -150,6 +148,8 @@ function Studio() {
   const [editProblem, setEditProblem] = useState<string | null>(null);
   // Cada vez que se ABRE el editor (no cuando se guarda adentro) arranca de cero.
   const [session, setSession] = useState('nuevo');
+  // De dónde se abrió el editor: «←» vuelve ahí (al entrar se crea y queda en Mis overlays igual).
+  const [fromMine, setFromMine] = useState(false);
 
   // El gráfico elegido, la pestaña y el overlay en edición viven en la URL: Atrás vuelve a donde estaba.
   useEffect(() => {
@@ -159,7 +159,8 @@ function Studio() {
       const editId = search.get('editar');
       setEditingId(editId);
       setSession(editId ?? 'nuevo');
-      if (editId) return;
+      // Entrar directo a `?editar=` (recarga, link guardado) es venir de Mis overlays.
+      if (editId) { setFromMine(true); return; }
       setEditing(null);
       const value = search.get('grafico') as Kind | null;
       setKind(canCreate && value && KIND_DEFS.has(value) ? value : null);
@@ -201,18 +202,10 @@ function Studio() {
     return () => { cancelled = true; };
   }, [editingId, links, editing?.id]);
 
-  // Quien ya tiene overlays guardados entra a Mis overlays (con «Crear overlay» a la vista).
-  const landed = useRef(false);
-  useEffect(() => {
-    if (landed.current || !links) return;
-    landed.current = true;
-    if (links.length && !window.location.search) {
-      window.history.replaceState(null, '', '/overlay?vista=mios');
-      setTab('mios');
-    }
-  }, [links]);
+  // Se entra siempre a Crear: es lo que se viene a hacer. Mis overlays es la otra pestaña grande.
 
   const open = useCallback((next: Kind) => {
+    setFromMine(false);
     window.history.pushState(null, '', `/overlay?grafico=${next}`);
     setEditingId(null);
     setEditing(null);
@@ -222,6 +215,7 @@ function Studio() {
   }, []);
 
   const openSaved = useCallback((link: SavedLink) => {
+    setFromMine(true);
     window.history.pushState(null, '', `/overlay?editar=${link.id}`);
     setEditing(null);
     setKind(null);
@@ -233,13 +227,13 @@ function Studio() {
 
   /** Desde el editor: si se abrió desde Mis overlays (o ya se guardó), vuelve a la lista. */
   const back = useCallback(() => {
-    const toMine = Boolean(editingId);
+    const toMine = Boolean(editingId) && fromMine;
     window.history.pushState(null, '', toMine ? '/overlay?vista=mios' : '/overlay');
     setEditingId(null);
     setEditing(null);
     setKind(null);
     setTab(toMine ? 'mios' : 'crear');
-  }, [editingId]);
+  }, [editingId, fromMine]);
 
   /** Cambiar de estilo de marcador no agrega una entrada al historial. */
   const switchStyle = useCallback((next: Kind) => {
@@ -270,31 +264,36 @@ function Studio() {
           <img src="/header-logo.png" alt="" className={styles.homeLogo} />
           <span>Volver a G22 Scores</span>
         </a>
-        <div className={styles.navRight}>
-          <div className={styles.tabs} role="tablist" aria-label="Secciones de overlays">
-            {canCreate ? (
-              <button type="button" role="tab" aria-selected={current === 'crear'} className={styles.tab} onClick={() => goTab('crear')}>
-                Crear
-              </button>
-            ) : null}
-            <button type="button" role="tab" aria-selected={current === 'mios'} className={styles.tab} onClick={() => goTab('mios')}>
-              Mis overlays{count ? <span className={styles.tabCount}>{count}</span> : null}
-            </button>
-          </div>
-          {/* Con el editor abierto NO: «Crear overlay» llevaba a la galería y se perdía lo configurado. */}
-          {canCreate && current === 'mios' && !kind ? (
-            <button type="button" className={`${styles.primary} ${styles.navCreate}`} onClick={() => goTab('crear')}>
-              <span aria-hidden="true">+</span> Crear<b>&nbsp;overlay</b>
+      </nav>
+
+      {/* Las dos secciones, grandes y a la vista. Con el editor abierto no: se vuelve con «←» y no se pierde lo configurado. */}
+      {!kind && !editingId ? (
+        <div className={styles.bigTabs} role="tablist" aria-label="Secciones de overlays">
+          {canCreate ? (
+            <button type="button" role="tab" aria-selected={current === 'crear'} className={styles.bigTab} onClick={() => goTab('crear')}>
+              <span className={styles.bigTabIcon} aria-hidden="true">+</span>
+              <span className={styles.bigTabText}>
+                <b>Crear overlay</b>
+                <span>Elegí un gráfico y personalizalo</span>
+              </span>
             </button>
           ) : null}
+          <button type="button" role="tab" aria-selected={current === 'mios'} className={styles.bigTab} onClick={() => goTab('mios')}>
+            <span className={styles.bigTabIcon} aria-hidden="true">{count || '0'}</span>
+            <span className={styles.bigTabText}>
+              <b>Mis overlays</b>
+              <span>{count ? 'Editá, renová, compartí y manejá los paneles' : 'Todavía no guardaste ninguno'}</span>
+            </span>
+          </button>
         </div>
-      </nav>
+      ) : null}
 
       {kind ? (
         // Un overlay compartido se edita con el plan de su DUEÑO: es el que manda al aire.
         <PlanContext.Provider value={editing?.access === 'member' && editing.ownerPlan ? editing.ownerPlan : plan}>
         <Editor
           key={`${session}:${isScoreboardStyle(kind) ? 'scoreboard' : kind}`}
+          fromMine={fromMine}
           kind={kind}
           origin={origin}
           onBack={back}
@@ -320,7 +319,7 @@ function Studio() {
         </div>
       ) : (
         <div role="tabpanel" aria-label="Crear overlays">
-          <Gallery onOpen={open} savedCount={count} onMine={() => goTab('mios')} />
+          <Gallery onOpen={open} />
         </div>
       )}
     </main>
@@ -338,11 +337,12 @@ function galleryKinds(kinds: KindDef[]): KindDef[] {
     if (item.id === 'marcador') {
       return [{ ...item, label: 'Marcador', hint: `${SCOREBOARD_STYLES.length} estilos: esquina, zócalo, bloques, sesgado y más. El estilo lo elegís adentro.` }];
     }
+    if (item.id === 'formacion') return [];
     return isScoreboardStyle(item.id) && item.id !== 'partido' ? [] : [item];
   });
 }
 
-function Gallery({ onOpen, savedCount, onMine }: { onOpen: (kind: Kind) => void; savedCount: number; onMine: () => void }) {
+function Gallery({ onOpen }: { onOpen: (kind: Kind) => void }) {
   // Las tarjetas muestran una imagen fija; la muestra en vivo se monta sólo en
   // la que está bajo el mouse, de a una. Veinte iframes a la vez trababan el navegador.
   const [live, setLive] = useState<Kind | null>(null);
@@ -380,16 +380,6 @@ function Gallery({ onOpen, savedCount, onMine }: { onOpen: (kind: Kind) => void;
         </div>
       </header>
 
-      {savedCount ? (
-        <button type="button" className={styles.mineStrip} onClick={onMine}>
-          <span>
-            <b>{savedCount === 1 ? 'Tenés 1 overlay guardado' : `Tenés ${savedCount} overlays guardados`}</b>
-            Para cambiar uno que ya está en OBS, editalo desde Mis overlays: la URL no cambia.
-          </span>
-          <span className={styles.mineStripCta}>Ver y editar →</span>
-        </button>
-      ) : null}
-
       <ol className={styles.steps} aria-label="Cómo se usa">
         <li><b>1</b><span><strong>Elegí un gráfico.</strong> Pasá el mouse por una tarjeta para verla en movimiento.</span></li>
         <li><b>2</b><span><strong>Personalizalo.</strong> El partido o torneo, qué se ve, colores y tipografías.</span></li>
@@ -397,7 +387,7 @@ function Gallery({ onOpen, savedCount, onMine }: { onOpen: (kind: Kind) => void;
       </ol>
 
 
-      <div className={styles.segment} role="tablist" aria-label="Tipo de gráfico">
+      <div className={styles.categoryBar} role="tablist" aria-label="Tipo de gráfico">
         {KIND_GROUPS.map((item) => (
           <button
             key={item.id}
@@ -499,7 +489,9 @@ function HowTo() {
 
 /* ─────────────── Editor ─────────────── */
 
-function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved }: {
+function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved, fromMine = false }: {
+  /** Se abrió desde Mis overlays (y no recién creado desde la galería). */
+  fromMine?: boolean;
   /** Empezar otro overlay desde cero: vuelve a la galería. */
   onCreate: () => void;
   kind: Kind;
@@ -537,7 +529,10 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const [newsLink, setNewsLink] = useState(kind === 'noticia' ? r.text('id') : '');
   const [bracketView, setBracketView] = useState<'llave' | 'columnas'>(kind === 'playoff' ? r.oneOf('vista', ['llave', 'columnas'] as const, 'llave') : 'llave');
   const [side, setSide] = useState<'ambos' | 'local' | 'visita'>(r.oneOf('lado', ['ambos', 'local', 'visita'] as const, 'ambos'));
-  const [formView, setFormView] = useState<'auto' | 'cancha' | 'lista'>(kind === 'formacion' ? r.oneOf('vista', ['auto', 'cancha', 'lista'] as const, 'auto') : 'auto');
+  const [formView, setFormView] = useState<'auto' | 'cancha' | 'lista'>(
+    kind === 'formacion' ? r.oneOf('vista', ['auto', 'cancha', 'lista'] as const, 'auto')
+      : kind === 'manual-formacion' ? r.oneOf('dibujo', ['auto', 'cancha', 'lista'] as const, 'auto') : 'auto',
+  );
 
   // Qué se ve
   const [clockMode, setClockMode] = useState<'normal' | 'minutos' | 'oculto'>(r.oneOf('reloj', ['normal', 'minutos', 'oculto'] as const, 'normal'));
@@ -563,32 +558,18 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const [awayFull, setAwayFull] = useState(r.text('visita_largo'));
 
   // Manual
-  const [homeTeam, setHomeTeam] = useState<TeamInfo>({ name: 'Local', short: 'LOC', color: '#00a365', logo: null });
-  const [awayTeam, setAwayTeam] = useState<TeamInfo>({ name: 'Visitante', short: 'VIS', color: '#f2f2f2', logo: null });
-  const [homePlayers, setHomePlayers] = useState<string[]>([]);
-  const [awayPlayers, setAwayPlayers] = useState<string[]>([]);
-  const [manualSport, setManualSport] = useState<ManualSport>('rugby');
   const [manualStyle, setManualStyle] = useState<Kind>(() => {
     const style = kind === 'manual-marcador' ? r.get('estilo') : null;
     if (!style) return 'marcador';
     if (style === 'tarjeta') return 'partido';
     return KIND_DEFS.has(style as Kind) && isScoreboardStyle(style as Kind) ? (style as Kind) : 'marcador';
   });
-  const [manualTitle, setManualTitle] = useState('');
-  const [manualClock, setManualClock] = useState<ReturnType<typeof sevensClockPatch>>(null);
-  const [headline, setHeadline] = useState({ kicker: '', title: '', subtitle: '' });
-  const [headlineStyle, setHeadlineStyle] = useState<(typeof HEADLINE_STYLES)[number][0]>('noticiero');
-  const [sponsorLayout, setSponsorLayout] = useState<'grilla' | 'banda' | 'esquina'>('grilla');
-  const [sponsorSurface, setSponsorSurface] = useState<'oscuro' | 'claro'>('oscuro');
-  const [sponsorHeading, setSponsorHeading] = useState('');
   // Un manual guardado ya existe; su clave no se guarda en ningún lado (el panel va con el link de cuando se creó).
-  const [manual, setManual] = useState<ManualCreated | null>(() => (isManual(kind) && target?.routeId ? { id: target.routeId, key: '', kind: kind === 'manual-titular' ? 'titular' : 'marcador' } : null));
+  const [manual, setManual] = useState<ManualCreated | null>(() => (isManual(kind) && target?.routeId ? { id: target.routeId, key: '', kind: kind === 'manual-titular' ? 'titular' : kind === 'manual-sponsors' ? 'sponsors' : 'marcador' } : null));
   const [manualError, setManualError] = useState<string | null>(null);
-  // Partido de G22 de donde se trajeron los equipos, y si también manda los puntos.
-  const [sourceMatch, setSourceMatch] = useState<{ id: string; label: string } | null>(null);
-  const [followPoints, setFollowPoints] = useState(true);
+  const [manualMode, setManualMode] = useState<'manejar' | 'diseno'>('manejar');
+  const [link, setLink] = useState<SavedLink | null>(saved);
   const [creating, setCreating] = useState(false);
-  const [loadingMatch, setLoadingMatch] = useState(false);
 
   // Ubicación y tipografía
   const defaultPosition = kind === 'manual-titular' || kind === 'presentacion' ? 'abajo' : kind === 'manual-sponsors' ? 'auto' : 'centro';
@@ -694,32 +675,6 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     setMatches((current) => (current.some((item) => item.id === id) ? current : [...current, picked]));
   };
 
-  /** Marcador manual desde un partido de G22: equipos, colores, escudos, deporte y planteles. */
-  const loadManualFromMatch = async (id: string, found: OverlaySearchMatch | null) => {
-    setLoadingMatch(true);
-    try {
-      const teams = await teamsFromMatch(id, found);
-      if (teams.home) {
-        const { players, ...info } = teams.home;
-        setHomeTeam(info);
-        setHomePlayers(players);
-      }
-      if (teams.away) {
-        const { players, ...info } = teams.away;
-        setAwayTeam(info);
-        setAwayPlayers(players);
-      }
-      setManualSport(teams.sport);
-      setManualClock(sevensClockPatch(teams));
-      if (teams.title) setManualTitle(teams.title);
-      setSourceMatch({ id, label: `${teams.home?.name ?? 'Local'} vs ${teams.away?.name ?? 'Visitante'}` });
-    } catch {
-      // Sin conexión: los equipos quedan como estaban y se pueden elegir a mano.
-    } finally {
-      setLoadingMatch(false);
-    }
-  };
-
   /** Qué falta para tener una URL utilizable. null = nada. */
   const missing = useMemo(() => {
     if (isMatchKind(kind) && !match) return 'Elegí el partido para tener la URL.';
@@ -727,7 +682,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     if (needsTournament(kind) && !tournament) return 'Elegí el torneo para tener la URL.';
     if (kind === 'jugador' && !idFrom(playerLink)) return 'Pegá el link de la ficha del jugador para tener la URL.';
     if (kind === 'noticia' && !idFrom(newsLink)) return 'Pegá el link de la noticia para tener la URL.';
-    if (isManual(kind) && !manual) return kind === 'manual-marcador' ? 'Creá el marcador para tener la URL.' : kind === 'manual-sponsors' ? 'Creá el overlay de sponsors para tener la URL.' : 'Creá el titular para tener la URL.';
+    if (isManual(kind) && !manual) return 'Creando el overlay…';
     return null;
   }, [kind, match, matches, tournament, playerLink, newsLink, manual]);
 
@@ -785,6 +740,12 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
         const style = manualStyle === 'partido' ? 'tarjeta' : manualStyle;
         if (style !== 'marcador') params.set('estilo', style);
       }
+      if (kind === 'manual-formacion') {
+        params.set('vista', 'formacion');
+        if (side !== 'ambos') params.set('lado', side);
+        if (formView !== 'auto') params.set('dibujo', formView);
+      }
+      if (kind === 'manual-estadisticas') params.set('vista', 'estadisticas');
     }
     if (isScoreboardStyle(kind)) {
       if (homeColor) params.set('local', hexParam(homeColor));
@@ -842,29 +803,18 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     if (kind === 'manual-marcador') {
       const params = new URLSearchParams(relative.split('?')[1] ?? '');
       params.set('estilo', manualStyle === 'partido' ? 'tarjeta' : manualStyle);
-      params.set('local', hexParam(homeTeam.color ?? '#00a365'));
-      params.set('visita', hexParam(awayTeam.color ?? '#f2f2f2'));
-      params.set('local_nombre', teamAcronym(homeTeam.name, homeTeam.short));
-      params.set('visita_nombre', teamAcronym(awayTeam.name, awayTeam.short));
       return demo(`/overlay/partido/demo?${params}`);
     }
-    if (kind === 'manual-sponsors') {
-      const params = new URLSearchParams(relative.split('?')[1] ?? '');
-      params.set('forma', sponsorLayout);
-      return demo(`/overlay/manual/demo-sponsors?${params}`);
-    }
     return demo(relative);
-  }, [missing, relative, kind, manualStyle, homeTeam, awayTeam, sponsorLayout]);
+  }, [missing, relative, kind, manualStyle]);
 
   /** El nombre con que se guarda en Mis overlays si no se escribe otro. */
   const defaultTitle = useMemo(() => {
     const short = (team: TeamInfo | null | undefined) => team?.short || team?.name || '';
     if (isMatchKind(kind) && match?.home && match?.away) return `${def.label} · ${short(match.home)} vs ${short(match.away)}`;
-    if (kind === 'manual-marcador') return `${def.label} · ${short(homeTeam)} vs ${short(awayTeam)}`;
-    if (kind === 'manual-titular' && headline.title.trim()) return `${def.label} · ${headline.title.trim()}`.slice(0, 120);
     if (tournament?.name && (needsTournament(kind) || kind === 'jugador')) return `${def.label} · ${tournament.name}`;
     return def.label;
-  }, [kind, def.label, match, homeTeam, awayTeam, headline.title, tournament]);
+  }, [kind, def.label, match, tournament]);
 
   const panelUrl = manual ? `${origin}/overlay/control/${manual.id}#clave=${manual.key}` : '';
 
@@ -881,19 +831,6 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const createManual = async () => {
     setCreating(true);
     setManualError(null);
-    const team = (info: TeamInfo, players: string[]) => ({ name: info.name, short: info.short, color: info.color, logo: info.logo, players });
-    const state = kind === 'manual-titular'
-      ? { style: headlineStyle, items: [{ id: 'h1', ...headline }], current: 0 }
-      : kind === 'manual-sponsors'
-        ? { layout: sponsorLayout, surface: sponsorSurface, heading: sponsorHeading }
-        : {
-          sport: manualSport,
-          title: manualTitle,
-          home: team(homeTeam, homePlayers),
-          away: team(awayTeam, awayPlayers),
-          ...(manualClock ?? {}),
-          link: sourceMatch && followPoints ? { matchId: sourceMatch.id } : null,
-        };
     try {
       const response = await fetch('/api/overlay/control', {
         method: 'POST',
@@ -901,7 +838,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
         // Los ajustes del generador (estilo, colores, tipografías…) van al enlace de OBS.
         body: JSON.stringify({
           kind: kind === 'manual-titular' ? 'titular' : kind === 'manual-sponsors' ? 'sponsors' : 'marcador',
-          state,
+          state: {},
           title: defaultTitle,
           query: relative.split('?')[1] ?? '',
         }),
@@ -912,16 +849,88 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       setManual({ id: created.id, key: created.key, kind: created.kind });
       // El enlace ya quedó en Mis overlays: desde ahora el editor guarda ENCIMA de ese.
       if (created.link?.id) {
+        autoTitle.current = created.link.title;
         store.adopt(created.link);
+        setLink(created.link);
         onSaved(created.link);
       }
-      // El panel aparece acá mismo, abajo de los ajustes: se ve el resultado al lado.
-      window.setTimeout(() => document.getElementById('panel-manual')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     } catch (error: unknown) {
       setManualError(error instanceof Error ? error.message : 'No se pudo crear.');
     } finally {
       setCreating(false);
     }
+  };
+
+  /**
+   * Al ENTRAR a un gráfico ya queda creado: con su URL para OBS lista y guardado
+   * en Mis overlays. Los manuales, además, con su panel. Una sola vez por
+   * apertura (el ref sobrevive al doble efecto del modo estricto).
+   */
+  const started = useRef(false);
+  const createdHere = useRef<string | null>(null);
+  const touched = useRef(false);
+  // El nombre automático ("Escudos grandes · OLI vs SIC") sigue a lo que se elige
+  // hasta que la persona lo renombra a mano. Uno abierto de Mis overlays no se toca.
+  const autoTitle = useRef<string | null>(null);
+  useEffect(() => {
+    if (started.current || saved || !canCreate) return;
+    started.current = true;
+    if (isManual(kind)) {
+      if (!manual) void createManual();
+      return;
+    }
+    void (async () => {
+      setCreating(true);
+      try {
+        const created = await store.save(relative, defaultTitle);
+        createdHere.current = created.id;
+        autoTitle.current = created.title;
+        setLink(created);
+        onSaved(created);
+      } catch (error: unknown) {
+        setManualError(error instanceof Error ? error.message : 'No se pudo crear el overlay.');
+        started.current = false;
+      } finally {
+        setCreating(false);
+      }
+    })();
+    // Solo al abrir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Cada cambio se guarda solo, sobre el MISMO enlace: la URL de OBS no cambia. */
+  const [saveState, setSaveState] = useState<'idle' | 'pending' | 'saved' | 'error'>('idle');
+  useEffect(() => {
+    if (!link) return undefined;
+    const target = normalizeLinkPath(relative);
+    const pathChanged = Boolean(target) && target !== link.path;
+    const followsTitle = autoTitle.current !== null && link.title === autoTitle.current && defaultTitle !== link.title;
+    if (!pathChanged && !followsTitle) return undefined;
+    setSaveState('pending');
+    const timer = window.setTimeout(() => {
+      const payload: Record<string, unknown> = {};
+      if (pathChanged) payload.path = relative;
+      if (followsTitle) payload.title = defaultTitle;
+      store.patch(link.id, payload)
+        .then((next) => {
+          touched.current = true;
+          if (followsTitle) autoTitle.current = next.title;
+          setLink(next);
+          setSaveState('saved');
+        })
+        .catch(() => setSaveState('error'));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [relative, link, store, defaultTitle]);
+
+  /**
+   * Salir de uno recién creado que no se tocó: no queda basura en Mis overlays.
+   * (Los manuales no: su panel ya pudo haberse usado.)
+   */
+  const leave = async (next: () => void) => {
+    const id = createdHere.current;
+    if (id && !touched.current && !isManual(kind)) await store.remove(id).catch(() => undefined);
+    next();
   };
 
   const setRoleFont = (role: FontRole, patch: Partial<RoleFont>) => {
@@ -938,23 +947,25 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const usesCustom = Object.values(fonts).some((font) => font.family === 'propia');
   const filteredGroups = options?.groups.filter((item) => !phase || item.phaseId === phase) ?? [];
   const showsHeaderToggle = kind === 'partido' || kind === 'escudos' || kind === 'franja' || kind === 'bloques';
-  const showsVisibility = kind !== 'manual-titular' && kind !== 'manual-sponsors';
+  const showsVisibility = hasScoreboard(kind) || (!isManual(kind) && kind !== 'formacion');
   // Los pasos se numeran en el orden en que aparecen.
   const numbers = new Map<string, number>();
+  // Un manual ya creado se usa en dos modos: manejarlo (el panel) o cambiar cómo se ve.
+  const managing = Boolean(manual) && manualMode === 'manejar';
+  const designing = !manual || manualMode === 'diseno';
   const stepOrder = [
+    isScoreboardStyle(kind) && 'estilo',
     isMatchKind(kind) && 'partido',
     kind === 'partidos' && 'partidos',
     (needsTournament(kind) || kind === 'jugador') && 'torneo',
     (kind === 'dia' || kind === 'home') && 'dia',
     kind === 'jugador' && 'jugador',
     kind === 'noticia' && 'noticia',
-    kind === 'manual-marcador' && 'equipos',
-    kind === 'manual-marcador' && 'diseno',
-    kind === 'manual-titular' && 'titular',
-    kind === 'manual-sponsors' && 'sponsors',
-    showsVisibility && 'visible',
+    kind === 'manual-marcador' && designing && 'diseno',
+    kind === 'manual-formacion' && designing && 'formacion',
+    showsVisibility && designing && 'visible',
     isScoreboardStyle(kind) && 'colores',
-    'marca',
+    designing && 'marca',
   ].filter((item): item is string => Boolean(item));
   stepOrder.forEach((id, index) => numbers.set(id, index + 1));
   const n = (id: string) => numbers.get(id) ?? 0;
@@ -962,67 +973,37 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   return (
     <>
       <div className={styles.topbar}>
-        <button type="button" className={styles.backButton} onClick={onBack}>
-          <span aria-hidden="true">←</span> {saved ? 'Mis overlays' : 'Todos los gráficos'}
+        <button type="button" className={styles.backButton} onClick={() => void leave(onBack)}>
+          <span aria-hidden="true">←</span> {fromMine ? 'Mis overlays' : 'Todos los gráficos'}
         </button>
         <div className={styles.topTitle}>
-          <span>{saved ? `Editando · ${def.label}` : def.group.label}</span>
-          <h1>{saved ? saved.title : def.label}</h1>
+          <span>{link ? (saveState === 'pending' ? 'Guardando…' : saveState === 'error' ? 'No se pudo guardar el último cambio' : 'Guardado · ' + def.label) : creating ? 'Creando…' : def.group.label}</span>
+          <h1>{link ? link.title : def.label}</h1>
         </div>
         <div className={styles.topActions}>
           {canCreate ? (
-            // Vuelve a la galería para empezar OTRO: no crea este (antes decía «Crear overlay» y confundía).
-            <button type="button" className={styles.topCreate} onClick={onCreate}>
+            <button type="button" className={styles.topCreate} onClick={() => void leave(onCreate)}>
               <span aria-hidden="true">+</span> Otro<span className={styles.topCreateWord}>&nbsp;overlay</span>
             </button>
           ) : null}
-          {isManual(kind) && !manual ? (
-            <button
-              type="button"
-              className={styles.topCopy}
-              onClick={() => void createManual()}
-              disabled={creating || (kind === 'manual-titular' && !headline.title.trim())}
-              title={kind === 'manual-titular' && !headline.title.trim() ? 'Escribí el título para crearlo.' : undefined}
-            >
-              {creating ? 'Creando…' : 'Crear y abrir el panel'}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.topCopy}
-              onClick={() => document.getElementById('guardar')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-              disabled={Boolean(missing)}
-              title={missing ?? undefined}
-            >
-              {saved ? 'Guardar cambios' : 'Guardar para OBS'}
-            </button>
-          )}
+          <button
+            type="button"
+            className={styles.topCopy}
+            onClick={() => { if (link) void copy(`${origin}${linkAirPath(link.path, link.token)}`, 'url'); }}
+            disabled={!link}
+            title={link ? undefined : 'Se está creando: la URL aparece en un segundo.'}
+          >
+            {copied === 'url' ? 'URL copiada' : link ? 'Copiar URL para OBS' : 'Creando…'}
+          </button>
         </div>
       </div>
 
       <div className={styles.editor}>
         <div className={styles.controls}>
           {isScoreboardStyle(kind) ? (
-            <div className={styles.styleRow} role="radiogroup" aria-label="Estilo del marcador">
-              {SCOREBOARD_STYLES.map((item) => {
-                const needs = requiredPlan(item.id);
-                const locked = !planAtLeast(plan, needs);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={kind === item.id}
-                    className={styles.styleChip}
-                    disabled={locked}
-                    title={locked ? `Con el plan ${PLAN_LABELS[needs]}` : undefined}
-                    onClick={() => onStyle(item.id)}
-                  >
-                    {item.label}{locked ? ' · ' + PLAN_LABELS[needs] : ''}
-                  </button>
-                );
-              })}
-            </div>
+            <Step n={n('estilo')} title="El estilo" hint="Tocá uno: la vista previa cambia al toque. Después elegís el partido.">
+              <StylePicker value={kind} onPick={onStyle} label="Estilo del marcador" />
+            </Step>
           ) : null}
 
           {isMatchKind(kind) ? (
@@ -1192,123 +1173,51 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
             </Step>
           ) : null}
 
+          {manual ? (
+            <div className={styles.modeTabs} role="tablist" aria-label="Qué hacer con este overlay">
+              <button type="button" role="tab" aria-selected={manualMode === 'manejar'} onClick={() => setManualMode('manejar')}>
+                <b>Manejar</b>
+                <span>{kind === 'manual-marcador' ? 'Equipos, puntos, reloj y partidos' : kind === 'manual-sponsors' ? 'Subir y ordenar los logos' : 'Los títulos y cuál sale al aire'}</span>
+              </button>
+              <button type="button" role="tab" aria-selected={manualMode === 'diseno'} onClick={() => setManualMode('diseno')}>
+                <b>Diseño</b>
+                <span>{kind === 'manual-marcador' ? 'Estilo, qué se ve, marca y ubicación' : 'Marca, tipografías y ubicación'}</span>
+              </button>
+            </div>
+          ) : null}
+
           {kind === 'manual-marcador' ? (
             <>
-              <Step n={n('equipos')} title="Los equipos" hint="Traé los dos de un partido de G22, o elegí cada club. También podés escribirlos a mano.">
-                {manual ? (
-                  <p className={styles.hint}>Ya está creado. Los equipos, los puntos y de dónde salen se cambian en el panel de control, acá abajo.</p>
-                ) : (
-                  <>
-                    <div className={styles.fromMatch}>
-                      <span>Desde un partido de G22</span>
-                      <MatchPicker onPick={(id, found) => void loadManualFromMatch(id, found)} actionLabel="Traer equipos" />
-                      {loadingMatch ? <p className={styles.searchNote}>Trayendo equipos y planteles…</p> : null}
-                      {sourceMatch ? (
-                        <div className={styles.pointsSource}>
-                          <span>Puntos de {sourceMatch.label}</span>
-                          <Segment
-                            label="Puntos"
-                            value={followPoints ? 'g22' : 'mano'}
-                            options={[['g22', 'Los toma de G22'], ['mano', 'Los cargo yo']]}
-                            onChange={(value) => setFollowPoints(value === 'g22')}
-                          />
-                          <p className={styles.hint}>
-                            {followPoints
-                              ? 'Salen solos de la carga de G22. Si viene atrasada, los corregís a mano desde el panel y vuelve a G22 cuando G22 se pone al día.'
-                              : 'Solo se traen los equipos: los puntos los cargás vos desde el panel.'}
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                    <div className={styles.teams}>
-                      <TeamEditor label="Local" team={homeTeam} players={homePlayers.length} onChange={setHomeTeam} />
-                      <TeamEditor label="Visitante" team={awayTeam} players={awayPlayers.length} onChange={setAwayTeam} />
-                    </div>
-                  </>
-                )}
+              {designing ? (
+              <Step n={n('diseno')} title="El estilo" hint="Tocá uno: se guarda solo y OBS lo toma en menos de un minuto, con la misma URL.">
+                <StylePicker value={manualStyle} onPick={setManualStyle} label="Estilo del marcador" />
               </Step>
-              <Step n={n('diseno')} title="Deporte y diseño" hint="El deporte define los botones para anotar en el panel.">
-                <div className={styles.pair}>
-                  <Field label="Deporte">
-                    <select value={manualSport} onChange={(e) => setManualSport(e.target.value as ManualSport)} disabled={Boolean(manual)}>
-                      {MANUAL_SPORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="Título (torneo, opcional)">
-                    <input value={manualTitle} onChange={(e) => setManualTitle(e.target.value)} maxLength={60} disabled={Boolean(manual)} />
-                  </Field>
-                </div>
-                <div className={styles.styleRow} role="radiogroup" aria-label="Diseño del marcador">
-                  {SCOREBOARD_STYLES.map((item) => {
-                    const needs = requiredPlan(item.id);
-                    const locked = !planAtLeast(plan, needs);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={manualStyle === item.id}
-                        className={styles.styleChip}
-                        disabled={locked}
-                        title={locked ? `Con el plan ${PLAN_LABELS[needs]}` : undefined}
-                        onClick={() => setManualStyle(item.id)}
-                      >
-                        {item.label}{locked ? ' · ' + PLAN_LABELS[needs] : ''}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Step>
+              ) : null}
             </>
           ) : null}
 
-          {kind === 'manual-titular' ? (
-            <Step n={n('titular')} title="El primer titular" hint="Después sumás más títulos desde el panel y los hacés rotar.">
-              {manual ? <p className={styles.hint}>El titular ya está creado. Los textos se cambian desde el panel de control.</p> : (
-                <>
-                  <Field label="Volanta (arriba, chica)"><input value={headline.kicker} onChange={(e) => setHeadline({ ...headline, kicker: e.target.value })} maxLength={40} placeholder="EN VIVO" /></Field>
-                  <Field label="Título"><input value={headline.title} onChange={(e) => setHeadline({ ...headline, title: e.target.value })} maxLength={90} placeholder="Olivos gana y se mete en semifinales" /></Field>
-                  <Field label="Bajada (opcional)"><input value={headline.subtitle} onChange={(e) => setHeadline({ ...headline, subtitle: e.target.value })} maxLength={120} /></Field>
-                  <Field label="Cómo se ve">
-                    <select value={headlineStyle} onChange={(e) => setHeadlineStyle(e.target.value as typeof headlineStyle)}>
-                      {HEADLINE_STYLES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                    </select>
-                  </Field>
-                </>
-              )}
+          {kind === 'manual-formacion' && designing ? (
+            <Step n={n('formacion')} title="Qué se ve" hint="Los planteles se escriben en Manejar, o se traen de un partido de G22.">
+              <div className={styles.pair}>
+                <Field label="Equipo">
+                  <select value={side} onChange={(e) => setSide(e.target.value as typeof side)}>
+                    <option value="ambos">Los dos</option>
+                    <option value="local">Solo el local</option>
+                    <option value="visita">Solo el visitante</option>
+                  </select>
+                </Field>
+                <Field label="Cómo se dibuja">
+                  <select value={formView} onChange={(e) => setFormView(e.target.value as typeof formView)} disabled={side === 'ambos'}>
+                    <option value="auto">Automático (rugby: en la cancha)</option>
+                    <option value="cancha">En la cancha</option>
+                    <option value="lista">En lista</option>
+                  </select>
+                </Field>
+              </div>
             </Step>
           ) : null}
 
-          {kind === 'manual-sponsors' ? (
-            <Step n={n('sponsors')} title="Cómo se ve" hint="Los logos se suben después, desde el panel: cuatro niveles (Title, Main, Sponsor y Acompañante) y los tamaños se acomodan solos.">
-              {manual ? <p className={styles.hint}>Ya está creado. La forma, el fondo y los logos se cambian desde el panel de control.</p> : (
-                <>
-                  <Segment
-                    label="Forma"
-                    value={sponsorLayout}
-                    options={[['grilla', 'Grilla'], ['banda', 'Banda abajo'], ['esquina', 'Esquina']]}
-                    onChange={setSponsorLayout}
-                  />
-                  <p className={styles.hint}>
-                    {sponsorLayout === 'grilla' && 'Todos los niveles juntos en una placa: para la previa o el entretiempo.'}
-                    {sponsorLayout === 'banda' && 'Una franja abajo que pasa de a un nivel por vez.'}
-                    {sponsorLayout === 'esquina' && 'Un logo por vez en una esquina; el Title se queda más tiempo.'}
-                  </p>
-                  <Segment
-                    label="Fondo de la placa"
-                    value={sponsorSurface}
-                    options={[['oscuro', 'Oscuro G22'], ['claro', 'Claro']]}
-                    onChange={setSponsorSurface}
-                  />
-                  <Field label="Título de la grilla (opcional)">
-                    <input value={sponsorHeading} onChange={(e) => setSponsorHeading(e.target.value)} maxLength={60} placeholder="Gracias a nuestros sponsors" />
-                  </Field>
-                </>
-              )}
-            </Step>
-          ) : null}
-
-          {isManual(kind) ? (
+          {isManual(kind) && (!manual || managing) ? (
             <div className={styles.createBox}>
               {manual ? (
                 <div id="panel-manual" className={styles.embeddedPanel}>
@@ -1320,11 +1229,10 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                           ? 'Subí los PNG en cada nivel. La vista previa de al lado se actualiza sola.'
                           : kind === 'manual-titular'
                             ? 'Los textos y cuál sale al aire. La vista previa de al lado se actualiza sola.'
-                            : 'Equipos, puntos, reloj y tarjetas. La vista previa de al lado se actualiza sola.'}
+                            : 'Equipos, puntos, reloj, formaciones y estadísticas: todo el partido acá. Lo que cambies sale en el marcador, la formación y las estadísticas.'}
                       </p>
                     </div>
                     <div className={styles.createActions}>
-                      <button type="button" className={styles.secondary} onClick={onBack}>Ver en Mis overlays</button>
                       <a className={styles.secondary} href={manual.key ? panelUrl : `/overlay/control/${manual.id}`} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>
                       {manual.key ? (
                         <button type="button" className={styles.secondary} onClick={() => void copy(panelUrl, 'panel')}>{copied === 'panel' ? 'Link copiado' : 'Link para el celular'}</button>
@@ -1334,18 +1242,19 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                   <ControlPanel id={manual.id} embedded initialKey={manual.key} />
                 </div>
               ) : (
-                <>
-                  <button type="button" className={styles.primary} onClick={() => void createManual()} disabled={creating || (kind === 'manual-titular' && !headline.title.trim())}>
-                    {creating ? 'Creando…' : kind === 'manual-marcador' ? 'Crear el marcador' : kind === 'manual-sponsors' ? 'Crear y subir los logos' : 'Crear el titular'}
-                  </button>
-                  {kind === 'manual-titular' && !headline.title.trim() ? <p className={styles.hint}>Escribí el título para crearlo.</p> : null}
-                  {manualError ? <p className={styles.error}>{manualError}</p> : null}
-                </>
+                <div role="status">
+                  {manualError ? (
+                    <>
+                      <p className={styles.error}>{manualError}</p>
+                      <button type="button" className={styles.primary} onClick={() => void createManual()} disabled={creating}>Reintentar</button>
+                    </>
+                  ) : <p className={styles.hint}>Creando el overlay y su panel…</p>}
+                </div>
               )}
             </div>
           ) : null}
 
-          {showsVisibility ? (
+          {showsVisibility && designing ? (
             <Step n={n('visible')} title="Qué se ve">
               {hasScoreboard(kind) ? (
                 <>
@@ -1428,6 +1337,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
             </Step>
           ) : null}
 
+          {designing ? <>
           <Step n={n('marca')} title="Marca y logo" hint="G22 Scores apoya la transmisión: su marca sale arriba o abajo a la derecha.">
             <Segment
               label="Marca de G22"
@@ -1452,6 +1362,19 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                 <PlanLock needs="colores">Con tu plan los gráficos usan las tipografías de G22. Con el plan Colores elegís las tuyas.</PlanLock>
               ) : null}
               {rules.fonts ? <>
+              {rules.fontUpload ? (
+                <FontUploadField
+                  current={customKind === 'url' ? customValue : ''}
+                  onUploaded={(url) => {
+                    setCustomKind('url');
+                    setCustomValue(url);
+                    // Recién subida, que se vea: si ningún texto la usa, va en los títulos.
+                    if (!usesCustom) setRoleFont('head', { family: 'propia' });
+                  }}
+                />
+              ) : (
+                <PlanLock needs="premium">Subir tu propia fuente (.woff2, .ttf, .otf) es del plan Premium. Con tu plan podés usar una de Google Fonts o el link a un archivo.</PlanLock>
+              )}
               {ROLES.map((role) => {
                 const font = fonts[role.id];
                 const family = fontFamilyDef(font.family);
@@ -1525,15 +1448,16 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
               </Field>
             </div>
           </details>
+          </> : null}
         </div>
 
         <aside className={styles.output} aria-label="Vista previa y URL">
           <Canvas src={previewUrl} title="Vista previa del overlay" className={styles.bigCanvas} />
           <p className={styles.previewNote}>{missing ? `Muestra con datos de prueba. ${missing}` : 'Así sale al aire, con los datos reales.'}</p>
           <div id="guardar">
-            <SaveLink relative={relative} missing={missing} origin={origin} defaultTitle={defaultTitle} store={store} editing={saved} onSaved={onSaved} allowNew={canCreate} />
+            <LiveLink link={link} origin={origin} store={store} onChange={setLink} saveState={saveState} creating={creating} problem={isManual(kind) ? null : manualError} missing={missing} />
           </div>
-          {!missing ? (
+          {link ? (
             <div className={styles.outActions}>
               <a href={url} target="_blank" rel="noreferrer">Abrir en otra pestaña</a>
               {!isManual(kind) ? <a href={`${url}${url.includes('?') ? '&' : '?'}prueba=1`} target="_blank" rel="noreferrer">Abrir en modo prueba</a> : null}
@@ -1547,6 +1471,35 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
 }
 
 /* ─────────────── piezas ─────────────── */
+
+/** Los estilos de marcador con su carátula: se elige viéndolos, no por el nombre. */
+function StylePicker({ value, onPick, label }: { value: Kind; onPick: (kind: Kind) => void; label: string }) {
+  const plan = useContext(PlanContext);
+  return (
+    <div className={styles.styleGrid} role="radiogroup" aria-label={label}>
+      {SCOREBOARD_STYLES.map((item) => {
+        const needs = requiredPlan(item.id);
+        const locked = !planAtLeast(plan, needs);
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={value === item.id}
+            className={styles.styleTile}
+            disabled={locked}
+            title={locked ? `Con el plan ${PLAN_LABELS[needs]}` : KIND_DEFS.get(item.id)?.hint}
+            onClick={() => onPick(item.id)}
+          >
+            <img src={`/overlay-thumbs/${item.id}.webp`} alt="" width={240} height={135} loading="lazy" decoding="async" />
+            <span>{item.label}</span>
+            {locked ? <small>Plan {PLAN_LABELS[needs]}</small> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function Step({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
   return (
@@ -1608,27 +1561,6 @@ function MatchSummary({ match, onClear, compact = false }: { match: PickedMatch;
   );
 }
 
-function TeamEditor({ label, team, players, onChange }: { label: string; team: TeamInfo; players: number; onChange: (team: TeamInfo) => void }) {
-  return (
-    <div className={styles.team}>
-      <div className={styles.teamHead}>
-        <Crest src={team.logo} name={team.name} size={34} />
-        <div>
-          <span>{label}</span>
-          <b>{team.name}</b>
-          {players ? <small>{players} jugadores del plantel</small> : null}
-        </div>
-      </div>
-      <ClubPicker label={`Buscar club ${label.toLowerCase()}`} onPick={(club) => onChange({ name: club.name, short: club.short, color: club.color ?? team.color, logo: club.logo })} />
-      <div className={styles.teamFields}>
-        <Field label="Nombre"><input value={team.name} maxLength={40} onChange={(e) => onChange({ ...team, name: e.target.value })} /></Field>
-        <Field label="Sigla"><input value={team.short} maxLength={16} onChange={(e) => onChange({ ...team, short: e.target.value })} /></Field>
-        <Field label="Color"><input type="color" value={team.color ?? '#00a365'} onChange={(e) => onChange({ ...team, color: e.target.value })} /></Field>
-      </div>
-    </div>
-  );
-}
-
 function ColorName({ label, color, fallback, onColor, name, placeholder, onName, fullName, fullPlaceholder, onFullName, colors = true }: {
   label: string; color: string; fallback: string; onColor: (value: string) => void; name: string; placeholder: string; onName: (value: string) => void;
   fullName: string; fullPlaceholder: string; onFullName: (value: string) => void;
@@ -1677,6 +1609,58 @@ function PlanLock({ needs, children }: { needs: OverlayPlan; children: ReactNode
  * El logo del torneo (premium): se sube un PNG o se pega el link. Sin logo
  * propio, al aire va el del torneo en G22 si lo tiene; si no, el de G22.
  */
+/**
+ * Subir la fuente propia (Premium). Queda en el overlay como `fuente=url:…` y
+ * se usa en los textos que tengan «Fuente propia».
+ */
+function FontUploadField({ current, onUploaded }: { current: string; onUploaded: (url: string) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState<string | null>(null);
+  const uploaded = current.includes('/overlay-fonts/');
+
+  const upload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append('file', file, file.name);
+      const response = await fetch('/api/overlay/fuente', { method: 'POST', body: form });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.url) throw new Error(body?.error ?? 'No se pudo subir la fuente.');
+      setName(typeof body.name === 'string' ? body.name : file.name);
+      onUploaded(String(body.url));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo subir la fuente.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className={styles.logoField}>
+      <span className={styles.logoLabel}>Tu fuente</span>
+      <div className={styles.logoActions}>
+        <label className={styles.secondary}>
+          {uploading ? 'Subiendo…' : uploaded ? 'Cambiar la fuente' : 'Subir tu fuente'}
+          <input
+            type="file"
+            accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf"
+            hidden
+            disabled={uploading}
+            onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ''; }}
+          />
+        </label>
+        {uploaded ? <span className={styles.hint}>{name ? `«${name}» subida.` : 'Usando tu fuente subida.'}</span> : null}
+      </div>
+      <p className={styles.hint}>
+        .woff2, .woff, .ttf u .otf, hasta 4 MB. Elegí «Fuente propia» en cada texto donde la quieras; al subirla por primera vez va en los títulos.
+      </p>
+      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+    </div>
+  );
+}
+
 function TournamentLogoField({ logo, onLogo, tournamentLogo }: { logo: string; onLogo: (url: string) => void; tournamentLogo: string | null }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);

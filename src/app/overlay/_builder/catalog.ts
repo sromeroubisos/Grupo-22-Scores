@@ -12,7 +12,7 @@ export type Kind =
   | 'central' | 'rotulo' | 'tablero' | 'agua' | 'claro' | 'tablilla'
   | 'partidos' | 'fecha' | 'dia' | 'home'
   | 'tabla' | 'grupo' | 'goleadores' | 'playoff' | 'jugador' | 'noticia'
-  | 'manual-marcador' | 'manual-titular' | 'manual-sponsors';
+  | 'manual-marcador' | 'manual-titular' | 'manual-sponsors' | 'manual-formacion' | 'manual-estadisticas';
 
 export interface KindDef {
   id: Kind;
@@ -64,7 +64,10 @@ export const KIND_GROUPS: KindGroup[] = [
       { id: 'compacto', label: 'Compacto', hint: 'Una píldora: siglas, resultado y minuto.', thumb: scoreboard('compacto', 3) },
       { id: 'tira', label: 'Tira fina', hint: 'Una línea mínima: siglas, resultado y tiempo.', thumb: scoreboard('tira', 2.1) },
       { id: 'partido', label: 'Tarjeta del partido', hint: 'Escudos, resultado, contexto y anotadores.', thumb: '/overlay/partido/demo?escala=1.5' },
-      { id: 'formacion', label: 'Formaciones', hint: 'Los dos planteles, o uno en la cancha.', thumb: '/overlay/formacion/demo?escala=0.85' },
+      { id: 'manual-formacion', label: 'Formaciones', hint: 'Los dos planteles, o uno en la cancha. Los escribís vos o los traés de G22.', thumb: '/overlay/manual/demo?vista=formacion&escala=0.85' },
+      { id: 'manual-estadisticas', label: 'Estadísticas', hint: 'Tries, penales y tarjetas contados solos, más los tuyos: posesión, tackles. A mano o desde G22.', thumb: '/overlay/manual/demo?vista=estadisticas&escala=1.1' },
+      // La versión vieja, solo de G22: sigue andando para los overlays ya guardados, pero no se ofrece.
+      { id: 'formacion', label: 'Formaciones de G22', hint: 'Los dos planteles cargados en G22.', thumb: '/overlay/formacion/demo?escala=0.85' },
     ],
   },
   {
@@ -141,7 +144,11 @@ const SCOREBOARD_KINDS = new Set<Kind>(['marcador', 'barra', 'franja', 'compacto
 
 export const isScoreboardStyle = (kind: Kind) => SCOREBOARD_KINDS.has(kind) || kind === 'partido';
 export const isMatchKind = (kind: Kind) => isScoreboardStyle(kind) || kind === 'formacion';
-export const isManual = (kind: Kind) => kind === 'manual-marcador' || kind === 'manual-titular' || kind === 'manual-sponsors';
+export const isManual = (kind: Kind) => kind === 'manual-marcador' || kind === 'manual-titular' || kind === 'manual-sponsors' || isManualMatchView(kind);
+/** Formación y estadísticas: otras vistas del mismo PARTIDO MANUAL que el marcador. */
+export const isManualMatchView = (kind: Kind) => kind === 'manual-formacion' || kind === 'manual-estadisticas';
+/** Los que se manejan desde el panel de un partido manual (equipos, puntos, planteles, estadísticas). */
+export const isManualMatch = (kind: Kind) => kind === 'manual-marcador' || isManualMatchView(kind);
 /** Las versiones que dibujan un marcador (con reloj, tarjetas, colores de club). */
 export const hasScoreboard = (kind: Kind) => isScoreboardStyle(kind) || kind === 'manual-marcador';
 export const needsTournament = (kind: Kind) => kind === 'fecha' || kind === 'playoff' || kind === 'tabla' || kind === 'grupo' || kind === 'goleadores';

@@ -409,7 +409,7 @@ export default function MatchOverlay({
     return (
       <div className={styles.setupHint} role="status">
         {failure === 'not-found'
-          ? `G22 · No se encontró el partido «${matchId}» o no es público.`
+          ? (matchId === 'demo' ? 'G22 · Elegí el partido en el generador de overlays: esta URL lo muestra sola.' : `G22 · No se encontró el partido «${matchId}» o no es público.`)
           : 'G22 · Sin conexión con g22scores. Reintentando…'}
       </div>
     );

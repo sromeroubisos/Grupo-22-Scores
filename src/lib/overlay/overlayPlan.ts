@@ -58,6 +58,8 @@ export interface PlanRules {
   colors: boolean;
   /** Tipografías propias. */
   fonts: boolean;
+  /** Subir un archivo de fuente propio (woff2, woff, ttf, otf). */
+  fontUpload: boolean;
   /** Logo del torneo en el marcador (si no, el de G22). */
   tournamentLogo: boolean;
   /** Overlay de sponsors. */
@@ -71,6 +73,7 @@ export function planRules(plan: OverlayPlan): PlanRules {
     plan,
     colors: planAtLeast(plan, 'colores'),
     fonts: planAtLeast(plan, 'colores'),
+    fontUpload: plan === 'premium',
     tournamentLogo: plan === 'premium',
     sponsors: plan === 'premium',
     hideBrand: plan === 'premium',

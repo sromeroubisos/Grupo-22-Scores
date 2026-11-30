@@ -38,8 +38,13 @@ export function savedTarget(path: string): SavedTarget | null {
   return null;
 }
 
-/** El tipo de overlay manual, como lo guarda `overlay_controls.kind`. */
-export function manualKind(kind: string): Kind | null {
+/**
+ * El tipo de overlay manual, como lo guarda `overlay_controls.kind`. Un partido
+ * manual se ve como marcador, formación o estadísticas según `?vista=`.
+ */
+export function manualKind(kind: string, view: string | null = null): Kind | null {
+  if (kind === 'marcador' && view === 'formacion') return 'manual-formacion';
+  if (kind === 'marcador' && view === 'estadisticas') return 'manual-estadisticas';
   if (kind === 'marcador') return 'manual-marcador';
   if (kind === 'titular') return 'manual-titular';
   if (kind === 'sponsors') return 'manual-sponsors';

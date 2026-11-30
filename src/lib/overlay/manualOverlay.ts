@@ -13,6 +13,7 @@
  */
 import { normalizeHex, type ManualCard, type OverlayEvent, type OverlayMatch } from './matchOverlayModel.ts';
 import { defaultSponsorsState, mergeSponsorsState, type ManualSponsorsState } from './sponsorsOverlay.ts';
+import { readStatRows, type ManualStatRow } from './matchStats.ts';
 import {
   CONVERSION_SECONDS,
   SHOT_LABEL,
@@ -85,6 +86,13 @@ export interface ManualScoreState {
   queue: ManualGame[];
   /** Partido de G22 del que salen los puntos (null = todo a mano). */
   link: ManualLink | null;
+  /** Estadísticas escritas a mano (posesión, tackles…), abajo de las contadas. */
+  stats: ManualStatRow[];
+  /** Contar solas tries, penales, tarjetas… de los eventos (de G22 si sigue a un partido). */
+  statsAuto: boolean;
+  /** Los overlays de formación y de estadísticas se prenden y apagan aparte del marcador. */
+  showLineups: boolean;
+  showStats: boolean;
 }
 
 /**
@@ -116,6 +124,8 @@ export interface ManualGame {
   clock: ManualClock;
   events: ManualEvent[];
   link: ManualLink | null;
+  /** Las estadísticas propias viajan con su partido. */
+  stats: ManualStatRow[];
 }
 
 /** Cuántos partidos entran en un marcador (el al aire + los que esperan). */
@@ -211,6 +221,10 @@ export function defaultManualState(kind: ManualKind): ManualState {
     gameId: 'g1',
     queue: [],
     link: null,
+    stats: [],
+    statsAuto: true,
+    showLineups: true,
+    showStats: true,
   };
 }
 
@@ -432,7 +446,16 @@ export function mergeManualState(kind: ManualKind, current: unknown, patch: unkn
     gameId: text(saved.gameId, 40) || 'g1',
     queue: readQueue(saved.queue),
     link: readLink(readLink(null, saved.link), incoming.link),
+    stats: readStatRows(incoming.stats ?? saved.stats),
+    statsAuto: flag(incoming.statsAuto ?? saved.statsAuto, true),
+    showLineups: flag(incoming.showLineups ?? saved.showLineups, true),
+    showStats: flag(incoming.showStats ?? saved.showStats, true),
   };
+}
+
+/** Un sí/no guardado; sin dato, el valor por defecto (las filas viejas no lo tienen). */
+function flag(value: unknown, fallback: boolean): boolean {
+  return value === undefined ? fallback : Boolean(value);
 }
 
 function readGame(raw: unknown, fallbackId: string): ManualGame {
@@ -451,6 +474,7 @@ function readGame(raw: unknown, fallbackId: string): ManualGame {
     clock: readClock(game.clock ?? defaults.clock),
     events: readEvents(game.events),
     link: readLink(null, game.link),
+    stats: readStatRows(game.stats),
   };
 }
 
@@ -498,6 +522,7 @@ function activeGame(state: ManualScoreState, nowMs: number): ManualGame {
     clock: { ...state.clock, running: false, startedAt: null, base: elapsed },
     events: state.events,
     link: state.link,
+    stats: state.stats,
   };
 }
 
@@ -538,6 +563,7 @@ export function applyGameAction(state: ManualScoreState, action: GameAction, now
       clock: { ...defaults.clock, countdown: state.clock.countdown, limit: state.clock.limit },
       events: [],
       link: null,
+      stats: [],
     }, action.add);
     return { ...state, queue: [...state.queue, fresh] };
   }
@@ -559,6 +585,7 @@ export function applyGameAction(state: ManualScoreState, action: GameAction, now
     clock: incoming.clock,
     events: incoming.events,
     link: incoming.link,
+    stats: incoming.stats,
     gameId: incoming.id,
     shot: null,
     // El que sale va al FINAL de la fila: el primero de la fila es siempre el que sigue.
@@ -752,6 +779,37 @@ export function manualToOverlayMatch(id: string, state: ManualScoreState, offset
       gameId: state.gameId,
     },
   };
+}
+
+/* ─── un pedido del panel, entero ─── */
+
+export type ManualPatch = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown };
+
+/**
+ * Lo que hace UN pedido del panel sobre el estado, en el mismo orden en el
+ * servidor y en el panel: el servidor lo guarda; el panel lo aplica al tocar,
+ * sin esperar la respuesta (un try suma en el mismo cuadro en que se toca), y
+ * después se queda con lo que devuelve el servidor.
+ */
+export function applyManualPatch(kind: ManualKind, current: unknown, patch: ManualPatch, nowMs: number): ManualState {
+  let base: unknown = current;
+  // Corrección sobre un marcador vinculado a G22: primero, lo que se ve pasa a
+  // ser lo cargado a mano (con cómo estaba G22), y recién ahí se aplica el cambio.
+  const g22 = kind === 'marcador' ? parseG22Score(patch.g22) : null;
+  if (g22) base = rebaseOnG22(readManualState('marcador', current), g22);
+  let state = mergeManualState(kind, base, patch.state ?? {});
+  if (kind !== 'marcador') return state;
+  // Pasar a otro partido va PRIMERO: lo demás del pedido cae sobre el que entra.
+  const gameAction = parseGameAction(patch.game);
+  if (gameAction) state = applyGameAction(state as ManualScoreState, gameAction, nowMs);
+  const clockAction = parseClockAction(patch.clock);
+  if (clockAction) state = applyClockAction(state as ManualScoreState, clockAction, nowMs);
+  // El tanto se registra DESPUÉS de mover el reloj: queda en el segundo correcto.
+  const scoreAction = parseScoreAction(patch.score);
+  if (scoreAction) state = applyScoreAction(state as ManualScoreState, scoreAction, nowMs);
+  const shotAction = parseShotAction(patch.shot);
+  if (shotAction) state = applyShotAction(state as ManualScoreState, shotAction, nowMs);
+  return state;
 }
 
 /** Qué título del noticiero está al aire: el elegido, o el que toca si rotan solos. */

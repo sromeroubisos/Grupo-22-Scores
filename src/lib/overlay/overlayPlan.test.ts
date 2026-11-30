@@ -13,9 +13,9 @@ test('sin fila es básico; el super admin es premium siempre', () => {
 });
 
 test('cada plan destraba lo suyo', () => {
-  assert.deepEqual(planRules('basico'), { plan: 'basico', colors: false, fonts: false, tournamentLogo: false, sponsors: false, hideBrand: false });
-  assert.deepEqual(planRules('colores'), { plan: 'colores', colors: true, fonts: true, tournamentLogo: false, sponsors: false, hideBrand: false });
-  assert.deepEqual(planRules('premium'), { plan: 'premium', colors: true, fonts: true, tournamentLogo: true, sponsors: true, hideBrand: true });
+  assert.deepEqual(planRules('basico'), { plan: 'basico', colors: false, fonts: false, fontUpload: false, tournamentLogo: false, sponsors: false, hideBrand: false });
+  assert.deepEqual(planRules('colores'), { plan: 'colores', colors: true, fonts: true, fontUpload: false, tournamentLogo: false, sponsors: false, hideBrand: false });
+  assert.deepEqual(planRules('premium'), { plan: 'premium', colors: true, fonts: true, fontUpload: true, tournamentLogo: true, sponsors: true, hideBrand: true });
   assert.ok(planAtLeast('premium', 'colores'));
   assert.ok(!planAtLeast('basico', 'colores'));
 });

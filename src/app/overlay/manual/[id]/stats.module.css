@@ -1,0 +1,113 @@
+/* Overlay de estadísticas de un partido manual (adentro de la tarjeta G22). */
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 22px;
+  text-transform: uppercase;
+}
+
+.team[data-side='away'] { flex-direction: row-reverse; text-align: right; }
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 19px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.crest {
+  flex: none;
+  width: 52px !important;
+  height: 52px !important;
+  object-fit: contain;
+}
+
+.team > b {
+  font-family: 'dharma-gothic-e', 'Bebas Neue', sans-serif;
+  font-weight: 900;
+  font-size: 54px;
+  line-height: 1;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  grid-template-rows: auto 6px;
+  align-items: center;
+  gap: 4px 12px;
+  animation: stat-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--ov-i, 0) * 60ms);
+}
+
+.rows li > b {
+  font-family: var(--ov-num-font, 'G22 Articulat', 'Outfit', sans-serif);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows li > b:last-of-type { text-align: right; }
+
+.rows li > span {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  height: 6px;
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.empty {
+  margin: 18px 0 4px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+@keyframes stat-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rows li { animation: none; }
+}
