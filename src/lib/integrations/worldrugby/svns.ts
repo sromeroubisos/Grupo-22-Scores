@@ -397,6 +397,59 @@ export function puestoDeFase(fase: string): number | null {
     return m ? Number(m[1]) : null;
 }
 
+// --------------------------------------------------------------------------
+// Cuadro de una etapa con grupos y cuadro
+// --------------------------------------------------------------------------
+
+export interface RondaCuadro {
+    /** Nombre de `tournament_rounds`: "<cuadro> · <instancia>" ("Copa · Semifinales"). */
+    nombre: string;
+    /** `order_index` dentro de la fase: la Copa primero, después cada escalera de puestos. */
+    orden: number;
+}
+
+/**
+ * La ronda del cuadro que le toca a un cruce, por su rótulo (`wrPhaseLabel`). El nombre va
+ * con el cuadro adelante, como el Seven de la República ("Puestos 5 a 8 · Semifinales"): la
+ * pestaña Playoff separa por ese prefijo la Copa de cada escalera de puestos, y dentro de
+ * cada una "Semifinales → Tercer puesto → Final" es la llave de siempre.
+ *
+ *   "Cuartos de final · Copa"       → Copa · Cuartos de final
+ *   "Semifinal · Copa"              → Copa · Semifinales
+ *   "Por el 3.º puesto"             → Copa · Tercer puesto
+ *   "Final · Copa"                  → Copa · Final
+ *   "Semifinal por el 5.º puesto"   → Puestos 5 a 8 · Semifinales
+ *   "Por el 7.º puesto"             → Puestos 5 a 8 · Tercer puesto
+ *   "Por el 5.º puesto"             → Puestos 5 a 8 · Final
+ *
+ * Un rótulo que no entiende queda como su propia ronda, al final.
+ */
+export function rondaCuadro(rotulo: string | null | undefined): RondaCuadro {
+    const raw = String(rotulo ?? '').trim();
+    const sinCopa = raw.replace(/\s*·\s*Copa$/i, '');
+    if (/^Cuartos de final$/i.test(sinCopa)) return { nombre: 'Copa · Cuartos de final', orden: 1 };
+    if (/^Semifinal$/i.test(sinCopa)) return { nombre: 'Copa · Semifinales', orden: 2 };
+    if (/^Por el 3\.º puesto$/i.test(sinCopa)) return { nombre: 'Copa · Tercer puesto', orden: 3 };
+    if (/^Final$/i.test(sinCopa)) return { nombre: 'Copa · Final', orden: 4 };
+
+    const escalera = (desde: number) => `Puestos ${desde} a ${desde + 3}`;
+    const semi = sinCopa.match(/^Semifinal por el (\d+)\.º puesto$/i);
+    if (semi) {
+        const desde = Number(semi[1]);
+        return { nombre: `${escalera(desde)} · Semifinales`, orden: desde * 10 + 1 };
+    }
+    const puesto = sinCopa.match(/^Por el (\d+)\.º puesto$/i);
+    if (puesto) {
+        const n = Number(puesto[1]);
+        // 5.º y 9.º son la final de su escalera; 7.º y 11.º, el "tercer puesto" de la misma.
+        const desde = (n - 1) % 4 === 0 ? n : n - 2;
+        return desde === n
+            ? { nombre: `${escalera(desde)} · Final`, orden: desde * 10 + 3 }
+            : { nombre: `${escalera(desde)} · Tercer puesto`, orden: desde * 10 + 2 };
+    }
+    return { nombre: raw || 'Fase final', orden: 990 };
+}
+
 /**
  * La clasificación final de la etapa, por lo que ya se jugó: cada final y cada partido por
  * un puesto reparte dos lugares (el ganador toma el de arriba, el perdedor el siguiente).

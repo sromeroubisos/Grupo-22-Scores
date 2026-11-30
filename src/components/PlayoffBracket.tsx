@@ -55,6 +55,12 @@ interface PlayoffRound {
 interface PlayoffBracketProps {
     data: PlayoffRound[];
     title?: string;
+    /**
+     * El primer puesto que define el cuadro cuando es una escalera de puestos
+     * ("Puestos 5 a 8" → 5): su final da el 5.º, no un campeón, y el partido
+     * chico de abajo es por el 7.º, no por el 3.º.
+     */
+    placementFrom?: number | null;
 }
 
 // La ronda por el tercer puesto llega con nombres distintos según la fuente:
@@ -705,7 +711,8 @@ function BracketTree({ layout, finalIdx, thirdPlace = [] }: { layout: { leaves: 
     );
 }
 
-export default function PlayoffBracket({ data, title = 'Cuadro Final' }: PlayoffBracketProps) {
+export default function PlayoffBracket({ data, title = 'Cuadro Final', placementFrom = null }: PlayoffBracketProps) {
+    const ladderFrom = placementFrom != null && placementFrom > 1 ? placementFrom : null;
     if (!data || data.length === 0) {
         return (
             <div className={styles.emptyState}>
@@ -823,8 +830,8 @@ export default function PlayoffBracket({ data, title = 'Cuadro Final' }: Playoff
                         return (
                             <div key={round.key} className={`${styles.roundColumn} ${styles.finalColumn}`}>
                                 <h3 className={`${styles.roundTitle} ${styles.finalRoundTitle}`}>
-                                    {isConsolationFinal ? <Medal size={12} aria-hidden="true" /> : <Trophy size={12} aria-hidden="true" />}
-                                    {round.name}
+                                    {isConsolationFinal || ladderFrom ? <Medal size={12} aria-hidden="true" /> : <Trophy size={12} aria-hidden="true" />}
+                                    {ladderFrom ? `Por el ${ladderFrom}.º puesto` : round.name}
                                 </h3>
                                 <div className={styles.finalStack}>
                                     {views.map((view, matchIdx) => (
@@ -832,19 +839,21 @@ export default function PlayoffBracket({ data, title = 'Cuadro Final' }: Playoff
                                     ))}
                                     {champion && (
                                         <div className={styles.championStrip} style={{ animationDelay: `${delayOf(views.length)}ms` }}>
-                                            <Trophy size={14} aria-hidden="true" />
+                                            {ladderFrom ? <Medal size={14} aria-hidden="true" /> : <Trophy size={14} aria-hidden="true" />}
                                             {champion.logo ? (
                                                 <img src={champion.logo} alt="" className={styles.championStripLogo} />
                                             ) : null}
                                             <span className={styles.championStripName}>{champion.name}</span>
-                                            <span className={styles.championStripTag}>Campeón</span>
+                                            <span className={styles.championStripTag}>{ladderFrom ? `${ladderFrom}.º puesto` : 'Campeón'}</span>
                                         </div>
                                     )}
                                     {thirdPlaceViews.length > 0 && (
                                         <div className={styles.thirdBlock}>
                                             <span className={styles.thirdLabel}>
                                                 <Medal size={12} aria-hidden="true" />
-                                                {thirdPlaceRounds.find((round) => isConsolationRoundName(round.name))?.name ?? '3.er puesto'}
+                                                {ladderFrom
+                                                    ? `Por el ${ladderFrom + 2}.º puesto`
+                                                    : thirdPlaceRounds.find((round) => isConsolationRoundName(round.name))?.name ?? '3.er puesto'}
                                             </span>
                                             {thirdPlaceViews.map((view, matchIdx) => (
                                                 <MatchCard key={view.key} view={view} variant="third" delayMs={delayOf(views.length + 1 + matchIdx)} />

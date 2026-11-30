@@ -28,6 +28,7 @@ import {
     clasificacionFinal,
     nombreClub,
     planSvns,
+    rondaCuadro,
     type CircuitoSvns,
     type FilaClasificacion,
     type EtapaSvns,
@@ -300,6 +301,83 @@ async function asegurarGrupos(sb: Sb, faseId: string, seasonId: string | null, l
 }
 
 /**
+ * El cuadro de la etapa: la fase de la etapa es un PLAYOFF (la pestaña Playoff solo dibuja
+ * fases de eliminación) y cada cruce cuelga de su ronda (`round_uuid`), que es de donde la
+ * pestaña arma las columnas. Sin esto los cruces quedaban sueltos en una fase de liga y no
+ * se veían en ningún lado.
+ *
+ * La fase sigue sumando a la tabla general por su clasificación `fully_manual`
+ * (`escribirClasificacion`). Idempotente: crea solo las rondas que faltan y toca solo los
+ * partidos con la ronda equivocada. Devuelve cuántas filas escribió.
+ */
+async function asegurarCuadro(sb: Sb, faseId: string, seasonId: string | null, ahora: string): Promise<number> {
+    const [faseR, partidosR, rondasR] = await Promise.all([
+        sb.from('tournament_phases').select('phase_type').eq('id', faseId).single(),
+        sb.from('matches').select('id, round_label, round_uuid').eq('phase_id', faseId).limit(1000),
+        sb.from('tournament_rounds').select('id, name, order_index').eq('phase_id', faseId),
+    ]);
+    if (faseR.error) throw new Error(`no se pudo leer la fase (${faseR.error.message})`);
+    if (partidosR.error) throw new Error(`no se pudieron leer los cruces (${partidosR.error.message})`);
+    if (rondasR.error) throw new Error(`no se pudieron leer las rondas (${rondasR.error.message})`);
+    let escritas = 0;
+
+    if (faseR.data?.phase_type !== 'playoff') {
+        const r = await sb.from('tournament_phases').update({ phase_type: 'playoff', updated_at: ahora }).eq('id', faseId);
+        if (r.error) throw new Error(`no se pudo pasar la fase a playoff (${r.error.message})`);
+        escritas += 1;
+    }
+
+    const partidos = (partidosR.data ?? []) as { id: string; round_label: string | null; round_uuid: string | null }[];
+    const rondaPorNombre = new Map(((rondasR.data ?? []) as { id: string; name: string }[]).map((r) => [r.name, r.id]));
+    const nuevas: Record<string, unknown>[] = [];
+    const destino = new Map<string, string[]>(); // ronda → partidos que tienen que colgar de ella
+    for (const p of [...partidos].sort((a, b) => a.id.localeCompare(b.id))) {
+        const ronda = rondaCuadro(p.round_label);
+        let id = rondaPorNombre.get(ronda.nombre);
+        if (!id) {
+            id = crypto.randomUUID();
+            rondaPorNombre.set(ronda.nombre, id);
+            nuevas.push({
+                id, phase_id: faseId, season_id: seasonId, group_id: null, name: ronda.nombre, order_index: ronda.orden,
+                is_completed: false, notes: ORIGEN, created_at: ahora, updated_at: ahora,
+            });
+        }
+        if (p.round_uuid !== id) destino.set(id, [...(destino.get(id) ?? []), p.id]);
+    }
+    if (nuevas.length) {
+        const r = await sb.from('tournament_rounds').insert(nuevas);
+        if (r.error) throw new Error(`no se pudieron crear las rondas (${r.error.message})`);
+        escritas += nuevas.length;
+    }
+    for (const [rondaId, ids] of destino) {
+        const r = await sb.from('matches').update({ round_uuid: rondaId, updated_at: ahora }).in('id', ids);
+        if (r.error) throw new Error(`no se pudieron colgar los cruces de su ronda (${r.error.message})`);
+        escritas += ids.length;
+    }
+    return escritas;
+}
+
+/**
+ * En un circuito el campeón de la temporada sale de la tabla general, no de la final de
+ * una etapa. Pero `trg_g22_auto_campeon` corona al ganador de la única "Final" con ronda
+ * apenas el cruce cuelga de ella. La migración `20261129120000` lo apaga en la base; esto
+ * deshace la coronación mientras tanto. Solo toca el campeón que puso la regla
+ * (`champion_source = final_automatica`), nunca uno cargado a mano.
+ */
+async function soltarCampeonAutomatico(sb: Sb, seasonId: string | null): Promise<void> {
+    if (!seasonId) return;
+    const r = await sb.from('tournament_seasons').select('champion_club_id, settings').eq('id', seasonId).maybeSingle();
+    if (r.error) throw new Error(`no se pudo leer la temporada (${r.error.message})`);
+    const settings = (r.data?.settings ?? {}) as Record<string, unknown>;
+    if (!r.data?.champion_club_id || settings.champion_source !== 'final_automatica') return;
+    const resto = { ...settings };
+    delete resto.champion_source;
+    delete resto.champion_match_id;
+    const u = await sb.from('tournament_seasons').update({ champion_club_id: null, settings: resto }).eq('id', seasonId);
+    if (u.error) throw new Error(`no se pudo soltar el campeón automático (${u.error.message})`);
+}
+
+/**
  * La clasificación final de la etapa en `tournament_standings` de la fase de la etapa
  * (`fully_manual`: el motor no la recalcula). Escribe solo si cambió. Devuelve las filas
  * escritas (0 si ya estaba igual).
@@ -484,6 +562,15 @@ export async function sincronizarEtapa(
             }
         }
 
+        // El cuadro: rondas y fase de playoff, para que la pestaña Playoff lo dibuje.
+        if (fases.final) {
+            try {
+                if ((await asegurarCuadro(sb, fases.final.id, seasonId, ahoraIso)) > 0) base.escribio = true;
+            } catch (e) {
+                errors.push(`cuadro: ${e instanceof Error ? e.message : 'error'}`);
+            }
+        }
+
         // La clasificación final por puesto: es la que suma a la tabla general del circuito.
         if (fases.final) {
             try {
@@ -491,6 +578,12 @@ export async function sincronizarEtapa(
                 if (escritas > 0) base.escribio = true;
             } catch (e) {
                 errors.push(`clasificación final: ${e instanceof Error ? e.message : 'error'}`);
+            }
+            // Al final, después de todo lo que pudo disparar el trigger (ronda y marcador).
+            try {
+                await soltarCampeonAutomatico(sb, seasonId);
+            } catch (e) {
+                errors.push(`campeón: ${e instanceof Error ? e.message : 'error'}`);
             }
         }
         return { ...base, ok: errors.length === 0 };
