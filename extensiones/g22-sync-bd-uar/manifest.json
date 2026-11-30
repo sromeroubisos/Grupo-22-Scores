@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "G22 – Sync BD UAR",
+  "version": "1.0.0",
+  "description": "Carga en G22 Scores las planillas de BD UAR (formaciones y eventos) usando tu propia sesión. No envía tu contraseña ni los DNI.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://bd.uar.com.ar/*",
+    "https://www.g22scores.com/*",
+    "https://g22scores.com/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "G22 – Sync BD UAR" }
+}

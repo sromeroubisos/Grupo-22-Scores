@@ -47,6 +47,11 @@ export const API_KEY_SCOPES = [
     label: 'Disparar sincronizaciones',
     description: 'Ejecutar a mano las rutas de /api/cron/* que hoy piden CRON_SECRET.',
   },
+  {
+    id: 'planillas:sync',
+    label: 'Sincronizar planillas de BD UAR',
+    description: 'Extension de Chrome "G22 – Sync BD UAR": lee que partidos esperan planilla y carga formaciones y eventos.',
+  },
 ] as const;
 
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number]['id'];

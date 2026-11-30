@@ -69,6 +69,8 @@ const ENV_NAMES_BY_SCOPE: Record<ApiKeyScope, string[]> = {
   ],
   'matches:ingest': ['WHATSAPP_MATCH_WEBHOOK_SECRET', 'N8N_MATCH_WEBHOOK_SECRET'],
   'cron:run': ['CRON_SECRET'],
+  // Sin fallback por entorno: la extension usa una key propia, revocable desde el panel.
+  'planillas:sync': [],
 };
 
 export type EnvFallbackStatus = {

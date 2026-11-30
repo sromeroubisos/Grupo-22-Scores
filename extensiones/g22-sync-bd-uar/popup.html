@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>G22 – Sync BD UAR</title>
+  <style>
+    body { font: 13px/1.4 system-ui, sans-serif; margin: 0; padding: 14px; width: 320px; color: #1b1b1b; background: #fff; }
+    h1 { font-size: 15px; margin: 0 0 10px; }
+    label { display: block; margin: 8px 0 3px; font-weight: 600; }
+    input, select { width: 100%; box-sizing: border-box; padding: 6px; border: 1px solid #bbb; border-radius: 6px; font: inherit; }
+    .fila { display: flex; gap: 8px; margin-top: 12px; }
+    button { flex: 1; padding: 8px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+    #guardar { background: #e8e8e8; }
+    #sync { background: #0b6b3a; color: #fff; }
+    #sync:disabled { opacity: .6; cursor: default; }
+    #estado { margin-top: 12px; padding: 8px; border-radius: 6px; background: #f4f4f4; white-space: pre-wrap; }
+    #estado.error { background: #fdecea; color: #8a1f11; }
+    .nota { color: #666; font-size: 11px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>G22 – Sync BD UAR</h1>
+  <label for="apiKey">API key de G22 Scores</label>
+  <input id="apiKey" type="password" placeholder="g22_..." autocomplete="off">
+  <label for="intervalo">Sincronizar sola</label>
+  <select id="intervalo">
+    <option value="0">Solo con el botón</option>
+    <option value="3">Cada 3 horas</option>
+    <option value="6">Cada 6 horas</option>
+    <option value="12">Cada 12 horas</option>
+    <option value="24">Una vez por día</option>
+  </select>
+  <label for="porVuelta">Planillas por vuelta</label>
+  <input id="porVuelta" type="number" min="10" max="300" step="10">
+  <div class="fila">
+    <button id="guardar">Guardar</button>
+    <button id="sync">Sincronizar ahora</button>
+  </div>
+  <div id="estado">Sin sincronizaciones todavía.</div>
+  <p class="nota">Usa tu sesión abierta de bd.uar.com.ar. De la planilla solo se envían incidencias, dorsal y nombre: nunca tu contraseña ni los DNI.</p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
