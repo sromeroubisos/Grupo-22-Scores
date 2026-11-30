@@ -214,7 +214,8 @@ async function crearTorneo(molde: { torneo: Fila; fase: Fila }, c: CircuitoSvns,
             if (e.formato === 'liga') fases.push(nueva(e.nombre, 'league', 'liga', {}));
             else {
                 fases.push(nueva(`${e.nombre} · Grupos`, 'group_stage', 'grupos', { contributesToGeneralTable: false }));
-                fases.push(nueva(e.nombre, 'league', 'final', { contributesToGeneralTable: true }));
+                // La de la etapa es un playoff (el cuadro) con la clasificación por puesto: `asegurarCuadro`.
+                fases.push(nueva(e.nombre, 'playoff', 'final', { contributesToGeneralTable: true }));
             }
         }
         // La etapa vigente es la que queda activa (una sola por torneo); acá, la primera.

@@ -1092,9 +1092,23 @@ function buildGroupedStandings(dbStandings: any[], dbGroups: any[], participants
     return [];
 }
 
+/**
+ * Una etapa de circuito que se juega con cuadro (SVNS 1, World Championship): es un
+ * playoff —la pestaña Playoff la dibuja— pero también tiene tabla, la clasificación
+ * final por puesto que escribe el sincronizador (`fully_manual`), y esa tabla es la que
+ * suma a la general. Un playoff común no la tiene: su tabla saldría de los cruces.
+ */
+function isCircuitPlacementPhase(phase: any) {
+    return isKnockoutPhaseType(phase?.phase_type)
+        && phase?.settings?.circuit?.contributesToGeneralTable === true
+        && phase?.settings?.standings?.mode === 'fully_manual';
+}
+
 function getStandingsEligiblePhases(phases: any[]) {
     if (!Array.isArray(phases)) return [];
-    return sortTournamentPhases(phases).filter((phase: any) => !isKnockoutPhaseType(phase?.phase_type));
+    return sortTournamentPhases(phases).filter(
+        (phase: any) => !isKnockoutPhaseType(phase?.phase_type) || isCircuitPlacementPhase(phase),
+    );
 }
 
 function getPreferredStandingsPhase(phases: any[], matches: any[] = [], standings: any[] = []) {
@@ -2826,7 +2840,8 @@ export default function TournamentDetailPage({
         [dbPhases],
     );
     const visibleStandingsScopeViews = useMemo(
-        () => standingsScopeViews.filter((view) => view.kind === 'global' || !isKnockoutPhaseType(view.phase?.phase_type)),
+        () => standingsScopeViews.filter((view) =>
+            view.kind === 'global' || !isKnockoutPhaseType(view.phase?.phase_type) || isCircuitPlacementPhase(view.phase)),
         [standingsScopeViews],
     );
 
@@ -3801,6 +3816,8 @@ export default function TournamentDetailPage({
                             baseTitle,
                             bracket.label ?? (bracket.rounds.length === 1 ? bracket.rounds[0].name : null),
                         )}
+                        // "Puestos 5 a 8": su final da el 5.º puesto, no el título.
+                        placementFrom={Number(/^puestos\s+(\d+)\s+a\s+\d+/i.exec(bracket.label ?? '')?.[1]) || null}
                     />
                 ))}
             </div>

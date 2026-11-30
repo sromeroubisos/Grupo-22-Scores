@@ -7,6 +7,7 @@ import {
     clasificacionFinal,
     formatoDe,
     puestoDeFase,
+    rondaCuadro,
     candidatosClub,
     circuitoPorClave,
     etapasActivas,
@@ -225,4 +226,24 @@ test('clasificación final: cada final reparte dos puestos y suma lo jugado', ()
     ]);
     const usa = filas.find((f) => f.clubId === 'usa-7s')!;
     assert.deepEqual([usa.played, usa.won, usa.scored, usa.conceded], [2, 2, 40, 14]);
+});
+
+test('rondaCuadro: la Copa y cada escalera de puestos son cuadros aparte, en orden de llave', () => {
+    const rotulos = [
+        'Cuartos de final · Copa', 'Semifinal · Copa', 'Por el 3.º puesto', 'Final · Copa',
+        'Semifinal por el 5.º puesto', 'Por el 7.º puesto', 'Por el 5.º puesto',
+        'Semifinal por el 9.º puesto', 'Por el 11.º puesto', 'Por el 9.º puesto',
+    ];
+    const rondas = rotulos.map(rondaCuadro);
+    assert.deepEqual(rondas.map((r) => r.nombre), [
+        'Copa · Cuartos de final', 'Copa · Semifinales', 'Copa · Tercer puesto', 'Copa · Final',
+        'Puestos 5 a 8 · Semifinales', 'Puestos 5 a 8 · Tercer puesto', 'Puestos 5 a 8 · Final',
+        'Puestos 9 a 12 · Semifinales', 'Puestos 9 a 12 · Tercer puesto', 'Puestos 9 a 12 · Final',
+    ]);
+    // El orden de la llave dentro de cada cuadro, y la Copa antes que los puestos.
+    const ordenes = rondas.map((r) => r.orden);
+    assert.deepEqual(ordenes, [...ordenes].sort((a, b) => a - b));
+    assert.equal(new Set(ordenes).size, ordenes.length);
+    // Lo que no entiende queda como su propia ronda, al final.
+    assert.deepEqual(rondaCuadro('Pool'), { nombre: 'Pool', orden: 990 });
 });
