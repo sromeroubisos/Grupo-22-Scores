@@ -138,6 +138,23 @@ test('fixture: nombres en castellano con la categoría, grupo declarado y fecha 
     assert.equal(first.venue, 'Centro de Alto Rendimiento del Rugby, La Reina');
 });
 
+test('un grupo con la fase "Pool" sin letra toma la letra libre (Mundial, Burdeos 2026)', () => {
+    const fixtures = parseWrSchedule(schedule([
+        match({ id: ID(1), n: 1, millis: KICKOFF_1, home: ROU, away: BRA, phase: 'Pool' }),
+        match({ id: ID(2), n: 2, millis: KICKOFF_1 + HOUR, home: CHI, away: HKG, phase: 'Pool B' }),
+        match({ id: ID(3), n: 3, millis: KICKOFF_1 + 2 * HOUR, home: NAM, away: CAN, phase: 'Pool C' }),
+        match({ id: ID(4), n: 4, millis: KICKOFF_4, home: BRA, away: ROU, phase: 'Pool' }),
+        match({ id: ID(9), n: 9, millis: KICKOFF_4 + 24 * HOUR, home: ROU, away: CHI, phase: 'Cup Semi Finals' }),
+    ]), CHALLENGER, BEFORE);
+
+    const porNumero = new Map(fixtures.map((f) => [f.number, f]));
+    assert.equal(porNumero.get(1)!.pool, 'A');
+    assert.equal(porNumero.get(4)!.pool, 'A');
+    assert.equal(porNumero.get(1)!.stageLabel, 'Grupo A · Fecha 1');
+    assert.equal(porNumero.get(2)!.pool, 'B');
+    assert.equal(porNumero.get(9)!.pool, null);
+});
+
 test('los cruces nombran lugares hasta que se definen', () => {
     const fixtures = parseWrSchedule(schedule([
         match({ id: ID(1), n: 1, millis: KICKOFF_1, home: ROU, away: BRA }),
