@@ -26,6 +26,32 @@ export interface AwardCategory {
     group: string;
     /** Ayuda del campo de texto en las categorías `moment`. */
     placeholder?: string;
+    /**
+     * Terna cargada por la editorial (los nominados que salen en los carruseles), no por
+     * postulaciones. Se vota apenas llega `opensAt`, sin importar la etapa de la edición,
+     * y "Armar terna" no la toca.
+     */
+    curated?: boolean;
+    /** Desde cuándo se vota (ISO con huso, hora argentina). Antes se muestra como "Abre…". */
+    opensAt?: string;
+    /** La pestaña de la página de votación donde vive (solo categorías curadas). */
+    section?: AwardSection;
+}
+
+/** Las pestañas de la página de votación. Una sin categorías se muestra como "Próximamente". */
+export const AWARD_SECTIONS = [
+    { key: 'local', label: 'Rugby local' },
+    { key: 'internacional', label: 'Rugby internacional' },
+    { key: 'super-rugby-americas', label: 'Super Rugby Américas' },
+] as const;
+export type AwardSection = (typeof AWARD_SECTIONS)[number]['key'];
+
+/** ¿Ya se puede votar esta categoría curada? */
+export function isCategoryOpen(category: AwardCategory, now: number): boolean {
+    if (!category.curated) return false;
+    if (!category.opensAt) return true;
+    const at = Date.parse(category.opensAt);
+    return Number.isFinite(at) && at <= now;
 }
 
 export interface AwardEditionConfig {
@@ -46,6 +72,13 @@ export interface AwardEditionConfig {
      * puede verificar (las formaciones de hockey todavía no están cargadas).
      */
     requireDebut?: boolean;
+    /**
+     * true = la edición es solo votación: sin postulaciones ni etapas. La página muestra los
+     * espacios de voto de las categorías curadas (una por torneo), cada uno con su hora.
+     */
+    votingOnly?: boolean;
+    /** true = la edición no se publica: no figura en /awards y su página da 404. */
+    hidden?: boolean;
     /** Logo de la edición (en /public/awards). Sin logo, se arma el wordmark o se escribe el nombre. */
     logo?: { dark: string; light: string; poster: string; alt: string; size?: [number, number] };
     /** Wordmark armado en CSS mientras no haya archivos de logo: renglón de arriba. */
@@ -81,6 +114,34 @@ export function acceptsNominations(kind: AwardKind): boolean {
     return kind === 'person' || kind === 'club' || kind === 'moment' || kind === 'xi';
 }
 
+/** Jugador del año por región: la terna la arma la editorial y abre a la hora del carrusel. */
+export const REGIONAL_GROUP = 'Jugador del año por región';
+
+function regional(slug: string, region: string, opensAt: string): AwardCategory {
+    return {
+        slug: `jugador-${slug}`,
+        name: `Jugador del año · ${region}`,
+        kind: 'person',
+        group: REGIONAL_GROUP,
+        description: `Los cinco candidatos del ${region}. Un voto.`,
+        curated: true,
+        opensAt,
+        section: 'local',
+    };
+}
+
+/** En el orden de los carruseles: el que sale primero abre primero. */
+const REGIONALES: AwardCategory[] = [
+    regional('top14-urba', 'Top 14 de la URBA', '2026-12-02T14:15:00-03:00'),
+    regional('top10-centro', 'Top 10 del Centro', '2026-12-02T20:15:00-03:00'),
+    regional('litoral-a', 'Litoral A', '2026-12-03T09:15:00-03:00'),
+    regional('noa', 'NOA', '2026-12-07T09:15:00-03:00'),
+    regional('nea', 'NEA', '2026-12-07T14:15:00-03:00'),
+    regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-08T09:15:00-03:00'),
+    regional('pampeano', 'Pampeano', '2026-12-08T14:15:00-03:00'),
+    regional('patagonico', 'Patagónico', '2026-12-09T14:15:00-03:00'),
+];
+
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
     name: 'Jugada de los pibes',
@@ -98,6 +159,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
         tagline: 'Los premios del rugby los elige la gente que mira, juega y alienta.',
         playersFromDb: true,
         requireDebut: true,
+        votingOnly: true,
         // Logos oficiales (carpeta Descargas). Se usa la versión verde en los dos temas: la
         // palabra AWARDS va en verde sólido y se lee; la "dorado" (letras blancas con contorno
         // amarillo) se pierde sobre fondos claros. Cambiarla es cambiar estas dos rutas.
@@ -117,11 +179,14 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             { slug: 'try-del-ano', name: 'Try del año', kind: 'person', group: 'Momentos', description: 'Quién hizo el mejor try. Contá cuál fue.' },
             { slug: 'club-del-ano', name: 'Club del año', kind: 'club', group: 'Local', description: 'Resultados, cantera y comunidad.' },
             JUGADA_DE_LOS_PIBES,
+            ...REGIONALES,
         ],
     },
     {
         slug: 'corner-corto',
         name: 'Corner Corto Awards',
+        // Fuera de esta temporada: los Awards son solo rugby.
+        hidden: true,
         sportLabel: 'Hockey',
         sports: ['field-hockey', 'hockey'],
         tagline: 'Los premios del hockey los elige la gente que mira, juega y alienta.',

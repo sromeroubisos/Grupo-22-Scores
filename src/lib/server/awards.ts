@@ -13,6 +13,7 @@ import {
     XI_SIZE,
     acceptsNominations,
     isAwardStage,
+    isCategoryOpen,
     isSeniorCategory,
     isVotableKind,
     type AwardCategory,
@@ -319,7 +320,7 @@ export async function getAdminOverview(config: AwardEditionConfig): Promise<Admi
         notes: c.notes,
     });
     const categories: AdminCategoryView[] = config.categories
-        .filter((category) => acceptsNominations(category.kind))
+        .filter((category) => acceptsNominations(category.kind) && !category.curated)
         .map((category) => {
             const rows = byCategory.get(category.slug) ?? [];
             const rejectedRows = rows.filter((row) => row.status === 'rejected').map((row) => ({ ...row, status: 'pending' }));
@@ -365,8 +366,8 @@ export async function buildFinalistsAndOpenVoting(config: AwardEditionConfig): P
     const records: Row[] = [];
     const empty: string[] = [];
     for (const category of config.categories) {
-        // Lo editorial lo carga un editor y sobrevive a la terna.
-        if (category.kind === 'editorial') continue;
+        // Lo editorial lo carga un editor y sobrevive a la terna; lo curado también.
+        if (category.kind === 'editorial' || category.curated) continue;
         if (category.kind === 'xi') {
             // Equipo ideal: los once más postulados, y solo si hay cobertura (once candidatos).
             const ranked = rankCandidates(byCategory.get(category.slug) ?? []);
@@ -424,7 +425,7 @@ export async function buildFinalistsAndOpenVoting(config: AwardEditionConfig): P
         });
     }
 
-    const rebuilt = config.categories.filter((category) => category.kind !== 'editorial').map((category) => category.slug);
+    const rebuilt = config.categories.filter((category) => category.kind !== 'editorial' && !category.curated).map((category) => category.slug);
     const { error: deleteError } = await admin.from('award_finalists').delete().eq('edition', config.slug).in('category', rebuilt);
     if (deleteError) fail('finalists reset', deleteError, 'award_finalists');
     if (records.length > 0) {
@@ -530,9 +531,15 @@ async function readMyVotes(edition: string, userId: string): Promise<Record<stri
 export async function castVote(config: AwardEditionConfig, category: AwardCategory, userId: string, finalistId: string): Promise<void> {
     if (!isVotableKind(category.kind)) throw new AwardsRuleError('Esa categoría no se vota.', 400);
     const state = await getEditionState(config);
-    if (state.stage !== 'votacion') throw new AwardsRuleError('La votación no está abierta.');
-    if (state.votingCloseAt && Date.parse(state.votingCloseAt) <= Date.now()) {
-        throw new AwardsRuleError('La votación ya cerró.');
+    if (category.curated) {
+        // Terna de la editorial: abre a su hora y se vota hasta que la edición pase a resultados.
+        if (!isCategoryOpen(category, Date.now())) throw new AwardsRuleError('Esta votación todavía no abrió.');
+        if (state.stage === 'resultados') throw new AwardsRuleError('La votación ya cerró.');
+    } else {
+        if (state.stage !== 'votacion') throw new AwardsRuleError('La votación no está abierta.');
+        if (state.votingCloseAt && Date.parse(state.votingCloseAt) <= Date.now()) {
+            throw new AwardsRuleError('La votación ya cerró.');
+        }
     }
     const admin = createAdminClient();
     const { data, error } = await admin
@@ -610,11 +617,19 @@ export type AwardsPublicResult = AwardsPublicState | { available: false; migrati
 export async function getPublicState(config: AwardEditionConfig, userId: string | null): Promise<AwardsPublicResult> {
     try {
         const edition = await getEditionState(config);
-        const [storedFinalists, myNominations, myVotes] = await Promise.all([
-            edition.stage === 'postulaciones' ? Promise.resolve([] as FinalistView[]) : readFinalists(config.slug),
+        const now = Date.now();
+        // Las ternas curadas se ven desde que abren, en cualquier etapa; antes no viajan.
+        const openCurated = new Set(config.categories.filter((c) => isCategoryOpen(c, now)).map((c) => c.slug));
+        const lockedCurated = new Set(config.categories.filter((c) => c.curated && !openCurated.has(c.slug)).map((c) => c.slug));
+        const needFinalists = edition.stage !== 'postulaciones' || openCurated.size > 0;
+        const needVotes = edition.stage !== 'postulaciones' || openCurated.size > 0;
+        const [allFinalists, myNominations, myVotes] = await Promise.all([
+            needFinalists ? readFinalists(config.slug) : Promise.resolve([] as FinalistView[]),
             userId ? listUserNominations(config.slug, userId) : Promise.resolve({} as Record<string, string[]>),
-            userId && edition.stage !== 'postulaciones' ? readMyVotes(config.slug, userId) : Promise.resolve({} as Record<string, string>),
+            userId && needVotes ? readMyVotes(config.slug, userId) : Promise.resolve({} as Record<string, string>),
         ]);
+        const storedFinalists = allFinalists.filter((f) =>
+            !lockedCurated.has(f.category) && (edition.stage !== 'postulaciones' || openCurated.has(f.category)));
 
         // El resultado de las postulaciones lo ve solo quien administra (por /admin). A quien vota
         // no le llega ni cuántas postulaciones tuvo cada candidato ni el orden de la terna, que

@@ -14,8 +14,10 @@ import {
     AWARD_STAGES,
     STAGE_LABELS,
     XI_SIZE,
+    REGIONAL_GROUP,
     acceptsNominations,
     groupCategories,
+    isCategoryOpen,
     isVotableKind,
     type AwardCategory,
     type AwardEditionConfig,
@@ -539,7 +541,10 @@ function CategoryVote({
                                 <Crest logoUrl={finalist.logoUrl} name={finalist.clubName ?? finalist.name} />
                                 <span>
                                     <b>{finalist.name}</b>
-                                    <span className={styles.candMeta}>{finalist.clubName ?? (finalist.playUrl ? 'Jugada de los pibes' : '')}</span>
+                                    <span className={styles.candMeta}>
+                                        {finalist.clubName ?? (finalist.playUrl ? 'Jugada de los pibes' : '')}
+                                        {finalist.note && category.curated ? `${finalist.clubName ? ' · ' : ''}${finalist.note}` : ''}
+                                    </span>
                                     {finalist.playUrl ? (
                                         <>
                                             <br />
@@ -663,7 +668,9 @@ function HeadCard({ category, children }: { category: AwardCategory; children: R
 }
 
 /** Qué categorías tienen algo para hacer en cada etapa (las editoriales no se postulan ni se votan). */
-function isActionable(stage: AwardStage, kind: AwardCategory['kind']): boolean {
+function isActionable(stage: AwardStage, kind: AwardCategory['kind'], curated?: boolean): boolean {
+    // Las ternas de la editorial van en su propia sección, con su hora de apertura.
+    if (curated) return false;
     if (stage === 'postulaciones') return acceptsNominations(kind) || kind === 'play';
     if (stage === 'votacion') return isVotableKind(kind);
     return true;
@@ -685,7 +692,7 @@ function CategoryCards({
     onPick: (slug: string) => void;
     exclude?: string;
 }) {
-    const visible = categories.filter((category) => category.slug !== exclude && isActionable(stage, category.kind));
+    const visible = categories.filter((category) => category.slug !== exclude && isActionable(stage, category.kind, category.curated));
     return (
         <div className={styles.cardGroups}>
             {groupCategories(visible).map((entry) => (
@@ -716,6 +723,68 @@ function CategoryCards({
     );
 }
 
+/** "Abre hoy a las 14:15" / "Abre el jueves 3 a las 9:15". Hora argentina fija. */
+function opensLabel(iso: string | undefined, now: number): string {
+    if (!iso) return 'Abre pronto';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return 'Abre pronto';
+    const tz = 'America/Argentina/Buenos_Aires';
+    const day = (d: Date) => new Intl.DateTimeFormat('es-AR', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    const time = new Intl.DateTimeFormat('es-AR', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: false }).format(date);
+    if (day(date) === day(new Date(now))) return `Abre hoy a las ${time}`;
+    const when = new Intl.DateTimeFormat('es-AR', { timeZone: tz, weekday: 'long', day: 'numeric' }).format(date);
+    return `Abre el ${when} a las ${time}`;
+}
+
+/** Jugador del año por región: la terna de cada carrusel, que se abre a la hora en que sale. */
+function RegionalCards({
+    categories,
+    now,
+    stage,
+    myVotes,
+    onPick,
+    exclude,
+}: {
+    categories: readonly AwardCategory[];
+    now: number;
+    stage: AwardStage;
+    myVotes: Record<string, string>;
+    onPick: (slug: string) => void;
+    exclude?: string;
+}) {
+    const list = categories.filter((category) => category.curated && category.slug !== exclude);
+    if (list.length === 0) return null;
+    return (
+        <ul className={styles.catList}>
+            {list.map((category) => {
+                const open = isCategoryOpen(category, now);
+                const badge = !open
+                    ? opensLabel(category.opensAt, now)
+                    : stage === 'resultados'
+                        ? 'Ver resultado'
+                        : myVotes[category.slug]
+                            ? 'Ya votaste'
+                            : 'Votación abierta';
+                return (
+                    <li key={category.slug}>
+                        <button
+                            type="button"
+                            className={styles.catCard}
+                            onClick={() => onPick(category.slug)}
+                            disabled={!open}
+                            style={open ? undefined : { opacity: 0.55, cursor: 'not-allowed' }}
+                        >
+                            <b>{category.name.replace('Jugador del año · ', '')}</b>
+                            <span>{open ? category.description : 'Los cinco candidatos se conocen con el carrusel.'}</span>
+                            <em className={styles.catBadge} style={open ? undefined : { color: 'var(--aw-mute)' }}>{badge}</em>
+                        </button>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
 function stageState(stage: AwardStage, step: AwardStage): 'done' | 'on' | 'next' {
     const current = AWARD_STAGES.indexOf(stage);
     const index = AWARD_STAGES.indexOf(step);
@@ -730,6 +799,24 @@ export default function AwardsClient({ config, state, canManage }: Props) {
     const [activeSlug, setActiveSlug] = useState<string | null>(null);
     /** Terminó de postular o votar en la categoría abierta: se ofrecen las demás. */
     const [done, setDone] = useState(false);
+    const router = useRouter();
+    // Reloj de las ternas por región: al llegar la hora de la próxima, se pide la página de nuevo
+    // para que lleguen sus candidatos (antes de abrir no viajan).
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const upcoming = config.categories
+            .map((category) => (category.curated && category.opensAt ? Date.parse(category.opensAt) : NaN))
+            .filter((at) => Number.isFinite(at) && at > now)
+            .sort((a, b) => a - b)[0];
+        if (upcoming === undefined) return;
+        // Un setTimeout largo se desborda: con revisar cada hora alcanza.
+        const wait = Math.min(upcoming - Date.now() + 1500, 60 * 60 * 1000);
+        const timer = setTimeout(() => {
+            setNow(Date.now());
+            if (Date.now() >= upcoming) router.refresh();
+        }, Math.max(wait, 1000));
+        return () => clearTimeout(timer);
+    }, [config.categories, now, router]);
 
     if (state.available === false) {
         return (
@@ -779,6 +866,23 @@ export default function AwardsClient({ config, state, canManage }: Props) {
     let panel: ReactNode = null;
     if (!active) {
         panel = null;
+    } else if (active.curated) {
+        panel = !isCategoryOpen(active, now)
+            ? <HeadCard category={active}><p className={styles.hint} style={{ margin: 0 }}>{opensLabel(active.opensAt, now)}.</p></HeadCard>
+            : stage === 'resultados'
+                ? <CategoryResult category={active} finalists={activeFinalists} />
+                : (
+                    <CategoryVote
+                        key={active.slug}
+                        config={config}
+                        category={active}
+                        finalists={activeFinalists}
+                        initialVote={state.myVotes[active.slug] ?? null}
+                        signedIn={signedIn}
+                        onNeedLogin={toLogin}
+                        onDone={() => setDone(true)}
+                    />
+                );
     } else if (stage === 'postulaciones') {
         if (active.kind === 'editorial') {
             panel = <HeadCard category={active}><p className={styles.hint} style={{ margin: 0 }}>Es nuestra lectura de los premios de la FIH: no se postula ni se vota. Se publica junto con los resultados.</p></HeadCard>;
@@ -862,6 +966,29 @@ export default function AwardsClient({ config, state, canManage }: Props) {
                 </ol>
             </section>
 
+            {config.categories.some((category) => category.curated) && !active ? (
+                <section className={styles.section} id="por-region" aria-labelledby="aw-regional">
+                    <div className={styles.eyebrow}>Votación por región</div>
+                    <h2 id="aw-regional" className={`${styles.display} ${styles.gold}`}>{REGIONAL_GROUP}</h2>
+                    <p className={styles.lede}>Cinco candidatos por torneo. Cada votación abre cuando sale su carrusel. Un voto por torneo, y lo podés cambiar.</p>
+                    {!signedIn ? (
+                        <p style={{ margin: '0 0 16px' }}>
+                            <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={toLogin}>Entrar con mi mail para votar</button>
+                        </p>
+                    ) : null}
+                    <RegionalCards
+                        categories={config.categories}
+                        now={now}
+                        stage={stage}
+                        myVotes={state.myVotes}
+                        onPick={(slug) => {
+                            pickCategory(slug);
+                            requestAnimationFrame(() => document.getElementById('categorias')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                        }}
+                    />
+                </section>
+            ) : null}
+
             <section className={styles.section} id="categorias" aria-labelledby="aw-cats">
                 <div className={styles.eyebrow}>
                     {stage === 'postulaciones' ? 'Estamos en etapa de postulaciones' : stage === 'votacion' ? 'Votación abierta' : 'Resultados'}
@@ -885,16 +1012,20 @@ export default function AwardsClient({ config, state, canManage }: Props) {
                         {done ? (
                             <div className={styles.next}>
                                 <h3 className={`${styles.display} ${styles.gold}`}>
-                                    {stage === 'votacion' ? '¿Querés votar otra categoría?' : '¿Querés postular en otra categoría?'}
+                                    {stage === 'votacion' || active.curated ? '¿Querés votar otra categoría?' : '¿Querés postular en otra categoría?'}
                                 </h3>
-                                <CategoryCards
-                                    categories={config.categories}
-                                    stage={stage}
-                                    myNominations={state.myNominations}
-                                    myVotes={state.myVotes}
-                                    exclude={active.slug}
-                                    onPick={pickCategory}
-                                />
+                                {active.curated ? (
+                                    <RegionalCards categories={config.categories} now={now} stage={stage} myVotes={state.myVotes} exclude={active.slug} onPick={pickCategory} />
+                                ) : (
+                                    <CategoryCards
+                                        categories={config.categories}
+                                        stage={stage}
+                                        myNominations={state.myNominations}
+                                        myVotes={state.myVotes}
+                                        exclude={active.slug}
+                                        onPick={pickCategory}
+                                    />
+                                )}
                             </div>
                         ) : null}
                     </>

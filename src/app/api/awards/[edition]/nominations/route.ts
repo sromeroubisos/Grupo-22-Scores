@@ -50,7 +50,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = parsed.data;
 
     const category = getAwardCategory(config, body.category);
-    if (!category || !acceptsNominations(category.kind)) return jsonError('Esa categoría no recibe postulaciones.', 400);
+    if (!category || category.curated || !acceptsNominations(category.kind)) return jsonError('Esa categoría no recibe postulaciones.', 400);
 
     try {
         const state = await getEditionState(config);

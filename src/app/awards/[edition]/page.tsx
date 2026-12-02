@@ -11,6 +11,7 @@ import { createClient } from '@/lib/supabase/server';
 import { awardsDisplay } from '../fonts';
 import styles from '../awards.module.css';
 import AwardsClient from './AwardsClient';
+import RegionalVoting from './RegionalVoting';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +19,13 @@ type Props = { params: Promise<{ edition: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const edition = getAwardEdition((await params).edition);
-    if (!edition) return { title: 'Awards' };
+    if (!edition || edition.hidden) return { title: 'Awards' };
     const path = `/awards/${edition.slug}`;
     return {
         title: `${edition.name} 2026`,
-        description: `${edition.tagline} Postulá, votá y mandá la jugada de los pibes.`,
+        description: edition.votingOnly
+            ? 'Votá al jugador del año de cada torneo: cinco candidatos, un voto.'
+            : `${edition.tagline} Postulá, votá y mandá la jugada de los pibes.`,
         alternates: { canonical: path },
         openGraph: {
             type: 'website',
@@ -40,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AwardsEditionPage({ params }: Props) {
     const config = getAwardEdition((await params).edition);
-    if (!config) notFound();
+    if (!config || config.hidden) notFound();
 
     const [{ role }, supabase] = await Promise.all([getServerAuthRole(), createClient()]);
     const { data } = await supabase.auth.getUser();
@@ -49,7 +52,9 @@ export default async function AwardsEditionPage({ params }: Props) {
 
     return (
         <main className={`${styles.root} ${awardsDisplay.variable}`}>
-            <AwardsClient config={config} state={state} canManage={hasNewsManagementAccess(role)} />
+            {config.votingOnly
+                ? <RegionalVoting config={config} state={state} serverNow={Date.now()} />
+                : <AwardsClient config={config} state={state} canManage={hasNewsManagementAccess(role)} />}
         </main>
     );
 }
