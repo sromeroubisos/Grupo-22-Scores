@@ -34,6 +34,7 @@ import { sessionFetch } from '@/lib/supabase/freshSession';
 import { useSport } from '@/context/SportContext';
 import type { VideoHubSummary } from '@/lib/videoHub/types';
 
+import AwardsAcceso from '@/components/awards/AwardsAcceso';
 import { VideoHubsSection, pluralize } from './VideoHubCards';
 import styles from './page.module.css';
 
@@ -362,6 +363,11 @@ export default function NoticiasClient({ initialNews, canManageNews, videoHubs =
                         </div>
                     )}
                 </header>
+
+                {/* La puerta a la votación de los Salida 22 Awards: en todo ancho, incluso el teléfono. */}
+                <div className={styles.awardsSlot}>
+                    <AwardsAcceso variant="inline" />
+                </div>
 
                 {videoHubs.length > 0 && (
                     <section className={styles.section} aria-labelledby="video-hubs-title">

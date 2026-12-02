@@ -47,6 +47,11 @@
     padding: 16px;
 }
 
+/* Noticias: siempre visible (el aire lo pone el gap de la portada). */
+.inline {
+    display: flex;
+}
+
 .logo {
     flex: none;
     width: 88px;
