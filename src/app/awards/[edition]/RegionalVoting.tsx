@@ -244,12 +244,38 @@ function Ballot({
 
 // ── La página ─────────────────────────────────────────────────────────────
 
-// ── Cómo van los votos (solo super_admin) ─────────────────────────────────
+// ── Pestaña "Votos" (solo super_admin) ────────────────────────────────────
+
+const VOTE_TIME = new Intl.DateTimeFormat('es-AR', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
+function voteTime(iso: string | null): string {
+    if (!iso) return '';
+    const at = Date.parse(iso);
+    return Number.isFinite(at) ? VOTE_TIME.format(at) : '';
+}
+
+function leaderLine(rows: VoteTally['categories'][number]['rows'], total: number): string {
+    if (total === 0) return 'Todavía sin votos';
+    const top = rows[0];
+    const tied = rows.filter((r) => r.votes === top.votes);
+    if (tied.length > 1) return `Empate: ${tied.map((r) => r.name).join(', ')} (${top.votes} c/u)`;
+    const lead = top.votes - (rows[1]?.votes ?? 0);
+    return `Va ganando ${top.name} · ${top.percent}% · ${lead} ${lead === 1 ? 'voto' : 'votos'} de ventaja`;
+}
 
 function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: VoteTally }) {
     const router = useRouter();
     const [refreshing, setRefreshing] = useState(false);
     const byName = new Map(config.categories.map((c) => [c.slug, c]));
+    // Primero los torneos que ya tienen candidatos; los que no, al final y en una línea.
+    const loaded = tally.categories.filter((c) => c.rows.length > 0);
+    const pending = tally.categories.filter((c) => c.rows.length === 0);
 
     function refresh() {
         setRefreshing(true);
@@ -263,7 +289,7 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
             <div className={styles.tallyHead}>
                 <div>
                     <p className={styles.kicker}>Solo superadmin · no lo ve nadie más</p>
-                    <h2 id="aw-tally" className={styles.tallyTitle}>Cómo van los votos</h2>
+                    <h3 id="aw-tally" className={styles.tallyTitle}>Cómo van los votos</h3>
                     <p className={styles.tallySub}>
                         {tally.voters} {tally.voters === 1 ? 'persona votó' : 'personas votaron'} · {tally.totalVotes} {tally.totalVotes === 1 ? 'voto' : 'votos'} en total
                     </p>
@@ -273,41 +299,62 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                 </button>
             </div>
             <div className={styles.tallyGrid}>
-                {tally.categories.map((cat) => {
+                {loaded.map((cat) => {
                     const category = byName.get(cat.category);
                     if (!category) return null;
+                    const shown = cat.rows.filter((r) => !r.extra || r.votes > 0);
+                    const silentExtras = cat.rows.length - shown.length;
                     return (
                         <div key={cat.category} className={styles.tallyCard}>
                             <div className={styles.tallyCardHead}>
                                 <b>{regionName(category)}</b>
                                 <span>{cat.total} {cat.total === 1 ? 'voto' : 'votos'}</span>
                             </div>
-                            {cat.rows.length === 0 ? (
-                                <p className={styles.tallyEmpty}>Sin candidatos cargados.</p>
-                            ) : (
-                                <ol className={styles.tallyList}>
-                                    {cat.rows.filter((r) => !r.extra || r.votes > 0).map((r) => (
-                                        <li key={r.id}>
-                                            <span className={styles.tallyName}>
-                                                {r.name}
-                                                {r.extra ? <em className={styles.tallyExtra}>XV ideal</em> : null}
-                                                <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
-                                            </span>
-                                            <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
-                                            <strong>{r.votes} · {r.percent}%</strong>
-                                        </li>
-                                    ))}
-                                </ol>
-                            )}
-                            {cat.rows.some((r) => r.extra && r.votes === 0) ? (
-                                <p className={styles.tallyEmpty}>
-                                    {cat.rows.filter((r) => r.extra && r.votes === 0).length} del XV ideal sin votos.
-                                </p>
+                            <p className={styles.tallyLeader} data-empty={cat.total === 0}>{leaderLine(cat.rows, cat.total)}</p>
+                            <ol className={styles.tallyList}>
+                                {shown.map((r, i) => (
+                                    <li key={r.id} data-lead={cat.total > 0 && i === 0 && r.votes > (shown[1]?.votes ?? 0)}>
+                                        <details className={styles.tallyRow}>
+                                            <summary>
+                                                <span className={styles.tallyName}>
+                                                    {r.name}
+                                                    {r.extra ? <em className={styles.tallyExtra}>XV ideal</em> : null}
+                                                    <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
+                                                </span>
+                                                <strong>{r.votes} · {r.percent}%</strong>
+                                                <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
+                                            </summary>
+                                            {r.voters.length === 0 ? (
+                                                <p className={styles.tallyEmpty}>Nadie lo votó todavía.</p>
+                                            ) : (
+                                                <ul className={styles.voterList}>
+                                                    {r.voters.map((v, j) => (
+                                                        <li key={`${v.email ?? v.name}-${j}`}>
+                                                            <span className={styles.voterName}>
+                                                                {v.name}
+                                                                {v.email ? <small>{v.email}</small> : null}
+                                                            </span>
+                                                            <time dateTime={v.at ?? undefined}>{voteTime(v.at)}</time>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </details>
+                                    </li>
+                                ))}
+                            </ol>
+                            {silentExtras > 0 ? (
+                                <p className={styles.tallyEmpty}>{silentExtras} del XV ideal sin votos.</p>
                             ) : null}
                         </div>
                     );
                 })}
             </div>
+            {pending.length > 0 ? (
+                <p className={styles.tallyEmpty}>
+                    Sin candidatos cargados todavía: {pending.map((c) => { const cat = byName.get(c.category); return cat ? regionName(cat) : c.category; }).join(', ')}.
+                </p>
+            ) : null}
         </section>
     );
 }
@@ -329,8 +376,8 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
     const curated = config.categories.filter((c) => c.curated);
     // Las pestañas: una sin categorías cargadas todavía dice "Próximamente".
     const sections = AWARD_SECTIONS.map((s) => ({ ...s, ready: curated.some((c) => (c.section ?? 'local') === s.key) }));
-    const [tab, setTab] = useState<AwardSection>(() => sections.find((s) => s.ready)?.key ?? 'local');
-    const regions = curated.filter((c) => (c.section ?? 'local') === tab);
+    const [tab, setTab] = useState<AwardSection | 'votos'>(() => sections.find((s) => s.ready)?.key ?? 'local');
+    const regions = tab === 'votos' ? [] : curated.filter((c) => (c.section ?? 'local') === tab);
     const openCount = curated.filter((c) => isCategoryOpen(c, now)).length;
     const [seenOpen, setSeenOpen] = useState(openCount);
     useEffect(() => {
@@ -374,7 +421,12 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
             </header>
 
             {/* Las pestañas: rugby local, internacional y Super Rugby Américas. */}
-            <div className={styles.tabs} role="tablist" aria-label="Premios">
+            <div
+                className={styles.tabs}
+                role="tablist"
+                aria-label="Premios"
+                style={{ '--tabs': sections.length + (tally ? 1 : 0) } as React.CSSProperties}
+            >
                 {sections.map((s) => (
                     <button
                         key={s.key}
@@ -390,10 +442,27 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                         {s.ready ? null : <em className={styles.soon}>Próximamente</em>}
                     </button>
                 ))}
+                {/* Solo super_admin: el conteo y quién votó a quién. */}
+                {tally ? (
+                    <button
+                        type="button"
+                        role="tab"
+                        id="aw-tab-votos"
+                        aria-selected={tab === 'votos'}
+                        aria-controls="aw-tabpanel"
+                        className={`${styles.tab} ${styles.tabAdmin}`}
+                        onClick={() => setTab('votos')}
+                    >
+                        <span>Votos</span>
+                        <em className={styles.soon}>{tally.totalVotes}</em>
+                    </button>
+                ) : null}
             </div>
 
             <div id="aw-tabpanel" role="tabpanel" aria-labelledby={`aw-tab-${tab}`}>
-            {regions.length === 0 ? (
+            {tab === 'votos' && tally ? (
+                <TallyPanel config={config} tally={tally} />
+            ) : regions.length === 0 ? (
                 <div className={styles.comingSoon}>
                     <p className={styles.kicker}>Próximamente</p>
                     <h3 className={`${base.display} ${base.gold} ${styles.comingTitle}`}>{sections.find((s) => s.key === tab)?.label}</h3>
@@ -457,7 +526,6 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
             </div>
             </>
             )}
-            {tally ? <TallyPanel config={config} tally={tally} /> : null}
             </div>
         </div>
     );
