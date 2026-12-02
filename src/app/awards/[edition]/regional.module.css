@@ -229,6 +229,43 @@
     box-shadow: 0 0 0 3px var(--aw-glow);
 }
 .crest { display: grid; place-items: center; width: 44px; height: 44px; }
+/* ── Fuera de la terna: un desplegable (el resto del XV ideal) ── */
+.extra { display: grid; gap: 6px; margin-top: 12px; }
+.extraLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aw-mute);
+}
+.extraSelect {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 40px 10px 14px;
+    border: 1.5px solid var(--aw-line);
+    border-radius: 14px;
+    background-color: var(--aw-bg);
+    background-image: linear-gradient(45deg, transparent 50%, var(--aw-mute) 50%), linear-gradient(135deg, var(--aw-mute) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    color: var(--aw-fg);
+    font: inherit;
+    font-size: 15px;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 200ms ease;
+}
+.extraSelect:hover { border-color: var(--aw-gold2); }
+.extraSelect:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
+.extraSelect option { color: initial; background: initial; }
+.extra[data-on='true'] .extraSelect {
+    border-color: var(--aw-gold1);
+    background-color: color-mix(in srgb, var(--aw-gold1) 12%, var(--aw-bg));
+    box-shadow: 0 0 0 3px var(--aw-glow);
+}
+
 .crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .crest > span {
     display: grid;
