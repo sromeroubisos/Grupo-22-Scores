@@ -59,7 +59,7 @@
 /* ── Pestañas: control segmentado, tres partes iguales ── */
 .tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     margin-bottom: 20px;
@@ -380,8 +380,9 @@
 }
 
 /* ── Cómo van los votos (solo super_admin) ── */
+.tabAdmin { border: 1px dashed var(--aw-gold2); }
 .tally {
-    margin-top: 40px;
+    margin-top: 0;
     padding: 20px;
     border: 1px dashed var(--aw-gold2);
     border-radius: 18px;
@@ -397,11 +398,34 @@
 .tallyCardHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .tallyCardHead span { font-size: 13px; color: var(--aw-mute); font-variant-numeric: tabular-nums; }
 .tallyList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.tallyList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: end; }
-.tallyList .meter { grid-column: 1 / -1; grid-row: 2; }
 .tallyName { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; font-weight: 600; min-width: 0; }
 .tallyName small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--aw-mute); }
 .tallyList strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tallyExtra { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--aw-goldtxt); }
 .tallyEmpty { margin: 8px 0 0; font-size: 12.5px; color: var(--aw-mute); }
 @media (max-width: 560px) { .tally { padding: 14px; } }
+
+.tallyLeader { margin: -4px 0 12px; font-size: 13.5px; font-weight: 600; color: var(--aw-goldtxt); }
+.tallyLeader[data-empty='true'] { color: var(--aw-mute); font-weight: 400; }
+.tallyList > li[data-lead='true'] .tallyRow { border-color: var(--aw-gold1); }
+.tallyRow { border: 1px solid transparent; border-radius: 10px; }
+.tallyRow summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    align-items: end;
+    padding: 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    list-style: none;
+}
+.tallyRow summary::-webkit-details-marker { display: none; }
+.tallyRow summary:hover { background: var(--aw-bg2); }
+.tallyRow summary:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
+.tallyRow summary .meter { grid-column: 1 / -1; grid-row: 2; }
+.tallyRow[open] summary { background: var(--aw-bg2); }
+.voterList { list-style: none; margin: 4px 0 6px; padding: 0 8px; display: grid; gap: 6px; }
+.voterList li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+.voterName { display: flex; flex-direction: column; min-width: 0; }
+.voterName small { font-size: 11.5px; color: var(--aw-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voterList time { flex: none; font-size: 11.5px; color: var(--aw-mute); font-variant-numeric: tabular-nums; }
