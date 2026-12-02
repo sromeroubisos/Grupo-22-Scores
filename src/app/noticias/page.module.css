@@ -1349,6 +1349,11 @@
         letter-spacing: -0.03em;
     }
 
+    /* El acceso a los Awards sube con las notas (mismo order; en el DOM va antes). */
+    .awardsSlot {
+        order: -1;
+    }
+
     .newsSection {
         order: -1;
         gap: 16px;

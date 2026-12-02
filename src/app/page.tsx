@@ -27,6 +27,7 @@ import { earlyFetch, sharedJson } from '@/lib/home/earlyFetch';
 import { getSportById } from '@/lib/data/sports';
 import { FAVORITES_ENABLED } from '@/lib/favorites/config';
 import ClubsPromoCard from '@/components/clubs-promo/ClubsPromoCard';
+import AwardsAcceso from '@/components/awards/AwardsAcceso';
 import XvIdealAcceso from '@/components/xvIdeal/XvIdealAcceso';
 import TickerTitulares from '@/components/ticker/TickerTitulares';
 import SantaFe2026Acceso from '@/components/odesur/SantaFe2026Acceso';
@@ -2688,9 +2689,10 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* Acceso a la votación del XV Ideal: solo existe mientras haya una votación
-                  abierta. Solo abajo de 1500 px; arriba vive en la columna derecha. */}
+              {/* Accesos a los Awards y a la votación del XV Ideal (este, solo mientras haya
+                  una abierta). Solo abajo de 1500 px; arriba viven en la columna derecha. */}
               <div className={styles.bannerFeed}>
+                <AwardsAcceso variant="feed" />
                 <XvIdealAcceso variant="feed" />
               </div>
 
@@ -2930,6 +2932,7 @@ export default function HomePage() {
           único que un mobile ve.
         */}
         <aside className={styles.sidebarRight}>
+          <AwardsAcceso variant="sidebar" />
           <XvIdealAcceso variant="sidebar" />
           <ClubsPromoCard variant="sidebar" />
         </aside>

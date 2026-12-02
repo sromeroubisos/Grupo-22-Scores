@@ -10,10 +10,13 @@ import styles from './AwardsAcceso.module.css';
  *  - `feed`: una fila arriba del feed. Solo abajo de 1500 px, donde la columna
  *    derecha se apaga y el teléfono o la tablet no tendrían otra puerta.
  *  - `sidebar`: la placa de la columna derecha, arriba de la de clubes.
+ *  - `inline`: en cualquier ancho (la portada de Noticias, que no tiene columna derecha).
  */
-export default function AwardsAcceso({ variant }: { variant: 'feed' | 'sidebar' }) {
+const VARIANT_CLASS = { feed: styles.feed, sidebar: styles.sidebar, inline: styles.inline } as const;
+
+export default function AwardsAcceso({ variant }: { variant: keyof typeof VARIANT_CLASS }) {
     return (
-        <Link href="/awards/salida-22" className={`${styles.acceso} ${variant === 'feed' ? styles.feed : styles.sidebar}`}>
+        <Link href="/awards/salida-22" className={`${styles.acceso} ${VARIANT_CLASS[variant]}`}>
             {/* El logo oficial en su versión amarilla (el acceso pinta fondo oscuro propio).
                 `<img>` pelado, como la placa de Ganá con tu club: el archivo es chico. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
