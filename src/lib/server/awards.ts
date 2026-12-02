@@ -450,6 +450,8 @@ export interface FinalistView {
     support: number;
     /** Nuestra lectura (categorías editoriales). */
     note: string;
+    /** Fuera de la terna: entra por el desplegable (p. ej. el XV ideal). Se carga con rank >= 100. */
+    extra?: boolean;
     /** Solo en resultados. */
     votes?: number;
     percent?: number;
@@ -474,8 +476,12 @@ function toFinalist(row: Row): FinalistView | null {
         playUrl: text(row.play_url),
         support: count(row.support),
         note: text(row.note) ?? '',
+        extra: count(row.rank) >= EXTRA_RANK,
     };
 }
+
+/** Desde este rank, el finalista no es de la terna sino un extra (desplegable). */
+const EXTRA_RANK = 100;
 
 async function readFinalists(edition: string): Promise<FinalistView[]> {
     const admin = createAdminClient();

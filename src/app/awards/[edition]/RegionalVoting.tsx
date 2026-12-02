@@ -97,9 +97,15 @@ function Ballot({
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
 
+    // La terna (los del carrusel) va en filas; los extras (p. ej. el resto del XV ideal),
+    // en un desplegable abajo. Se vota igual a uno u otro: un voto por torneo.
+    const nominees = finalists.filter((f) => !f.extra);
+    const extras = finalists.filter((f) => f.extra);
     const chosen = finalists.find((f) => f.id === selected) ?? null;
+    const chosenExtra = chosen?.extra ? chosen : null;
     const changed = selected !== saved;
-    const focusId = selected ?? finalists[0]?.id ?? null;
+    const focusId = (selected && nominees.some((f) => f.id === selected) ? selected : null) ?? nominees[0]?.id ?? null;
+    const extrasId = `aw-extra-${category.slug}`;
     const labelId = `aw-reg-${category.slug}`;
 
     async function vote() {
@@ -128,11 +134,11 @@ function Ballot({
     function onArrowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
         const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
         const backward = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
-        if ((!forward && !backward) || finalists.length === 0 || closed) return;
+        if ((!forward && !backward) || nominees.length === 0 || closed) return;
         event.preventDefault();
-        const current = finalists.findIndex((f) => f.id === (selected ?? focusId));
-        const index = current < 0 ? 0 : (current + (forward ? 1 : -1) + finalists.length) % finalists.length;
-        setSelected(finalists[index].id);
+        const current = nominees.findIndex((f) => f.id === (selected ?? focusId));
+        const index = current < 0 ? 0 : (current + (forward ? 1 : -1) + nominees.length) % nominees.length;
+        setSelected(nominees[index].id);
         setNotice(null);
         event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[index]?.focus();
     }
@@ -143,7 +149,10 @@ function Ballot({
 
     if (closed) {
         // Resultados: el orden y el porcentaje de cada uno.
-        const ordered = [...finalists].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+        // Un extra aparece en los resultados solo si alguien lo votó.
+        const ordered = finalists
+            .filter((f) => !f.extra || (f.votes ?? 0) > 0)
+            .sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
         const hasVotes = (ordered[0]?.votes ?? 0) > 0;
         return (
             <ol className={styles.results}>
@@ -165,7 +174,7 @@ function Ballot({
     return (
         <>
             <div className={styles.cands} role="radiogroup" aria-labelledby={labelId} onKeyDown={onArrowKeys}>
-                {finalists.map((f) => {
+                {nominees.map((f) => {
                     const on = selected === f.id;
                     return (
                         <button
@@ -190,6 +199,27 @@ function Ballot({
                     );
                 })}
             </div>
+            {extras.length > 0 ? (
+                <div className={styles.extra} data-on={Boolean(chosenExtra)}>
+                    <label htmlFor={extrasId} className={styles.extraLabel}>
+                        ¿Otro del XV ideal?
+                        {chosenExtra && saved === chosenExtra.id ? <em className={styles.mine}>Tu voto</em> : null}
+                    </label>
+                    <select
+                        id={extrasId}
+                        className={styles.extraSelect}
+                        value={chosenExtra?.id ?? ''}
+                        onChange={(event) => { setSelected(event.target.value || saved); setNotice(null); }}
+                    >
+                        <option value="">Elegí un jugador que no está en la terna</option>
+                        {extras.map((f) => (
+                            <option key={f.id} value={f.id}>
+                                {f.name} — {[f.note, f.clubName].filter(Boolean).join(' · ')}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            ) : null}
             <div className={styles.bar}>
                 <p className={styles.barMsg} role="status">
                     {notice ? <span data-tone={notice.tone}>{notice.text}</span>
