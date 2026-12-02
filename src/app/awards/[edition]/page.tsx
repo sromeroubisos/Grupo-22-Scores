@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { getServerAuthRole } from '@/lib/auth/newsAccess';
 import { hasNewsManagementAccess } from '@/lib/auth/roles';
 import { getAwardEdition } from '@/lib/awards/config';
-import { getPublicState } from '@/lib/server/awards';
+import { getPublicState, getVoteTally, type VoteTally } from '@/lib/server/awards';
 import { createClient } from '@/lib/supabase/server';
 import { awardsDisplay } from '../fonts';
 import styles from '../awards.module.css';
@@ -49,11 +49,17 @@ export default async function AwardsEditionPage({ params }: Props) {
     const { data } = await supabase.auth.getUser();
     const userId = data?.user?.id ?? null;
     const state = await getPublicState(config, userId);
+    // Cómo van los votos: solo super_admin, y solo en la edición de votación por torneo.
+    // Si la lectura falla, la página sale igual sin el panel.
+    let tally: VoteTally | null = null;
+    if (config.votingOnly && role === 'super_admin') {
+        tally = await getVoteTally(config).catch(() => null);
+    }
 
     return (
         <main className={`${styles.root} ${awardsDisplay.variable}`}>
             {config.votingOnly
-                ? <RegionalVoting config={config} state={state} serverNow={Date.now()} />
+                ? <RegionalVoting config={config} state={state} serverNow={Date.now()} tally={tally} />
                 : <AwardsClient config={config} state={state} canManage={hasNewsManagementAccess(role)} />}
         </main>
     );

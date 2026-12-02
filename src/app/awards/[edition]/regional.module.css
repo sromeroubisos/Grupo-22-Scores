@@ -378,3 +378,30 @@
 @media (prefers-reduced-transparency: reduce) {
     .rail { background: var(--aw-bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* ── Cómo van los votos (solo super_admin) ── */
+.tally {
+    margin-top: 40px;
+    padding: 20px;
+    border: 1px dashed var(--aw-gold2);
+    border-radius: 18px;
+    background: var(--aw-card);
+}
+.tallyHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.tallyTitle { margin: 4px 0 2px; font-size: 22px; line-height: 1.15; color: var(--aw-fg); }
+.tallySub { margin: 0; font-size: 14px; color: var(--aw-mute); font-variant-numeric: tabular-nums; }
+.tallyRefresh { flex: none; }
+.tallyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .tallyGrid { grid-template-columns: 1fr; } }
+.tallyCard { padding: 14px; border: 1px solid var(--aw-line); border-radius: 14px; background: var(--aw-bg); }
+.tallyCardHead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.tallyCardHead span { font-size: 13px; color: var(--aw-mute); font-variant-numeric: tabular-nums; }
+.tallyList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tallyList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: end; }
+.tallyList .meter { grid-column: 1 / -1; grid-row: 2; }
+.tallyName { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; font-weight: 600; min-width: 0; }
+.tallyName small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--aw-mute); }
+.tallyList strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tallyExtra { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--aw-goldtxt); }
+.tallyEmpty { margin: 8px 0 0; font-size: 12.5px; color: var(--aw-mute); }
+@media (max-width: 560px) { .tally { padding: 14px; } }

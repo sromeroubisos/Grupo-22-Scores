@@ -517,6 +517,80 @@ async function readVoteCounts(edition: string): Promise<Map<string, number>> {
     return out;
 }
 
+// ── Conteo en vivo (solo super_admin) ────────────────────────────────────
+
+export interface VoteTallyRow {
+    id: string;
+    name: string;
+    clubName: string | null;
+    note: string;
+    extra: boolean;
+    votes: number;
+    percent: number;
+}
+
+export interface VoteTallyCategory {
+    category: string;
+    total: number;
+    rows: VoteTallyRow[];
+}
+
+export interface VoteTally {
+    /** Personas distintas que votaron al menos una vez en la edición. */
+    voters: number;
+    totalVotes: number;
+    categories: VoteTallyCategory[];
+}
+
+/**
+ * Cómo van los votos de cada categoría curada mientras la votación sigue abierta.
+ * NO pasa por getPublicState (que a quien vota le borra el orden): esto lo pide la
+ * página solo cuando el rol es super_admin.
+ */
+export async function getVoteTally(config: AwardEditionConfig): Promise<VoteTally> {
+    const admin = createAdminClient();
+    const [finalists, counts] = await Promise.all([readFinalists(config.slug), readVoteCounts(config.slug)]);
+    const voters = new Set<string>();
+    for (let from = 0; ; from += PAGE) {
+        const { data, error } = await admin
+            .from('award_votes')
+            .select('user_id, category')
+            .eq('edition', config.slug)
+            .order('user_id')
+            .order('category')
+            .range(from, from + PAGE - 1);
+        if (error) fail('voters read', error, 'award_votes');
+        const rows = (data ?? []) as Row[];
+        for (const row of rows) {
+            const userId = text(row.user_id);
+            if (userId) voters.add(userId);
+        }
+        if (rows.length < PAGE) break;
+    }
+
+    const categories: VoteTallyCategory[] = config.categories
+        .filter((category) => category.curated)
+        .map((category) => {
+            const list = finalists.filter((f) => f.category === category.slug);
+            const votes = list.map((f) => counts.get(f.id) ?? 0);
+            const percents = votePercentages(votes);
+            const rows = list
+                .map((f, i) => ({
+                    id: f.id,
+                    name: f.name,
+                    clubName: f.clubName,
+                    note: f.note,
+                    extra: Boolean(f.extra),
+                    votes: votes[i],
+                    percent: percents[i],
+                }))
+                .sort((a, b) => b.votes - a.votes || Number(a.extra) - Number(b.extra) || a.name.localeCompare(b.name, 'es'));
+            return { category: category.slug, total: votes.reduce((sum, n) => sum + n, 0), rows };
+        });
+
+    return { voters: voters.size, totalVotes: [...counts.values()].reduce((sum, n) => sum + n, 0), categories };
+}
+
 async function readMyVotes(edition: string, userId: string): Promise<Record<string, string>> {
     const { data, error } = await createAdminClient()
         .from('award_votes')
