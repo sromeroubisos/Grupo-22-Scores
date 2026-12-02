@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/context/AuthContext';
 import { AWARD_SECTIONS, isCategoryOpen, type AwardCategory, type AwardEditionConfig, type AwardSection } from '@/lib/awards/config';
-import type { AwardsPublicResult, FinalistView } from '@/lib/server/awards';
+import type { AwardsPublicResult, FinalistView, VoteTally } from '@/lib/server/awards';
 import EditionLogo from '../EditionLogo';
 import base from '../awards.module.css';
 import styles from './regional.module.css';
@@ -21,6 +21,8 @@ interface Props {
     state: AwardsPublicResult;
     /** La hora del servidor al armar la página: el primer render del navegador usa la misma. */
     serverNow: number;
+    /** Cómo van los votos: llega solo si quien mira es super_admin. */
+    tally?: VoteTally | null;
 }
 
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -242,7 +244,75 @@ function Ballot({
 
 // ── La página ─────────────────────────────────────────────────────────────
 
-export default function RegionalVoting({ config, state, serverNow }: Props) {
+// ── Cómo van los votos (solo super_admin) ─────────────────────────────────
+
+function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: VoteTally }) {
+    const router = useRouter();
+    const [refreshing, setRefreshing] = useState(false);
+    const byName = new Map(config.categories.map((c) => [c.slug, c]));
+
+    function refresh() {
+        setRefreshing(true);
+        router.refresh();
+        // router.refresh no avisa cuándo termina: el botón vuelve solo.
+        window.setTimeout(() => setRefreshing(false), 1200);
+    }
+
+    return (
+        <section className={styles.tally} aria-labelledby="aw-tally">
+            <div className={styles.tallyHead}>
+                <div>
+                    <p className={styles.kicker}>Solo superadmin · no lo ve nadie más</p>
+                    <h2 id="aw-tally" className={styles.tallyTitle}>Cómo van los votos</h2>
+                    <p className={styles.tallySub}>
+                        {tally.voters} {tally.voters === 1 ? 'persona votó' : 'personas votaron'} · {tally.totalVotes} {tally.totalVotes === 1 ? 'voto' : 'votos'} en total
+                    </p>
+                </div>
+                <button type="button" className={`${base.btn} ${styles.tallyRefresh}`} onClick={refresh} disabled={refreshing}>
+                    {refreshing ? 'Actualizando…' : 'Actualizar'}
+                </button>
+            </div>
+            <div className={styles.tallyGrid}>
+                {tally.categories.map((cat) => {
+                    const category = byName.get(cat.category);
+                    if (!category) return null;
+                    return (
+                        <div key={cat.category} className={styles.tallyCard}>
+                            <div className={styles.tallyCardHead}>
+                                <b>{regionName(category)}</b>
+                                <span>{cat.total} {cat.total === 1 ? 'voto' : 'votos'}</span>
+                            </div>
+                            {cat.rows.length === 0 ? (
+                                <p className={styles.tallyEmpty}>Sin candidatos cargados.</p>
+                            ) : (
+                                <ol className={styles.tallyList}>
+                                    {cat.rows.filter((r) => !r.extra || r.votes > 0).map((r) => (
+                                        <li key={r.id}>
+                                            <span className={styles.tallyName}>
+                                                {r.name}
+                                                {r.extra ? <em className={styles.tallyExtra}>XV ideal</em> : null}
+                                                <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
+                                            </span>
+                                            <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
+                                            <strong>{r.votes} · {r.percent}%</strong>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                            {cat.rows.some((r) => r.extra && r.votes === 0) ? (
+                                <p className={styles.tallyEmpty}>
+                                    {cat.rows.filter((r) => r.extra && r.votes === 0).length} del XV ideal sin votos.
+                                </p>
+                            ) : null}
+                        </div>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
+export default function RegionalVoting({ config, state, serverNow, tally }: Props) {
     const { user, login } = useAuth();
     const router = useRouter();
     const signedIn = Boolean(user);
@@ -387,6 +457,7 @@ export default function RegionalVoting({ config, state, serverNow }: Props) {
             </div>
             </>
             )}
+            {tally ? <TallyPanel config={config} tally={tally} /> : null}
             </div>
         </div>
     );
