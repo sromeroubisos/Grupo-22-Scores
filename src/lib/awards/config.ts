@@ -135,7 +135,7 @@ const REGIONALES: AwardCategory[] = [
     regional('top14-urba', 'Top 14 de la URBA', '2026-12-02T14:15:00-03:00'),
     regional('top10-centro', 'Top 10 del Centro', '2026-12-02T20:15:00-03:00'),
     regional('litoral-a', 'Litoral A', '2026-12-03T09:15:00-03:00'),
-    regional('noa', 'NOA', '2026-12-07T09:15:00-03:00'),
+    regional('noa', 'NOA', '2026-12-03T14:15:00-03:00'),
     regional('nea', 'NEA', '2026-12-07T14:15:00-03:00'),
     regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-08T09:15:00-03:00'),
     regional('pampeano', 'Pampeano', '2026-12-08T14:15:00-03:00'),
