@@ -198,6 +198,8 @@ const RUGBY_FEATURED: Array<{ name: RegExp; country?: RegExp; not?: RegExp }> = 
   // Pava (Córdoba Athletic, masculino y femenino) y el Seven de la República, que sin su
   // línea caían al desplegable como "seven argentino".
   { name: /^svns (1|world championship)\b/ },
+  // El Seven de la Unión (UCR, 5/12/2026), detrás de la etapa del SVNS 1 (Dubái, Ciudad del Cabo).
+  { name: /seven de la union/ },
   { name: /^svns 2\b/ },
   { name: /^svns 3\b/ },
   { name: /seven de la pava/ },
@@ -225,6 +227,22 @@ const TOP_FEED_COUNT = 14;
 
 /** Partidos que muestra un torneo antes del botón "Ver más partidos". */
 const MATCHES_PER_LEAGUE_PREVIEW = 8;
+
+/**
+ * Torneos con muchos partidos en un solo día que se muestran de a tandas: los
+ * primeros `step` y un "Cargar más partidos" que suma otros `step` por toque. El
+ * Seven de la Unión juega 39 partidos el mismo sábado.
+ */
+const PAGED_LEAGUES: Array<{ name: RegExp; step: number }> = [
+  { name: /seven de la union/, step: 6 },
+];
+
+/** Cuántos partidos se ven al abrir un torneo y cuántos suma cada toque (null = todos). */
+function leaguePreview(leagueTitle: string): { first: number; step: number | null } {
+  const title = normalizeForMatch(leagueTitle);
+  const paged = PAGED_LEAGUES.find((entry) => entry.name.test(title));
+  return paged ? { first: paged.step, step: paged.step } : { first: MATCHES_PER_LEAGUE_PREVIEW, step: null };
+}
 
 /**
  * Torneos de varias provincias (seleccionados y campeonatos nacionales): entran
@@ -1078,7 +1096,7 @@ export default function HomePage() {
   const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set(['international']));
   const [expandedLeagueIds, setExpandedLeagueIds] = useState<Set<string>>(new Set()); // Level 2 Accordion
   const [collapsedLeagues, setCollapsedLeagues] = useState<Set<string>>(new Set()); // Main Content Collapse
-  const [expandedLeagues, setExpandedLeagues] = useState<Set<string>>(new Set()); // "Ver más partidos"
+  const [leagueShown, setLeagueShown] = useState<Record<string, number>>({}); // "Ver más partidos" / "Cargar más"
   const [searchQuery, setSearchQuery] = useState('');
   const [isSportMenuOpen, setIsSportMenuOpen] = useState(false);
   const dateListRef = useRef<HTMLDivElement>(null);
@@ -2813,8 +2831,15 @@ export default function HomePage() {
                     </div>
 
                     <div className={`${styles.matchesListWrapper} ${isCollapsed ? styles.collapsed : ''}`}>
+                      {(() => {
+                        const preview = leaguePreview(league.league);
+                        const shown = leagueShown[league.leagueId] ?? preview.first;
+                        const allShown = shown >= league.matches.length;
+                        const remaining = league.matches.length - shown;
+                        return (
+                      <>
                       <div className={styles.matchesList}>
-                        {(expandedLeagues.has(league.leagueId) ? league.matches : league.matches.slice(0, MATCHES_PER_LEAGUE_PREVIEW)).map((match) => (
+                        {league.matches.slice(0, shown).map((match) => (
                           <MatchRow
                             key={match.id} 
                             match={match as any} 
@@ -2827,22 +2852,28 @@ export default function HomePage() {
                           />
                         ))}
                       </div>
-                      {league.matches.length > MATCHES_PER_LEAGUE_PREVIEW && (
+                      {league.matches.length > preview.first && (
                         <button
                           type="button"
                           className={styles.leagueMoreBtn}
-                          aria-expanded={expandedLeagues.has(league.leagueId)}
-                          onClick={() => setExpandedLeagues((prev) => {
-                            const next = new Set(prev);
-                            if (!next.delete(league.leagueId)) next.add(league.leagueId);
+                          aria-expanded={allShown}
+                          onClick={() => setLeagueShown((prev) => {
+                            const next = { ...prev };
+                            if (allShown) delete next[league.leagueId];
+                            else next[league.leagueId] = preview.step ? shown + preview.step : league.matches.length;
                             return next;
                           })}
                         >
-                          {expandedLeagues.has(league.leagueId)
+                          {allShown
                             ? 'Ver menos partidos'
-                            : `Ver más partidos (${league.matches.length - MATCHES_PER_LEAGUE_PREVIEW})`}
+                            : preview.step
+                              ? `Cargar más partidos (${remaining})`
+                              : `Ver más partidos (${remaining})`}
                         </button>
                       )}
+                      </>
+                        );
+                      })()}
                     </div>
                   </div>
                 ));
