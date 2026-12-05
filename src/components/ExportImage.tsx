@@ -2423,6 +2423,11 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                 let olivosData: unknown = exportData;
                 if (template === 'matchStats') {
                     olivosData = applyManualMatchScore(applyMatchExportMode(exportData as MatchStatsData, matchExportMode), manualHomeScore, manualAwayScore);
+                    // Seven de la Unión: "Editorial 4:5" es la placa degradé, con la foto subida abajo.
+                    if (union7 && matchExportLayout === 'editorial4x5') {
+                        const matchData = olivosData as MatchStatsData;
+                        olivosData = { ...matchData, layout: 'degrade', backgroundImage: matchBackgroundUpload?.src || (data as MatchStatsData).backgroundImage || matchData.backgroundImage };
+                    }
                 } else if (template === 'standings') {
                     olivosData = scopeStandingsDataForExport(exportData as StandingsData, standingsExportMode, selectedStandingsGroupIndex);
                 } else if (template === 'dailyMatches') {
@@ -6411,7 +6416,9 @@ export async function renderMatchExportPreviewCanvas(
         canvas.height = olivosConfig.height;
         setActiveCrestBackdropDark(null);
         const olivosData = template === 'matchStats'
-            ? applyMatchExportMode(exportData as MatchStatsData, matchExportMode)
+            ? (union7 && matchExportLayout === 'editorial4x5'
+                ? { ...applyMatchExportMode(exportData as MatchStatsData, matchExportMode), layout: 'degrade', backgroundImage: (data as MatchStatsData).backgroundImage }
+                : applyMatchExportMode(exportData as MatchStatsData, matchExportMode))
             : template === 'standings'
             ? scopeStandingsDataForExport(exportData as StandingsData, standingsExportMode, 0)
             : template === 'playoffBracket'
