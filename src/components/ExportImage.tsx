@@ -27,8 +27,10 @@ import { createClient } from '@/lib/supabase/client';
 import styles from './ExportButton.module.css';
 import { drawCordoba7, isCordoba7Template, isCordoba7Tournament } from '@/lib/exports/cordoba7';
 import { drawPava7, isPava7Template, isPava7Tournament, pava7Covers } from '@/lib/exports/pava7';
+import { drawUnion7, isUnion7Template, isUnion7Tournament, union7Covers } from '@/lib/exports/union7';
 
 const PAVA7_CHOICE_KEY = 'g22:pava7-design';
+const UNION7_CHOICE_KEY = 'g22:union7-design';
 import { canUseOlivos7, drawOlivos7, isOlivos7Template, resolveOlivos7Edition, type Olivos7Edition } from '@/lib/exports/olivos7';
 import { resolveEditorialBaseLayers, resolveTournamentExportBase, tournamentBaseFromSrc } from '@/lib/exports/tournamentBases';
 
@@ -549,6 +551,7 @@ type ExportImagePreviewProps = {
     olivos7Edition?: Olivos7Edition | null;
     cordoba7?: boolean;
     pava7?: boolean;
+    union7?: boolean;
     className?: string;
 };
 
@@ -1173,6 +1176,20 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
         try { window.localStorage.setItem(PAVA7_CHOICE_KEY, next ? 'pava' : 'base'); } catch { /* sin storage: queda en memoria */ }
     };
     const pava7 = pava7Eligible && (!canChoosePava7 || usesPava7);
+    // El Seven de la Unión (UCR) exporta con su estética propia —bordó con pinceladas, serif
+    // dorada con la palabra repetida y espejada—, con la misma regla que el Pava: predeterminado
+    // para todos, y quien gestiona puede volver a su diseño activo.
+    const union7Eligible = union7Covers(template, liveData)
+        && isUnion7Tournament(tournamentId ?? (liveData as { tournamentId?: string | number | null }).tournamentId);
+    const canChooseUnion7 = union7Eligible && Boolean(resolveAdminPanel(user?.role, user?.memberships));
+    const [usesUnion7, setUsesUnion7] = useState<boolean>(() => {
+        try { return window.localStorage.getItem(UNION7_CHOICE_KEY) !== 'base'; } catch { return true; }
+    });
+    const chooseUnion7 = (next: boolean) => {
+        setUsesUnion7(next);
+        try { window.localStorage.setItem(UNION7_CHOICE_KEY, next ? 'union' : 'base'); } catch { /* sin storage: queda en memoria */ }
+    };
+    const union7 = union7Eligible && (!canChooseUnion7 || usesUnion7);
     const guestInvite = useGuestExportInvite();
     // El diseno activo del panel es para quien gestiona algo. El resto de la gente
     // —el hincha logueado y el invitado— exporta siempre con Fan V5, la familia
@@ -2397,7 +2414,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
             setActiveCrestBackdropDark(getContrastColor(bgColor) === '#ffffff');
             const exportData = buildExportData(template, data, customTournamentName, selectedTimeZonePreset, teamNameMode);
 
-            if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template))) {
+            if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template)) || (union7 && isUnion7Template(template))) {
                 // Diseño Olivos 7 / Córdoba 7: respeta el formato elegido tal cual (posteo o historia).
                 const olivosConfig = FORMATS.find((item) => item.value === format)!;
                 canvas.width = olivosConfig.width;
@@ -2417,7 +2434,8 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                     // El título original trae la fase ("Copa de Oro - ..."); buildExportData lo pisa con el torneo.
                     olivosData = { ...(exportData as PlayoffBracketData), title: (data as PlayoffBracketData).title };
                 }
-                if (pava7 && isPava7Template(template)) await drawPava7(ctx, canvas, template, olivosData, { loadImage });
+                if (union7 && isUnion7Template(template)) await drawUnion7(ctx, canvas, template, olivosData, { loadImage });
+                else if (pava7 && isPava7Template(template)) await drawPava7(ctx, canvas, template, olivosData, { loadImage });
                 else if (cordoba7 && isCordoba7Template(template)) await drawCordoba7(ctx, canvas, template, olivosData, { loadImage });
                 else if (olivos7Edition && isOlivos7Template(template)) await drawOlivos7(ctx, canvas, template, olivosData, { edition: olivos7Edition, loadImage });
                 await downloadCanvas(canvas, buildExportFilename(filename, template, format));
@@ -2883,6 +2901,31 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
 
                         <div className={styles.modalBody}>
                             <div className={styles.modalControls}>
+                            {canChooseUnion7 && (
+                                <div className={styles.modalSection}>
+                                    <label className={styles.modalLabel}>Diseño para este torneo</label>
+                                    <div className={styles.formatOptions} role="radiogroup" aria-label="Diseño para este torneo">
+                                        <button
+                                            className={`${styles.formatBtn} ${usesUnion7 ? styles.active : ''}`}
+                                            onClick={() => chooseUnion7(true)}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={usesUnion7}
+                                        >
+                                            Seven de la Unión
+                                        </button>
+                                        <button
+                                            className={`${styles.formatBtn} ${!usesUnion7 ? styles.active : ''}`}
+                                            onClick={() => chooseUnion7(false)}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={!usesUnion7}
+                                        >
+                                            {getExportVisualFamilyLabel(visualFamily)}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                             {canChoosePava7 && (
                                 <div className={styles.modalSection}>
                                     <label className={styles.modalLabel}>Diseño para este torneo</label>
@@ -2913,9 +2956,11 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                 <label className={styles.modalLabel}>Diseno activo</label>
                                 <div className={styles.activeDesignCard}>
                                     <div className={styles.activeDesignCopy}>
-                                        <strong>{pava7 ? 'Seven de la Pava' : isRankingPoster ? 'Poster Ranking' : isLadder ? 'Placa Ladder' : isBracket ? 'Cuadro Playoff' : (isPalmares && visualFamily !== 'fanV5') ? 'Poster Palmares' : getExportVisualFamilyLabel(visualFamily)}</strong>
+                                        <strong>{union7 ? 'Seven de la Unión' : pava7 ? 'Seven de la Pava' : isRankingPoster ? 'Poster Ranking' : isLadder ? 'Placa Ladder' : isBracket ? 'Cuadro Playoff' : (isPalmares && visualFamily !== 'fanV5') ? 'Poster Palmares' : getExportVisualFamilyLabel(visualFamily)}</strong>
                                         <span>
-                                            {pava7
+                                            {union7
+                                                ? 'Estética propia del torneo: bordó con pinceladas, serif dorada y la palabra protagonista repetida arriba y espejada abajo.'
+                                                : pava7
                                                 ? 'Estética del cronograma oficial del torneo: negro con grano, serif roja y línea de tiempo.'
                                                 : isRankingPoster
                                                 ? 'Afiche dedicado del ranking: banda vertical con el titulo, tabla P/Equipo/PTS/VAR y fila del lider destacada.'
@@ -4577,6 +4622,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                         olivos7Edition={olivos7Edition}
                                         cordoba7={cordoba7}
                                         pava7={pava7}
+                                        union7={union7}
                                         className={styles.modalPreviewImage}
                                     />
                                 </div>
@@ -4638,6 +4684,7 @@ export function ExportImagePreview({
     olivos7Edition = null,
     cordoba7 = false,
     pava7 = false,
+    union7 = false,
     className = '',
 }: ExportImagePreviewProps) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -4666,6 +4713,7 @@ export function ExportImagePreview({
         olivos7Edition,
         cordoba7,
         pava7,
+        union7,
     };
     const latestOptionsRef = useRef<ExportPreviewRenderOptions>(renderOptions);
     latestOptionsRef.current = renderOptions;
@@ -4733,7 +4781,7 @@ export function ExportImagePreview({
         return () => {
             window.clearTimeout(timer);
         };
-    }, [customizationState, dailyMatchesTimeMode, teamNameMode, data, format, lineupExportLayout, lineupExportMode, matchExportLayout, matchExportMode, olivos7Edition, cordoba7, pava7, plateOptions, previewColors, standingsExportMode, template, visualFamily]);
+    }, [customizationState, dailyMatchesTimeMode, teamNameMode, data, format, lineupExportLayout, lineupExportMode, matchExportLayout, matchExportMode, olivos7Edition, cordoba7, pava7, union7, plateOptions, previewColors, standingsExportMode, template, visualFamily]);
 
     // La primera pasada pinta con el lienzo todavia oculto: si el panel toma su alto
     // del propio lienzo (el laboratorio, una tarjeta suelta) mide unos pixeles y el
@@ -6231,6 +6279,7 @@ export type ExportPreviewRenderOptions = {
     olivos7Edition?: Olivos7Edition | null;
     cordoba7?: boolean;
     pava7?: boolean;
+    union7?: boolean;
 };
 
 // Devuelve el lienzo dibujado, no un PNG: codificar 1080x1350 con toDataURL bloquea el
@@ -6280,6 +6329,7 @@ export async function renderMatchExportPreviewCanvas(
         olivos7Edition = null,
         cordoba7 = false,
         pava7 = false,
+        union7 = false,
     } = options;
 
     applyTypographyConfig(
@@ -6355,7 +6405,7 @@ export async function renderMatchExportPreviewCanvas(
 
     const exportData = buildExportData(template, data, getDefaultTournamentName(template, data), findBestPresetByOffset(DEFAULT_TIMEZONE_OFFSET_MINUTES), teamNameMode);
 
-    if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template))) {
+    if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template)) || (union7 && isUnion7Template(template))) {
         const olivosConfig = FORMATS.find((item) => item.value === format)!;
         canvas.width = olivosConfig.width;
         canvas.height = olivosConfig.height;
@@ -6367,7 +6417,8 @@ export async function renderMatchExportPreviewCanvas(
             : template === 'playoffBracket'
             ? { ...(exportData as PlayoffBracketData), title: (data as PlayoffBracketData).title }
             : exportData;
-        if (pava7 && isPava7Template(template)) await drawPava7(ctx, canvas, template, olivosData, { loadImage });
+        if (union7 && isUnion7Template(template)) await drawUnion7(ctx, canvas, template, olivosData, { loadImage });
+        else if (pava7 && isPava7Template(template)) await drawPava7(ctx, canvas, template, olivosData, { loadImage });
         else if (cordoba7 && isCordoba7Template(template)) await drawCordoba7(ctx, canvas, template, olivosData, { loadImage });
         else if (olivos7Edition && isOlivos7Template(template)) await drawOlivos7(ctx, canvas, template, olivosData, { edition: olivos7Edition, loadImage });
         return canvas;
