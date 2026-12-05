@@ -121,6 +121,30 @@ function club(value: string | undefined | null) {
     );
 }
 
+/** Nombres cortos para la tabla: en una columna angosta el nombre largo se achica hasta perderse. */
+const SHORT_NAMES: Record<string, string> = {
+    'UNIVERSIDAD NACIONAL DE CÓRDOBA': 'UNC',
+    'UNIVERSITARIO DE CÓRDOBA': 'UNIVERSITARIO',
+    'CÓRDOBA ATHLETIC': 'ATHLETIC',
+    'VILLA GENERAL BELGRANO': 'GRAL. BELGRANO',
+    'SAN MARTÍN V. MARÍA': 'SAN MARTÍN VM',
+};
+
+function shortClub(value: string | undefined | null) {
+    const name = club(value)
+        .replace(/\s+RUGBY\s+CLUB$/, '')
+        .replace(/\s+R\.?\s?C\.?(?=\s*\(|$)/, '')
+        .replace(/\s+CLUB$/, '')
+        .replace(/^C\.\s?S\.\s+/, '')
+        .replace(/^JOCKEY CLUB\s+/, 'JOCKEY ')
+        .replace(/RÍO CUARTO/, 'RÍO IV')
+        .replace(/RÍO TERCERO/, 'RÍO III')
+        .replace(/DE VILLA MARÍA/, 'V. MARÍA')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return SHORT_NAMES[name] ?? name;
+}
+
 function spacedWidth(ctx: Ctx, value: string, spacing: number) {
     if (!spacing) return ctx.measureText(value).width;
     let w = 0;
@@ -220,17 +244,18 @@ function crest(ctx: Ctx, img: HTMLImageElement | null, name: string, x: number, 
 /** Logo de G22 Scores. Va siempre el logo, nunca el nombre escrito. */
 const G22_WORDMARK = '/exports/olivos7/g22-wordmark.png';
 
-/** Firma de G22: el logo alineado a la derecha y centrado en la línea del pie. */
+/** Firma de G22: "POTENCIADO POR" y el logo, alineados a la derecha en la línea del pie. */
 async function g22Signature(ctx: Ctx, o: Union7DrawOptions, right: number, cy: number, story: boolean) {
     const img = await o.loadImage(G22_WORDMARK);
     if (!img) return;
-    const h = story ? 54 : 46;
+    const h = story ? 40 : 34;
     const w = h * (img.naturalWidth / img.naturalHeight);
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.drawImage(img, right - w, cy - h / 2, w, h);
     ctx.restore();
+    text(ctx, 'POTENCIADO POR', right - w - 14, cy, `italic 600 ${story ? 17 : 15}px ${SERIF}`, GOLD, 'right', 1.5);
 }
 
 async function loadAll(o: Union7DrawOptions, urls: Array<string | null | undefined>) {
@@ -791,6 +816,22 @@ async function drawDaily(ctx: Ctx, canvas: HTMLCanvasElement, data: O7DailyData,
 
 type StandRow = O7StandingsData['rows'][number] & { won?: number | string; lost?: number | string };
 
+/** Recuadro de una zona: bordó oscuro translúcido con un filo dorado. */
+function panel(ctx: Ctx, x: number, y: number, w: number, h: number) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 14);
+    ctx.fillStyle = 'rgba(24, 3, 5, 0.72)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 24;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(212, 169, 106, 0.32)';
+    ctx.stroke();
+    ctx.restore();
+}
+
 async function drawStandings(ctx: Ctx, canvas: HTMLCanvasElement, data: O7StandingsData, o: Union7DrawOptions) {
     const zones: Array<{ name: string; rows: StandRow[] }> = data.groups && data.groups.length > 0
         ? data.groups.map((g) => ({ name: g.name, rows: g.rows as StandRow[] }))
@@ -806,14 +847,17 @@ async function drawStandings(ctx: Ctx, canvas: HTMLCanvasElement, data: O7Standi
     const top = heroCy + cap / 2 + cap * 0.62 + (story ? 50 : 30);
 
     const twoCols = zones.length >= 4;
-    const colGap = 40;
+    const colGap = 56;
     const cols = twoCols ? 2 : 1;
     const colW = (R - L - colGap * (cols - 1)) / cols;
     const perCol: Array<typeof zones> = Array.from({ length: cols }, () => []);
     zones.forEach((z, i) => perCol[twoCols ? i % 2 : 0].push(z));
 
     const headH = story ? 64 : 50;
-    const zoneGap = story ? 34 : 18;
+    // Cada zona va en un recuadro bordó translúcido: sobre las pinceladas, la tabla se perdía.
+    const padX = 16;
+    const padY = story ? 14 : 10;
+    const zoneGap = story ? 40 : 28;
     const maxRows = Math.max(...perCol.map((c) => c.reduce((a, z) => a + z.rows.length, 0)));
     const maxZones = Math.max(...perCol.map((c) => c.length));
     const fixed = maxZones * headH + (maxZones - 1) * zoneGap;
@@ -831,12 +875,13 @@ async function drawStandings(ctx: Ctx, canvas: HTMLCanvasElement, data: O7Standi
     const statsW = widths.reduce((a, b) => a + b, 0);
 
     const nameMaxW = colW - statsW - 50 - s - 22;
-    const nameSize = sharedNameSize(ctx, zones.flatMap((z) => z.rows.map((r) => club(r.team))), 700, numSize, nameMaxW);
+    const nameSize = sharedNameSize(ctx, zones.flatMap((z) => z.rows.map((r) => shortClub(r.team))), 700, numSize, nameMaxW);
     perCol.forEach((col, ci) => {
         const x0 = L + ci * (colW + colGap);
         const x1 = x0 + colW;
         let y = top + offset;
         col.forEach((zone) => {
+            panel(ctx, x0 - padX, y - padY, colW + padX * 2, headH + rowH * zone.rows.length + padY * 2);
             const hcy = y + headH / 2;
             text(ctx, upper(zone.name), x0, hcy, `italic 700 ${Math.round(headH * 0.62)}px ${SERIF}`, GOLD, 'left', 1, x1 - x0 - statsW);
             let hx = x1 - statsW;
@@ -852,7 +897,7 @@ async function drawStandings(ctx: Ctx, canvas: HTMLCanvasElement, data: O7Standi
                 text(ctx, String(r.pos), x0 + 20, cy, `${Math.round(numSize * 1.35)}px ${DISPLAY}`, GOLD, 'center');
                 crest(ctx, logo(r.teamLogo), r.team, x0 + 50, cy - s / 2, s);
                 const nameX = x0 + 50 + s + 14;
-                text(ctx, club(r.team), nameX, cy, `700 ${nameSize}px ${SERIF}`, CREAM, 'left', 1, x1 - statsW - nameX - 8);
+                text(ctx, shortClub(r.team), nameX, cy, `700 ${nameSize}px ${SERIF}`, CREAM, 'left', 1, x1 - statsW - nameX - 8);
                 const values = twoCols
                     ? [String(r.played), String(r.diff), String(r.points)]
                     : [String(r.played), String(r.won ?? ''), String(r.lost ?? ''), String(r.diff), String(r.points)];
