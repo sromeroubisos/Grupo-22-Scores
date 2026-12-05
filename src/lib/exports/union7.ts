@@ -217,6 +217,22 @@ function crest(ctx: Ctx, img: HTMLImageElement | null, name: string, x: number, 
     text(ctx, initials(name) || '?', x + s / 2, y + s / 2, `${Math.round(s * 0.32)}px ${DISPLAY}`, GOLD, 'center');
 }
 
+/** Logo de G22 Scores. Va siempre el logo, nunca el nombre escrito. */
+const G22_WORDMARK = '/exports/olivos7/g22-wordmark.png';
+
+/** Firma de G22: el logo alineado a la derecha y centrado en la línea del pie. */
+async function g22Signature(ctx: Ctx, o: Union7DrawOptions, right: number, cy: number, story: boolean) {
+    const img = await o.loadImage(G22_WORDMARK);
+    if (!img) return;
+    const h = story ? 54 : 46;
+    const w = h * (img.naturalWidth / img.naturalHeight);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 12;
+    ctx.drawImage(img, right - w, cy - h / 2, w, h);
+    ctx.restore();
+}
+
 async function loadAll(o: Union7DrawOptions, urls: Array<string | null | undefined>) {
     const map = new Map<string, HTMLImageElement | null>();
     await Promise.all(urls.map(async (url) => {
@@ -433,7 +449,7 @@ function echoWord(ctx: Ctx, word: string, cx: number, cy: number, size: number, 
         ctx.restore();
     }
 
-    {
+    if (reflect > 0) {
         // Eco de abajo, espejado: arranca bajo el principal y se apaga hacia abajo.
         const axis = base - cap * (1 - reflect);
         ctx.save();
@@ -533,8 +549,7 @@ async function frame(ctx: Ctx, canvas: HTMLCanvasElement, o: Union7DrawOptions, 
     const footCy = H - (story ? 96 : 60);
     rule(ctx, L, R, footCy - (story ? 44 : 36), 0.4);
     text(ctx, 'UNIÓN CORDOBESA DE RUGBY', L, footCy, `600 ${story ? 19 : 17}px ${SERIF}`, MUTED, 'left', 3, (R - L) * 0.55);
-    const g22w = text(ctx, 'G22 SCORES', R, footCy, `700 ${story ? 22 : 20}px ${SERIF}`, CREAM, 'right', 3);
-    text(ctx, 'POTENCIADO POR ', R - g22w, footCy, `italic 600 ${story ? 17 : 15}px ${SERIF}`, GOLD, 'right', 1);
+    await g22Signature(ctx, o, R, footCy, story);
 
     return { W, H, L, R, story, top: kickerY + (story ? 40 : 28), bottom: footCy - (story ? 70 : 54) };
 }
@@ -590,6 +605,129 @@ async function drawMatch(ctx: Ctx, canvas: HTMLCanvasElement, data: O7MatchData,
     const lineCy = heroCy + cap / 2 + cap * reflect + stateGap;
     text(ctx, state, W / 2, lineCy, `700 ${story ? 50 : 42}px ${SERIF}`, CREAM, 'center', story ? 4 : 3, R - L);
     if (when) text(ctx, upper(when), W / 2, lineCy + dateGap, `600 ${story ? 24 : 20}px ${SERIF}`, MUTED, 'center', 3, R - L);
+}
+
+// ---------------------------------------------------------------------------
+// Partido, versión degradé: "FINAL" arriba, el marcador con los clubes a los costados
+// y la foto (o los escudos, si no hay foto) en la mitad de abajo, fundida con el bordó.
+
+/** Datos del partido con lo que suma la versión degradé. */
+export type Union7MatchData = O7MatchData & { layout?: 'classic' | 'degrade'; backgroundImage?: string | null };
+
+/** Dibuja la imagen cubriendo el rectángulo (recorta lo que sobra, centrada arriba). */
+function coverImage(ctx: Ctx, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+    const r = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * r;
+    const dh = img.naturalHeight * r;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    // En una foto de partido las caras quedan en el tercio de arriba: se ancla al 20 % para no cortarlas.
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.2, dw, dh);
+    ctx.restore();
+}
+
+async function drawMatchDegrade(ctx: Ctx, canvas: HTMLCanvasElement, data: Union7MatchData, o: Union7DrawOptions) {
+    const W = canvas.width, H = canvas.height;
+    const story = isStory(canvas);
+    const L = 70, R = W - 70;
+    const scheduled = data.status === 'scheduled' || data.homeScore == null || data.awayScore == null;
+    const live = data.status === 'live';
+    background(ctx, W, H, H * 0.3);
+
+    const [logo, photo] = await Promise.all([
+        o.loadImage(TOURNAMENT_LOGO),
+        data.backgroundImage ? o.loadImage(data.backgroundImage) : Promise.resolve(null),
+    ]);
+    const crests = await loadAll(o, [data.homeLogo, data.awayLogo]);
+
+    // Mitad de abajo: la foto, o los dos escudos grandes. Se dibujan en una capa aparte y se
+    // les borra la parte de arriba con un degradé de transparencia: así se funden con las
+    // pinceladas del fondo en vez de cortarse contra un bordó liso.
+    const fadeTop = H * (story ? 0.44 : 0.46);
+    const fadeEnd = H * (story ? 0.66 : 0.7);
+    const layer = document.createElement('canvas');
+    layer.width = W;
+    layer.height = H;
+    const lc = layer.getContext('2d');
+    if (lc) {
+        if (photo) {
+            coverImage(lc, photo, 0, fadeTop, W, H - fadeTop);
+            // Un velo bordó leve para que la foto entre en la paleta.
+            lc.globalCompositeOperation = 'source-atop';
+            lc.fillStyle = 'rgba(64, 8, 12, 0.28)';
+            lc.fillRect(0, 0, W, H);
+            lc.globalCompositeOperation = 'source-over';
+        } else {
+            const s = story ? 520 : 420;
+            const cy = H * (story ? 0.72 : 0.75);
+            lc.globalAlpha = 0.55;
+            crest(lc, crests(data.homeLogo), data.homeTeam, W * 0.27 - s / 2, cy - s / 2, s);
+            crest(lc, crests(data.awayLogo), data.awayTeam, W * 0.73 - s / 2, cy - s / 2, s);
+            lc.globalAlpha = 1;
+        }
+        const mask = lc.createLinearGradient(0, fadeTop, 0, fadeEnd);
+        mask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        mask.addColorStop(0.5, 'rgba(0, 0, 0, 0.55)');
+        mask.addColorStop(1, 'rgba(0, 0, 0, 1)');
+        lc.globalCompositeOperation = 'destination-in';
+        lc.fillStyle = mask;
+        lc.fillRect(0, fadeTop, W, H - fadeTop);
+        lc.clearRect(0, 0, W, fadeTop);
+        lc.globalCompositeOperation = 'source-over';
+        ctx.drawImage(layer, 0, 0);
+    }
+    // Pie oscuro para que la firma se lea sobre la foto.
+    const foot = ctx.createLinearGradient(0, H - (story ? 320 : 240), 0, H);
+    foot.addColorStop(0, 'rgba(10, 1, 2, 0)');
+    foot.addColorStop(1, 'rgba(10, 1, 2, 0.85)');
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, H - (story ? 320 : 240), W, story ? 320 : 240);
+
+    // Cabecera: escudo de la unión y la instancia.
+    const logoS = story ? 110 : 84;
+    const logoY = story ? 100 : 44;
+    if (logo) containImage(ctx, logo, W / 2 - logoS / 2, logoY, logoS, logoS);
+    const kickerY = logoY + logoS + (story ? 40 : 30);
+    kicker(ctx, upper(data.roundLabel) || KICKER, W / 2, kickerY, story ? 23 : 20, R - L);
+
+    // "FINAL" como el FULLTIME de la referencia: dorado, enorme, sin ecos.
+    const word = scheduled ? 'HOY' : live ? 'EN VIVO' : 'FINAL';
+    const titleSize = story ? 300 : 250;
+    ctx.font = `${titleSize}px ${DISPLAY}`;
+    const titleCap = ctx.measureText('H').actualBoundingBoxAscent;
+    const titleCy = kickerY + (story ? 60 : 44) + titleCap / 2;
+    echoWord(ctx, word, W / 2, titleCy, titleSize, R - L, { top: false, reflect: 0 });
+
+    // El marcador con los clubes a los costados (escudo chico arriba del nombre).
+    const scoreSize = story ? 250 : 210;
+    ctx.font = `${scoreSize}px ${DISPLAY}`;
+    const scoreCap = ctx.measureText('H').actualBoundingBoxAscent;
+    const scoreCy = titleCy + titleCap / 2 + (story ? 80 : 56) + scoreCap / 2;
+    const score = scheduled ? (hourOf(data.time) || 'A CONFIRMAR') : `${data.homeScore} - ${data.awayScore}`;
+    const scoreW = Math.min(measure(ctx, score, `${scoreSize}px ${DISPLAY}`), W * 0.5);
+    echoWord(ctx, score, W / 2, scoreCy, scoreSize, W * 0.5, { top: false, reflect: 0 });
+
+    const sideW = (W - scoreW) / 2 - 70;
+    const nameSize = story ? 34 : 29;
+    const cs = story ? 92 : 76;
+    const sides: Array<[string, string | undefined, number]> = [
+        [data.homeTeam, data.homeLogo, (L + (W / 2 - scoreW / 2 - 26)) / 2],
+        [data.awayTeam, data.awayLogo, (R + (W / 2 + scoreW / 2 + 26)) / 2],
+    ];
+    const home = data.homeScore ?? 0, away = data.awayScore ?? 0;
+    sides.forEach(([name, url, cx], i) => {
+        const lost = !scheduled && home !== away && (i === 0 ? home < away : away < home);
+        ctx.globalAlpha = lost ? 0.7 : 1;
+        crest(ctx, crests(url), name, cx - cs / 2, scoreCy - cs - 10, cs);
+        fitName(ctx, club(name), cx, scoreCy + nameSize * 0.9, 700, nameSize, CREAM, 'center', sideW, 1.5);
+        ctx.globalAlpha = 1;
+    });
+
+    const footCy = H - (story ? 96 : 60);
+    text(ctx, 'UNIÓN CORDOBESA DE RUGBY', L, footCy, `600 ${story ? 19 : 17}px ${SERIF}`, MUTED, 'left', 3, (R - L) * 0.55);
+    await g22Signature(ctx, o, R, footCy, story);
 }
 
 // ---------------------------------------------------------------------------
@@ -835,7 +973,11 @@ export async function drawUnion7(ctx: Ctx, canvas: HTMLCanvasElement, template: 
     ctx.save();
     try {
         ctx.filter = 'none';
-        if (template === 'matchStats') await drawMatch(ctx, canvas, data as O7MatchData, o);
+        if (template === 'matchStats') {
+            const match = data as Union7MatchData;
+            if (match.layout === 'degrade') await drawMatchDegrade(ctx, canvas, match, o);
+            else await drawMatch(ctx, canvas, match, o);
+        }
         else if (template === 'dailyMatches') await drawDaily(ctx, canvas, data as O7DailyData, o);
         else if (template === 'standings') await drawStandings(ctx, canvas, data as O7StandingsData, o);
         else if (template === 'playoffBracket') await drawBracket(ctx, canvas, data as O7BracketData, o);
