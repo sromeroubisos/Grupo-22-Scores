@@ -175,7 +175,14 @@ export async function GET(req: Request) {
       .from('tournament_phases').select('id, name, season_id')
       .eq('tournament_id', torneo.id).order('order_index', { ascending: true });
     if (errFases) { errors.push(`${objetivo.slug}: no se pudieron leer las fases (${errFases.message})`); continue; }
-    const fases = (fasesRaw ?? []) as { id: string; name: string; season_id: string | null }[];
+    // Solo las fases de la temporada EN CURSO. El Top 10 tiene cargadas ~25
+    // temporadas historicas, cada una con su "Fase regular" y su "Fase final":
+    // mezcladas, ninguna rama encontraba fase y `faseSinReclamar` dejaba de
+    // tener una sola candidata. Resultado: cero escrituras desde la importacion.
+    const todasLasFases = (fasesRaw ?? []) as { id: string; name: string; season_id: string | null }[];
+    const fases = torneo.current_season_id
+      ? todasLasFases.filter((f) => f.season_id === torneo.current_season_id || f.season_id === null)
+      : todasLasFases;
 
     const { data: yaRaw, error: errYa } = await supabase
       .from('matches').select(CAMPOS).eq('tournament_id', torneo.id).limit(2000);
