@@ -159,5 +159,17 @@
       "path": "/api/cron/aamh-sync",
       "schedule": "0 1 * * 0,1"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/cron/sporti-sync/route.ts": {
+      "regions": [
+        "gru1"
+      ]
+    },
+    "src/app/api/cron/isquad-sync/route.ts": {
+      "regions": [
+        "cdg1"
+      ]
+    }
+  }
 }
