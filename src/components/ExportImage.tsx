@@ -7051,13 +7051,16 @@ function setActiveTournamentField(image: HTMLImageElement | null) {
 }
 
 function withStandingsTournamentId<T>(data: T, template: ExportTemplate, id: string | number | null | undefined): T {
-    if (template !== 'standings' || id == null || id === '') return data;
+    if (template === 'matchStats' || id == null || id === '') return data;
     return { ...(data as object), tournamentId: id } as T;
 }
 
 async function loadTournamentField(template: ExportTemplate, data: ExportData, canvas: HTMLCanvasElement): Promise<HTMLImageElement | null> {
-    if (template !== 'standings' && template !== 'dailyMatches') return null;
-    if (template === 'standings' && (data as StandingsData).variant) return null;
+    // Las plantillas que dibuja la hoja Fan: tabla, partidos, cuadro, plantel y alineaciones.
+    // El partido individual lleva su propia base, y las placas de campeón su propio campo.
+    if (template === 'matchStats' || template === 'champion') return null;
+    const variant = template === 'standings' ? (data as StandingsData).variant : undefined;
+    if (variant && variant !== 'palmares') return null;
     const id = (data as { tournamentId?: string | number | null }).tournamentId;
     // La tabla es del circuito entero: la etapa es la del momento. Los partidos traen su fecha.
     const kickoff = template === 'dailyMatches'
