@@ -8,7 +8,7 @@
  */
 import { authorizeCronRequest } from '@/lib/server/cronAuth';
 import { NextRequest, NextResponse } from 'next/server';
-import { getFlashScoreLiveMatches } from '@/lib/services/flashscore';
+import { getFlashScoreLiveMatches, isFlashScoreAvailable } from '@/lib/services/flashscore';
 import { getActiveSports } from '@/lib/data/sports';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isFlashScoreEnabledForSport, isFootballSport } from '@/lib/externalProviderPolicy';
@@ -266,8 +266,19 @@ export async function GET(request: NextRequest) {
             }
 
             // Only reset stale live rows when API call succeeded (even if zero results = all finished)
-            const currentLiveIds = liveMatches.map(m => m.id);
-            await resetStaleLiveMatches(currentLiveIds, sport.id, adminClient);
+            //
+            // CON FLASHSCORE CORTADO la lista llega vacia sin que nada falle, y
+            // "vacia" aca significa "cerra todo lo que esta en vivo" — tambien
+            // lo de los proveedores virtuales del mismo deporte. Un silencio
+            // del proveedor no es un final de partido: si FlashScore no esta,
+            // solo cierran los deportes que salen de ESPN.
+            const deProveedorPropio = isFootballSport(sport.id)
+                || sport.id === 'american-football'
+                || sport.id === 'motorsport';
+            if (deProveedorPropio || isFlashScoreAvailable()) {
+                const currentLiveIds = liveMatches.map(m => m.id);
+                await resetStaleLiveMatches(currentLiveIds, sport.id, adminClient);
+            }
 
             const extra = notifications ? { notifications } : {};
             return storageSkipped

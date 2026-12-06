@@ -1,5 +1,5 @@
 import { Match, MatchStatus } from '@/types/match';
-import { apiFetch } from '@/lib/apiFetch';
+import { apiFetch as rawApiFetch } from '@/lib/apiFetch';
 import { memoryCache } from '@/lib/cache';
 import { formatDateKey } from '@/lib/timezone';
 import { finalizadoPorTiempo } from '@/lib/utils/matchState';
@@ -98,12 +98,51 @@ function readLegacyPublicApiKey(): string {
 
 const API_KEY = process.env.RAPIDAPI_KEY || readLegacyPublicApiKey();
 if (!API_KEY) {
-    console.error('[FlashScore] Missing RAPIDAPI_KEY (server-only). FlashScore requests will fail until it is set.');
+    console.warn('[FlashScore] Sin RAPIDAPI_KEY: FlashScore queda apagado y todo sale de la cache y de los otros proveedores.');
 } else if (!process.env.RAPIDAPI_KEY) {
     console.warn('[FlashScore] RAPIDAPI_KEY no está definida: usando la vieja variable pública. Definí RAPIDAPI_KEY en el entorno y borrá la pública.');
 }
 // The host is not a secret; NEXT_PUBLIC_RAPIDAPI_HOST stays accepted as a fallback.
 const API_HOST = process.env.RAPIDAPI_HOST || process.env.NEXT_PUBLIC_RAPIDAPI_HOST || 'flashscore4.p.rapidapi.com';
+
+/**
+ * FLASHSCORE SE PUEDE APAGAR (2026-12-06: se deja de pagar la suscripcion).
+ *
+ * Tres maneras, de la mas explicita a la automatica:
+ *  - `FLASHSCORE_DISABLED=1` en el entorno;
+ *  - no definir `RAPIDAPI_KEY`;
+ *  - que RapidAPI conteste 401/403 (suscripcion vencida): se corta solo por
+ *    `FLASHSCORE_PAUSA_MS` y se vuelve a probar despues, en vez de pegarle
+ *    cada minuto desde live-sync para recibir el mismo rechazo.
+ *
+ * Se corta ACA, en el unico lugar por donde sale un request a RapidAPI, y solo
+ * para ese host: los proveedores virtuales y el puente de SofaScore que viven
+ * en este mismo modulo siguen andando. Cortado, cada llamada recibe lo mismo
+ * que un request fallido (`data: null`), que es lo que los llamadores ya saben
+ * manejar cayendo a la cache.
+ */
+export const FLASHSCORE_DISABLED = process.env.FLASHSCORE_DISABLED === '1' || !API_KEY;
+const FLASHSCORE_PAUSA_MS = 15 * 60 * 1000;
+let flashScoreCortadoHasta = 0;
+
+export function isFlashScoreAvailable(): boolean {
+    return !FLASHSCORE_DISABLED && Date.now() >= flashScoreCortadoHasta;
+}
+
+async function apiFetch<T = unknown>(url: string, opts?: Parameters<typeof rawApiFetch>[1]) {
+    const esRapidApi = url.includes(API_HOST);
+    if (esRapidApi && !isFlashScoreAvailable()) {
+        return { data: null as T | null, ok: false, status: 503, debug: { url, status: 503, ok: false, ms: 0 } };
+    }
+    const respuesta = await rawApiFetch<T>(url, opts);
+    if (esRapidApi && (respuesta.status === 401 || respuesta.status === 403)) {
+        if (Date.now() >= flashScoreCortadoHasta) {
+            console.warn(`[FlashScore] RapidAPI contesto ${respuesta.status}: se corta ${FLASHSCORE_PAUSA_MS / 60000} min.`);
+        }
+        flashScoreCortadoHasta = Date.now() + FLASHSCORE_PAUSA_MS;
+    }
+    return respuesta;
+}
 
 // Cache configuration
 const CACHE_TTL_MATCHES = 60;   // 60 seconds for match lists default
