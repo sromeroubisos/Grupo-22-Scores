@@ -126,3 +126,15 @@ test('plan: sin cambios no escribe; los nombres sin alias se reportan', () => {
   assert.deepEqual(plan.equiposSinAlias, ['CR Setúbal']);
   assert.equal(bonusDefensivo(10, 18), 0);
 });
+
+// Markup de noviembre de 2026: sin `type-team` ni `flex flex-col gap-1`. El
+// parser viejo devolvía cero partidos con esto y el cron respondía 200.
+test('parseJornada: la forma nueva del sitio (noviembre de 2026)', () => {
+  const filaNueva = `<div class="sxv-transition relative border-l-4"><a aria-label="CR Técnico — CR Setúbal" class="absolute inset-0" href="/jogos/x"></a><div class="fixtures:grid hidden items-center fixtures:grid-cols-[112px_minmax(0,1fr)_168px_minmax(0,1fr)_474px]"><div class="flex gap-1 flex-col"><span class="font-display">20:30</span><span class="font-condensed">Terminado</span></div><div class="flex justify-end"><span class="font-condensed text-right">CR Técnico</span><span class="flex-none"><img alt=""/></span></div><div class="flex justify-center"><span class="font-display inline-flex"><span>42</span><span>–</span><span>7</span></span></div><div class="flex"><span class="flex-none"><img alt=""/></span><span class="font-condensed">CR Setúbal</span></div><div class="border-fixture-divider flex"><div class="flex flex-col"><div class="text-ink-muted">MAP Group Campus<span class="block">Árbitro Diogo Miranda</span></div><span class="font-condensed">Campeonato</span></div></div></div><div class="fixtures:hidden flex flex-col"><span>móvil</span></div></div>`;
+  const html = `<header><h2 class="x">Jornada 5</h2><span class="y">27 – 29 novembro</span></header><section><div><h3 class="z">Sexta-feira 27 nov</h3></div>${filaNueva}</section>`;
+  const j = parseJornada(html, 5) as JornadaSxv;
+  assert.deepEqual(j.partidos, [{
+    jornada: 5, fecha: '2026-11-27', hora: '20:30', local: 'CR Técnico', visitante: 'CR Setúbal',
+    puntosLocal: 42, puntosVisitante: 7, estado: 'Terminado', cancha: 'MAP Group Campus',
+  }]);
+});

@@ -319,5 +319,5 @@ export async function GET(req: Request) {
     console.error(`[arusa-sync] ${errors.length} error(es) en la corrida (escrituras: ${escrituras}):\n  ${errors.join('\n  ')}`);
   }
 
-  return NextResponse.json({ ok: errors.length === 0, dry: enSeco, completo, torneos: resumen, errors });
+  return NextResponse.json({ ok: errors.length === 0, dry: enSeco, completo, torneos: resumen, errors }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }

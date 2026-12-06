@@ -357,6 +357,10 @@ export async function GET(req: Request) {
     (s) => !torneos.some((t) => t.external_id === `${AHL_ID_PREFIX}${s}`),
   );
 
+  // Un 200 con `ok: false` no deja rastro en Vercel: así estuvieron semanas sin
+  // escribir superxv-sync e isquad-sync. Cada error sale por consola y la
+  // corrida con errores contesta 502.
+  for (const e of errors) console.error(`[ahl-sync] ${e}`);
   return NextResponse.json({
     ok: errors.length === 0,
     dry: enSeco,
@@ -364,5 +368,5 @@ export async function GET(req: Request) {
     torneos: resumen,
     seccionesSinTorneo: seccionesHuerfanas,
     errors,
-  });
+  }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }

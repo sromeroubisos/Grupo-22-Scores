@@ -44,6 +44,8 @@ import { ISQUAD_ID_PREFIX, ISQUAD_PROVIDER, parseTournamentExternalId } from '@/
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
+// resultadosrugby.isquad.es rechaza la conexión (ECONNREFUSED) desde EE.UU. y Argentina desde fines de octubre de 2026; se prueba desde Europa.
+export const preferredRegion = 'cdg1';
 
 /** Cuándo dejar de empezar grupos nuevos: el techo de la función son 300 s. */
 const PRESUPUESTO_MS = 240_000;
@@ -324,6 +326,10 @@ export async function GET(req: Request) {
     }
   }
 
+  // Un 200 con `ok: false` no deja rastro en Vercel: así estuvieron semanas sin
+  // escribir superxv-sync e isquad-sync. Cada error sale por consola y la
+  // corrida con errores contesta 502.
+  for (const e of errors) console.error(`[isquad-sync] ${e}`);
   return NextResponse.json({
     ok: errors.length === 0,
     dry: enSeco,
@@ -331,5 +337,5 @@ export async function GET(req: Request) {
     grupos: resumen,
     ...(gruposSinMapear.length && { gruposSinMapear }),
     errors,
-  });
+  }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }

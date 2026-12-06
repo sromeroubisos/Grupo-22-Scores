@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 
 const nextConfig: NextConfig = {
+  // pdfjs-dist resuelve su worker (pdf.worker.mjs) y el polyfill de canvas con
+  // imports relativos/dinámicos que el bundle rompe: tiene que cargarse desde
+  // node_modules en runtime. Sin esto, en producción el PDF falla con
+  // 'Setting up fake worker failed'.
+  serverExternalPackages: ['pdfjs-dist'],
   /* config options here */
   images: {
     remotePatterns: [
@@ -38,6 +43,11 @@ const nextConfig: NextConfig = {
   // del servidor, así que sin esto la imagen sale con la tipografía genérica en
   // producción y nadie se entera hasta que alguien comparte su carrera.
   outputFileTracingIncludes: {
+    // pdfjs-dist (externo, ver serverExternalPackages) carga su worker con un
+    // import relativo que el trazado no sigue: sin esto la función desplegada
+    // no tiene el archivo y el PDF falla con 'Setting up fake worker failed'.
+    '/api/cron/fedhockeycba-sync': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+    '/api/cron/ahl-sync': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
     '/juegos/minijuegos/carrera-rugby/c/[token]/imagen': ['./public/fonts/articulat/**'],
     '/juegos/minijuegos/carrera-rugby/c/[token]/opengraph-image': ['./public/fonts/articulat/**'],
   },

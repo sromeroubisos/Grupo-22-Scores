@@ -1,5 +1,7 @@
 {
-  "regions": ["pdx1"],
+  "regions": [
+    "pdx1"
+  ],
   "crons": [
     {
       "path": "/api/cron/live-sync",
@@ -144,6 +146,18 @@
     {
       "path": "/api/cron/worldrugby-sync",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/aamh-sync",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/aamh-sync",
+      "schedule": "*/30 17-23 * * 6,0"
+    },
+    {
+      "path": "/api/cron/aamh-sync",
+      "schedule": "0 1 * * 0,1"
     }
   ]
 }

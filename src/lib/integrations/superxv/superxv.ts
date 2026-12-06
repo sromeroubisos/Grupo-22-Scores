@@ -128,8 +128,16 @@ export function parseJornada(html: string, pedida: number, temporada = SXV_TEMPO
   const rango = leerRango(texto(cab[2]), temporada);
   const cuerpo = html.slice(cab.index);
 
-  // Recorrido en orden: encabezados de día (<h3>) y filas de partido (la grilla de escritorio).
-  const marcas = [...cuerpo.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>|fixtures:grid fixtures:grid-cols-/g)];
+  // Recorrido en orden: encabezados de día (<h3>) y filas de partido. Cada fila
+  // tiene una grilla de escritorio (clase `fixtures:grid`) y una versión
+  // móvil (`fixtures:hidden`); se lee sólo la de escritorio.
+  //
+  // El sitio cambió las clases utilitarias en noviembre de 2026 (`type-team`,
+  // `flex flex-col gap-1` desaparecieron) y el parser viejo devolvió cero
+  // partidos durante semanas sin avisar. Por eso ahora se lee por ESTRUCTURA,
+  // no por clases: la primera celda trae hora y estado; después, en orden,
+  // local · centro (VS o los dos tantos) · visitante · cancha.
+  const marcas = [...cuerpo.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>|class="(?:[^"]*\s)?fixtures:grid(?=[\s"])[^"]*"/g)];
   const partidos: PartidoSxv[] = [];
   let dia: string | null = null;
   for (const [i, m] of marcas.entries()) {
@@ -139,24 +147,33 @@ export function parseJornada(html: string, pedida: number, temporada = SXV_TEMPO
     const siguiente = marcas[i + 1]?.index ?? cuerpo.length;
     const fila = cuerpo.slice(inicio, finFila > 0 && finFila < siguiente ? finFila : siguiente);
 
-    const equipos = [...fila.matchAll(/<span class="type-team[^"]*">([\s\S]*?)<\/span>/g)].map((x) => texto(x[1]));
-    if (equipos.length < 2) continue;
-    const primera = /<div class="flex flex-col gap-1">\s*<span[^>]*>([\s\S]*?)<\/span>\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(fila);
-    const hora = /^(\d{1,2}):(\d{2})$/.exec(texto(primera?.[1] ?? ''));
-    const centro = /<div class="font-display text-canvas-dark flex items-center justify-center[^"]*">([\s\S]*?)<\/div>/.exec(fila);
-    const marcador = /(\d{1,3})\D+?(\d{1,3})/.exec(texto(centro?.[1] ?? ''));
-    const cancha = /<div class="border-divider flex flex-col[^"]*">\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(fila);
+    const primera = /<div[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>\s*<span[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(fila);
+    if (!primera) continue;
+    const resto = fila.slice((primera.index ?? 0) + primera[0].length);
+    const fichas = resto.split(/<[^>]+>/).map(texto).filter(Boolean);
+    const esCentro = (t: string) => /^(\d{1,3}|[–—-]|vs)$/i.test(t);
+    let k = 0;
+    const local = fichas[k++];
+    const centro: string[] = [];
+    while (k < fichas.length && esCentro(fichas[k])) centro.push(fichas[k++]);
+    const visitante = fichas[k++];
+    const cancha = fichas[k] && !/^(Árbitro|Campeonato)/i.test(fichas[k]) ? fichas[k] : null;
+    if (!local || !visitante) continue;
+
+    const hora = /^(\d{1,2}):(\d{2})$/.exec(texto(primera[1]));
+    const tantos = centro.filter((t) => /^\d+$/.test(t)).map(Number);
+    const marcador = tantos.length === 2 ? tantos : null;
 
     partidos.push({
       jornada: pedida,
       fecha: dia,
       hora: hora ? `${hora[1].padStart(2, '0')}:${hora[2]}` : null,
-      local: equipos[0],
-      visitante: equipos[1],
-      puntosLocal: marcador ? Number(marcador[1]) : null,
-      puntosVisitante: marcador ? Number(marcador[2]) : null,
-      estado: texto(primera?.[2] ?? ''),
-      cancha: texto(cancha?.[1] ?? '') || null,
+      local,
+      visitante,
+      puntosLocal: marcador ? marcador[0] : null,
+      puntosVisitante: marcador ? marcador[1] : null,
+      estado: texto(primera[2]),
+      cancha,
     });
   }
   return { jornada: pedida, desde: rango?.desde ?? null, hasta: rango?.hasta ?? null, partidos };

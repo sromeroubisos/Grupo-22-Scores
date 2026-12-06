@@ -313,6 +313,10 @@ export async function GET(req: Request) {
     actualizar: plan.actualizar.filter((c) => c.tournamentId === t.id).length,
   }]));
 
+  // Un 200 con `ok: false` no deja rastro en Vercel: así estuvieron semanas sin
+  // escribir superxv-sync e isquad-sync. Cada error sale por consola y la
+  // corrida con errores contesta 502.
+  for (const e of errors) console.error(`[craa-sync] ${e}`);
   return NextResponse.json({
     ok: errors.length === 0,
     dry: enSeco,
@@ -338,7 +342,7 @@ export async function GET(req: Request) {
         : plan.crear.map((a) => `${a.external_id} ${a.date_time} ${a.status}`),
     }),
     errors,
-  });
+  }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }
 
 /**

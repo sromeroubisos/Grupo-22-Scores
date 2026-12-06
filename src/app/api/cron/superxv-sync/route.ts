@@ -70,11 +70,17 @@ export async function GET(req: Request) {
     const r = await fetchJornada(j);
     if (r.status === -1) break;
     if (!r.ok || !r.data) {
-      return NextResponse.json({ ok: false, dry: enSeco, error: `No se escribió nada: la jornada ${j} no contestó (HTTP ${r.status})`, ms: Date.now() - arranque });
+      return NextResponse.json({ ok: false, dry: enSeco, error: `No se escribió nada: la jornada ${j} no contestó (HTTP ${r.status})`, ms: Date.now() - arranque }, { status: 502 });
     }
     jornadas.push(r.data);
   }
-  if (!jornadas.length) return NextResponse.json({ ok: false, error: 'El sitio no devolvió ninguna jornada (¿cambió la forma?)' });
+  if (!jornadas.length) return NextResponse.json({ ok: false, error: 'El sitio no devolvió ninguna jornada (¿cambió la forma?)' }, { status: 502 });
+  // Jornadas que se leen pero sin un solo partido = el sitio cambió el markup y
+  // el parser ya no lo entiende (pasó en noviembre de 2026: semanas sin escribir).
+  if (!jornadas.some((j) => j.partidos.length)) {
+    console.error('[superxv-sync] las jornadas no traen ningún partido: ¿cambió el HTML de superxv.pt?');
+    return NextResponse.json({ ok: false, error: 'Las jornadas no traen partidos: cambió la forma del sitio' }, { status: 502 });
+  }
 
   // Una jornada nueva (una segunda fase) se agrega como ronda.
   const nuevas = jornadas.filter((j) => !rondas.some((r) => r.order_index === j.jornada));
@@ -132,6 +138,10 @@ export async function GET(req: Request) {
     }
   }
 
+  // Un 200 con `ok: false` no deja rastro en Vercel: así estuvieron semanas sin
+  // escribir superxv-sync e isquad-sync. Cada error sale por consola y la
+  // corrida con errores contesta 502.
+  for (const e of errors) console.error(`[superxv-sync] ${e}`);
   return NextResponse.json({
     ok: errors.length === 0,
     dry: enSeco,
@@ -148,5 +158,5 @@ export async function GET(req: Request) {
     ...(plan.huerfanos.length && { huerfanos: plan.huerfanos }),
     ...(enSeco && { detalleActualizar: plan.actualizar.map((c) => ({ id: c.id, cambios: c.cambios })) }),
     errors,
-  });
+  }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }

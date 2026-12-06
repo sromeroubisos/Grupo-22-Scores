@@ -298,10 +298,14 @@ export async function GET(req: Request) {
     }
   }
 
+  // Un 200 con `ok: false` no deja rastro en Vercel: así estuvieron semanas sin
+  // escribir superxv-sync e isquad-sync. Cada error sale por consola y la
+  // corrida con errores contesta 502.
+  for (const e of errors) console.error(`[rugbyeurope-sync] ${e}`);
   return NextResponse.json({
     ok: errors.length === 0 && resumenes.every((r) => r.ok),
     dry: enSeco, motivo, ms: Date.now() - arranque, ediciones: resumenes, errors,
     // lunes de la semana de hoy: ayuda a leer las rondas de las ligas
     semana: lunesDe(ahora.toISOString()),
-  });
+  }, { status: errors.length > 0 && !enSeco ? 502 : 200 });
 }

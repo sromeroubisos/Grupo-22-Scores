@@ -44,6 +44,8 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
+// SporTI (detrás de Cloudflare) le contesta 403 a las IPs de Vercel en iad1 (EE.UU.); desde Brasil es tráfico local.
+export const preferredRegion = 'gru1';
 
 /** Cuándo dejar de empezar fases nuevas: el techo de la función son 300 s. */
 const PRESUPUESTO_MS = 240_000;
