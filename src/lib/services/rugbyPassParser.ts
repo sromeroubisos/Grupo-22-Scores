@@ -144,6 +144,26 @@ export const RUGBYPASS_COMPETITIONS: readonly RugbyPassCompetition[] = [
     // Las dos copas europeas de clubes tienen pagina propia.
     { id: 242, upstreamId: 1008, slug: 'european-champions-cup', name: 'Investec Champions Cup', country: 'Europa', seasonStartMonth: 7, viaCalendario: false, paginaDeTemporada: 'european-champions-cup' },
     { id: 243, upstreamId: 1026, slug: 'challenge-cup', name: 'Challenge Cup', country: 'Europa', seasonStartMonth: 7, viaCalendario: false, paginaDeTemporada: 'challenge-cup' },
+    // ── Las que reemplazan a FlashScore (2026-12-06) ────────────────────────
+    // Medidas una por una contra su pagina: el `optaCompId` de cada partido es
+    // el `id` de aca. No vienen en el calendario, asi que su id renumerado no se
+    // conoce: el `upstreamId` 9xxx es un lugar reservado que no pisa a nadie
+    // (el test de ids repetidos lo defiende), no un id de RugbyPass.
+    // Las femeninas cuelgan de `womens-rugby/`: sin ese prefijo la pagina no existe.
+    { id: 205, upstreamId: 9205, slug: 'super-rugby', name: 'Super Rugby Pacific', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'super-rugby' },
+    { id: 207, upstreamId: 9207, slug: 'currie-cup', name: 'Currie Cup', country: 'Sudáfrica', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'currie-cup' },
+    { id: 151, upstreamId: 9151, slug: 'major-league-rugby', name: 'Major League Rugby', country: 'Estados Unidos', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'major-league-rugby' },
+    // Arranca en diciembre y termina en junio: cruza el ano.
+    { id: 421, upstreamId: 9421, slug: 'japan-rugby-league-one', name: 'Japan Rugby League One', country: 'Japón', seasonStartMonth: 12, viaCalendario: false, paginaDeTemporada: 'japan-rugby-league-one' },
+    { id: 210, upstreamId: 9210, slug: 'rugby-world-cup', name: 'Rugby World Cup', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'rugby-world-cup' },
+    { id: 217, upstreamId: 9217, slug: 'u20-six-nations', name: 'U20 Six Nations', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'u20-six-nations' },
+    { id: 216, upstreamId: 9216, slug: 'world-rugby-u20-championship', name: 'World Rugby U20 Championship', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'world-rugby-u20-championship' },
+    { id: 340, upstreamId: 9340, slug: 'premiership-womens-rugby', name: "Premiership Women's Rugby", country: 'Inglaterra', seasonStartMonth: 7, viaCalendario: false, paginaDeTemporada: 'premiership-womens-rugby' },
+    { id: 248, upstreamId: 9248, slug: 'womens-six-nations', name: "Women's Six Nations", country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'womens-six-nations' },
+    { id: 274, upstreamId: 9274, slug: 'womens-internationals', name: "Women's Internationals", country: 'Internacional', seasonStartMonth: null, viaCalendario: false, paginaDeTemporada: 'womens-internationals' },
+    { id: 120, upstreamId: 9120, slug: 'womens-rugby/pacific-four-series', name: 'Pacific Four Series', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'womens-rugby/pacific-four-series' },
+    { id: 144, upstreamId: 9144, slug: 'womens-rugby/wxv', name: 'WXV', country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'womens-rugby/wxv' },
+    { id: 249, upstreamId: 9249, slug: 'womens-rugby/womens-rugby-world-cup', name: "Women's Rugby World Cup", country: 'Internacional', seasonStartMonth: 1, viaCalendario: false, paginaDeTemporada: 'womens-rugby/womens-rugby-world-cup' },
 ] as const;
 
 /** Las paginas de competicion que hay que pedir, sin repetir. */

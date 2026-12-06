@@ -71,15 +71,17 @@ test('el enriquecido guarda el torneo anidado y tambien se reconoce', () => {
     );
 });
 
-test('la Premiership Cup y la Premiership Women NO las cubre RugbyPass', () => {
+test('la Premiership Cup no la cubre RugbyPass; la Premiership Women si, y aparte', () => {
     // Se apaga 'Premiership Rugby', no cualquier cosa que empiece igual.
     assert.equal(
         matchesSupersededTournament({ tournamentName: 'Premiership Rugby Cup', countryName: 'England' }),
         false
     );
+    // Desde 2026-12 la femenina entra por RugbyPass (340): se apaga con SU
+    // entrada, no con la de la Premiership masculina.
     assert.equal(
-        matchesSupersededTournament({ tournamentName: 'Premiership Women', countryName: 'England' }),
-        false
+        supersedingEntry({ tournamentName: 'Premiership Women', countryName: 'England' })?.rugbyPassCompetitionId,
+        340
     );
 });
 
@@ -92,13 +94,13 @@ test('una fila de RugbyPass nunca se reemplaza a si misma', () => {
 
 test('un torneo que nadie reemplaza pasa de largo', () => {
     assert.equal(
-        isSupersededByRugbyPass({ id: 'trgyZr5s', tournamentName: 'Currie Cup', countryName: 'South Africa' }),
+        isSupersededByRugbyPass({ id: 'trgyZr5s', tournamentName: 'Shute Shield', countryName: 'Australia' }),
         false
     );
     assert.equal(isSupersededByRugbyPass({ id: 'ra-761228' }), false);
 });
 
-test('solo dos competiciones habilitadas van sin reemplazo, y las dos con motivo', () => {
+test('solo tres competiciones habilitadas van sin reemplazo, y las tres con motivo', () => {
     // Si esto crece, alguien sumo una competicion y se olvido de apagar la de
     // FlashScore — que es justo lo que produce el partido duplicado.
     //
@@ -107,7 +109,8 @@ test('solo dos competiciones habilitadas van sin reemplazo, y las dos con motivo
     //   3   Internationals: es un cajon de sastre, no hay UN torneo que apagar.
     //   269 Rugby Europe Championship: no hay a QUIEN apagar, FlashScore no lo
     //       publica por este sitio (no tiene ficha en el catalogo).
-    assert.deepEqual(competitionsWithoutSupersede().sort((a, b) => a - b), [3, 269]);
+    //   274 Women's Internationals: el mismo cajon de sastre que el 3, en femenino.
+    assert.deepEqual(competitionsWithoutSupersede().sort((a, b) => a - b), [3, 269, 274]);
 });
 
 test('la Challenge Cup GALESA no se apaga con la europea', () => {
@@ -124,16 +127,27 @@ test('la Challenge Cup GALESA no se apaga con la europea', () => {
     );
 });
 
-test('el U20 Six Nations y el femenino no se apagan con el Seis Naciones', () => {
-    // RugbyPass los publica aparte (217 y 248) y este conector no los trae: si
-    // se apagaran, desaparecerian de la pantalla sin reemplazo.
+test('el U20 Six Nations y el femenino se apagan con SU competicion, no con el Seis Naciones', () => {
+    // RugbyPass los publica aparte (217 y 248). Si los apagara la entrada del
+    // masculino (209), un dia sin Seis Naciones U20 en la tanda los borraria
+    // de la pantalla sin reemplazo: el reemplazo es condicional POR competicion.
     assert.equal(
-        isSupersededByRugbyPass({ tournamentName: 'U20 Six Nations', countryName: 'Europe' }),
-        false
+        supersedingEntry({ tournamentName: 'U20 Six Nations', countryName: 'Europe' })?.rugbyPassCompetitionId,
+        217
     );
     assert.equal(
-        isSupersededByRugbyPass({ tournamentName: "Women's Six Nations", countryName: 'Europe' }),
-        false
+        supersedingEntry({ tournamentName: "Women's Six Nations", countryName: 'Europe' })?.rugbyPassCompetitionId,
+        248
+    );
+});
+
+test('el Mundial de hockey no se apaga con el de rugby', () => {
+    // El filtro no mira el deporte: 'world cup' a secas apagaria el de hockey.
+    assert.equal(supersedingEntry({ tournamentName: 'World Cup', countryName: 'World' }), null);
+    assert.equal(supersedingEntry({ tournamentName: 'World Cup Women', countryName: 'World' }), null);
+    assert.equal(
+        supersedingEntry({ tournamentName: 'World Cup', tournamentUrl: '/rugby-union/world/world-cup/' })?.rugbyPassCompetitionId,
+        210
     );
 });
 

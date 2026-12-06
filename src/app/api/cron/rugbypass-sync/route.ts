@@ -37,7 +37,8 @@ import {
 import { competitionsWithoutSupersede } from '@/lib/services/rugbyPassSupersedes';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+// 17 paginas de competicion x (temporadas + 2 fixtures): con 60 s no entraban.
+export const maxDuration = 300;
 
 const SPORT = 'rugby';
 
@@ -113,14 +114,14 @@ async function syncPaginasDeCompeticion(): Promise<{
     const failed: string[] = [];
     let pages = 0;
 
-    for (const pagina of RUGBYPASS_SEASON_PAGES) {
+    const pedirPagina = async (pagina: string) => {
         try {
             const temporadas = (await getRugbyPassSeasons(pagina)).slice(0, TEMPORADAS_POR_PAGINA);
             // Sin lista de temporadas no se adivina un ano: pedir uno inventado
             // devuelve vacio y quedaria como "esta competicion no tiene partidos".
             if (temporadas.length === 0) {
                 failed.push(`${pagina}: sin lista de temporadas`);
-                continue;
+                return;
             }
             for (const temporada of temporadas) {
                 matches.push(...(await getRugbyPassSeasonFixtures(pagina, temporada)));
@@ -129,6 +130,14 @@ async function syncPaginasDeCompeticion(): Promise<{
         } catch (e) {
             failed.push(`${pagina}: ${e instanceof Error ? e.message : String(e)}`);
         }
+    };
+
+    // De a tres paginas a la vez: con diecisiete, de a una no entraba en el
+    // tiempo de la funcion, y todas juntas es golpear al proveedor de rafaga.
+    const PARALELAS = 3;
+    const paginas = [...RUGBYPASS_SEASON_PAGES];
+    for (let i = 0; i < paginas.length; i += PARALELAS) {
+        await Promise.all(paginas.slice(i, i + PARALELAS).map(pedirPagina));
     }
 
     return { matches, pages, failed };

@@ -97,8 +97,8 @@ export const RUGBYPASS_SUPERSEDES: readonly SupersededTournament[] = [
         rugbyPassCompetitionId: 209,
         tournamentIds: ['rugby-six-nations', 'oi2gtjwp', 'faepan8o'],
         urlFragments: ['/europe/six-nations/'],
-        // 'six nations' a secas tambien es el femenino y el U20, que RugbyPass
-        // publica aparte (248 y 217) y este conector NO trae. Por eso los
+        // 'six nations' a secas NO es el femenino ni el U20, que RugbyPass
+        // publica aparte (248 y 217) y tienen entrada propia. Por eso los
         // nombres van completos y el pais acompana.
         names: ['six nations'],
         countries: ['europe', 'europa', 'international', 'internacional'],
@@ -156,6 +156,98 @@ export const RUGBYPASS_SUPERSEDES: readonly SupersededTournament[] = [
         urlFragments: ['/europe/challenge-cup/', '/europe/european-challenge-cup/'],
         names: ['challenge cup', 'european challenge cup', 'european rugby challenge cup', 'epcr challenge cup'],
         countries: ['europe', 'europa', 'international', 'internacional'],
+    },
+
+    // ── Las que reemplazan a FlashScore (2026-12-06) ────────────────────────
+    // FlashScore se deja de pagar. Los nombres van COMPLETOS: 'super rugby' a
+    // secas no toca a 'super rugby americas', que ademas esta protegida.
+    {
+        rugbyPassCompetitionId: 205,
+        tournamentIds: ['rugby-super-rugby'],
+        urlFragments: ['/world/super-rugby/'],
+        names: ['super rugby', 'super rugby pacific'],
+        countries: ['international', 'internacional', 'world', 'mundo', 'oceania', 'australia', 'new zealand'],
+    },
+    {
+        rugbyPassCompetitionId: 207,
+        tournamentIds: ['rugby-sa-currie-cup'],
+        urlFragments: ['/south-africa/currie-cup/'],
+        names: ['currie cup', 'currie cup premier division'],
+        countries: ['south africa', 'sudafrica'],
+    },
+    {
+        rugbyPassCompetitionId: 151,
+        tournamentIds: ['rugby-usa-major-league-rugby'],
+        urlFragments: ['/usa/major-league-rugby/'],
+        names: ['major league rugby', 'mlr'],
+        countries: ['usa', 'united states', 'estados unidos', 'eeuu'],
+    },
+    {
+        rugbyPassCompetitionId: 421,
+        tournamentIds: ['rugby-japan-league-one'],
+        urlFragments: ['/japan/league-one/'],
+        names: ['league one', 'japan rugby league one', 'league one division 1'],
+        countries: ['japan', 'japon'],
+    },
+    {
+        rugbyPassCompetitionId: 210,
+        tournamentIds: ['rugby-world-cup'],
+        // El filtro NO mira el deporte: 'world cup' a secas apagaria el Mundial de
+        // hockey de FlashScore. Por eso solo el nombre con 'rugby' y la URL con
+        // '/rugby-union/'.
+        urlFragments: ['/rugby-union/world/world-cup/'],
+        names: ['rugby world cup'],
+        countries: ['international', 'internacional', 'world', 'mundo'],
+    },
+    {
+        rugbyPassCompetitionId: 217,
+        tournamentIds: [],
+        urlFragments: ['/europe/six-nations-u20/'],
+        names: ['six nations u20', 'u20 six nations'],
+        countries: ['europe', 'europa', 'international', 'internacional'],
+    },
+    {
+        rugbyPassCompetitionId: 216,
+        tournamentIds: ['rugby-world-championship-u20'],
+        urlFragments: ['/rugby-union/world/world-championship-u20/'],
+        names: ['world rugby u20 championship'],
+        countries: ['international', 'internacional', 'world', 'mundo'],
+    },
+    {
+        rugbyPassCompetitionId: 340,
+        tournamentIds: ['rugby-england-premiership-women'],
+        urlFragments: ['/england/premiership-women/'],
+        names: ['premiership women', 'premiership womens rugby', 'premiership women s rugby'],
+        countries: ['england', 'inglaterra'],
+    },
+    {
+        rugbyPassCompetitionId: 248,
+        tournamentIds: [],
+        urlFragments: ['/europe/six-nations-women/'],
+        // El apostrofo normaliza a espacio: "Women's" queda 'women s'.
+        names: ['six nations women', 'womens six nations', 'women s six nations'],
+        countries: ['europe', 'europa', 'international', 'internacional'],
+    },
+    {
+        rugbyPassCompetitionId: 120,
+        tournamentIds: ['rugby-pacific-four-series-women'],
+        urlFragments: ['/world/pacific-four-series-women/'],
+        names: ['pacific four series women', 'pacific four series'],
+        countries: ['oceania', 'international', 'internacional', 'world', 'mundo'],
+    },
+    {
+        rugbyPassCompetitionId: 144,
+        tournamentIds: ['rugby-wxv-1-women', 'rugby-wxv-2-women', 'rugby-wxv-3-women'],
+        urlFragments: ['/world/wxv-1-women/', '/world/wxv-2-women/', '/world/wxv-3-women/'],
+        names: ['wxv 1 women', 'wxv 2 women', 'wxv 3 women', 'wxv'],
+        countries: ['international', 'internacional', 'world', 'mundo'],
+    },
+    {
+        rugbyPassCompetitionId: 249,
+        tournamentIds: ['rugby-world-cup-women'],
+        urlFragments: ['/rugby-union/world/world-cup-women/'],
+        names: ['womens rugby world cup', 'women s rugby world cup', 'rugby world cup women'],
+        countries: ['international', 'internacional', 'world', 'mundo'],
     },
 ] as const;
 
