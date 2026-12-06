@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dedupeCrossSourceMatches, hasStaleRowsNeedingRepair, buildFeedMatchIdentity } from './matchFeedDedupe.ts';
+import { dedupeCrossSourceMatches, hasStaleRowsNeedingRepair, buildFeedMatchIdentity, dropSupersededMatches } from './matchFeedDedupe.ts';
 
 const partido = (id: string, dateTime: string, home: string, away: string) => ({
     id, dateTime, homeTeam: { name: home }, awayTeam: { name: away },
@@ -269,4 +269,12 @@ test('el filtro sobre filas crudas descarta el archivo corrido de dia', async ()
     });
     const filas = [fila('ra-760979', '2026-11-07T12:00:00+00:00'), fila('rp-291598', '2026-11-06T20:10:00+00:00')];
     assert.deepEqual(dropShadowedArchiveCacheRows(filas).map((r) => r.id), ['rp-291598']);
+});
+
+test('World Rugby apaga la copia de FlashScore solo los dias que trae la liga', () => {
+    const wr = { id: 'wr-match-a', tournamentId: 'wr-liga-serie-a-elite', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Petrarca' } };
+    const fsMismoDia = { id: 'fs000001', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Petrarca Padova' } };
+    const fsAtrasado = { id: 'fs000002', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-12-05T13:30:00Z', homeTeam: { name: 'Viadana' }, awayTeam: { name: 'Colorno' } };
+    const ids = dropSupersededMatches([wr, fsMismoDia, fsAtrasado]).map((m) => m.id);
+    assert.deepEqual(ids, ['wr-match-a', 'fs000002']);
 });

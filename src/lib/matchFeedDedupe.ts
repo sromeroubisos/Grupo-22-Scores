@@ -22,7 +22,12 @@ import {
     normalizeTournamentKey,
     rugbyPassCompetitionIdOf,
 } from './services/rugbyPassSupersedes.ts';
-import { flashScoreCopyOf, wrLeaguesPresent } from './services/worldRugbyLeagues.ts';
+import { flashScoreCopyOf, parseWrLeagueTournamentId, wrLeaguesPresent } from './services/worldRugbyLeagues.ts';
+
+function diaDe(value: unknown): string | null {
+    const dt = new Date(String(value ?? ''));
+    return Number.isNaN(dt.getTime()) ? null : dt.toISOString().slice(0, 10);
+}
 
 export function isArchiveMatchId(value: unknown): boolean {
     return String(value ?? '').toLowerCase().startsWith('ra-');
@@ -103,13 +108,26 @@ export function buildFeedMatchIdentity(match: FeedMatchLike | null | undefined):
  */
 export function dropSupersededMatches<T extends FeedMatchLike>(input: T[]): T[] {
     // Las ligas que trae World Rugby (`wr-liga-*`) apagan su copia de
-    // FlashScore con la misma condicion: solo si en esta tanda vino la liga.
+    // FlashScore, pero POR DIA: World Rugby carga algunas ligas con una o dos
+    // fechas de atraso (Serie A Elite: medido el 06/12, lo ultimo era del
+    // 28/11 y FlashScore ya tenia el 05/12). Una fila de FlashScore se apaga
+    // solo si World Rugby trae esa liga ESE dia; si no, se muestra la vieja.
     const ligasWr = wrLeaguesPresent(input);
+    const diasWr = new Set<string>();
+    if (ligasWr.size > 0) {
+        for (const m of input) {
+            const liga = parseWrLeagueTournamentId(m.tournamentId ?? m.tournament?.id);
+            const dia = diaDe(m.dateTime);
+            if (liga && dia) diasWr.add(`${liga.slug}|${dia}`);
+        }
+    }
     const matches = ligasWr.size === 0
         ? input
         : input.filter((m) => {
             const copia = flashScoreCopyOf(m);
-            return !copia || !ligasWr.has(copia.slug);
+            if (!copia || !ligasWr.has(copia.slug)) return true;
+            const dia = diaDe(m.dateTime);
+            return !!dia && !diasWr.has(`${copia.slug}|${dia}`);
         });
     const cubiertas = new Set<number>();
     for (const m of matches) {
