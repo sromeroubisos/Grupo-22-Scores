@@ -40,6 +40,8 @@ function base(id: string, name: string, file: string): TournamentExportBase {
 const BASES = {
     // Roja: la etapa de Dubái del circuito principal.
     svnsDubai: base('svns-dubai', 'HSBC SVNS · Dubái', 'svns-dubai'),
+    // Azul petróleo con la banda verde arriba: la etapa de Ciudad del Cabo.
+    svnsCapeTown: base('svns-capetown', 'HSBC SVNS · Ciudad del Cabo', 'svns-capetown'),
     // Lila grisácea: el SVNS 3, en todas sus etapas.
     svns3: base('svns3', 'HSBC SVNS 3', 'svns3'),
     // Verde: la base de los torneos argentinos de Salida de 22 (FONDO BASE / FONDO SIN
@@ -93,6 +95,12 @@ const SVNS1_DUBAI_WINDOWS: readonly (readonly [string, string])[] = [
     ['2026-11-27', '2026-11-30'],
 ];
 
+// Ciudad del Cabo (mismas fechas que `SVNS_DB_STAGES`, con un día de margen por el huso).
+const SVNS1_CAPE_TOWN_WINDOWS: readonly (readonly [string, string])[] = [
+    ['2025-12-05', '2025-12-08'],
+    ['2026-12-04', '2026-12-07'],
+];
+
 function isoDay(value: string | number | Date | null | undefined): string | null {
     if (value == null || value === '') return null;
     const date = value instanceof Date ? value : new Date(value);
@@ -112,6 +120,7 @@ export function resolveTournamentExportBase(
     if (SVNS1_TOURNAMENTS.has(key)) {
         const day = isoDay(kickoffAt);
         if (day && SVNS1_DUBAI_WINDOWS.some(([from, to]) => day >= from && day <= to)) return BASES.svnsDubai;
+        if (day && SVNS1_CAPE_TOWN_WINDOWS.some(([from, to]) => day >= from && day <= to)) return BASES.svnsCapeTown;
     }
     return null;
 }
