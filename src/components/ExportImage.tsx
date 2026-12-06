@@ -104,6 +104,8 @@ export interface StandingsData {
     title: string;
     subtitle: string;
     tournamentLogo?: string;
+    /** Id del torneo: con el se elige la base de color propia de la etapa, si la tiene. */
+    tournamentId?: string | number | null;
     rows: StandingsRowData[];
     groups?: StandingsGroupData[];
     highlightTeam?: string;
@@ -2279,7 +2281,12 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
             const ctx = canvas.getContext('2d');
             if (!ctx) throw new Error('No se pudo inicializar el canvas');
             setActiveCrestBackdropDark(getContrastColor(bgColor) === '#ffffff');
-            const exportData = buildExportData(template, data, customTournamentName, selectedTimeZonePreset, teamNameMode);
+            const exportData = withStandingsTournamentId(
+                buildExportData(template, data, customTournamentName, selectedTimeZonePreset, teamNameMode),
+                template,
+                tournamentId ?? (liveData as { tournamentId?: string | number | null }).tournamentId,
+            );
+            setActiveTournamentField(visualFamily === 'fanV5' ? await loadTournamentField(template, exportData, canvas) : null);
 
             if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template)) || (union7 && isUnion7Template(template))) {
                 // Diseño Olivos 7 / Córdoba 7: respeta el formato elegido tal cual (posteo o historia).
@@ -2548,7 +2555,11 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
     const dailyMatches = Array.isArray(dailyMatchesSource) ? dailyMatchesSource : [];
     const hasScheduledDailyMatches = dailyMatches.some((match) => match.status === 'scheduled');
     const modalPreviewData = useMemo<ExportData>(() => {
-        const exportData = buildExportData(template, data, customTournamentName, selectedTimeZonePreset, teamNameMode);
+        const exportData = withStandingsTournamentId(
+            buildExportData(template, data, customTournamentName, selectedTimeZonePreset, teamNameMode),
+            template,
+            tournamentId ?? (liveData as { tournamentId?: string | number | null }).tournamentId,
+        );
 
         if (template === 'dailyMatches') {
             const matchesData = exportData as DailyMatchesData;
@@ -6181,7 +6192,12 @@ export async function renderMatchExportPreviewCanvas(
         lines: previewColors?.lineupLinesColor,
     };
 
-    const exportData = buildExportData(template, data, getDefaultTournamentName(template, data), findBestPresetByOffset(DEFAULT_TIMEZONE_OFFSET_MINUTES), teamNameMode);
+    const exportData = withStandingsTournamentId(
+        buildExportData(template, data, getDefaultTournamentName(template, data), findBestPresetByOffset(DEFAULT_TIMEZONE_OFFSET_MINUTES), teamNameMode),
+        template,
+        (data as { tournamentId?: string | number | null }).tournamentId,
+    );
+    setActiveTournamentField(visualFamily === 'fanV5' ? await loadTournamentField(template, exportData, canvas) : null);
 
     if ((olivos7Edition && isOlivos7Template(template)) || (cordoba7 && isCordoba7Template(template)) || (pava7 && isPava7Template(template)) || (union7 && isUnion7Template(template))) {
         const olivosConfig = FORMATS.find((item) => item.value === format)!;
@@ -7021,6 +7037,36 @@ let ACTIVE_CREST_BACKDROP_DARK: boolean | null = null;
 
 function setActiveCrestBackdropDark(isDark: boolean | null) {
     ACTIVE_CREST_BACKDROP_DARK = isDark;
+}
+
+// Campo de color de un torneo con base propia para las tablas, resultados y fixture. Estado de
+// modulo como el de arriba: cada export lo fija antes de dibujar (null = hoja lisa de siempre).
+// Hoy solo la etapa de Ciudad del Cabo del SVNS; sumar otra base es agregar su id acá.
+const TOURNAMENT_FIELD_BASE_IDS: ReadonlySet<string> = new Set(['svns-capetown']);
+let ACTIVE_TOURNAMENT_FIELD: HTMLImageElement | null = null;
+
+function setActiveTournamentField(image: HTMLImageElement | null) {
+    ACTIVE_TOURNAMENT_FIELD = image;
+    if (image) setActiveCrestBackdropDark(true);
+}
+
+function withStandingsTournamentId<T>(data: T, template: ExportTemplate, id: string | number | null | undefined): T {
+    if (template !== 'standings' || id == null || id === '') return data;
+    return { ...(data as object), tournamentId: id } as T;
+}
+
+async function loadTournamentField(template: ExportTemplate, data: ExportData, canvas: HTMLCanvasElement): Promise<HTMLImageElement | null> {
+    if (template !== 'standings' && template !== 'dailyMatches') return null;
+    if (template === 'standings' && (data as StandingsData).variant) return null;
+    const id = (data as { tournamentId?: string | number | null }).tournamentId;
+    // La tabla es del circuito entero: la etapa es la del momento. Los partidos traen su fecha.
+    const kickoff = template === 'dailyMatches'
+        ? (data as DailyMatchesData).matches.find((match) => match.kickoffAt)?.kickoffAt ?? null
+        : new Date();
+    const base = resolveTournamentExportBase(id, kickoff as string | number | Date | null);
+    if (!base || !TOURNAMENT_FIELD_BASE_IDS.has(base.id)) return null;
+    const story = canvas.height > canvas.width * 1.5;
+    return loadImage((story ? base.story : base.post).noPhoto);
 }
 
 const OWN_PUBLIC_STORAGE_PREFIX = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -22327,20 +22373,34 @@ function getFanTone(accentColor: string, bgColor: string): FanTone {
     const sheet = isHexColor(normalizedBg) && getContrastColor(normalizedBg) === '#0f172a'
         ? normalizedBg
         : mixHexColors('#ffffff', accent, 0.04);
-    const ink = '#111827';
+    // Sobre el campo oscuro de un torneo con base propia, las letras van en blanco.
+    const ink = ACTIVE_TOURNAMENT_FIELD ? '#ffffff' : '#111827';
 
     return {
         sheet,
         ink,
         softInk: hexToRGBA(ink, 0.72),
         muted: hexToRGBA(ink, 0.5),
-        line: hexToRGBA(ink, 0.14),
+        line: hexToRGBA(ink, ACTIVE_TOURNAMENT_FIELD ? 0.22 : 0.14),
         accent,
     };
 }
 
 // El fondo es una hoja lisa. No hay nada mas: ni grano, ni trama, ni vineta.
 function drawFanSheet(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, tone: FanTone) {
+    const field = ACTIVE_TOURNAMENT_FIELD;
+    if (field && field.naturalWidth && field.naturalHeight) {
+        // Cubre el lienzo sin deformar la base (la de historia y la de posteo tienen otra proporcion).
+        const scale = Math.max(canvas.width / field.naturalWidth, canvas.height / field.naturalHeight);
+        const width = field.naturalWidth * scale;
+        const height = field.naturalHeight * scale;
+        ctx.save();
+        ctx.fillStyle = '#042c45';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(field, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        ctx.restore();
+        return;
+    }
     ctx.save();
     ctx.fillStyle = tone.sheet;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
