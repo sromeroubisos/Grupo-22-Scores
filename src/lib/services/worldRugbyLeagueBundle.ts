@@ -1,0 +1,199 @@
+/**
+ * La ficha de una LIGA de World Rugby, para `/api/tournaments?id=wr-liga-<slug>`.
+ *
+ * Mismo molde que `rugbyPassTournamentBundle.ts`: los partidos salen de
+ * `external_match_cache` (los deja el cron `worldrugby-ligas-sync` cada hora) y
+ * no se le vuelve a pedir nada a la fuente para dibujar el torneo. La tabla es
+ * CALCULADA con esos resultados y lleva la nota que lo dice: la fuente no
+ * publica tabla ni tries (ver `worldRugbyLeagues.ts`).
+ */
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+    WR_LEAGUE_LOGO,
+    WR_LEAGUE_TABLE_NOTE,
+    computeWrLeagueTable,
+    wrLeagueSeasonOf,
+    wrLeagueTournamentId,
+    type WrLeagueDef,
+} from './worldRugbyLeagues.ts';
+
+const PROVIDER = 'worldrugby';
+
+interface CachedRow {
+    id: string;
+    sport: string | null;
+    tournament_id: string | null;
+    country_name: string | null;
+    home_team: { id?: string; name?: string; logo?: string } | null;
+    away_team: { id?: string; name?: string; logo?: string } | null;
+    score: { home: number | null; away: number | null } | null;
+    status: string;
+    date_time: string;
+    round_label: string | null;
+}
+
+function equipoVista(lado: CachedRow['home_team']) {
+    const id = lado?.id ?? '';
+    const name = lado?.name ?? '';
+    return {
+        id,
+        team_id: id,
+        name,
+        short_name: name,
+        logo: lado?.logo ?? '',
+        image_path: lado?.logo ?? '',
+        small_image_path: lado?.logo ?? '',
+        team_url: '',
+        country_name: name,
+        provider: PROVIDER,
+        source: PROVIDER,
+    };
+}
+
+function partidoVista(fila: CachedRow, league: WrLeagueDef) {
+    const fecha = new Date(fila.date_time);
+    const valida = !Number.isNaN(fecha.getTime());
+    return {
+        match_id: fila.id,
+        event_key: fila.id,
+        timestamp: valida ? Math.floor(fecha.getTime() / 1000) : null,
+        date: valida ? fecha.toISOString() : fila.date_time,
+        match_status: fila.status,
+        event_status: fila.status,
+        status: fila.status,
+        status_text: fila.status === 'final' ? 'Finalizado' : fila.status === 'live' ? 'En vivo' : 'Programado',
+        event_name: fila.round_label ?? '',
+        round_number: null,
+        tournament_id: fila.tournament_id ?? '',
+        tournament_name: league.name,
+        tournament_name_short: league.name,
+        tournament_logo: WR_LEAGUE_LOGO,
+        tournament_stage_name: fila.round_label ?? '',
+        country_name: fila.country_name ?? league.country,
+        sport_id: fila.sport ?? 'rugby',
+        home_team: equipoVista(fila.home_team),
+        away_team: equipoVista(fila.away_team),
+        home_team_name: fila.home_team?.name ?? '',
+        away_team_name: fila.away_team?.name ?? '',
+        home_team_logo: fila.home_team?.logo ?? '',
+        away_team_logo: fila.away_team?.logo ?? '',
+        scores: { home: fila.score?.home ?? null, away: fila.score?.away ?? null, penalties: null },
+        url: '',
+        provider: PROVIDER,
+        source: PROVIDER,
+    };
+}
+
+export async function getWrLeagueTournamentBundle(
+    league: WrLeagueDef,
+    supabase: SupabaseClient,
+    requestedSeason?: string | null,
+    nowIso: string = new Date().toISOString()
+) {
+    const tournamentId = wrLeagueTournamentId(league.slug);
+    const { data } = await supabase
+        .from('external_match_cache')
+        .select('id, sport, tournament_id, country_name, home_team, away_team, score, status, date_time, round_label')
+        .eq('tournament_id', tournamentId)
+        .order('date_time', { ascending: false });
+    const todas = (data ?? []) as CachedRow[];
+
+    // Temporadas, de la mas nueva a la mas vieja. Por defecto, la de hoy si
+    // tiene partidos; si no, la mas reciente.
+    const temporadas = [...new Set(todas.map((f) => wrLeagueSeasonOf(league, f.date_time)).filter((t): t is string => !!t))]
+        .sort((a, b) => b.localeCompare(a));
+    const pedida = String(requestedSeason ?? '').trim();
+    const hoy = wrLeagueSeasonOf(league, nowIso);
+    const temporada = temporadas.includes(pedida)
+        ? pedida
+        : hoy && temporadas.includes(hoy) ? hoy : temporadas[0] ?? null;
+    const filas = temporada ? todas.filter((f) => wrLeagueSeasonOf(league, f.date_time) === temporada) : todas;
+
+    const results = filas.filter((f) => f.status === 'final').map((f) => partidoVista(f, league));
+    const fixtures = filas
+        .filter((f) => f.status !== 'final')
+        .sort((a, b) => a.date_time.localeCompare(b.date_time))
+        .map((f) => partidoVista(f, league));
+
+    const tabla = computeWrLeagueTable(filas);
+    const rows = tabla.map((f, i) => {
+        const identidad = {
+            id: f.teamId, team_id: f.teamId, name: f.name, short_name: f.name,
+            logo: '', image_path: '', team_url: '', provider: PROVIDER, source: PROVIDER,
+        };
+        return {
+            position: i + 1,
+            rank: i + 1,
+            name: f.name,
+            team_name: f.name,
+            team_id: f.teamId,
+            team_logo: '',
+            logo: '',
+            team_url: '',
+            team: identidad,
+            participant: identidad,
+            group_name: league.name,
+            matches_played: f.played,
+            matches_total: f.played,
+            played: f.played,
+            wins: f.won,
+            won: f.won,
+            draws: f.drawn,
+            drawn: f.drawn,
+            losses: f.lost,
+            lost: f.lost,
+            goals_for: f.pointsFor,
+            goals_against: f.pointsAgainst,
+            scored: f.pointsFor,
+            conceded: f.pointsAgainst,
+            goal_difference: f.diff,
+            try_bonus: null,
+            losing_bonus: f.losingBonus,
+            bonus_points: f.losingBonus,
+            points: f.points,
+            points_total: f.points,
+            provider: PROVIDER,
+            source: PROVIDER,
+        };
+    });
+    const standings = rows.length > 0
+        ? [{ group_name: league.name, name: league.name, note: WR_LEAGUE_TABLE_NOTE, rows }]
+        : [];
+
+    return {
+        ids: { tournamentId, stageId: tournamentId, templateId: tournamentId, seasonId: temporada },
+        details: {
+            id: tournamentId,
+            tournament_id: tournamentId,
+            tournament_stage_id: tournamentId,
+            tournament_template_id: tournamentId,
+            season_id: temporada,
+            season: temporada,
+            name: league.name,
+            full_name: league.name,
+            country: { name: league.country },
+            sport: { sport_id: 'rugby', name: 'Rugby' },
+            logo: WR_LEAGUE_LOGO,
+            image_path: WR_LEAGUE_LOGO,
+            logo_url: WR_LEAGUE_LOGO,
+            banner_url: '',
+            primary_color: null,
+            secondary_color: null,
+            url: 'https://www.world.rugby/',
+            source: PROVIDER,
+            provider: PROVIDER,
+        },
+        results,
+        fixtures,
+        standings,
+        standingsForm: [] as unknown[],
+        standingsHtFt: [] as unknown[],
+        standingsOverUnder: [] as unknown[],
+        teamLabels: [] as unknown[],
+        topScorers: [] as unknown[],
+        draw: [] as unknown[],
+        // Sin `id` a proposito: ver el comentario gemelo en el bundle de RugbyPass.
+        archives: temporadas.map((t) => ({ season_id: t, display_name: t, name: `Temporada ${t}` })),
+    };
+}

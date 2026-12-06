@@ -353,7 +353,9 @@ export async function resetStaleLiveMatches(
         // aparecen nunca en la lista de FlashScore, asi que sin esta exclusion
         // un partido que RugbyPass acaba de poner en vivo lo cerraba el minuto
         // siguiente el sync del otro proveedor. Las cierra `syncRugbyPassLive`.
-        .not('id', 'like', 'rp-%');
+        .not('id', 'like', 'rp-%')
+        // Lo mismo con World Rugby (`wr-match-`): las cierra su propio cron.
+        .not('id', 'like', 'wr-%');
 
     if (currentLiveIds.length > 0) {
         query = query.not('id', 'in', `(${currentLiveIds.map(id => `"${id}"`).join(',')})`);

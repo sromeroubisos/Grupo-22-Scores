@@ -22,6 +22,7 @@ import {
     normalizeTournamentKey,
     rugbyPassCompetitionIdOf,
 } from './services/rugbyPassSupersedes.ts';
+import { flashScoreCopyOf, wrLeaguesPresent } from './services/worldRugbyLeagues.ts';
 
 export function isArchiveMatchId(value: unknown): boolean {
     return String(value ?? '').toLowerCase().startsWith('ra-');
@@ -100,7 +101,16 @@ export function buildFeedMatchIdentity(match: FeedMatchLike | null | undefined):
  * que resuelve por id y por pais y nunca por nombre pelado (hay un "Top 14"
  * frances y un "Top 14" argentino, y el argentino tiene que seguir apareciendo).
  */
-export function dropSupersededMatches<T extends FeedMatchLike>(matches: T[]): T[] {
+export function dropSupersededMatches<T extends FeedMatchLike>(input: T[]): T[] {
+    // Las ligas que trae World Rugby (`wr-liga-*`) apagan su copia de
+    // FlashScore con la misma condicion: solo si en esta tanda vino la liga.
+    const ligasWr = wrLeaguesPresent(input);
+    const matches = ligasWr.size === 0
+        ? input
+        : input.filter((m) => {
+            const copia = flashScoreCopyOf(m);
+            return !copia || !ligasWr.has(copia.slug);
+        });
     const cubiertas = new Set<number>();
     for (const m of matches) {
         const compId = rugbyPassCompetitionIdOf(m);

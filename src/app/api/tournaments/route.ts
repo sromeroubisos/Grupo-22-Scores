@@ -72,6 +72,8 @@ import {
     getRugbyPassTournamentBundle,
     parseRugbyPassTournamentId,
 } from '@/lib/services/rugbyPassTournamentBundle';
+import { parseWrLeagueTournamentId } from '@/lib/services/worldRugbyLeagues';
+import { getWrLeagueTournamentBundle } from '@/lib/services/worldRugbyLeagueBundle';
 import {
     isBlockedTournamentId,
 } from '@/lib/utils/blockedTournaments';
@@ -1122,6 +1124,31 @@ export async function GET(request: Request) {
         // —los deja el cron cada hora— asi que el torneo se dibuja leyendo la base
         // y sin volver a pedirle el calendario entero al proveedor. La tabla si
         // se pide, porque no vive en la cache.
+        // Ligas de clubes de World Rugby (`wr-liga-serie-a-elite`): mismo molde
+        // que RugbyPass, partidos de la cache y tabla calculada.
+        const wrLeague = parseWrLeagueTournamentId(id) ?? parseWrLeagueTournamentId(dbTournamentMeta?.external_id);
+        if (wrLeague) {
+            const bundle = await getWrLeagueTournamentBundle(
+                wrLeague,
+                await getReadClient(),
+                seasonId ?? requestedSeason ?? null
+            );
+            return perf.json({
+                ok: true,
+                _debug: {
+                    query: { id, url, sport, requestedSeason },
+                    resolvedIds: bundle.ids,
+                    provider: 'worldrugby',
+                    counts: { results: bundle.results.length, fixtures: bundle.fixtures.length, standings: bundle.standings.length },
+                },
+                _cache: {
+                    entityId: bundle.ids.tournamentId,
+                    tabSources: { details: 'db', results: 'db', fixtures: 'db', standings: 'db' },
+                },
+                ...bundle,
+            });
+        }
+
         if (rugbyPassCompetitionId !== null) {
             const bundle = await getRugbyPassTournamentBundle(
                 rugbyPassCompetitionId,

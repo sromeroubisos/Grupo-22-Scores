@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    WR_LEAGUES,
+    computeWrLeagueTable,
+    flashScoreCopyOf,
+    parseWrLeagueSchedule,
+    parseWrLeagueTournamentId,
+    wrLeagueBySlug,
+    wrLeagueOfEventLabel,
+    wrLeagueSeasonOf,
+} from './worldRugbyLeagues.ts';
+
+const elite = wrLeagueBySlug('serie-a-elite')!;
+
+test('el evento se reconoce por el rotulo, de cualquier temporada', () => {
+    assert.equal(wrLeagueOfEventLabel('Serie A Elite 2027')?.slug, 'serie-a-elite');
+    assert.equal(wrLeagueOfEventLabel('Serie A Elite 2028')?.slug, 'serie-a-elite');
+    assert.equal(wrLeagueOfEventLabel('English Championship 2027')?.slug, 'english-championship');
+    // Rotulos parecidos que NO son la liga.
+    assert.equal(wrLeagueOfEventLabel('English Premiership 2027'), null);
+    assert.equal(wrLeagueOfEventLabel('Top 14 2027'), null);
+});
+
+test('slugs unicos y el id del torneo vuelve a su liga', () => {
+    assert.equal(new Set(WR_LEAGUES.map((l) => l.slug)).size, WR_LEAGUES.length);
+    assert.equal(parseWrLeagueTournamentId('wr-liga-serie-a-elite')?.name, 'Serie A Elite');
+    assert.equal(parseWrLeagueTournamentId('wr-liga-no-existe'), null);
+    assert.equal(parseWrLeagueTournamentId('wr-u20-challenger-2026'), null);
+});
+
+test('la temporada de una liga del norte cruza el ano', () => {
+    assert.equal(wrLeagueSeasonOf(elite, '2026-10-17T15:00:00Z'), '2026-27');
+    assert.equal(wrLeagueSeasonOf(elite, '2027-05-30T15:00:00Z'), '2026-27');
+    assert.equal(wrLeagueSeasonOf(wrLeagueBySlug('heartland-championship')!, '2026-08-15T03:00:00Z'), '2026');
+});
+
+const schedule = {
+    matches: [
+        {
+            matchId: '09416a3a-93cc-4f69-8d3c-c3c56ac7dfd3',
+            time: { millis: 1792243800000 },
+            teams: [{ id: '1395', name: 'Fiamme Oro Rugby' }, { id: '4547', name: 'Valorugby Emilia' }],
+            scores: [10, 7],
+            status: 'C',
+            venue: { name: 'Stadio Renato Gamboni', city: 'Roma' },
+        },
+        {
+            matchId: '19416a3a-93cc-4f69-8d3c-c3c56ac7dfd3',
+            time: { millis: 1892243800000 },
+            teams: [{ id: '1', name: 'Petrarca' }, { id: '2', name: 'Rovigo' }],
+            scores: [0, 0],
+            status: 'U',
+        },
+        // Cruce sin definir: no es un partido.
+        {
+            matchId: '29416a3a-93cc-4f69-8d3c-c3c56ac7dfd3',
+            time: { millis: 1892243800000 },
+            teams: [{ name: 'Winner SF1' }, { name: 'Winner SF2' }],
+            status: 'U',
+        },
+    ],
+};
+
+test('el calendario se lee con marcador solo en lo jugado', () => {
+    const partidos = parseWrLeagueSchedule(schedule, elite, 1800000000000);
+    assert.equal(partidos.length, 2);
+    const [jugado, futuro] = partidos;
+    assert.equal(jugado.id, 'wr-match-09416a3a-93cc-4f69-8d3c-c3c56ac7dfd3');
+    assert.equal(jugado.tournamentId, 'wr-liga-serie-a-elite');
+    assert.equal(jugado.status, 'final');
+    assert.deepEqual([jugado.home.score, jugado.away.score], [10, 7]);
+    assert.equal(jugado.home.id, 'wr-team-1395');
+    assert.equal(jugado.venue, 'Stadio Renato Gamboni, Roma');
+    assert.equal(futuro.status, 'scheduled');
+    assert.equal(futuro.home.score, null);
+});
+
+test('la copia de FlashScore se reconoce con el pais adelante', () => {
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'ITALY: Serie A Elite' })?.slug, 'serie-a-elite');
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'Serie A Elite', countryName: 'Italy' })?.slug, 'serie-a-elite');
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'ENGLAND: Championship Rugby' })?.slug, 'english-championship');
+    // Homonimos de otro pais o de otra competicion: no se tocan.
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'WALES: Championship' }), null);
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'ENGLAND: Premiership Rugby' }), null);
+    // Una fila de World Rugby nunca es copia de si misma.
+    assert.equal(flashScoreCopyOf({ id: 'wr-match-x', tournamentName: 'ITALY: Serie A Elite' }), null);
+});
+
+test('la tabla calculada: 4, 2 y el bonus defensivo por 7', () => {
+    const m = (h: string, a: string, sh: number, sa: number) => ({
+        status: 'final',
+        home_team: { id: h, name: h },
+        away_team: { id: a, name: a },
+        score: { home: sh, away: sa },
+    });
+    const tabla = computeWrLeagueTable([
+        m('A', 'B', 20, 13), // A gana; B pierde por 7 → bonus
+        m('B', 'C', 10, 10), // empate
+        m('C', 'A', 30, 3), // C gana; A pierde por 27
+        { status: 'scheduled', home_team: { id: 'A', name: 'A' }, away_team: { id: 'B', name: 'B' }, score: { home: null, away: null } },
+    ]);
+    const por = Object.fromEntries(tabla.map((f) => [f.name, f]));
+    assert.equal(por.A.points, 4);
+    assert.equal(por.B.points, 3);
+    assert.equal(por.B.losingBonus, 1);
+    assert.equal(por.C.points, 6);
+    assert.equal(tabla[0].name, 'C');
+    assert.equal(por.A.played, 2);
+});

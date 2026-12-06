@@ -158,6 +158,10 @@
     {
       "path": "/api/cron/aamh-sync",
       "schedule": "0 1 * * 0,1"
+    },
+    {
+      "path": "/api/cron/worldrugby-ligas-sync",
+      "schedule": "20 * * * *"
     }
   ],
   "functions": {

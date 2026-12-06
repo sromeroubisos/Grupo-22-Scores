@@ -54,6 +54,12 @@ import {
     type WrStandingRow,
     type WrSummary,
 } from '@/lib/services/worldRugbyEventParser';
+import {
+    WR_LEAGUE_LOGO,
+    wrLeagueOfEventLabel,
+    wrLeagueSeasonOf,
+    wrLeagueTournamentId,
+} from '@/lib/services/worldRugbyLeagues';
 
 export {
     WR_EVENTS,
@@ -677,11 +683,39 @@ async function findFixture(matchId: string): Promise<{ event: WrEventDef; fixtur
     return (await getAllFixtures()).find(({ fixture }) => fixture.matchId === matchId) ?? null;
 }
 
+/**
+ * Un partido de una LIGA de clubes (`worldRugbyLeagues.ts`): no esta en
+ * `WR_EVENTS`, asi que se lee suelto (`/match/{id}`) y el evento se arma con
+ * la liga que reconoce su rotulo. Sin esto la tarjeta del feed abria un 404.
+ */
+async function findLeagueFixture(matchId: string): Promise<{ event: WrEventDef; fixture: WrFixture } | null> {
+    const raw = await readResource(`match:${matchId}`, `/match/${matchId}?language=en`, () => 5 * MINUTE).catch(() => null);
+    const partido = raw && typeof raw === 'object' ? (raw as { events?: { id?: string; label?: string }[]; time?: { millis?: number } }) : null;
+    const evento = partido?.events?.[0];
+    const league = wrLeagueOfEventLabel(evento?.label);
+    if (!partido || !evento?.id || !league) return null;
+    const millis = typeof partido.time?.millis === 'number' ? partido.time.millis : Date.now();
+    const event: WrEventDef = {
+        tournamentId: wrLeagueTournamentId(league.slug),
+        eventId: evento.id,
+        name: league.name,
+        fullName: String(evento.label ?? league.name),
+        season: wrLeagueSeasonOf(league, new Date(millis).toISOString()) ?? '',
+        url: `/rugby-union/world-rugby/${league.slug}/`,
+        logo: WR_LEAGUE_LOGO,
+        ageLabel: '',
+        pools: {},
+        siteUrl: 'https://www.world.rugby/',
+    };
+    const fixture = parseWrSchedule({ matches: [raw] }, event, Date.now())[0];
+    return fixture ? { event, fixture } : null;
+}
+
 export async function getWorldRugbyMatchBundle(rawMatchId: string) {
     const matchId = parseWrMatchId(rawMatchId);
     if (!matchId) return null;
 
-    const found = await findFixture(matchId);
+    const found = (await findFixture(matchId)) ?? (await findLeagueFixture(matchId));
     if (!found) return null;
     const { event, fixture } = found;
 
