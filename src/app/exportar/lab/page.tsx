@@ -54,6 +54,31 @@ const STANDINGS: StandingsData = {
     ],
 };
 
+// Tabla de estadisticas de jugadores, como la arma TournamentPublicStats: dos
+// columnas elegidas, las otras dos sin estadistica y los tries subrayados.
+const PLAYER_STATS: StandingsData = {
+    title: 'Anual Tucumano',
+    subtitle: 'Jugadores · Tries',
+    kicker: 'Estadísticas de jugadores',
+    entityLabel: 'Jugador',
+    tournamentLogo: '/competiciones/ar-noa-a.png',
+    plainDiff: true,
+    activeColumn: 'points',
+    activeColor: '#facc15',
+    unusedColumns: ['played', 'won'],
+    columnLabels: { played: '–', won: '–', lost: 'PJ', diff: 'PTS', points: 'TRIES' },
+    rows: [
+        { pos: 1, team: 'Juan Ignacio Gonzalez', teamLogo: '/clubs/sb-tucuman-lawn-tennis.png', played: '', won: '', lost: 6, diff: '40', points: 8 },
+        { pos: 2, team: 'Tomas Albornoz', teamLogo: '/clubs/sb-tucuman-rugby-club.png', played: '', won: '', lost: 6, diff: '35', points: 7 },
+        { pos: 3, team: 'Santiago Carreras', teamLogo: '/clubs/sb-universitario-de-tucuman.png', played: '', won: '', lost: 5, diff: '25', points: 5 },
+        { pos: 4, team: 'Lucas Paulos', teamLogo: '/clubs/sb-natacion-y-gimnasia.png', played: '', won: '', lost: 6, diff: '20', points: 4 },
+        { pos: 5, team: 'Matias Moroni', teamLogo: '/clubs/sb-los-tarcos.png', played: '', won: '', lost: 4, diff: '20', points: 4 },
+        { pos: 6, team: 'Bautista Delguy', teamLogo: '/clubs/sb-lince-rugby-club.png', played: '', won: '', lost: 6, diff: '15', points: 3 },
+        { pos: 7, team: 'Emiliano Boffelli', teamLogo: '/clubs/sb-cardenales-r-c.png', played: '', won: '', lost: 5, diff: '15', points: 3 },
+        { pos: 8, team: 'Facundo Isa', teamLogo: '/clubs/sb-jockey-club-de-tucuman.png', played: '', won: '', lost: 6, diff: '10', points: 2 },
+    ],
+};
+
 const FIXTURE: DailyMatchesData = {
     date: 'Dia 1 - Viernes',
     tournament: 'Seven de MDQ',
@@ -375,6 +400,19 @@ export default function ExportLabPage() {
                     <ExportImagePreview
                         template="standings"
                         data={STANDINGS}
+                        visualFamily={family}
+                        format={format}
+                        standingsExportMode="table"
+                        previewColors={previewColors}
+                        plateOptions={plateOptions}
+                        className="lab-preview"
+                    />
+                </figure>
+                <figure style={{ margin: 0 }}>
+                    <figcaption style={{ marginBottom: 8, fontWeight: 700 }}>Estadísticas de jugadores</figcaption>
+                    <ExportImagePreview
+                        template="standings"
+                        data={PLAYER_STATS}
                         visualFamily={family}
                         format={format}
                         standingsExportMode="table"

@@ -10495,6 +10495,9 @@ async function drawMatchResult(
 // que va en la fila (puesto, club, números) y en la cabecera. Dharma Gothic M
 // ExtraBold; la fecha en cambio lleva los nombres en la de texto, como la placa.
 const G22_LIST_CONDENSED = '"dharma-gothic-m", "Bebas Neue", "Outfit", sans-serif';
+// Dharma queda para el título, los resultados y los horarios; todo lo demás
+// (línea junto al logo, rótulos, nombres, cifras de la tabla) va en Articulat CF.
+const G22_LIST_TEXT = FONT_ARTICULAT;
 
 const G22_CREST_MASK = {
     // Fecha con nombres: el escudo es un cuadrado de 1,5 altos de barra que se
@@ -10823,13 +10826,13 @@ function drawG22ListHeader(
     let textWidth = 0;
     if (subline) {
         ctx.save();
-        textSize = Math.round(u(38));
-        ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+        textSize = Math.round(u(30));
+        ctx.font = `900 ${textSize}px ${G22_LIST_TEXT}`;
         textWidth = ctx.measureText(subline).width;
         const maxText = u(900) - logoWidth - gap;
         if (textWidth > maxText) {
-            textSize = Math.max(Math.round(u(22)), Math.floor(textSize * (maxText / textWidth)));
-            ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+            textSize = Math.max(Math.round(u(18)), Math.floor(textSize * (maxText / textWidth)));
+            ctx.font = `900 ${textSize}px ${G22_LIST_TEXT}`;
             textWidth = ctx.measureText(subline).width;
         }
         ctx.restore();
@@ -10845,7 +10848,7 @@ function drawG22ListHeader(
     if (subline) {
         ctx.save();
         ctx.fillStyle = tone.ink;
-        ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+        ctx.font = `900 ${textSize}px ${G22_LIST_TEXT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         if (tone.isDarkField) {
@@ -10952,7 +10955,7 @@ async function drawG22ListDailyMatches(
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = tone.ink;
-        ctx.font = `900 ${Math.round(u(50))}px ${G22_LIST_CONDENSED}`;
+        ctx.font = `900 ${Math.round(u(34))}px ${G22_LIST_TEXT}`;
         if (tone.isDarkField) setG22TextShadow(ctx, frame);
         ctx.fillText('Local', u(227), fy(330));
         ctx.fillText(allScheduled ? 'Horario' : allFinished ? 'Resultado' : 'Partido', W / 2, fy(330));
@@ -10967,9 +10970,9 @@ async function drawG22ListDailyMatches(
                 { text: match.homeTeam.trim(), maxWidth: nameMaxWidth },
                 { text: match.awayTeam.trim(), maxWidth: nameMaxWidth },
             ]),
-            '700',
-            Math.round(barH * 0.3),
-            FONT_BODY,
+            '900',
+            Math.round(barH * 0.27),
+            G22_LIST_TEXT,
             Math.round(u(14))
         )
         : 0;
@@ -10999,7 +11002,7 @@ async function drawG22ListDailyMatches(
         setG22TextShadow(ctx, frame);
 
         if (showNames) {
-            ctx.font = `700 ${nameFontSize}px ${FONT_BODY}`;
+            ctx.font = `900 ${nameFontSize}px ${G22_LIST_TEXT}`;
             ctx.textAlign = 'left';
             ctx.fillText(match.homeTeam.trim(), barX + crestInside + u(14), cy);
             ctx.textAlign = 'right';
@@ -11046,7 +11049,7 @@ async function drawG22ListDailyMatches(
         ctx.fillText(centerText, W / 2, cy + ascent / 2 - (isLive ? barH * 0.08 : 0) + (dateLine ? barH * 0.11 : 0));
         if (isLive) {
             ctx.textBaseline = 'middle';
-            ctx.font = `800 ${Math.round(barH * 0.14)}px ${FONT_BODY}`;
+            ctx.font = `900 ${Math.round(barH * 0.12)}px ${G22_LIST_TEXT}`;
             ctx.fillText('EN JUEGO', W / 2, top + barH * 0.85);
         }
         ctx.restore();
@@ -11059,11 +11062,16 @@ type G22StandingsColumn = {
     label: string;
     width: number;
     value: (row: StandingsRowData) => string;
+    /** La estadistica por la que esta ordenada la tabla de estadisticas: rotulo subrayado. */
+    active?: boolean;
 };
 
 // Tabla: cabecera gris por grupo ("P | ZONA A | PTS PJ COND") y una fila por
 // equipo. La fila toma el color de su zona (clasifica, reclasifica, desciende)
 // y sin zona queda gris. El escudo va con la máscara `row`.
+// La misma placa sirve a la tabla de estadisticas (jugadores o equipos): las
+// columnas elegidas en el orden de la web y, al final, la estadistica por la
+// que esta ordenada, con el rotulo subrayado en el color elegido.
 async function drawG22ListStandings(
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
@@ -11079,6 +11087,10 @@ async function drawG22ListStandings(
     const { u, y: fy } = frame;
     const baseTone = getG22PlateTone(accentColor, bgColor, plateOptions);
     const slideRows = slide.groups.flatMap((group) => group.rows);
+    const isStatsTable = data.activeColumn !== undefined
+        || (data.unusedColumns?.length ?? 0) > 0
+        || Boolean(data.entityLabel?.trim())
+        || Boolean(data.kicker?.trim());
 
     setActiveCrestBackdropDark(true);
     const [tournamentLogo, mark, background, ...teamLogos] = await Promise.all([
@@ -11089,28 +11101,53 @@ async function drawG22ListStandings(
     ]);
 
     const tone = drawG22ListBackground(ctx, canvas, baseTone, background, plateOptions);
+    // Estadisticas: el titulo dice QUE se mide ("TRIES - SUPER 15", tomado de
+    // "Jugadores · Tries") y la linea junto al logo, de quienes.
+    const statStage = (data.subtitle || '').split('·').pop()?.trim() || '';
+    const headline = isStatsTable
+        ? buildG22ListHeadline(statStage || data.kicker?.trim() || 'ESTADÍSTICAS', data.title)
+        : buildG22ListHeadline('POSICIONES', data.title);
+    const defaultSubline = isStatsTable
+        ? (data.kicker?.trim() || data.subtitle?.trim() || '').toUpperCase()
+        : buildG22ListSubline(data.title, [data.roundLabel || '']);
     const subline = plateOptions?.subline !== undefined && plateOptions.subline.trim() !== ''
         ? plateOptions.subline.trim().toUpperCase()
-        : buildG22ListSubline(data.title, [data.roundLabel || '']);
-    drawG22ListHeader(ctx, frame, tone, buildG22ListHeadline('POSICIONES', data.title), tournamentLogo, subline);
+        : defaultSubline;
+    drawG22ListHeader(ctx, frame, tone, headline, tournamentLogo, subline);
 
     const labels = data.columnLabels || {};
-    const hasCondition = slideRows.some((row) => (row.labelName || '').trim());
+    const hasCondition = !isStatsTable && slideRows.some((row) => (row.labelName || '').trim());
     const diffText = (row: StandingsRowData) => (data.plainDiff ? String(row.diff ?? '').trim() : formatDiff(row.diff));
-    // Mismo orden que la referencia: puntos primero, despues partidos y la condicion.
-    const columns: G22StandingsColumn[] = hasCondition
-        ? [
+    let columns: G22StandingsColumn[];
+    if (isStatsTable) {
+        // Columnas sin estadistica no se dibujan; la principal va ultima, como en la web.
+        const unused = new Set(data.unusedColumns ?? []);
+        const extras: Array<{ key: 'played' | 'won' | 'lost' | 'diff'; label: string; value: (row: StandingsRowData) => string }> = [
+            { key: 'played', label: labels.played?.trim() || 'PJ', value: (row) => String(row.played ?? '').trim() },
+            { key: 'won', label: labels.won?.trim() || 'G', value: (row) => String(row.won ?? '').trim() },
+            { key: 'lost', label: labels.lost?.trim() || 'P', value: (row) => String(row.lost ?? '').trim() },
+            { key: 'diff', label: labels.diff?.trim() || 'DIF', value: diffText },
+        ];
+        columns = extras
+            .filter((column) => !unused.has(column.key))
+            .map((column) => ({ label: column.label, width: 104, value: column.value }));
+        columns.push({ label: labels.points?.trim() || 'PTS', width: 118, value: (row) => String(row.points ?? '-'), active: data.activeColumn === 'points' });
+    } else if (hasCondition) {
+        columns = [
             { label: labels.points?.trim() || 'PTS', width: 84, value: (row) => String(row.points ?? '-') },
             { label: labels.played?.trim() || 'PJ', width: 70, value: (row) => String(row.played ?? '-') },
             { label: 'COND', width: 168, value: (row) => (row.labelName || '').trim().toUpperCase() },
-        ]
-        : [
-            { label: labels.points?.trim() || 'PTS', width: 84, value: (row) => String(row.points ?? '-') },
-            { label: labels.played?.trim() || 'PJ', width: 64, value: (row) => String(row.played ?? '-') },
-            { label: labels.won?.trim() || 'G', width: 60, value: (row) => String(row.won ?? '-') },
-            { label: labels.lost?.trim() || 'P', width: 60, value: (row) => String(row.lost ?? '-') },
-            { label: labels.diff?.trim() || 'DIF', width: 96, value: diffText },
         ];
+    } else {
+        // Mismo orden que la referencia: puntos primero, despues partidos y diferencia.
+        columns = [
+            { label: labels.points?.trim() || 'PTS', width: 84, value: (row) => String(row.points ?? '-') },
+            { label: labels.played?.trim() || 'PJ', width: 70, value: (row) => String(row.played ?? '-') },
+            { label: labels.won?.trim() || 'G', width: 64, value: (row) => String(row.won ?? '-') },
+            { label: labels.lost?.trim() || 'P', width: 64, value: (row) => String(row.lost ?? '-') },
+            { label: labels.diff?.trim() || 'DIF', width: 104, value: diffText },
+        ];
+    }
 
     const tableX = u(90);
     const tableW = u(900);
@@ -11139,15 +11176,23 @@ async function drawG22ListStandings(
     const crestCx = tableX + u(70) + crestSize / 2;
     const nameX = crestCx + crestSize / 2 + u(16);
     const nameMaxWidth = columnsLeft - nameX - u(16);
+    // Articulat es ancha y de ojo grande: rinde a menos cuerpo que la condensada.
     const nameFontSize = getSharedFittedFontSize(
         ctx,
         slideRows.map((row) => ({ text: row.team.trim(), maxWidth: nameMaxWidth })),
-        '800',
-        Math.round(rowH * 0.6),
-        G22_LIST_CONDENSED,
-        Math.round(u(16))
+        '900',
+        Math.round(rowH * 0.45),
+        G22_LIST_TEXT,
+        Math.round(u(13))
     );
-    const statSize = Math.round(rowH * 0.58);
+    const statSize = Math.round(rowH * 0.44);
+    const headerSize = Math.round(headerH * 0.6);
+    const fitText = (text: string, size: number, maxWidth: number) => {
+        ctx.font = `900 ${size}px ${G22_LIST_TEXT}`;
+        const width = ctx.measureText(text).width;
+        if (width > maxWidth) ctx.font = `900 ${Math.max(Math.round(u(10)), Math.floor(size * (maxWidth / width)))}px ${G22_LIST_TEXT}`;
+    };
+    const entityLabel = data.entityLabel?.trim() || 'Equipo';
 
     let cursorY = top;
     let logoIndex = 0;
@@ -11159,14 +11204,21 @@ async function drawG22ListStandings(
         ctx.save();
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'middle';
-        ctx.font = `800 ${Math.round(headerH * 0.9)}px ${G22_LIST_CONDENSED}`;
         const headerCy = cursorY + headerH / 2;
+        const groupLabel = (formatStandingsGroupLabel(group) || entityLabel).toUpperCase();
         ctx.textAlign = 'center';
+        ctx.font = `900 ${headerSize}px ${G22_LIST_TEXT}`;
         ctx.fillText('P', posX, headerCy);
         ctx.textAlign = 'left';
-        ctx.fillText(formatStandingsGroupLabel(group) || 'Equipo', nameX, headerCy);
+        fitText(groupLabel, headerSize, nameMaxWidth);
+        ctx.fillText(groupLabel, nameX, headerCy);
         ctx.textAlign = 'center';
-        columns.forEach((column, index) => ctx.fillText(column.label.toUpperCase(), columnCenters[index], headerCy));
+        columns.forEach((column, index) => {
+            const label = column.label.toUpperCase();
+            fitText(label, headerSize, u(column.width) - u(10));
+            ctx.fillText(label, columnCenters[index], headerCy);
+            if (column.active) drawHeaderUnderline(ctx, label, columnCenters[index], headerCy, data.activeColor || '#ffffff');
+        });
         ctx.restore();
         cursorY += headerH + rowH * 0.15;
 
@@ -11191,20 +11243,15 @@ async function drawG22ListStandings(
             ctx.textBaseline = 'middle';
             setG22TextShadow(ctx, frame);
             ctx.textAlign = 'center';
-            ctx.font = `800 ${Math.round(rowH * 0.58)}px ${G22_LIST_CONDENSED}`;
+            ctx.font = `900 ${statSize}px ${G22_LIST_TEXT}`;
             ctx.fillText(String(row.pos), posX, cy + 1);
             ctx.textAlign = 'left';
-            ctx.font = `800 ${nameFontSize}px ${G22_LIST_CONDENSED}`;
+            ctx.font = `900 ${nameFontSize}px ${G22_LIST_TEXT}`;
             ctx.fillText(row.team.trim(), nameX, cy + 1);
             ctx.textAlign = 'center';
             columns.forEach((column, index) => {
                 const text = column.value(row) || '-';
-                ctx.font = `800 ${statSize}px ${G22_LIST_CONDENSED}`;
-                const maxWidth = u(column.width) - u(8);
-                const width = ctx.measureText(text).width;
-                if (width > maxWidth) {
-                    ctx.font = `800 ${Math.max(Math.round(u(12)), Math.floor(statSize * (maxWidth / width)))}px ${G22_LIST_CONDENSED}`;
-                }
+                fitText(text, statSize, u(column.width) - u(8));
                 ctx.fillText(text, columnCenters[index], cy + 1);
             });
             ctx.restore();
@@ -11238,9 +11285,8 @@ async function drawDailyMatches(
     await drawG22ListDailyMatches(ctx, canvas, data, format, accentColor, bgColor, brandLogo, timeMode, withG22ListBackground(plateOptions, data.backgroundImage));
 }
 
-// La tabla de estadisticas de jugadores (columnas elegibles, la estadistica
-// subrayada, otro rotulo de entidad) sigue con el panel: la placa de lista
-// esta pensada para posiciones.
+// Posiciones y estadisticas (de jugadores o de equipos) van con la misma placa
+// de lista; el panel viejo queda solo para la tabla con la flecha de puestos.
 async function drawStandings(
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
@@ -11252,11 +11298,7 @@ async function drawStandings(
     brandLogo: HTMLImageElement | null,
     plateOptions?: ExportPlateOptions
 ) {
-    const isStatsTable = data.activeColumn !== undefined
-        || (data.unusedColumns?.length ?? 0) > 0
-        || Boolean(data.entityLabel?.trim())
-        || Boolean(data.kicker?.trim());
-    if (isStatsTable) {
+    if (data.showPositionDelta === true) {
         await drawStandingsPanel(ctx, canvas, data, slide, format, accentColor, bgColor, brandLogo);
         return;
     }
