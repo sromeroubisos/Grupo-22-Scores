@@ -157,6 +157,18 @@ const PUMA_DEL_ANO: AwardCategory = {
     extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Puma que jugó en el año', tag: 'Otro Puma' },
 };
 
+/** La revelación entre los Pumas nuevos. Los extras son los otros que debutaron en 2026. */
+const PUMA_REVELACION: AwardCategory = {
+    slug: 'puma-revelacion',
+    name: 'Revelación Puma',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos a revelación del año. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro debutante del año', tag: 'Debutante' },
+};
+
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
     name: 'Jugada de los pibes',
@@ -196,6 +208,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             JUGADA_DE_LOS_PIBES,
             ...REGIONALES,
             PUMA_DEL_ANO,
+            PUMA_REVELACION,
         ],
     },
     {
