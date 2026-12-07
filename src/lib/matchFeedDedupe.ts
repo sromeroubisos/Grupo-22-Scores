@@ -223,12 +223,26 @@ export function esFilaDeFlashScore(id: unknown): boolean {
     return /^(?=.*[A-Za-z])[A-Za-z0-9]{8}$/.test(String(id ?? ''));
 }
 
+/**
+ * Rugby Europe: FlashScore lo cuelga de "EUROPE" y le recorta el nombre ("Europe
+ * Super Cup", "Rugby Europe Trophy"); el torneo propio es de "Internacional" y se
+ * llama entero ("Rugby Europe Super Cup", "Rugby Europe Men's Trophy"). Los dos
+ * caen en `rugby europe|super cup`. El femenino conserva su "women s" y no se cruza
+ * con el masculino.
+ */
+function claveTorneo(pais: string, nombre: string): string {
+    if ((pais === 'europe' || pais === 'internacional') && /^(rugby )?europe /.test(nombre)) {
+        return `rugby europe|${nombre.replace(/^(rugby )?europe /, '').replace(/^men s /, '')}`;
+    }
+    return `${pais}|${nombre}`;
+}
+
 function torneoPropioClave(m: FeedMatchLike): string | null {
     if (!UUID.test(String(m.id ?? ''))) return null;
     if (!UUID.test(String(m.tournament?.id ?? m.tournamentId ?? ''))) return null;
     const nombre = normalizeTournamentKey(m.tournament?.name ?? m.tournamentName);
     const pais = paisCanonico(m.tournament?.country ?? m.countryName);
-    return nombre && pais ? `${pais}|${nombre}` : null;
+    return nombre && pais ? claveTorneo(pais, nombre) : null;
 }
 
 function copiaFlashScoreClave(m: FeedMatchLike): string | null {
@@ -237,7 +251,7 @@ function copiaFlashScoreClave(m: FeedMatchLike): string | null {
     const corte = rotulo.indexOf(':');
     const nombre = normalizeTournamentKey(corte >= 0 ? rotulo.slice(corte + 1) : rotulo);
     const pais = paisCanonico(corte >= 0 ? rotulo.slice(0, corte) : (m.tournament?.country ?? m.countryName));
-    return nombre && pais ? `${pais}|${nombre}` : null;
+    return nombre && pais ? claveTorneo(pais, nombre) : null;
 }
 
 export function dropFlashScoreCopiaDeTorneoPropio<T extends FeedMatchLike>(matches: T[]): T[] {

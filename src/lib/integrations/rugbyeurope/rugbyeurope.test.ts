@@ -440,3 +440,16 @@ test('parseFicha: las semifinales vienen sin número, y un estadio no se confund
   // una línea de detalle que no es una ronda (el estadio) no cuenta
   assert.equal(parseFicha(ficha({ rotulo: 'Prague Marketa Stadium' })).rotulo, null);
 });
+
+test('un resultado sin hora ni marcador es un partido que no se jugó: suspendido, sin pisar la hora guardada', () => {
+  const html = `<table class="c-fixtures-table" data-competition-table="results"><tbody>
+<tr data-competition-table-row="5758,7362" class="c-fixtures-table__row">
+<td><div><strong>05/12/2026</strong><p><strong></strong></p></div></td>
+<td>${equipoLogo('Romanian Wolves', 'WOL')}<abbr>V</abbr>${equipoLogo('Bohemia Rugby Warriors', 'BRW')}</td>
+<td><a href="/competitions/season-2627/xv-competitions/mens-xv-competitions/rugby-europe-super-cup-2026/romanian-wolves-v-bohemia-rugby-warriors/" class="c-button">Match details</a></td>
+</tr></tbody></table>`;
+  const [f] = parsePagina(html);
+  assert.equal(f.sinHora, true);
+  assert.equal(f.inicio, '2026-12-05T12:00:00.000Z');
+  assert.equal(estadoDe({ ...f, ficha_datos: null }, AHORA).status, 'suspended');
+});

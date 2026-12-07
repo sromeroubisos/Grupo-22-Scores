@@ -307,3 +307,16 @@ test('FlashScore programado 36 h despues de la hora se cae; lo demas no', () => 
     const ids = dropFlashScoreProgramadosVencidos([vencido, hoy, final, propio], now).map((m) => m.id);
     assert.deepEqual(ids, ['0nYxTkye', 'xhDtfyR8', propio.id]);
 });
+
+test('Rugby Europe: el torneo propio apaga la copia de FlashScore aunque el nombre venga recortado', () => {
+    const uuid = (n: number) => `${n}1c68f56-1111-4222-8333-944445555666`;
+    const propio = (n: number, name: string) => ({ id: uuid(n), dateTime: '2026-12-05T14:00:00Z', homeTeam: { name: 'A' }, awayTeam: { name: 'B' }, tournament: { id: `${n}4602a06-6e4f-4fd3-9636-d9b429d569f7`, name, country: 'Internacional' } });
+    const copia = (id: string, name: string) => ({ id, dateTime: '2026-12-05T12:30:00Z', homeTeam: { name: 'A' }, awayTeam: { name: 'B' }, tournament: { id: 'fs-zkrqxqxn', name } });
+    const ids = dropFlashScoreCopiaDeTorneoPropio([
+        propio(1, 'Rugby Europe Super Cup'), propio(2, "Rugby Europe Men's Trophy"),
+        copia('G6fqUlBU', 'EUROPE: Europe Super Cup'), copia('Tr0phy12', 'EUROPE: Rugby Europe Trophy'),
+        copia('Chmp1234', 'EUROPE: European Rugby Champions Cup'), copia('Conf1234', 'EUROPE: Rugby Europe Conference'),
+    ]).map((m) => m.id);
+    // La Conference no tiene torneo propio en la tanda; la Champions Cup no es de Rugby Europe.
+    assert.deepEqual(ids, [uuid(1), uuid(2), 'Chmp1234', 'Conf1234']);
+});

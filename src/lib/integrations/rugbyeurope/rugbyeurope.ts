@@ -126,6 +126,12 @@ export interface FilaRe {
   puntosVisitante: number | null;
   /** ruta de la ficha, sin dominio */
   ficha: string | null;
+  /**
+   * La fila trae el día pero no la hora: así publica el sitio un partido que no
+   * se jugó (Wolves-Bohemia de la Super Cup 2026, en Results sin marcador). El
+   * `inicio` queda al mediodía UTC de ese día y no pisa la hora guardada.
+   */
+  sinHora?: boolean;
 }
 
 /** Cada fila de las tablas Fixtures y Results, cortada en su `</tr>`. */
@@ -152,8 +158,12 @@ export function parsePagina(html: string): FilaRe[] {
   for (const { tabla, fila } of filasDeTablas(html)) {
     const utc = /data-raw-date-utc="([^"]+)"/.exec(fila)?.[1];
     const equipos = equiposDeFila(fila);
-    if (!utc || equipos.length < 2) continue;
-    const inicio = new Date(utc.replace(/(\.\d{3})\d+Z$/, '$1Z'));
+    if (equipos.length < 2) continue;
+    // Sin hora: solo un resultado con su día (un partido que no se jugó). Un
+    // "TBC" de Fixtures sigue afuera: no tiene fecha de la que colgarse.
+    const dia = !utc && tabla === 'results' ? /<strong>(\d{2})\/(\d{2})\/(\d{4})<\/strong>/.exec(fila) : null;
+    if (!utc && !dia) continue;
+    const inicio = utc ? new Date(utc.replace(/(\.\d{3})\d+Z$/, '$1Z')) : new Date(`${dia![3]}-${dia![2]}-${dia![1]}T12:00:00.000Z`);
     if (Number.isNaN(inicio.getTime())) continue;
     const puntos = [...fila.matchAll(/c-fixtures-table__title__score">\s*(\d{1,3})\s*</g)].map((x) => Number(x[1]));
     out.push({
@@ -164,6 +174,7 @@ export function parsePagina(html: string): FilaRe[] {
       puntosLocal: puntos.length >= 2 ? puntos[0] : null,
       puntosVisitante: puntos.length >= 2 ? puntos[1] : null,
       ficha: /href="(\/competitions\/[^"]*\/[^"/]*-v-[^"/]*\/)"/.exec(fila)?.[1] ?? null,
+      ...(utc ? {} : { sinHora: true }),
     });
   }
   return out;
@@ -324,7 +335,7 @@ export async function fetchFicha(ruta: string): Promise<{ ok: boolean; status: n
 
 // ── Plan de escritura ────────────────────────────────────────────────────────
 
-export type EstadoG22 = 'scheduled' | 'live' | 'final';
+export type EstadoG22 = 'scheduled' | 'live' | 'final' | 'suspended';
 
 export interface PartidoRe extends FilaRe {
   ficha_datos: FichaRe | null;
@@ -405,6 +416,11 @@ export function estadoDe(p: PartidoRe, ahora: Date): { status: EstadoG22; puntos
   const f = p.ficha_datos;
   if (p.tabla === 'results' && p.puntosLocal !== null && p.puntosVisitante !== null) {
     return { status: 'final', puntos: { home: p.puntosLocal, away: p.puntosVisitante } };
+  }
+  // En Results sin marcador: el partido no se jugó. No es un final (no se inventa
+  // un 0-0) ni sigue programado: queda suspendido.
+  if (p.tabla === 'results' && (p.puntosLocal === null || p.puntosVisitante === null)) {
+    return { status: 'suspended', puntos: null };
   }
   if (f && f.puntosLocal !== null && f.puntosVisitante !== null && f.estadoTexto) {
     const puntos = { home: f.puntosLocal, away: f.puntosVisitante };
@@ -538,7 +554,9 @@ export function planRe(input: {
       if (e.status === 'final' && e.score && puntos) plan.correcciones.push(`${p.local} vs ${p.visitante}: estaba ${e.score.home}-${e.score.away}, el sitio publica ${puntos.home}-${puntos.away}`);
       poner('score', 'marcador');
     }
-    if (!mismoInstante(e.date_time, p.inicio)) poner('date_time', `fecha ${e.date_time} → ${p.inicio}`);
+    // Una fila sin hora no corrige la hora guardada si es del mismo día.
+    const mismoDia = !!e.date_time && e.date_time.slice(0, 10) === p.inicio.slice(0, 10);
+    if (!mismoInstante(e.date_time, p.inicio) && !(p.sinHora && mismoDia)) poner('date_time', `fecha ${e.date_time} → ${p.inicio}`);
     if (deseado.round_uuid && e.round_uuid !== deseado.round_uuid) poner('round_uuid', 'ronda');
     // En un cuadro la ronda sale de la ficha: sin ficha no se conoce y no se pisa la guardada.
     const rondaConocida = !eliminatoria || !!p.ficha_datos;
