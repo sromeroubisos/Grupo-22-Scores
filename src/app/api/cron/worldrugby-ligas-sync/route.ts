@@ -17,6 +17,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { mapExternalMatchToCached, upsertMatches } from '@/lib/services/externalMatchCache';
 import { WR_API_URL } from '@/lib/services/worldRugbyEventParser';
+import { escudoDe } from '@/lib/services/officialLeagues/common';
 import {
     WR_LEAGUE_LOGO,
     parseWrLeagueSchedule,
@@ -52,10 +53,10 @@ function toCached(m: WrLeagueMatch) {
     const equipo = (lado: WrLeagueMatch['home']) => ({
         id: lado.id,
         name: lado.name,
-        logo: '',
+        logo: escudoDe(lado.id, ''),
         shortName: lado.name.trim().slice(0, 3).toUpperCase() || 'EQU',
-        image_path: '',
-        small_image_path: '',
+        image_path: escudoDe(lado.id, ''),
+        small_image_path: escudoDe(lado.id, ''),
     });
     return mapExternalMatchToCached({
         id: m.id,
