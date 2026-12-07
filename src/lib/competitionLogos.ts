@@ -28,7 +28,8 @@ const LOGOS_POR_NOMBRE: Record<string, string> = {
   'united rugby championship': 'urc.png',
   urc: 'urc.png',
   'top 14': 'top14.png',
-  premiership: 'prem.png',
+  // Sin 'premiership' a secas: Gales y Escocia tienen su Premiership y se
+  // llevaban el logo de la inglesa.
   'premiership rugby': 'prem.png',
   'gallagher premiership': 'prem.png',
   'champions cup': 'champions-cup.png',

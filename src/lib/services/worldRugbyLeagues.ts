@@ -43,7 +43,10 @@ export interface WrLeagueDef {
     label: RegExp | null;
     /** De donde salen los datos, si no es World Rugby. Va en la nota de la tabla. */
     source?: { name: string; url: string };
-    /** Escudo del torneo, si la fuente publica uno. */
+    /**
+     * Logo del torneo. Local (`public/competiciones/liga-<slug>.png`, originales y
+     * variantes en Recursos/COMPETICIONES) salvo el de la WRU.
+     */
     logo?: string;
     /** Mes (1-12) en que arranca la temporada. 1 = ano calendario. */
     seasonStartMonth: number;
@@ -61,6 +64,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'serie-a-elite',
         name: 'Serie A Elite',
         country: 'Italia',
+        logo: '/competiciones/liga-serie-a-elite.png',
         // Desde el 07/12 sale de la FIR (officialLeagues/italy.ts): World Rugby
         // la carga con atraso y sin fixture.
         label: null,
@@ -81,6 +85,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'english-championship',
         name: 'Championship',
         country: 'Inglaterra',
+        logo: '/competiciones/liga-english-championship.png',
         label: /^English Championship \d{4}$/i,
         seasonStartMonth: 8,
         flashScoreNames: ['england championship rugby', 'england championship'],
@@ -89,6 +94,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'premiership-rugby-cup',
         name: 'Premiership Rugby Cup',
         country: 'Inglaterra',
+        logo: '/competiciones/liga-premiership-rugby-cup.png',
         label: /^Premiership Rugby Cup \d{4}$/i,
         seasonStartMonth: 8,
         flashScoreNames: ['england premiership rugby cup'],
@@ -97,6 +103,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'pwr-cup',
         name: 'PWR Cup',
         country: 'Inglaterra',
+        logo: '/competiciones/liga-pwr-cup.png',
         label: /^PWR Cup \d{4}$/i,
         seasonStartMonth: 1,
         flashScoreNames: [],
@@ -105,6 +112,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'heartland-championship',
         name: 'Heartland Championship',
         country: 'Nueva Zelanda',
+        logo: '/competiciones/liga-heartland-championship.png',
         label: /^Heartland Championship \d{4}$/i,
         seasonStartMonth: 1,
         flashScoreNames: ['new zealand heartland championships', 'new zealand heartland championship'],
@@ -113,6 +121,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'farah-palmer-cup',
         name: 'Farah Palmer Cup',
         country: 'Nueva Zelanda',
+        logo: '/competiciones/liga-farah-palmer-cup.png',
         label: /^Farah Palmer Cup \d{4}$/i,
         seasonStartMonth: 1,
         flashScoreNames: ['new zealand farah palmer cup women'],
@@ -121,6 +130,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'super-rugby-aus',
         name: 'Super Rugby AUS',
         country: 'Australia',
+        logo: '/competiciones/liga-super-rugby-aus.png',
         label: /^Super Rugby Aus \d{4}$/i,
         seasonStartMonth: 1,
         flashScoreNames: ['australia super rugby aus'],
@@ -129,6 +139,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'celtic-challenge',
         name: 'Celtic Challenge',
         country: 'Internacional',
+        logo: '/competiciones/liga-celtic-challenge.png',
         label: /^Celtic Challenge \d{4}$/i,
         seasonStartMonth: 8,
         flashScoreNames: ['europe celtic challenge women'],
@@ -137,6 +148,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'japan-league-2',
         name: 'Japan Rugby League Two',
         country: 'Japón',
+        logo: '/competiciones/liga-japan-league-2.png',
         label: /^Japan League 2 \d{4}$/i,
         seasonStartMonth: 12,
         flashScoreNames: ['japan league one division 2'],
@@ -174,6 +186,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'bundesliga-alemania',
         name: '1. Bundesliga',
         country: 'Alemania',
+        logo: '/competiciones/liga-bundesliga-alemania.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['germany 1 bundesliga'],
@@ -183,6 +196,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'liga-rumania',
         name: 'Liga de Rugby Kaufland',
         country: 'Rumania',
+        logo: '/competiciones/liga-liga-rumania.png',
         label: null,
         seasonStartMonth: 1,
         flashScoreNames: ['romania liga nationala', 'romania superliga'],
@@ -219,6 +233,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'extraliga-chequia',
         name: 'Extraliga',
         country: 'Chequia',
+        logo: '/competiciones/liga-extraliga-chequia.png',
         label: null,
         seasonStartMonth: 1,
         flashScoreNames: ['czech republic extraliga', 'czechia extraliga'],

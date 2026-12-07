@@ -49,6 +49,8 @@ const modo = args.includes('--execute') ? 'execute' : args.includes('--plan') ? 
 const valor = (flag) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : null; };
 const carpeta = valor('--carpeta');
 const archivoColores = valor('--colores');
+// Subcarpeta de public/ para la version web: 'clubs' (escudos) o 'competiciones' (logos de torneo).
+const carpetaWeb = valor('--web') ?? 'clubs';
 const pares = args.filter((a, i) => a.includes('=') && !args[i - 1]?.startsWith('--'));
 if (!modo || !carpeta || !pares.length) {
   console.error('uso: variantes.mjs --carpeta <sub de Recursos> "<origen>=<id>" ... [--colores <json>] --plan|--execute');
@@ -171,7 +173,7 @@ async function main() {
       [path.join(base, 'originales', path.basename(origen)), fs.readFileSync(origen)],
       [path.join(base, '1080x1080', `${id}.png`), m.png],
       [path.join(base, 'sobre-oscuro', `${id}.png`), oscuro],
-      [path.join(REPO, 'public', 'clubs', `${id}.png`), web],
+      [path.join(REPO, 'public', carpetaWeb, `${id}.png`), web],
     ];
     console.log(`${id}  ← ${path.basename(origen)} ${m.orig.join('x')} · dibujo ${m.contenido.join('x')} → ${m.salida.join('x')}${m.ampliado ? ' (AMPLIADO: origen chico)' : ''} · fondo ${m.fondoQuitado ? `quitado (${m.fondoQuitado})` : 'ya transparente'} · color ${colores[id]}`);
     for (const [destino, buffer] of destinos) {
