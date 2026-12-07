@@ -36,6 +36,8 @@ export interface AwardCategory {
     opensAt?: string;
     /** La pestaña de la página de votación donde vive (solo categorías curadas). */
     section?: AwardSection;
+    /** Textos del desplegable de extras. Sin esto, son los del XV ideal de cada región. */
+    extras?: { label: string; placeholder: string; tag: string };
 }
 
 /** Las pestañas de la página de votación. Una sin categorías se muestra como "Próximamente". */
@@ -142,6 +144,19 @@ const REGIONALES: AwardCategory[] = [
     regional('patagonico', 'Patagónico', '2026-12-09T14:15:00-03:00'),
 ];
 
+/** Rugby internacional: la terna la arma la editorial. Sin `opensAt`, abre apenas se publica. */
+const PUMA_DEL_ANO: AwardCategory = {
+    slug: 'puma-del-ano',
+    name: 'Puma del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos, con Los Pumas y en sus clubes. Un voto.',
+    curated: true,
+    section: 'internacional',
+    // Los extras son el resto de los que jugaron un test en 2026.
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Puma que jugó en el año', tag: 'Otro Puma' },
+};
+
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
     name: 'Jugada de los pibes',
@@ -180,6 +195,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             { slug: 'club-del-ano', name: 'Club del año', kind: 'club', group: 'Local', description: 'Resultados, cantera y comunidad.' },
             JUGADA_DE_LOS_PIBES,
             ...REGIONALES,
+            PUMA_DEL_ANO,
         ],
     },
     {

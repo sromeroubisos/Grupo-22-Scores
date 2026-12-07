@@ -204,7 +204,7 @@ function Ballot({
             {extras.length > 0 ? (
                 <div className={styles.extra} data-on={Boolean(chosenExtra)}>
                     <label htmlFor={extrasId} className={styles.extraLabel}>
-                        ¿Otro del XV ideal?
+                        {category.extras?.label ?? '¿Otro del XV ideal?'}
                         {chosenExtra && saved === chosenExtra.id ? <em className={styles.mine}>Tu voto</em> : null}
                     </label>
                     <select
@@ -213,7 +213,7 @@ function Ballot({
                         value={chosenExtra?.id ?? ''}
                         onChange={(event) => { setSelected(event.target.value || saved); setNotice(null); }}
                     >
-                        <option value="">Elegí un jugador que no está en la terna</option>
+                        <option value="">{category.extras?.placeholder ?? 'Elegí un jugador que no está en la terna'}</option>
                         {extras.map((f) => (
                             <option key={f.id} value={f.id}>
                                 {f.name} — {[f.note, f.clubName].filter(Boolean).join(' · ')}
@@ -318,7 +318,7 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                                             <summary>
                                                 <span className={styles.tallyName}>
                                                     {r.name}
-                                                    {r.extra ? <em className={styles.tallyExtra}>XV ideal</em> : null}
+                                                    {r.extra ? <em className={styles.tallyExtra}>{category.extras?.tag ?? 'XV ideal'}</em> : null}
                                                     <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
                                                 </span>
                                                 <strong>{r.votes} · {r.percent}%</strong>
@@ -344,7 +344,7 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                                 ))}
                             </ol>
                             {silentExtras > 0 ? (
-                                <p className={styles.tallyEmpty}>{silentExtras} del XV ideal sin votos.</p>
+                                <p className={styles.tallyEmpty}>{silentExtras} {category.extras ? 'de los otros' : 'del XV ideal'} sin votos.</p>
                             ) : null}
                         </div>
                     );
