@@ -56,6 +56,8 @@ function toCached(m: OfficialMatch) {
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+const BORRADO_TANDA = 50;
+
 /**
  * Borra de la cache los partidos PROPIOS (`liga-`) de un torneo que ya no
  * estan en la fuente, solo dentro del rango de fechas que la fuente acaba de
@@ -76,8 +78,12 @@ async function borrarViejos(admin: Admin, tournamentId: string, frescos: Officia
     if (error) throw new Error(`limpieza de ${tournamentId}: ${error.message}`);
     const viejos = (data ?? []).map((f: { id: string }) => f.id).filter((id) => !ids.has(id));
     if (viejos.length === 0) return 0;
-    const { error: e2 } = await admin.from('external_match_cache').delete().in('id', viejos);
-    if (e2) throw new Error(`limpieza de ${tournamentId}: ${e2.message}`);
+    // De a tandas: el filtro `in` viaja en la URL, y 500 ids largos de la FIR
+    // la pasan de largo y PostgREST contesta 400 (pasó al cambiar el id de Italia).
+    for (let i = 0; i < viejos.length; i += BORRADO_TANDA) {
+        const { error: e2 } = await admin.from('external_match_cache').delete().in('id', viejos.slice(i, i + BORRADO_TANDA));
+        if (e2) throw new Error(`limpieza de ${tournamentId}: ${e2.message}`);
+    }
     return viejos.length;
 }
 
