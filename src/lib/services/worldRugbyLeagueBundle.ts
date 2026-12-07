@@ -327,8 +327,21 @@ export async function getOfficialLeagueMatchBundle(matchId: string, supabase: Su
         .select('id, sport, tournament_id, tournament_name, country_name, home_team, away_team, score, status, date_time, round_label')
         .eq('id', matchId)
         .maybeSingle();
-    if (error || !data) return null;
-    const fila = data as CachedRow & { tournament_name?: string | null };
+    let row: unknown = data;
+    if (!error && !row && /^liga-fir-/i.test(matchId)) {
+        // Links viejos: hasta el 07/12/2026 el id de la FIR no llevaba la
+        // categoria (`liga-fir-<fase>-…`). Si el resto apunta a UN solo partido
+        // de hoy (`liga-fir-<categoria>-<fase>-…`), se abre ese.
+        const resto = matchId.slice('liga-fir-'.length).toLowerCase();
+        const { data: candidatos } = await supabase
+            .from('external_match_cache')
+            .select('id, sport, tournament_id, tournament_name, country_name, home_team, away_team, score, status, date_time, round_label')
+            .like('id', `liga-fir-%-${resto}`)
+            .limit(2);
+        if (candidatos?.length === 1) row = candidatos[0];
+    }
+    if (error || !row) return null;
+    const fila = row as CachedRow & { tournament_name?: string | null };
     const league = parseWrLeagueTournamentId(fila.tournament_id);
 
     // La tabla del grupo donde juega el local; si la tabla falla, la ficha abre igual.
