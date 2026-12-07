@@ -182,7 +182,9 @@ export async function getWrLeagueTournamentBundle(
             return {
             teamId: (comun && ids.get(comun)) || `liga-tabla-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
             name: nombre,
-            logo: f.logo || logos.get(nombre) || '',
+            // El de los partidos primero: es el escudo LOCAL; el de la tabla de la
+            // fuente cuelga de un servidor ajeno.
+            logo: logos.get(nombre) || f.logo || '',
             played: f.played, won: f.won, drawn: f.drawn, lost: f.lost,
             pointsFor: f.pointsFor, pointsAgainst: f.pointsAgainst, diff: f.pointsFor - f.pointsAgainst,
             tryBonus: f.tryBonus, losingBonus: f.losingBonus ?? 0, points: f.points,

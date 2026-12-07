@@ -18,6 +18,7 @@
 
 import type { MatchStatus } from '@/types/match';
 import { wrLeagueTournamentId, type WrLeagueDef } from '../worldRugbyLeagues.ts';
+import { ESCUDOS_LOCALES } from './escudos.generated.ts';
 
 export const OFFICIAL_MATCH_PREFIX = 'liga-';
 
@@ -175,6 +176,16 @@ export function teamId(source: string, name: string): string {
     return `liga-team-${source}-${slugOf(name)}`;
 }
 
+/**
+ * El escudo LOCAL si lo tenemos (`public/clubs/<id>.png`), si no el que trae la
+ * fuente. Ninguna fuente sirve escudos de todos sus clubes (Rumania, Georgia,
+ * Escocia y Paises Bajos no publican ninguno), y los que sirven se cuelgan de
+ * servidores ajenos: un equipo sin escudo es un hueco en la pantalla.
+ */
+export function escudoDe(id: string, deLaFuente: string | undefined): string {
+    return ESCUDOS_LOCALES.has(id) ? `/clubs/${id}.png` : (deLaFuente ?? '');
+}
+
 export interface TeamInput {
     name: string;
     logo?: string;
@@ -203,8 +214,8 @@ export function buildMatch(
         country: league.country,
         kickoffIso: new Date(kickoffMs).toISOString(),
         status,
-        home: { id: teamId(source, home.name), name: home.name, logo: home.logo ?? '', score: final ? home.score : null },
-        away: { id: teamId(source, away.name), name: away.name, logo: away.logo ?? '', score: final ? away.score : null },
+        home: { id: teamId(source, home.name), name: home.name, logo: escudoDe(teamId(source, home.name), home.logo), score: final ? home.score : null },
+        away: { id: teamId(source, away.name), name: away.name, logo: escudoDe(teamId(source, away.name), away.logo), score: final ? away.score : null },
         roundLabel,
     };
 }

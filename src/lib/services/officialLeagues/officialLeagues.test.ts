@@ -51,7 +51,8 @@ test('Gales: fixture jugado, postergado y tabla', () => {
     assert.equal(r.matches[0].id, 'liga-wru-1');
     assert.equal(r.matches[0].status, 'final');
     assert.equal(r.matches[0].home.score, 36);
-    assert.equal(r.matches[0].home.logo, 'https://x/Cardiff%20RFC.png');
+    // Con escudo local, el local gana al de la fuente.
+    assert.equal(r.matches[0].home.logo, '/clubs/liga-team-wru-cardiff-rfc.png');
     assert.equal(r.matches[0].tournamentId, 'wr-liga-super-rygbi-cymru');
     assert.equal(r.matches[1].status, 'postponed');
     const tabla = parseWalesTable([{ standings: [{ position: 1, teamName: 'Cardiff RFC', played: 11, wins: 9, draws: 0, losses: 2, pointsFor: 376, pointsAgainst: 230, tryBonusPoints: 10, losingBonusPoints: 0, winningBonusPoints: 5, totalPoints: 51 }] }]);
@@ -85,7 +86,7 @@ test('Alemania: fila con fecha, ronda, escudo y marcador', () => {
     assert.equal(m.roundLabel, 'Fecha 1');
     assert.equal(m.kickoffIso, '2026-09-05T13:00:00.000Z');
     assert.deepEqual([m.home.name, m.home.score, m.away.name, m.away.score], ['Berliner RC', 20, 'Hannover 78', 45]);
-    assert.equal(m.home.logo, 'https://c/berlin.png');
+    assert.equal(m.home.logo, '/clubs/liga-team-drv-berliner-rc.png');
 });
 
 test('Rumania: etapa, hora opcional y numero de partido', () => {
@@ -152,5 +153,13 @@ test('Chequia: la Extraliga por nombre y sus partidos', () => {
       <div class="zapas__score-w"><div class="zapas__score-text">19:12</div></div>
       <div class="zapas__tym-w is--2nd"><img src="https://is/t.jpg" loading="lazy" alt="y" class="tymy__logo is--zapasy"><div>RC Tatra Smíchov</div></div></a>`;
     const [m] = parseCzechMatches(html, liga('extraliga-chequia'), AHORA);
-    assert.deepEqual([m.id, m.roundLabel, m.home.name, m.home.score, m.away.name, m.away.score, m.away.logo], ['liga-cz-2836', 'Play-off', 'RC Mountfield Říčany', 19, 'RC Tatra Smíchov', 12, 'https://is/t.jpg']);
+    assert.deepEqual([m.id, m.roundLabel, m.home.name, m.home.score, m.away.name, m.away.score, m.away.logo], ['liga-cz-2836', 'Play-off', 'RC Mountfield Říčany', 19, 'RC Tatra Smíchov', 12, '/clubs/liga-team-cz-rc-tatra-smichov.png']);
+});
+
+test('un equipo con escudo local sale con /clubs/<id>.png; uno sin, con el de la fuente', async () => {
+    const { escudoDe } = await import('./common.ts');
+    assert.equal(escudoDe('liga-team-gru-lelo', ''), '/clubs/liga-team-gru-lelo.png');
+    assert.equal(escudoDe('liga-team-wru-cardiff-rfc', 'https://public.wru.wales/x.png'), '/clubs/liga-team-wru-cardiff-rfc.png');
+    assert.equal(escudoDe('liga-team-xx-nuevo', 'https://fuente/x.png'), 'https://fuente/x.png');
+    assert.equal(escudoDe('liga-team-xx-nuevo', undefined), '');
 });
