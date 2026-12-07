@@ -3445,6 +3445,13 @@ export default function TournamentDetailPage({
         activeStandingsRenderer === 'standard' &&
         (Boolean(selectedStandingsScopeView) || standingsView === 'overall');
     const timelineEntry = timelineAvailable && timelineRound !== null ? timelineEntries[timelineRound] ?? null : null;
+    // La fecha que muestra la tabla, para la placa de G22 Base: la elegida en la
+    // línea de tiempo o, en la tabla actual, la última fecha cerrada.
+    const standingsExportRoundLabel = (() => {
+        if (!timelineAvailable) return undefined;
+        const entry = timelineEntry ?? timelineEntries[timelineEntries.length - 1];
+        return entry ? `Fecha ${entry.round}` : undefined;
+    })();
     const timelineSource = timelineEntry ? timelineEntry.standings : standingsSource;
     const activeRows = normalizeStandingsRows(timelineSource);
     const activeFlatRows = flattenStandingsRows(timelineSource);
@@ -4128,6 +4135,7 @@ export default function TournamentDetailPage({
         return {
             date: dateLabel,
             tournament: tournamentData?.name || 'Torneo',
+            sport: tournamentData?.sportId,
             tournamentLogo,
             matches: sourceMatches.map((match: any) => {
                 const timestamp = match.timestamp || match.start_time || match.time;
@@ -4158,6 +4166,7 @@ export default function TournamentDetailPage({
                         ? fechaEnZonaDelVisitante(matchDate, { weekday: 'short', day: '2-digit', month: '2-digit' })
                         : '',
                     kickoffAt: matchDate ? matchDate.toISOString() : undefined,
+                    roundLabel: typeof match.round_label === 'string' ? match.round_label : undefined,
                 };
             }),
         };
@@ -4287,6 +4296,8 @@ export default function TournamentDetailPage({
                         filename={`tabla-${tournamentData?.name}`}
                         data={{
                             title: tournamentData?.name || 'Tabla de Posiciones',
+                            sport: tournamentData?.sportId,
+                            roundLabel: standingsExportRoundLabel,
                             subtitle: selectedStandingsScopeView?.subtitle || details?.season || 'Clasificacion',
                             tournamentLogo,
                             rows: isMotorsportTournament ? motorsportStandingsExportRows : standingsExportRows,
@@ -5776,6 +5787,7 @@ export default function TournamentDetailPage({
                                 data={{
                                     date: details?.season || 'Resultados',
                                     tournament: tournamentData?.name || 'Torneo',
+                                    sport: tournamentData?.sportId,
                                     tournamentLogo,
                                     matches: results.map(m => ({
                                         homeTeam: getMatchExportTeamName(m, 'home', isEspnTournament),
@@ -5792,6 +5804,7 @@ export default function TournamentDetailPage({
                                         kickoffAt: (m.timestamp || m.start_time || m.time)
                                             ? new Date((m.timestamp || m.start_time || m.time) * 1000).toISOString()
                                             : undefined,
+                                        roundLabel: typeof m.round_label === 'string' ? m.round_label : undefined,
                                     })),
                                 }}
                             />
@@ -5831,6 +5844,7 @@ export default function TournamentDetailPage({
                                 data={{
                                     date: 'Próximos Partidos',
                                     tournament: tournamentData?.name || 'Torneo',
+                                    sport: tournamentData?.sportId,
                                     tournamentLogo,
                                     matches: fixtures.map(m => ({
                                         homeTeam: getMatchExportTeamName(m, 'home', isEspnTournament),
@@ -5846,6 +5860,7 @@ export default function TournamentDetailPage({
                                         kickoffAt: (m.timestamp || m.start_time || m.time)
                                             ? new Date((m.timestamp || m.start_time || m.time) * 1000).toISOString()
                                             : undefined,
+                                        roundLabel: typeof m.round_label === 'string' ? m.round_label : undefined,
                                     })),
                                 }}
                             />
@@ -5950,6 +5965,8 @@ export default function TournamentDetailPage({
                                 filename={`tabla-${tournamentData?.name}`}
                                 data={{
                                     title: tournamentData?.name || 'Tabla de Posiciones',
+                                    sport: tournamentData?.sportId,
+                                    roundLabel: standingsExportRoundLabel,
                                     // Mirando una fecha se exporta esa tabla: que la placa lo diga.
                                     subtitle: timelineEntry
                                         ? `Al cierre de la fecha ${timelineEntry.round}`

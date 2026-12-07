@@ -130,6 +130,10 @@ export interface StandingsData {
     // unidad de `columnLabels.points`), dato secundario (`diff` + opcionalmente
     // `columnLabels.diff`) y flecha de tendencia (`pointsDeltaTone`).
     variant?: 'rankingPoster' | 'palmares' | 'ladder';
+    /** Deporte del torneo: con el, la tabla de G22 Base elige la marca del medio (Salida de 22, Corner Corto). */
+    sport?: string | number | null;
+    /** La fecha que muestra la tabla ("Fecha 9"): la placa de G22 Base la pone junto al logo. */
+    roundLabel?: string;
     // Placa ladder con varias estadisticas: columnas con cabecera. La que tiene
     // `active` (la estadistica por la que se ordena) va subrayada. Con menos de
     // dos columnas la placa dibuja el valor unico de siempre.
@@ -146,6 +150,8 @@ export interface DailyMatchesData {
      */
     tournamentId?: string | number | null;
     tournamentLogo?: string;
+    /** Deporte del torneo: con el, la fecha de G22 Base elige la marca del medio (Salida de 22, Corner Corto). */
+    sport?: string | number | null;
     matches: Array<{
         homeTeam: string;
         awayTeam: string;
@@ -161,6 +167,8 @@ export interface DailyMatchesData {
         status: 'scheduled' | 'live' | 'finished';
         dateLabel?: string;
         kickoffAt?: ExportDateValue | null;
+        /** Ronda del partido tal como está cargada ("Fecha 7", "Jornada 3"): la placa de G22 Base la pone junto al logo. */
+        roundLabel?: string;
     }>;
 }
 
@@ -1278,6 +1286,9 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
     const [plateInkColor, setPlateInkColor] = useState('');
     const [plateBrand, setPlateBrand] = useState<PlateBrandId>('auto');
     const [plateFooterMeta, setPlateFooterMeta] = useState(true);
+    const [plateTeamNames, setPlateTeamNames] = useState(true);
+    // La línea junto al logo en la fecha y la tabla de G22 Base. Vacía = automática.
+    const [plateSubline, setPlateSubline] = useState('');
     const [editorialLayoutPresetId, setEditorialLayoutPresetId] = useState<MatchEditorialPresetId>(() => (
         template === 'matchStats'
             ? getEditorialLayoutPreset((data as MatchStatsData).editorialLayoutPresetId).id
@@ -1716,6 +1727,12 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
     const isEditorialGradientMode = template === 'matchStats' && matchExportLayout === 'editorial4x5';
     // La placa clasica del partido: la unica pieza con degradado propio.
     const isClassicPlate = template === 'matchStats' && matchExportLayout === 'classic' && visualFamily === 'g22Base';
+    // La fecha y la tabla de G22 Base pintan el mismo campo que la placa: comparten
+    // Desde / Hasta / Tinta, la marca del medio y "Tus placas". Las variantes de
+    // tabla con diseño propio (ranking, palmarés, ladder) no.
+    const isG22ListPlate = visualFamily === 'g22Base'
+        && (template === 'dailyMatches' || (template === 'standings' && !(data as StandingsData).variant));
+    const usesPlateControls = isClassicPlate || isG22ListPlate;
     // Los PNG de fondo viven en los presets guardados (los editoriales casi todos): una
     // misma imagen aparece en muchos, asi que se ofrece una sola vez por archivo.
     const savedBackgroundChoices = useMemo(() => {
@@ -2454,7 +2471,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                     } else if (visualFamily === 'momentumV2') {
                         await drawMomentumStandings(ctx, canvas, standingsData, slide, config, accentColor, bgColor, brandLogo);
                     } else {
-                        await drawStandings(ctx, canvas, standingsData, slide, config, accentColor, bgColor, brandLogo);
+                        await drawStandings(ctx, canvas, standingsData, slide, config, accentColor, bgColor, brandLogo, modalPlateOptions);
                     }
                     await downloadCanvas(canvas, buildExportFilename(filename, template, resolvedFormat, index + 1, slides.length));
                     if (index < slides.length - 1) {
@@ -2478,7 +2495,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                 } else if (visualFamily === 'momentumV2') {
                     await drawMomentumDailyMatches(ctx, canvas, { ...matchesData, matches: selectedMatches }, config, accentColor, bgColor, brandLogo, dailyMatchesTimeMode);
                 } else {
-                    await drawDailyMatches(ctx, canvas, { ...matchesData, matches: selectedMatches }, config, accentColor, bgColor, brandLogo, dailyMatchesTimeMode);
+                    await drawDailyMatches(ctx, canvas, { ...matchesData, matches: selectedMatches }, config, accentColor, bgColor, brandLogo, dailyMatchesTimeMode, modalPlateOptions);
                 }
             } else if (template === 'squad') {
                 const squadData = exportData as SquadData;
@@ -2681,7 +2698,10 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
         brand: plateBrand,
         footerMeta: plateFooterMeta,
         followColors: hasSessionColorOverrides,
-    }), [hasSessionColorOverrides, plateBrand, plateFieldColor, plateFieldEndColor, plateFooterMeta, plateInkColor]);
+        teamNames: plateTeamNames,
+        background: isG22ListPlate ? matchBackgroundUpload?.src : undefined,
+        subline: isG22ListPlate ? plateSubline : undefined,
+    }), [hasSessionColorOverrides, isG22ListPlate, matchBackgroundUpload?.src, plateBrand, plateFieldColor, plateFieldEndColor, plateFooterMeta, plateInkColor, plateSubline, plateTeamNames]);
     const modalPreviewColors = useMemo<ExportPreviewColorOverrides>(() => ({
         accentColor,
         bgColor,
@@ -3817,16 +3837,20 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
 
                             {/* El palmares no tiene grupos ni modo de tabla: el unico boton
                                 que quedaria es "Tabla corrida", que no hace nada. */}
-                            {((template === 'playoffBracket' && visualFamily === 'g22Base') || template === 'champion') && (
+                            {((template === 'playoffBracket' && visualFamily === 'g22Base') || template === 'champion' || isG22ListPlate) && (
                                 <div className={styles.modalSection}>
-                                    <label className={styles.modalLabel}>Foto de fondo</label>
+                                    <label className={styles.modalLabel}>{isG22ListPlate ? 'Fondo' : 'Foto de fondo'}</label>
                                     <div className={styles.uploadCard}>
                                         <div className={styles.uploadMeta}>
                                             <span className={styles.uploadTitle}>
-                                                {template === 'champion' ? 'Subi la foto que va detras del campeon' : 'Subi la foto que va detras del cuadro'}
+                                                {isG22ListPlate
+                                                    ? 'Elegi uno de tus fondos o subi un PNG'
+                                                    : template === 'champion' ? 'Subi la foto que va detras del campeon' : 'Subi la foto que va detras del cuadro'}
                                             </span>
                                             <span className={styles.uploadSubtitle}>
-                                                {template === 'champion'
+                                                {isG22ListPlate
+                                                    ? 'El PNG cubre toda la placa tal cual, sin velo. Sin fondo, queda el degradado de Desde / Hasta.'
+                                                    : template === 'champion'
                                                     ? 'Cubre toda la placa y se tapa con un velo del color de Fondo para que el titular se lea. Sin foto, queda el campo liso.'
                                                     : 'Cubre toda la placa y se tapa con un velo del color del campo para que los cruces se lean. Sin foto, queda el campo liso.'}
                                             </span>
@@ -4142,7 +4166,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                         </p>
                                     </div>
                                 )}
-                                {isClassicPlate && (() => {
+                                {usesPlateControls && (() => {
                                     // En Auto los selectores muestran lo que de verdad pinta la placa
                                     // (derivado de Fondo + Acento), no un color fijo.
                                     const plateTone = getG22PlateTone(accentColor, bgColor, {
@@ -4225,10 +4249,46 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                                 ))}
                                             </select>
                                             <p className={styles.modalHint}>
-                                                Va debajo del titular. En automatica sale por el deporte del partido: Salida de 22 en rugby,
-                                                Corner Corto en hockey y Grupo 22 TV en el resto. Abajo de todo cierra siempre G22 Scores.
+                                                {isClassicPlate
+                                                    ? 'Va debajo del titular. En automatica sale por el deporte del partido: Salida de 22 en rugby, Corner Corto en hockey y Grupo 22 TV en el resto. Abajo de todo cierra siempre G22 Scores.'
+                                                    : 'Va abajo a la izquierda. En automatica sale por el deporte del torneo: Salida de 22 en rugby, Corner Corto en hockey y Grupo 22 TV en el resto.'}
                                             </p>
                                         </div>
+                                        {template === 'dailyMatches' && (
+                                            <div className={styles.toggleGrid} style={{ marginTop: 16 }}>
+                                                <label className={styles.toggleCard}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={plateTeamNames}
+                                                        onChange={(event) => setPlateTeamNames(event.target.checked)}
+                                                    />
+                                                    <span className={styles.toggleCopy}>
+                                                        <span className={styles.toggleLabel}>Nombres de los clubes</span>
+                                                        <span className={styles.toggleHint}>
+                                                            {plateTeamNames
+                                                                ? 'El escudo se asoma por la punta de la barra: 58 % adentro, 42 % afuera.'
+                                                                : 'Sin nombres: escudos enteros adentro de la barra y el marcador grande.'}
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        )}
+                                        {isG22ListPlate && (
+                                            <div style={{ marginTop: 16 }}>
+                                                <label className={styles.modalLabel} htmlFor="g22-plate-subline">Texto junto al logo</label>
+                                                <input
+                                                    id="g22-plate-subline"
+                                                    className={styles.modalInput}
+                                                    value={plateSubline}
+                                                    onChange={(event) => setPlateSubline(event.target.value)}
+                                                    placeholder="Automático: torneo · fecha (ej. Super XV · Fecha 7)"
+                                                />
+                                                <p className={styles.modalHint}>
+                                                    Vacío, sale solo: el torneo y la fecha de los partidos elegidos, o la fecha que muestra la tabla.
+                                                </p>
+                                            </div>
+                                        )}
+                                        {isClassicPlate && (
                                         <div className={styles.toggleGrid} style={{ marginTop: 16 }}>
                                             <label className={styles.toggleCard}>
                                                 <input
@@ -4246,6 +4306,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                                 </span>
                                             </label>
                                         </div>
+                                        )}
                                         <div className={styles.presetLibraryCard} style={{ marginTop: 16 }}>
                                             <div className={styles.presetLibrarySection}>
                                                 <div className={styles.presetLibraryHeader}>
@@ -4315,7 +4376,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
                                 {/* La biblioteca de gradientes pinta Fondo + Acento, y en la placa
                                     clasica esos dos no pintan nada apenas tocas un color propio:
                                     ahi manda "Tus placas" y esta no tiene por que aparecer. */}
-                                {!isEditorialGradientMode && !isClassicPlate && usesManagedDesign && (
+                                {!isEditorialGradientMode && !usesPlateControls && usesManagedDesign && (
                                     <div className={styles.presetLibraryCard}>
                                         <div className={styles.presetLibrarySection}>
                                             <div className={styles.presetLibraryHeader}>
@@ -6314,7 +6375,7 @@ export async function renderMatchExportPreviewCanvas(
         } else if (visualFamily === 'momentumV2') {
             await drawMomentumDailyMatches(ctx, canvas, exportData as DailyMatchesData, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo, dailyMatchesTimeMode);
         } else {
-            await drawDailyMatches(ctx, canvas, exportData as DailyMatchesData, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo, dailyMatchesTimeMode);
+            await drawDailyMatches(ctx, canvas, exportData as DailyMatchesData, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo, dailyMatchesTimeMode, plateOptions);
         }
     } else if (template === 'standings') {
         const standingsData = exportData as StandingsData;
@@ -6343,7 +6404,7 @@ export async function renderMatchExportPreviewCanvas(
         } else if (visualFamily === 'momentumV2') {
             await drawMomentumStandings(ctx, canvas, standingsData, slide, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo);
         } else {
-            await drawStandings(ctx, canvas, standingsData, slide, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo);
+            await drawStandings(ctx, canvas, standingsData, slide, config, previewDefaults.accentColor, previewDefaults.bgColor, brandLogo, plateOptions);
         }
     } else if (template === 'lineups') {
         if (visualFamily === 'posterV3') {
@@ -7314,18 +7375,6 @@ function getSharedFittedFontSize(
 
 function clampNumber(value: number, min: number, max: number) {
     return Math.min(max, Math.max(min, value));
-}
-
-function drawStandingsTeamName(
-    ctx: CanvasRenderingContext2D,
-    text: string,
-    x: number,
-    centerY: number,
-    fontSize: number
-) {
-    const teamName = text.trim().toUpperCase();
-    ctx.font = `900 ${fontSize}px ${FONT_OUTFIT_BLACK}`;
-    ctx.fillText(teamName, x, centerY + 1);
 }
 
 export function drawBackdrop(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, bgColor: string, accentColor: string, isDark: boolean) {
@@ -8417,6 +8466,12 @@ type ExportPlateOptions = {
     footerMeta?: boolean;
     /** Fondo y Acento tocados en esta exportacion: la placa los respeta tal cual (Fondo = campo, Acento = tinta). */
     followColors?: boolean;
+    /** Solo la fecha de G22 Base: false = sin nombres, escudos enteros y marcador grande. */
+    teamNames?: boolean;
+    /** Fecha y tabla de G22 Base: un PNG de "Tus fondos" que cubre la placa entera. */
+    background?: string;
+    /** Fecha y tabla de G22 Base: la línea junto al logo. Vacía = automática (torneo · fecha). */
+    subline?: string;
 };
 
 type G22PlateTone = {
@@ -10083,307 +10138,748 @@ async function drawMatchResult(
     await drawG22BasePlate(ctx, canvas, data, accentColor, bgColor, plateOptions);
 }
 
+// ============================================================================
+// G22 Base — fecha y tabla con la estética de las placas de Salida de 22
+// (referencias publicadas: "Fecha 2 - Provincial San Juan", "Fecha 1 - Prov.
+// Mendoza", "Posiciones - Veco Villegas"). Campo de color con trama de tela,
+// titular "ETAPA - TORNEO" de punta a punta, una fila de logos, una regla gris
+// y debajo barras grises con sombra. La marca del medio cierra abajo a la
+// izquierda.
+//
+// El campo sale de los MISMOS controles que la placa del partido (Desde, Hasta,
+// Tinta, Marca del medio, "Tus placas"): el color de cada torneo lo elige quien
+// exporta y lo guarda como placa; acá no se decide ningún color por torneo.
+//
+// Todo se mide sobre 1080 de ancho (u = W/1080). En story el alto de más es
+// aire: un poco arriba, para salir de la barra de Instagram, y el resto abajo.
+// ============================================================================
+
+// Máscaras de escudo, medidas píxel a píxel sobre las placas publicadas
+// (1080×1350). El tamaño va relativo al ALTO de la barra o fila, que es lo que
+// cambia con la cantidad de partidos o equipos.
+// La letra de las tablas de Salida de 22: una condensada pesada para TODO lo
+// que va en la fila (puesto, club, números) y en la cabecera. Dharma Gothic M
+// ExtraBold; la fecha en cambio lleva los nombres en la de texto, como la placa.
+const G22_LIST_CONDENSED = '"dharma-gothic-m", "Bebas Neue", "Outfit", sans-serif';
+
+const G22_CREST_MASK = {
+    // Fecha con nombres: el escudo es un cuadrado de 1,5 altos de barra que se
+    // asoma por la punta. 58 % queda ADENTRO de la barra y 42 % AFUERA, y la barra
+    // lo recorta: a lo alto se ve el 67 % (1/6 se corta arriba y 1/6 abajo). Va
+    // 6 % del alto de la barra por debajo del centro.
+    edge: { size: 1.5, inside: 0.58, dropY: 0.06 },
+    // Fecha sin nombres: el escudo va ENTERO adentro, 72 % del alto de la barra,
+    // con el centro a 13 % del largo de la barra desde cada punta.
+    whole: { size: 0.72, centerFromEdge: 0.13 },
+    // Tabla: cuadrado de 1,37 altos de fila, entero a lo ancho y recortado por la
+    // fila arriba y abajo: se ve el 73 % del alto, se corta 13,5 % por lado.
+    row: { size: 1.37 },
+} as const;
+
+type G22ListFrame = {
+    W: number;
+    H: number;
+    /** De medida de la referencia (1080 de ancho) a píxeles del canvas. */
+    u: (value: number) => number;
+    /** Igual que u, pero para una coordenada vertical: suma el aire de arriba del story. */
+    y: (value: number) => number;
+    /** Borde inferior de la marca del medio. */
+    footerBottom: number;
+};
+
+function getG22ListFrame(canvas: HTMLCanvasElement): G22ListFrame {
+    const W = canvas.width;
+    const H = canvas.height;
+    const scale = W / 1080;
+    const extra = Math.max(0, H - (W * 1350) / 1080);
+    const shift = extra * 0.36;
+    return {
+        W,
+        H,
+        u: (value) => value * scale,
+        y: (value) => shift + value * scale,
+        footerBottom: H - extra * 0.42 - 48 * scale,
+    };
+}
+
+// "RESULTADOS - TORNEO". Si el rótulo ya viene partido ("Fecha 2 - Provincial
+// San Juan", escrito en el modal), esa partición manda y no se antepone nada.
+// La línea que va junto al logo, abajo del titular: "SUPER XV · FECHA 7".
+// La fecha sale del `round_label` de los partidos (o de la fecha cerrada de la
+// tabla). Varias fechas juntas se dicen juntas ("FECHAS 7 Y 8"); sin rótulo de
+// ronda, van los días ("SÁB 12/12 Y DOM 13/12"). El modal la puede pisar.
+function buildG22ListSubline(tournament: string, roundLabels: string[], dayLabels: string[] = []): string {
+    const uniq = (values: string[]) => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+    const rounds = uniq(roundLabels).map((label) => (/^\d+$/.test(label) ? `Fecha ${label}` : label));
+    const numbered = rounds.map((label) => label.match(/^(fecha|jornada|ronda)\s+(\d+)$/i));
+    let roundText = '';
+    if (rounds.length === 1) {
+        roundText = rounds[0];
+    } else if (rounds.length > 1 && numbered.every(Boolean) && new Set(numbered.map((m) => m![1].toLowerCase())).size === 1) {
+        const word = numbered[0]![1];
+        const numbers = numbered.map((m) => Number(m![2])).sort((a, b) => a - b);
+        roundText = `${word}s ${numbers.slice(0, -1).join(', ')} y ${numbers[numbers.length - 1]}`;
+    } else if (rounds.length > 1) {
+        roundText = rounds.slice(0, 3).join(' / ');
+    } else {
+        const days = uniq(dayLabels);
+        roundText = days.length > 0 && days.length <= 3 ? days.join(' y ') : '';
+    }
+    return [tournament.trim(), roundText].filter(Boolean).join(' · ').toUpperCase();
+}
+
+function buildG22ListHeadline(stage: string, title: string): string {
+    const cleanTitle = (title || '').trim();
+    if (cleanTitle.includes(' - ')) return cleanTitle.toUpperCase();
+    return [stage, cleanTitle].filter(Boolean).join(' - ').toUpperCase();
+}
+
+// La barra gris de las placas: clara a la izquierda y hundida a la derecha
+// (medido: 94 → 90 → 74 → 60 → 54 de gris). Con color (zona de la tabla) la
+// barra lleva ese color, saturado, de claro a oscuro. En los dos casos, sombra
+// debajo.
+function drawG22ListBar(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius: number,
+    color?: string,
+    shadowAlpha = 0.5
+) {
+    ctx.save();
+    ctx.shadowColor = `rgba(0,0,0,${shadowAlpha})`;
+    ctx.shadowBlur = Math.round(height * 0.3);
+    ctx.shadowOffsetY = Math.round(height * 0.09);
+    // Como en las placas de Salida de 22: la barra es PLANA y cambia de tono
+    // hacia el costado, no hacia abajo. Claro a la izquierda, oscuro a la
+    // derecha, y el paso entre los dos es un corte diagonal suave a mitad de
+    // la barra. Un degradé vertical (claro arriba, oscuro abajo) le daba
+    // "panza", un relieve de botón que las referencias no tienen.
+    //
+    // Lo METÁLICO es ese paso de claro a oscuro, marcado: la placa arranca
+    // encendida a la izquierda, tiene el color pleno (saturado, no lavado) en
+    // el medio y se hunde casi a negro a la derecha. Sin reflejos ni brillos
+    // encima: el usuario los descartó ("no es un reflejo, es un color más claro
+    // a uno más oscuro").
+    const base = color ? saturateHexColor(color, 1.35) : '#6e6e6e';
+    const light = color ? mixHexColors(base, '#ffffff', 0.22) : '#9a9a9a';
+    const dark = color ? mixHexColors(base, '#000000', 0.55) : '#262626';
+    const fill = ctx.createLinearGradient(x, y, x + width, y + height);
+    fill.addColorStop(0, light);
+    fill.addColorStop(0.42, base);
+    fill.addColorStop(1, dark);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fill();
+    ctx.restore();
+}
+
+// Sube la saturación de un #rrggbb manteniendo tono y luz (HSL).
+function saturateHexColor(hex: string, factor: number): string {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    if (max === min) return hex;
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h /= 6;
+    const s2 = Math.min(1, s * factor);
+    const q = l < 0.5 ? l * (1 + s2) : l + s2 - l * s2;
+    const p = 2 * l - q;
+    const hue = (t: number) => {
+        let tt = t;
+        if (tt < 0) tt += 1;
+        if (tt > 1) tt -= 1;
+        if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+        if (tt < 1 / 2) return q;
+        if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+        return p;
+    };
+    const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+    return `#${toHex(hue(h + 1 / 3))}${toHex(hue(h))}${toHex(hue(h - 1 / 3))}`;
+}
+
+// Escudo dentro de su máscara: un cuadrado de lado `size` centrado en (cx, cy);
+// la imagen entra sin margen (contain) y, si hay `clip`, la barra la recorta.
+function drawG22MaskedCrest(
+    ctx: CanvasRenderingContext2D,
+    img: HTMLImageElement | null,
+    label: string,
+    rawLogo: string | undefined,
+    cx: number,
+    cy: number,
+    size: number,
+    clip?: { x: number; y: number; w: number; h: number; r: number }
+) {
+    ctx.save();
+    if (clip) {
+        ctx.beginPath();
+        ctx.roundRect(clip.x, clip.y, clip.w, clip.h, clip.r);
+        ctx.clip();
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (img) {
+        const placement = getContainedImagePlacement(img, cx, cy, size, size, 0);
+        ctx.drawImage(img, placement.x, placement.y, placement.width, placement.height);
+    } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.font = `800 ${Math.round(size * 0.24)}px ${FONT_BODY}`;
+        ctx.fillText(getFallbackLogoText(rawLogo, label), cx, cy + 1);
+    }
+    ctx.restore();
+}
+
+// El fondo de la fecha y la tabla. Con un PNG de "Tus fondos" (las texturas que
+// el usuario cargó, como el verde o el azul con trama de las placas de Salida
+// de 22) la imagen cubre la placa tal cual, sin velo: ESE es el fondo. Sin PNG,
+// el campo de color de siempre. Con imagen, la tinta del titular y de los
+// rótulos sale de lo claro u oscuro que sea el fondo, salvo que esté forzada.
+function drawG22ListBackground(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    tone: G22PlateTone,
+    background: HTMLImageElement | null,
+    plateOptions?: ExportPlateOptions
+): G22PlateTone {
+    if (!background || !background.naturalWidth) {
+        drawG22PlateField(ctx, canvas, tone);
+        return tone;
+    }
+    drawG22ListBackgroundImage(ctx, canvas, background);
+    let luminance = 0;
+    try {
+        const probe = document.createElement('canvas');
+        probe.width = 16;
+        probe.height = 16;
+        const probeCtx = probe.getContext('2d');
+        if (probeCtx) {
+            probeCtx.drawImage(canvas, 0, 0, 16, 16);
+            const pixels = probeCtx.getImageData(0, 0, 16, 16).data;
+            for (let index = 0; index < pixels.length; index += 4) {
+                luminance += 0.2126 * pixels[index] + 0.7152 * pixels[index + 1] + 0.0722 * pixels[index + 2];
+            }
+            luminance /= pixels.length / 4;
+        }
+    } catch {
+        // Un PNG de otro origen sin CORS ensucia el canvas: se asume oscuro.
+        luminance = 0;
+    }
+    const isDarkField = luminance < 150;
+    const forcedInk = normalizeHexColor(plateOptions?.ink);
+    const ink = isHexColor(forcedInk) ? forcedInk : isDarkField ? '#ffffff' : '#0b1220';
+    return { ...tone, ink, rule: hexToRGBA(ink, 0.95), isDarkField };
+}
+
+// Los PNG de "Tus fondos" son degradados para posteos con foto: 1080×1350,
+// transparentes arriba (con la firma "SALIDA DE 22 >>>" en el 5 % de arriba),
+// fundido entre el 25 % y el 75 %, y OPACOS desde el 75 % (medido en los nueve
+// guardados). Puestos tal cual, la placa quedaba negra arriba y la firma se
+// pisaba con el titular. Lo que sirve de fondo es la franja opaca con trama:
+// se toma esa franja y se repite hacia arriba en espejo (sin costura), y una
+// sombra suave arriba le devuelve la profundidad de las placas de referencia.
+// Un PNG opaco de punta a punta (una textura entera) va tal cual, a cubrir.
+function drawG22ListBackgroundImage(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, image: HTMLImageElement) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const sourceWidth = image.naturalWidth || image.width;
+    const sourceHeight = image.naturalHeight || image.height;
+
+    let opaqueFrom = 0;
+    try {
+        const probe = document.createElement('canvas');
+        probe.width = 24;
+        probe.height = 200;
+        const probeCtx = probe.getContext('2d');
+        if (probeCtx) {
+            probeCtx.drawImage(image, 0, 0, probe.width, probe.height);
+            const pixels = probeCtx.getImageData(0, 0, probe.width, probe.height).data;
+            let row = probe.height - 1;
+            for (; row >= 0; row -= 1) {
+                let alpha = 0;
+                for (let column = 0; column < probe.width; column += 1) alpha += pixels[(row * probe.width + column) * 4 + 3];
+                if (alpha / probe.width < 250) break;
+            }
+            opaqueFrom = (row + 1) / probe.height;
+        }
+    } catch {
+        opaqueFrom = 0;
+    }
+
+    ctx.save();
+    ctx.fillStyle = '#0b0b0c';
+    ctx.fillRect(0, 0, W, H);
+    if (opaqueFrom <= 0.05 || opaqueFrom >= 0.95) {
+        drawCoverImage(ctx, canvas, image, { focusX: 0.5, focusY: 0.5 });
+        ctx.restore();
+        return;
+    }
+
+    // Un par de píxeles adentro del borde del fundido, para que no se cuele alfa.
+    const bandTop = Math.min(sourceHeight - 2, Math.ceil(sourceHeight * opaqueFrom) + 2);
+    const bandHeight = sourceHeight - bandTop;
+    const scale = W / sourceWidth;
+    const tileHeight = bandHeight * scale;
+    for (let tileTop = H - tileHeight, index = 0; tileTop > -tileHeight; tileTop -= tileHeight, index += 1) {
+        if (index % 2 === 0) {
+            ctx.drawImage(image, 0, bandTop, sourceWidth, bandHeight, 0, tileTop, W, tileHeight);
+        } else {
+            ctx.save();
+            ctx.translate(0, tileTop + tileHeight);
+            ctx.scale(1, -1);
+            ctx.drawImage(image, 0, bandTop, sourceWidth, bandHeight, 0, 0, W, tileHeight);
+            ctx.restore();
+        }
+    }
+
+    const shade = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    shade.addColorStop(0, 'rgba(0,0,0,0.32)');
+    shade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, H * 0.55);
+    ctx.restore();
+}
+
+// Titular de punta a punta (banda de 78 a 174), fila de logos y regla gris.
+function drawG22ListHeader(
+    ctx: CanvasRenderingContext2D,
+    frame: G22ListFrame,
+    tone: G22PlateTone,
+    headline: string,
+    logo: HTMLImageElement | null,
+    subline = ''
+) {
+    const { W, u, y } = frame;
+
+    if (headline) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = tone.ink;
+        const size = setFilledFont(ctx, headline, u(960), '900', PLATE_FONT_TITLE, Math.round(u(60)), Math.round(u(128)));
+        const ascent = ctx.measureText(headline).actualBoundingBoxAscent || size * 0.75;
+        // En los fondos claros (G22 Light, Silver Sky) la tinta es oscura y una
+        // sombra negra debajo la empasta: la sombra solo va sobre campo oscuro.
+        if (tone.isDarkField) {
+            ctx.shadowColor = 'rgba(0,0,0,0.38)';
+            ctx.shadowBlur = Math.round(size * 0.14);
+            ctx.shadowOffsetY = Math.round(size * 0.04);
+        }
+        ctx.fillText(headline, W / 2, y(126) + ascent / 2);
+        ctx.restore();
+    }
+
+    // Logo y línea de fecha en la MISMA franja (y 231), centrados como un
+    // bloque: [logo]  SUPER XV · FECHA 7. Sin línea, el logo solo, como antes.
+    const hasLogo = Boolean(logo && logo.naturalWidth && logo.naturalHeight);
+    const logoHeight = hasLogo ? Math.min(u(44), u(300) / (logo!.naturalWidth / logo!.naturalHeight)) : 0;
+    const logoWidth = hasLogo ? logoHeight * (logo!.naturalWidth / logo!.naturalHeight) : 0;
+    const gap = hasLogo && subline ? u(16) : 0;
+    let textSize = 0;
+    let textWidth = 0;
+    if (subline) {
+        ctx.save();
+        textSize = Math.round(u(38));
+        ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+        textWidth = ctx.measureText(subline).width;
+        const maxText = u(900) - logoWidth - gap;
+        if (textWidth > maxText) {
+            textSize = Math.max(Math.round(u(22)), Math.floor(textSize * (maxText / textWidth)));
+            ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+            textWidth = ctx.measureText(subline).width;
+        }
+        ctx.restore();
+    }
+    const blockLeft = W / 2 - (logoWidth + gap + textWidth) / 2;
+    if (hasLogo) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.3)';
+        ctx.shadowBlur = Math.round(u(8));
+        ctx.drawImage(logo!, blockLeft, y(231) - logoHeight / 2, logoWidth, logoHeight);
+        ctx.restore();
+    }
+    if (subline) {
+        ctx.save();
+        ctx.fillStyle = tone.ink;
+        ctx.font = `900 ${textSize}px ${G22_LIST_CONDENSED}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        if (tone.isDarkField) {
+            ctx.shadowColor = 'rgba(0,0,0,0.35)';
+            ctx.shadowBlur = Math.round(u(6));
+            ctx.shadowOffsetY = Math.round(u(2));
+        }
+        const ascent = ctx.measureText(subline).actualBoundingBoxAscent || textSize * 0.72;
+        ctx.fillText(subline, blockLeft + logoWidth + gap, y(231) + ascent / 2);
+        ctx.restore();
+    }
+
+    drawG22ListBar(ctx, u(73), y(269), u(934), u(14), u(7), undefined, 0.35);
+}
+
+// La marca del medio, abajo a la izquierda (x 68, alto 34 sobre 1080).
+function drawG22ListFooterMark(ctx: CanvasRenderingContext2D, frame: G22ListFrame, mark: HTMLImageElement | null) {
+    if (!mark || !mark.naturalWidth || !mark.naturalHeight) return;
+    const { u } = frame;
+    const ratio = mark.naturalWidth / mark.naturalHeight;
+    const height = Math.min(u(36), u(200) / ratio);
+    const width = height * ratio;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.42)';
+    ctx.shadowBlur = Math.round(height * 0.24);
+    ctx.shadowOffsetY = Math.round(height * 0.07);
+    ctx.drawImage(mark, u(68), frame.footerBottom - height, width, height);
+    ctx.restore();
+}
+
+function setG22TextShadow(ctx: CanvasRenderingContext2D, frame: G22ListFrame) {
+    ctx.shadowColor = 'rgba(0,0,0,0.38)';
+    ctx.shadowBlur = Math.round(frame.u(6));
+    ctx.shadowOffsetY = Math.round(frame.u(2));
+}
+
+function padG22Score(value: number | undefined): string {
+    const score = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+    return String(score).padStart(2, '0');
+}
+
+// Fecha: una barra por partido. Con nombres (referencia San Juan / Mendoza) el
+// escudo se asoma por la punta con la máscara `edge`; sin nombres (referencia
+// Veco Villegas) va entero con la máscara `whole` y el marcador es el doble.
+async function drawDailyMatches(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    data: DailyMatchesData,
+    _format: CanvasFormat,
+    accentColor: string,
+    bgColor: string,
+    _brandLogo: HTMLImageElement | null,
+    timeMode: DailyMatchesTimeMode = 'time',
+    plateOptions?: ExportPlateOptions
+) {
+    const frame = getG22ListFrame(canvas);
+    const { W, u, y: fy } = frame;
+    const baseTone = getG22PlateTone(accentColor, bgColor, plateOptions);
+    const showNames = plateOptions?.teamNames !== false;
+    const matches = data.matches.slice(0, 10);
+    const allFinished = matches.length > 0 && matches.every((match) => match.status === 'finished');
+    const allScheduled = matches.length > 0 && matches.every((match) => match.status === 'scheduled');
+    const stageLabel = allFinished ? 'RESULTADOS' : allScheduled ? 'FIXTURE' : 'PARTIDOS';
+
+    // Las barras son grises oscuras: los escudos con variante van en la de letras blancas.
+    setActiveCrestBackdropDark(true);
+    const [tournamentLogo, mark, background, ...crests] = await Promise.all([
+        loadImage(getTournamentLogoImageSource(data)),
+        loadImage(resolvePlateBrandSource(plateOptions?.brand, data.sport)),
+        plateOptions?.background ? loadImage(plateOptions.background) : Promise.resolve(null),
+        ...matches.flatMap((match) => [loadImage(match.homeLogo || ''), loadImage(match.awayLogo || '')]),
+    ]);
+
+    const tone = drawG22ListBackground(ctx, canvas, baseTone, background, plateOptions);
+    const subline = plateOptions?.subline !== undefined && plateOptions.subline.trim() !== ''
+        ? plateOptions.subline.trim().toUpperCase()
+        : buildG22ListSubline(
+            data.tournament,
+            matches.map((match) => match.roundLabel || ''),
+            matches.map((match) => match.dateLabel || '')
+        );
+    drawG22ListHeader(ctx, frame, tone, buildG22ListHeadline(stageLabel, data.tournament), tournamentLogo, subline);
+
+    const barX = u(94);
+    const barW = u(892);
+    const barRight = barX + barW;
+    const listTop = fy(showNames ? 378 : 318);
+    const listBottom = frame.footerBottom - u(64);
+    const count = Math.max(1, matches.length);
+    const gapRatio = showNames ? 0.27 : 0.235;
+    const barH = Math.min(u(showNames ? 102 : 178), (listBottom - listTop) / (count + (count - 1) * gapRatio));
+    const gap = barH * gapRatio;
+    const radius = Math.max(u(6), barH * 0.09);
+
+    const edge = G22_CREST_MASK.edge;
+    const whole = G22_CREST_MASK.whole;
+    const crestSize = barH * (showNames ? edge.size : whole.size);
+    const crestInside = crestSize * edge.inside;
+    const centerWidth = showNames ? u(236) : barW * 0.5;
+    const nameMaxWidth = barW / 2 - centerWidth / 2 - crestInside - u(26);
+
+    if (showNames && matches.length > 0) {
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = tone.ink;
+        ctx.font = `900 ${Math.round(u(50))}px ${G22_LIST_CONDENSED}`;
+        if (tone.isDarkField) setG22TextShadow(ctx, frame);
+        ctx.fillText('Local', u(227), fy(330));
+        ctx.fillText(allScheduled ? 'Horario' : allFinished ? 'Resultado' : 'Partido', W / 2, fy(330));
+        ctx.fillText('Visita', u(853), fy(330));
+        ctx.restore();
+    }
+
+    const nameFontSize = showNames
+        ? getSharedFittedFontSize(
+            ctx,
+            matches.flatMap((match) => [
+                { text: match.homeTeam.trim(), maxWidth: nameMaxWidth },
+                { text: match.awayTeam.trim(), maxWidth: nameMaxWidth },
+            ]),
+            '700',
+            Math.round(barH * 0.3),
+            FONT_BODY,
+            Math.round(u(14))
+        )
+        : 0;
+
+    matches.forEach((match, index) => {
+        const top = listTop + index * (barH + gap);
+        const cy = top + barH / 2;
+        const homeLogo = crests[index * 2] || null;
+        const awayLogo = crests[index * 2 + 1] || null;
+        drawG22ListBar(ctx, barX, top, barW, barH, radius);
+
+        if (showNames) {
+            const clip = { x: barX, y: top, w: barW, h: barH, r: radius };
+            const crestCy = cy + barH * edge.dropY;
+            const offset = crestSize * (edge.inside - 0.5);
+            drawG22MaskedCrest(ctx, homeLogo, match.homeTeam, match.homeLogo, barX + offset, crestCy, crestSize, clip);
+            drawG22MaskedCrest(ctx, awayLogo, match.awayTeam, match.awayLogo, barRight - offset, crestCy, crestSize, clip);
+        } else {
+            const fromEdge = barW * whole.centerFromEdge;
+            drawG22MaskedCrest(ctx, homeLogo, match.homeTeam, match.homeLogo, barX + fromEdge, cy, crestSize);
+            drawG22MaskedCrest(ctx, awayLogo, match.awayTeam, match.awayLogo, barRight - fromEdge, cy, crestSize);
+        }
+
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.textBaseline = 'middle';
+        setG22TextShadow(ctx, frame);
+
+        if (showNames) {
+            ctx.font = `700 ${nameFontSize}px ${FONT_BODY}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(match.homeTeam.trim(), barX + crestInside + u(14), cy);
+            ctx.textAlign = 'right';
+            ctx.fillText(match.awayTeam.trim(), barRight - crestInside - u(14), cy);
+        }
+
+        // Marcador con dos cifras por lado ("54-03"), como en las placas. El
+        // horario va en la MISMA letra pesada que el marcador: en la condensada
+        // fina se leía flaquito. La fecha, si la hay, va chica arriba de la hora
+        // en vez de alargar la línea ("24/11 - 18:00 hs" obligaba a achicarla).
+        const isScheduled = match.status === 'scheduled';
+        let centerText: string;
+        let dateLine = '';
+        if (isScheduled) {
+            // `time` a veces trae la fecha pegada ("16:00 5/12"): la hora va
+            // grande y el resto, si no hay dateLabel, pasa a la línea de arriba.
+            const time = getScheduledMatchLabel(match, timeMode, '');
+            const clock = time.match(/\d{1,2}[:.]\d{2}/)?.[0] || '';
+            const rest = clock ? time.replace(clock, '').replace(/\bhs\.?/i, '').replace(/\s+/g, ' ').trim() : '';
+            centerText = clock ? `${clock.replace('.', ':')} HS` : (time || 'VS').toUpperCase();
+            dateLine = ((match.dateLabel || '').trim() || rest).toUpperCase();
+        } else {
+            centerText = `${padG22Score(match.homeScore)}-${padG22Score(match.awayScore)}`;
+        }
+        const family = PLATE_FONT_SCORE;
+        let size = Math.round(barH * (isScheduled ? (dateLine ? 0.56 : 0.7) : 0.8));
+        if (dateLine) {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `900 ${Math.round(barH * 0.26)}px ${G22_LIST_CONDENSED}`;
+            ctx.fillText(dateLine, W / 2, top + barH * 0.21);
+        }
+        ctx.font = `900 ${size}px ${family}`;
+        const measured = measureInkWidth(ctx, centerText);
+        const maxCenter = centerWidth - u(12);
+        if (measured > maxCenter) {
+            size = Math.max(Math.round(u(16)), Math.floor(size * (maxCenter / measured)));
+            ctx.font = `900 ${size}px ${family}`;
+        }
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const ascent = ctx.measureText(centerText).actualBoundingBoxAscent || size * 0.72;
+        const isLive = match.status === 'live';
+        ctx.fillText(centerText, W / 2, cy + ascent / 2 - (isLive ? barH * 0.08 : 0) + (dateLine ? barH * 0.11 : 0));
+        if (isLive) {
+            ctx.textBaseline = 'middle';
+            ctx.font = `800 ${Math.round(barH * 0.14)}px ${FONT_BODY}`;
+            ctx.fillText('EN JUEGO', W / 2, top + barH * 0.85);
+        }
+        ctx.restore();
+    });
+
+    drawG22ListFooterMark(ctx, frame, mark);
+}
+
+type G22StandingsColumn = {
+    label: string;
+    width: number;
+    value: (row: StandingsRowData) => string;
+};
+
+// Tabla: cabecera gris por grupo ("P | ZONA A | PTS PJ COND") y una fila por
+// equipo. La fila toma el color de su zona (clasifica, reclasifica, desciende)
+// y sin zona queda gris. El escudo va con la máscara `row`.
 async function drawStandings(
     ctx: CanvasRenderingContext2D,
     canvas: HTMLCanvasElement,
     data: StandingsData,
     slide: StandingsSlideData,
-    format: CanvasFormat,
+    _format: CanvasFormat,
     accentColor: string,
     bgColor: string,
-    brandLogo: HTMLImageElement | null
+    _brandLogo: HTMLImageElement | null,
+    plateOptions?: ExportPlateOptions
 ) {
-    const isDark = getContrastColor(bgColor) === '#ffffff';
-    const isDenseStandingsSlide = slide.totalRows > 16;
-    const textColor = getTextColor(isDark);
-    const mutedColor = getMutedColor(isDark, 0.68);
-    const softColor = getMutedColor(isDark, 0.1);
-    const safe = getSafeArea(canvas);
-    const isStory = format.height > format.width;
+    const frame = getG22ListFrame(canvas);
+    const { u, y: fy } = frame;
+    const baseTone = getG22PlateTone(accentColor, bgColor, plateOptions);
     const slideRows = slide.groups.flatMap((group) => group.rows);
-    const legendItems = collectStandingsLegendEntries(slideRows, accentColor);
-    const [tournamentLogo, ...teamLogos] = await Promise.all([
+
+    setActiveCrestBackdropDark(true);
+    const [tournamentLogo, mark, background, ...teamLogos] = await Promise.all([
         loadImage(getTournamentLogoImageSource(data)),
+        loadImage(resolvePlateBrandSource(plateOptions?.brand, data.sport)),
+        plateOptions?.background ? loadImage(plateOptions.background) : Promise.resolve(null),
         ...slideRows.map((row) => loadImage(row.teamLogo || '')),
     ]);
-    const subtitleText = buildStandingsSlideSubtitle(data.subtitle, slide);
-    const playedLabel = data.columnLabels?.played?.trim() || 'PJ';
-    const wonLabel = data.columnLabels?.won?.trim() || 'G';
-    const lostLabel = data.columnLabels?.lost?.trim() || 'P';
-    const diffLabel = data.columnLabels?.diff?.trim() || 'DIF';
-    const pointsLabel = data.columnLabels?.points?.trim() || 'PTS';
-    const showPositionDelta = data.showPositionDelta === true;
 
-    drawBackdrop(ctx, canvas, bgColor, accentColor, isDark);
-    drawCenteredPill(
+    const tone = drawG22ListBackground(ctx, canvas, baseTone, background, plateOptions);
+    const subline = plateOptions?.subline !== undefined && plateOptions.subline.trim() !== ''
+        ? plateOptions.subline.trim().toUpperCase()
+        : buildG22ListSubline(data.title, [data.roundLabel || '']);
+    drawG22ListHeader(ctx, frame, tone, buildG22ListHeadline('POSICIONES', data.title), tournamentLogo, subline);
+
+    const labels = data.columnLabels || {};
+    const hasCondition = slideRows.some((row) => (row.labelName || '').trim());
+    const diffText = (row: StandingsRowData) => (data.plainDiff ? String(row.diff ?? '').trim() : formatDiff(row.diff));
+    // Mismo orden que la referencia: puntos primero, despues partidos y la condicion.
+    const columns: G22StandingsColumn[] = hasCondition
+        ? [
+            { label: labels.points?.trim() || 'PTS', width: 84, value: (row) => String(row.points ?? '-') },
+            { label: labels.played?.trim() || 'PJ', width: 70, value: (row) => String(row.played ?? '-') },
+            { label: 'COND', width: 168, value: (row) => (row.labelName || '').trim().toUpperCase() },
+        ]
+        : [
+            { label: labels.points?.trim() || 'PTS', width: 84, value: (row) => String(row.points ?? '-') },
+            { label: labels.played?.trim() || 'PJ', width: 64, value: (row) => String(row.played ?? '-') },
+            { label: labels.won?.trim() || 'G', width: 60, value: (row) => String(row.won ?? '-') },
+            { label: labels.lost?.trim() || 'P', width: 60, value: (row) => String(row.lost ?? '-') },
+            { label: labels.diff?.trim() || 'DIF', width: 96, value: diffText },
+        ];
+
+    const tableX = u(90);
+    const tableW = u(900);
+    const tableRight = tableX + tableW;
+    let cursorX = tableRight - u(14);
+    const columnCenters: number[] = new Array(columns.length);
+    for (let index = columns.length - 1; index >= 0; index -= 1) {
+        const width = u(columns[index].width);
+        columnCenters[index] = cursorX - width / 2;
+        cursorX -= width;
+    }
+    const columnsLeft = cursorX;
+
+    // Proporciones medidas: fila 73, cabecera 37 (0,507), de la cabecera a la
+    // primera fila 11 (0,15), entre filas 14 (0,19); entre grupos, aire de 0,45.
+    const groupCount = Math.max(1, slide.groups.length);
+    const rowCount = Math.max(1, slideRows.length);
+    const top = fy(292);
+    const bottom = frame.footerBottom - u(58);
+    const units = groupCount * (0.507 + 0.15) + rowCount + Math.max(0, rowCount - groupCount) * 0.19 + (groupCount - 1) * 0.45;
+    const rowH = Math.min(u(73), (bottom - top) / units);
+    const headerH = rowH * 0.507;
+    const radius = Math.max(u(5), rowH * 0.09);
+    const crestSize = rowH * G22_CREST_MASK.row.size;
+    const posX = tableX + u(30);
+    const crestCx = tableX + u(70) + crestSize / 2;
+    const nameX = crestCx + crestSize / 2 + u(16);
+    const nameMaxWidth = columnsLeft - nameX - u(16);
+    const nameFontSize = getSharedFittedFontSize(
         ctx,
-        safe.centerX,
-        isStory ? 74 : 56,
-        'TABLA DE POSICIONES',
-        accentColor,
-        getContrastColor(accentColor),
-        `800 ${scaleElementSize('title', isStory ? 24 : 20, isStory ? 24 : 20)}px ${FONT_BODY}`,
-        24,
-        scaleElementSize('title', isStory ? 48 : 42, isStory ? 48 : 42)
+        slideRows.map((row) => ({ text: row.team.trim(), maxWidth: nameMaxWidth })),
+        '800',
+        Math.round(rowH * 0.6),
+        G22_LIST_CONDENSED,
+        Math.round(u(16))
     );
-    drawTournamentRibbon(ctx, canvas, data.title, tournamentLogo, data.tournamentLogo, accentColor, isDark, isStory ? 166 : 138, scaleElementSize('title', isStory ? 26 : 22, isStory ? 26 : 22));
+    const statSize = Math.round(rowH * 0.58);
 
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = mutedColor;
-    ctx.font = `600 ${isStory ? 22 : 18}px ${FONT_BODY}`;
-    ctx.fillText(subtitleText, safe.centerX, isStory ? 208 : 178);
-    ctx.restore();
-
-    const panelX = isStory ? 46 : 54;
-    const panelY = offsetElementY('rowHeight', isStory ? 252 : (isDenseStandingsSlide ? 216 : 224));
-    const panelWidth = canvas.width - panelX * 2;
-    const panelHeight = safe.bottom - panelY - (isStory ? 22 : (isDenseStandingsSlide ? 6 : 10));
-    const tableRight = panelX + panelWidth - 24;
-    const pointsWidth = isStory ? 116 : (isDenseStandingsSlide ? 112 : 118);
-    const diffWidth = isStory ? 132 : (isDenseStandingsSlide ? 124 : 132);
-    const lostWidth = isStory ? 72 : 70;
-    const wonWidth = isStory ? 80 : 78;
-    const playedWidth = isStory ? 74 : 72;
-    const colPointsLeft = tableRight - pointsWidth;
-    const colDiffLeft = colPointsLeft - diffWidth;
-    const colLostLeft = colDiffLeft - lostWidth;
-    const colWonLeft = colLostLeft - wonWidth;
-    const colPlayedLeft = colWonLeft - playedWidth;
-    const colPlayedX = colPlayedLeft + playedWidth / 2;
-    const colWonX = colWonLeft + wonWidth / 2;
-    const colLostX = colLostLeft + lostWidth / 2;
-    const colDiffX = colDiffLeft + diffWidth / 2;
-    const colPointsX = colPointsLeft + pointsWidth / 2;
-    drawSurfacePanel(ctx, panelX, panelY, panelWidth, panelHeight, 34, isDark);
-
-    const headerFontSize = isStory ? 18 : (isDenseStandingsSlide ? 15 : 16);
-    const headerY = panelY + (isDenseStandingsSlide ? 30 : 34);
-    ctx.save();
-    ctx.fillStyle = mutedColor;
-    ctx.font = `700 ${headerFontSize}px ${FONT_BODY}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('POS', panelX + 58, headerY);
-    ctx.textAlign = 'left';
-    ctx.fillText('EQUIPO', panelX + 118, headerY);
-    ctx.textAlign = 'center';
-    ctx.fillText(playedLabel.toUpperCase(), colPlayedX, headerY);
-    ctx.fillText(wonLabel.toUpperCase(), colWonX, headerY);
-    ctx.fillText(lostLabel.toUpperCase(), colLostX, headerY);
-    ctx.fillText(diffLabel.toUpperCase(), colDiffX, headerY);
-    ctx.fillText(pointsLabel.toUpperCase(), colPointsX, headerY);
-    ctx.restore();
-
-    ctx.save();
-    ctx.strokeStyle = softColor;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(panelX + 24, headerY + 18);
-    ctx.lineTo(panelX + panelWidth - 24, headerY + 18);
-    ctx.stroke();
-    ctx.restore();
-
-    const legendLayout = buildStandingsLegendLayout(ctx, legendItems, panelWidth - 48, isStory);
-    const bodyTop = headerY + (isDenseStandingsSlide ? 42 : 46);
-    const bodyBottom = panelY + panelHeight - 24 - (legendLayout.totalHeight > 0 ? legendLayout.totalHeight + (isStory ? 26 : 22) : 0);
-    const hasGroupHeaders = slide.groups.some((group) => group.name);
-    const groupTitleHeight = hasGroupHeaders ? (isStory ? (isDenseStandingsSlide ? 32 : 34) : (isDenseStandingsSlide ? 28 : 30)) : 0;
-    const groupTitleGap = hasGroupHeaders ? (isStory ? (isDenseStandingsSlide ? 8 : 10) : (isDenseStandingsSlide ? 6 : 8)) : 0;
-    const interGroupGap = hasGroupHeaders ? (isStory ? (isDenseStandingsSlide ? 10 : 12) : (isDenseStandingsSlide ? 8 : 10)) : 0;
-    const reservedGroupSpace = slide.groups.reduce((total, group, index) => {
-        if (!group.name) return total;
-        return total + groupTitleHeight + groupTitleGap + (index > 0 ? interGroupGap : 0);
-    }, 0);
-    const rawRowHeight = (bodyBottom - bodyTop - reservedGroupSpace) / Math.max(slide.totalRows, 1);
-    const rowHeight = scaleElementSize('rowHeight', Math.max(isStory ? (isDenseStandingsSlide ? 30 : 32) : (isDenseStandingsSlide ? 26 : 30), Math.min(isStory ? 70 : 62, rawRowHeight)), isStory ? 32 : 30);
-    const crestHeight = scaleElementSize(
-        'teamLogo',
-        Math.min(
-            isStory ? 58 : 52,
-            Math.max(isStory ? (isDenseStandingsSlide ? 40 : 44) : (isDenseStandingsSlide ? 34 : 38), rowHeight - 2)
-        ),
-        48
-    );
-    const crestWidth = scaleElementSize('teamLogo', Math.min(isStory ? 54 : 48, crestHeight * 0.92), 48);
-    const posFontSize = Math.max(isStory ? 20 : (isDenseStandingsSlide ? 18 : 20), Math.min(isStory ? 30 : 26, Math.round(rowHeight * 0.44)));
-    const statFontSize = Math.max(isStory ? 16 : (isDenseStandingsSlide ? 14 : 16), Math.min(isStory ? 26 : 22, Math.round(rowHeight * 0.36)));
-    const pointsFontSize = Math.max(isStory ? 20 : (isDenseStandingsSlide ? 18 : 20), Math.min(isStory ? 30 : 26, Math.round(rowHeight * 0.42)));
-    const colPosX = panelX + 58;
-    const colTeamX = panelX + 118;
-    const crestLeft = colTeamX - Math.round(crestWidth * 0.18);
-    const crestCenterX = crestLeft + crestWidth / 2;
-    const teamTextX = crestLeft + crestWidth + 14;
-    const teamMaxWidth = colPlayedLeft - teamTextX - 22;
-    const baseTeamFontSize = Math.min(isStory ? 30 : 26, Math.round(rowHeight * 0.4));
-    const sharedTeamFontSize = getSharedFittedFontSize(
-        ctx,
-        slideRows.map((row) => ({
-            text: row.team.trim().toUpperCase(),
-            maxWidth: Math.max(72, teamMaxWidth),
-        })),
-        '900',
-        baseTeamFontSize,
-        FONT_OUTFIT_BLACK,
-        8,
-    );
+    let cursorY = top;
     let logoIndex = 0;
-    let rowIndex = 0;
-    let cursorY = bodyTop;
-
     slide.groups.forEach((group, groupIndex) => {
-        const groupLabel = formatStandingsGroupLabel(group);
-        if (groupLabel) {
-            if (groupIndex > 0) cursorY += interGroupGap;
+        if (groupIndex > 0) cursorY += rowH * 0.45;
 
-            ctx.save();
-            ctx.font = `800 ${isStory ? 18 : (isDenseStandingsSlide ? 15 : 16)}px ${FONT_BODY}`;
-            const pillWidth = Math.min(panelWidth - 48, ctx.measureText(groupLabel).width + 28);
-            ctx.fillStyle = hexToRGBA(accentColor, isDark ? 0.16 : 0.12);
-            ctx.beginPath();
-            ctx.roundRect(panelX + 24, cursorY, pillWidth, groupTitleHeight, 999);
-            ctx.fill();
-            ctx.fillStyle = accentColor;
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(groupLabel, panelX + 38, cursorY + groupTitleHeight / 2 + 1);
-            ctx.restore();
+        // La cabecera es una barra gris más, con el mismo corte diagonal que las filas.
+        drawG22ListBar(ctx, tableX, cursorY, tableW, headerH, Math.min(radius, headerH / 2), undefined, 0.35);
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(headerH * 0.9)}px ${G22_LIST_CONDENSED}`;
+        const headerCy = cursorY + headerH / 2;
+        ctx.textAlign = 'center';
+        ctx.fillText('P', posX, headerCy);
+        ctx.textAlign = 'left';
+        ctx.fillText(formatStandingsGroupLabel(group) || 'Equipo', nameX, headerCy);
+        ctx.textAlign = 'center';
+        columns.forEach((column, index) => ctx.fillText(column.label.toUpperCase(), columnCenters[index], headerCy));
+        ctx.restore();
+        cursorY += headerH + rowH * 0.15;
 
-            cursorY += groupTitleHeight + groupTitleGap;
-        }
+        group.rows.forEach((row, rowIndex) => {
+            if (rowIndex > 0) cursorY += rowH * 0.19;
+            const rowTop = cursorY;
+            const cy = rowTop + rowH / 2;
+            const zoneHex = normalizeHexColor(row.zoneColor);
+            drawG22ListBar(ctx, tableX, rowTop, tableW, rowH, radius, isHexColor(zoneHex) ? zoneHex : undefined);
 
-        group.rows.forEach((row) => {
-            const y = cursorY;
-            const centerY = y + rowHeight / 2;
-            const rowLabel = row.labelName?.trim() || '';
-            const rowAccentColor = row.zoneColor || accentColor;
-            const rowBg = rowLabel
-                ? hexToRGBA(rowAccentColor, isDark ? 0.18 : 0.12)
-                : rowIndex % 2 === 0
-                    ? hexToRGBA(accentColor, isDark ? 0.05 : 0.035)
-                    : 'transparent';
-
-            ctx.save();
-            if (rowBg !== 'transparent') {
-                ctx.fillStyle = rowBg;
-                ctx.beginPath();
-                ctx.roundRect(panelX + 14, y + 2, panelWidth - 28, rowHeight - 4, 7);
-                ctx.fill();
-            }
-            if (rowLabel) {
-                ctx.strokeStyle = hexToRGBA(rowAccentColor, isDark ? 0.34 : 0.22);
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.roundRect(panelX + 14, y + 2, panelWidth - 28, rowHeight - 4, 7);
-                ctx.stroke();
-            }
-
-            ctx.fillStyle = rowAccentColor;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.font = `800 ${posFontSize}px ${FONT_MONO}`;
-            ctx.fillText(String(row.pos), colPosX, centerY + 1);
-
-            drawOverflowCrest(ctx, {
-                x: crestCenterX,
-                y: centerY,
-                width: crestWidth,
-                height: crestHeight,
-                img: teamLogos[logoIndex] || null,
-                label: row.team,
-                rawLogo: row.teamLogo,
-                isDark,
+            drawG22MaskedCrest(ctx, teamLogos[logoIndex] || null, row.team, row.teamLogo, crestCx, cy, crestSize, {
+                x: tableX,
+                y: rowTop,
+                w: tableW,
+                h: rowH,
+                r: radius,
             });
             logoIndex += 1;
 
-            ctx.textAlign = 'left';
-            ctx.fillStyle = textColor;
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
             ctx.textBaseline = 'middle';
-            drawStandingsTeamName(ctx, row.team, teamTextX, centerY, sharedTeamFontSize);
-
+            setG22TextShadow(ctx, frame);
             ctx.textAlign = 'center';
-            ctx.font = `700 ${statFontSize}px ${FONT_BODY}`;
-            ctx.fillText(String(row.played), colPlayedX, centerY + 1);
-            ctx.fillText(String(row.won), colWonX, centerY + 1);
-            ctx.fillText(String(row.lost), colLostX, centerY + 1);
-
-            const diffText = data.plainDiff ? String(row.diff).trim() : formatDiff(row.diff);
-            ctx.fillStyle = !data.plainDiff && diffText.startsWith('-') ? '#ef4444' : rowAccentColor;
-            if (data.plainDiff) {
-                const diffMinFontSize = Math.max(11, statFontSize - 3);
-                setFittedFont(
-                    ctx,
-                    diffText || '-',
-                    diffWidth - 12,
-                    '800',
-                    statFontSize,
-                    FONT_BODY,
-                    diffMinFontSize,
-                );
-                const safeDiff = truncateTextToWidth(ctx, diffText || '-', diffWidth - 12);
-                ctx.fillText(safeDiff, colDiffX, centerY + 1);
-            } else {
-                ctx.font = `800 ${statFontSize}px ${FONT_MONO}`;
-                ctx.fillText(diffText, colDiffX, centerY + 1);
-            }
-
-            const pointsText = String(row.points ?? '-').trim() || '-';
-            if (showPositionDelta) {
-                const positionDeltaLabel = (row.pointsDeltaLabel || '').trim();
-                const positionDeltaColor =
-                    row.pointsDeltaTone === 'positive'
-                        ? '#10b981'
-                        : row.pointsDeltaTone === 'negative'
-                            ? '#ef4444'
-                            : mutedColor;
-
-                ctx.textBaseline = 'middle';
-                ctx.textAlign = 'left';
-                ctx.fillStyle = mutedColor;
-                ctx.font = `700 ${Math.max(11, statFontSize - 2)}px ${FONT_MONO}`;
-                ctx.fillText(pointsText, colPointsLeft + 10, centerY + 1);
-
-                ctx.textAlign = 'right';
-                ctx.fillStyle = positionDeltaColor;
-                ctx.font = `800 ${pointsFontSize}px ${FONT_MONO}`;
-                ctx.fillText(positionDeltaLabel || '-', tableRight - 6, centerY + 1);
-            } else {
-                ctx.textBaseline = 'middle';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = textColor;
-                ctx.font = `800 ${pointsFontSize}px ${FONT_MONO}`;
-                ctx.fillText(pointsText, colPointsX, centerY + 1);
-            }
+            ctx.font = `800 ${Math.round(rowH * 0.58)}px ${G22_LIST_CONDENSED}`;
+            ctx.fillText(String(row.pos), posX, cy + 1);
+            ctx.textAlign = 'left';
+            ctx.font = `800 ${nameFontSize}px ${G22_LIST_CONDENSED}`;
+            ctx.fillText(row.team.trim(), nameX, cy + 1);
+            ctx.textAlign = 'center';
+            columns.forEach((column, index) => {
+                const text = column.value(row) || '-';
+                ctx.font = `800 ${statSize}px ${G22_LIST_CONDENSED}`;
+                const maxWidth = u(column.width) - u(8);
+                const width = ctx.measureText(text).width;
+                if (width > maxWidth) {
+                    ctx.font = `800 ${Math.max(Math.round(u(12)), Math.floor(statSize * (maxWidth / width)))}px ${G22_LIST_CONDENSED}`;
+                }
+                ctx.fillText(text, columnCenters[index], cy + 1);
+            });
             ctx.restore();
 
-            rowIndex += 1;
-            cursorY += rowHeight;
+            cursorY += rowH;
         });
     });
 
-    if (legendItems.length > 0) {
-        const legendTop = bodyBottom + (isStory ? 18 : 16);
-
-        ctx.save();
-        ctx.strokeStyle = softColor;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(panelX + 24, legendTop - (isStory ? 10 : 8));
-        ctx.lineTo(panelX + panelWidth - 24, legendTop - (isStory ? 10 : 8));
-        ctx.stroke();
-        ctx.restore();
-
-        drawStandingsLegend(
-            ctx,
-            panelX + 24,
-            legendTop,
-            panelWidth - 48,
-            legendItems,
-            isDark,
-            isStory,
-        );
-    }
-
-    drawBrandFooter(ctx, canvas, brandLogo, isDark);
+    drawG22ListFooterMark(ctx, frame, mark);
 }
 // ============================================================================
 // Poster de ranking — replica del afiche "Salida de 22": banda izquierda con
@@ -11791,178 +12287,6 @@ function getScheduledMatchLabel(
     if (timeMode === 'vs') return 'VS';
     const time = (match.time || '').trim();
     return time || fallback;
-}
-
-async function drawDailyMatches(
-    ctx: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    data: DailyMatchesData,
-    format: CanvasFormat,
-    accentColor: string,
-    bgColor: string,
-    brandLogo: HTMLImageElement | null,
-    timeMode: DailyMatchesTimeMode = 'time'
-) {
-    const isDark = getContrastColor(bgColor) === '#ffffff';
-    const textColor = getTextColor(isDark);
-    const mutedColor = getMutedColor(isDark, 0.7);
-    const safe = getSafeArea(canvas);
-    const isStory = format.height > format.width;
-    const matches = data.matches.slice(0, 10);
-    const statusLabel = matches.every((match) => match.status === 'finished')
-        ? 'RESULTADOS'
-        : matches.every((match) => match.status === 'scheduled')
-            ? 'FIXTURE'
-            : 'PARTIDOS';
-    const logoLoads = await Promise.all([
-        loadImage(getTournamentLogoImageSource(data)),
-        ...matches.flatMap((match) => [loadImage(match.homeLogo || ''), loadImage(match.awayLogo || '')]),
-    ]);
-    const tournamentLogo = logoLoads[0];
-
-    drawBackdrop(ctx, canvas, bgColor, accentColor, isDark);
-    drawCenteredPill(
-        ctx,
-        safe.centerX,
-        isStory ? 74 : 56,
-        statusLabel,
-        accentColor,
-        getContrastColor(accentColor),
-        `800 ${scaleElementSize('title', isStory ? 24 : 20, isStory ? 24 : 20)}px ${FONT_BODY}`,
-        26,
-        scaleElementSize('title', isStory ? 48 : 42, isStory ? 48 : 42)
-    );
-    drawTournamentRibbon(ctx, canvas, data.tournament, tournamentLogo, data.tournamentLogo, accentColor, isDark, isStory ? 166 : 138, scaleElementSize('title', isStory ? 26 : 22, isStory ? 26 : 22));
-
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = mutedColor;
-    ctx.font = `600 ${isStory ? 22 : 18}px ${FONT_BODY}`;
-    ctx.fillText(data.date, safe.centerX, isStory ? 208 : 178);
-    ctx.restore();
-
-    const panelX = isStory ? 46 : 54;
-    const panelY = offsetElementY('rowHeight', isStory ? 248 : 220);
-    const panelWidth = canvas.width - panelX * 2;
-    const panelHeight = safe.bottom - panelY - (isStory ? 18 : 10);
-    drawSurfacePanel(ctx, panelX, panelY, panelWidth, panelHeight, 34, isDark);
-
-    const densityMode = resolveDensityMode(matches.length, 7, 9);
-    const listTop = panelY + 28;
-    const listBottom = panelY + panelHeight - 20;
-    const rowGap = getDensitySpacing(densityMode, {
-        comfortable: isStory ? 12 : 10,
-        compact: isStory ? 10 : 8,
-        ultraCompact: isStory ? 8 : 6,
-    });
-    const rowHeight = scaleElementSize('rowHeight', Math.min(
-        getDensitySpacing(densityMode, {
-            comfortable: isStory ? 124 : 112,
-            compact: isStory ? 118 : 106,
-            ultraCompact: isStory ? 112 : 100,
-        }),
-        (listBottom - listTop - rowGap * Math.max(matches.length - 1, 0)) / Math.max(matches.length, 1)
-    ), isStory ? 124 : 112);
-    const crestHeight = scaleElementSize('teamLogo', Math.min(isStory ? 90 : 76, rowHeight - 6), 68);
-    const crestWidth = scaleElementSize('teamLogo', Math.min(isStory ? 78 : 66, crestHeight * 0.88), 68);
-    const crestInset = isStory ? 16 : 12;
-    const cardWidth = panelWidth - 48;
-    const homeTextWidth = Math.max(110, safe.centerX - 108 - (panelX + 24 + crestInset + crestWidth + 18));
-    const awayTextWidth = Math.max(110, (panelX + 24 + cardWidth - crestInset - crestWidth - 18) - (safe.centerX + 108));
-    const sharedMatchNameFontSize = getSharedFittedFontSize(
-        ctx,
-        matches.flatMap((match) => ([
-            { text: match.homeTeam.trim().toUpperCase(), maxWidth: homeTextWidth },
-            { text: match.awayTeam.trim().toUpperCase(), maxWidth: awayTextWidth },
-        ])),
-        '800',
-        isStory ? 26 : 22,
-        FONT_DISPLAY,
-        8,
-    );
-
-    matches.forEach((match, index) => {
-        const y = listTop + index * (rowHeight + rowGap);
-        const cardX = panelX + 24;
-        const cardRight = cardX + cardWidth;
-        const logoOffset = 1 + index * 2;
-        const homeLogo = logoLoads[logoOffset] || null;
-        const awayLogo = logoLoads[logoOffset + 1] || null;
-        const centerText = match.status === 'scheduled'
-            ? getScheduledMatchLabel(match, timeMode, '')
-            : `${match.homeScore ?? 0} - ${match.awayScore ?? 0}`;
-        const crestCenterY = y + rowHeight / 2;
-        const homeCrestCenterX = cardX + crestInset + crestWidth / 2;
-        const awayCrestCenterX = cardRight - crestInset - crestWidth / 2;
-        const homeTextX = homeCrestCenterX + crestWidth / 2 + 18;
-        const awayTextX = awayCrestCenterX - crestWidth / 2 - 18;
-        const awayDateX = Math.min(cardRight - 18, awayTextX + 18);
-        const awayDateY = y + (isStory ? 30 : 24);
-
-        ctx.save();
-        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)';
-        ctx.beginPath();
-        ctx.roundRect(cardX, y, cardWidth, rowHeight, 28);
-        ctx.fill();
-        ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-
-        if (match.dateLabel) {
-            ctx.textAlign = 'right';
-            ctx.fillStyle = mutedColor;
-            ctx.font = `700 ${isStory ? 16 : 14}px ${FONT_BODY}`;
-            ctx.fillText(match.dateLabel.toUpperCase(), awayDateX, awayDateY);
-        }
-
-        drawOverflowCrest(ctx, {
-            x: homeCrestCenterX,
-            y: crestCenterY,
-            width: crestWidth,
-            height: crestHeight,
-            img: homeLogo,
-            label: match.homeTeam,
-            rawLogo: match.homeLogo,
-            isDark,
-        });
-        drawOverflowCrest(ctx, {
-            x: awayCrestCenterX,
-            y: crestCenterY,
-            width: crestWidth,
-            height: crestHeight,
-            img: awayLogo,
-            label: match.awayTeam,
-            rawLogo: match.awayLogo,
-            isDark,
-        });
-
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = textColor;
-        ctx.textAlign = 'left';
-        ctx.font = `800 ${sharedMatchNameFontSize}px ${FONT_DISPLAY}`;
-        ctx.fillText(match.homeTeam.toUpperCase(), homeTextX, y + rowHeight / 2 + 1);
-
-        ctx.textAlign = 'right';
-        ctx.font = `800 ${sharedMatchNameFontSize}px ${FONT_DISPLAY}`;
-        ctx.fillText(match.awayTeam.toUpperCase(), awayTextX, y + rowHeight / 2 + 1);
-
-        // Solo "EN JUEGO" lleva rotulo debajo; sin rotulo, el marcador/horario queda centrado en la fila.
-        const hasSubLabel = match.status === 'live';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = accentColor;
-        ctx.font = `800 ${scaleElementSize('score', isStory ? 44 : 38, isStory ? 44 : 38)}px ${match.status === 'scheduled' ? FONT_DISPLAY : FONT_MONO}`;
-        ctx.fillText(centerText, safe.centerX, y + rowHeight / 2 + (hasSubLabel ? -8 : 1));
-
-        if (hasSubLabel) {
-            ctx.fillStyle = mutedColor;
-            ctx.font = `700 ${isStory ? 16 : 14}px ${FONT_BODY}`;
-            ctx.fillText('EN JUEGO', safe.centerX, y + rowHeight / 2 + (isStory ? 30 : 26));
-        }
-        ctx.restore();
-    });
-
-    drawBrandFooter(ctx, canvas, brandLogo, isDark);
 }
 
 function getLineupMetaLabel(data: LineupsData) {
