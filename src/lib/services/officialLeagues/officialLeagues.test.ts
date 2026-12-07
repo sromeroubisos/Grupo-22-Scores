@@ -188,3 +188,25 @@ test('Italia: la FIR por categoria, el ultimo comunicado manda y la tabla oficia
     const [fila] = parseFirTable(json);
     assert.deepEqual([fila.name, fila.points, fila.played, fila.won, fila.pointsFor, fila.pointsAgainst, fila.logo], ['Valorugby Emilia', 22, 5, 5, 160, 70, '/clubs/wr-team-4547.png']);
 });
+
+test('Italia: nombres legales limpios y una tabla por grupo', () => {
+    assert.equal(firTeam('C.U.S. GENOVA ASD').name, 'CUS Genova');
+    assert.equal(firTeam('RUGBY PARMA F.C.1931 SOC.COOP.S.D.').name, 'Rugby Parma FC 1931');
+    assert.equal(firTeam('RUGBY JUNIOR BADIA 2.0 SSD ARL').name, 'Rugby Junior Badia 2.0');
+    assert.equal(firTeam('POL. S.S. LAZIO RUGBY 1927 AD').name, 'Pol. SS Lazio Rugby 1927');
+    // Otro Vicenza: el de Serie B no es el de la Elite.
+    assert.deepEqual(firTeam('RUGBY VICENZA ASD'), { name: 'Rugby Vicenza', logo: undefined });
+    assert.equal(firTeam(' ').name, '');
+    const fila = (squadra: string, punteggio: string) => ({ squadra, punteggio, partite_giocate: '1' });
+    const json = { result: { fasi: [
+        { fase: 'Fase Regolare', gironi: [
+            { girone: 'Girone 1', classifica: [fila('RUGBY COMO ASD', '5'), fila('RUGBY RHO ASD', '0')] },
+            { girone: 'Girone 2', classifica: [fila('RUGBY CARPI ASD', '4')] },
+        ] },
+        { fase: 'Qualificazione Nazionale', gironi: [{ girone: 'Girone a', classifica: [] }] },
+    ] } };
+    const tabla = parseFirTable(json);
+    assert.deepEqual(tabla.map((r) => [r.group, r.position, r.name, r.points]), [
+        ['Grupo 1', 1, 'Rugby Como', 5], ['Grupo 1', 2, 'Rugby Rho', 0], ['Grupo 2', 1, 'Rugby Carpi', 4],
+    ]);
+});

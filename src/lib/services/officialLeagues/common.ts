@@ -54,6 +54,8 @@ export interface OfficialTableRow {
     tryBonus: number | null;
     losingBonus: number | null;
     points: number;
+    /** El grupo, cuando la liga juega en varios (Serie A1, Serie B). Sin grupo: tabla unica. */
+    group?: string;
 }
 
 export interface OfficialLeagueResult {

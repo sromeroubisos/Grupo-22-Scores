@@ -44,8 +44,9 @@ export interface WrLeagueDef {
     /** De donde salen los datos, si no es World Rugby. Va en la nota de la tabla. */
     source?: { name: string; url: string };
     /**
-     * Logo del torneo. Local (`public/competiciones/liga-<slug>.png`, originales y
-     * variantes en Recursos/COMPETICIONES) salvo el de la WRU.
+     * Logo del torneo, siempre local (`public/competiciones/`, originales y variantes
+     * en Recursos/COMPETICIONES): el propio (`liga-<slug>.png`) o, si la liga no
+     * tiene, el de su federacion (`fed-*.png`).
      */
     logo?: string;
     /** Mes (1-12) en que arranca la temporada. 1 = ano calendario. */
@@ -76,10 +77,82 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'coppa-italia',
         name: 'Coppa Italia',
         country: 'Italia',
+        logo: '/competiciones/liga-coppa-italia.png',
         label: null,
         source: { name: 'la FIR', url: 'https://www.federugby.it/' },
         seasonStartMonth: 8,
         flashScoreNames: ['italy coppa italia'],
+    },
+    // El resto de las categorias de clubes de la FIR (officialLeagues/italy.ts).
+    {
+        slug: 'supercoppa-italia',
+        name: 'Supercoppa Italiana',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'serie-a1-italia',
+        name: 'Serie A1',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'serie-b-italia',
+        name: 'Serie B',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'serie-a-elite-femenina',
+        name: 'Serie A Elite Femenina',
+        country: 'Italia',
+        logo: '/competiciones/liga-serie-a-elite-femenina.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'serie-a-femenina-italia',
+        name: 'Serie A Femenina',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'coppa-conference-femenina',
+        name: 'Coppa Conference Femenina',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'under-18-italia',
+        name: 'Campeonato Under 18',
+        country: 'Italia',
+        logo: '/competiciones/fed-fir.png',
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
+        seasonStartMonth: 8,
+        flashScoreNames: [],
     },
     {
         slug: 'english-championship',
@@ -162,12 +235,13 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         seasonStartMonth: 8,
         flashScoreNames: ['wales super rygbi cymru'],
         source: { name: 'la WRU', url: 'https://www.wru.wales/' },
-        logo: 'https://public.wru.wales/competition/logos/src-t.png',
+        logo: '/competiciones/liga-super-rygbi-cymru.png',
     },
     {
         slug: 'admiral-national-league',
         name: 'Admiral National League',
         country: 'Gales',
+        logo: '/competiciones/fed-wru.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['wales premiership'],
@@ -177,6 +251,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'premiership-escocia',
         name: 'Arnold Clark Premiership',
         country: 'Escocia',
+        logo: '/competiciones/fed-scottish-rugby.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['scotland premiership'],
@@ -206,6 +281,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'didi-10',
         name: 'Didi 10',
         country: 'Georgia',
+        logo: '/competiciones/liga-didi-10.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['georgia didi 10'],
@@ -215,6 +291,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'ereklasse',
         name: 'Ereklasse',
         country: 'Países Bajos',
+        logo: '/competiciones/fed-rugby-nederland.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['netherlands ereklasse'],
@@ -224,6 +301,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'd1-belgica',
         name: 'Division 1',
         country: 'Bélgica',
+        logo: '/competiciones/liga-d1-belgica.png',
         label: null,
         seasonStartMonth: 8,
         flashScoreNames: ['belgium elite league', 'belgium division 1', 'belgium d1'],

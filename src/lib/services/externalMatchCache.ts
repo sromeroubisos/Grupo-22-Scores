@@ -11,8 +11,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Match } from '@/types/match';
 import { resolveTeamLogo } from '@/lib/utils/teamLogoOverrides';
+import { parseWrLeagueTournamentId } from '@/lib/services/worldRugbyLeagues';
 import { isMissingTableError } from '@/lib/utils/supabaseSchema';
 import { getEspnAmericanFootballLeague, parseEspnAmericanFootballTournamentId } from '@/lib/services/espnAmericanFootball';
+
+function wrLeagueLogo(tournamentId: string | null | undefined): { logoUrl?: string; logo_url?: string } {
+    const logo = parseWrLeagueTournamentId(tournamentId)?.logo;
+    return logo ? { logoUrl: logo, logo_url: logo } : {};
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -213,7 +219,10 @@ export function mapCachedToEnrichedMatch(m: CachedExternalMatch, sport: string) 
             name: league.name,
             sport: sport as any,
             status: 'published' as const,
-            country: league.country
+            country: league.country,
+            // Las ligas del registro (World Rugby y federaciones) traen su logo
+            // local: sin esto el encabezado de la liga en el inicio iba vacio.
+            ...wrLeagueLogo(m.tournament_id),
         },
         liveEnabled: m.status === 'live',
         source: 'cache' as const

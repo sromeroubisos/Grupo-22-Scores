@@ -42,6 +42,7 @@ export interface OfficialTableRowLike {
     tryBonus: number | null;
     losingBonus: number | null;
     points: number;
+    group?: string;
 }
 
 async function leerTablaOficial(supabase: SupabaseClient, tournamentId: string): Promise<OfficialTableRowLike[] | null> {
@@ -52,8 +53,15 @@ async function leerTablaOficial(supabase: SupabaseClient, tournamentId: string):
             .eq('id', `${OFFICIAL_TABLE_ID_PREFIX}${tournamentId}`)
             .maybeSingle();
         const grupos = Array.isArray((data as { groups?: unknown } | null)?.groups) ? (data as { groups: unknown[] }).groups : [];
-        const grupo = grupos.find((g) => (g as { kind?: unknown })?.kind === OFFICIAL_TABLE_KIND) as { rows?: unknown } | undefined;
-        const rows = Array.isArray(grupo?.rows) ? (grupo!.rows as OfficialTableRowLike[]) : [];
+        // Una entrada por grupo (Serie A1, Serie B); las ligas de tabla unica, una sola sin nombre.
+        const rows = grupos
+            .filter((g) => (g as { kind?: unknown })?.kind === OFFICIAL_TABLE_KIND)
+            .flatMap((g) => {
+                const { rows: filas, name } = g as { rows?: unknown; name?: unknown };
+                if (!Array.isArray(filas)) return [];
+                const nombre = typeof name === 'string' && name ? name : undefined;
+                return (filas as OfficialTableRowLike[]).map((f) => ({ ...f, group: f.group ?? nombre }));
+            });
         return rows.length > 0 ? rows : null;
     } catch {
         return null;
@@ -188,10 +196,16 @@ export async function getWrLeagueTournamentBundle(
             played: f.played, won: f.won, drawn: f.drawn, lost: f.lost,
             pointsFor: f.pointsFor, pointsAgainst: f.pointsAgainst, diff: f.pointsFor - f.pointsAgainst,
             tryBonus: f.tryBonus, losingBonus: f.losingBonus ?? 0, points: f.points,
+            group: f.group,
             };
         })
-        : computeWrLeagueTable(filas).map((f) => ({ ...f, logo: logos.get(f.name) ?? '', tryBonus: null as number | null }));
-    const rows = tabla.map((f, i) => {
+        : computeWrLeagueTable(filas).map((f) => ({ ...f, logo: logos.get(f.name) ?? '', tryBonus: null as number | null, group: undefined as string | undefined }));
+    // La posicion se cuenta dentro de cada grupo.
+    const enGrupo = new Map<string, number>();
+    const rows = tabla.map((f) => {
+        const grupo = f.group ?? league.name;
+        const i = enGrupo.get(grupo) ?? 0;
+        enGrupo.set(grupo, i + 1);
         const identidad = {
             id: f.teamId, team_id: f.teamId, name: f.name, short_name: f.name,
             logo: f.logo, image_path: f.logo, team_url: '', provider: PROVIDER, source: PROVIDER,
@@ -207,7 +221,7 @@ export async function getWrLeagueTournamentBundle(
             team_url: '',
             team: identidad,
             participant: identidad,
-            group_name: league.name,
+            group_name: grupo,
             matches_played: f.played,
             matches_total: f.played,
             played: f.played,
@@ -231,14 +245,13 @@ export async function getWrLeagueTournamentBundle(
             source: PROVIDER,
         };
     });
-    const standings = rows.length > 0
-        ? [{
-            group_name: league.name,
-            name: league.name,
-            note: oficial ? `Tabla oficial de ${league.source?.name ?? 'la federacion'}.` : wrLeagueTableNote(league),
-            rows,
-        }]
-        : [];
+    const nota = oficial ? `Tabla oficial de ${league.source?.name ?? 'la federacion'}.` : wrLeagueTableNote(league);
+    const standings = [...enGrupo.keys()].map((grupo) => ({
+        group_name: grupo,
+        name: grupo,
+        note: nota,
+        rows: rows.filter((r) => r.group_name === grupo),
+    }));
 
     return {
         ids: { tournamentId, stageId: tournamentId, templateId: tournamentId, seasonId: temporada },

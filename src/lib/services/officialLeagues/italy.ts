@@ -31,11 +31,21 @@ import {
 export const FIR_API = 'https://www.federugby.it/matchcentre/firapi.php';
 const SOURCE = 'fir';
 
-/** Las categorias que se leen, por slug de liga y por como las nombra la FIR. */
-const CATEGORIAS: { slug: string; nombre: RegExp; tabla: boolean }[] = [
-    { slug: 'serie-a-elite', nombre: /^SERIE A "?ELITE"? MASCHILE$/i, tabla: true },
-    // Dos grupos y semifinales: una sola tabla mezclaria los grupos.
-    { slug: 'coppa-italia', nombre: /^COPPA ITALIA MASCHILE$/i, tabla: false },
+/**
+ * Las categorias de clubes que se leen, por slug de liga y por como las nombra
+ * la FIR. Los Seis Naciones de la lista son de selecciones: van por otro lado.
+ * Todas llevan la tabla oficial, una por grupo (A1 tiene 4, B 6, la Coppa 2).
+ */
+const CATEGORIAS: { slug: string; nombre: RegExp }[] = [
+    { slug: 'serie-a-elite', nombre: /^SERIE A "?ELITE"? MASCHILE$/i },
+    { slug: 'coppa-italia', nombre: /^COPPA ITALIA MASCHILE$/i },
+    { slug: 'supercoppa-italia', nombre: /^SUPER ?COPPA MASCHILE$/i },
+    { slug: 'serie-a1-italia', nombre: /^SERIE A1$/i },
+    { slug: 'serie-b-italia', nombre: /^SERIE B$/i },
+    { slug: 'serie-a-elite-femenina', nombre: /^SERIE A "?ELITE"? FEMMINILE$/i },
+    { slug: 'serie-a-femenina-italia', nombre: /^SERIE A FEMMINILE$/i },
+    { slug: 'coppa-conference-femenina', nombre: /^COPPA CONFERENCE FEMMIN/i },
+    { slug: 'under-18-italia', nombre: /^UNDER 18 TITOLO$/i },
 ];
 
 /**
@@ -51,32 +61,62 @@ const CLUBES: { fir: RegExp; nombre: string; escudo: string }[] = [
     { fir: /LYONS/i, nombre: 'Rugby Lyons Piacenza', escudo: 'wr-team-4118' },
     { fir: /PARABIAGO/i, nombre: 'Rugby Parabiago 1948', escudo: 'wr-team-3bcc49e4-196d-4532-a892-60e165146a0d' },
     { fir: /PETRARCA/i, nombre: 'Petrarca Rugby', escudo: 'wr-team-1378' },
-    { fir: /VICENZA/i, nombre: 'Rangers Rugby Vicenza', escudo: 'wr-team-3517' },
+    { fir: /VICENZA 2025/i, nombre: 'Rangers Rugby Vicenza', escudo: 'wr-team-3517' },
     { fir: /MOGLIANO/i, nombre: 'Rugby Mogliano', escudo: 'wr-team-2568' },
     { fir: /BIELLA/i, nombre: 'Biella Rugby Club', escudo: 'wr-team-4479' },
     { fir: /ACCADEMIA/i, nombre: 'Accademia FIR', escudo: 'wr-team-4368' },
     { fir: /C\.?U\.?S\.?\s+TORINO/i, nombre: 'CUS Torino', escudo: 'wr-team-1650' },
 ];
 
-/** Lo que sobra del nombre legal cuando el club no esta en la lista de arriba. */
-const FORMA_JURIDICA = /(^|\s)(S\.?S\.?D\.?|A\.?S\.?D\.?|S\.?R\.?L\.?|A\.?\s?R\.?\s?L\.?|S\.?D\.?|G\.?S\.?|S\.?P\.?A\.?|ONLUS)(?=\s|$)/gi;
+/**
+ * Las formas juridicas italianas, en cualquier punteado ("S.S.D. A R.L.",
+ * "SOC.COOP.S.D.", "F.C.ASD"): no son parte del nombre del club.
+ */
+const FORMAS: RegExp[] = [
+    /SOC\.?\s?COOP\.?(\s?(SPORT|S\.?\s?D|DIL)\.?)*(\s?A?\s?R\.?\s?L\.?)?/gi,
+    /\bS\.?\s?S\.?\s?D\.?(\s?A)?\s?R\.?\s?L\.?/gi,
+    /(\b|(?<=\.))(A\.?S\.?D|S\.?S\.?D|A\.?P\.?S|S\.?R\.?L|A\.?\s?R\.?L|S\.?P\.?A|ONLUS)\.?(?=\s|$)/gi,
+    /\s(R\.?L|S\.?D|A\.?D)\.?\s*$/i,
+];
+/** Siglas y numeros romanos que van en mayuscula. */
+const SIGLAS = new Set(['CUS', 'US', 'UR', 'RFC', 'RC', 'FC', 'XV', 'VII', 'IV', 'III', 'II', 'RNA', 'SS']);
+
+function limpiarNombre(legal: string): string {
+    let n = ` ${legal.toUpperCase()} `;
+    for (let vuelta = 0; vuelta < 3; vuelta++) for (const f of FORMAS) n = ` ${n.replace(f, ' ').replace(/\s+/g, ' ').trim()} `;
+    // "F.C.1931" → "F.C. 1931"; "2.0" queda como esta.
+    n = n.replace(/(?<=[A-Z])\.(?=\d)/g, '. ').replace(/\s+/g, ' ').trim();
+    return n
+        .split(' ')
+        .map((w) => {
+            // C.U.S. → CUS; R.F.C. → RFC; F.C. → FC
+            if (/^([A-Z]\.){2,}[A-Z]?\.?$/.test(w)) return w.replace(/\./g, '');
+            if (SIGLAS.has(w.replace(/\.$/, ''))) return w.replace(/\.$/, '');
+            return w.toLowerCase().replace(/(^|['&.\-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+        })
+        .join(' ');
+}
 
 export function firTeam(legal: string): { name: string; logo: string | undefined } {
     const limpio = legal.replace(/\s+/g, ' ').trim();
+    if (!limpio) return { name: '', logo: undefined };
     const club = CLUBES.find((c) => c.fir.test(limpio));
     if (club) return { name: club.nombre, logo: `/clubs/${club.escudo}.png` };
-    const sinForma = limpio.replace(FORMA_JURIDICA, ' ').replace(/\s+/g, ' ').trim();
-    const titulo = sinForma.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
-    return { name: titulo || limpio, logo: undefined };
+    return { name: limpiarNombre(limpio) || limpio, logo: undefined };
 }
 
-/** "Giornata 05" → "Fecha 5"; una fase de eliminacion va con su nombre. */
-function rotulo(fase: string, giornata: string): string | null {
+/**
+ * "Giornata 05" → "Fecha 5". La primera fase va sola; una fase posterior lleva
+ * su nombre adelante ("II Qualificazione Nazionale · Fecha 1") para no pisarse
+ * con la fecha 1 de la fase regular. Semifinal y final van con su nombre.
+ */
+function rotulo(fase: string, giornata: string, primeraFase: boolean): string | null {
     if (/semifinal/i.test(fase)) return 'Semifinal';
     if (/\bfinale?\b/i.test(fase)) return 'Final';
     const n = giornata.match(/(\d+)/);
-    if (n) return `Fecha ${Number(n[1])}`;
-    return giornata.trim() || null;
+    const fecha = n ? `Fecha ${Number(n[1])}` : giornata.trim();
+    if (!fecha) return primeraFase ? null : fase.trim() || null;
+    return primeraFase ? fecha : `${fase.trim()} · ${fecha}`;
 }
 
 /** La temporada de la FIR: "20262027" para la que arranca en agosto de 2026. */
@@ -99,7 +139,7 @@ interface FirDettagli { result?: { fasi?: { fase?: string; gironi?: FirGirone[] 
 export function parseFirMatches(json: unknown, league: WrLeagueDef, nowMs: number): OfficialMatch[] {
     const fasi = (json as FirDettagli)?.result?.fasi ?? [];
     const porId = new Map<string, OfficialMatch>();
-    for (const fase of fasi) {
+    for (const [indiceFase, fase] of fasi.entries()) {
         const nombreFase = String(fase.fase ?? '');
         for (const girone of fase.gironi ?? []) {
             for (const comunicato of girone.comunicati ?? []) {
@@ -119,7 +159,7 @@ export function parseFirMatches(json: unknown, league: WrLeagueDef, nowMs: numbe
                                 league, SOURCE, rawId, kickoff,
                                 { name: local.name, logo: local.logo, score: marcador ? intOf(marcador[1]) : null },
                                 { name: visita.name, logo: visita.logo, score: marcador ? intOf(marcador[2]) : null },
-                                rotulo(nombreFase, nombreFecha), nowMs,
+                                rotulo(nombreFase, nombreFecha, indiceFase === 0), nowMs,
                             );
                             // El ultimo comunicado manda.
                             if (m) porId.set(m.id, m);
@@ -132,28 +172,50 @@ export function parseFirMatches(json: unknown, league: WrLeagueDef, nowMs: numbe
     return [...porId.values()];
 }
 
+/** "Girone 2" → "Grupo 2"; con mas de una fase con tabla, la fase adelante. */
+function nombreGrupo(fase: string, girone: string, variasFases: boolean): string {
+    const g = girone.replace(/^girone\s*/i, 'Grupo ').trim() || 'Grupo';
+    return variasFases ? `${fase.trim()} · ${g}` : g;
+}
+
+/**
+ * La tabla oficial: una lista por grupo (`group`), en el orden de la FIR. Un
+ * grupo sin filas (una fase que todavia no arranco) no se manda. Con un solo
+ * grupo, `group` va vacio y la pantalla no lo rotula.
+ */
 export function parseFirTable(json: unknown): OfficialTableRow[] {
-    const filas = (json as FirDettagli)?.result?.fasi?.[0]?.gironi?.[0]?.classifica ?? [];
-    return filas
-        .map((f, i): OfficialTableRow => {
-            const equipo = firTeam(String(f.squadra ?? ''));
-            const n = (k: string) => intOf(f[k]) ?? 0;
-            return {
-                position: i + 1,
-                name: equipo.name,
-                logo: equipo.logo ?? '',
-                played: n('partite_giocate'),
-                won: n('partite_vinte'),
-                drawn: n('partite_pareggiate'),
-                lost: n('partite_perse'),
-                pointsFor: n('punti_fatti'),
-                pointsAgainst: n('punti_subiti'),
-                tryBonus: null,
-                losingBonus: null,
-                points: n('punteggio'),
-            };
-        })
-        .filter((r) => r.name);
+    const fasi = (json as FirDettagli)?.result?.fasi ?? [];
+    const conTabla = fasi
+        .map((f) => ({ fase: String(f.fase ?? ''), gironi: (f.gironi ?? []).filter((g) => (g.classifica ?? []).length > 0) }))
+        .filter((f) => f.gironi.length > 0);
+    const totalGrupos = conTabla.reduce((n, f) => n + f.gironi.length, 0);
+    const salida: OfficialTableRow[] = [];
+    for (const f of conTabla) {
+        for (const girone of f.gironi) {
+            const grupo = totalGrupos > 1 ? nombreGrupo(f.fase, String(girone.girone ?? ''), conTabla.length > 1) : undefined;
+            (girone.classifica ?? []).forEach((fila, i) => {
+                const equipo = firTeam(String(fila.squadra ?? ''));
+                if (!equipo.name) return;
+                const n = (k: string) => intOf(fila[k]) ?? 0;
+                salida.push({
+                    position: i + 1,
+                    name: equipo.name,
+                    logo: equipo.logo ?? '',
+                    played: n('partite_giocate'),
+                    won: n('partite_vinte'),
+                    drawn: n('partite_pareggiate'),
+                    lost: n('partite_perse'),
+                    pointsFor: n('punti_fatti'),
+                    pointsAgainst: n('punti_subiti'),
+                    tryBonus: null,
+                    losingBonus: null,
+                    points: n('punteggio'),
+                    ...(grupo ? { group: grupo } : {}),
+                });
+            });
+        }
+    }
+    return salida;
 }
 
 /** slug de liga → id de categoria de la FIR, por nombre (los ids cambian por temporada). */
@@ -181,12 +243,11 @@ export async function fetchItaly(get: Fetcher, nowMs: number): Promise<OfficialL
         const league = wrLeagueBySlug(c.slug);
         if (!league) throw new Error(`liga desconocida: ${c.slug}`);
         const propios = parseFirMatches(json, league, nowMs);
-        if (propios.length === 0) throw new Error(`${c.slug}: la FIR no devolvio partidos`);
+        // Una categoria que todavia no publico partidos (la Supercoppa antes de jugarse) no es un error.
+        if (propios.length === 0 && c.slug === 'serie-a-elite') throw new Error(`${c.slug}: la FIR no devolvio partidos`);
         matches.push(...propios);
-        if (c.tabla) {
-            const tabla = parseFirTable(json);
-            if (tabla.length) tables[c.slug] = tabla;
-        }
+        const tabla = parseFirTable(json);
+        if (tabla.length) tables[c.slug] = tabla;
     }
     return { matches, tables };
 }

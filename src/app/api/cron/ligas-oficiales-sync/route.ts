@@ -86,7 +86,14 @@ async function guardarTabla(admin: Admin, slug: string, rows: OfficialTableRow[]
     const { error } = await admin.from('external_tournament_standings_overrides').upsert({
         id: `${OFFICIAL_TABLE_ID_PREFIX}${wrLeagueTournamentId(slug)}`,
         source: 'ligas-oficiales-sync',
-        groups: [{ kind: OFFICIAL_TABLE_KIND, source: fuente, rows, updatedAt: ahora }],
+        // Una entrada por grupo (`name`); sin grupos, una sola sin nombre.
+        groups: [...new Set(rows.map((r) => r.group ?? ''))].map((grupo) => ({
+            kind: OFFICIAL_TABLE_KIND,
+            name: grupo || null,
+            source: fuente,
+            rows: rows.filter((r) => (r.group ?? '') === grupo),
+            updatedAt: ahora,
+        })),
         updated_at: ahora,
     });
     if (error) throw new Error(`tabla ${slug}: ${error.message}`);
