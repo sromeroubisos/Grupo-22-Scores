@@ -9,6 +9,8 @@
  * Fuentes (consultadas el 2026-10-01):
  * - ferugby.es, "Sorteados los calendarios de División de Honor, División de
  *   Honor Élite, División de Honor B y Liga M23 para la temporada 2026/27":
+ *   · DH: "los cuatro mejores equipos disputarán las semifinales"; "el último
+ *     clasificado descenderá directamente a División de Honor Élite" (sin promoción).
  *   · DH Élite: fase regular, "seguida de semifinales y final"; "el último
  *     clasificado descenderá a División de Honor B".
  *   · DH B: "los tres primeros clasificados de los grupos A, B y C, junto con el
@@ -71,6 +73,7 @@ const FIN = Infinity;
 /** Reglas por campeonato de iSquad y nombre de grupo: [nombre, color, desde, hasta]. */
 function reglas(campeonato, grupo) {
   switch (campeonato) {
+    case '416': return [['Semifinales', VERDE, 1, 4], ['Descenso', ROJO, FIN, FIN]];
     case '419': return [['Play-off por el título', VERDE, 1, 4]];
     case '417': return [['Semifinales', VERDE, 1, 4], ['Descenso', ROJO, FIN, FIN]];
     case '420': return [['Fase final · Grupo A', VERDE, 1, 4], ['Fase final · Grupo B', AZUL, 5, 8]];
