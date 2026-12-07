@@ -7,6 +7,7 @@ import { fetchBelgium } from './belgium.ts';
 import { fetchCzech } from './czech.ts';
 import { fetchGeorgia } from './georgia.ts';
 import { fetchGermany } from './germany.ts';
+import { fetchItaly } from './italy.ts';
 import { fetchNetherlands } from './netherlands.ts';
 import { fetchRomania } from './romania.ts';
 import { fetchScotland } from './scotland.ts';
@@ -22,4 +23,5 @@ export const OFFICIAL_SOURCES: Record<string, (get: Fetcher, nowMs: number) => P
     'paises-bajos': fetchNetherlands,
     belgica: fetchBelgium,
     chequia: fetchCzech,
+    italia: fetchItaly,
 };

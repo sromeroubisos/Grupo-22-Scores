@@ -272,9 +272,9 @@ test('el filtro sobre filas crudas descarta el archivo corrido de dia', async ()
 });
 
 test('World Rugby apaga la copia de FlashScore solo los dias que trae la liga', () => {
-    const wr = { id: 'wr-match-a', tournamentId: 'wr-liga-serie-a-elite', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Petrarca' } };
-    const fsMismoDia = { id: 'fs000001', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Petrarca Padova' } };
-    const fsAtrasado = { id: 'fs000002', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-12-05T13:30:00Z', homeTeam: { name: 'Viadana' }, awayTeam: { name: 'Colorno' } };
+    const wr = { id: 'wr-match-a', tournamentId: 'wr-liga-english-championship', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Ealing' }, awayTeam: { name: 'Coventry' } };
+    const fsMismoDia = { id: 'fs000001', tournamentName: 'ENGLAND: Championship', dateTime: '2026-11-28T13:30:00Z', homeTeam: { name: 'Ealing' }, awayTeam: { name: 'Coventry' } };
+    const fsAtrasado = { id: 'fs000002', tournamentName: 'ENGLAND: Championship', dateTime: '2026-12-05T13:30:00Z', homeTeam: { name: 'Bedford' }, awayTeam: { name: 'Cornish Pirates' } };
     const ids = dropSupersededMatches([wr, fsMismoDia, fsAtrasado]).map((m) => m.id);
     assert.deepEqual(ids, ['wr-match-a', 'fs000002']);
 });
@@ -282,8 +282,8 @@ test('World Rugby apaga la copia de FlashScore solo los dias que trae la liga', 
 test('una liga con fuente oficial apaga su copia de FlashScore aunque ese dia no traiga nada', () => {
     // Bundesliga 28/11: la federacion reprogramo tres partidos que FlashScore dejo en su fecha vieja.
     const fsReprogramado = { id: 'fs000003', tournamentName: 'GERMANY: 1. Bundesliga', dateTime: '2026-11-28T13:00:00Z', homeTeam: { name: 'Heidelberger RK' }, awayTeam: { name: 'SC Neuenheim' } };
-    const fsItalia = { id: 'fs000004', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-11-28T13:00:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Viadana' } };
-    assert.deepEqual(dropSupersededMatches([fsReprogramado, fsItalia]).map((m) => m.id), ['fs000004']);
+    const fsWr = { id: 'fs000004', tournamentName: 'ENGLAND: Championship', dateTime: '2026-11-28T13:00:00Z', homeTeam: { name: 'Ealing' }, awayTeam: { name: 'Bedford' } };
+    assert.deepEqual(dropSupersededMatches([fsReprogramado, fsWr]).map((m) => m.id), ['fs000004']);
 });
 
 test('un torneo propio apaga la copia de FlashScore del mismo nombre y pais', () => {

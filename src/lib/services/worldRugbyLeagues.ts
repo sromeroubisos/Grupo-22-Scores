@@ -61,7 +61,10 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'serie-a-elite',
         name: 'Serie A Elite',
         country: 'Italia',
-        label: /^Serie A Elite \d{4}$/i,
+        // Desde el 07/12 sale de la FIR (officialLeagues/italy.ts): World Rugby
+        // la carga con atraso y sin fixture.
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
         seasonStartMonth: 8,
         flashScoreNames: ['italy serie a elite'],
     },
@@ -69,7 +72,8 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         slug: 'coppa-italia',
         name: 'Coppa Italia',
         country: 'Italia',
-        label: /^Coppa Italia \d{4}$/i,
+        label: null,
+        source: { name: 'la FIR', url: 'https://www.federugby.it/' },
         seasonStartMonth: 8,
         flashScoreNames: ['italy coppa italia'],
     },

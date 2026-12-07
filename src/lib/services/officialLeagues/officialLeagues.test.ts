@@ -11,6 +11,7 @@ import { findDidi10, parseGeorgiaMatches, transliterateGeorgian } from './georgi
 import { findEreklassePoule, parseNetherlandsMatches, parseNetherlandsTable } from './netherlands.ts';
 import { parseBelgianGames, resolveBelgianCode, type BelgianTeam } from './belgium.ts';
 import { findExtraligaId, parseCzechMatches } from './czech.ts';
+import { findFirCategories, firSeason, firTeam, parseFirMatches, parseFirTable } from './italy.ts';
 
 const AHORA = Date.UTC(2026, 11, 7, 12);
 const liga = (slug: string) => wrLeagueBySlug(slug)!;
@@ -162,4 +163,28 @@ test('un equipo con escudo local sale con /clubs/<id>.png; uno sin, con el de la
     assert.equal(escudoDe('liga-team-wru-cardiff-rfc', 'https://public.wru.wales/x.png'), '/clubs/liga-team-wru-cardiff-rfc.png');
     assert.equal(escudoDe('liga-team-xx-nuevo', 'https://fuente/x.png'), 'https://fuente/x.png');
     assert.equal(escudoDe('liga-team-xx-nuevo', undefined), '');
+});
+
+test('Italia: la FIR por categoria, el ultimo comunicado manda y la tabla oficial', () => {
+    assert.equal(firSeason(AHORA), '20262027');
+    assert.equal(firSeason(Date.UTC(2027, 4, 1)), '20262027');
+    const cats = findFirCategories({ result: [{ id: 209, nome: 'GUINNESS SEI NAZIONI MASCHILE' }, { id: 155820262027, nome: 'SERIE A "ELITE" MASCHILE' }, { id: 163820262027, nome: 'SERIE A "ELITE" FEMMINILE' }, { id: 145320262027, nome: 'COPPA ITALIA MASCHILE' }] });
+    assert.deepEqual([cats.get('serie-a-elite'), cats.get('coppa-italia')], ['155820262027', '145320262027']);
+    assert.deepEqual(firTeam('RUGBY ROVIGO DELTA SRL SSD'), { name: 'Rugby Rovigo Delta', logo: '/clubs/wr-team-291.png' });
+    assert.equal(firTeam('RUGBY CLUB NUOVO SSD A R.L.').name, 'Rugby Club Nuovo');
+    const partita = (data: string, punteggio: string) => ({ data, ora: '15:30', home_nome: 'G.S. FIAMME ORO RUGBY ROMA', guest_nome: 'VALORUGBY EMILIA SSD ARL', punteggio });
+    const json = { result: { fasi: [{ fase: 'Regular Season', gironi: [{ girone: 'Girone 1',
+        comunicati: [
+            { tipi_incontro: [{ giornate: [{ giornata: 'Giornata 05', partite: [partita('05/12/2026', '-:-')] }, { giornata: 'Giornata 06', partite: [partita('12/12/2026', '-:-')] }] }] },
+            { comunicato: 'Provvisorio', tipi_incontro: [{ giornate: [{ giornata: 'Giornata 05', partite: [partita('05/12/2026', '24:17')] }] }] },
+        ],
+        classifica: [{ squadra: 'VALORUGBY EMILIA SSD ARL', punteggio: '22', partite_giocate: '5', partite_vinte: '5', partite_pareggiate: '0', partite_perse: '0', punti_fatti: '160', punti_subiti: '70' }],
+    }] }] } };
+    const m = parseFirMatches(json, liga('serie-a-elite'), AHORA);
+    assert.equal(m.length, 2);
+    assert.deepEqual([m[0].roundLabel, m[0].status, m[0].home.name, m[0].home.score, m[0].away.score, m[0].kickoffIso, m[0].home.logo], ['Fecha 5', 'final', 'Fiamme Oro Rugby', 24, 17, '2026-12-05T14:30:00.000Z', '/clubs/wr-team-1395.png']);
+    assert.deepEqual([m[1].roundLabel, m[1].status, m[1].home.score], ['Fecha 6', 'scheduled', null]);
+    assert.equal(m[0].tournamentId, 'wr-liga-serie-a-elite');
+    const [fila] = parseFirTable(json);
+    assert.deepEqual([fila.name, fila.points, fila.played, fila.won, fila.pointsFor, fila.pointsAgainst, fila.logo], ['Valorugby Emilia', 22, 5, 5, 160, 70, '/clubs/wr-team-4547.png']);
 });

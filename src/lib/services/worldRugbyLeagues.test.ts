@@ -15,9 +15,10 @@ import {
 const elite = wrLeagueBySlug('serie-a-elite')!;
 
 test('el evento se reconoce por el rotulo, de cualquier temporada', () => {
-    assert.equal(wrLeagueOfEventLabel('Serie A Elite 2027')?.slug, 'serie-a-elite');
-    assert.equal(wrLeagueOfEventLabel('Serie A Elite 2028')?.slug, 'serie-a-elite');
     assert.equal(wrLeagueOfEventLabel('English Championship 2027')?.slug, 'english-championship');
+    assert.equal(wrLeagueOfEventLabel('English Championship 2028')?.slug, 'english-championship');
+    // La Serie A Elite sale de la FIR: el evento de World Rugby ya no se toma.
+    assert.equal(wrLeagueOfEventLabel('Serie A Elite 2027'), null);
     // Rotulos parecidos que NO son la liga.
     assert.equal(wrLeagueOfEventLabel('English Premiership 2027'), null);
     assert.equal(wrLeagueOfEventLabel('Top 14 2027'), null);
