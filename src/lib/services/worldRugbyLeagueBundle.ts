@@ -160,20 +160,34 @@ export async function getWrLeagueTournamentBundle(
     // publican las federaciones. Las temporadas viejas se calculan.
     const oficial = temporada && temporada === hoy ? await leerTablaOficial(supabase, tournamentId) : null;
     const logos = new Map<string, string>();
+    const ids = new Map<string, string>();
     for (const f of todas) {
         for (const lado of [f.home_team, f.away_team]) {
             if (lado?.name && lado.logo && !logos.has(lado.name)) logos.set(lado.name, lado.logo);
+            if (lado?.name && lado.id && !ids.has(lado.name)) ids.set(lado.name, lado.id);
         }
     }
+    // El equipo de la tabla oficial es el mismo de los partidos: mismo id (si no,
+    // la ficha cuenta el doble de equipos). Georgia nombra distinto en la tabla
+    // ("Khvamli Tbilisi") que en los partidos ("Khvamli"): vale el prefijo.
+    const delPartido = (nombre: string): string | null => {
+        if (ids.has(nombre)) return nombre;
+        const candidatos = [...ids.keys()].filter((n) => nombre.startsWith(`${n} `));
+        return candidatos.length === 1 ? candidatos[0] : null;
+    };
     const tabla = oficial
-        ? oficial.map((f) => ({
-            teamId: `liga-tabla-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-            name: f.name,
-            logo: f.logo || logos.get(f.name) || '',
+        ? oficial.map((f) => {
+            const comun = delPartido(f.name);
+            const nombre = comun ?? f.name;
+            return {
+            teamId: (comun && ids.get(comun)) || `liga-tabla-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+            name: nombre,
+            logo: f.logo || logos.get(nombre) || '',
             played: f.played, won: f.won, drawn: f.drawn, lost: f.lost,
             pointsFor: f.pointsFor, pointsAgainst: f.pointsAgainst, diff: f.pointsFor - f.pointsAgainst,
             tryBonus: f.tryBonus, losingBonus: f.losingBonus ?? 0, points: f.points,
-        }))
+            };
+        })
         : computeWrLeagueTable(filas).map((f) => ({ ...f, logo: logos.get(f.name) ?? '', tryBonus: null as number | null }));
     const rows = tabla.map((f, i) => {
         const identidad = {
