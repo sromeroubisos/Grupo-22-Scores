@@ -315,6 +315,9 @@ test('PZR: fechas en romanos, nombre sin sponsor y tabla con tantos "a-b"', () =
     // El mismo club con otro sponsor es el mismo equipo.
     assert.equal(partidos[1].home.id, partidos[0].home.id);
     assert.equal(partidos[1].status, 'scheduled');
+    // Escudo local, del club o de Commons (la PZR no publica escudos).
+    assert.equal(partidos[1].away.logo, '/clubs/liga-team-pzr-rugby-bialystok.png');
+    assert.equal(partidos[0].away.logo, '');
 
     const tabla = parsePolandTable('<table class="w-100"><thead><tr><th>Drużyna</th><th>Pkt b.</th></tr></thead><tbody><tr> <td class="text-center">1</td> <td class="d-flex"> <span class="make-short-name xl"> WizjaMed Grot Budowlani Łódź </span> </td> <td>9</td><td>9</td><td>0</td><td>0</td><td>469-136</td><td>5</td><td>41</td> </tr></tbody></table>');
     assert.deepEqual(tabla[0], { position: 1, name: 'Budowlani Łódź', logo: '', played: 9, won: 9, lost: 0, drawn: 0, pointsFor: 469, pointsAgainst: 136, tryBonus: 5, losingBonus: null, points: 41 });

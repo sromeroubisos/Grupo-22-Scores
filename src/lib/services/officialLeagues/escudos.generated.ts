@@ -3,8 +3,9 @@
 // Fuente de cada escudo: la federación o el club; Georgia y Escocia, del depósito propio.
 // Los wr-team-* son las ligas de World Rugby (no publica escudos): club, liga, RugbyPass
 // o el depósito propio, según el equipo.
-// Los liga-team-ffr13-* (Super XIII) salen de licences.ffr13.fr. La FFR (XV) no:
-// su host de escudos cierra todo en robots.txt (ver france.ts).
+// Los liga-team-ffr13-* (Super XIII) salen de licences.ffr13.fr. Los liga-team-ffr-* y
+// liga-team-pzr-* NO salen de la federacion (la FFR cierra su host de escudos en
+// robots.txt; la PZR no publica): de la web de cada club o de Wikipedia/Commons.
 // Los liga-team-fir-* (Italia, todas las categorías de la FIR menos la Elite) salen del
 // matchcentre de la FIR (`firimg.php?action=getImage`); 30 clubes no tienen escudo ahí.
 export const ESCUDOS_LOCALES: ReadonlySet<string> = new Set([
@@ -36,6 +37,30 @@ export const ESCUDOS_LOCALES: ReadonlySet<string> = new Set([
     'liga-team-drv-sc-germania-list',
     'liga-team-drv-sc-neuenheim',
     'liga-team-drv-tsv-handschuhsheim',
+    'liga-team-ffr-as-fleurantine',
+    'liga-team-ffr-as-maconnaise',
+    'liga-team-ffr-avenir-valencien',
+    'liga-team-ffr-club-municipal-de-floirac',
+    'liga-team-ffr-cs-annonay',
+    'liga-team-ffr-lyon-ol-u',
+    'liga-team-ffr-peyrehorade-sports-rugby-pays-d-orthe-et-arrigans',
+    'liga-team-ffr-rc-aubenas-vals',
+    'liga-team-ffr-rugby-club-auch',
+    'liga-team-ffr-rugby-club-de-drancy',
+    'liga-team-ffr-rugby-club-savoie-rumilly',
+    'liga-team-ffr-rugby-club-tricastin',
+    'liga-team-ffr-sa-mauleonais',
+    'liga-team-ffr-sc-graulhet',
+    'liga-team-ffr-servette-rugby-club-de-geneve',
+    'liga-team-ffr-st-medard-en-jalles-rc',
+    'liga-team-ffr-stade-bordelais',
+    'liga-team-ffr-stade-langonnais',
+    'liga-team-ffr-stade-metropolitain',
+    'liga-team-ffr-stade-nantais',
+    'liga-team-ffr-union-sportive-marmandaise',
+    'liga-team-ffr-us-salles',
+    'liga-team-ffr-us-seynoise',
+    'liga-team-ffr-us-tyrosse',
     'liga-team-ffr13-albi-rl-xiii',
     'liga-team-ffr13-carcassonne-xiii',
     'liga-team-ffr13-fc-lezignan-xiii',
@@ -179,6 +204,13 @@ export const ESCUDOS_LOCALES: ReadonlySet<string> = new Set([
     'liga-team-nl-rfc-haarlem',
     'liga-team-nl-rfc-oisterwijk-oysters',
     'liga-team-nl-rrc',
+    'liga-team-pzr-arka-gdynia',
+    'liga-team-pzr-juvenia-krakow',
+    'liga-team-pzr-lechia-gdansk',
+    'liga-team-pzr-ogniwo-sopot',
+    'liga-team-pzr-pogon-siedlce',
+    'liga-team-pzr-rugby-bialystok',
+    'liga-team-pzr-sparta-jarocin',
     'liga-team-sru-ayr-rfc',
     'liga-team-sru-currie-chieftains',
     'liga-team-sru-edinburgh-accies',

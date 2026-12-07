@@ -11,7 +11,7 @@
 
 import { wrLeagueBySlug, type WrLeagueDef } from '../worldRugbyLeagues.ts';
 import {
-    buildMatch, decodeHtml, intOf, parseClock, romanToInt, syntheticId, textOf, zonedToUtcMs,
+    buildMatch, decodeHtml, escudoDe, intOf, parseClock, romanToInt, syntheticId, teamId, textOf, zonedToUtcMs,
     type Fetcher, type OfficialLeagueResult, type OfficialMatch, type OfficialTableRow,
 } from './common.ts';
 
@@ -79,8 +79,9 @@ export function parsePolandTable(html: string): OfficialTableRow[] {
         if (c.length < 9 || intOf(c[0]) === null) continue;
         const tantos = c[6].match(/^(\d+)\s*[-–:]\s*(\d+)$/);
         const n = (i: number) => intOf(c[i]) ?? 0;
+        const nombre = shortPolishName(c[1]);
         filas.push({
-            position: n(0), name: shortPolishName(c[1]), logo: '',
+            position: n(0), name: nombre, logo: escudoDe(teamId(SOURCE, nombre), ''),
             played: n(2), won: n(3), lost: n(4), drawn: n(5),
             pointsFor: tantos ? +tantos[1] : 0, pointsAgainst: tantos ? +tantos[2] : 0,
             // La PZR publica el bonus en una sola columna.
