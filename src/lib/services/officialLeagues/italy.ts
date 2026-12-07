@@ -154,7 +154,11 @@ export function parseFirMatches(json: unknown, league: WrLeagueDef, nowMs: numbe
                             const marcador = String(p.punteggio ?? '').match(/^\s*(\d+)\s*:\s*(\d+)\s*$/);
                             const local = firTeam(p.home_nome);
                             const visita = firTeam(p.guest_nome);
-                            const rawId = [nombreFase, String(girone.girone ?? ''), nombreFecha, local.name, visita.name].map(slugOf).join('-');
+                            // La CATEGORIA va en el id: la FIR repite fase, girone, giornata
+                            // y nombres de club entre categorias (Serie A1 y Under 18 tienen
+                            // "Bologna Rugby Club - Brixia" en la misma fecha). Sin ella dos
+                            // partidos distintos compartian id y el sync se quedaba con uno.
+                            const rawId = [league.slug, nombreFase, String(girone.girone ?? ''), nombreFecha, local.name, visita.name].map(slugOf).join('-');
                             const m = buildMatch(
                                 league, SOURCE, rawId, kickoff,
                                 { name: local.name, logo: local.logo, score: marcador ? intOf(marcador[1]) : null },

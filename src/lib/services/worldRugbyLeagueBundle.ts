@@ -17,6 +17,7 @@ import {
     wrLeagueTournamentId,
     wrLeagueGroupKey,
     wrLeagueZoneLabels,
+    parseWrLeagueTournamentId,
     type WrLeagueDef,
 } from './worldRugbyLeagues.ts';
 
@@ -295,5 +296,116 @@ export async function getWrLeagueTournamentBundle(
         draw: [] as unknown[],
         // Sin `id` a proposito: ver el comentario gemelo en el bundle de RugbyPass.
         archives: temporadas.map((t) => ({ season_id: t, display_name: t, name: `Temporada ${t}` })),
+    };
+}
+
+// --------------------------------------------------------------------------
+// Ficha de un partido de liga de federacion
+// --------------------------------------------------------------------------
+
+/** El prefijo de los partidos que el sync de federaciones escribe en la cache. */
+export const OFFICIAL_LEAGUE_MATCH_PREFIX = 'liga-';
+export const OFFICIAL_LEAGUE_MATCH_SOURCE = 'liga-oficial';
+
+/** `liga-<fuente>-<id>`; nunca `liga-tabla:` (esa es la tabla, no un partido). */
+export function isOfficialLeagueMatchId(value: unknown): boolean {
+    return /^liga-[a-z]+-[a-z0-9-]+$/i.test(String(value ?? ''));
+}
+
+/**
+ * La ficha de un partido de las ligas de federacion (FIR, WRU, SRU, DRV, …).
+ *
+ * El endpoint de partidos no tenia rama para los ids `liga-`: caian al camino
+ * de partido local y la pantalla decia "No se encontró el partido" aunque la
+ * fila estuviera en la cache. Las federaciones publican marcador y fecha, nada
+ * mas: la ficha es la cabecera y la tabla del grupo del partido.
+ */
+export async function getOfficialLeagueMatchBundle(matchId: string, supabase: SupabaseClient) {
+    if (!isOfficialLeagueMatchId(matchId)) return null;
+    const { data, error } = await supabase
+        .from('external_match_cache')
+        .select('id, sport, tournament_id, tournament_name, country_name, home_team, away_team, score, status, date_time, round_label')
+        .eq('id', matchId)
+        .maybeSingle();
+    if (error || !data) return null;
+    const fila = data as CachedRow & { tournament_name?: string | null };
+    const league = parseWrLeagueTournamentId(fila.tournament_id);
+
+    // La tabla del grupo donde juega el local; si la tabla falla, la ficha abre igual.
+    let standings: Record<string, unknown>[] = [];
+    let tournamentLogo = '';
+    if (league) {
+        try {
+            const torneo = await getWrLeagueTournamentBundle(league, supabase, wrLeagueSeasonOf(league, fila.date_time));
+            tournamentLogo = String(torneo.details.logo ?? '');
+            const local = fila.home_team?.name ?? '';
+            const grupo = torneo.standings.find((g) => g.rows.some((r) => r.name === local)) ?? (torneo.standings.length === 1 ? torneo.standings[0] : null);
+            standings = grupo ? grupo.rows : [];
+        } catch (e) {
+            console.warn('[ligas oficiales] tabla no disponible:', e instanceof Error ? e.message : e);
+        }
+    }
+
+    const kickoff = new Date(fila.date_time);
+    const final = fila.status === 'final';
+    const home = final ? fila.score?.home ?? null : null;
+    const away = final ? fila.score?.away ?? null : null;
+    const equipo = (lado: CachedRow['home_team'], score: number | null) => ({
+        id: lado?.id ?? '',
+        name: lado?.name ?? '',
+        logo: lado?.logo ?? '',
+        score,
+        teamUrl: '',
+        league: fila.tournament_id ?? '',
+    });
+    const vacio: unknown[] = [];
+
+    return {
+        source: OFFICIAL_LEAGUE_MATCH_SOURCE,
+        match: {
+            id: fila.id,
+            externalProvider: OFFICIAL_LEAGUE_MATCH_SOURCE,
+            sportId: 'rugby',
+            status: fila.status,
+            statusText: final ? 'Finalizado' : fila.status === 'live' ? 'En vivo' : 'Programado',
+            date: kickoff.toISOString(),
+            time: kickoff.toLocaleTimeString('es-AR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+                timeZone: 'America/Argentina/Buenos_Aires',
+            }),
+            tournament: league?.name ?? fila.tournament_name ?? '',
+            tournamentLogo,
+            tournamentId: fila.tournament_id ?? '',
+            tournamentSeason: league ? wrLeagueSeasonOf(league, fila.date_time) ?? '' : '',
+            category: league?.country ?? fila.country_name ?? '',
+            round: fila.round_label ?? '',
+            venue: '',
+            referee: null,
+            attendance: null,
+            home: equipo(fila.home_team, home),
+            away: equipo(fila.away_team, away),
+            scores: { home, away, penalties: null },
+            url: league?.source?.url ?? '',
+            lineups: null,
+            standings,
+            h2h: vacio,
+            events: vacio,
+            stats: vacio,
+            periods: vacio,
+            officials: vacio,
+            draw: vacio,
+            form: vacio,
+            topScorers: vacio,
+        },
+        h2h: vacio,
+        standings,
+        events: vacio,
+        stats: vacio,
+        periods: vacio,
+        lineups: null,
+        localPlayerRows: vacio,
+        playerStats: null,
     };
 }

@@ -185,6 +185,10 @@ test('Italia: la FIR por categoria, el ultimo comunicado manda y la tabla oficia
     assert.deepEqual([m[0].roundLabel, m[0].status, m[0].home.name, m[0].home.score, m[0].away.score, m[0].kickoffIso, m[0].home.logo], ['Fecha 5', 'final', 'Fiamme Oro Rugby', 24, 17, '2026-12-05T14:30:00.000Z', '/clubs/wr-team-1395.png']);
     assert.deepEqual([m[1].roundLabel, m[1].status, m[1].home.score], ['Fecha 6', 'scheduled', null]);
     assert.equal(m[0].tournamentId, 'wr-liga-serie-a-elite');
+    // El mismo cruce en otra categoria es OTRO partido: no comparte id.
+    const otra = parseFirMatches(json, liga('under-18-italia'), AHORA);
+    assert.notEqual(otra[0].id, m[0].id);
+    assert.ok(m[0].id.startsWith('liga-fir-serie-a-elite-'));
     const [fila] = parseFirTable(json);
     assert.deepEqual([fila.name, fila.points, fila.played, fila.won, fila.pointsFor, fila.pointsAgainst, fila.logo], ['Valorugby Emilia', 22, 5, 5, 160, 70, '/clubs/wr-team-4547.png']);
 });

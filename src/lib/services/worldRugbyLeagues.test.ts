@@ -142,3 +142,11 @@ test('zonas de tabla: ningun reglamento del registro se sale de su rango', () =>
         }
     }
 });
+
+test('ficha de partido: los ids de liga de federacion se reconocen, la tabla no', async () => {
+    const { isOfficialLeagueMatchId } = await import('./worldRugbyLeagueBundle.ts');
+    assert.equal(isOfficialLeagueMatchId('liga-fir-serie-a-elite-regular-season-girone-1-giornata-05-rugby-viadana-valorugby-emilia'), true);
+    assert.equal(isOfficialLeagueMatchId('liga-wru-123456'), true);
+    assert.equal(isOfficialLeagueMatchId('liga-tabla:wr-liga-serie-a-elite'), false);
+    assert.equal(isOfficialLeagueMatchId('wr-match-0d0a8d0e-0000-0000-0000-000000000000'), false);
+});

@@ -7,6 +7,7 @@ import { FixtureService } from '@/lib/services/fixtureService';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getReadClient } from '@/lib/supabase/read';
 import { getRugbyPassMatchBundle } from '@/lib/services/rugbyPassMatchBundle';
+import { getOfficialLeagueMatchBundle, isOfficialLeagueMatchId } from '@/lib/services/worldRugbyLeagueBundle';
 import { isRugbyPassMatchId } from '@/lib/services/rugbyPassParser';
 import { createClient } from '@/lib/supabase/server';
 import { isUuid } from '@/lib/utils/postgrest';
@@ -338,6 +339,17 @@ export async function GET(
     // partido esté en juego.
     if (isRugbyPassMatchId(matchId)) {
       const bundle = await getRugbyPassMatchBundle(matchId, await getReadClient());
+      if (!bundle) {
+        return jsonNoStore({ error: 'Match not found' }, { status: 404 });
+      }
+      return jsonNoStore({ ...bundle, videos: await videosPromise });
+    }
+
+    // Ligas de federacion (Italia, Gales, Escocia, …): `liga-<fuente>-<id>`, la
+    // fila que escribe el sync de ligas oficiales. Sin esta rama caian al
+    // camino de partido local y la ficha decia "No se encontró el partido".
+    if (isOfficialLeagueMatchId(matchId)) {
+      const bundle = await getOfficialLeagueMatchBundle(matchId, await getReadClient());
       if (!bundle) {
         return jsonNoStore({ error: 'Match not found' }, { status: 404 });
       }

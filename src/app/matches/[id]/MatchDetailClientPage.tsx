@@ -220,6 +220,12 @@ function isWorldRugbyMatchId(value: string) {
 
 // RugbyPass: `rp-949624`, el numero de partido del proveedor. El prefijo es el
 // mismo `RUGBYPASS_MATCH_ID_PREFIX` con el que se guardan las filas en la cache.
+// Ligas de federacion (FIR, WRU, SRU, …): `liga-<fuente>-<id>`, la fila que
+// escribe el sync de ligas oficiales. Mismo formato que `isOfficialLeagueMatchId`.
+function isOfficialLeagueMatchId(value: string) {
+    return /^liga-[a-z]+-[a-z0-9-]+$/i.test(value);
+}
+
 function isRugbyPassMatchId(value: string) {
     return /^rp-\d+$/i.test(value);
 }
@@ -847,7 +853,8 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
     const isRugbyPassExternal = isRugbyPassMatchId(id);
     const isOdesurExternal = isOdesurMatchId(id);
     const isDakarExternal = isDakarMatchId(id);
-    const isExternalMatch = isFlashScore || isRugbyExternal || isEspnExternal || isEspnSoccerExternal || isEspnMotorsportExternal || isFihExternal || isFisuExternal || isUltimateSevensExternal || isWorldRugbyExternal || isRugbyPassExternal || isOdesurExternal || isDakarExternal;
+    const isOfficialLeagueExternal = isOfficialLeagueMatchId(id);
+    const isExternalMatch = isOfficialLeagueExternal || isFlashScore || isRugbyExternal || isEspnExternal || isEspnSoccerExternal || isEspnMotorsportExternal || isFihExternal || isFisuExternal || isUltimateSevensExternal || isWorldRugbyExternal || isRugbyPassExternal || isOdesurExternal || isDakarExternal;
 
     const resolvedMatchId =
         typeof state.matchData?.id === 'string' && state.matchData.id.trim()
@@ -1008,7 +1015,7 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                     // la pantalla (eventos canonicos, planilla, alineaciones),
                     // asi que no hay nada que normalizar aca.
                     // Los Juegos Suramericanos arman el bundle igual.
-                    if ((payload?.source === 'fih' || payload?.source === 'fisu' || payload?.source === 'ultimate-sevens' || payload?.source === 'worldrugby' || payload?.source === 'odesur' || payload?.source === 'dakar') && payload?.match) {
+                    if ((payload?.source === 'fih' || payload?.source === 'fisu' || payload?.source === 'ultimate-sevens' || payload?.source === 'worldrugby' || payload?.source === 'odesur' || payload?.source === 'dakar' || payload?.source === 'liga-oficial') && payload?.match) {
                         statusRef.current = payload.match.status || 'scheduled';
                         setState({
                             kind: 'ok',
