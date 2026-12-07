@@ -146,6 +146,7 @@ export const ESCUDOS_LOCALES: ReadonlySet<string> = new Set([
     'wr-team-4118',
     'wr-team-4262',
     'wr-team-4281',
+    'wr-team-4368',
     'wr-team-4388',
     'wr-team-4479',
     'wr-team-4497',
