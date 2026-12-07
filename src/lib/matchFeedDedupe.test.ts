@@ -298,13 +298,14 @@ test('un torneo propio apaga la copia de FlashScore del mismo nombre y pais', ()
     assert.equal(dropFlashScoreCopiaDeTorneoPropio([copia]).length, 1);
 });
 
-test('FlashScore programado 36 h despues de la hora se cae; lo demas no', () => {
+test('FlashScore programado 36 h despues de la hora, o final sin marcador, se cae; lo demas no', () => {
     const now = Date.parse('2026-12-08T12:00:00Z');
     const vencido = { id: 'dpjpG0R6', status: 'scheduled', dateTime: '2026-11-27T20:30:00Z' };
     const hoy = { id: '0nYxTkye', status: 'scheduled', dateTime: '2026-12-08T13:15:00Z' };
-    const final = { id: 'xhDtfyR8', status: 'final', dateTime: '2026-11-27T20:30:00Z' };
+    const final = { id: 'xhDtfyR8', status: 'final', dateTime: '2026-11-27T20:30:00Z', score: { home: 14, away: 19 } };
+    const finalSinMarcador = { id: 'I1DgDF5b', status: 'final', dateTime: '2026-11-14T11:40:00Z', score: { home: null, away: null } };
     const propio = { id: 'f1c68f56-1111-4222-8333-944445555666', status: 'scheduled', dateTime: '2026-11-27T20:30:00Z' };
-    const ids = dropFlashScoreProgramadosVencidos([vencido, hoy, final, propio], now).map((m) => m.id);
+    const ids = dropFlashScoreProgramadosVencidos([vencido, hoy, final, finalSinMarcador, propio], now).map((m) => m.id);
     assert.deepEqual(ids, ['0nYxTkye', 'xhDtfyR8', propio.id]);
 });
 

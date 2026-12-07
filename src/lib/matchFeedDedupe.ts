@@ -58,6 +58,7 @@ type FeedMatchLike = {
     id?: unknown;
     dateTime?: unknown;
     status?: unknown;
+    score?: unknown;
     homeTeam?: { name?: unknown } | null;
     awayTeam?: { name?: unknown } | null;
     tournamentId?: unknown;
@@ -274,9 +275,18 @@ export function dropFlashScoreCopiaDeTorneoPropio<T extends FeedMatchLike>(match
  */
 const VENCIDA_MS = 36 * 60 * 60 * 1000;
 
+const tieneMarcador = (score: unknown) => {
+    const sc = (score ?? null) as { home?: unknown; away?: unknown } | null;
+    return sc !== null && sc.home !== null && sc.home !== undefined && sc.away !== null && sc.away !== undefined;
+};
+
 export function dropFlashScoreProgramadosVencidos<T extends FeedMatchLike>(matches: T[], nowMs: number): T[] {
     return matches.filter((m) => {
         if (!esFilaDeFlashScore(m.id)) return true;
+        // "Final" sin marcador: FlashScore lo cerró sin resultado (Italia W-Argentina W
+        // a la misma hora que el de los hombres, Pakistán-Uzbekistán dos veces). Se
+        // dibujaba "- -" y no hay de dónde completarlo.
+        if (String(m.status ?? '') === 'final' && !tieneMarcador(m.score)) return false;
         if (String(m.status ?? '') !== 'scheduled') return true;
         const ms = new Date(String(m.dateTime ?? '')).getTime();
         return Number.isNaN(ms) || nowMs - ms < VENCIDA_MS;
@@ -402,6 +412,7 @@ const ESTADOS_CERRADOS = new Set(['final', 'cancelled', 'postponed']);
 type CachedRowLike = {
     id?: unknown;
     status?: unknown;
+    score?: unknown;
     date_time?: unknown;
     home_team?: { name?: unknown } | null;
     away_team?: { name?: unknown } | null;
