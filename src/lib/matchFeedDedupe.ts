@@ -57,6 +57,7 @@ export function feedSourceRank(id: unknown): number {
 type FeedMatchLike = {
     id?: unknown;
     dateTime?: unknown;
+    status?: unknown;
     homeTeam?: { name?: unknown } | null;
     awayTeam?: { name?: unknown } | null;
     tournamentId?: unknown;
@@ -190,6 +191,80 @@ export function dropFlashScoreTop14DuplicadoPorElPropio<T extends FeedMatchLike>
 }
 
 /**
+ * CUALQUIER TORNEO PROPIO APAGA SU COPIA DE FLASHSCORE.
+ *
+ * Medido el 2026-12-06: Sao Miguel-Santarem salia dos veces bajo "Portugal:
+ * Super XV", el final 47-12 del torneo propio (lo carga `superxv-sync`) y el
+ * "09:00" de FlashScore, que dejo de actualizarse. Es la regla del Top 14 de
+ * arriba en general: si en esta tanda vino un torneo propio (id uuid) y una fila
+ * de FlashScore dice el MISMO nombre en el MISMO pais ("PORTUGAL: Super XV" vs
+ * "Super XV" / Portugal), la de FlashScore se cae. Condicional, igual que las
+ * otras: sin el propio en la tanda, FlashScore sigue siendo lo unico que hay.
+ */
+const PAISES: Record<string, string> = {
+    espana: 'spain', italia: 'italy', inglaterra: 'england', francia: 'france',
+    gales: 'wales', escocia: 'scotland', irlanda: 'ireland', alemania: 'germany',
+    brasil: 'brazil', belgica: 'belgium', 'paises bajos': 'netherlands',
+    'estados unidos': 'usa', 'united states': 'usa', sudafrica: 'south africa',
+    'nueva zelanda': 'new zealand', japon: 'japan', rumania: 'romania', georgia: 'georgia',
+};
+const paisCanonico = (v: unknown) => {
+    const k = normalizeTournamentKey(v);
+    return PAISES[k] ?? k;
+};
+
+/** Ids de FlashScore: 8 alfanumericos. Nunca uuid, archivo, RugbyPass, World Rugby ni otro virtual. */
+export function esFilaDeFlashScore(id: unknown): boolean {
+    return /^(?=.*[A-Za-z])[A-Za-z0-9]{8}$/.test(String(id ?? ''));
+}
+
+function torneoPropioClave(m: FeedMatchLike): string | null {
+    if (!UUID.test(String(m.id ?? ''))) return null;
+    if (!UUID.test(String(m.tournament?.id ?? m.tournamentId ?? ''))) return null;
+    const nombre = normalizeTournamentKey(m.tournament?.name ?? m.tournamentName);
+    const pais = paisCanonico(m.tournament?.country ?? m.countryName);
+    return nombre && pais ? `${pais}|${nombre}` : null;
+}
+
+function copiaFlashScoreClave(m: FeedMatchLike): string | null {
+    if (!esFilaDeFlashScore(m.id)) return null;
+    const rotulo = String(m.tournament?.name ?? m.tournamentName ?? '');
+    const corte = rotulo.indexOf(':');
+    const nombre = normalizeTournamentKey(corte >= 0 ? rotulo.slice(corte + 1) : rotulo);
+    const pais = paisCanonico(corte >= 0 ? rotulo.slice(0, corte) : (m.tournament?.country ?? m.countryName));
+    return nombre && pais ? `${pais}|${nombre}` : null;
+}
+
+export function dropFlashScoreCopiaDeTorneoPropio<T extends FeedMatchLike>(matches: T[]): T[] {
+    const propios = new Set<string>();
+    for (const m of matches) {
+        const clave = torneoPropioClave(m);
+        if (clave) propios.add(clave);
+    }
+    if (propios.size === 0) return matches;
+    return matches.filter((m) => {
+        const clave = copiaFlashScoreClave(m);
+        return !clave || !propios.has(clave);
+    });
+}
+
+/**
+ * FLASHSCORE YA NO ACTUALIZA (se dejo de pagar): una fila suya que sigue
+ * "programada" 36 h despues de la hora de inicio es un partido que la fuente
+ * nunca cerro, no uno por jugarse. Mostrarla como "10:15" engana.
+ */
+const VENCIDA_MS = 36 * 60 * 60 * 1000;
+
+export function dropFlashScoreProgramadosVencidos<T extends FeedMatchLike>(matches: T[], nowMs: number): T[] {
+    return matches.filter((m) => {
+        if (!esFilaDeFlashScore(m.id)) return true;
+        if (String(m.status ?? '') !== 'scheduled') return true;
+        const ms = new Date(String(m.dateTime ?? '')).getTime();
+        return Number.isNaN(ms) || nowMs - ms < VENCIDA_MS;
+    });
+}
+
+/**
  * EL ARCHIVO PUEDE TRAER OTRO DIA, NO SOLO OTRA HORA.
  *
  * Medido el 2026-11-05: Irlanda-Argentina salia tres veces. Las dos buenas
@@ -258,7 +333,12 @@ export function dedupeCrossSourceMatches<T extends FeedMatchLike>(matches: T[]):
     // al reves, una fila que igual se iba a descartar podria ganarle el lugar a
     // la buena y dejar el partido con los datos del proveedor equivocado.
     for (const match of dropArchiveRowsShadowedByLiveSource(
-        dropFlashScoreTop14DuplicadoPorElPropio(dropSupersededMatches(matches))
+        dropFlashScoreProgramadosVencidos(
+            dropFlashScoreCopiaDeTorneoPropio(
+                dropFlashScoreTop14DuplicadoPorElPropio(dropSupersededMatches(matches))
+            ),
+            Date.now()
+        )
     )) {
         const identidad = buildFeedMatchIdentity(match);
         if (!identidad) {

@@ -11,7 +11,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dedupeCrossSourceMatches, hasStaleRowsNeedingRepair, buildFeedMatchIdentity, dropSupersededMatches } from './matchFeedDedupe.ts';
+import { dedupeCrossSourceMatches, hasStaleRowsNeedingRepair, buildFeedMatchIdentity, dropSupersededMatches, dropFlashScoreCopiaDeTorneoPropio, dropFlashScoreProgramadosVencidos } from './matchFeedDedupe.ts';
 
 const partido = (id: string, dateTime: string, home: string, away: string) => ({
     id, dateTime, homeTeam: { name: home }, awayTeam: { name: away },
@@ -277,4 +277,26 @@ test('World Rugby apaga la copia de FlashScore solo los dias que trae la liga', 
     const fsAtrasado = { id: 'fs000002', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-12-05T13:30:00Z', homeTeam: { name: 'Viadana' }, awayTeam: { name: 'Colorno' } };
     const ids = dropSupersededMatches([wr, fsMismoDia, fsAtrasado]).map((m) => m.id);
     assert.deepEqual(ids, ['wr-match-a', 'fs000002']);
+});
+
+test('un torneo propio apaga la copia de FlashScore del mismo nombre y pais', () => {
+    const propio = { id: 'f1c68f56-1111-4222-8333-944445555666', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'Sao Miguel' }, awayTeam: { name: 'Santarem' }, tournament: { id: '523c9aa9-cf5b-4c67-a9e2-fbdf206af681', name: 'Super XV', country: 'Portugal' } };
+    const copia = { id: 'CfFfRoi5', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'Sao Miguel' }, awayTeam: { name: 'Santarem' }, tournament: { id: 'fs-vlqjkl5s', name: 'PORTUGAL: Super XV', country: 'Portugal' } };
+    const espana = { id: 'Ab12Cd34', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'X' }, awayTeam: { name: 'Y' }, tournament: { id: 'fs-x', name: 'SPAIN: Division de Honor' } };
+    const otraLiga = { id: 'Zz12Cd34', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'A' }, awayTeam: { name: 'B' }, tournament: { id: 'fs-y', name: 'ITALY: Serie A Elite' } };
+    const propioEs = { id: 'a1c68f56-1111-4222-8333-944445555666', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'C' }, awayTeam: { name: 'D' }, tournament: { id: 'bbcf3820-0d8c-4e50-a79d-229065dba262', name: 'División de Honor', country: 'España' } };
+    const ids = dropFlashScoreCopiaDeTorneoPropio([propio, copia, espana, otraLiga, propioEs]).map((m) => m.id);
+    assert.deepEqual(ids, [propio.id, 'Zz12Cd34', propioEs.id]);
+    // Sin el propio en la tanda, FlashScore queda.
+    assert.equal(dropFlashScoreCopiaDeTorneoPropio([copia]).length, 1);
+});
+
+test('FlashScore programado 36 h despues de la hora se cae; lo demas no', () => {
+    const now = Date.parse('2026-12-08T12:00:00Z');
+    const vencido = { id: 'dpjpG0R6', status: 'scheduled', dateTime: '2026-11-27T20:30:00Z' };
+    const hoy = { id: '0nYxTkye', status: 'scheduled', dateTime: '2026-12-08T13:15:00Z' };
+    const final = { id: 'xhDtfyR8', status: 'final', dateTime: '2026-11-27T20:30:00Z' };
+    const propio = { id: 'f1c68f56-1111-4222-8333-944445555666', status: 'scheduled', dateTime: '2026-11-27T20:30:00Z' };
+    const ids = dropFlashScoreProgramadosVencidos([vencido, hoy, final, propio], now).map((m) => m.id);
+    assert.deepEqual(ids, ['0nYxTkye', 'xhDtfyR8', propio.id]);
 });
