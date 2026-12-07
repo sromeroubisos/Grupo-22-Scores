@@ -122,14 +122,19 @@ export function dropSupersededMatches<T extends FeedMatchLike>(input: T[]): T[] 
             if (liga && dia) diasWr.add(`${liga.slug}|${dia}`);
         }
     }
-    const matches = ligasWr.size === 0
-        ? input
-        : input.filter((m) => {
-            const copia = flashScoreCopyOf(m);
-            if (!copia || !ligasWr.has(copia.slug)) return true;
-            const dia = diaDe(m.dateTime);
-            return !!dia && !diasWr.has(`${copia.slug}|${dia}`);
-        });
+    // Las ligas con FUENTE OFICIAL (`source`: la federacion publica el fixture
+    // entero) apagan su copia de FlashScore SIEMPRE, no solo el dia que traen
+    // partidos: FlashScore ya no actualiza, y un partido que la federacion
+    // reprogramo seguia en FlashScore en su fecha vieja, un dia sin filas
+    // nuestras, y salia de mas (Bundesliga 28/11: la federacion 2, FlashScore 5).
+    const matches = input.filter((m) => {
+        const copia = flashScoreCopyOf(m);
+        if (!copia) return true;
+        if (copia.source) return false;
+        if (!ligasWr.has(copia.slug)) return true;
+        const dia = diaDe(m.dateTime);
+        return !!dia && !diasWr.has(`${copia.slug}|${dia}`);
+    });
     const cubiertas = new Set<number>();
     for (const m of matches) {
         const compId = rugbyPassCompetitionIdOf(m);

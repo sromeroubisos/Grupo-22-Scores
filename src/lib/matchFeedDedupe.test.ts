@@ -279,6 +279,13 @@ test('World Rugby apaga la copia de FlashScore solo los dias que trae la liga', 
     assert.deepEqual(ids, ['wr-match-a', 'fs000002']);
 });
 
+test('una liga con fuente oficial apaga su copia de FlashScore aunque ese dia no traiga nada', () => {
+    // Bundesliga 28/11: la federacion reprogramo tres partidos que FlashScore dejo en su fecha vieja.
+    const fsReprogramado = { id: 'fs000003', tournamentName: 'GERMANY: 1. Bundesliga', dateTime: '2026-11-28T13:00:00Z', homeTeam: { name: 'Heidelberger RK' }, awayTeam: { name: 'SC Neuenheim' } };
+    const fsItalia = { id: 'fs000004', tournamentName: 'ITALY: Serie A Elite', dateTime: '2026-11-28T13:00:00Z', homeTeam: { name: 'Rovigo' }, awayTeam: { name: 'Viadana' } };
+    assert.deepEqual(dropSupersededMatches([fsReprogramado, fsItalia]).map((m) => m.id), ['fs000004']);
+});
+
 test('un torneo propio apaga la copia de FlashScore del mismo nombre y pais', () => {
     const propio = { id: 'f1c68f56-1111-4222-8333-944445555666', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'Sao Miguel' }, awayTeam: { name: 'Santarem' }, tournament: { id: '523c9aa9-cf5b-4c67-a9e2-fbdf206af681', name: 'Super XV', country: 'Portugal' } };
     const copia = { id: 'CfFfRoi5', dateTime: '2026-12-06T12:00:00Z', homeTeam: { name: 'Sao Miguel' }, awayTeam: { name: 'Santarem' }, tournament: { id: 'fs-vlqjkl5s', name: 'PORTUGAL: Super XV', country: 'Portugal' } };
