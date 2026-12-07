@@ -33,8 +33,18 @@ export interface WrLeagueDef {
     name: string;
     /** `country_name` de la cache, en castellano. */
     country: string;
-    /** El rotulo del evento en World Rugby, sin el ano. */
-    label: RegExp;
+    /**
+     * El rotulo del evento en World Rugby, sin el ano. `null` para las ligas
+     * que NO salen de World Rugby sino de la web oficial de su federacion
+     * (`officialLeagues/`, cron `ligas-oficiales-sync`): usan el mismo
+     * registro para heredar la ficha de torneo, la tabla y el apagado de la
+     * copia de FlashScore.
+     */
+    label: RegExp | null;
+    /** De donde salen los datos, si no es World Rugby. Va en la nota de la tabla. */
+    source?: { name: string; url: string };
+    /** Escudo del torneo, si la fuente publica uno. */
+    logo?: string;
     /** Mes (1-12) en que arranca la temporada. 1 = ano calendario. */
     seasonStartMonth: number;
     /**
@@ -127,6 +137,89 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         seasonStartMonth: 12,
         flashScoreNames: ['japan league one division 2'],
     },
+    // ── Desde la web oficial de cada federacion (`ligas-oficiales-sync`) ──
+    {
+        slug: 'super-rygbi-cymru',
+        name: 'Super Rygbi Cymru',
+        country: 'Gales',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['wales super rygbi cymru'],
+        source: { name: 'la WRU', url: 'https://www.wru.wales/' },
+        logo: 'https://public.wru.wales/competition/logos/src-t.png',
+    },
+    {
+        slug: 'admiral-national-league',
+        name: 'Admiral National League',
+        country: 'Gales',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['wales premiership'],
+        source: { name: 'la WRU', url: 'https://www.wru.wales/' },
+    },
+    {
+        slug: 'premiership-escocia',
+        name: 'Arnold Clark Premiership',
+        country: 'Escocia',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['scotland premiership'],
+        source: { name: 'Scottish Rugby', url: 'https://fixtures.scottishrugby.org/club-rugby' },
+    },
+    {
+        slug: 'bundesliga-alemania',
+        name: '1. Bundesliga',
+        country: 'Alemania',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['germany 1 bundesliga'],
+        source: { name: 'Rugby Deutschland', url: 'https://www.rugbydeutschland.org/' },
+    },
+    {
+        slug: 'liga-rumania',
+        name: 'Liga de Rugby Kaufland',
+        country: 'Rumania',
+        label: null,
+        seasonStartMonth: 1,
+        flashScoreNames: ['romania liga nationala', 'romania superliga'],
+        source: { name: 'la Federacion Rumana', url: 'https://rugbyromania.ro/' },
+    },
+    {
+        slug: 'didi-10',
+        name: 'Didi 10',
+        country: 'Georgia',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['georgia didi 10'],
+        source: { name: 'la Union Georgiana', url: 'https://rugby.ge/' },
+    },
+    {
+        slug: 'ereklasse',
+        name: 'Ereklasse',
+        country: 'Países Bajos',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['netherlands ereklasse'],
+        source: { name: 'Rugby Nederland', url: 'https://rugby.nl/competitie/' },
+    },
+    {
+        slug: 'd1-belgica',
+        name: 'Division 1',
+        country: 'Bélgica',
+        label: null,
+        seasonStartMonth: 8,
+        flashScoreNames: ['belgium elite league', 'belgium division 1', 'belgium d1'],
+        source: { name: 'Belgium Rugby', url: 'https://www.rugby.be/competitions/' },
+    },
+    {
+        slug: 'extraliga-chequia',
+        name: 'Extraliga',
+        country: 'Chequia',
+        label: null,
+        seasonStartMonth: 1,
+        flashScoreNames: ['czech republic extraliga', 'czechia extraliga'],
+        source: { name: 'la Union Checa', url: 'https://www.rugbyunion.cz/souteze' },
+    },
 ] as const;
 
 export function wrLeagueTournamentId(slug: string): string {
@@ -147,7 +240,7 @@ export function parseWrLeagueTournamentId(value: unknown): WrLeagueDef | null {
 /** La liga de un evento de World Rugby, por su rotulo. */
 export function wrLeagueOfEventLabel(label: unknown): WrLeagueDef | null {
     const texto = String(label ?? '').trim();
-    return WR_LEAGUES.find((l) => l.label.test(texto)) ?? null;
+    return WR_LEAGUES.find((l) => l.label?.test(texto)) ?? null;
 }
 
 /** Minusculas, sin acentos ni puntuacion: "ITALY: Serie A Elite" → "italy serie a elite". */
@@ -268,7 +361,8 @@ export function flashScoreCopyOf(match: {
     countryName?: unknown;
     tournament?: { name?: unknown; country?: unknown } | null;
 }): WrLeagueDef | null {
-    if (String(match.id ?? '').toLowerCase().startsWith('wr-')) return null;
+    const propio = String(match.id ?? '').toLowerCase();
+    if (propio.startsWith('wr-') || propio.startsWith('liga-')) return null;
     const nombre = String(match.tournamentName ?? match.tournament?.name ?? '');
     const pais = String(match.countryName ?? match.tournament?.country ?? '');
     const candidatos = new Set([
@@ -350,6 +444,12 @@ export function computeWrLeagueTable(
     return [...filas.values()]
         .map((f) => ({ ...f, diff: f.pointsFor - f.pointsAgainst }))
         .sort((x, y) => y.points - x.points || y.diff - x.diff || y.pointsFor - x.pointsFor || x.name.localeCompare(y.name));
+}
+
+/** La nota de la tabla calculada, con la fuente de la liga. */
+export function wrLeagueTableNote(league: WrLeagueDef): string {
+    if (!league.source) return WR_LEAGUE_TABLE_NOTE;
+    return `Tabla calculada con los resultados que publica ${league.source.name}: 4 por triunfo, 2 por empate y 1 por perder por 7 o menos. No incluye el bonus ofensivo porque la fuente no publica los tries.`;
 }
 
 export const WR_LEAGUE_TABLE_NOTE =

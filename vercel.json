@@ -162,6 +162,10 @@
     {
       "path": "/api/cron/worldrugby-ligas-sync",
       "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/ligas-oficiales-sync",
+      "schedule": "40 * * * *"
     }
   ],
   "functions": {

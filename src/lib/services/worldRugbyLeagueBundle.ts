@@ -11,14 +11,54 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
     WR_LEAGUE_LOGO,
-    WR_LEAGUE_TABLE_NOTE,
     computeWrLeagueTable,
+    wrLeagueTableNote,
     wrLeagueSeasonOf,
     wrLeagueTournamentId,
     type WrLeagueDef,
 } from './worldRugbyLeagues.ts';
 
 const PROVIDER = 'worldrugby';
+
+/**
+ * La tabla OFICIAL de las ligas que la publican (Gales, Escocia, Georgia,
+ * Paises Bajos, Belgica): la deja el cron `ligas-oficiales-sync` en
+ * `external_tournament_standings_overrides` con este id, sin tabla propia ni
+ * migracion. Esa tabla solo se lee por id, asi que no se cruza con las demas.
+ */
+export const OFFICIAL_TABLE_ID_PREFIX = 'liga-tabla:';
+export const OFFICIAL_TABLE_KIND = 'official_league_table';
+
+export interface OfficialTableRowLike {
+    position: number;
+    name: string;
+    logo: string;
+    played: number;
+    won: number;
+    drawn: number;
+    lost: number;
+    pointsFor: number;
+    pointsAgainst: number;
+    tryBonus: number | null;
+    losingBonus: number | null;
+    points: number;
+}
+
+async function leerTablaOficial(supabase: SupabaseClient, tournamentId: string): Promise<OfficialTableRowLike[] | null> {
+    try {
+        const { data } = await supabase
+            .from('external_tournament_standings_overrides')
+            .select('groups')
+            .eq('id', `${OFFICIAL_TABLE_ID_PREFIX}${tournamentId}`)
+            .maybeSingle();
+        const grupos = Array.isArray((data as { groups?: unknown } | null)?.groups) ? (data as { groups: unknown[] }).groups : [];
+        const grupo = grupos.find((g) => (g as { kind?: unknown })?.kind === OFFICIAL_TABLE_KIND) as { rows?: unknown } | undefined;
+        const rows = Array.isArray(grupo?.rows) ? (grupo!.rows as OfficialTableRowLike[]) : [];
+        return rows.length > 0 ? rows : null;
+    } catch {
+        return null;
+    }
+}
 
 interface CachedRow {
     id: string;
@@ -68,7 +108,7 @@ function partidoVista(fila: CachedRow, league: WrLeagueDef) {
         tournament_id: fila.tournament_id ?? '',
         tournament_name: league.name,
         tournament_name_short: league.name,
-        tournament_logo: WR_LEAGUE_LOGO,
+        tournament_logo: league.logo ?? (league.source ? '' : WR_LEAGUE_LOGO),
         tournament_stage_name: fila.round_label ?? '',
         country_name: fila.country_name ?? league.country,
         sport_id: fila.sport ?? 'rugby',
@@ -116,11 +156,29 @@ export async function getWrLeagueTournamentBundle(
         .sort((a, b) => a.date_time.localeCompare(b.date_time))
         .map((f) => partidoVista(f, league));
 
-    const tabla = computeWrLeagueTable(filas);
+    // La tabla oficial vale solo para la temporada en curso: es lo unico que
+    // publican las federaciones. Las temporadas viejas se calculan.
+    const oficial = temporada && temporada === hoy ? await leerTablaOficial(supabase, tournamentId) : null;
+    const logos = new Map<string, string>();
+    for (const f of todas) {
+        for (const lado of [f.home_team, f.away_team]) {
+            if (lado?.name && lado.logo && !logos.has(lado.name)) logos.set(lado.name, lado.logo);
+        }
+    }
+    const tabla = oficial
+        ? oficial.map((f) => ({
+            teamId: `liga-tabla-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+            name: f.name,
+            logo: f.logo || logos.get(f.name) || '',
+            played: f.played, won: f.won, drawn: f.drawn, lost: f.lost,
+            pointsFor: f.pointsFor, pointsAgainst: f.pointsAgainst, diff: f.pointsFor - f.pointsAgainst,
+            tryBonus: f.tryBonus, losingBonus: f.losingBonus ?? 0, points: f.points,
+        }))
+        : computeWrLeagueTable(filas).map((f) => ({ ...f, logo: logos.get(f.name) ?? '', tryBonus: null as number | null }));
     const rows = tabla.map((f, i) => {
         const identidad = {
             id: f.teamId, team_id: f.teamId, name: f.name, short_name: f.name,
-            logo: '', image_path: '', team_url: '', provider: PROVIDER, source: PROVIDER,
+            logo: f.logo, image_path: f.logo, team_url: '', provider: PROVIDER, source: PROVIDER,
         };
         return {
             position: i + 1,
@@ -128,8 +186,8 @@ export async function getWrLeagueTournamentBundle(
             name: f.name,
             team_name: f.name,
             team_id: f.teamId,
-            team_logo: '',
-            logo: '',
+            team_logo: f.logo,
+            logo: f.logo,
             team_url: '',
             team: identidad,
             participant: identidad,
@@ -148,9 +206,9 @@ export async function getWrLeagueTournamentBundle(
             scored: f.pointsFor,
             conceded: f.pointsAgainst,
             goal_difference: f.diff,
-            try_bonus: null,
+            try_bonus: f.tryBonus,
             losing_bonus: f.losingBonus,
-            bonus_points: f.losingBonus,
+            bonus_points: (f.tryBonus ?? 0) + f.losingBonus,
             points: f.points,
             points_total: f.points,
             provider: PROVIDER,
@@ -158,7 +216,12 @@ export async function getWrLeagueTournamentBundle(
         };
     });
     const standings = rows.length > 0
-        ? [{ group_name: league.name, name: league.name, note: WR_LEAGUE_TABLE_NOTE, rows }]
+        ? [{
+            group_name: league.name,
+            name: league.name,
+            note: oficial ? `Tabla oficial de ${league.source?.name ?? 'la federacion'}.` : wrLeagueTableNote(league),
+            rows,
+        }]
         : [];
 
     return {
@@ -174,13 +237,13 @@ export async function getWrLeagueTournamentBundle(
             full_name: league.name,
             country: { name: league.country },
             sport: { sport_id: 'rugby', name: 'Rugby' },
-            logo: WR_LEAGUE_LOGO,
-            image_path: WR_LEAGUE_LOGO,
-            logo_url: WR_LEAGUE_LOGO,
+            logo: league.logo ?? (league.source ? '' : WR_LEAGUE_LOGO),
+            image_path: league.logo ?? (league.source ? '' : WR_LEAGUE_LOGO),
+            logo_url: league.logo ?? (league.source ? '' : WR_LEAGUE_LOGO),
             banner_url: '',
             primary_color: null,
             secondary_color: null,
-            url: 'https://www.world.rugby/',
+            url: league.source?.url ?? 'https://www.world.rugby/',
             source: PROVIDER,
             provider: PROVIDER,
         },
