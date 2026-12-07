@@ -7219,6 +7219,28 @@ async function tryLoadLocalExportFont(font: LocalExportFont): Promise<void> {
 // No se puede usar document.fonts.check() como guarda: para una familia aún NO registrada
 // devuelve true (asume fallback del sistema) y el cargador genérico haría early-return.
 // Por eso se verifica iterando los FontFace ya agregados.
+// Articulat recta (Heavy) para las placas de lista de G22 Base. Familia aparte:
+// 'Articulat CF' es la oblicua y la usan otras placas.
+let articulatUprightPromise: Promise<void> | null = null;
+async function ensureArticulatUprightFont(): Promise<void> {
+    if (typeof document === 'undefined' || typeof FontFace === 'undefined' || !('fonts' in document)) return;
+    let already = false;
+    document.fonts.forEach((face) => { if (face.family === 'Articulat CF Recta') already = true; });
+    if (already) return;
+    if (!articulatUprightPromise) {
+        articulatUprightPromise = (async () => {
+            try {
+                const face = new FontFace('Articulat CF Recta', 'url("/fonts/articulat/ArticulatCF-Heavy.otf")', { weight: '900', style: 'normal' });
+                await face.load();
+                document.fonts.add(face);
+            } catch {
+                // Sin la fuente, la placa cae a la oblicua y despues a Outfit.
+            }
+        })();
+    }
+    await articulatUprightPromise;
+}
+
 let articulatFontPromise: Promise<void> | null = null;
 async function ensureArticulatFont(): Promise<void> {
     if (typeof document === 'undefined' || typeof FontFace === 'undefined' || !('fonts' in document)) return;
@@ -7246,6 +7268,7 @@ export async function ensureExportFonts(): Promise<void> {
     try {
         await loadLocalExportFonts();
         await ensureArticulatFont();
+        await ensureArticulatUprightFont();
         await Promise.allSettled([
             document.fonts.load('900 24px "dharma-gothic-e"'),
             document.fonts.load('800 24px "dharma-gothic-e"'),
@@ -10497,7 +10520,7 @@ async function drawMatchResult(
 const G22_LIST_CONDENSED = '"dharma-gothic-m", "Bebas Neue", "Outfit", sans-serif';
 // Dharma queda para el título, los resultados y los horarios; todo lo demás
 // (línea junto al logo, rótulos, nombres, cifras de la tabla) va en Articulat CF.
-const G22_LIST_TEXT = FONT_ARTICULAT;
+const G22_LIST_TEXT = '"Articulat CF Recta", "Articulat CF", "Outfit", "Inter", system-ui, sans-serif';
 
 const G22_CREST_MASK = {
     // Fecha con nombres: el escudo es un cuadrado de 1,5 altos de barra que se
@@ -11058,6 +11081,8 @@ async function drawG22ListDailyMatches(
     drawG22ListFooterMark(ctx, frame, mark);
 }
 
+const G22_PODIUM_COLORS = ['#c9a227', '#9aa3ad', '#a8622e'];
+
 type G22StandingsColumn = {
     label: string;
     width: number;
@@ -11226,7 +11251,9 @@ async function drawG22ListStandings(
             if (rowIndex > 0) cursorY += rowH * 0.19;
             const rowTop = cursorY;
             const cy = rowTop + rowH / 2;
-            const zoneHex = normalizeHexColor(row.zoneColor);
+            // Estadisticas: el podio va en oro, plata y bronce; las posiciones, en el color de su zona.
+            const podium = isStatsTable ? G22_PODIUM_COLORS[Number(row.pos) - 1] : undefined;
+            const zoneHex = podium || normalizeHexColor(row.zoneColor);
             drawG22ListBar(ctx, tableX, rowTop, tableW, rowH, radius, isHexColor(zoneHex) ? zoneHex : undefined);
 
             drawG22MaskedCrest(ctx, teamLogos[logoIndex] || null, row.team, row.teamLogo, crestCx, cy, crestSize, {
