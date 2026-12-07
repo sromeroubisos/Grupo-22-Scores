@@ -93,9 +93,13 @@ export function textOf(html: string): string {
         .trim();
 }
 
+/** Las letras que NFD no descompone ("Łódź" quedaba "odz"). */
+const SIN_DESCOMPONER: Record<string, string> = { 'ł': 'l', 'ø': 'o', 'ß': 'ss', 'đ': 'd', 'æ': 'ae', 'œ': 'oe', 'ħ': 'h', 'ı': 'i' };
+
 export function slugOf(value: string): string {
     return value
         .toLowerCase()
+        .replace(/[łøßđæœħı]/g, (c) => SIN_DESCOMPONER[c])
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')

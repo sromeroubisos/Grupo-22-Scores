@@ -11,6 +11,10 @@ import { findDidi10, parseGeorgiaMatches, transliterateGeorgian } from './georgi
 import { findEreklassePoule, parseNetherlandsMatches, parseNetherlandsTable } from './netherlands.ts';
 import { parseBelgianGames, resolveBelgianCode, type BelgianTeam } from './belgium.ts';
 import { findExtraligaId, parseCzechMatches } from './czech.ts';
+import { findFfrPhasePath, findFfrPools, parseFfrMatches, parseFfrTable } from './france.ts';
+import { parseFfr13Matches, parseFfr13Table, prettyFfr13Name } from './franceXiii.ts';
+import { findEkstraligaUrl, parsePolandMatches, parsePolandTable, shortPolishName } from './poland.ts';
+import { slugOf } from './common.ts';
 import { findFirCategories, firSeason, firTeam, parseFirMatches, parseFirTable } from './italy.ts';
 
 const AHORA = Date.UTC(2026, 11, 7, 12);
@@ -213,4 +217,115 @@ test('Italia: nombres legales limpios y una tabla por grupo', () => {
     assert.deepEqual(tabla.map((r) => [r.group, r.position, r.name, r.points]), [
         ['Grupo 1', 1, 'Rugby Como', 5], ['Grupo 1', 2, 'Rugby Rho', 0], ['Grupo 2', 1, 'Rugby Carpi', 4],
     ]);
+});
+
+// --------------------------------------------------------------------------
+// Francia (FFR), Francia XIII (FFR XIII) y Polonia (PZR) — fragmentos medidos el 2026-12-07
+// --------------------------------------------------------------------------
+
+const tarjetaFfr = (id: string, fecha: string, hora: string, local: string, visita: string, marcador: string, estado: string) =>
+    `<li><div class="score-card score-card--blue score-card--termine  "><a class="score-card__link " href="/nationales/nationale/match/${id}">` +
+    `<div class="score-card__info"><span class="score-card__date__info-date !font-bold">Journée 13</span><div class="divider"></div>` +
+    `<span class="score-card__date__info-date">${fecha}</span><div class="divider"></div><span class="score-card__date__info-time">${hora}</span></div>` +
+    `<div class="score-card__teams  mt-5 "><div class="team"><div><div class="team-layout--vertical"><div class="team__badge"><img alt="x" loading="lazy" srcSet="a 1x" src="/_next/image?url=https%3A%2F%2Fapi-web.monclubhouse.ffr.fr%2Fassets%2Fabc&amp;w=64&amp;q=75"/></div><span class="team__team-name  \n            team__team-name--winner">${local}</span></div></div></div>` +
+    `<div class="score-card__score__center text-center">${marcador}<div class="badge"><span class="badge__text badge__text--next-match">${estado}</span></div></div>` +
+    `<div class="team"><div><div class="team-layout--vertical"><div class="team__badge"><img alt="y" src="/_next/image?url=https%3A%2F%2Fapi-web.monclubhouse.ffr.fr%2Fassets%2Fdef&amp;w=64&amp;q=75"/></div><span class="team__team-name">${visita}</span></div></div></div></div></a></div></li>`;
+
+test('FFR: tarjetas, poules y tabla con los tantos contados de los partidos', () => {
+    const marcador = '<div class="score-card__score  score-card__score--white-text"><span class="score-card__score--winner">47</span><span class="separator mx-1">-</span><span class="score-card__score--loser">0</span></div>';
+    const html = tarjetaFfr('1581595', '21/08/2026', '19:30', 'Stade Montois', 'CS Vienne Rugby', marcador, 'Terminé')
+        + tarjetaFfr('1581675', '09/12/2026', '20:00', 'Rouen Normandie Rugby', 'CS Vienne Rugby', '', '')
+        + tarjetaFfr('1581676', '06/12/2026', '15:00', 'SC Albi', 'Stade Montois', '', 'Reporté');
+    const partidos = parseFfrMatches(html, liga('nationale-francia'), AHORA);
+    assert.equal(partidos.length, 3);
+    assert.equal(partidos[0].id, 'liga-ffr-1581595');
+    assert.equal(partidos[0].kickoffIso, '2026-08-21T17:30:00.000Z');
+    assert.equal(partidos[0].status, 'final');
+    assert.equal(partidos[0].home.score, 47);
+    assert.equal(partidos[0].away.score, 0);
+    // El host de los escudos de la FFR cierra todo en su robots.txt: no se enlaza.
+    // Solo el escudo local.
+    assert.equal(partidos[0].home.logo, '/clubs/stade-montois.png');
+    assert.equal(partidos[1].home.logo, '/clubs/rouen.png');
+    assert.equal(partidos[2].home.logo, '/clubs/albi.png');
+    assert.equal(partidos[0].roundLabel, 'Fecha 13');
+    assert.equal(partidos[1].status, 'scheduled');
+    assert.equal(partidos[2].status, 'postponed');
+
+    const tabla = '<tbody class="phase-ranking__body"><tr class="phase-ranking__row"><td class="sticky">1</td><td class="phase-ranking__cell phase-ranking__cell--team visible"><a href="/clubs/stade-montois/competitions/nationale/qualification-50109">Stade Montois</a></td>'
+        + '<td data-column="pointTerrain" class="c">54</td><td data-column="joues" class="c">13</td><td data-column="goalAverage" class="c">212</td><td data-column="gagnes" class="c">11</td><td data-column="nuls" class="c">1</td><td data-column="perdus" class="c">1</td><td data-column="bonusOffensif" class="c">5</td><td data-column="bonusDefensif" class="c">1</td><td data-column="tendances" class="c"></td></tr></tbody>';
+    const filas = parseFfrTable(tabla, partidos, 'Poule 1');
+    assert.deepEqual(
+        { ...filas[0], logo: undefined },
+        { position: 1, name: 'Stade Montois', logo: undefined, played: 13, won: 11, drawn: 1, lost: 1, pointsFor: 47, pointsAgainst: 0, tryBonus: 5, losingBonus: 1, points: 54, group: 'Poule 1' }
+    );
+
+    assert.equal(findFfrPhasePath('<meta id="__next-page-redirect" http-equiv="refresh" content="0;url=/nationales/nationale-2/qualification-50110/72955/calendrier-resultats"/>', 'nationale-2'), '/nationales/nationale-2/qualification-50110/72955');
+    const json = String.raw`"Poules\":[{\"id\":72955,\"url_monclubhouse\":\"/nationales/nationale-2/qualification-50110/72955\"},{\"id\":72956,\"url_monclubhouse\":\"/nationales/nationale-2/qualification-50110/72956\"}]`;
+    assert.deepEqual(findFfrPools(json, '/nationales/nationale-2/qualification-50110/72955'), [
+        '/nationales/nationale-2/qualification-50110/72955',
+        '/nationales/nationale-2/qualification-50110/72956',
+    ]);
+    assert.deepEqual(findFfrPools('', '/nationales/nationale/qualification-50109'), ['/nationales/nationale/qualification-50109']);
+});
+
+test('FFR XIII: el JSON embebido, la reprogramacion y la tabla con el nombre del club', () => {
+    const partido = (id: number, fecha: string, report: string | null, local: string, visita: string, rl: number | null, rv: number | null, equipoLocal: string) => ({
+        id, dt_rencontre: fecha, time_rencontre: '15:00', dt_report: report, lb_club_domicile: local, lb_club_visiteur: visita,
+        club_domicile_photo: 'logo x.png', club_visiteur_photo: null, resultat_domicile: rl, resultat_visiteur: rv, num_journee: '1',
+        equipe_domicile: { lb_equipe: equipoLocal, structure: { adresse_email_structure: 'no-se-lee@example.org' } },
+        equipe_visiteur: { lb_equipe: visita },
+    });
+    const datos = { 5190: [partido(12626, '2026-10-24', null, 'XIII LIMOUXIN', 'VILLENEUVE XIII RL', 48, 22, 'GRIZZLIES - XIII LIMOUXIN'),
+        partido(12700, '2026-12-05', '2026-12-13', 'LE XIII BAROUDEUR DE PIA', 'ST ESTEVE XIII CATALAN', null, null, 'LE XIII BAROUDEUR DE PIA')] };
+    const html = `<title>Championnat Super XIII - FFR XIII</title><script>var jsonContent = ${JSON.stringify(datos)};var otro = {"a":"}"};</script>`
+        + '<table class="ranking"><tr class="header-rank"><td class="rank"></td></tr><tr class="rank-line"> <td class="rank">2</td> <td class="teams-logos"> <img data-oi="https://licences.ffr13.fr/uploads/logo x.png"/> </td> <td class="team"> GRIZZLIES - XIII LIMOUXIN </td> <td class="points">15</td> <td class="played">5</td> <td class="win">5</td> <td class="draw">0</td> <td class="lost">0</td> <td class="pp">218</td> <td class="pc">56</td> <td class="diff">162</td> <td class="bonus">0</td> <td class="pen">0</td> <td class="forfait">0</td> </tr></table>';
+    const { matches, names } = parseFfr13Matches(html, liga('super-xiii-francia'), AHORA);
+    assert.equal(matches.length, 2);
+    assert.equal(matches[0].id, 'liga-ffr13-12626');
+    assert.equal(matches[0].home.name, 'XIII Limouxin');
+    // Escudo local (con variantes); el visitante, sin local, va con el de la fuente o vacio.
+    assert.equal(matches[0].home.logo, '/clubs/liga-team-ffr13-xiii-limouxin.png');
+    assert.equal(matches[1].home.logo, '/clubs/liga-team-ffr13-le-xiii-baroudeur-de-pia.png');
+    assert.equal(matches[0].status, 'final');
+    assert.equal(matches[0].kickoffIso, '2026-10-24T13:00:00.000Z');
+    // Reprogramado: va la fecha nueva.
+    assert.equal(matches[1].kickoffIso.slice(0, 10), '2026-12-13');
+    assert.equal(matches[1].status, 'scheduled');
+    assert.equal(JSON.stringify(matches).includes('example.org'), false);
+    const tabla = parseFfr13Table(html, names);
+    assert.equal(tabla[0].name, 'XIII Limouxin');
+    assert.equal(tabla[0].points, 15);
+    assert.equal(tabla[0].pointsFor, 218);
+    assert.equal(tabla[0].logo, '/clubs/liga-team-ffr13-xiii-limouxin.png');
+    assert.equal(prettyFfr13Name('LE XIII BAROUDEUR DE PIA'), 'Le XIII Baroudeur de Pia');
+    assert.equal(prettyFfr13Name('ST ESTEVE XIII CATALAN'), 'St Esteve XIII Catalan');
+});
+
+test('PZR: fechas en romanos, nombre sin sponsor y tabla con tantos "a-b"', () => {
+    const html = '<div class="calendar"><div class="one-round"><h4 class="title">Kolejka IX</h4><div class="d-flex"><div class="one-match"><span class="date-xs">13:00 # 22/08/2026</span><div class="d-flex"><span class="home">ORLEN Orkan Sochaczew</span><div class="score-box"><span class="d-flex score">124</span><span class="d-flex score">28</span></div><span class="away">WizjaMed Grot Budowlani Łódź</span><span class="date">13:00 # 22/08/2026</span></div></div>'
+        + '<div class="one-match"><span class="date-xs">13:00 # 12/12/2026</span><div class="d-flex"><span class="home">RC Orkan Sochaczew</span><div class="score-box"><span class="d-flex score"></span><span class="d-flex score"></span></div><span class="away">Budmex Rugby Białystok</span></div></div></div></div></div>';
+    const partidos = parsePolandMatches(html, liga('ekstraliga-polonia'), AHORA);
+    assert.equal(partidos.length, 2);
+    assert.equal(partidos[0].roundLabel, 'Fecha 9');
+    assert.equal(partidos[0].kickoffIso, '2026-08-22T11:00:00.000Z');
+    assert.equal(partidos[0].home.name, 'Orkan Sochaczew');
+    assert.equal(partidos[0].away.id, 'liga-team-pzr-budowlani-lodz');
+    assert.equal(partidos[0].status, 'final');
+    // El mismo club con otro sponsor es el mismo equipo.
+    assert.equal(partidos[1].home.id, partidos[0].home.id);
+    assert.equal(partidos[1].status, 'scheduled');
+
+    const tabla = parsePolandTable('<table class="w-100"><thead><tr><th>Drużyna</th><th>Pkt b.</th></tr></thead><tbody><tr> <td class="text-center">1</td> <td class="d-flex"> <span class="make-short-name xl"> WizjaMed Grot Budowlani Łódź </span> </td> <td>9</td><td>9</td><td>0</td><td>0</td><td>469-136</td><td>5</td><td>41</td> </tr></tbody></table>');
+    assert.deepEqual(tabla[0], { position: 1, name: 'Budowlani Łódź', logo: '', played: 9, won: 9, lost: 0, drawn: 0, pointsFor: 469, pointsAgainst: 136, tryBonus: 5, losingBonus: null, points: 41 });
+    assert.equal(shortPolishName('Life Style Catering RC Arka Gdynia'), 'Arka Gdynia');
+    assert.equal(slugOf('Budowlani Łódź'), 'budowlani-lodz');
+    assert.equal(findEkstraligaUrl('<a href="https://polskie.rugby/sezon/27/ekstraliga-rugby-20242025">x</a><a href="https://polskie.rugby/sezon/39/ekstraliga-rugby-20262027">Ekstraliga</a>'), 'https://polskie.rugby/sezon/39/ekstraliga-rugby-20262027');
+});
+
+test('Francia y Polonia apagan su copia de FlashScore', () => {
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'FRANCE: Nationale' })?.slug, 'nationale-francia');
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'FRANCE: Elite 1' })?.slug, 'super-xiii-francia');
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'FRANCE: Elite 1 Women' })?.slug, 'elite-1-femenina-francia');
+    assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'POLAND: Ekstraliga' })?.slug, 'ekstraliga-polonia');
 });
