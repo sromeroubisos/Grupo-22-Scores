@@ -10,6 +10,7 @@ import {
     wrLeagueBySlug,
     wrLeagueOfEventLabel,
     wrLeagueSeasonOf,
+    wrLeagueZoneLabels,
 } from './worldRugbyLeagues.ts';
 
 const elite = wrLeagueBySlug('serie-a-elite')!;
@@ -109,4 +110,35 @@ test('la tabla calculada: 4, 2 y el bonus defensivo por 7', () => {
     assert.equal(por.C.points, 6);
     assert.equal(tabla[0].name, 'C');
     assert.equal(por.A.played, 2);
+});
+
+test('zonas de tabla: por grupo, con "el ultimo" medido en cada grupo', () => {
+    const liga = {
+        slug: 'prueba',
+        zones: [
+            { name: 'Semifinales', kind: 'primary', from: 1, to: 2 },
+            { name: 'Descenso', kind: 'relegation', from: 'last', to: 'last' },
+            { name: 'Solo el 1', kind: 'secondary', from: 3, to: 3, groups: ['Grupo 1'] },
+        ],
+    } as const;
+    const etiquetas = wrLeagueZoneLabels(liga, 'wr-liga-prueba', [{ name: 'Grupo 1', size: 6 }, { name: 'Grupo 2', size: 4 }]) as {
+        position: number; group_id: string; label: { name: string; color: string };
+    }[];
+    const de = (g: string) => etiquetas.filter((e) => e.group_id === `wr-liga-prueba:${g}`).map((e) => `${e.position}:${e.label.name}`);
+    assert.deepEqual(de('Grupo 1'), ['1:Semifinales', '2:Semifinales', '6:Descenso', '3:Solo el 1']);
+    assert.deepEqual(de('Grupo 2'), ['1:Semifinales', '2:Semifinales', '4:Descenso']);
+    assert.ok(etiquetas.every((e) => /^#/.test(e.label.color)));
+});
+
+test('zonas de tabla: sin reglamento no se pinta nada', () => {
+    assert.deepEqual(wrLeagueZoneLabels({ slug: 'x' }, 'wr-liga-x', [{ name: 'X', size: 10 }]), []);
+});
+
+test('zonas de tabla: ningun reglamento del registro se sale de su rango', () => {
+    for (const liga of WR_LEAGUES) {
+        for (const z of liga.zones ?? []) {
+            if (typeof z.from === 'number' && typeof z.to === 'number') assert.ok(z.from <= z.to, `${liga.slug}: ${z.name}`);
+            assert.ok(z.name.trim().length > 0, liga.slug);
+        }
+    }
 });

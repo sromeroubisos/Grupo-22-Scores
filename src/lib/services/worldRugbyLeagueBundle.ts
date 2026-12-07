@@ -15,6 +15,8 @@ import {
     wrLeagueTableNote,
     wrLeagueSeasonOf,
     wrLeagueTournamentId,
+    wrLeagueGroupKey,
+    wrLeagueZoneLabels,
     type WrLeagueDef,
 } from './worldRugbyLeagues.ts';
 
@@ -222,6 +224,8 @@ export async function getWrLeagueTournamentBundle(
             team: identidad,
             participant: identidad,
             group_name: grupo,
+            // Para que la etiqueta de zona se resuelva dentro de SU grupo.
+            group_id: wrLeagueGroupKey(tournamentId, grupo),
             matches_played: f.played,
             matches_total: f.played,
             played: f.played,
@@ -282,7 +286,11 @@ export async function getWrLeagueTournamentBundle(
         standingsForm: [] as unknown[],
         standingsHtFt: [] as unknown[],
         standingsOverUnder: [] as unknown[],
-        teamLabels: [] as unknown[],
+        teamLabels: wrLeagueZoneLabels(
+            league,
+            tournamentId,
+            standings.map((g) => ({ name: g.group_name, size: g.rows.length })),
+        ) as unknown[],
         topScorers: [] as unknown[],
         draw: [] as unknown[],
         // Sin `id` a proposito: ver el comentario gemelo en el bundle de RugbyPass.

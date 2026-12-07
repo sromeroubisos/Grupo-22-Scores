@@ -23,6 +23,7 @@
 
 import type { MatchStatus } from '@/types/match';
 import { WR_MATCH_ID_PREFIX, classifyWrStatus } from './worldRugbyEventParser.ts';
+import { RUGBYPASS_ZONE_COLORS, type RugbyPassZoneKind } from './rugbyPassCatalog.ts';
 
 export const WR_LEAGUE_TOURNAMENT_PREFIX = 'wr-liga-';
 export const WR_LEAGUE_LOGO = '/competiciones/world-rugby.png';
@@ -58,11 +59,71 @@ export interface WrLeagueDef {
      * confunde con una liga homonima de otro pais.
      */
     flashScoreNames: readonly string[];
+    /**
+     * Las zonas de la tabla (la banda de color por puesto), segun el reglamento
+     * de la temporada en curso. Ninguna federacion las publica en su tabla: salen
+     * de su reglamento o de la prensa, con la fuente al lado. Sin reglamento
+     * confirmado, no van: pintar mal un descenso es peor que no pintar nada.
+     */
+    zones?: readonly WrLeagueZone[];
+}
+
+export interface WrLeagueZone {
+    /** Como se lee en la leyenda, en castellano. */
+    name: string;
+    /** El color, con el vocabulario de las zonas de RugbyPass. */
+    kind: RugbyPassZoneKind;
+    /** Puestos, inclusive y en base 1. `'last'` = el ultimo de la tabla, sea cual sea su tamano. */
+    from: number | 'last';
+    to: number | 'last';
+    /** Solo en estos grupos (`Grupo 1`…). Sin `groups`, vale en todos. */
+    groups?: readonly string[];
+}
+
+/** El `group_id` que llevan la fila y su etiqueta: un torneo externo no tiene grupos en la base. */
+export function wrLeagueGroupKey(tournamentId: string, group: string): string {
+    return `${tournamentId}:${group}`;
+}
+
+/**
+ * Las etiquetas de zona de una liga, en la forma que lee `resolveStandingsRowLabel`
+ * (una asignacion por puesto y por grupo). Se miden sobre cada grupo por separado:
+ * la Serie A femenina tiene grupos de 4, 5 y 6, y "el ultimo" es otro puesto en cada uno.
+ */
+export function wrLeagueZoneLabels(
+    league: Pick<WrLeagueDef, 'slug' | 'zones'>,
+    tournamentId: string,
+    groups: readonly { name: string; size: number }[],
+): Record<string, unknown>[] {
+    const salida: Record<string, unknown>[] = [];
+    for (const grupo of groups) {
+        for (const zona of league.zones ?? []) {
+            if (zona.groups && !zona.groups.includes(grupo.name)) continue;
+            const desde = zona.from === 'last' ? grupo.size : zona.from;
+            const hasta = Math.min(zona.to === 'last' ? grupo.size : zona.to, grupo.size);
+            const labelId = `wr-zone-${league.slug}-${zona.kind}-${zona.name}`;
+            for (let pos = Math.max(desde, 1); pos <= hasta; pos++) {
+                salida.push({
+                    id: `${labelId}-${grupo.name}-${pos}`,
+                    label_id: labelId,
+                    club_id: null,
+                    position: pos,
+                    tournament_id: tournamentId,
+                    phase_id: null,
+                    group_id: wrLeagueGroupKey(tournamentId, grupo.name),
+                    created_at: null,
+                    label: { id: labelId, name: zona.name, color: RUGBYPASS_ZONE_COLORS[zona.kind], scope: 'standings' },
+                });
+            }
+        }
+    }
+    return salida;
 }
 
 export const WR_LEAGUES: readonly WrLeagueDef[] = [
     {
         slug: 'serie-a-elite',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 4 }, { name: 'Descenso', kind: 'relegation', from: 'last', to: 'last' }],
         name: 'Serie A Elite',
         country: 'Italia',
         logo: '/competiciones/liga-serie-a-elite.png',
@@ -75,6 +136,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'coppa-italia',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 2 }],
         name: 'Coppa Italia',
         country: 'Italia',
         logo: '/competiciones/liga-coppa-italia.png',
@@ -96,6 +158,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'serie-a1-italia',
+        zones: [{ name: 'Semifinales de ascenso', kind: 'primary', from: 1, to: 3, groups: ['Grupo 1'] }, { name: 'Pasa al Gruppo 2', kind: 'relegation', from: 11, to: 12, groups: ['Grupo 1'] }, { name: 'Cuartos de final', kind: 'secondary', from: 1, to: 1, groups: ['Grupo 2', 'Grupo 3', 'Grupo 4'] }, { name: 'Descenso a Serie B', kind: 'relegation', from: 11, to: 12, groups: ['Grupo 2', 'Grupo 3', 'Grupo 4'] }],
         name: 'Serie A1',
         country: 'Italia',
         logo: '/competiciones/fed-fir.png',
@@ -106,6 +169,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'serie-b-italia',
+        zones: [{ name: 'Ascenso', kind: 'primary', from: 1, to: 1 }, { name: 'Descenso', kind: 'relegation', from: 'last', to: 'last' }],
         name: 'Serie B',
         country: 'Italia',
         logo: '/competiciones/fed-fir.png',
@@ -116,6 +180,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'serie-a-elite-femenina',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 4 }, { name: 'Descenso', kind: 'relegation', from: 'last', to: 'last' }],
         name: 'Serie A Elite Femenina',
         country: 'Italia',
         logo: '/competiciones/liga-serie-a-elite-femenina.png',
@@ -126,6 +191,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'serie-a-femenina-italia',
+        zones: [{ name: 'Final', kind: 'primary', from: 1, to: 1, groups: ['Grupo 1'] }, { name: 'Pasa a grupo territorial', kind: 'relegation', from: 'last', to: 'last', groups: ['Grupo 1'] }, { name: 'Cuartos de final', kind: 'secondary', from: 1, to: 2, groups: ['Grupo 2', 'Grupo 3', 'Grupo 4'] }],
         name: 'Serie A Femenina',
         country: 'Italia',
         logo: '/competiciones/fed-fir.png',
@@ -146,6 +212,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'under-18-italia',
+        zones: [{ name: 'Cuartos de final', kind: 'primary', from: 1, to: 2 }, { name: 'Barrage por la plaza 2027/28', kind: 'playoff', from: 6, to: 'last' }],
         name: 'Campeonato Under 18',
         country: 'Italia',
         logo: '/competiciones/fed-fir.png',
@@ -156,6 +223,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'english-championship',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 2 }, { name: 'Cuartos de final', kind: 'secondary', from: 3, to: 6 }, { name: 'Promoción', kind: 'playoff', from: 12, to: 13 }, { name: 'Descenso', kind: 'relegation', from: 14, to: 14 }],
         name: 'Championship',
         country: 'Inglaterra',
         logo: '/competiciones/liga-english-championship.png',
@@ -183,6 +251,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'heartland-championship',
+        zones: [{ name: 'Meads Cup', kind: 'primary', from: 1, to: 4 }, { name: 'Lochore Cup', kind: 'secondary', from: 5, to: 8 }],
         name: 'Heartland Championship',
         country: 'Nueva Zelanda',
         logo: '/competiciones/liga-heartland-championship.png',
@@ -201,6 +270,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'super-rugby-aus',
+        zones: [{ name: 'Final', kind: 'primary', from: 1, to: 2 }],
         name: 'Super Rugby AUS',
         country: 'Australia',
         logo: '/competiciones/liga-super-rugby-aus.png',
@@ -210,6 +280,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'celtic-challenge',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 4 }],
         name: 'Celtic Challenge',
         country: 'Internacional',
         logo: '/competiciones/liga-celtic-challenge.png',
@@ -229,6 +300,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     // ── Desde la web oficial de cada federacion (`ligas-oficiales-sync`) ──
     {
         slug: 'super-rygbi-cymru',
+        zones: [{ name: 'Cuartos de final', kind: 'primary', from: 1, to: 6 }, { name: 'Wildcard', kind: 'secondary', from: 7, to: 10 }],
         name: 'Super Rygbi Cymru',
         country: 'Gales',
         label: null,
@@ -249,6 +321,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'premiership-escocia',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 4 }, { name: 'Descenso', kind: 'relegation', from: 'last', to: 'last' }],
         name: 'Arnold Clark Premiership',
         country: 'Escocia',
         logo: '/competiciones/fed-scottish-rugby.png',
@@ -299,6 +372,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
     },
     {
         slug: 'd1-belgica',
+        zones: [{ name: 'Semifinales', kind: 'primary', from: 1, to: 2 }, { name: 'Play-off', kind: 'secondary', from: 3, to: 6 }, { name: 'Promoción', kind: 'playoff', from: 8, to: 8 }, { name: 'Descenso', kind: 'relegation', from: 9, to: 10 }],
         name: 'Division 1',
         country: 'Bélgica',
         logo: '/competiciones/liga-d1-belgica.png',
