@@ -10606,7 +10606,8 @@ function drawG22ListBar(
     height: number,
     radius: number,
     color?: string,
-    shadowAlpha = 0.5
+    shadowAlpha = 0.5,
+    inverted = false
 ) {
     ctx.save();
     ctx.shadowColor = `rgba(0,0,0,${shadowAlpha})`;
@@ -10627,9 +10628,18 @@ function drawG22ListBar(
     const light = color ? mixHexColors(base, '#ffffff', 0.22) : '#9a9a9a';
     const dark = color ? mixHexColors(base, '#000000', 0.55) : '#262626';
     const fill = ctx.createLinearGradient(x, y, x + width, y + height);
-    fill.addColorStop(0, light);
-    fill.addColorStop(0.42, base);
-    fill.addColorStop(1, dark);
+    // Las etiquetas (filas de la tabla, barras de la fecha) van invertidas:
+    // oscuras a la izquierda y encendidas a la derecha. La cabecera y la regla
+    // de arriba quedan como estaban.
+    if (inverted) {
+        fill.addColorStop(0, dark);
+        fill.addColorStop(0.58, base);
+        fill.addColorStop(1, light);
+    } else {
+        fill.addColorStop(0, light);
+        fill.addColorStop(0.42, base);
+        fill.addColorStop(1, dark);
+    }
     ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.roundRect(x, y, width, height, radius);
@@ -10826,16 +10836,30 @@ function drawG22ListHeader(
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = tone.ink;
-        const size = setFilledFont(ctx, headline, u(960), '900', PLATE_FONT_TITLE, Math.round(u(60)), Math.round(u(128)));
-        const ascent = ctx.measureText(headline).actualBoundingBoxAscent || size * 0.75;
-        // En los fondos claros (G22 Light, Silver Sky) la tinta es oscura y una
-        // sombra negra debajo la empasta: la sombra solo va sobre campo oscuro.
-        if (tone.isDarkField) {
-            ctx.shadowColor = 'rgba(0,0,0,0.38)';
-            ctx.shadowBlur = Math.round(size * 0.14);
-            ctx.shadowOffsetY = Math.round(size * 0.04);
+        // El título ocupa el ancho de la regla y de las barras (73 → 1007). De
+        // la más angosta a la más ancha (M, C, E), la primera que llena ese
+        // ancho sin pasarse de alto; un titular corto termina en la expandida.
+        const targetWidth = u(934);
+        const maxSize = Math.round(u(132));
+        const families = [DHARMA_GOTHIC_M_FAMILY, DHARMA_GOTHIC_C_FAMILY, DHARMA_GOTHIC_E_FAMILY]
+            .map((family) => `${family.replace(', sans-serif', '')}, "G22 Dharma Gothic", "Bebas Neue", "Outfit", sans-serif`);
+        let size = maxSize;
+        let family = families[families.length - 1];
+        for (const candidate of families) {
+            ctx.font = `900 100px ${candidate}`;
+            const fit = Math.floor(100 * (targetWidth / Math.max(1, measureInkWidth(ctx, headline))));
+            family = candidate;
+            size = Math.min(fit, maxSize);
+            if (fit <= maxSize) break;
         }
-        ctx.fillText(headline, W / 2, y(126) + ascent / 2);
+        ctx.textAlign = 'left';
+        ctx.font = `900 ${size}px ${family}`;
+        const metrics = ctx.measureText(headline);
+        const ascent = metrics.actualBoundingBoxAscent || size * 0.75;
+        // Centrado por la tinta, no por la caja: así toca las dos puntas de la regla.
+        const inkLeft = metrics.actualBoundingBoxLeft || 0;
+        const inkWidth = measureInkWidth(ctx, headline);
+        ctx.fillText(headline, W / 2 - inkWidth / 2 + inkLeft, y(126) + ascent / 2);
         ctx.restore();
     }
 
@@ -10874,11 +10898,6 @@ function drawG22ListHeader(
         ctx.font = `900 ${textSize}px ${G22_LIST_TEXT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
-        if (tone.isDarkField) {
-            ctx.shadowColor = 'rgba(0,0,0,0.35)';
-            ctx.shadowBlur = Math.round(u(6));
-            ctx.shadowOffsetY = Math.round(u(2));
-        }
         const ascent = ctx.measureText(subline).actualBoundingBoxAscent || textSize * 0.72;
         ctx.fillText(subline, blockLeft + logoWidth + gap, y(231) + ascent / 2);
         ctx.restore();
@@ -10902,10 +10921,12 @@ function drawG22ListFooterMark(ctx: CanvasRenderingContext2D, frame: G22ListFram
     ctx.restore();
 }
 
-function setG22TextShadow(ctx: CanvasRenderingContext2D, frame: G22ListFrame) {
-    ctx.shadowColor = 'rgba(0,0,0,0.38)';
-    ctx.shadowBlur = Math.round(frame.u(6));
-    ctx.shadowOffsetY = Math.round(frame.u(2));
+// Los textos de la placa van planos, sin sombra (pedido del usuario): limpia
+// la sombra que pudiera haber quedado del dibujo anterior.
+function setG22TextShadow(ctx: CanvasRenderingContext2D, _frame: G22ListFrame) {
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
 }
 
 function padG22Score(value: number | undefined): string {
@@ -11005,7 +11026,7 @@ async function drawG22ListDailyMatches(
         const cy = top + barH / 2;
         const homeLogo = crests[index * 2] || null;
         const awayLogo = crests[index * 2 + 1] || null;
-        drawG22ListBar(ctx, barX, top, barW, barH, radius);
+        drawG22ListBar(ctx, barX, top, barW, barH, radius, undefined, 0.5, true);
 
         if (showNames) {
             const clip = { x: barX, y: top, w: barW, h: barH, r: radius };
@@ -11254,7 +11275,7 @@ async function drawG22ListStandings(
             // Estadisticas: el podio va en oro, plata y bronce; las posiciones, en el color de su zona.
             const podium = isStatsTable ? G22_PODIUM_COLORS[Number(row.pos) - 1] : undefined;
             const zoneHex = podium || normalizeHexColor(row.zoneColor);
-            drawG22ListBar(ctx, tableX, rowTop, tableW, rowH, radius, isHexColor(zoneHex) ? zoneHex : undefined);
+            drawG22ListBar(ctx, tableX, rowTop, tableW, rowH, radius, isHexColor(zoneHex) ? zoneHex : undefined, 0.5, true);
 
             drawG22MaskedCrest(ctx, teamLogos[logoIndex] || null, row.team, row.teamLogo, crestCx, cy, crestSize, {
                 x: tableX,
