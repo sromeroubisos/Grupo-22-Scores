@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { ExportImagePreview, type ChampionData, type DailyMatchesData, type LineupsData, type MatchStatsData, type SquadData, type StandingsData } from '@/components/ExportImage';
 import type { ExportVisualFamily } from '@/lib/exports/activeDesign';
+import { EXPORT_PALETTES } from '@/lib/exports/exportPalettes';
 
 const FAMILIES: Array<{ value: ExportVisualFamily; label: string }> = [
     { value: 'fanV5', label: 'Fan V5' },
@@ -224,11 +225,9 @@ const IMPACTO_CONTROLS: Array<{ id: 'field' | 'ink' | 'bar' | 'row'; label: stri
     { id: 'row', label: 'Filas', placeholder: '#111827' },
 ];
 
-const PALETTES = [
-    { id: 'navy', label: 'Rugby Navy', bgColor: '#0f172a', accentColor: '#38bdf8' },
-    { id: 'crimson', label: 'Crimson Night', bgColor: '#111827', accentColor: '#ef4444' },
-    { id: 'g22', label: 'G22 Dark', bgColor: '#0a0a0b', accentColor: '#00a365' },
-];
+// Las mismas siete paletas predeterminadas del modal, para ver cada familia
+// con los fondos que de verdad se van a usar (?palette=g22-dark, rugby-navy...).
+const PALETTES = EXPORT_PALETTES.map((palette) => ({ id: palette.id, label: palette.name, bgColor: palette.bg, accentColor: palette.accent }));
 
 // El estado inicial se puede fijar por query (?family=g22Base&palette=crimson
 // &format=story&mode=horario) para poder capturar variantes sin ir a los botones.
@@ -279,6 +278,8 @@ export default function ExportLabPage() {
         fieldEnd: impacto.bar,
         ink: impacto.ink,
         brand: (readQuery('brand') || 'auto') as 'auto' | 'salida22' | 'cornerCorto' | 'g22tv' | 'g22scores' | 'none',
+        // La fecha de G22 Base sin nombres de club (escudos enteros): &names=0.
+        teamNames: readQuery('names') !== '0',
     };
 
     return (
@@ -378,6 +379,7 @@ export default function ExportLabPage() {
                         format={format}
                         standingsExportMode="table"
                         previewColors={previewColors}
+                        plateOptions={plateOptions}
                         className="lab-preview"
                     />
                 </figure>
@@ -390,6 +392,7 @@ export default function ExportLabPage() {
                         format={format}
                         dailyMatchesTimeMode="time"
                         previewColors={previewColors}
+                        plateOptions={plateOptions}
                         className="lab-preview"
                     />
                 </figure>
