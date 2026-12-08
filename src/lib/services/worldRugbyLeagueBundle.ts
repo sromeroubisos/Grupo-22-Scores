@@ -167,6 +167,12 @@ export async function getWrLeagueTournamentBundle(
         .sort((a, b) => a.date_time.localeCompare(b.date_time))
         .map((f) => partidoVista(f, league));
 
+    // Vigente si tiene algun partido de hace menos de 30 dias o por jugar. Se
+    // mira la FECHA y no el estado: una edicion vieja sin marcadores publicados
+    // (la Zona B de la Africa Cup) no puede quedar "en curso" para siempre.
+    const ultimaFecha = filas.reduce((max, f) => (f.date_time > max ? f.date_time : max), '');
+    const vigente = ultimaFecha !== '' && Date.parse(ultimaFecha) >= Date.parse(nowIso) - 30 * 24 * 3600 * 1000;
+
     // La tabla oficial vale solo para la temporada en curso: es lo unico que
     // publican las federaciones. Las temporadas viejas se calculan.
     const oficial = temporada && temporada === hoy ? await leerTablaOficial(supabase, tournamentId) : null;
@@ -268,6 +274,7 @@ export async function getWrLeagueTournamentBundle(
             tournament_template_id: tournamentId,
             season_id: temporada,
             season: temporada,
+            is_current: vigente,
             name: league.name,
             full_name: league.name,
             country: { name: league.country },
