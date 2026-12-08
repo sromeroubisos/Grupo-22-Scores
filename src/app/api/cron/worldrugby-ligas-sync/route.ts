@@ -20,6 +20,7 @@ import { WR_API_URL } from '@/lib/services/worldRugbyEventParser';
 import { escudoDe } from '@/lib/services/officialLeagues/common';
 import { getNationalTeamFlag } from '@/lib/utils/teamLogoOverrides';
 import {
+    WR_LEAGUES,
     WR_LEAGUE_LOGO,
     parseWrLeagueSchedule,
     wrLeagueOfEventLabel,
@@ -90,16 +91,23 @@ export async function GET(request: Request) {
     const errors: string[] = [];
 
     // ── Los eventos ─────────────────────────────────────────────────────────
-    const eventos: { id: string; label: string }[] = [];
+    const eventos: { id: string; label: string; inicio: number | null }[] = [];
+    // Ventana comun de 400 dias; una competicion que no se juega todos los anos
+    // pide mas (`lookbackDays`) y solo ella usa lo que queda fuera de la comun.
+    const VENTANA_COMUN = 400;
+    const ventanaMaxima = Math.max(VENTANA_COMUN, ...WR_LEAGUES.map((l) => l.lookbackDays ?? 0));
     try {
-        const desde = isoDia(ahora - 400 * DIA);
+        const desde = isoDia(ahora - ventanaMaxima * DIA);
         const hasta = isoDia(ahora + 300 * DIA);
         for (let pagina = 0; pagina < 10; pagina++) {
             const json = (await wrJson(
                 `/event?startDate=${desde}&endDate=${hasta}&pageSize=100&page=${pagina}`
-            )) as { content?: { id?: string; label?: string }[]; pageInfo?: { numPages?: number } };
+            )) as {
+                content?: { id?: string; label?: string; start?: { millis?: number } }[];
+                pageInfo?: { numPages?: number };
+            };
             for (const e of json.content ?? []) {
-                if (e.id && e.label) eventos.push({ id: e.id, label: e.label });
+                if (e.id && e.label) eventos.push({ id: e.id, label: e.label, inicio: e.start?.millis ?? null });
             }
             if (pagina + 1 >= (json.pageInfo?.numPages ?? 1)) break;
         }
@@ -115,6 +123,8 @@ export async function GET(request: Request) {
     for (const evento of eventos) {
         const liga = wrLeagueOfEventLabel(evento.label);
         if (!liga) continue;
+        const ventana = Math.max(VENTANA_COMUN, liga.lookbackDays ?? 0);
+        if (evento.inicio !== null && evento.inicio < ahora - ventana * DIA) continue;
         try {
             const json = await wrJson(`/event/${evento.id}/schedule?language=en`);
             const delEvento = parseWrLeagueSchedule(json, liga, ahora);

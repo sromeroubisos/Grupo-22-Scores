@@ -72,6 +72,13 @@ export interface WrLeagueDef {
      * los puntos de otro deporte.
      */
     noTable?: boolean;
+    /**
+     * Cuantos dias hacia atras se busca la ultima edicion, si no se juega todos
+     * los anos. La ventana comun (400 dias) deja afuera a la Africa Cup 2025, que
+     * fue la clasificacion al Mundial y no tiene edicion 2026: sin esto la
+     * competicion desaparece entre ediciones aunque su ultimo torneo sea oficial.
+     */
+    lookbackDays?: number;
 }
 
 export interface WrLeagueZone {
@@ -314,6 +321,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         logo: '/competiciones/fed-rugby-africa.png',
         label: /^Rugby Africa Cup \d{4}$/i,
         seasonStartMonth: 1,
+        lookbackDays: 800,
         flashScoreNames: [],
     },
     {
