@@ -86,7 +86,8 @@
     cursor: pointer;
     transition: background-color 180ms ease, color 180ms ease, transform 120ms ease-out;
 }
-.tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Un nombre largo pasa a dos renglones: nunca se corta. */
+.tab > span { min-width: 0; line-height: 1.15; text-align: center; }
 .tab:hover { color: var(--aw-fg); }
 .tab:active { transform: scale(0.97); transition-duration: 60ms; }
 .tab:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
