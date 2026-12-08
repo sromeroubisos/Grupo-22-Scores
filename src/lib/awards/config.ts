@@ -46,6 +46,7 @@ export interface AwardCategory {
 export const AWARD_SECTIONS = [
     { key: 'local', label: 'Rugby local' },
     { key: 'internacional', label: 'Rugby internacional' },
+    { key: 'entrenador', label: 'Entrenador del año' },
     { key: 'super-rugby-americas', label: 'Super Rugby Américas' },
 ] as const;
 export type AwardSection = (typeof AWARD_SECTIONS)[number]['key'];
@@ -204,7 +205,7 @@ const ENTRENADOR: AwardCategory = {
     group: 'Local',
     description: 'Los cinco candidatos, o el que vos postules. Un voto.',
     curated: true,
-    section: 'local',
+    section: 'entrenador',
     opensAt: '2026-12-08T16:15:00-03:00',
     writeIn: true,
 };

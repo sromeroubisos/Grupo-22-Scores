@@ -180,6 +180,7 @@
     box-shadow: 0 1px 0 color-mix(in srgb, var(--aw-gold1) 35%, transparent) inset, 0 18px 40px -24px var(--aw-glow);
 }
 .slot[data-open='false'] { background: transparent; border-style: dashed; }
+.slot:only-child { grid-column: 1 / -1; }
 .slotHead {
     display: flex;
     align-items: center;
@@ -374,7 +375,9 @@
     .logo img { max-width: 88px; }
     .title { font-size: 42px; }
     .sub { font-size: 14px; }
-    /* Tres partes iguales no entran: cada pestaña en dos renglones, centrados. */
+    /* Todas en una fila no entran: dos por fila, la de Votos a lo ancho, y cada una en dos renglones. */
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tabAdmin { grid-column: 1 / -1; }
     .tab { flex-direction: column; gap: 5px; height: 58px; padding: 0 6px; font-size: 13px; }
     .tab > span { white-space: normal; text-align: center; line-height: 1.15; }
     .soon { padding: 2px 6px; font-size: 8.5px; }

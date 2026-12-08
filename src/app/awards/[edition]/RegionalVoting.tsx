@@ -471,15 +471,19 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                 <div className={styles.logo}><EditionLogo config={config} /></div>
                 <div className={styles.headText}>
                     <p className={styles.kicker}>Salida 22 Awards · {state.edition.season}</p>
-                    <h2 className={`${base.display} ${base.gold} ${styles.title}`}>Jugador del año</h2>
-                    <p className={styles.sub}>Cinco candidatos por torneo. Un voto en cada uno, y lo podés cambiar. Cada votación abre cuando sale su carrusel.</p>
+                    <h2 className={`${base.display} ${base.gold} ${styles.title}`}>{tab === 'entrenador' ? 'Entrenador del año' : 'Jugador del año'}</h2>
+                    <p className={styles.sub}>
+                        {tab === 'entrenador'
+                            ? 'Cinco candidatos, o el que vos postules. Un voto, y lo podés cambiar.'
+                            : 'Cinco candidatos por torneo. Un voto en cada uno, y lo podés cambiar. Cada votación abre cuando sale su carrusel.'}
+                    </p>
                     {!signedIn ? (
                         <button type="button" className={`${base.btn} ${base.btnPrimary}`} onClick={toLogin}>Entrar con mi mail para votar</button>
                     ) : null}
                 </div>
             </header>
 
-            {/* Las pestañas: rugby local, internacional y Super Rugby Américas. */}
+            {/* Las pestañas: rugby local, internacional, entrenador y Super Rugby Américas. */}
             <div
                 className={styles.tabs}
                 role="tablist"
@@ -529,7 +533,9 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                 </div>
             ) : (
             <>
-            {/* El índice de torneos: de un vistazo, cuál está abierto y cuándo abre cada uno. */}
+            {/* El índice de torneos: de un vistazo, cuál está abierto y cuándo abre cada uno.
+                Con una sola votación en la pestaña no hay nada que indexar. */}
+            {regions.length > 1 ? (
             <nav className={styles.rail} aria-label="Torneos">
                 {regions.map((category) => {
                     const open = isCategoryOpen(category, now);
@@ -543,6 +549,7 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                     );
                 })}
             </nav>
+            ) : null}
 
             <div className={styles.slots}>
                 {regions.map((category) => {
