@@ -43,7 +43,7 @@ import { normalizeTeamLabelAssignments, resolveStandingsRowLabel } from '@/lib/t
 import { addDaysToIsoDate, APP_TIMEZONE, formatDateInTimeZone, formatDateKey } from '@/lib/timezone';
 import type { TournamentInitialData } from '@/lib/server/fetchTournamentData';
 import { normalizeTournamentFormat } from '@/lib/utils/tournamentFormat';
-import { sortMatchesByDate } from '@/lib/utils/matchOrdering';
+import { getMatchSortTimestamp, sortMatchesByDate } from '@/lib/utils/matchOrdering';
 import { resolveLogoPreviewSrc } from '@/lib/utils/logoUrl';
 import { resolveTeamLogo } from '@/lib/utils/teamLogoOverrides';
 import { resolveTournamentLogo as resolveTournamentLogoSource } from '@/lib/utils/tournamentLogo';
@@ -554,6 +554,19 @@ function getMatchRenderKey(match: any, fallbackIndex: number): string {
     const awayName = match.away_team?.name || match.event_away_team || match.away_team_name || 'away';
 
     return `${homeName}-${awayName}-${timestamp}-${fallbackIndex}`;
+}
+
+/**
+ * Un partido "programado" cuya hora ya pasó hace más de 6 h no es próximo: se
+ * jugó y la fuente no publicó el resultado (la CRAA deja en blanco media D1AA;
+ * World Rugby deja en "U" la Zona B de la Rugby Africa Cup). Va aparte, nunca
+ * como "Próximo partido".
+ */
+const STALE_FIXTURE_MS = 6 * 60 * 60 * 1000;
+function isStaleFixture(match: any, nowMs: number): boolean {
+    if (resolverEstado(match?.status).estado !== 'programado') return false;
+    const ts = getMatchSortTimestamp(match);
+    return ts > 0 && ts < nowMs - STALE_FIXTURE_MS;
 }
 
 /** Pick the most relevant match to feature: live > next scheduled > last result */
@@ -3848,7 +3861,11 @@ export default function TournamentDetailPage({
     };
 
     // Quick stats
-    const stats = getQuickStats(results, fixtures, overallRows, teamsList.length, zonaDelVisitante);
+    // Lo pasado sin resultado no es "próximo" (ver `isStaleFixture`).
+    const nowForFixtures = Date.now();
+    const upcomingFixtures = fixtures.filter((m) => !isStaleFixture(m, nowForFixtures));
+    const staleFixtures = fixtures.filter((m) => isStaleFixture(m, nowForFixtures));
+    const stats = getQuickStats(results, upcomingFixtures, overallRows, teamsList.length, zonaDelVisitante);
 
     /* El escudo del líder pasa por el MISMO doble camino que la tabla de posiciones:
        primero el que trae la fila y, si no trae, el del plantel resuelto por
@@ -3862,7 +3879,7 @@ export default function TournamentDetailPage({
     const tournamentStatus = getTournamentStatus(details);
 
     // Featured match
-    const featured = getFeaturedMatch(results, fixtures);
+    const featured = getFeaturedMatch(results, upcomingFixtures);
     const motorsportSeasonYear = isMotorsportTournament ? getMotorsportSeasonYear(details, yearDisplay) : null;
     const motorsportSeasonEvents = isMotorsportTournament
         ? [...results, ...fixtures]
@@ -5495,7 +5512,7 @@ export default function TournamentDetailPage({
                             )}
 
                             {/* Upcoming Matches */}
-                            {(isMotorsportTournament || fixtures.length > 0 || motorsportSeasonEvents.length > 0) && (
+                            {(isMotorsportTournament || upcomingFixtures.length > 0 || motorsportSeasonEvents.length > 0) && (
                                 <div className={styles.sectionCard}>
                                     <div className={styles.sectionHeader}>
                                         <h2 className={styles.sectionTitle}>{isMotorsportTournament ? 'Calendario de la temporada' : summaryFixturesTitle}</h2>
@@ -5509,7 +5526,7 @@ export default function TournamentDetailPage({
                                         </div>
                                     ) : (
                                         <div className={styles.matchList}>
-                                            {fixtures.slice(0, 5).map((m, idx) => renderCompetitionItem(m, false, idx))}
+                                            {upcomingFixtures.slice(0, 5).map((m, idx) => renderCompetitionItem(m, false, idx))}
                                         </div>
                                     )}
                                 </div>
@@ -5776,7 +5793,7 @@ export default function TournamentDetailPage({
                                     tournament: tournamentData?.name || 'Torneo',
                                     sport: tournamentData?.sportId,
                                     tournamentLogo,
-                                    matches: fixtures.map(m => ({
+                                    matches: upcomingFixtures.map(m => ({
                                         homeTeam: getMatchExportTeamName(m, 'home', isEspnTournament),
                                         awayTeam: getMatchExportTeamName(m, 'away', isEspnTournament),
                                         homeTeamFull: getMatchExportTeamName(m, 'home', true),
@@ -5796,8 +5813,8 @@ export default function TournamentDetailPage({
                             />
                         </div>
                         <SponsorBand compact sponsors={sponsorTiers.main} size="main" label="Main sponsors" className={styles.sponsorBandGap} />
-                        {!isMotorsportTournament && sponsorTiers.medios.length > 0 && fixtures.length > 0 ? (
-                            renderMatchDaysSplit(fixtures, false)
+                        {!isMotorsportTournament && sponsorTiers.medios.length > 0 && upcomingFixtures.length > 0 ? (
+                            renderMatchDaysSplit(upcomingFixtures, false)
                         ) : (
                         <div className={styles.sectionCard}>
                             {isMotorsportTournament ? (
@@ -5808,12 +5825,23 @@ export default function TournamentDetailPage({
                                 </div>
                             ) : (
                                 <div className={styles.matchList}>
-                                    {fixtures.length > 0
-                                        ? renderMatchListWithDayDividers(fixtures, false)
+                                    {upcomingFixtures.length > 0
+                                        ? renderMatchListWithDayDividers(upcomingFixtures, false)
                                         : <p className={styles.emptyState}>No hay partidos programados.</p>}
                                 </div>
                             )}
                         </div>
+                        )}
+                        {!isMotorsportTournament && staleFixtures.length > 0 && (
+                            <div className={styles.sectionCard} style={{ marginTop: 16 }}>
+                                <h3 className={styles.pageTitle} style={{ fontSize: '1rem' }}>Sin resultado publicado</h3>
+                                <p className={styles.emptyState} style={{ textAlign: 'left', padding: '0 0 8px' }}>
+                                    Partidos con la fecha ya pasada cuyo resultado la fuente oficial todavía no cargó.
+                                </p>
+                                <div className={styles.matchList}>
+                                    {renderMatchListWithDayDividers(staleFixtures, false)}
+                                </div>
+                            </div>
                         )}
                     </div>
                 )}
