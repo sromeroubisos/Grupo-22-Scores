@@ -56,7 +56,7 @@ export const maxDuration = 120;
 const LOTE = 100;
 const MARGEN_RECESO_DIAS = 14;
 
-const COLUMNAS_PARTIDO = 'id, external_id, tournament_id, season_id, phase_id, home_club_id, away_club_id, date_time, status, score, round_uuid, round_label, notes, home_base_points, away_base_points, home_bonus_points, away_bonus_points';
+const COLUMNAS_PARTIDO = 'id, external_id, tournament_id, season_id, phase_id, home_club_id, away_club_id, date_time, status, score, round_uuid, round_label, notes, home_base_points, away_base_points, home_bonus_points, away_bonus_points, group_id';
 
 interface FaseCraa {
   division: string;
@@ -86,6 +86,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const enSeco = url.searchParams.get('dry') === '1';
   const forzar = url.searchParams.get('forzar') === '1';
+  // Rehace las tablas de todas las divisiones aunque no haya cambiado ningún
+  // partido (al cambiar la forma de los grupos, por ejemplo).
+  const recalcular = url.searchParams.get('recalcular') === '1';
   const arranque = Date.now();
   const ahora = new Date();
   const supabase = createAdminClient();
@@ -149,7 +152,7 @@ export async function GET(req: Request) {
   // ── Lo que ya está: alias, participantes, rondas, partidos ─────────────────
   const [aliasR, participantesR, rondasR, partidosR] = await Promise.all([
     supabase.from('club_external_ids').select('external_id, club_id').eq('provider', CRAA_PROVIDER).limit(3000),
-    supabase.from('tournament_participants').select('tournament_id, club_id').in('tournament_id', deLaTemporada.map((t) => t.id)).limit(3000),
+    supabase.from('tournament_participants').select('tournament_id, club_id, group_id').in('tournament_id', deLaTemporada.map((t) => t.id)).limit(3000),
     supabase.from('tournament_rounds').select('id, phase_id, name, start_date, end_date').in('phase_id', deLaTemporada.map((t) => t.fase!.id)).limit(3000),
     supabase.from('matches').select(COLUMNAS_PARTIDO).like('external_id', `${CRAA_ID_PREFIX}${temporada}:%`).limit(5000),
   ]);
@@ -159,9 +162,12 @@ export async function GET(req: Request) {
   const alias = new Map(((aliasR.data ?? []) as { external_id: string; club_id: string }[]).map((a) => [a.external_id, a.club_id]));
   const integrantes = new Map<string, Set<string>>();
   for (const t of deLaTemporada) integrantes.set(t.division, new Set());
-  for (const p of (participantesR.data ?? []) as { tournament_id: string; club_id: string | null }[]) {
+  // La conferencia de cada club en su división: el grupo de su participante.
+  const grupoDelClub = new Map<string, string>();
+  for (const p of (participantesR.data ?? []) as { tournament_id: string; club_id: string | null; group_id: string | null }[]) {
     const t = deLaTemporada.find((x) => x.id === p.tournament_id);
     if (t && p.club_id) integrantes.get(t.division)!.add(p.club_id);
+    if (t && p.club_id && p.group_id) grupoDelClub.set(`${t.division}|${p.club_id}`, p.group_id);
   }
   const zonas = new Map<string, string>();
   for (const t of deLaTemporada) for (const [club, zona] of Object.entries(t.fase!.cfg.zonas ?? {})) zonas.set(club, zona);
@@ -209,6 +215,7 @@ export async function GET(req: Request) {
     rondaDe,
     existentes,
     ahora,
+    grupoDe: (division, club) => grupoDelClub.get(`${division}|${club}`) ?? null,
   });
 
   // ── Escritura ──────────────────────────────────────────────────────────────
@@ -259,6 +266,7 @@ export async function GET(req: Request) {
           home_bonus_points: v?.home_bonus_points ?? 0,
           away_bonus_points: v?.away_bonus_points ?? 0,
           points_autocalculated: false,
+          group_id: v?.group_id ?? null,
           updated_at: ahora.toISOString(),
           ...c.patch,
         };
@@ -267,7 +275,7 @@ export async function GET(req: Request) {
       if (error) { errors.push(`lote de ${filas.length} partidos falló (${error.message})`); continue; }
       actualizados += filas.length;
       for (const c of trozo) {
-        const tocaLaTabla = 'score' in c.patch || 'status' in c.patch || 'tournament_id' in c.patch || 'home_base_points' in c.patch;
+        const tocaLaTabla = 'score' in c.patch || 'status' in c.patch || 'tournament_id' in c.patch || 'home_base_points' in c.patch || 'group_id' in c.patch;
         if (!tocaLaTabla) continue;
         torneosTocados.add(c.tournamentId);
         const antes = porId.get(c.id)?.tournament_id;
@@ -291,7 +299,7 @@ export async function GET(req: Request) {
       });
       if (escrito.error) errors.push(`${t.name}: ${escrito.error}`);
       tablas[t.division] = escrito.error ? 'oficial sin escribir' : escrito.filas ? `oficial: ${escrito.filas} filas` : 'oficial sin cambios';
-    } else if (!enSeco && torneosTocados.has(t.id)) {
+    } else if (!enSeco && (torneosTocados.has(t.id) || recalcular)) {
       const { recalculatePhaseStandingsScopes } = await import('@/lib/server/recalculateStandings');
       const res = await recalculatePhaseStandingsScopes(t.id, fase.id, 'general', t.seasonId ?? undefined);
       if (!res.ok) errors.push(`${t.name}: recálculo de la tabla falló`);

@@ -146,6 +146,17 @@ const COMPETENCIAS: Record<string, string> = {
   'NORCAL': 'NorCal',
 };
 
+/**
+ * Las competencias que NO son un partido de conferencia: un cruce, un
+ * amistoso, un independiente o un bowl no suma en la tabla de la conferencia
+ * aunque los dos clubes sean de la misma.
+ */
+const FUERA_DE_CONFERENCIA = new Set(['Cruce entre conferencias', 'Cruce entre divisiones', 'Amistoso', 'Independientes', 'Fall Classic']);
+export const esDeConferencia = (crudo: string): boolean => {
+  const nombre = nombreDeCompetencia(crudo);
+  return nombre !== null && !FUERA_DE_CONFERENCIA.has(nombre);
+};
+
 /** "ROCKY MOUNTAIN" → "Rocky Mountain"; los cruces y amistosos, en castellano. */
 export function nombreDeCompetencia(crudo: string): string | null {
   const limpio = (crudo ?? '').trim().replace(/\s+/g, ' ').toUpperCase();

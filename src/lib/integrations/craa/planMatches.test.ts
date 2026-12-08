@@ -184,7 +184,33 @@ test('plan: un partido jugado se crea final, con 2/0, la hora del local y la ron
     home_club_id: 'us-navy', away_club_id: 'us-army', date_time: '2026-09-26T11:00:00-04:00', status: 'final',
     score: { home: 26, away: 14 }, round_uuid: 'r-d1a-men-4', round_label: 'Fecha 4', notes: `${PREFIJO_NOTA}Rugby East`,
     points_autocalculated: false, home_base_points: 2, away_base_points: 0, home_bonus_points: 0, away_bonus_points: 0,
+    group_id: null,
   });
+});
+
+test('plan: el partido de conferencia va al grupo; el cruce y el amistoso entre los mismos, no', () => {
+  const GRUPOS: Record<string, string> = { 'us-navy': 'g-east', 'us-army': 'g-east', 'us-life': 'g-east', 'us-cal': 'g-cal' };
+  const plan = planCraa({
+    pestanas: [{ division: 'd1a-men', rama: 'masculino', filas: [
+      fila({ local: 'Navy', visitante: 'Army', fecha: '2026-09-26', competencia: 'RUGBY EAST' }),
+      fila({ local: 'Army', visitante: 'Life', fecha: '2026-10-03', competencia: 'NON-LEAGUE' }),
+      fila({ local: 'Life', visitante: 'Cal', fecha: '2026-10-10', competencia: 'RUGBY EAST' }),
+    ] }],
+    temporada: '2026-27',
+    resolverEquipo: (nombre, rama) => CLUBES[claveDeEquipo(nombre, rama)] ?? null,
+    zonaDe: (club) => ZONAS[club] ?? null,
+    integrantes: INTEGRANTES,
+    destinoDe: (division) => DESTINOS[division] ?? null,
+    rondaDe: () => null,
+    existentes: [existente({ id: 'm1', external_id: 'craa:2026-27:us-navy~us-army:1', group_id: null })],
+    ahora: AHORA,
+    grupoDe: (_division, club) => GRUPOS[club] ?? null,
+  });
+  // El que ya estaba sin grupo lo recibe.
+  assert.deepEqual(plan.actualizar.find((a) => a.id === 'm1')?.patch.group_id, 'g-east');
+  const de = (local: string) => plan.crear.find((c) => c.home_club_id === local)!;
+  assert.equal(de('us-army').group_id, null, 'amistoso entre dos de la conferencia');
+  assert.equal(de('us-life').group_id, null, 'rival de otra conferencia');
 });
 
 test('plan: sin horario va a la 1 de la tarde del lugar y lo dice la nota; sin tanteo y viejo, NO es postergado', () => {

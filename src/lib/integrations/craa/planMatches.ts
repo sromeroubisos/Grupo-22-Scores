@@ -33,7 +33,7 @@
  */
 import type { FilaCraa } from './parse.ts';
 import {
-  buildMatchExternalId, horaLocalAIso, nombreDeCompetencia, noEsEquipo, type RamaCraa,
+  buildMatchExternalId, esDeConferencia, horaLocalAIso, nombreDeCompetencia, noEsEquipo, type RamaCraa,
 } from './fuentes.ts';
 
 export const PUNTOS_CRAA = { win: 2, draw: 1, loss: 0 } as const;
@@ -90,6 +90,7 @@ export interface ExistenteCraa {
   away_base_points: number | null;
   home_bonus_points: number | null;
   away_bonus_points: number | null;
+  group_id?: string | null;
 }
 
 export interface FilaPartido {
@@ -110,6 +111,8 @@ export interface FilaPartido {
   away_base_points: number;
   home_bonus_points: 0;
   away_bonus_points: 0;
+  /** la conferencia, si es un partido de conferencia entre dos de sus clubes */
+  group_id: string | null;
 }
 
 export type MotivoOmision = 'equipo_no_resuelto' | 'mismo_equipo_en_ambos_lados' | 'fecha_ilegible' | 'division_sin_torneo';
@@ -174,8 +177,14 @@ export function planCraa(input: {
   rondaDe: (division: string, fecha: string) => Ronda | null;
   existentes: ExistenteCraa[];
   ahora: Date;
+  /**
+   * El grupo (la conferencia) de un club en la división, o `null`. Un partido
+   * va al grupo solo si es de conferencia (`esDeConferencia`) y los DOS clubes
+   * son de ese grupo. Sin la función (la D1A, que tiene tabla oficial) no hay grupos.
+   */
+  grupoDe?: (division: string, clubId: string) => string | null;
 }): PlanCraa {
-  const { pestanas, temporada, resolverEquipo, zonaDe, integrantes, destinoDe, rondaDe, existentes, ahora } = input;
+  const { pestanas, temporada, resolverEquipo, zonaDe, integrantes, destinoDe, rondaDe, existentes, ahora, grupoDe } = input;
   const plan: PlanCraa = {
     crear: [], actualizar: [], omitidos: [], equiposSinAlias: [], marcadoresRaros: [], discrepancias: [],
     correcciones: [], repetidosEntreDivisiones: 0, huerfanos: [], sinCambios: 0,
@@ -275,6 +284,9 @@ export function planCraa(input: {
       sinResultado ? NOTA_SIN_RESULTADO : c.fila.hora ? null : NOTA_SIN_HORARIO,
     ].filter(Boolean).join(' · ');
     const ronda = rondaDe(c.division, c.fecha);
+    const grupoLocal = grupoDe?.(c.division, c.home) ?? null;
+    const grupo = grupoLocal && esDeConferencia(c.fila.competencia) && grupoDe?.(c.division, c.away) === grupoLocal
+      ? grupoLocal : null;
 
     const deseado: FilaPartido = {
       external_id: externalId,
@@ -294,6 +306,7 @@ export function planCraa(input: {
       away_base_points: score ? puntosDeBase(score.away, score.home) : 0,
       home_bonus_points: 0,
       away_bonus_points: 0,
+      group_id: grupo,
     };
 
     const existente = porExternal.get(externalId);
@@ -331,6 +344,7 @@ export function planCraa(input: {
       cambios.push(`puntos ${deseado.home_base_points} / ${deseado.away_base_points}`);
     }
     if (!mismoInstante(existente.date_time, dateTime)) poner('date_time', `fecha ${existente.date_time ?? 'sin fecha'} → ${dateTime}`);
+    if ((existente.group_id ?? null) !== grupo) poner('group_id', grupo ? 'conferencia' : 'fuera de conferencia');
     if (deseado.round_uuid && existente.round_uuid !== deseado.round_uuid) poner('round_uuid', 'ronda');
     if (deseado.round_label && existente.round_label !== deseado.round_label) poner('round_label', `ronda → ${deseado.round_label}`);
     const notaNuestra = existente.notes === null || existente.notes.startsWith(PREFIJO_NOTA);
