@@ -140,8 +140,7 @@ const REGIONALES: AwardCategory[] = [
     regional('noa', 'NOA', '2026-12-03T14:15:00-03:00'),
     regional('nea', 'NEA', '2026-12-04T14:15:00-03:00'),
     regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-04T09:15:00-03:00'),
-    regional('pampeano', 'Pampeano', '2026-12-08T14:15:00-03:00'),
-    regional('patagonico', 'Patagónico', '2026-12-09T14:15:00-03:00'),
+    // Pampeano y Patagónico, postergados: vuelven con regional() cuando tengan fecha y terna.
 ];
 
 /** Rugby internacional: la terna la arma la editorial. Sin `opensAt`, abre apenas se publica. */
@@ -172,6 +171,7 @@ const PUMA_REVELACION: AwardCategory = {
 /** Seven masculino. Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
 const PUMA_SEVEN: AwardCategory = {
     slug: 'puma-seven-del-ano',
+    opensAt: '2026-12-08T09:15:00-03:00',
     name: 'Puma 7s del año',
     kind: 'person',
     group: 'Selecciones e internacional',
@@ -179,6 +179,19 @@ const PUMA_SEVEN: AwardCategory = {
     curated: true,
     section: 'internacional',
     extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
+};
+
+/** Seven femenino. Los extras son el resto de las que integraron un plantel en 2026 (World Rugby). */
+const YAGUARETES: AwardCategory = {
+    slug: 'yaguaretes-del-ano',
+    name: 'Yaguareté del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Las cinco candidatas del seven femenino. Un voto.',
+    curated: true,
+    section: 'internacional',
+    opensAt: '2026-12-08T14:15:00-03:00',
+    extras: { label: '¿Querés votar a otra?', placeholder: 'Elegí otra nominada', tag: 'Nominada' },
 };
 
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
@@ -222,6 +235,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             PUMA_DEL_ANO,
             PUMA_REVELACION,
             PUMA_SEVEN,
+            YAGUARETES,
         ],
     },
     {
