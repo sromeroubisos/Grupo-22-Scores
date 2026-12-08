@@ -169,6 +169,18 @@ const PUMA_REVELACION: AwardCategory = {
     extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
 };
 
+/** Seven masculino. Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const PUMA_SEVEN: AwardCategory = {
+    slug: 'puma-seven-del-ano',
+    name: 'Puma 7s del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos del seven masculino. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
+};
+
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
     name: 'Jugada de los pibes',
@@ -209,6 +221,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             ...REGIONALES,
             PUMA_DEL_ANO,
             PUMA_REVELACION,
+            PUMA_SEVEN,
         ],
     },
     {
