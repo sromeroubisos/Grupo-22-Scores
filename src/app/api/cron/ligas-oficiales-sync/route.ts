@@ -3,7 +3,8 @@
  *
  * Las ligas que salen de la web oficial de su federacion (ver
  * `officialLeagues/common.ts`): Gales, Escocia, Alemania, Rumania, Georgia,
- * Paises Bajos, Belgica, Chequia, Italia, Francia (FFR y FFR XIII) y Polonia.
+ * Paises Bajos, Belgica, Chequia, Italia, Francia (FFR y FFR XIII), Polonia y el
+ * seven de Asia Rugby y de Rugby Africa.
  * Los partidos van a `external_match_cache`
  * con el torneo `wr-liga-<slug>`, y la tabla oficial, cuando la fuente la
  * publica, a `external_tournament_standings_overrides` con id

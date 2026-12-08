@@ -144,6 +144,22 @@ const NATIONAL_TEAM_FLAGS: Record<string, string> = {
     tunisia: 'tunisia', tunez: 'tunisia',
     'united arab emirates': 'united-arab-emirates', uae: 'united-arab-emirates', 'emiratos arabes unidos': 'united-arab-emirates',
     zambia: 'zambia',
+    // Asia Rugby (macoocoo) y Africa Men's Sevens (rugbyafrica.org), 2026-12-08.
+    afghanistan: 'afghanistan', afganistan: 'afghanistan',
+    bahrain: 'bahrain', barein: 'bahrain',
+    bangladesh: 'bangladesh',
+    iran: 'iran',
+    iraq: 'iraq', irak: 'iraq',
+    jordan: 'jordan', jordania: 'jordan',
+    'saudi arabia': 'saudi-arabia', ksa: 'saudi-arabia', 'arabia saudita': 'saudi-arabia',
+    kyrgyzstan: 'kyrgyzstan', kirguistan: 'kyrgyzstan',
+    nepal: 'nepal',
+    oman: 'oman',
+    pakistan: 'pakistan', paquistan: 'pakistan',
+    syria: 'syria', siria: 'syria',
+    uzbekistan: 'uzbekistan',
+    burundi: 'burundi',
+    reunion: 'reunion', 'la reunion': 'reunion', 'la reunion france': 'reunion',
 };
 
 function normalizeNationKey(value: string): string {

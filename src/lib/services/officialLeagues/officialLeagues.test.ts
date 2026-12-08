@@ -15,6 +15,8 @@ import { findFfrPhasePath, findFfrPools, parseFfrMatches, parseFfrTable } from '
 import { parseFfr13Matches, parseFfr13Table, prettyFfr13Name } from './franceXiii.ts';
 import { findEkstraligaUrl, parsePolandMatches, parsePolandTable, shortPolishName } from './poland.ts';
 import { slugOf } from './common.ts';
+import { asiaLegOf, asiaRoundLabel, asiaSlugOf, findMacoocooIds, parseAsiaMatches, type MacoocooMatch } from './asiaRugby.ts';
+import { africaLegOf, findNextPage, parseAfricaSevens } from './rugbyAfrica.ts';
 import { findFirCategories, firSeason, firTeam, parseFirMatches, parseFirTable } from './italy.ts';
 
 const AHORA = Date.UTC(2026, 11, 7, 12);
@@ -331,4 +333,81 @@ test('Francia y Polonia apagan su copia de FlashScore', () => {
     assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'FRANCE: Elite 1' })?.slug, 'super-xiii-francia');
     assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'FRANCE: Elite 1 Women' })?.slug, 'elite-1-femenina-francia');
     assert.equal(flashScoreCopyOf({ id: 'abc12345', tournamentName: 'POLAND: Ekstraliga' })?.slug, 'ekstraliga-polonia');
+});
+
+const macoocoo = (over: Partial<MacoocooMatch>): MacoocooMatch => ({
+    id: 101033, tournamentId: 2597, parentTournamentId: 2596, date: '2026-08-29', time: '08:00', tzOffset: '+08:00',
+    type: 'Pool', stage: 'Pool A', matchDescription: null,
+    subTournament: "Asia Rugby Emirates Men's Sevens Series - China 7s", parentTournament: '2026 Asia Rugby Emirates Sevens Series',
+    sportName: 'Rugby Sevens', score1: '35', score2: '14', teams: [{ name: 'Hong Kong China' }, { name: 'KSA' }],
+    ...over,
+});
+
+test('Asia Rugby: cada subtorneo de macoocoo a su competicion, y el XV no', () => {
+    assert.equal(asiaSlugOf(macoocoo({})), 'asia-sevens-series-masculino');
+    assert.equal(asiaSlugOf(macoocoo({ subTournament: "Asia Rugby Emirates Women's Sevens Series - Sri Lanka 7s" })), 'asia-sevens-series-femenino');
+    assert.equal(asiaSlugOf(macoocoo({ parentTournament: 'Asia Rugby Emirates U18 Sevens 2026', subTournament: 'Asia Rugby Emirates U18 Girls Sevens 2026' })), 'asia-sevens-m18-femenino');
+    assert.equal(asiaSlugOf(macoocoo({ parentTournament: 'Asia Rugby Emirates U20s Sevens 2026', subTournament: 'Asia Rugby Emirates U20s Mens Sevens 2026' })), 'asia-sevens-m20-masculino');
+    assert.equal(asiaSlugOf(macoocoo({ parentTournament: 'Asia Rugby Emirates Sevens Trophy 2026', subTournament: "Asia Rugby Emirates Sevens Trophy 2026 (West & Central) Women's" })), 'asia-sevens-trophy-femenino');
+    assert.equal(asiaSlugOf(macoocoo({ sportName: 'Rugby Union', subTournament: "Asia Rugby Emirates Men's Championship" })), null);
+    assert.deepEqual(findMacoocooIds('<iframe src="https://www.macoocoo.com/index.php?r=rest/tournament/match&amp;tournament=2607&amp;size=p"></iframe> tournament=2607 tournament=2613'), [2607, 2613]);
+});
+
+test('Asia Rugby: el cruce en castellano y la sede adelante', () => {
+    assert.equal(asiaRoundLabel('Final', 'ARMCH : C.F'), 'Final');
+    assert.equal(asiaRoundLabel('Final', 'ARMCH : 3/4.F'), 'Tercer puesto');
+    assert.equal(asiaRoundLabel('Final', 'XX : 3PO.F'), 'Tercer puesto');
+    assert.equal(asiaRoundLabel('Semi Final', 'ARMCH : 5/6.SF.2'), 'Semifinal por el 5.º puesto');
+    assert.equal(asiaRoundLabel('Final', 'XX : 7PO.F'), 'Por el 7.º puesto');
+    assert.equal(asiaRoundLabel('Quarter Final', 'ARMCH : C.QF.3'), 'Cuartos de final');
+    assert.equal(asiaRoundLabel('Ranking 9-12', null), 'Clasificación 9-12');
+    assert.equal(asiaRoundLabel('Group B', null), 'Zona B');
+    assert.equal(asiaLegOf("Asia Rugby Emirates Men's Sevens Series - China 7s"), 'China 7s');
+    assert.equal(asiaLegOf("Asia Rugby Emirates Sevens Trophy 2026 (South, South-East & East) Men's"), 'Sur, Sudeste y Este');
+    assert.equal(asiaLegOf('Asia Rugby Emirates U18 Boys Sevens 2026'), null);
+});
+
+test('Asia Rugby: hora con su huso, bandera local y sin marcador queda programado', () => {
+    const [jugado, pendiente] = parseAsiaMatches([
+        macoocoo({}),
+        macoocoo({ id: 2, date: '2026-12-09', score1: '', score2: '', teams: [{ name: 'Japan' }, { name: 'Korea' }] }),
+    ], AHORA);
+    assert.equal(jugado.tournamentId, 'wr-liga-asia-sevens-series-masculino');
+    assert.equal(jugado.kickoffIso, '2026-08-29T00:00:00.000Z');
+    assert.equal(jugado.roundLabel, 'China 7s · Zona A');
+    assert.equal(jugado.away.name, 'Saudi Arabia');
+    assert.equal(jugado.away.logo, '/logos/selecciones/saudi-arabia.png');
+    assert.deepEqual([jugado.status, jugado.home.score, jugado.away.score], ['final', 35, 14]);
+    assert.deepEqual([pendiente.status, pendiente.home.score, pendiente.away.name], ['scheduled', null, 'South Korea']);
+    // Un cruce sin equipos todavia (el ganador de una semi) no se muestra.
+    assert.equal(parseAsiaMatches([macoocoo({ teams: [{ name: '' }, { name: 'Japan' }] })], AHORA).length, 0);
+});
+
+const filaAfrica = (season: string, fecha: string, local: string, a: string, b: string, visita: string, slug: string) =>
+    `<div data-season="${season}" role="listitem" class="score-cms-item w-dyn-item"><div class="match"><div id="w-1" class="match-date"><div class="text-size-small">${fecha}</div></div>` +
+    `<div class="match-scores"><div class="match-teams"><div class="match-team-name">${local}</div><img src="x.svg" class="team-logo"/></div>` +
+    `<div id="w-2" class="score-line"><div>${a}</div><div>-</div><div>${b}</div></div><div class="match-teams"><img src="y.svg" class="team-logo"/><div class="match-team-name">${visita}</div>` +
+    `<div class="code-embed w-embed w-script"><script>const x = '<div class="match-team-name">Trampa</div>';</script></div></div></div>` +
+    `<a href="/matches/${slug}" class="in-line-button-2 w-inline-block"><div>Match Details</div></a></div></div>`;
+
+test('Rugby Africa: el seven masculino, la sede del slug y las ultimas tres temporadas', () => {
+    const html = '<div id="results-list">' +
+        filaAfrica('2026', '04 Oct 2026', 'Kenya', '15', '12', 'Madagascar', 'mens-sevens-2026-mauritius-sevens-kenya-madagascar-2026-10-04') +
+        filaAfrica('2026', '27 Sep 2026', 'La Réunion (France)', '7', '19', 'Ivory Coast', 'mens-sevens-2026-svns-3-qualifier-la-reunion-france-ivory-coast-2026-09-27') +
+        filaAfrica('2018', '10 Oct 2018', 'Kenya', '40', '0', 'Ghana', 'mens-sevens-2018-kenya-ghana') +
+        '</div><a href="?5848c477_page=2" aria-label="Next Page" class="w-pagination-next next">Next</a>';
+    const partidos = parseAfricaSevens(html, AHORA);
+    assert.equal(partidos.length, 2);
+    const [final, otro] = partidos;
+    assert.equal(final.tournamentId, 'wr-liga-africa-mens-sevens');
+    assert.deepEqual([final.home.name, final.home.score, final.away.score, final.status], ['Kenya', 15, 12, 'final']);
+    assert.equal(final.roundLabel, 'Mauritius Sevens');
+    assert.equal(final.kickoffIso, '2026-10-04T09:00:00.000Z');
+    assert.equal(otro.home.name, 'Réunion');
+    assert.equal(otro.home.logo, '/logos/selecciones/reunion.png');
+    assert.equal(otro.away.logo, '/logos/selecciones/cote-d-ivoire.png');
+    assert.equal(otro.roundLabel, 'SVNS 3 Qualifier');
+    assert.equal(findNextPage(html), '?5848c477_page=2');
+    assert.equal(africaLegOf('mens-sevens-2024-mauritius-week-2-game-13-zambia-algeria', 'Zambia', 'Algeria'), 'Mauritius Week 2');
+    assert.equal(africaLegOf('mens-sevens-2025-kenya-zimbabwe-2025-06-22', 'Kenya', 'Zimbabwe'), null);
 });
