@@ -18,6 +18,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { mapExternalMatchToCached, upsertMatches } from '@/lib/services/externalMatchCache';
 import { WR_API_URL } from '@/lib/services/worldRugbyEventParser';
 import { escudoDe } from '@/lib/services/officialLeagues/common';
+import { getNationalTeamFlag } from '@/lib/utils/teamLogoOverrides';
 import {
     WR_LEAGUE_LOGO,
     parseWrLeagueSchedule,
@@ -50,14 +51,19 @@ async function wrJson(path: string): Promise<unknown> {
 const isoDia = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 function toCached(m: WrLeagueMatch) {
-    const equipo = (lado: WrLeagueMatch['home']) => ({
-        id: lado.id,
-        name: lado.name,
-        logo: escudoDe(lado.id, ''),
-        shortName: lado.name.trim().slice(0, 3).toUpperCase() || 'EQU',
-        image_path: escudoDe(lado.id, ''),
-        small_image_path: escudoDe(lado.id, ''),
-    });
+    // Club: su escudo local. Seleccion (Rugby Africa, Asia Rugby): la bandera,
+    // que solo existe para el nombre pelado del pais — las juveniles quedan sin.
+    const equipo = (lado: WrLeagueMatch['home']) => {
+        const logo = escudoDe(lado.id, '') || getNationalTeamFlag(lado.name) || '';
+        return {
+            id: lado.id,
+            name: lado.name,
+            logo,
+            shortName: lado.name.trim().slice(0, 3).toUpperCase() || 'EQU',
+            image_path: logo,
+            small_image_path: logo,
+        };
+    };
     return mapExternalMatchToCached({
         id: m.id,
         sport: 'rugby',

@@ -66,6 +66,12 @@ export interface WrLeagueDef {
      * confirmado, no van: pintar mal un descenso es peor que no pintar nada.
      */
     zones?: readonly WrLeagueZone[];
+    /**
+     * Sin tabla: un torneo de seven de un fin de semana (zonas y cuadro de copa)
+     * no tiene una tabla general, y la calculada de 4/2/1 seria una mentira con
+     * los puntos de otro deporte.
+     */
+    noTable?: boolean;
 }
 
 export interface WrLeagueZone {
@@ -297,6 +303,84 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         seasonStartMonth: 12,
         flashScoreNames: ['japan league one division 2'],
     },
+    // ── Rugby Africa y Asia Rugby (2026-12-07) ──
+    // Torneos de selecciones: la bandera de cada pais la pone
+    // `getNationalTeamFlag` por el nombre (las juveniles no llevan, ver la regla
+    // de las banderas). World Rugby es la unica fuente con marcador de todos.
+    {
+        slug: 'rugby-africa-cup',
+        name: 'Rugby Africa Cup',
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        label: /^Rugby Africa Cup \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'rugby-africa-cup-zona-b',
+        name: 'Rugby Africa Cup · Zona B',
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        label: /^(?:UFOAR )?Rugby Africa Cup Zone B(?: Men'?s)? \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'rugby-africa-womens-cup',
+        name: "Rugby Africa Women's Cup",
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        // La primera division: en 2025 sin apellido, desde 2026 "Performance Division".
+        label: /^Rugby Africa Wom[ae]n'?s Cup(?: Performance Division)? \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'rugby-africa-womens-cup-d1',
+        name: "Rugby Africa Women's Cup · División 1",
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        label: /^Rugby Africa Wom[ae]n'?s Cup Division 1 \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'africa-womens-sevens',
+        name: "Africa Women's Sevens",
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        label: /^(?:Rugby )?Africa Wom[ae]n'?s (?:7'?s|Sevens) \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+        noTable: true,
+    },
+    {
+        slug: 'barthes-trophy',
+        name: 'Trofeo Barthés M20',
+        country: 'África',
+        logo: '/competiciones/fed-rugby-africa.png',
+        label: /^U20 Barth[eé]s Trophy \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'asia-rugby-championship',
+        name: 'Asia Rugby Championship',
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby Men'?s Championship \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
+    {
+        slug: 'asia-rugby-womens-championship',
+        name: "Asia Rugby Women's Championship",
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby Wom[ae]n'?s Championship \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
     // ── Desde la web oficial de cada federacion (`ligas-oficiales-sync`) ──
     {
         slug: 'super-rygbi-cymru',
@@ -519,7 +603,9 @@ function esPlaceholder(nombre: string): boolean {
 }
 
 export function wrLeagueTeamId(rawId: unknown, name: string): string {
-    const id = String(rawId ?? '').trim();
+    const crudo = String(rawId ?? '').trim();
+    // "0" es la forma en que la fuente dice "sin id" (ver `parseWrLeagueSchedule`).
+    const id = crudo === '0' ? '' : crudo;
     return `wr-team-${id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 }
 
@@ -531,6 +617,31 @@ export function parseWrLeagueSchedule(json: unknown, league: WrLeagueDef, nowMs:
     const root = obj(json);
     const crudos = Array.isArray(root?.matches) ? (root.matches as unknown[]) : [];
     const salida: WrLeagueMatch[] = [];
+
+    // ── EL EQUIPO SIN ID ────────────────────────────────────────────────────
+    // En los torneos de selecciones World Rugby carga algunos partidos con el
+    // equipo en `id: "0"` y sin sigla — y a veces con otro nombre: el Asia Rugby
+    // Championship 2025 tiene "UAE" (id 0) y "United Arab Emirates" (id 3223,
+    // sigla UAE). Con el 0 de id, todos esos equipos serian UNO en la tabla.
+    // Se resuelve contra los que si tienen id en el mismo calendario, por
+    // nombre o por sigla; si no aparece, el id sale del nombre.
+    const conocidos = new Map<string, { id: string; name: string }>();
+    for (const crudo of crudos) {
+        for (const e of Array.isArray(obj(crudo)?.teams) ? (obj(crudo)!.teams as unknown[]).map(obj) : []) {
+            const id = String(e?.id ?? '').trim();
+            const name = String(e?.name ?? '').trim();
+            if (!id || id === '0' || !name) continue;
+            for (const clave of [name, String(e?.abbreviation ?? '').trim()]) {
+                if (clave && !conocidos.has(clave.toLowerCase())) conocidos.set(clave.toLowerCase(), { id, name });
+            }
+        }
+    }
+    const resolver = (e: Record<string, unknown> | null, nombre: string): { id: string; name: string } => {
+        const id = String(e?.id ?? '').trim();
+        if (id && id !== '0') return { id: wrLeagueTeamId(id, nombre), name: nombre };
+        const visto = conocidos.get(nombre.toLowerCase());
+        return visto ? { id: wrLeagueTeamId(visto.id, visto.name), name: visto.name } : { id: wrLeagueTeamId(null, nombre), name: nombre };
+    };
 
     for (const crudo of crudos) {
         const m = obj(crudo);
@@ -557,8 +668,8 @@ export function parseWrLeagueSchedule(json: unknown, league: WrLeagueDef, nowMs:
             country: league.country,
             kickoffIso: new Date(kickoffMs).toISOString(),
             status,
-            home: { id: wrLeagueTeamId(equipos[0]?.id, nombres[0]), name: nombres[0], score: jugado ? num(marcador[0]) ?? 0 : null },
-            away: { id: wrLeagueTeamId(equipos[1]?.id, nombres[1]), name: nombres[1], score: jugado ? num(marcador[1]) ?? 0 : null },
+            home: { ...resolver(equipos[0], nombres[0]), score: jugado ? num(marcador[0]) ?? 0 : null },
+            away: { ...resolver(equipos[1], nombres[1]), score: jugado ? num(marcador[1]) ?? 0 : null },
             venue: [String(venue?.name ?? '').trim(), String(venue?.city ?? '').trim()].filter(Boolean).join(', ') || null,
         });
     }

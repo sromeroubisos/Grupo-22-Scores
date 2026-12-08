@@ -128,6 +128,22 @@ const NATIONAL_TEAM_FLAGS: Record<string, string> = {
     vietnam: 'vietnam',
     wales: 'wales', gales: 'wales',
     zimbabwe: 'zimbabwe', zimbabue: 'zimbabwe',
+    // Rugby Africa y Asia Rugby (2026-12-07): molde de croatia.png sobre public/flags.
+    algeria: 'algeria', argelia: 'algeria',
+    benin: 'benin',
+    'burkina faso': 'burkina-faso',
+    'cote d ivoire': 'cote-d-ivoire', 'ivory coast': 'cote-d-ivoire', 'costa de marfil': 'cote-d-ivoire',
+    egypt: 'egypt', egipto: 'egypt',
+    guinea: 'guinea',
+    kazakhstan: 'kazakhstan', kazajistan: 'kazakhstan', kazajstan: 'kazakhstan',
+    mali: 'mali',
+    mauritius: 'mauritius', mauricio: 'mauritius',
+    morocco: 'morocco', marruecos: 'morocco',
+    niger: 'niger',
+    togo: 'togo',
+    tunisia: 'tunisia', tunez: 'tunisia',
+    'united arab emirates': 'united-arab-emirates', uae: 'united-arab-emirates', 'emiratos arabes unidos': 'united-arab-emirates',
+    zambia: 'zambia',
 };
 
 function normalizeNationKey(value: string): string {

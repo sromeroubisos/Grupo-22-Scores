@@ -205,7 +205,8 @@ export async function getWrLeagueTournamentBundle(
         : computeWrLeagueTable(filas).map((f) => ({ ...f, logo: logos.get(f.name) ?? '', tryBonus: null as number | null, group: undefined as string | undefined }));
     // La posicion se cuenta dentro de cada grupo.
     const enGrupo = new Map<string, number>();
-    const rows = tabla.map((f) => {
+    // Un torneo de seven por zonas y cuadro no tiene tabla general (`noTable`).
+    const rows = (league.noTable ? [] : tabla).map((f) => {
         const grupo = f.group ?? league.name;
         const i = enGrupo.get(grupo) ?? 0;
         enGrupo.set(grupo, i + 1);

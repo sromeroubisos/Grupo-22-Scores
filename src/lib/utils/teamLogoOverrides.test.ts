@@ -126,6 +126,9 @@ test('cada bandera del mapa existe en disco', () => {
         'South Africa', 'South Korea', 'Spain', 'Sri Lanka', 'Sweden', 'Switzerland',
         'Taiwan', 'Thailand', 'Tonga', 'Turkey', 'Uganda', 'Ukraine', 'United States', 'Uruguay',
         'Vietnam', 'Wales', 'Zimbabwe',
+        'Algeria', 'Benin', 'Burkina Faso', "Cote D'Ivoire", 'Egypt', 'Guinea', 'Kazakhstan', 'Mali',
+        'Mauritius', 'Morocco', 'Niger', 'Togo', 'Tunisia', 'UAE', 'United Arab Emirates', 'Zambia',
+        'Kenya 7s', 'Namibia', 'Madagascar', 'Senegal',
     ];
 
     for (const pais of paises) {

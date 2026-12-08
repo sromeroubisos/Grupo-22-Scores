@@ -150,3 +150,40 @@ test('ficha de partido: los ids de liga de federacion se reconocen, la tabla no'
     assert.equal(isOfficialLeagueMatchId('liga-tabla:wr-liga-serie-a-elite'), false);
     assert.equal(isOfficialLeagueMatchId('wr-match-0d0a8d0e-0000-0000-0000-000000000000'), false);
 });
+
+test('Rugby Africa y Asia Rugby: cada evento cae en su torneo, de cualquier ano', () => {
+    const casos: [string, string | null][] = [
+        ['Rugby Africa Cup 2025', 'rugby-africa-cup'],
+        ['UFOAR Rugby Africa Cup Zone B Mens 2026', 'rugby-africa-cup-zona-b'],
+        ["Rugby Africa Women's Cup 2025", 'rugby-africa-womens-cup'],
+        ["Rugby Africa Women's Cup Performance Division 2026", 'rugby-africa-womens-cup'],
+        ['Rugby Africa Womens Cup Division 1 2026', 'rugby-africa-womens-cup-d1'],
+        ["Africa Womens 7's 2025", 'africa-womens-sevens'],
+        ['U20 Barthes Trophy 2026 ', 'barthes-trophy'],
+        ["Asia Rugby Men's Championship 2027", 'asia-rugby-championship'],
+        ["Asia Rugby Women's Championship 2026", 'asia-rugby-womens-championship'],
+        // Parecidos que no son.
+        ['Rugby Africa Cup Zone C 2026', null],
+        ['Asia Rugby Sevens Series 2026', null],
+    ];
+    for (const [rotulo, slug] of casos) assert.equal(wrLeagueOfEventLabel(rotulo)?.slug ?? null, slug, rotulo);
+    assert.equal(wrLeagueBySlug('africa-womens-sevens')?.noTable, true);
+});
+
+test('el equipo con id "0" se resuelve por nombre o sigla, no se funde con los demas', () => {
+    const asia = wrLeagueBySlug('asia-rugby-championship')!;
+    const partidos = parseWrLeagueSchedule({
+        matches: [
+            { matchId: 'a0000000-0000-4000-8000-000000000001', time: { millis: 1749900000000 }, status: 'C', scores: [10, 43],
+                teams: [{ id: '0', name: 'UAE' }, { id: '0', name: 'Hong Kong China' }] },
+            { matchId: 'a0000000-0000-4000-8000-000000000002', time: { millis: 1750500000000 }, status: 'C', scores: [36, 38],
+                teams: [{ id: '736', name: 'Korea', abbreviation: 'KOR' }, { id: '3223', name: 'United Arab Emirates', abbreviation: 'UAE' }] },
+            { matchId: 'a0000000-0000-4000-8000-000000000003', time: { millis: 1751000000000 }, status: 'C', scores: [78, 7],
+                teams: [{ id: '725', name: 'Hong Kong China', abbreviation: 'HKG' }, { id: '766', name: 'Sri Lanka' }] },
+        ],
+    }, asia, 1760000000000);
+    assert.deepEqual(partidos[0].home, { id: 'wr-team-3223', name: 'United Arab Emirates', score: 10 });
+    assert.equal(partidos[0].away.id, 'wr-team-725');
+    const tabla = computeWrLeagueTable(partidos.map((p) => ({ status: p.status, home_team: p.home, away_team: p.away, score: { home: p.home.score, away: p.away.score } })));
+    assert.equal(tabla.length, 4);
+});
