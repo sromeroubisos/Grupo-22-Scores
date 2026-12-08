@@ -266,6 +266,19 @@
     box-shadow: 0 0 0 3px var(--aw-glow);
 }
 
+.writeInput {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1.5px solid var(--aw-line);
+    border-radius: 14px;
+    background: var(--aw-bg);
+    color: var(--aw-fg);
+    font: inherit;
+    font-size: 16px;
+}
+.writeInput:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
+
 .crest img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .crest > span {
     display: grid;

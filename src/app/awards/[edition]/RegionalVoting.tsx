@@ -102,7 +102,11 @@ function Ballot({
     // La terna (los del carrusel) va en filas; los extras (p. ej. el resto del XV ideal),
     // en un desplegable abajo. Se vota igual a uno u otro: un voto por torneo.
     const nominees = finalists.filter((f) => !f.extra);
-    const extras = finalists.filter((f) => f.extra);
+    const extras = finalists.filter((f) => f.extra && !f.writeIn);
+    const myWriteIn = finalists.find((f) => f.writeIn && f.id === saved) ?? null;
+    const [writeName, setWriteName] = useState('');
+    const [writeClub, setWriteClub] = useState('');
+    const writeReady = writeName.trim().length >= 3 && writeClub.trim().length >= 2;
     const chosen = finalists.find((f) => f.id === selected) ?? null;
     const chosenExtra = chosen?.extra ? chosen : null;
     const changed = selected !== saved;
@@ -130,6 +134,34 @@ function Ballot({
         }
         setSaved(selected);
         setNotice({ tone: 'ok', text: `Votaste a ${chosen?.name ?? ''}. Lo podés cambiar mientras siga abierta.` });
+        router.refresh();
+    }
+
+    async function voteWriteIn(event: React.FormEvent) {
+        event.preventDefault();
+        if (!writeReady || closed) return;
+        if (!signedIn) {
+            onNeedLogin();
+            return;
+        }
+        setBusy(true);
+        setNotice(null);
+        const result = await callApi(`/api/awards/${config.slug}/vote`, {
+            method: 'POST',
+            body: JSON.stringify({ category: category.slug, writeIn: { name: writeName.trim(), club: writeClub.trim() } }),
+        });
+        setBusy(false);
+        if (!result.ok) {
+            if (result.status === 401) onNeedLogin();
+            setNotice({ tone: 'bad', text: errorOf(result, 'No se pudo guardar tu voto.') });
+            return;
+        }
+        const id = (result.data as { finalistId?: string } | null)?.finalistId ?? null;
+        setSaved(id);
+        setSelected(id);
+        setNotice({ tone: 'ok', text: `Votaste a ${writeName.trim()}. Lo podés cambiar mientras siga abierta.` });
+        setWriteName('');
+        setWriteClub('');
         router.refresh();
     }
 
@@ -221,6 +253,33 @@ function Ballot({
                         ))}
                     </select>
                 </div>
+            ) : null}
+            {category.writeIn ? (
+                <form className={styles.extra} onSubmit={voteWriteIn} aria-label="Postular a otro entrenador">
+                    <p className={styles.extraLabel}>
+                        ¿Tu entrenador no está? Postulalo y votalo
+                        {myWriteIn ? <em className={styles.mine}>Tu voto: {myWriteIn.name} · {myWriteIn.clubName}</em> : null}
+                    </p>
+                    <input
+                        className={styles.writeInput}
+                        aria-label="Nombre del entrenador"
+                        placeholder="Nombre del entrenador"
+                        maxLength={80}
+                        value={writeName}
+                        onChange={(event) => setWriteName(event.target.value)}
+                    />
+                    <input
+                        className={styles.writeInput}
+                        aria-label="Club del entrenador"
+                        placeholder="Club"
+                        maxLength={80}
+                        value={writeClub}
+                        onChange={(event) => setWriteClub(event.target.value)}
+                    />
+                    <button type="submit" className={`${base.btn} ${styles.voteBtn}`} disabled={!writeReady || busy}>
+                        {busy ? 'Guardando…' : writeReady ? 'Votar a este entrenador' : 'Completá nombre y club'}
+                    </button>
+                </form>
             ) : null}
             <div className={styles.bar}>
                 <p className={styles.barMsg} role="status">
@@ -318,7 +377,7 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                                             <summary>
                                                 <span className={styles.tallyName}>
                                                     {r.name}
-                                                    {r.extra ? <em className={styles.tallyExtra}>{category.extras?.tag ?? 'XV ideal'}</em> : null}
+                                                    {r.extra ? <em className={styles.tallyExtra}>{r.writeIn ? 'Postulado' : category.extras?.tag ?? 'XV ideal'}</em> : null}
                                                     <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
                                                 </span>
                                                 <strong>{r.votes} · {r.percent}%</strong>
@@ -506,7 +565,7 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                             </div>
                             {open ? (
                                 <Ballot
-                                    key={`${category.slug}-${finalistsOf(category.slug).length}`}
+                                    key={`${category.slug}-${finalistsOf(category.slug).filter((f) => !f.writeIn).length}`}
                                     config={config}
                                     category={category}
                                     finalists={finalistsOf(category.slug)}

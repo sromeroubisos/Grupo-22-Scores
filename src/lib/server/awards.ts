@@ -20,7 +20,7 @@ import {
     type AwardEditionConfig,
     type AwardStage,
 } from '@/lib/awards/config';
-import { pickFinalists, rankCandidates, votePercentages, type NominationRow } from '@/lib/awards/finalists';
+import { normalizeName, pickFinalists, rankCandidates, votePercentages, type NominationRow } from '@/lib/awards/finalists';
 
 const PAGE = 1000;
 
@@ -452,6 +452,8 @@ export interface FinalistView {
     note: string;
     /** Fuera de la terna: entra por el desplegable (p. ej. el XV ideal). Se carga con rank >= 100. */
     extra?: boolean;
+    /** Escrito por quien votó (rank >= 1000): solo lo ve esa persona y la editorial. */
+    writeIn?: boolean;
     /** Solo en resultados. */
     votes?: number;
     percent?: number;
@@ -477,11 +479,14 @@ function toFinalist(row: Row): FinalistView | null {
         support: count(row.support),
         note: text(row.note) ?? '',
         extra: count(row.rank) >= EXTRA_RANK,
+        writeIn: count(row.rank) >= WRITE_IN_RANK,
     };
 }
 
 /** Desde este rank, el finalista no es de la terna sino un extra (desplegable). */
 const EXTRA_RANK = 100;
+/** Desde este rank, lo escribió un votante: no es candidato público. */
+const WRITE_IN_RANK = 1000;
 
 async function readFinalists(edition: string): Promise<FinalistView[]> {
     const admin = createAdminClient();
@@ -527,6 +532,7 @@ export interface VoteTallyVoter {
 }
 
 export interface VoteTallyRow {
+    writeIn: boolean;
     id: string;
     name: string;
     clubName: string | null;
@@ -611,10 +617,12 @@ export async function getVoteTally(config: AwardEditionConfig): Promise<VoteTall
                     clubName: f.clubName,
                     note: f.note,
                     extra: Boolean(f.extra),
+                    writeIn: Boolean(f.writeIn),
                     votes: counts[i],
                     percent: percents[i],
                     voters: [...(byFinalist.get(f.id) ?? [])].sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')),
                 }))
+                .filter((row) => !row.writeIn || row.votes > 0)
                 .sort((a, b) => b.votes - a.votes || Number(a.extra) - Number(b.extra) || a.name.localeCompare(b.name, 'es'));
             return { category: category.slug, total: counts.reduce((sum, n) => sum + n, 0), rows };
         });
@@ -638,8 +646,7 @@ async function readMyVotes(edition: string, userId: string): Promise<Record<stri
     return out;
 }
 
-/** Un voto por persona y categoría; volver a votar lo cambia. Solo en la etapa de votación. */
-export async function castVote(config: AwardEditionConfig, category: AwardCategory, userId: string, finalistId: string): Promise<void> {
+async function assertVotingOpen(config: AwardEditionConfig, category: AwardCategory): Promise<void> {
     if (!isVotableKind(category.kind)) throw new AwardsRuleError('Esa categoría no se vota.', 400);
     const state = await getEditionState(config);
     if (category.curated) {
@@ -652,6 +659,22 @@ export async function castVote(config: AwardEditionConfig, category: AwardCatego
             throw new AwardsRuleError('La votación ya cerró.');
         }
     }
+}
+
+async function saveVote(edition: string, category: string, userId: string, finalistId: string): Promise<void> {
+    const { error } = await createAdminClient().from('award_votes').upsert({
+        edition,
+        category,
+        user_id: userId,
+        finalist_id: finalistId,
+        updated_at: new Date().toISOString(),
+    }, { onConflict: 'edition,category,user_id' });
+    if (error) fail('vote upsert', error, 'award_votes');
+}
+
+/** Un voto por persona y categoría; volver a votar lo cambia. Solo en la etapa de votación. */
+export async function castVote(config: AwardEditionConfig, category: AwardCategory, userId: string, finalistId: string): Promise<void> {
+    await assertVotingOpen(config, category);
     const admin = createAdminClient();
     const { data, error } = await admin
         .from('award_finalists')
@@ -663,14 +686,84 @@ export async function castVote(config: AwardEditionConfig, category: AwardCatego
     if (error) fail('finalist check', error, 'award_finalists');
     if (!data) throw new AwardsRuleError('Ese candidato no está en la terna.', 400);
 
-    const { error: voteError } = await admin.from('award_votes').upsert({
-        edition: config.slug,
-        category: category.slug,
-        user_id: userId,
-        finalist_id: finalistId,
-        updated_at: new Date().toISOString(),
-    }, { onConflict: 'edition,category,user_id' });
-    if (voteError) fail('vote upsert', voteError, 'award_votes');
+    await saveVote(config.slug, category.slug, userId, finalistId);
+}
+
+/**
+ * Voto a alguien escrito a mano (nombre y club). Si coincide con un candidato, el voto
+ * va a ese candidato. Devuelve el id al que quedó el voto.
+ */
+export async function castWriteInVote(
+    config: AwardEditionConfig,
+    category: AwardCategory,
+    userId: string,
+    pick: { name: string; club: string },
+): Promise<string> {
+    if (!category.writeIn) throw new AwardsRuleError('En esta categoría se vota de la lista.', 400);
+    await assertVotingOpen(config, category);
+    const admin = createAdminClient();
+    const name = pick.name.replace(/\s+/g, ' ').trim();
+    const club = pick.club.replace(/\s+/g, ' ').trim();
+    const subjectKey = `w:${normalizeName(name)}|${normalizeName(club)}`;
+
+    const { data: listed, error: listError } = await admin
+        .from('award_finalists')
+        .select('id, subject_name, subject_key, rank')
+        .eq('edition', config.slug)
+        .eq('category', category.slug)
+        .limit(PAGE);
+    if (listError) fail('finalists read', listError, 'award_finalists');
+    const rows = (listed ?? []) as Row[];
+    const match = rows.find((row) => count(row.rank) < WRITE_IN_RANK && normalizeName(text(row.subject_name) ?? '') === normalizeName(name))
+        ?? rows.find((row) => text(row.subject_key) === subjectKey);
+
+    const { data: before, error: beforeError } = await admin
+        .from('award_votes')
+        .select('finalist_id')
+        .eq('edition', config.slug)
+        .eq('category', category.slug)
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (beforeError) fail('vote read', beforeError, 'award_votes');
+
+    let finalistId = match ? text(match.id) : null;
+    if (!finalistId) {
+        const { error: insertError } = await admin.from('award_finalists').upsert({
+            edition: config.slug,
+            category: category.slug,
+            rank: WRITE_IN_RANK,
+            subject_key: subjectKey,
+            subject_name: name,
+            club_name: club,
+            support: 0,
+        }, { onConflict: 'edition,category,subject_key', ignoreDuplicates: true });
+        if (insertError) fail('write-in insert', insertError, 'award_finalists');
+        const { data, error } = await admin
+            .from('award_finalists')
+            .select('id')
+            .eq('edition', config.slug)
+            .eq('category', category.slug)
+            .eq('subject_key', subjectKey)
+            .maybeSingle();
+        if (error) fail('write-in read', error, 'award_finalists');
+        finalistId = text((data as Row | null)?.id);
+    }
+    if (!finalistId) throw new AwardsRuleError('No se pudo guardar tu postulado. Probá de nuevo.', 409);
+    await saveVote(config.slug, category.slug, userId, finalistId);
+
+    // Si cambió de postulado y al anterior no lo vota nadie más, se borra.
+    const previous = text((before as Row | null)?.finalist_id);
+    if (previous && previous !== finalistId) {
+        const { count: others, error } = await admin
+            .from('award_votes')
+            .select('user_id', { count: 'exact', head: true })
+            .eq('finalist_id', previous);
+        if (!error && others === 0) {
+            const { error: dropError } = await admin.from('award_finalists').delete().eq('id', previous).gte('rank', WRITE_IN_RANK);
+            if (dropError) fail('write-in cleanup', dropError, 'award_finalists');
+        }
+    }
+    return finalistId;
 }
 
 /**
@@ -739,8 +832,10 @@ export async function getPublicState(config: AwardEditionConfig, userId: string 
             userId ? listUserNominations(config.slug, userId) : Promise.resolve({} as Record<string, string[]>),
             userId && needVotes ? readMyVotes(config.slug, userId) : Promise.resolve({} as Record<string, string>),
         ]);
+        // Lo escrito por un votante solo vuelve a esa persona, y nunca entra en los resultados.
+        const mine = new Set(Object.values(myVotes));
         const storedFinalists = allFinalists.filter((f) =>
-            !lockedCurated.has(f.category) && (edition.stage !== 'postulaciones' || openCurated.has(f.category)));
+            (!f.writeIn || (edition.stage !== 'resultados' && mine.has(f.id))) && !lockedCurated.has(f.category) && (edition.stage !== 'postulaciones' || openCurated.has(f.category)));
 
         // El resultado de las postulaciones lo ve solo quien administra (por /admin). A quien vota
         // no le llega ni cuántas postulaciones tuvo cada candidato ni el orden de la terna, que

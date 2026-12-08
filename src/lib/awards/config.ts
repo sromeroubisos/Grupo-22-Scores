@@ -38,6 +38,8 @@ export interface AwardCategory {
     section?: AwardSection;
     /** Textos del desplegable de extras. Sin esto, son los del XV ideal de cada región. */
     extras?: { label: string; placeholder: string; tag: string };
+    /** Permite votar a alguien fuera de la terna escribiendo nombre y club. Lo escrito no se publica. */
+    writeIn?: boolean;
 }
 
 /** Las pestañas de la página de votación. Una sin categorías se muestra como "Próximamente". */
@@ -194,6 +196,19 @@ const YAGUARETES: AwardCategory = {
     extras: { label: '¿Querés votar a otra?', placeholder: 'Elegí otra nominada', tag: 'Nominada' },
 };
 
+/** La terna es del carrusel; además cada quien puede escribir a su entrenador. */
+const ENTRENADOR: AwardCategory = {
+    slug: 'entrenador-del-ano',
+    name: 'Entrenador del año',
+    kind: 'person',
+    group: 'Local',
+    description: 'Los cinco candidatos, o el que vos postules. Un voto.',
+    curated: true,
+    section: 'local',
+    opensAt: '2026-12-08T16:15:00-03:00',
+    writeIn: true,
+};
+
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
     name: 'Jugada de los pibes',
@@ -236,6 +251,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             PUMA_REVELACION,
             PUMA_SEVEN,
             YAGUARETES,
+            ENTRENADOR,
         ],
     },
     {
