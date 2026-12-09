@@ -15,7 +15,7 @@
 import { authorizeCronRequest } from '@/lib/server/cronAuth';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { mapExternalMatchToCached, upsertMatches } from '@/lib/services/externalMatchCache';
+import { mapExternalMatchToCached, upsertMatchHistory } from '@/lib/services/externalMatchCache';
 import { WR_API_URL } from '@/lib/services/worldRugbyEventParser';
 import { escudoDe } from '@/lib/services/officialLeagues/common';
 import { getNationalTeamFlag } from '@/lib/utils/teamLogoOverrides';
@@ -147,7 +147,12 @@ export async function GET(request: Request) {
         const filas = partidos.map(toCached);
         try {
             for (let i = 0; i < filas.length; i += UPSERT_BATCH) {
-                const r = await upsertMatches(filas.slice(i, i + UPSERT_BATCH), admin);
+                // Con guarda: World Rugby carga el marcador de los torneos chicos
+                // horas o dias tarde (la Division 1 de Asia seguia "U" 0-0 al dia
+                // siguiente), y un resultado cargado a mano no puede volver a
+                // "programado" en la corrida siguiente. Un final con marcador solo
+                // lo reemplaza otro final con marcador.
+                const r = await upsertMatchHistory(filas.slice(i, i + UPSERT_BATCH), admin);
                 escritos += r.written;
                 if (r.skipped) {
                     errors.push('external_match_cache no disponible');
