@@ -103,3 +103,23 @@ test('Seven de la República: azul; el Ascenso con letras doradas', () => {
         [T.sevenRepublica.id, T.sevenRepublica.id, T.sevenRepublicaAscenso.id, T.sevenRepublicaAscenso.id],
     );
 });
+
+test('Sudamericanos: el verde de Sudamérica Rugby, no el negro juvenil', () => {
+    assert.deepEqual(
+        ids(['Sudamericano M18 Asunción', 'Sudamericano M18', 'Sudamericano de Rugby Seven', 'Sudamericano de Rugby Seven Femenino']),
+        [T.sudamericaRugby.id, T.sudamericaRugby.id, T.sudamericaRugby.id, T.sudamericaRugby.id],
+    );
+});
+
+test('internacionales sin identidad propia: verde y azul', () => {
+    assert.deepEqual(
+        ids(['Asia Rugby Championship Womens', 'Pacific Challenge', 'Americas Rugby Championship', 'World Cup', 'U20 Trophy', 'Rugby Championship U20 2025', 'International Series U20', 'Tri Nations']),
+        Array(8).fill(T.internacional.id),
+    );
+    // Los que ya tenían color se quedan con el suyo.
+    assert.equal(resolve('Rugby Europe U20 Championship')?.id, T.europa.id);
+    assert.equal(resolve('World Rugby Nations Cup')?.id, T.celeste.id);
+    assert.equal(resolve('Pacific Nations Cup')?.id, T.celeste.id);
+    assert.equal(resolve('Six Nations U18')?.id, T.seisNaciones.id);
+    assert.equal(resolve('Argentino Juvenil M18')?.id, T.argentinoJuvenil.id);
+});

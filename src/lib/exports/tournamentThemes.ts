@@ -54,6 +54,10 @@ export const TOURNAMENT_THEMES = {
     // blanco; Ascenso con las letras doradas.
     sevenRepublica: { id: 'seven-republica', image: `${IMG}azul.jpg`, bg: '#0b416b', accent: '#ffffff', highlight: '#7dd3fc' },
     sevenRepublicaAscenso: { id: 'seven-republica-ascenso', image: `${IMG}azul.jpg`, bg: '#0b416b', accent: '#F2C230', highlight: '#fde68a' },
+    // Sudamérica Rugby: la textura de la casa pasada al verde césped de la SAR.
+    sudamericaRugby: { id: 'sudamerica-rugby', image: `${IMG}sudamerica.jpg`, bg: '#08482a', accent: '#ffffff', highlight: '#facc15' },
+    // Lo internacional que no tiene identidad propia: el verde y azul.
+    internacional: { id: 'internacional', image: `${IMG}verde-azul.jpg`, bg: '#115157', accent: '#ffffff', highlight: '#86efac' },
 } as const satisfies Record<string, TournamentExportTheme>;
 
 /**
@@ -67,6 +71,7 @@ export const EXPORT_BACKGROUND_OPTIONS: ReadonlyArray<{ id: string; label: strin
     { id: 'azul', label: 'Azul', image: `${IMG}azul.jpg`, bg: '#0b416b' },
     { id: 'verde', label: 'Verde', image: `${IMG}verde.jpg`, bg: '#1c2b2a' },
     { id: 'verde-azul', label: 'Verde y azul', image: `${IMG}verde-azul.jpg`, bg: '#115157' },
+    { id: 'sudamerica', label: 'Verde Sudamérica', image: `${IMG}sudamerica.jpg`, bg: '#08482a' },
     { id: 'cian', label: 'Celeste', image: `${IMG}cian.jpg`, bg: '#167c95' },
     { id: 'naranja', label: 'Naranja', image: `${IMG}naranja.jpg`, bg: '#c05910' },
     { id: 'rojo-naranja', label: 'Naranja oscuro', image: `${IMG}rojo-naranja.jpg`, bg: '#9c2506' },
@@ -91,6 +96,13 @@ const EUROPE = /\b(pro d2|nationale|champions cup|challenge cup|all ireland|seri
 /** Lo que va por debajo de los regionales en Argentina (fondo dorado). */
 const ASCENSO = /\b(ascenso|primera [abc]\b|desarrollo|segunda|tercera|super 9|regional centro|preintermedia|intermedia|iniciacion|bi uniones|copa plata|torneo anual|interior|werentizky|apertura|clausura|austral|tierra del fuego|empresarial|formativo|superior|cordobes|tucuman|pampeano b|litoral b|noa [bc]|top 13|top 12|top 8|ten|seven)\b/;
 
+/**
+ * Torneos de selecciones y de las regionales de World Rugby sin identidad propia
+ * (verde y azul). Va después de Europa y de los otros países: el Rugby Europe U20
+ * sigue en negro y nada argentino entra acá.
+ */
+const INTERNACIONAL = /\b(asia rugby|rugby africa|africa cup|pacific (nations|challenge|four)|americas (rugby|pacific)|world (cup|rugby|championship)|u20 (rugby championship|championship|trophy)|rugby championship u20|international series|tri nations|amistoso internacional|test match)\b/;
+
 /** Juveniles (fondo negro, acento verde). */
 const JUVENIL = /\b(juvenil|juveniles|m ?1[3-9]|sub ?\d{2}|u ?(18|20)|m23|m-23|ucr juveniles|argentino juvenil)\b/;
 
@@ -112,6 +124,9 @@ export function resolveTournamentExportTheme(tournamentName: string | null | und
     if (has(name, /nations championship/)) return T.nationsChampionship;
     if (has(name, /(autumn )?nations cup/) || has(name, /^rugby championship$/)) return T.celeste;
     if (has(name, /six nations|seis naciones/)) return T.seisNaciones;
+    // Los Sudamericanos (M18, Seven, ...) son de Sudamérica Rugby: su verde, no el
+    // negro de los juveniles ni el dorado del seven.
+    if (has(name, /sudamerican|sudamerica rugby/)) return T.sudamericaRugby;
 
     // ── Superligas ─────────────────────────────────────────────────────
     if (has(name, /super rugby americas/)) return T.superRugbyAmericas;
@@ -128,6 +143,7 @@ export function resolveTournamentExportTheme(tournamentName: string | null | und
         return has(name, /^(top 10|(m ?\d+ )?primera)\b/) ? T.chileTop : T.chileAscenso;
     }
     if (has(name, EUROPE)) return T.europa;
+    if (has(name, INTERNACIONAL)) return T.internacional;
 
     // ── Argentina ──────────────────────────────────────────────────────
     // El Argentino Juvenil (M17, M18) y el Select 12 son de la UAR: azul, no el negro de los juveniles.

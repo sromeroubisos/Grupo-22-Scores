@@ -54,6 +54,9 @@ const BASES = {
     // Azul nacional: la foto azul de los torneos de la UAR (export-backgrounds/azul.jpg),
     // la misma de sus tablas y fixtures. Es la que lleva la República.
     sevenRepublicaAzul: base('seven-republica-azul', 'Seven de la República', 'seven-republica-azul'),
+    // Verde Sudamérica Rugby: la base de Ciudad del Cabo recoloreada por luminancia al
+    // verde césped de la SAR (el rótulo SALIDA DE 22 sigue blanco).
+    sudamericaRugby: base('sudamerica-rugby', 'Sudamérica Rugby', 'sudamerica-rugby'),
     // El Ascenso: azul con las letras en dorado.
     sevenRepublicaAscenso: {
         ...base('seven-republica-ascenso', 'Seven de la República · Ascenso', 'seven-republica-azul'),
@@ -78,6 +81,11 @@ const SEVEN_REPUBLICA_TOURNAMENTS = new Map<string, TournamentExportBase>([
     ['4284b867-6682-4874-ae73-c636a429b5f8', BASES.sevenRepublicaAscenso], // Ascenso
     ['6fbcdb47-78e5-49d0-b3c2-41b49e306d5d', BASES.sevenRepublicaAzul], // Femenino - Campeonato
     ['f31caf4a-a366-4d69-b643-06a61244b803', BASES.sevenRepublicaAscenso], // Femenino - Ascenso
+]);
+
+// Torneos de Sudamérica Rugby con base propia.
+const SUDAMERICA_RUGBY_TOURNAMENTS = new Set([
+    '9d2b6c1e-5a18-4f3e-8b7a-1c2d3e4f5a18', // Sudamericano M18 Asunción 2026
 ]);
 
 const SVNS1_TOURNAMENTS = new Set([
@@ -117,6 +125,7 @@ export function resolveTournamentExportBase(
     if (SVNS3_TOURNAMENTS.has(key)) return BASES.svns3;
     const republica = SEVEN_REPUBLICA_TOURNAMENTS.get(key);
     if (republica) return republica;
+    if (SUDAMERICA_RUGBY_TOURNAMENTS.has(key)) return BASES.sudamericaRugby;
     if (SVNS1_TOURNAMENTS.has(key)) {
         const day = isoDay(kickoffAt);
         if (day && SVNS1_DUBAI_WINDOWS.some(([from, to]) => day >= from && day <= to)) return BASES.svnsDubai;
