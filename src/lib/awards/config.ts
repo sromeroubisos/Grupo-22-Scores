@@ -252,6 +252,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             PUMA_REVELACION,
             PUMA_SEVEN,
             YAGUARETES,
+            CONDORES,
             ENTRENADOR,
         ],
     },
