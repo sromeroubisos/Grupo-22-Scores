@@ -42,45 +42,112 @@ export const FIH_MATCH_ID_PREFIX = 'fih-match-';
 export const FIH_TOURNAMENT_ID_PREFIX = 'fih-wc-';
 export const FIH_TEAM_ID_PREFIX = 'fih-team-';
 
-export type FihCompetitionKey = 'm' | 'w';
+/**
+ * Las competencias de la FIH que la app sigue desde Altius RT.
+ *
+ * `m`/`w` son el Mundial 2026 y quedan así para siempre: esas dos letras viajan
+ * adentro de los ids de partido ya publicados (`fih-match-w-22431`). La Pro
+ * League suma `plm`/`plw`.
+ *
+ * La clave NO es el género: para eso está `gender`. Mientras solo existía el
+ * Mundial las dos cosas coincidían y medio módulo usaba una por la otra.
+ */
+export type FihCompetitionKey = 'm' | 'w' | 'plm' | 'plw';
+
+/** La rama. Es la llave con la que una selección se vincula a su ficha (`w|ARG`). */
+export type FihGender = 'm' | 'w';
+
+export type FihCompetitionKind = 'world-cup' | 'pro-league';
 
 export type FihCompetition = {
     key: FihCompetitionKey;
+    kind: FihCompetitionKind;
+    gender: FihGender;
     /** Id de la competencia en Altius RT. */
     altiusId: number;
-    /** Id con el que el resto de la app referencia al torneo. */
+    /**
+     * Id con el que el resto de la app referencia al torneo. El prefijo
+     * `fih-wc-` quedó del Mundial pero quiere decir "competencia de la FIH":
+     * cambiarlo rompería las fichas y los enlaces ya publicados.
+     */
     tournamentId: string;
     name: string;
     fullName: string;
     genderLabel: string;
     url: string;
     season: string;
+    /** El logo de la competencia: el de la FIH, salvo que tenga uno propio. */
+    logoUrl: string;
 };
+
+/**
+ * El logo de la Pro League, el que ya estaba cargado para la temporada 2025-26
+ * (bucket `tournaments` de G22: no depende de que la FIH lo siga sirviendo).
+ */
+const FIH_PRO_LEAGUE_LOGO_URL = 'https://vxsolicapdcpemfsahbk.supabase.co/storage/v1/object/public/tournaments/logos/3c4e04f3-04b5-4219-8abe-1c007fa23db6-1787176334034.jpg';
+
+function defineCompetition(
+    key: FihCompetitionKey,
+    kind: FihCompetitionKind,
+    gender: FihGender,
+    altiusId: number,
+    names: { name: string; fullName: string; season: string },
+): FihCompetition {
+    return {
+        key,
+        kind,
+        gender,
+        altiusId,
+        tournamentId: `${FIH_TOURNAMENT_ID_PREFIX}${altiusId}`,
+        name: names.name,
+        fullName: names.fullName,
+        genderLabel: gender === 'w' ? 'Femenino' : 'Masculino',
+        url: `${FIH_BASE_URL}/competitions/${altiusId}`,
+        season: names.season,
+        logoUrl: kind === 'pro-league' ? FIH_PRO_LEAGUE_LOGO_URL : FIH_LOGO_URL,
+    };
+}
 
 export const FIH_COMPETITIONS: Record<FihCompetitionKey, FihCompetition> = {
-    m: {
-        key: 'm',
-        altiusId: 1866,
-        tournamentId: `${FIH_TOURNAMENT_ID_PREFIX}1866`,
+    m: defineCompetition('m', 'world-cup', 'm', 1866, {
         name: 'Mundial de Hockey Masculino 2026',
         fullName: 'FIH Hockey World Cup Belgium & Netherlands 2026 (M)',
-        genderLabel: 'Masculino',
-        url: `${FIH_BASE_URL}/competitions/1866`,
         season: '2026',
-    },
-    w: {
-        key: 'w',
-        altiusId: 1867,
-        tournamentId: `${FIH_TOURNAMENT_ID_PREFIX}1867`,
+    }),
+    w: defineCompetition('w', 'world-cup', 'w', 1867, {
         name: 'Mundial de Hockey Femenino 2026',
         fullName: 'FIH Hockey World Cup Belgium & Netherlands 2026 (W)',
-        genderLabel: 'Femenino',
-        url: `${FIH_BASE_URL}/competitions/1867`,
         season: '2026',
-    },
+    }),
+    // Temporada 2026-27: del 8/12/2026 al 27/6/2027. Para la próxima alcanza con
+    // cambiar el id de Altius (está en fih.altiusrt.com/competitions): planteles,
+    // temporada de Sportradar y participantes se descubren solos desde ahí.
+    plm: defineCompetition('plm', 'pro-league', 'm', 1953, {
+        name: 'Pro League Masculina 2026-27',
+        fullName: '2026-27 FIH Hockey Pro League (M)',
+        season: '2026-27',
+    }),
+    plw: defineCompetition('plw', 'pro-league', 'w', 1954, {
+        name: 'Pro League Femenina 2026-27',
+        fullName: '2026-27 FIH Hockey Pro League (W)',
+        season: '2026-27',
+    }),
 };
 
-export const FIH_COMPETITION_KEYS: FihCompetitionKey[] = ['m', 'w'];
+export const FIH_COMPETITION_KEYS: FihCompetitionKey[] = ['m', 'w', 'plm', 'plw'];
+
+/** Las competencias de una rama, en el orden de `FIH_COMPETITION_KEYS`. */
+export function fihCompetitionKeysOfGender(gender: FihGender): FihCompetitionKey[] {
+    return FIH_COMPETITION_KEYS.filter((key) => FIH_COMPETITIONS[key].gender === gender);
+}
+
+/** La competencia FIH de un torneo de la app (`fih-wc-1954`), o null. */
+export function fihCompetitionOfTournamentId(tournamentId: unknown): FihCompetition | null {
+    if (typeof tournamentId !== 'string') return null;
+    const wanted = tournamentId.trim().toLowerCase();
+    const key = FIH_COMPETITION_KEYS.find((candidate) => FIH_COMPETITIONS[candidate].tournamentId === wanted);
+    return key ? FIH_COMPETITIONS[key] : null;
+}
 
 /**
  * Selecciones: código de 3 letras -> nombre en castellano y en inglés. El inglés
@@ -173,6 +240,12 @@ export type FihMatchRow = {
     /** Id del partido en Altius (el de `/matches/22334`). */
     altiusId: string | null;
     url: string | null;
+    /**
+     * El partido en Sportradar, cuando la fila ya se cruzó con su grilla (Pro
+     * League, ver `fihSportradarMerge.ts`). Con esto el detalle no tiene que
+     * volver a adivinar el cruce por fecha.
+     */
+    srFixtureId?: string | null;
 };
 
 export type FihStandingRow = {
@@ -185,6 +258,13 @@ export type FihStandingRow = {
     wins: number | null;
     draws: number | null;
     losses: number | null;
+    /**
+     * Partidos igualados en los 60' que se definieron por shoot-out. Solo la Pro
+     * League los separa (`SO Win` / `SO Loss`, 2 y 1 punto) y Altius agrega las
+     * columnas recién cuando hay partidos jugados: sin columna es null, no 0.
+     */
+    shootoutWins: number | null;
+    shootoutLosses: number | null;
     goalsFor: number | null;
     goalsAgainst: number | null;
     goalDifference: number | null;
@@ -411,6 +491,21 @@ function translatePlaceholder(raw: string): string {
  * La etiqueta entre paréntesis es el grupo (A…H) o la instancia: `SF`,
  * `1/2` (la final), `3/4` (el bronce) y los cruces por puesto (`5/6`, `13/14`…).
  */
+/**
+ * Los empates que se muestran en una tabla de G (ganados) E (empatados) P
+ * (perdidos). En la Pro League todo empate se define por shoot-out y Altius lo
+ * cuenta aparte (`SO Win`/`SO Loss`), con `Draws` en 0: sin sumarlos, G+E+P no
+ * da los partidos jugados. Un partido igualado en los 60' ES un empate; quién
+ * ganó los penales ya está en los puntos (2 y 1) que publica la FIH.
+ */
+export function fihStandingDraws(row: Pick<FihStandingRow, 'draws' | 'shootoutWins' | 'shootoutLosses'>): number | null {
+    if (row.draws === null && row.shootoutWins === null && row.shootoutLosses === null) return null;
+    return (row.draws ?? 0) + (row.shootoutWins ?? 0) + (row.shootoutLosses ?? 0);
+}
+
+/** La fase de una liga de todos contra todos (la Pro League). */
+export const FIH_LEAGUE_STAGE_NAME = 'Fase regular';
+
 function describeStage(token: string | null): { pool: string | null; stageName: string } {
     const raw = (token || '').trim();
     if (!raw) return { pool: null, stageName: '' };
@@ -421,6 +516,8 @@ function describeStage(token: string | null): { pool: string | null; stageName: 
     }
 
     const upper = raw.toUpperCase();
+    // La Pro League es una sola tabla de todos contra todos (round robin).
+    if (upper === 'RR') return { pool: null, stageName: FIH_LEAGUE_STAGE_NAME };
     if (upper === 'SF') return { pool: null, stageName: 'Semifinal' };
     if (upper === 'QF') return { pool: null, stageName: 'Cuartos de final' };
 
@@ -553,7 +650,7 @@ const HOT_AFTER_MS = 3 * 60 * 60 * 1000;
  * `nowMs` entra por parámetro para que esto sea comprobable sin esperar al
  * Mundial.
  */
-export function fihRefreshTtlSeconds(rows: FihMatchRow[], nowMs: number): number {
+export function fihRefreshTtlSeconds(rows: Pick<FihMatchRow, 'state' | 'startsAtIso'>[], nowMs: number): number {
     for (const row of rows) {
         if (row.state === 'live') return FIH_TTL_HOT_SECONDS;
     }
@@ -605,6 +702,8 @@ export function parseFihPoolsHtml(html: string): FihPool[] {
                 wins: toInt(cellAt(cells, 'Wins')?.text || ''),
                 draws: toInt(cellAt(cells, 'Draws')?.text || ''),
                 losses: toInt(cellAt(cells, 'Losses')?.text || ''),
+                shootoutWins: 'SO Win' in index ? toInt(cellAt(cells, 'SO Win')?.text || '') : null,
+                shootoutLosses: 'SO Loss' in index ? toInt(cellAt(cells, 'SO Loss')?.text || '') : null,
                 goalsFor: toInt(cellAt(cells, 'Goals For')?.text || ''),
                 goalsAgainst: toInt(cellAt(cells, 'Goals Against')?.text || ''),
                 goalDifference: toInt(cellAt(cells, 'Goal Difference')?.text || ''),
@@ -618,7 +717,10 @@ export function parseFihPoolsHtml(html: string): FihPool[] {
         const rawName = poolNameBefore(html, html.indexOf(table));
 
         pools.push({
-            name: /^[A-Z]$/i.test(rawName) ? `Pool ${rawName.toUpperCase()}` : (rawName || 'Grupo'),
+            name: /^[A-Z]$/i.test(rawName)
+                ? `Pool ${rawName.toUpperCase()}`
+                // `RR` es la tabla única de la Pro League.
+                : /^RR$/i.test(rawName) ? 'Posiciones' : (rawName || 'Grupo'),
             note: caption ? stripTags(caption[1]) : '',
             rows,
         });
@@ -637,7 +739,7 @@ export function toFihMatchId(key: FihCompetitionKey, altiusId: string | number):
 
 export function parseFihMatchId(value: unknown): { key: FihCompetitionKey; altiusId: string } | null {
     if (typeof value !== 'string') return null;
-    const match = new RegExp(`^${FIH_MATCH_ID_PREFIX}([mw])-(\\d+)$`, 'i').exec(value.trim());
+    const match = new RegExp(`^${FIH_MATCH_ID_PREFIX}(plm|plw|m|w)-(\\d+)$`, 'i').exec(value.trim());
     if (!match) return null;
     return { key: match[1].toLowerCase() as FihCompetitionKey, altiusId: match[2] };
 }

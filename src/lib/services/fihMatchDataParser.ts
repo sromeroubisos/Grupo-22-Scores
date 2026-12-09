@@ -54,7 +54,50 @@ export type FihSportradarFixture = {
     pool: string | null;
     homeCode: string | null;
     awayCode: string | null;
+    /** `SCHEDULED`, `CONFIRMED`… el código, en mayúsculas. */
     status: string;
+    /** Lo que Sportradar escribe para la gente ("Final", "Q2"…). */
+    statusLabel: string;
+    homeScore: number | null;
+    awayScore: number | null;
+    /** El shoot-out, si Sportradar lo publica como marcador secundario. */
+    shootout: { home: number; away: number } | null;
+    venue: string;
+};
+
+/** Una fila de la tabla que calcula Sportradar. Trae el nombre en inglés, no el código. */
+export type FihSportradarStandingRow = {
+    position: number | null;
+    teamName: string;
+    played: number | null;
+    wins: number | null;
+    draws: number | null;
+    losses: number | null;
+    goalsFor: number | null;
+    goalsAgainst: number | null;
+    goalDifference: number | null;
+    points: number | null;
+};
+
+export type FihSportradarStandingGroup = {
+    name: string;
+    rows: FihSportradarStandingRow[];
+};
+
+/** Una tabla de líderes de la temporada (goles, verdes, corners…). */
+export type FihSportradarLeaderboard = {
+    /** La clave del box score: `goalsScored`, `greenCards`… */
+    key: string;
+    label: string;
+    rows: {
+        personId: string;
+        /** Como lo escribe Sportradar: "S. Thomas". */
+        name: string;
+        /** Código de tres letras del equipo. */
+        teamCode: string;
+        imageUrl: string | null;
+        value: number;
+    }[];
 };
 
 export type FihTimelineEvent = {
@@ -263,6 +306,10 @@ export function parseSportradarFixtures(payload: unknown): FihSportradarFixture[
         const { home, away } = competitorSides(asArray(fixture.competitors));
         const startsAtIso = readText(fixture.startTimeUTC);
 
+        const status = asRecord(fixture.status);
+        const homeShootout = readNumber(home?.secondaryScore);
+        const awayShootout = readNumber(away?.secondaryScore);
+
         return [{
             fixtureId,
             // Sportradar escribe el UTC sin sufijo de zona. Sin la Z, `new Date`
@@ -272,8 +319,82 @@ export function parseSportradarFixtures(payload: unknown): FihSportradarFixture[
             pool: readText(fixture.pool) || null,
             homeCode: readText(home?.code).toUpperCase() || null,
             awayCode: readText(away?.code).toUpperCase() || null,
-            status: readText(asRecord(fixture.status)?.value),
+            status: readText(status?.value).toUpperCase(),
+            statusLabel: readText(status?.label),
+            // Antes de empezar el score viene vacío: null, no 0.
+            homeScore: readNumber(home?.score),
+            awayScore: readNumber(away?.score),
+            shootout: homeShootout !== null && awayShootout !== null ? { home: homeShootout, away: awayShootout } : null,
+            venue: readText(fixture.venue),
         }];
+    });
+}
+
+// --------------------------------------------------------------------------
+// Sportradar · tabla y líderes de la temporada
+// --------------------------------------------------------------------------
+
+/**
+ * `/standings?seasonId=…`: la tabla que calcula Sportradar a partir de las
+ * planillas firmadas. En la Pro League es la que está al día —la de Altius
+ * llegó a seguir en cero con el primer partido ya confirmado—.
+ */
+export function parseSportradarStandings(payload: unknown): FihSportradarStandingGroup[] {
+    const groups = asArray(asRecord(asRecord(payload)?.data)?.standings);
+
+    return groups.flatMap((raw): FihSportradarStandingGroup[] => {
+        const group = asRecord(raw);
+        if (!group) return [];
+
+        const rows = asArray(group.rows).flatMap((rawRow): FihSportradarStandingRow[] => {
+            const row = asRecord(rawRow);
+            const results = asRecord(row?.results);
+            const teamName = readText(asRecord(row?.team)?.name);
+            if (!row || !results || !teamName) return [];
+            return [{
+                position: readNumber(row.position),
+                teamName,
+                played: readNumber(results.played),
+                wins: readNumber(results.wins),
+                draws: readNumber(results.draws),
+                losses: readNumber(results.losses),
+                goalsFor: readNumber(results.scoredFor),
+                goalsAgainst: readNumber(results.scoredAgainst),
+                goalDifference: readNumber(results.pointDifference),
+                points: readNumber(results.standingPoints),
+            }];
+        });
+
+        return rows.length > 0 ? [{ name: readText(group.label), rows }] : [];
+    });
+}
+
+/** `/statistics_leaders?seasonId=…`: una tabla por estadística. */
+export function parseSportradarLeaders(payload: unknown): FihSportradarLeaderboard[] {
+    const boards = asArray(asRecord(asRecord(payload)?.data)?.statistics);
+
+    return boards.flatMap((raw): FihSportradarLeaderboard[] => {
+        const board = asRecord(raw);
+        const header = asRecord(board?.header);
+        const key = readText(header?.key);
+        if (!board || !key) return [];
+
+        const rows = asArray(board.data).flatMap((rawRow) => {
+            const row = asRecord(rawRow);
+            const person = asRecord(row?.person);
+            const personId = readText(person?.personId);
+            const value = readNumber(row?.value);
+            if (!row || !personId || value === null) return [];
+            return [{
+                personId,
+                name: readText(person?.name),
+                teamCode: readText(asRecord(row.entity)?.name).toUpperCase(),
+                imageUrl: readText(person?.imageURL) || null,
+                value,
+            }];
+        });
+
+        return [{ key, label: readText(header?.code) || key, rows }];
     });
 }
 
@@ -390,12 +511,70 @@ function detailSides(payload: unknown) {
     return { data, bannerFixture, home, away, base };
 }
 
-function parseEvents(payload: unknown): FihTimelineEvent[] {
-    const { data, bannerFixture, home, away } = detailSides(payload);
+interface FihPeriodBlock {
+    periodId: number | null;
+    label: string;
+    durationMinutes: number;
+    beforeMinutes: number;
+    started: boolean;
+    score: Record<string, unknown> | null;
+    events: unknown[];
+}
+
+/**
+ * Sportradar sirve el detalle en DOS formas y las dos están vivas:
+ *  - Mundial: `banner.fixture.matchEvents` es un objeto por cuarto con
+ *    `events`, y las etiquetas en `periodData.periodLabels`.
+ *  - Pro League 2026-27 (medido el 8/12): `periodData` es una LISTA de
+ *    cuartos, cada uno con `bannerMatchEvents`, `labels.shortLabel` y
+ *    `teamScore`. No hay `matchEvents` en el banner.
+ * Leer una sola dejaba la cronología vacía sin ningún error.
+ */
+function periodBlocks(payload: unknown): FihPeriodBlock[] {
+    const { data, bannerFixture } = detailRoot(payload);
+
+    if (Array.isArray(data?.periodData)) {
+        return asArray(data?.periodData).flatMap((raw): FihPeriodBlock[] => {
+            const period = asRecord(raw);
+            if (!period) return [];
+            return [{
+                periodId: readNumber(period.periodId),
+                label: readText(asRecord(period.labels)?.shortLabel),
+                durationMinutes: readNumber(period.durationMinutes) || 0,
+                beforeMinutes: readNumber(period.elapsedMinutesBeforePeriod) || 0,
+                started: period.started === true,
+                score: asRecord(period.teamScore),
+                events: asArray(period.bannerMatchEvents),
+            }];
+        }).sort((left, right) => (left.periodId ?? 0) - (right.periodId ?? 0));
+    }
+
     const periods = asRecord(bannerFixture?.matchEvents);
     if (!periods) return [];
-
     const periodLabels = asRecord(asRecord(data?.periodData)?.periodLabels) || {};
+
+    return Object.keys(periods)
+        .sort((left, right) => Number(left) - Number(right))
+        .flatMap((periodKey): FihPeriodBlock[] => {
+            const period = asRecord(periods[periodKey]);
+            if (!period) return [];
+            return [{
+                periodId: readNumber(periodKey),
+                label: readText(periodLabels[periodKey]),
+                durationMinutes: readNumber(period.durationMinutes) || 0,
+                beforeMinutes: readNumber(period.elapsedMinutesBeforePeriod) || 0,
+                started: true,
+                score: null,
+                events: asArray(period.events),
+            }];
+        });
+}
+
+function parseEvents(payload: unknown): FihTimelineEvent[] {
+    const { home, away } = detailSides(payload);
+    const blocks = periodBlocks(payload);
+    if (!blocks.length) return [];
+
     const homeId = readText(home?.entityId);
     const awayId = readText(away?.entityId);
 
@@ -407,18 +586,12 @@ function parseEvents(payload: unknown): FihTimelineEvent[] {
     }
 
     const events: FihTimelineEvent[] = [];
-    const periodKeys = Object.keys(periods).sort((left, right) => Number(left) - Number(right));
+    for (const block of blocks) {
+        const code = periodCode(block.periodId, block.label);
+        const durationSeconds = block.durationMinutes * 60;
+        const beforeSeconds = block.beforeMinutes * 60;
 
-    for (const periodKey of periodKeys) {
-        const period = asRecord(periods[periodKey]);
-        if (!period) continue;
-
-        const periodId = readNumber(periodKey);
-        const code = periodCode(periodId, readText(periodLabels[periodKey]));
-        const durationSeconds = (readNumber(period.durationMinutes) || 0) * 60;
-        const beforeSeconds = (readNumber(period.elapsedMinutesBeforePeriod) || 0) * 60;
-
-        for (const raw of asArray(period.events)) {
+        for (const raw of block.events) {
             const event = asRecord(raw);
             if (!event) continue;
 
@@ -540,6 +713,25 @@ export function parseBoxScore(payload: unknown): FihBoxScorePlayer[] {
 
 function parsePeriodScores(payload: unknown): FihPeriodScore[] {
     const { data, home, away } = detailSides(payload);
+
+    // Forma de la Pro League: `periodData` es una lista y cada cuarto trae su
+    // propio `teamScore` (goles DEL cuarto, no acumulados).
+    if (Array.isArray(data?.periodData)) {
+        const homeId = readText(home?.entityId);
+        const awayId = readText(away?.entityId);
+        return periodBlocks(payload)
+            .filter((block) => block.started || block.score)
+            .map((block) => {
+                const code = periodCode(block.periodId, block.label);
+                return {
+                    period: code,
+                    label: PERIOD_LABELS[code] || block.label || code,
+                    home: block.score && homeId ? readNumber(block.score[homeId]) : null,
+                    away: block.score && awayId ? readNumber(block.score[awayId]) : null,
+                };
+            });
+    }
+
     const periodData = asRecord(data?.periodData);
     const teamScores = asRecord(periodData?.teamScores);
     if (!teamScores) return [];

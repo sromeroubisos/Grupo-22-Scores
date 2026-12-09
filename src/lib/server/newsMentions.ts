@@ -31,7 +31,6 @@ import {
 import {
     FIH_COMPETITIONS,
     FIH_COMPETITION_KEYS,
-    FIH_LOGO_URL,
     FIH_TOURNAMENT_ID_PREFIX,
     fihPlayerDisplayName,
     fihTeamFlagUrl,
@@ -313,7 +312,7 @@ function fihTournamentMention(competition: FihCompetition): ResolvedMention {
         label: competition.name,
         href: hrefForMention('tournament', competition.tournamentId),
         detail: `Torneo · Hockey · ${competition.season}`,
-        logoUrl: FIH_LOGO_URL,
+        logoUrl: competition.logoUrl,
         match: null,
         video: null,
     };

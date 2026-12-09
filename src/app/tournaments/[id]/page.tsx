@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getTournamentById } from '@/lib/data/tournaments';
 import { clipDescription, loadTournamentSeo, openGraphFor } from '@/lib/seo/entityMeta';
 import { missingMetadata } from '@/lib/seo/sectionMeta';
@@ -82,6 +82,14 @@ export default async function TournamentPage({
     let initialData = undefined;
 
     if (isDbTournament) {
+        // Una fila que es solo la puerta de un torneo del proveedor (Pro League
+        // FIH): la base no tiene sus partidos, así que la página por slug
+        // quedaba vacía. Se manda a la ruta del proveedor, que sí los trae.
+        const lookup = await loadTournamentSeo(id);
+        if (lookup.value?.externalRoute) {
+            redirect(`/tournaments/${encodeURIComponent(lookup.value.externalRoute)}`);
+        }
+
         try {
             const data = await fetchTournamentData(id, { seasonId: requestedSeasonId });
             if (data?.error === 'Tournament not found') {

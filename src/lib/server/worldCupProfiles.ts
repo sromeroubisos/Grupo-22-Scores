@@ -13,7 +13,9 @@
 import {
     FIH_COMPETITIONS,
     FIH_COMPETITION_KEYS,
+    fihCompetitionKeysOfGender,
     fihPlayerDisplayName,
+    fihStandingDraws,
     fihTeamFlagUrl,
     fihTeamNameFromCode,
     parseFihTeamRef,
@@ -23,6 +25,7 @@ import {
     toFihTeamRef,
     type FihCompetition,
     type FihCompetitionKey,
+    type FihGender,
     type FihMatchRow,
     type FihStandingRow,
 } from '@/lib/services/fihHockeyParser';
@@ -244,7 +247,7 @@ function toStanding(row: FihStandingRow, poolName: string): WorldCupStanding {
         rank: row.rank,
         played: row.played,
         wins: row.wins,
-        draws: row.draws,
+        draws: fihStandingDraws(row),
         losses: row.losses,
         goalsFor: row.goalsFor,
         goalsAgainst: row.goalsAgainst,
@@ -312,9 +315,22 @@ async function competitionOf(key: FihCompetitionKey, code: string): Promise<Worl
 export async function getWorldCupTeamProfile(ref: string): Promise<WorldCupTeamProfile | null> {
     const parsed = parseFihTeamRef(ref);
     if (!parsed) return null;
+    return profileOf(parsed.code, parsed.key ? [parsed.key] : FIH_COMPETITION_KEYS);
+}
 
-    const keys = parsed.key ? [parsed.key] : FIH_COMPETITION_KEYS;
-    const settled = await Promise.all(keys.map((key) => competitionOf(key, parsed.code).catch((error) => {
+/**
+ * Todo lo que una seleccion juega en la FIH en UNA rama: el Mundial y la Pro
+ * League juntos. Es lo que absorbe la ficha de la base (Las Leonas son una sola
+ * ficha, juegue lo que juegue). null si no juega ninguna.
+ */
+export async function getFihNationalTeamProfile(code: string, gender: FihGender): Promise<WorldCupTeamProfile | null> {
+    const wanted = code.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(wanted)) return null;
+    return profileOf(wanted, fihCompetitionKeysOfGender(gender));
+}
+
+async function profileOf(code: string, keys: FihCompetitionKey[]): Promise<WorldCupTeamProfile | null> {
+    const settled = await Promise.all(keys.map((key) => competitionOf(key, code).catch((error) => {
         console.error('[worldCupProfiles] competencia no disponible:', error);
         return null;
     })));
@@ -322,9 +338,9 @@ export async function getWorldCupTeamProfile(ref: string): Promise<WorldCupTeamP
     if (competitions.length === 0) return null;
 
     return {
-        code: parsed.code,
-        name: fihTeamNameFromCode(parsed.code) || parsed.code,
-        flagUrl: fihTeamFlagUrl(parsed.code),
+        code,
+        name: fihTeamNameFromCode(code) || code,
+        flagUrl: fihTeamFlagUrl(code),
         competitions,
     };
 }

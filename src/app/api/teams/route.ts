@@ -42,7 +42,7 @@ import {
     getRugbyPassTeamBundle,
     parseRugbyPassTeamSlug,
 } from '@/lib/services/rugbyPassProfiles';
-import { getWorldCupTeamProfile, type WorldCupMatchSide } from '@/lib/server/worldCupProfiles';
+import { getFihNationalTeamProfile, type WorldCupMatchSide } from '@/lib/server/worldCupProfiles';
 import { getUltimateSevensTeamBundle, parseUs7TeamId } from '@/lib/services/ultimateSevens';
 
 type ReadClient = Awaited<ReturnType<typeof getReadClient>>;
@@ -718,7 +718,7 @@ async function loadLinkedNationalTeamFeed(
     const links = await getNationalTeamLinksForClub(client, clubId);
     if (links.length === 0) return vacio;
 
-    const profiles = await Promise.all(links.map((link) => getWorldCupTeamProfile(link.ref).catch((error) => {
+    const profiles = await Promise.all(links.map((link) => getFihNationalTeamProfile(link.code, link.key).catch((error) => {
         // El feed caído no puede vaciar la ficha del club: sus partidos de la
         // base ya están y el Mundial vuelve cuando el feed vuelva.
         console.error('[teams] ficha del Mundial no disponible:', error);
@@ -732,7 +732,7 @@ async function loadLinkedNationalTeamFeed(
     for (const profile of profiles) {
         if (!profile) continue;
         for (const entry of profile.competitions) {
-            const { key, name } = entry.competition;
+            const { key, name, gender } = entry.competition;
 
             if (options.includeSquad) {
                 for (const player of entry.squad) {
@@ -748,7 +748,7 @@ async function loadLinkedNationalTeamFeed(
                         jersey_number: player.number,
                         shirt_number: player.number,
                         number: player.number,
-                        position: player.isGoalkeeper ? (key === 'w' ? 'Arquera' : 'Arquero') : null,
+                        position: player.isGoalkeeper ? (gender === 'w' ? 'Arquera' : 'Arquero') : null,
                         status: 'active',
                         role: 'player',
                         tab_name: name,

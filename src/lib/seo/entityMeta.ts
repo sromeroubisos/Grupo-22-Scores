@@ -43,6 +43,13 @@ export type TournamentSeo = {
     sport: string | null;
     country: string | null;
     logoUrl: string | null;
+    /**
+     * Ruta del proveedor cuando la fila de la base es solo la puerta de un
+     * torneo que vive afuera (hoy: la Pro League de la FIH, `fih-wc-<id>`).
+     * La fila existe para el buscador, el seguir y el slug legible; los
+     * partidos y la tabla salen del proveedor, no de `matches`.
+     */
+    externalRoute: string | null;
 };
 
 type TournamentRow = {
@@ -56,6 +63,8 @@ type TournamentRow = {
     country: string | null;
     logo_url: string | null;
     is_visible: boolean | null;
+    external_id: string | null;
+    data_source: string | null;
 };
 
 /**
@@ -69,7 +78,7 @@ export const loadTournamentSeo = cache(async (id: string): Promise<Lookup<Tourna
         const column = isUuid(id) ? 'id' : 'slug';
         const { data: row, error } = await supabase
             .from('tournaments')
-            .select('id, slug, name, display_name, sport_name, sport, country_name, country, logo_url, is_visible')
+            .select('id, slug, name, display_name, sport_name, sport, country_name, country, logo_url, is_visible, external_id, data_source')
             .eq(column, id)
             .limit(1)
             .maybeSingle();
@@ -85,6 +94,9 @@ export const loadTournamentSeo = cache(async (id: string): Promise<Lookup<Tourna
                 sport: data.sport_name || data.sport,
                 country: data.country_name || data.country,
                 logoUrl: data.logo_url,
+                externalRoute: data.data_source === 'fih' && /^fih-wc-\d+$/i.test(data.external_id || '')
+                    ? data.external_id
+                    : null,
             },
         };
     } catch {

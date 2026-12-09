@@ -34,7 +34,7 @@
  * código: el Mundial trae 20 países y la base tiene ficha de 11.
  */
 
-import { parseFihTeamRef, toFihTeamRef, type FihCompetitionKey } from './fihHockeyParser';
+import { FIH_COMPETITIONS, parseFihTeamRef, toFihTeamRef, type FihGender } from './fihHockeyParser.ts';
 
 type DbClient = any;
 
@@ -42,13 +42,17 @@ type DbClient = any;
 export const NATIONAL_TEAM_LINK_PROVIDER = 'fih';
 
 export type NationalTeamLink = {
-    key: FihCompetitionKey;
+    /**
+     * La RAMA, no la competencia: Las Leonas son la misma ficha en el Mundial
+     * y en la Pro League. Se llama `key` por la llave guardada (`w|ARG`).
+     */
+    key: FihGender;
     /** El código de tres letras de la FIH, en mayúsculas: ARG, NED, GER. */
     code: string;
 };
 
 /** `('w', 'arg')` → `'w|ARG'`, la llave que se guarda en `external_id`. */
-export function nationalTeamLinkKey(key: FihCompetitionKey, code: string): string {
+export function nationalTeamLinkKey(key: FihGender, code: string): string {
     return `${key}|${code.trim().toUpperCase()}`;
 }
 
@@ -57,7 +61,7 @@ export function parseNationalTeamLinkKey(value: unknown): NationalTeamLink | nul
     if (typeof value !== 'string') return null;
     const match = /^([mw])\|([A-Za-z]{3})$/.exec(value.trim());
     if (!match) return null;
-    return { key: match[1].toLowerCase() as FihCompetitionKey, code: match[2].toUpperCase() };
+    return { key: match[1].toLowerCase() as FihGender, code: match[2].toUpperCase() };
 }
 
 /**
@@ -70,7 +74,9 @@ export function parseNationalTeamLinkKey(value: unknown): NationalTeamLink | nul
 export function nationalTeamLinkKeysForRef(ref: unknown): string[] {
     const parsed = parseFihTeamRef(ref);
     if (!parsed) return [];
-    const keys: FihCompetitionKey[] = parsed.key ? [parsed.key] : ['m', 'w'];
+    // El ref de cualquier competencia (Mundial o Pro League) cae en la misma
+    // ficha: lo que importa de la competencia es solo su rama.
+    const keys: FihGender[] = parsed.key ? [FIH_COMPETITIONS[parsed.key].gender] : ['m', 'w'];
     return keys.map((key) => nationalTeamLinkKey(key, parsed.code));
 }
 
