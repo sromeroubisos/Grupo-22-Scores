@@ -193,6 +193,8 @@ const RUGBY_FEATURED: Array<{ name: RegExp; country?: RegExp; not?: RegExp }> = 
   { name: /six nations|seis naciones/, not: /u-?20|sub-?20/ },
   { name: /rugby championship|tres naciones/, not: /u-?20|sub-?20/ },
   { name: /nations (cup|series|championship)|internationals?|test match|lions/, not: /u-?20|sub-?20/ },
+  // El Sudamericano M18 de Sudamérica Rugby (selecciones; Asunción, diciembre 2026).
+  { name: /sudamericano m ?-?18/ },
   // El circuito de seven de World Rugby, en primera plana y en este orden: la etapa del
   // SVNS 1 (y el World Championship), después el SVNS 2 y el SVNS 3. Detrás, el Seven de la
   // Pava (Córdoba Athletic, masculino y femenino) y el Seven de la República, que sin su

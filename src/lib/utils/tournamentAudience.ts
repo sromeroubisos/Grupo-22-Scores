@@ -200,6 +200,9 @@ const BOTH_AUDIENCES_PATTERNS = [
     // iría solo a juveniles, pero es un nacional y se busca en la portada. Nombre
     // exacto con "nacional de clubes campeones": ningún otro torneo lo dice.
     /\bnacional\s+de\s+clubes\s+campeones\s+m\s*-?\s*17\b/i,
+    // El Sudamericano M18 de Sudamérica Rugby: selecciones nacionales M18
+    // (Asunción, diciembre 2026). Torneo internacional de primera plana.
+    /\bsudamericano\s+m\s*-?\s*18\b/i,
 ];
 
 /** Si el torneo se muestra en los dos segmentos en vez de en el suyo. */
