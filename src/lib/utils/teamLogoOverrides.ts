@@ -136,6 +136,7 @@ const NATIONAL_TEAM_FLAGS: Record<string, string> = {
     egypt: 'egypt', egipto: 'egypt',
     guinea: 'guinea',
     kazakhstan: 'kazakhstan', kazajistan: 'kazakhstan', kazajstan: 'kazakhstan',
+    qatar: 'qatar', catar: 'qatar',
     mali: 'mali',
     mauritius: 'mauritius', mauricio: 'mauritius',
     morocco: 'morocco', marruecos: 'morocco',

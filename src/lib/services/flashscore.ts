@@ -121,7 +121,10 @@ const API_HOST = process.env.RAPIDAPI_HOST || process.env.NEXT_PUBLIC_RAPIDAPI_H
  * que un request fallido (`data: null`), que es lo que los llamadores ya saben
  * manejar cayendo a la cache.
  */
-export const FLASHSCORE_DISABLED = process.env.FLASHSCORE_DISABLED === '1' || !API_KEY;
+// 2026-12-09: el usuario no quiere FlashScore. Queda APAGADO por defecto aunque
+// la clave siga en el entorno; solo `FLASHSCORE_ENABLED=1` lo vuelve a prender.
+export const FLASHSCORE_DISABLED =
+    process.env.FLASHSCORE_ENABLED !== '1' || process.env.FLASHSCORE_DISABLED === '1' || !API_KEY;
 const FLASHSCORE_PAUSA_MS = 15 * 60 * 1000;
 let flashScoreCortadoHasta = 0;
 
@@ -741,6 +744,11 @@ async function fetchFlashScoreDailyMatches(
     sportId: string,
     options?: { timeZone?: string; targetDateKey?: string }
 ): Promise<Match[]> {
+    // Apagado a proposito no es un corte: no aporta nada y el dia se arma con la
+    // cache y los demas proveedores. Tirar aca hacia que la portada mostrara
+    // "No se pudieron cargar los partidos" en cada dia sin filas en la cache.
+    if (FLASHSCORE_DISABLED) return [];
+
     const timeZone = options?.timeZone;
     const targetDateKey = options?.targetDateKey || formatDateKey(date, timeZone);
 
