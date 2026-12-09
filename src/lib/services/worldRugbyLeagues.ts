@@ -376,7 +376,10 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         name: 'Asia Rugby Championship',
         country: 'Asia',
         logo: '/competiciones/fed-asia-rugby.png',
-        label: /^Asia Rugby Men'?s Championship \d{4}$/i,
+        // "Emirates" es el sponsor y entra y sale del rotulo segun el ano; el
+        // repechaje con el campeon de la Division 1 ("... 2025 Play-Off") es
+        // parte del mismo torneo.
+        label: /^Asia Rugby (Emirates )?Men'?s Championship \d{4}( Play-?Off)?$/i,
         seasonStartMonth: 1,
         flashScoreNames: [],
     },
@@ -385,9 +388,53 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         name: "Asia Rugby Women's Championship",
         country: 'Asia',
         logo: '/competiciones/fed-asia-rugby.png',
-        label: /^Asia Rugby Wom[ae]n'?s Championship \d{4}$/i,
+        label: /^Asia Rugby (Emirates )?Wom[ae]n'?s Championship \d{4}( Play-?Off)?$/i,
         seasonStartMonth: 1,
         flashScoreNames: [],
+    },
+    // Las divisiones del XV (2026-12-09): World Rugby rotula la Division 1
+    // "Asia Rugby Emirates Mens Division 1 2026" (sin apostrofo). Son cuatro
+    // selecciones a semifinal y final en una semana: sin tabla. Las divisiones
+    // 2 y 3 y las femeninas entran solas el dia que World Rugby las publique.
+    {
+        slug: 'asia-rugby-division-1',
+        name: 'Asia Rugby Division 1',
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby (Emirates )?Men'?s Division 1 \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+        noTable: true,
+    },
+    {
+        slug: 'asia-rugby-division-2',
+        name: 'Asia Rugby Division 2',
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby (Emirates )?Men'?s Division 2 \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+        noTable: true,
+    },
+    {
+        slug: 'asia-rugby-division-3',
+        name: 'Asia Rugby Division 3',
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby (Emirates )?Men'?s Division 3 \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+        noTable: true,
+    },
+    {
+        slug: 'asia-rugby-womens-division-1',
+        name: "Asia Rugby Women's Division 1",
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby (Emirates )?Wom[ae]n'?s Division 1 \d{4}$/i,
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+        noTable: true,
     },
     // ── Desde la web oficial de cada federacion (`ligas-oficiales-sync`) ──
     {
