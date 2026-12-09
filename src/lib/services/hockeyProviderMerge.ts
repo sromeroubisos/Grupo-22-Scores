@@ -1,7 +1,7 @@
 /**
  * Cómo conviven la FIH y FlashScore en el feed de hockey.
  *
- * El Mundial sale de la FIH —es la fuente oficial, la que carga la mesa— y el
+ * El Mundial y la Pro League salen de la FIH —la fuente oficial, la que carga la mesa— y el
  * RESTO del hockey (ligas de clubes, torneos continentales) sigue viniendo de
  * FlashScore. Lo único que hay que descartar es la copia del Mundial que
  * FlashScore también publica, porque si no el mismo partido entra dos veces.
@@ -16,15 +16,15 @@
 
 import type { Match } from '@/types/match';
 import { formatDateKey } from '../timezone.ts';
-import { FIH_COMPETITIONS, fihTeamKey } from './fihHockeyParser.ts';
+import { fihCompetitionOfTournamentId, fihTeamKey } from './fihHockeyParser.ts';
 
 // FlashScore marca la rama femenina en el NOMBRE del equipo ("Australia W",
 // "Japan W"); la FIH la marca en la competencia.
 const WOMEN_SUFFIX_RE = /\s+(?:W|Women|Fem|Femenino)$/i;
 
 function genderOf(match: Match): 'w' | 'm' {
-    if (match.tournamentId === FIH_COMPETITIONS.w.tournamentId) return 'w';
-    if (match.tournamentId === FIH_COMPETITIONS.m.tournamentId) return 'm';
+    const fih = fihCompetitionOfTournamentId(match.tournamentId);
+    if (fih) return fih.gender;
     if (WOMEN_SUFFIX_RE.test(match.homeTeamName || '') || WOMEN_SUFFIX_RE.test(match.awayTeamName || '')) return 'w';
     return /\bwomen\b|\bfemenino\b/i.test(match.leagueName || '') ? 'w' : 'm';
 }

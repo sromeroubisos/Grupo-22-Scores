@@ -77,6 +77,11 @@ const VINCULOS: Record<string, string> = {
   'w|RSA': 'seleccion-sudafrica-hockey-femenino',
   'w|SCO': 'seleccion-escocia-hockey-femenino',
   'w|USA': 'seleccion-estados-unidos-hockey-femenino',
+
+  // Pro League 2026-27: Gran Bretaña no juega el Mundial. Creadas por
+  // `hockey-crear-selecciones.ts` el 8/12/2026.
+  'm|GBR': 'seleccion-gran-bretana-hockey-masculino',
+  'w|GBR': 'seleccion-gran-bretana-hockey-femenino',
 };
 
 /** Los países que juegan el Mundial 2026, para reportar los que quedan sin ficha. */

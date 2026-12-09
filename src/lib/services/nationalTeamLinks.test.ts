@@ -128,3 +128,16 @@ test('desde el club se llega a sus refs del feed', async () => {
     assert.deepEqual(await getNationalTeamLinksForClub(db, 'los-tilos'), []);
     assert.deepEqual(await getNationalTeamLinksForClub(db, ''), []);
 });
+
+test('el ref de la Pro League cae en la MISMA ficha que el del Mundial', async () => {
+    // Las Leonas son una sola ficha, jueguen el Mundial (1867) o la Pro League
+    // (1954): el vinculo se guarda por rama, no por competencia.
+    const db = baseFalsa([ARG_F, ARG_M]);
+    assert.deepEqual(nationalTeamLinkKeysForRef('fih-wc-1954-ARG'), ['w|ARG']);
+    assert.deepEqual(nationalTeamLinkKeysForRef('fih-wc-1953-ARG'), ['m|ARG']);
+
+    const femenina = await resolveLinkedNationalTeamClub(db, 'fih-wc-1954-ARG');
+    assert.equal(femenina?.clubId, 'seleccion-argentina-femenina-de-hockey');
+    const masculina = await resolveLinkedNationalTeamClub(db, 'fih-wc-1953-ARG');
+    assert.equal(masculina?.clubId, 'seleccion-argentina-masculina-de-hockey');
+});

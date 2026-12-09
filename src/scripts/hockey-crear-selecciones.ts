@@ -45,6 +45,11 @@ type Ficha = {
   country: string;
   /** El archivo dentro de `public/logos/selecciones`, sin extensión. */
   bandera: string;
+  /**
+   * Para un país que ese set no tiene: la bandera redonda que publica la FIH
+   * (la misma que ya muestra el feed en sus partidos). Manda sobre `bandera`.
+   */
+  banderaFih?: string;
 };
 
 /**
@@ -67,7 +72,25 @@ const FICHAS: Ficha[] = [
   { key: 'w', code: 'RSA', id: 'seleccion-sudafrica-hockey-femenino', name: 'Sudáfrica Hockey Femenino', shortName: 'Sudáfrica f', country: 'Sudáfrica', bandera: 'south-africa' },
   { key: 'w', code: 'SCO', id: 'seleccion-escocia-hockey-femenino', name: 'Escocia Hockey Femenino', shortName: 'Escocia f', country: 'Escocia', bandera: 'scotland' },
   { key: 'w', code: 'USA', id: 'seleccion-estados-unidos-hockey-femenino', name: 'Estados Unidos Hockey Femenino', shortName: 'EE.UU. f', country: 'Estados Unidos', bandera: 'united-states' },
+
+  // Pro League 2026-27 (8/12/2026): Gran Bretaña juega la Pro League y no el
+  // Mundial —ahí van Inglaterra, Escocia y Gales por separado—, así que no
+  // tenía ficha. El set de banderas del sitio no trae la Union Jack.
+  { key: 'm', code: 'GBR', id: 'seleccion-gran-bretana-hockey-masculino', name: 'Gran Bretaña Hockey Masculino', shortName: 'G. Bretaña m', country: 'Gran Bretaña', bandera: 'great-britain', banderaFih: 'GBR' },
+  { key: 'w', code: 'GBR', id: 'seleccion-gran-bretana-hockey-femenino', name: 'Gran Bretaña Hockey Femenino', shortName: 'G. Bretaña f', country: 'Gran Bretaña', bandera: 'great-britain', banderaFih: 'GBR' },
 ];
+
+/** La bandera de la ficha como data URI, o null si no hay ninguna. */
+async function banderaDe(f: Ficha): Promise<string | null> {
+  if (f.banderaFih) {
+    const r = await fetch(`https://hockey-cdn.altius.live/resources/flags/round/${f.banderaFih}.png`);
+    if (!r.ok) return null;
+    return `data:image/png;base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+  }
+  const archivo = path.join(BANDERAS, `${f.bandera}.png`);
+  if (!fs.existsSync(archivo)) return null;
+  return `data:image/png;base64,${fs.readFileSync(archivo).toString('base64')}`;
+}
 
 /** El mismo acento con el que se crearon las otras selecciones. */
 const COLOR = '#e2ff43';
@@ -86,7 +109,7 @@ async function main(): Promise<void> {
 
   const faltanBandera: string[] = [];
   for (const f of FICHAS) {
-    if (!fs.existsSync(path.join(BANDERAS, `${f.bandera}.png`))) faltanBandera.push(`${f.id} (${f.bandera}.png)`);
+    if (!f.banderaFih && !fs.existsSync(path.join(BANDERAS, `${f.bandera}.png`))) faltanBandera.push(`${f.id} (${f.bandera}.png)`);
   }
 
   const nuevas = FICHAS.filter((f) => !enBase.has(f.id));
@@ -140,9 +163,8 @@ async function main(): Promise<void> {
   const { persistClubLogo } = await import('../lib/server/persistClubLogo.ts');
   let escudos = 0;
   for (const f of creadas) {
-    const archivo = path.join(BANDERAS, `${f.bandera}.png`);
-    if (!fs.existsSync(archivo)) continue;
-    const dataUri = `data:image/png;base64,${fs.readFileSync(archivo).toString('base64')}`;
+    const dataUri = await banderaDe(f);
+    if (!dataUri) continue;
     const r = await persistClubLogo(f.id, dataUri, { supabaseClient: supabase });
     if (r.origin !== 'storage' || !r.url) {
       // Sin bucket la ficha se queda sin escudo antes que con 4 KB de base64

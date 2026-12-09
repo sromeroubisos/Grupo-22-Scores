@@ -85,12 +85,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (!profile && isWorldCupOnlyId(id.trim())) notFound();
     if (!profile) return {};
 
-    const competition = profile.competitions.length === 1 ? profile.competitions[0].competition.name : 'Mundial de Hockey 2026';
+    // Con una sola competencia va su nombre; con varias (Mundial y Pro League,
+    // o las dos ramas) va el genérico.
+    const competition = profile.competitions.length === 1 ? profile.competitions[0].competition.name : 'Hockey FIH';
     const title = `${profile.name} · ${competition}`;
     const squad = profile.competitions.reduce((total, entry) => total + entry.squad.length, 0);
     const description = squad > 0
-        ? `Plantel, fixture y resultados de ${profile.name} en el ${competition}.`
-        : `Fixture y resultados de ${profile.name} en el ${competition}.`;
+        ? `Plantel, fixture y resultados de ${profile.name} · ${competition}.`
+        : `Fixture y resultados de ${profile.name} · ${competition}.`;
 
     return {
         title: `${title} · G22 Scores`,

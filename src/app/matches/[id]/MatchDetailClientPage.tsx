@@ -179,10 +179,11 @@ function isEspnMotorsportMatchId(value: string) {
     return /^espn-race-[a-z0-9-]+--.+$/i.test(value);
 }
 
-// Mundial de Hockey: `fih-match-m-22334`. La `m`/`w` es la competencia y el
-// numero es el id del partido en Altius. Mismo formato que `toFihMatchId`.
+// Hockey de la FIH: `fih-match-m-22334` (Mundial) o `fih-match-plw-23245`
+// (Pro League). El segmento es la competencia y el numero es el id del partido
+// en Altius. Mismo formato que `toFihMatchId`.
 function isFihMatchId(value: string) {
-    return /^fih-match-[mw]-\d+$/i.test(value);
+    return /^fih-match-(?:plm|plw|m|w)-\d+$/i.test(value);
 }
 
 // Mundial Universitario de Seven: `fisu-match-m-PO03-000100`. La `m`/`w` es la

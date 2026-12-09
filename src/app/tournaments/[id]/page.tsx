@@ -1,8 +1,33 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { getReadClient } from '@/lib/supabase/read';
 import { fetchTournamentData } from '@/lib/server/fetchTournamentData';
 import { APP_TIMEZONE, getTodayKey } from '@/lib/timezone';
 import { isBlockedTournamentId } from '@/lib/utils/blockedTournaments';
 import TournamentDetailPage from './TournamentDetailClient';
+
+/**
+ * Ruta del proveedor cuando la fila de la base es solo la puerta de un torneo
+ * que vive afuera (hoy: la Pro League de la FIH, `fih-wc-<id>`). La fila existe
+ * para el buscador, el seguir y el slug legible; los partidos y la tabla salen
+ * del proveedor, así que la página por slug quedaba vacía.
+ */
+async function externalRouteOf(id: string): Promise<string | null> {
+    try {
+        const supabase = await getReadClient();
+        const column = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? 'id' : 'slug';
+        const { data } = await supabase
+            .from('tournaments')
+            .select('external_id, data_source')
+            .eq(column, id)
+            .limit(1)
+            .maybeSingle();
+        const row = data as { external_id: string | null; data_source: string | null } | null;
+        if (row?.data_source === 'fih' && /^fih-wc-\d+$/i.test(row.external_id || '')) return row.external_id;
+    } catch {
+        // Sin base no se sabe: la página sigue por su camino de siempre.
+    }
+    return null;
+}
 
 export default async function TournamentPage({
     params,
@@ -43,6 +68,11 @@ export default async function TournamentPage({
     let initialData = undefined;
 
     if (isDbTournament) {
+        const externalRoute = await externalRouteOf(id);
+        if (externalRoute) {
+            redirect(`/tournaments/${encodeURIComponent(externalRoute)}`);
+        }
+
         try {
             const data = await fetchTournamentData(id, { seasonId: requestedSeasonId });
             if (data?.error === 'Tournament not found') {

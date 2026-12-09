@@ -1,6 +1,8 @@
 /**
- * Mundial de Hockey 2026 (FIH Hockey World Cup Belgium & Netherlands) en el feed
- * de la app: descarga, caché y traducción al modelo de partido de G22.
+ * Las competencias de la FIH en el feed de la app —el Mundial 2026 y la Pro
+ * League, masculino y femenino—: descarga, caché y traducción al modelo de
+ * partido de G22. Cuáles son está en `FIH_COMPETITIONS` (fihHockeyParser.ts);
+ * acá no hay nada escrito por competencia.
  *
  * La fuente y su lectura están en `fihHockeyParser.ts` (módulo puro y testeado).
  * Acá va lo que toca el mundo: fetch a Altius RT, caché con TTL adaptativo y el
@@ -17,12 +19,15 @@ import {
     FIH_BASE_URL,
     FIH_COMPETITION_KEYS,
     FIH_COMPETITIONS,
-    FIH_LOGO_URL,
+    FIH_LEAGUE_STAGE_NAME,
     FIH_PROVIDER,
     FIH_TTL_HOT_SECONDS,
     FIH_TTL_IDLE_SECONDS,
     fihLiveLabel,
     fihRefreshTtlSeconds,
+    fihStandingDraws,
+    fihTeamCodeFromName,
+    fihTeamNameFromCode,
     fihTeamFlagUrl,
     fihTeamId,
     parseFihMatchesHtml,
@@ -42,14 +47,19 @@ import {
     parseFihSquad,
     parseFihTour,
     parseSportradarFixtures,
+    parseSportradarLeaders,
     parseSportradarMatchDetail,
+    parseSportradarStandings,
     type FihBoxScorePlayer,
     type FihH2H,
     type FihMatchDetail,
+    type FihSportradarFixture,
+    type FihSportradarLeaderboard,
     type FihSquadPlayer,
     type FihTour,
     type FihTourTeam,
 } from '@/lib/services/fihMatchDataParser';
+import { fihSportradarState, mergeFihWithSportradar } from '@/lib/services/fihSportradarMerge';
 
 export {
     FIH_COMPETITIONS,
@@ -196,7 +206,7 @@ async function readResource<T>(
     }
 }
 
-export async function getFihCompetitionMatches(key: FihCompetitionKey): Promise<FihMatchRow[]> {
+async function getAltiusMatches(key: FihCompetitionKey): Promise<FihMatchRow[]> {
     const path = `/competitions/${FIH_COMPETITIONS[key].altiusId}/matches`;
     return readResource(
         `${CACHE_PREFIX}:matches:${key}`,
@@ -206,7 +216,41 @@ export async function getFihCompetitionMatches(key: FihCompetitionKey): Promise<
     );
 }
 
+/**
+ * El fixture de una competencia.
+ *
+ * En el Mundial es Altius tal cual. En la Pro League es Altius corregido por
+ * Sportradar —hora, estado, marcador y sede—, porque ahí Altius publica la
+ * hora con el huso equivocado y no carga los resultados: ver
+ * `fihSportradarMerge.ts`. Si Sportradar no contesta, queda Altius.
+ */
+export async function getFihCompetitionMatches(key: FihCompetitionKey): Promise<FihMatchRow[]> {
+    const rows = await getAltiusMatches(key);
+    if (FIH_COMPETITIONS[key].kind !== 'pro-league') return rows;
+
+    const fixtures = await getSportradarFixtures(key).catch((error) => {
+        console.warn('[FIH] grilla de Sportradar no disponible para', key, error instanceof Error ? error.message : error);
+        return [] as FihSportradarFixture[];
+    });
+    const merged = mergeFihWithSportradar(rows, fixtures);
+    if (merged.unmatched.length > 0) {
+        console.warn(`[FIH] ${merged.unmatched.length} partido(s) de Sportradar sin fila en Altius (${key}):`,
+            merged.unmatched.map((fixture) => `${fixture.homeCode}-${fixture.awayCode} ${fixture.startsAtIso}`).join(', '));
+    }
+    return merged.rows;
+}
+
 export async function getFihCompetitionPools(key: FihCompetitionKey): Promise<FihPool[]> {
+    if (FIH_COMPETITIONS[key].kind === 'pro-league') {
+        // La tabla de Altius siguió en cero con el primer partido ya firmado; la
+        // de Sportradar se mueve con cada planilla. Altius queda de respaldo.
+        const fromSportradar = await getSportradarPools(key).catch((error) => {
+            console.warn('[FIH] tabla de Sportradar no disponible para', key, error instanceof Error ? error.message : error);
+            return [] as FihPool[];
+        });
+        if (fromSportradar.length > 0) return fromSportradar;
+    }
+
     const path = `/competitions/${FIH_COMPETITIONS[key].altiusId}/pools`;
     return readResource(
         `${CACHE_PREFIX}:pools:${key}`,
@@ -242,38 +286,149 @@ async function getFihTour(key: FihCompetitionKey): Promise<FihTour> {
 }
 
 /**
- * `fixtureId` de Sportradar indexado por la llave de cruce con Altius.
+ * La grilla entera de Sportradar para la competencia.
  *
  * Se piden las DOS sub-páginas porque `/fixtures` no devuelve el torneo entero:
  * `FIXTURES` es lo que falta jugar y `RESULTS` lo ya jugado. Con una sola se
  * pierden justo los partidos que tienen algo para contar.
+ *
+ * En la Pro League esta grilla ES el marcador en vivo, así que corre con el
+ * mismo reloj que el fixture: 20 s con un partido en la ventana caliente.
+ * Si fallan las dos sub-páginas lanza: una grilla vacía por un corte no puede
+ * pisar a la buena en la caché.
  */
-async function getSportradarFixtureIndex(key: FihCompetitionKey): Promise<Map<string, string>> {
+async function getSportradarFixtures(key: FihCompetitionKey): Promise<FihSportradarFixture[]> {
     const tour = await getFihTour(key);
     const seasonId = tour.seasonId;
-    if (!seasonId) return new Map();
+    if (!seasonId) return [];
 
     return readResource(
         `${CACHE_PREFIX}:sr-fixtures:${key}`,
         `sportradar fixtures ${key}`,
         async () => {
-            const pages = await Promise.all(
+            const pages = await Promise.allSettled(
                 (['FIXTURES', 'RESULTS'] as const).map((sub) =>
                     fetchJson(`${SR_BASE_URL}/fixtures?seasonId=${encodeURIComponent(seasonId)}&sub=${sub}`)
-                        .then(parseSportradarFixtures)
-                        .catch(() => []),
+                        .then(parseSportradarFixtures),
                 ),
             );
+            const ok = pages.filter((page) => page.status === 'fulfilled');
+            if (ok.length === 0) throw new Error(`[FIH] Sportradar no devolvió la grilla de ${key}`);
 
-            const index = new Map<string, string>();
-            for (const fixture of pages.flat()) {
-                const joinKey = fihFixtureJoinKey(fixture.homeCode, fixture.awayCode, fixture.startsAtIso);
-                if (joinKey) index.set(joinKey, fixture.fixtureId);
-            }
-            return index;
+            // Un partido que termina pasa de FIXTURES a RESULTS: si justo se
+            // leyó en las dos, gana el de RESULTS (va segundo).
+            const byId = new Map<string, FihSportradarFixture>();
+            for (const fixture of ok.flatMap((page) => page.value)) byId.set(fixture.fixtureId, fixture);
+            return [...byId.values()];
         },
-        (index) => (index.size === 0 ? FIH_TTL_IDLE_SECONDS : TTL_SR_FIXTURES_SECONDS),
+        (fixtures) => {
+            if (fixtures.length === 0) return FIH_TTL_IDLE_SECONDS;
+            const hot = fihRefreshTtlSeconds(
+                fixtures.map((fixture) => ({ state: fihSportradarState(fixture.status), startsAtIso: fixture.startsAtIso })),
+                Date.now(),
+            );
+            // Fuera de la ventana caliente alcanza con el TTL de siempre.
+            return hot === FIH_TTL_HOT_SECONDS ? hot : TTL_SR_FIXTURES_SECONDS;
+        },
     );
+}
+
+/** `fixtureId` de Sportradar indexado por la llave de cruce con Altius (equipos + día). */
+async function getSportradarFixtureIndex(key: FihCompetitionKey): Promise<Map<string, string>> {
+    const index = new Map<string, string>();
+    for (const fixture of await getSportradarFixtures(key).catch(() => [] as FihSportradarFixture[])) {
+        const joinKey = fihFixtureJoinKey(fixture.homeCode, fixture.awayCode, fixture.startsAtIso);
+        if (joinKey) index.set(joinKey, fixture.fixtureId);
+    }
+    return index;
+}
+
+/** El partido de Sportradar de una fila: el cruzado si lo hay, si no por equipos + día. */
+async function sportradarFixtureIdOf(key: FihCompetitionKey, row: FihMatchRow): Promise<string | null> {
+    if (row.srFixtureId) return row.srFixtureId;
+    const joinKey = fihFixtureJoinKey(row.homeCode, row.awayCode, row.startsAtIso);
+    if (!joinKey) return null;
+    return (await getSportradarFixtureIndex(key)).get(joinKey) ?? null;
+}
+
+/**
+ * La tabla de Sportradar con el vocabulario de Altius (`FihPool`), así la
+ * pantalla de torneo, la ficha y el detalle del partido la leen sin saber de
+ * dónde vino. Sportradar nombra al equipo en inglés: el código sale del nombre.
+ */
+async function getSportradarPools(key: FihCompetitionKey): Promise<FihPool[]> {
+    const tour = await getFihTour(key);
+    const seasonId = tour.seasonId;
+    if (!seasonId) return [];
+
+    return readResource(
+        `${CACHE_PREFIX}:sr-standings:${key}`,
+        `sportradar standings ${key}`,
+        async () => {
+            const groups = parseSportradarStandings(
+                await fetchJson(`${SR_BASE_URL}/standings?seasonId=${encodeURIComponent(seasonId)}`),
+            );
+            return groups.map((group): FihPool => ({
+                name: !group.name || /^RR$/i.test(group.name) ? 'Posiciones' : group.name,
+                note: 'Ganado 3 · Shoot-out ganado 2 · Shoot-out perdido 1 · Perdido 0',
+                rows: group.rows.map((row): FihStandingRow => {
+                    const code = fihTeamCodeFromName(row.teamName);
+                    return {
+                        rank: row.position,
+                        teamEn: row.teamName,
+                        team: code ? fihTeamNameFromCode(code) || row.teamName : row.teamName,
+                        code,
+                        teamUrl: null,
+                        played: row.played,
+                        wins: row.wins,
+                        draws: row.draws,
+                        losses: row.losses,
+                        // Sportradar no separa el shoot-out en la tabla: lo
+                        // cuenta en los puntos, que son los suyos.
+                        shootoutWins: null,
+                        shootoutLosses: null,
+                        goalsFor: row.goalsFor,
+                        goalsAgainst: row.goalsAgainst,
+                        goalDifference: row.goalDifference,
+                        points: row.points,
+                    };
+                }),
+            }));
+        },
+        () => TTL_POOLS_SECONDS,
+    );
+}
+
+/**
+ * Los goleadores de la temporada, como los lee la pestaña Estadísticas del
+ * torneo (`player_name`, `team_name`, `goals`). Vacío si Sportradar no
+ * contesta: la pestaña muestra lo que tenga.
+ */
+async function getSportradarTopScorers(key: FihCompetitionKey) {
+    const tour = await getFihTour(key).catch(() => null);
+    const seasonId = tour?.seasonId;
+    if (!seasonId) return [];
+
+    const boards = await readResource(
+        `${CACHE_PREFIX}:sr-leaders:${key}`,
+        `sportradar leaders ${key}`,
+        async () => parseSportradarLeaders(
+            await fetchJson(`${SR_BASE_URL}/statistics_leaders?seasonId=${encodeURIComponent(seasonId)}`),
+        ),
+        () => TTL_POOLS_SECONDS,
+    ).catch(() => [] as FihSportradarLeaderboard[]);
+
+    const goals = boards.find((board) => board.key === 'goalsScored');
+    return (goals?.rows ?? []).map((row) => ({
+        player_id: null,
+        player_name: row.name,
+        name: row.name,
+        team_name: fihTeamNameFromCode(row.teamCode) || row.teamCode,
+        team_logo: fihTeamFlagUrl(row.teamCode || null),
+        photo: row.imageUrl,
+        goals: row.value,
+        assists: null,
+    }));
 }
 
 /**
@@ -342,9 +497,10 @@ function toAppMatch(row: FihMatchRow, competition: FihCompetition): Match | null
         countryName: 'Internacional',
         leagueUrl: competition.url,
         leagueStageName: row.stageName || undefined,
-        leagueLogo: FIH_LOGO_URL,
+        leagueLogo: competition.logoUrl,
 
-        phaseId: row.pool ? 'group' : 'playoff',
+        // La fase regular de la Pro League es una tabla, no un cruce.
+        phaseId: row.pool || row.stageName === FIH_LEAGUE_STAGE_NAME ? 'group' : 'playoff',
         round: row.number ?? 1,
 
         homeTeamId: fihTeamId(row.homeCode, row.homeName),
@@ -403,7 +559,7 @@ async function getAllCompetitionMatches(): Promise<{ competition: FihCompetition
         .forEach((result) => console.warn('[FIH] competencia no disponible:', result.reason));
 
     if (ok.length === 0) {
-        throw new Error('[FIH] no se pudo leer ninguna competencia del Mundial');
+        throw new Error('[FIH] no se pudo leer ninguna competencia (Mundial ni Pro League)');
     }
 
     return ok.map((result) => result.value);
@@ -491,7 +647,7 @@ function toTournamentViewMatch(row: FihMatchRow, competition: FihCompetition) {
         tournament_id: competition.tournamentId,
         tournament_name: competition.name,
         tournament_name_short: competition.name,
-        tournament_logo: FIH_LOGO_URL,
+        tournament_logo: competition.logoUrl,
         tournament_stage_name: row.stageName,
         country_name: 'Internacional',
         sport_id: 'field-hockey',
@@ -536,6 +692,7 @@ function toStandingsRow(row: FihStandingRow, position: number, groupName: string
 
     const goalsFor = row.goalsFor ?? 0;
     const goalsAgainst = row.goalsAgainst ?? 0;
+    const draws = fihStandingDraws(row) ?? 0;
 
     return {
         position: row.rank ?? position,
@@ -554,8 +711,12 @@ function toStandingsRow(row: FihStandingRow, position: number, groupName: string
         played: row.played ?? 0,
         wins: row.wins ?? 0,
         won: row.wins ?? 0,
-        draws: row.draws ?? 0,
-        drawn: row.draws ?? 0,
+        draws,
+        drawn: draws,
+        // Pro League: cuántos de esos empates ganó por shoot-out (2 pts) y
+        // cuántos perdió (1 pt). null en el Mundial, que no los separa.
+        shootout_wins: row.shootoutWins,
+        shootout_losses: row.shootoutLosses,
         losses: row.losses ?? 0,
         lost: row.losses ?? 0,
         goals_for: goalsFor,
@@ -583,8 +744,8 @@ function buildTournamentDetails(competition: FihCompetition) {
         gender: competition.genderLabel,
         country: { name: 'Internacional' },
         sport: { sport_id: 'field-hockey', name: 'Hockey' },
-        logo: FIH_LOGO_URL,
-        image_path: FIH_LOGO_URL,
+        logo: competition.logoUrl,
+        image_path: competition.logoUrl,
         url: competition.url,
         source: FIH_PROVIDER,
         provider: FIH_PROVIDER,
@@ -593,9 +754,10 @@ function buildTournamentDetails(competition: FihCompetition) {
 
 export async function getFihWorldCupTournamentBundle(key: FihCompetitionKey) {
     const competition = FIH_COMPETITIONS[key];
-    const [rows, pools] = await Promise.all([
+    const [rows, pools, topScorers] = await Promise.all([
         getFihCompetitionMatches(key),
         getFihCompetitionPools(key),
+        competition.kind === 'pro-league' ? getSportradarTopScorers(key) : Promise.resolve([]),
     ]);
 
     const views = rows
@@ -634,7 +796,7 @@ export async function getFihWorldCupTournamentBundle(key: FihCompetitionKey) {
         standingsHtFt: [] as unknown[],
         standingsOverUnder: [] as unknown[],
         teamLabels: [] as unknown[],
-        topScorers: [] as unknown[],
+        topScorers: topScorers as unknown[],
         draw: [] as unknown[],
         archives: [] as unknown[],
     };
@@ -826,9 +988,7 @@ async function loadFihMatchExtras(key: FihCompetitionKey, row: FihMatchRow) {
 
     const [detailResult, homeSquadResult, awaySquadResult] = await Promise.allSettled([
         (async () => {
-            const joinKey = fihFixtureJoinKey(row.homeCode, row.awayCode, row.startsAtIso);
-            if (!joinKey) return null;
-            const fixtureId = (await getSportradarFixtureIndex(key)).get(joinKey);
+            const fixtureId = await sportradarFixtureIdOf(key, row);
             return fixtureId ? getSportradarMatchDetail(fixtureId, row.state === 'live') : null;
         })(),
         homeTeam ? getFihSquad(key, homeTeam.teamId) : Promise.resolve([] as FihSquadPlayer[]),
@@ -926,7 +1086,7 @@ export async function getFihWorldCupMatchBundle(matchId: string) {
                 })
                 : null,
             tournament: competition.name,
-            tournamentLogo: FIH_LOGO_URL,
+            tournamentLogo: competition.logoUrl,
             tournamentId: competition.tournamentId,
             tournamentSeason: competition.season,
             category: 'Internacional',
@@ -1047,10 +1207,7 @@ export async function getFihWorldCupBoxScore(matchId: string): Promise<FihBoxSco
         const row = rows.find((candidate) => candidate.altiusId === parsed.altiusId);
         if (!row) return [];
 
-        const joinKey = fihFixtureJoinKey(row.homeCode, row.awayCode, row.startsAtIso);
-        if (!joinKey) return [];
-
-        const fixtureId = (await getSportradarFixtureIndex(parsed.key)).get(joinKey);
+        const fixtureId = await sportradarFixtureIdOf(parsed.key, row);
         if (!fixtureId) return [];
 
         const detail = await getSportradarMatchDetail(fixtureId, row.state === 'live');
