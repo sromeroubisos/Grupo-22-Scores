@@ -197,6 +197,18 @@ const YAGUARETES: AwardCategory = {
     extras: { label: '¿Querés votar a otra?', placeholder: 'Elegí otra nominada', tag: 'Nominada' },
 };
 
+/** Los Cóndores (Chile XV). Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const CONDORES: AwardCategory = {
+    slug: 'condor-del-ano',
+    name: 'Cóndor del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos de Los Cóndores de Chile. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Cóndor que jugó en el año', tag: 'Otro Cóndor' },
+};
+
 /** La terna es del carrusel; además cada quien puede escribir a su entrenador. */
 const ENTRENADOR: AwardCategory = {
     slug: 'entrenador-del-ano',
