@@ -997,6 +997,7 @@ async function getExternalBaseMatches(
     provider: string,
     tournamentId: string,
     sportId: string | null = null,
+    since: string | null = null,
 ): Promise<BaseMatchRow[]> {
     // Fútbol = ESPN, igual que el resto de la web. Si ESPN responde con
     // partidos los usamos; si falla o viene vacío, caemos al cache local.
@@ -1008,10 +1009,18 @@ async function getExternalBaseMatches(
         }
     }
 
-    const result = await admin
+    // El cache guarda temporadas anteriores (RugbyPass trae la Champions Cup desde
+    // 2023). Una competencia con `start_at` arranca ahí: sin el corte, el sync
+    // crearía como eventos todos los partidos viejos, ya terminados.
+    let cacheQuery = admin
         .from('external_match_cache')
         .select('id, tournament_id, tournament_name, country_name, home_team, away_team, score, status, date_time, round_label, sport')
-        .eq('tournament_id', tournamentId)
+        .eq('tournament_id', tournamentId);
+    if (since) {
+        cacheQuery = cacheQuery.gte('date_time', since);
+    }
+
+    const result = await cacheQuery
         .order('date_time', { ascending: true });
 
     if (result.error) {
@@ -1552,6 +1561,7 @@ async function syncCompetitionBaseEvents(admin: LooseMutationClient, competition
                 sourceBinding.externalProvider,
                 sourceBinding.externalTournamentId,
                 toNullableString(competitionRow.sport_id),
+                toNullableString(competitionRow.start_at),
             );
         } else {
             return;
@@ -1728,7 +1738,7 @@ export async function syncActiveProdeCompetitionsBaseEvents(
     const admin = createAdminClient() as unknown as LooseMutationClient;
     const competitionResult = await admin
         .from('prode_competitions')
-        .select('id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, sport_id, status')
+        .select('id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, sport_id, status, start_at')
         .in('status', ['active', 'published']);
 
     if (competitionResult.error) {
@@ -1797,7 +1807,7 @@ export async function getPublicCompetitionPlayView(slug: string, currentUserId: 
     const admin = createAdminClient() as unknown as LooseMutationClient;
     const competitionResult = await admin
         .from('prode_competitions')
-        .select('id, name, description, status, sport_id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, active_ruleset_id, metadata')
+        .select('id, name, description, status, sport_id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, active_ruleset_id, metadata, start_at')
         .eq('slug', slug)
         .maybeSingle();
 
@@ -1937,7 +1947,7 @@ export async function getPrivateLeaguePlayView(slug: string, currentUserId: stri
             .eq('private_league_id', leagueId),
         admin
             .from('prode_competitions')
-            .select('id, name, description, status, sport_id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, active_ruleset_id, metadata')
+            .select('id, name, description, status, sport_id, prediction_lead_minutes, source_type, local_tournament_id, external_provider, external_tournament_id, active_ruleset_id, metadata, start_at')
             .eq('id', toSafeString(leagueRow.competition_id))
             .maybeSingle(),
     ]);

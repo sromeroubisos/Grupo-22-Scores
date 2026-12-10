@@ -382,11 +382,28 @@ function mapBaseCompetitionFromTournament(row: AnyRow): ProdeBaseCompetitionOpti
         isVisible: row.is_visible === null || row.is_visible === undefined ? true : toBoolean(row.is_visible, true),
         isApiManaged,
         dataSource,
-        sourceBinding: normalizeProdeSourceBinding({
-            source_type: 'local',
-            local_tournament_id: rawId,
-        }),
+        sourceBinding: resolveTournamentSourceBinding(rawId, dataSource, toNullableString(row.external_id)),
     };
+}
+
+// Las copas europeas (Champions Cup, Challenge Cup) viven en `tournaments` con
+// la historia cargada en `matches`, pero la temporada en curso entra solo por el
+// cache de RugbyPass (`rp-comp-<id>`). Atadas al torneo local, una liga privada
+// quedaría sin un solo partido por jugar; atadas al cache, reusan la competencia
+// del prode que ya existe para ese id.
+function resolveTournamentSourceBinding(rawId: string, dataSource: string | null, externalId: string | null) {
+    if (dataSource === 'rugbypass' && externalId && /^rp-comp-\d+$/.test(externalId)) {
+        return normalizeProdeSourceBinding({
+            source_type: 'external',
+            external_provider: 'rugbypass',
+            external_tournament_id: externalId,
+        });
+    }
+
+    return normalizeProdeSourceBinding({
+        source_type: 'local',
+        local_tournament_id: rawId,
+    });
 }
 
 function mapBaseCompetitionFromExternalTournament(row: AnyRow): ProdeBaseCompetitionOption {
