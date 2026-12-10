@@ -131,6 +131,15 @@ function ensureString(value: unknown) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
+// El logo del torneo base se guarda solo si es una URL. El catálogo trae a veces
+// el escudo como data: URI (70 KB cada uno): guardado en metadata viajaba en cada
+// lectura de prode_competitions y prode_private_leagues — 12 MB entre las dos al
+// 10/12/2026 — para un dato que nadie dibuja (el logo sale del proxy por id).
+function ensureLogoUrl(value: unknown) {
+    const normalized = ensureString(value);
+    return /^https?:\/\//i.test(normalized) ? normalized : null;
+}
+
 function ensureNullableString(value: unknown) {
     const normalized = ensureString(value);
     return normalized || null;
@@ -371,7 +380,7 @@ async function ensureBaseCompetition(admin: LooseAdminClient, selection: NonNull
             displayName,
             sportLabel: ensureNullableString(selection.sportLabel),
             countryLabel: ensureNullableString(selection.countryLabel),
-            logoUrl: ensureNullableString(selection.logoUrl),
+            logoUrl: ensureLogoUrl(selection.logoUrl),
         },
         defaultPrivateLeagueRules: {
             ...normalizeLeagueRules(rules),
@@ -546,7 +555,7 @@ export async function POST(request: Request) {
                 displayName: ensureString(selectedCompetition.displayName),
                 sportLabel: ensureNullableString(selectedCompetition.sportLabel),
                 countryLabel: ensureNullableString(selectedCompetition.countryLabel),
-                logoUrl: ensureNullableString(selectedCompetition.logoUrl),
+                logoUrl: ensureLogoUrl(selectedCompetition.logoUrl),
             },
         };
 
