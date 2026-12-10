@@ -1785,6 +1785,12 @@ async function syncPlayDataWithinBudget(
     competitionRow: AnyRow,
     competitionId: string,
 ) {
+    // Una competencia cerrada ya no cambia: sin esto, cada visita a su página
+    // seguía consultando el torneo base y los eventos para no encontrar nada.
+    if (normalizeCompetitionStatus(competitionRow.status) === 'finished') {
+        return;
+    }
+
     let timer: ReturnType<typeof setTimeout> | null = null;
     try {
         await Promise.race([
