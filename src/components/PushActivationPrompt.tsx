@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { BellRing, Loader2, X } from 'lucide-react';
 import {
     FOLLOW_EVENT,
@@ -8,6 +8,7 @@ import {
     getPushAvailability,
     type EnableResult,
 } from '@/lib/notifications/webPushClient';
+import styles from './PushActivationPrompt.module.css';
 
 const DISMISS_KEY = 'g22:push-prompt-dismissed';
 const DISMISS_FOR_MS = 14 * 24 * 60 * 60 * 1000;
@@ -50,7 +51,20 @@ export default function PushActivationPrompt() {
     const [followed, setFollowed] = useState<string | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Sale con animación: `leaving` arranca la salida y el desmontaje espera a que termine.
+    const [leaving, setLeaving] = useState(false);
+    // Mouse encima o foco adentro: el temporizador se congela para que se pueda leer y elegir.
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
+    // Cambia en cada aparición para reiniciar la barra del temporizador.
+    const [run, setRun] = useState(0);
+    const cardRef = useRef<HTMLDivElement | null>(null);
+
+    const show = useCallback((next: Mode) => {
+        setLeaving(false);
+        setMode(next);
+        setRun((n) => n + 1);
+    }, []);
 
     useEffect(() => {
         const onFollowed = async (event: Event) => {
@@ -64,20 +78,21 @@ export default function PushActivationPrompt() {
 
             setFollowed(detail?.name?.trim() || null);
             setFailure(null);
-            setMode(availability === 'ios-needs-install' ? 'install' : 'ask');
+            show(availability === 'ios-needs-install' ? 'install' : 'ask');
         };
 
         window.addEventListener(FOLLOW_EVENT, onFollowed);
-        return () => {
-            window.removeEventListener(FOLLOW_EVENT, onFollowed);
-            if (hideTimer.current) clearTimeout(hideTimer.current);
-        };
-    }, []);
+        return () => window.removeEventListener(FOLLOW_EVENT, onFollowed);
+    }, [show]);
 
+    // Cerrar a mano ("Ahora no", la cruz, "Entendido") es un no: no se vuelve a ofrecer por 14 días.
+    // Que se vaya solo por el temporizador, en cambio, no cuenta como rechazo.
     const close = useCallback(() => {
         rememberDismiss();
-        setMode(null);
+        setLeaving(true);
     }, []);
+
+    const expire = useCallback(() => setLeaving(true), []);
 
     const activate = useCallback(async () => {
         setBusy(true);
@@ -85,14 +100,23 @@ export default function PushActivationPrompt() {
         setBusy(false);
 
         if (result === 'ok') {
-            setMode('done');
-            hideTimer.current = setTimeout(() => setMode(null), 3500);
+            show('done');
             return;
         }
 
         setFailure(FAILURE_COPY[result]);
-        setMode('failed');
-    }, []);
+        show('failed');
+    }, [show]);
+
+    const onAnimationEnd = useCallback((event: AnimationEvent<HTMLElement>) => {
+        const name = event.animationName;
+        // Solo cuentan la barra del temporizador y la salida de la tarjeta (no el spinner).
+        if (name.includes('countdown')) expire();
+        else if (name.includes('exit') && event.target === cardRef.current) {
+            setLeaving(false);
+            setMode(null);
+        }
+    }, [expire]);
 
     if (!mode) return null;
 
@@ -117,31 +141,48 @@ export default function PushActivationPrompt() {
             role="dialog"
             aria-live="polite"
             aria-label="Activar avisos del celular"
-            className="fixed inset-x-4 bottom-20 z-[60] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-white/10 bg-[#0f1b2d] p-4 text-white shadow-2xl md:bottom-6 md:left-auto md:right-6"
+            ref={cardRef}
+            className={`${styles.card} ${leaving ? styles.leaving : ''}`}
+            onAnimationEnd={onAnimationEnd}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setFocused(true)}
+            onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+            }}
         >
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
+            <span
+                key={run}
+                aria-hidden="true"
+                className={styles.countdown}
+                data-paused={hovered || focused || busy || leaving ? 'true' : undefined}
+            />
+            <span className={styles.icon}>
                 <BellRing size={18} aria-hidden="true" />
             </span>
 
-            <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold leading-tight">{title}</p>
-                <p className="mt-1 text-[13px] leading-snug text-white/75">{body}</p>
+            <div className={styles.content}>
+                <span className={styles.kicker}>
+                    {mode === 'done' ? 'Listo' : mode === 'install' ? 'iPhone' : 'Avisos en vivo'}
+                </span>
+                <p className={styles.title}>{title}</p>
+                <p className={styles.body}>{body}</p>
 
                 {mode === 'ask' || mode === 'failed' ? (
-                    <div className="mt-3 flex items-center gap-2">
+                    <div className={styles.actions}>
                         <button
                             type="button"
                             onClick={activate}
                             disabled={busy}
-                            className="inline-flex items-center gap-2 rounded-full bg-sky-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                            className={styles.primary}
                         >
-                            {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : null}
+                            {busy ? <Loader2 size={15} className={styles.spin} aria-hidden="true" /> : null}
                             {mode === 'failed' ? 'Reintentar' : 'Activar avisos'}
                         </button>
                         <button
                             type="button"
                             onClick={close}
-                            className="rounded-full px-3 py-2 text-sm text-white/70 hover:text-white"
+                            className={styles.secondary}
                         >
                             Ahora no
                         </button>
@@ -149,11 +190,11 @@ export default function PushActivationPrompt() {
                 ) : null}
 
                 {mode === 'install' ? (
-                    <div className="mt-3">
+                    <div className={styles.actions}>
                         <button
                             type="button"
                             onClick={close}
-                            className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white"
+                            className={`${styles.secondary} ${styles.neutral}`}
                         >
                             Entendido
                         </button>
@@ -165,7 +206,7 @@ export default function PushActivationPrompt() {
                 type="button"
                 onClick={close}
                 aria-label="Cerrar"
-                className="shrink-0 rounded-full p-1 text-white/60 hover:text-white"
+                className={styles.close}
             >
                 <X size={16} aria-hidden="true" />
             </button>
