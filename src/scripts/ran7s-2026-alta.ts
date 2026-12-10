@@ -37,10 +37,10 @@ const SEL: Record<string, Sel> = {
     JAM: { id: 'jamaica-7s', nombre: 'Jamaica 7s', corto: 'Jamaica', pais: 'Jamaica', logo: '/logos/selecciones/jamaica.png' },
     BAH: { id: 'bahamas-7s', nombre: 'Bahamas 7s', corto: 'Bahamas', pais: 'Bahamas', logo: '/logos/selecciones/bahamas.png' },
     TCA: { id: 'turks-and-caicos-7s', nombre: 'Islas Turcas y Caicos 7s', corto: 'Turcas y Caicos', pais: 'Islas Turcas y Caicos', logo: '/logos/selecciones/turks-and-caicos.png' },
-    VGB: { id: 'british-virgin-islands-7s', nombre: 'Islas Vírgenes Británicas 7s', corto: 'Islas Vírgenes Británicas', pais: 'Islas Vírgenes Británicas', logo: null },
-    VIN: { id: 'saint-vincent-7s', nombre: 'San Vicente y las Granadinas 7s', corto: 'San Vicente y las Granadinas', pais: 'San Vicente y las Granadinas', logo: null },
+    VGB: { id: 'british-virgin-islands-7s', nombre: 'Islas Vírgenes Británicas 7s', corto: 'Islas Vírgenes Británicas', pais: 'Islas Vírgenes Británicas', logo: '/logos/selecciones/british-virgin-islands.png' },
+    VIN: { id: 'saint-vincent-7s', nombre: 'San Vicente y las Granadinas 7s', corto: 'San Vicente y las Granadinas', pais: 'San Vicente y las Granadinas', logo: '/logos/selecciones/saint-vincent.png' },
     CUW: { id: 'curacao-7s', nombre: 'Curazao 7s', corto: 'Curazao', pais: 'Curazao', logo: '/logos/selecciones/curacao.png' },
-    LCA: { id: 'saint-lucia-7s', nombre: 'Santa Lucía 7s', corto: 'Santa Lucía', pais: 'Santa Lucía', logo: null },
+    LCA: { id: 'saint-lucia-7s', nombre: 'Santa Lucía 7s', corto: 'Santa Lucía', pais: 'Santa Lucía', logo: '/logos/selecciones/saint-lucia.png' },
 };
 
 // [n.º, etapa, hora local (UTC-4), local, tantos, tantos, visitante]
