@@ -10630,7 +10630,7 @@ function drawG22ListBar(
     const fill = ctx.createLinearGradient(x, y, x + width, y + height);
     // Las etiquetas (filas de la tabla, barras de la fecha) van invertidas:
     // oscuras a la izquierda y encendidas a la derecha. La cabecera y la regla
-    // de arriba quedan como estaban.
+    // de arriba van igual: al revés se leían como un error.
     if (inverted) {
         fill.addColorStop(0, dark);
         fill.addColorStop(0.58, base);
@@ -10903,7 +10903,8 @@ function drawG22ListHeader(
         ctx.restore();
     }
 
-    drawG22ListBar(ctx, u(73), y(269), u(934), u(14), u(7), undefined, 0.35);
+    // Mismo sentido que las filas (oscuro a la izquierda): la regla al revés se leía como un error.
+    drawG22ListBar(ctx, u(73), y(269), u(934), u(14), u(7), undefined, 0.35, true);
 }
 
 // La marca del medio, abajo a la izquierda (x 68, alto 34 sobre 1080).
@@ -11246,7 +11247,7 @@ async function drawG22ListStandings(
         if (groupIndex > 0) cursorY += rowH * 0.45;
 
         // La cabecera es una barra gris más, con el mismo corte diagonal que las filas.
-        drawG22ListBar(ctx, tableX, cursorY, tableW, headerH, Math.min(radius, headerH / 2), undefined, 0.35);
+        drawG22ListBar(ctx, tableX, cursorY, tableW, headerH, Math.min(radius, headerH / 2), undefined, 0.35, true);
         ctx.save();
         ctx.fillStyle = '#ffffff';
         ctx.textBaseline = 'middle';
