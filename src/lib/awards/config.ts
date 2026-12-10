@@ -209,6 +209,18 @@ const CONDORES: AwardCategory = {
     extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Cóndor que jugó en el año', tag: 'Otro Cóndor' },
 };
 
+/** Los Teros (Uruguay XV). Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const TEROS: AwardCategory = {
+    slug: 'tero-del-ano',
+    name: 'Tero del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos de Los Teros de Uruguay. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Tero que jugó en el año', tag: 'Otro Tero' },
+};
+
 /** La terna es del carrusel; además cada quien puede escribir a su entrenador. */
 const ENTRENADOR: AwardCategory = {
     slug: 'entrenador-del-ano',
@@ -265,6 +277,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             PUMA_SEVEN,
             YAGUARETES,
             CONDORES,
+            TEROS,
             ENTRENADOR,
         ],
     },
