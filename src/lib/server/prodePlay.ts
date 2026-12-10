@@ -1696,8 +1696,34 @@ async function listCompetitionsWithLiveEvents(admin: LooseMutationClient, compet
  * resultado. Antes cada corrida repasaba las 45 competencias, cada una contra su
  * proveedor, aunque no se jugara nada en todo el día.
  */
+// Una competencia "dormida" no tiene ningún partido desde hace una semana ni por
+// jugar: temporada cerrada o receso. La pasada de la hora en punto las repasaba
+// igual — 40 de 50 competencias consultando su torneo cada hora para no encontrar
+// nada nuevo. Ahora la dormida se repasa una vez por día (`includeDormant`), que
+// alcanza para levantar un fixture nuevo o un playoff.
+const DORMANT_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function listAwakeCompetitions(admin: LooseMutationClient, competitionIds: string[]) {
+    if (!competitionIds.length) {
+        return new Set<string>();
+    }
+
+    const result = await selectAllRows(() => admin
+        .from('prode_events')
+        .select('id, competition_id')
+        .in('competition_id', competitionIds)
+        .gte('starts_at', new Date(Date.now() - DORMANT_LOOKBACK_MS).toISOString())
+        .order('id', { ascending: true }));
+
+    if (result.error) {
+        throw new Error(result.error.message || 'No se pudieron cargar los partidos recientes del prode.');
+    }
+
+    return new Set(result.data.map((row) => toSafeString(row.competition_id)).filter(Boolean));
+}
+
 export async function syncActiveProdeCompetitionsBaseEvents(
-    options: { onlyLive?: boolean } = {},
+    options: { onlyLive?: boolean; includeDormant?: boolean } = {},
 ): Promise<{ total: number; synced: number; errors: number }> {
     const admin = createAdminClient() as unknown as LooseMutationClient;
     const competitionResult = await admin
@@ -1710,10 +1736,13 @@ export async function syncActiveProdeCompetitionsBaseEvents(
     }
 
     const activeRows = competitionResult.data || [];
-    const live = options.onlyLive
-        ? await listCompetitionsWithLiveEvents(admin, activeRows.map((row) => toSafeString(row.id)).filter(Boolean))
-        : null;
-    const rows = live ? activeRows.filter((row) => live.has(toSafeString(row.id))) : activeRows;
+    const activeIds = activeRows.map((row) => toSafeString(row.id)).filter(Boolean);
+    const allowed = options.onlyLive
+        ? await listCompetitionsWithLiveEvents(admin, activeIds)
+        : options.includeDormant
+            ? null
+            : await listAwakeCompetitions(admin, activeIds);
+    const rows = allowed ? activeRows.filter((row) => allowed.has(toSafeString(row.id))) : activeRows;
     let synced = 0;
     let errors = 0;
     const SYNC_CONCURRENCY = 2;
