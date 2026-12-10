@@ -84,6 +84,86 @@ interface CachedRow {
     round_label: string | null;
 }
 
+// --------------------------------------------------------------------------
+// El cuadro
+// --------------------------------------------------------------------------
+
+type CuadroEquipo = { id: string; name: string; logo: string };
+
+export interface WrLeagueBracketMatch {
+    match_id: string;
+    home_team: CuadroEquipo;
+    away_team: CuadroEquipo;
+    score_home: number | null;
+    score_away: number | null;
+    winner_id: string | null;
+    match_start_iso: string | null;
+    status: 'finished' | 'live' | 'scheduled';
+    bracket_slot: number;
+    round_index: number;
+}
+
+export interface WrLeagueBracket {
+    stageId: string;
+    name: string;
+    active: boolean;
+    rounds: { round_id: string; name: string; matches: WrLeagueBracketMatch[] }[];
+}
+
+/**
+ * El cuadro de una temporada, armado con el `round_label` que deja el cron (la
+ * fase de World Rugby en castellano). Mismo formato que las llaves de Dakar: los
+ * nombres de ronda son los que reconoce `PlayoffBracket` (la final con campeon,
+ * el tercer puesto aparte). Una liga sin fases no tiene cuadro.
+ */
+export function buildWrLeagueBrackets(
+    filas: readonly Pick<CachedRow, 'id' | 'home_team' | 'away_team' | 'score' | 'status' | 'date_time' | 'round_label'>[],
+    tournamentId: string,
+): WrLeagueBracket[] {
+    const rondas = [
+        { id: 'cuartos', label: 'Cuartos de final', name: 'Cuartos de final' },
+        { id: 'semis', label: 'Semifinal', name: 'Semifinales' },
+        { id: 'final', label: 'Final', name: 'Final' },
+        { id: 'tercer', label: 'Tercer puesto', name: 'Tercer puesto' },
+    ];
+    const equipo = (lado: CachedRow['home_team']): CuadroEquipo => ({ id: lado?.id ?? '', name: lado?.name ?? '', logo: lado?.logo ?? '' });
+    const rounds = rondas
+        .map((ronda) => ({
+            ronda,
+            partidos: filas
+                .filter((f) => (f.round_label ?? '').trim() === ronda.label)
+                .sort((a, b) => a.date_time.localeCompare(b.date_time) || a.id.localeCompare(b.id)),
+        }))
+        .filter((r) => r.partidos.length > 0)
+        .map(({ ronda, partidos }, indice) => ({
+            round_id: `${tournamentId}-${ronda.id}`,
+            name: ronda.name,
+            matches: partidos.map((f, slot): WrLeagueBracketMatch => {
+                const home = equipo(f.home_team);
+                const away = equipo(f.away_team);
+                const final = f.status === 'final';
+                const h = final || f.status === 'live' ? f.score?.home ?? null : null;
+                const a = final || f.status === 'live' ? f.score?.away ?? null : null;
+                const decidido = final && h !== null && a !== null && h !== a;
+                return {
+                    match_id: f.id,
+                    home_team: home,
+                    away_team: away,
+                    score_home: h,
+                    score_away: a,
+                    winner_id: decidido ? (h! > a! ? home.id : away.id) : null,
+                    match_start_iso: f.date_time,
+                    status: final ? 'finished' : f.status === 'live' ? 'live' : 'scheduled',
+                    bracket_slot: slot + 1,
+                    round_index: indice + 1,
+                };
+            }),
+        }));
+    // Sin semifinal ni final no es un cuadro: un tercer puesto suelto no se dibuja.
+    if (!rounds.some((r) => r.name === 'Semifinales' || r.name === 'Final')) return [];
+    return [{ stageId: `${tournamentId}-cuadro`, name: 'Cuadro', active: true, rounds }];
+}
+
 function equipoVista(lado: CachedRow['home_team']) {
     const id = lado?.id ?? '';
     const name = lado?.name ?? '';
@@ -257,6 +337,7 @@ export async function getWrLeagueTournamentBundle(
             source: PROVIDER,
         };
     });
+    const cuadros = buildWrLeagueBrackets(filas, tournamentId);
     const nota = oficial ? `Tabla oficial de ${league.source?.name ?? 'la federacion'}.` : wrLeagueTableNote(league);
     const standings = [...enGrupo.keys()].map((grupo) => ({
         group_name: grupo,
@@ -301,7 +382,10 @@ export async function getWrLeagueTournamentBundle(
             standings.map((g) => ({ name: g.group_name, size: g.rows.length })),
         ) as unknown[],
         topScorers: [] as unknown[],
-        draw: [] as unknown[],
+        // El cuadro, si la temporada tiene fases de eliminacion (la Division 1 de
+        // Asia: semifinales, tercer puesto y final). `draw` es el que abre.
+        draw: (cuadros[0]?.rounds ?? []) as unknown[],
+        brackets: cuadros,
         // Sin `id` a proposito: ver el comentario gemelo en el bundle de RugbyPass.
         archives: temporadas.map((t) => ({ season_id: t, display_name: t, name: `Temporada ${t}` })),
     };
