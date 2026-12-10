@@ -22,7 +22,7 @@
  */
 
 import type { MatchStatus } from '@/types/match';
-import { WR_MATCH_ID_PREFIX, classifyWrStatus } from './worldRugbyEventParser.ts';
+import { WR_MATCH_ID_PREFIX, classifyWrStatus, wrPhaseLabel } from './worldRugbyEventParser.ts';
 import { RUGBYPASS_ZONE_COLORS, type RugbyPassZoneKind } from './rugbyPassCatalog.ts';
 
 export const WR_LEAGUE_TOURNAMENT_PREFIX = 'wr-liga-';
@@ -436,6 +436,20 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         flashScoreNames: [],
         noTable: true,
     },
+    // El M19 del XV (2026-12-10): World Rugby no lo publica y macoocoo tampoco,
+    // asi que la edicion 2026 (Colombo, 11 al 19 de diciembre, tres selecciones
+    // todos contra todos) se cargo a mano en la cache desde asiarugby.com. Si un
+    // ano World Rugby lo rotula, entra solo por aca.
+    {
+        slug: 'asia-rugby-u19',
+        name: 'Asia Rugby M19',
+        country: 'Asia',
+        logo: '/competiciones/fed-asia-rugby.png',
+        label: /^Asia Rugby (Emirates )?(U-?19|Under[- ]19) Men'?s Championship \d{4}$/i,
+        source: { name: 'Asia Rugby', url: 'https://www.asiarugby.com/' },
+        seasonStartMonth: 1,
+        flashScoreNames: [],
+    },
     // ── Desde la web oficial de cada federacion (`ligas-oficiales-sync`) ──
     {
         slug: 'super-rygbi-cymru',
@@ -740,6 +754,12 @@ export interface WrLeagueMatch {
     home: { id: string; name: string; score: number | null };
     away: { id: string; name: string; score: number | null };
     venue: string | null;
+    /**
+     * La fase en castellano ("Semifinal", "Tercer puesto", "Final"), de
+     * `eventPhase`. Con ella la ficha arma el cuadro en vez de una lista suelta.
+     * `null` en las ligas, que llegan sin fase.
+     */
+    roundLabel: string | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -763,6 +783,22 @@ export function wrLeagueTeamId(rawId: unknown, name: string): string {
     // "0" es la forma en que la fuente dice "sin id" (ver `parseWrLeagueSchedule`).
     const id = crudo === '0' ? '' : crudo;
     return `wr-team-${id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+}
+
+/**
+ * La fase del partido, solo si es de eliminacion. La Division 1 de Asia llega
+ * con "Semi-Finals", "3rd Place Play-Off" y "Final"; el resto de las fases
+ * (grupos, "Round 3") no se rotula: en una liga la ronda no dice nada que la
+ * fecha no diga, y un rotulo suelto partiria la lista de partidos.
+ */
+export function wrLeagueRoundLabel(phase: unknown): string | null {
+    const raw = typeof phase === 'string' ? phase.trim() : '';
+    if (!raw) return null;
+    const label = wrPhaseLabel(raw);
+    // Como lo escriben el resto de los torneos de Asia (macoocoo) y el cuadro.
+    if (label === 'Por el 3.º puesto') return 'Tercer puesto';
+    if (/^(Final|Semifinal|Cuartos de final|Por el \d+\.º puesto|Semifinal por el \d+\.º puesto)$/.test(label)) return label;
+    return null;
 }
 
 /**
@@ -827,6 +863,7 @@ export function parseWrLeagueSchedule(json: unknown, league: WrLeagueDef, nowMs:
             home: { ...resolver(equipos[0], nombres[0]), score: jugado ? num(marcador[0]) ?? 0 : null },
             away: { ...resolver(equipos[1], nombres[1]), score: jugado ? num(marcador[1]) ?? 0 : null },
             venue: [String(venue?.name ?? '').trim(), String(venue?.city ?? '').trim()].filter(Boolean).join(', ') || null,
+            roundLabel: wrLeagueRoundLabel(m.eventPhase),
         });
     }
     return salida;

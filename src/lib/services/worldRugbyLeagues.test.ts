@@ -9,6 +9,7 @@ import {
     parseWrLeagueTournamentId,
     wrLeagueBySlug,
     wrLeagueOfEventLabel,
+    wrLeagueRoundLabel,
     wrLeagueSeasonOf,
     wrLeagueZoneLabels,
 } from './worldRugbyLeagues.ts';
@@ -166,6 +167,7 @@ test('Rugby Africa y Asia Rugby: cada evento cae en su torneo, de cualquier ano'
         ['Asia Rugby Emirates Mens Division 1 2026', 'asia-rugby-division-1'],
         ["Asia Rugby Men's Division 2 2027", 'asia-rugby-division-2'],
         ['Asia Rugby Emirates Womens Division 1 2027', 'asia-rugby-womens-division-1'],
+        ['Asia Rugby Emirates U19 Mens Championship 2027', 'asia-rugby-u19'],
         // Parecidos que no son.
         ['Asia Rugby Emirates Mens Division 1 2026 Sevens', null],
         ['Rugby Africa Cup Zone C 2026', null],
@@ -173,6 +175,20 @@ test('Rugby Africa y Asia Rugby: cada evento cae en su torneo, de cualquier ano'
     ];
     for (const [rotulo, slug] of casos) assert.equal(wrLeagueOfEventLabel(rotulo)?.slug ?? null, slug, rotulo);
     assert.equal(wrLeagueBySlug('africa-womens-sevens')?.noTable, true);
+});
+
+test('la Division 1 se rotula por fase y arma el cuadro; la liga sin fase no', () => {
+    const d1 = wrLeagueBySlug('asia-rugby-division-1')!;
+    const partido = (n: number, eventPhase: string | null) => ({
+        matchId: `d1000000-0000-4000-8000-00000000000${n}`, time: { millis: 1797051600000 + n }, status: 'U', scores: [0, 0], eventPhase,
+        teams: [{ id: String(700 + n), name: `Local ${n}` }, { id: String(800 + n), name: `Visita ${n}` }],
+    });
+    const rotulos = parseWrLeagueSchedule({
+        matches: [partido(1, 'Semi-Finals'), partido(2, '3rd Place Play-Off'), partido(3, 'Final'), partido(4, null), partido(5, 'Round 3')],
+    }, d1, 1797000000000).map((m) => m.roundLabel);
+    assert.deepEqual(rotulos, ['Semifinal', 'Tercer puesto', 'Final', null, null]);
+    assert.equal(wrLeagueRoundLabel('5th Place Play-Off'), 'Por el 5.º puesto');
+    assert.equal(wrLeagueRoundLabel('Pool A'), null);
 });
 
 test('el equipo con id "0" se resuelve por nombre o sigla, no se funde con los demas', () => {

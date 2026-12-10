@@ -76,7 +76,7 @@ function toCached(m: WrLeagueMatch) {
         score: { home: m.home.score, away: m.away.score },
         status: m.status,
         dateTime: m.kickoffIso,
-        roundLabel: null,
+        roundLabel: m.roundLabel,
     });
 }
 
