@@ -623,6 +623,45 @@ async function getCompetitionRows(filter?: { slug?: string }) {
     return query;
 }
 
+/**
+ * Contadores del lobby, contados en la base (`prode_competition_event_stats`):
+ * una fila por competencia en vez de las ~6000 filas de prode_events, que además
+ * PostgREST cortaba en 1000 y dejaba los contadores en cero. Si la función todavía
+ * no existe en la base, cae a la lectura vieja para no romper el lobby.
+ */
+async function loadCompetitionStatsMap(supabase: SupabaseRpcClientLike, competitionIds: string[]) {
+    const rpcResponse = await supabase.rpc('prode_competition_event_stats', {
+        p_competition_ids: competitionIds,
+    });
+
+    if (!rpcResponse.error) {
+        const statsMap = new Map<string, ProdeCompetitionEventStats>();
+        (rpcResponse.data || []).forEach((row) => {
+            const competitionId = toSafeString(row.competition_id);
+            if (!competitionId) return;
+            statsMap.set(competitionId, {
+                total: toFiniteNumber(row.total),
+                open: toFiniteNumber(row.open),
+                live: toFiniteNumber(row.live),
+                finished: toFiniteNumber(row.finished),
+                nextLockAt: toNullableString(row.next_lock_at),
+            });
+        });
+        return statsMap;
+    }
+
+    const { data: eventRows, error: eventsError } = await supabase
+        .from('prode_events')
+        .select('competition_id, status, locks_at')
+        .in('competition_id', competitionIds);
+
+    if (eventsError && !isMissingRelationError(eventsError)) {
+        throw new Error(eventsError.message || 'No se pudieron cargar los eventos de prode.');
+    }
+
+    return buildStatsMap((eventRows || []) as AnyRow[]);
+}
+
 export async function listPublicProdeCompetitions(viewerId?: string | null): Promise<SchemaStatus<PublicProdeCompetition[]>> {
     const { data: competitionRows, error } = await getCompetitionRows();
 
@@ -639,12 +678,9 @@ export async function listPublicProdeCompetitions(viewerId?: string | null): Pro
     }
 
     const competitionIds = competitions.map((competition) => toSafeString(competition.id)).filter(Boolean);
-    const supabase = await getReadClient() as unknown as SupabaseClientLike;
-    const [{ data: eventRows, error: eventsError }, { data: memberRows, error: membersError }] = await Promise.all([
-        supabase
-            .from('prode_events')
-            .select('competition_id, status, locks_at')
-            .in('competition_id', competitionIds),
+    const supabase = await getReadClient() as unknown as SupabaseRpcClientLike;
+    const [statsMap, { data: memberRows, error: membersError }] = await Promise.all([
+        loadCompetitionStatsMap(supabase, competitionIds),
         supabase
             .from('prode_competition_members')
             .select('competition_id, user_id')
@@ -652,14 +688,10 @@ export async function listPublicProdeCompetitions(viewerId?: string | null): Pro
             .eq('status', 'active'),
     ]);
 
-    if (eventsError && !isMissingRelationError(eventsError)) {
-        throw new Error(eventsError.message || 'No se pudieron cargar los eventos de prode.');
-    }
     if (membersError && !isMissingRelationError(membersError)) {
         throw new Error(membersError.message || 'No se pudieron cargar los participantes del prode.');
     }
 
-    const statsMap = buildStatsMap((eventRows || []) as AnyRow[]);
     const memberStatsMap = buildMemberStatsMap((memberRows || []) as AnyRow[]);
     const viewerMemberships = buildViewerMembershipSet((memberRows || []) as AnyRow[], viewerId);
 

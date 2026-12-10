@@ -54,7 +54,9 @@ export async function GET(request: NextRequest) {
     // abortar la otra etapa ni devolver 500 al scheduler.
     let sync: { total: number; synced: number; errors: number } = { total: 0, synced: 0, errors: 0 };
     try {
-        sync = await syncActiveProdeCompetitionsBaseEvents({ onlyLive: !fullSync });
+        // Las competencias dormidas (sin partidos en la última semana ni por jugar)
+        // se repasan solo en la corrida diaria, junto con el recálculo completo.
+        sync = await syncActiveProdeCompetitionsBaseEvents({ onlyLive: !fullSync, includeDormant: fullScoring });
     } catch (error) {
         console.error('[prode-scoring] sync de eventos base falló:', error);
     }
