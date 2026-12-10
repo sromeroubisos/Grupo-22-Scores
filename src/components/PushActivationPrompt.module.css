@@ -1,0 +1,235 @@
+/*
+ * CSS module y no utilidades de Tailwind: el reset `* { margin: 0; padding: 0 }`
+ * de globals.css está fuera de capa y les gana a las utilidades (que viven en
+ * @layer utilities). Con clases de Tailwind la tarjeta perdía todo el padding.
+ *
+ * Colores, bordes y tipografía salen de los tokens del sitio (--color-*,
+ * --font-primary), así que el aviso sigue al tema claro/oscuro por data-theme.
+ */
+.card {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 84px;
+    z-index: 60;
+    margin: 0 auto;
+    max-width: 380px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 12px 14px 14px;
+    overflow: hidden;
+    border-radius: var(--radius-xl, 1rem);
+    border: 1px solid var(--color-border-light, #3f3f46);
+    background:
+        radial-gradient(120% 90% at 0% 0%, rgba(var(--color-accent-rgb, 0, 163, 101), 0.14), transparent 60%),
+        var(--color-bg-secondary, #121214);
+    color: var(--color-text-primary, #f2f2f2);
+    font-family: var(--font-primary, 'Outfit', 'Inter', sans-serif);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+    animation: enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.leaving {
+    animation: exit 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+}
+
+/* Riel del temporizador: el filete verde de las tarjetas del sitio, apagado. */
+.card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: rgba(var(--color-accent-rgb, 0, 163, 101), 0.15);
+}
+
+/* La barra se vacía en 5 s; al terminar, el componente cierra el aviso (animationend). */
+.countdown {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, var(--color-accent, #00a365), var(--color-accent-light, #22c55e));
+    animation: countdown 5s linear forwards;
+}
+
+.countdown[data-paused] {
+    animation-play-state: paused;
+}
+
+@keyframes countdown {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@keyframes exit {
+    to { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+
+:global(html[data-theme='light']) .card {
+    box-shadow: 0 18px 40px rgba(17, 24, 39, 0.14);
+}
+
+@media (min-width: 768px) {
+    .card {
+        left: auto;
+        right: 24px;
+        bottom: 24px;
+        margin: 0;
+    }
+}
+
+@keyframes enter {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-exit { to { opacity: 0; } }
+
+/* Sin movimiento: solo fundido. La salida sigue siendo una animación para que
+   animationend desmonte el aviso. */
+@media (prefers-reduced-motion: reduce) {
+    .card { animation: fade-in 160ms ease-out both; }
+    .leaving { animation: fade-exit 160ms ease-in forwards; }
+}
+
+.icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg, 0.75rem);
+    border: 1px solid rgba(var(--color-accent-rgb, 0, 163, 101), 0.35);
+    background: rgba(var(--color-accent-rgb, 0, 163, 101), 0.12);
+    color: var(--color-accent-ink, #22c55e);
+}
+
+.content {
+    flex: 1;
+    min-width: 0;
+}
+
+.kicker {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-accent-ink, #22c55e);
+}
+
+.title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.body {
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-text-secondary, #a1a1aa);
+}
+
+.actions {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.primary,
+.secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-full, 9999px);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.primary:active,
+.secondary:active {
+    transform: scale(0.97);
+}
+
+.primary {
+    background: var(--color-accent, #00a365);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(var(--color-accent-rgb, 0, 163, 101), 0.28);
+}
+
+.primary:hover {
+    background: var(--color-accent-dark, #008f58);
+}
+
+.primary:disabled {
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
+.secondary {
+    background: transparent;
+    color: var(--color-text-secondary, #a1a1aa);
+    font-weight: 600;
+}
+
+.secondary:hover {
+    color: var(--color-text-primary, #f2f2f2);
+    background: var(--color-bg-hover, #2a2a2e);
+}
+
+.neutral {
+    border-color: var(--color-border-light, #3f3f46);
+    background: var(--color-bg-tertiary, #1c1c1f);
+    color: var(--color-text-primary, #f2f2f2);
+}
+
+.close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin: -4px -2px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-full, 9999px);
+    background: transparent;
+    color: var(--color-text-tertiary, #71717a);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.close:hover {
+    color: var(--color-text-primary, #f2f2f2);
+    background: var(--color-bg-hover, #2a2a2e);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.close:focus-visible {
+    outline: 2px solid var(--color-accent, #00a365);
+    outline-offset: 2px;
+}
+
+.spin {
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
