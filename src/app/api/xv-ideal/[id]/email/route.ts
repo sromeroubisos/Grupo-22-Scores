@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const poll = await getXvIdealPoll(id);
         if (!poll) return jsonError('Esa votación no existe.', 404);
         const picks = await getXvIdealUserPicks(poll, userId);
-        if (!picks) return jsonError('Todavía no votaste en esta zona.', 409);
+        if (!picks) return jsonError('Todavía no votaste en esta votación.', 409);
 
         lastSent.set(key, Date.now());
         const result = await sendXvBallotEmail({ to: email, poll, picks, origin: request.nextUrl.origin });

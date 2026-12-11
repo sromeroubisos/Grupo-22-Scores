@@ -28,9 +28,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         const poll = await getXvIdealPoll(id);
         if (!poll) return jsonError('Esa votación no existe.', 404);
         const picks = await getXvIdealUserPicks(poll, userId);
-        if (!picks) return jsonError('Todavía no votaste en esta zona.', 409);
+        if (!picks) return jsonError('Todavía no votaste en esta votación.', 409);
 
-        const image = await xvPlateImage({ rows: ballotRows(poll.slots, picks), zoneName: poll.name, format });
+        const image = await xvPlateImage({ rows: ballotRows(poll.slots, picks), zoneName: poll.name, groupKey: poll.groupKey, format });
         const headers = new Headers(image.headers);
         headers.set('Cache-Control', 'private, no-store');
         if (request.nextUrl.searchParams.get('download') === '1') {

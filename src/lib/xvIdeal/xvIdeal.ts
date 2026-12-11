@@ -268,3 +268,51 @@ export function toPublicSummary(summary: XvPollSummary): XvPollSummary {
         })),
     };
 }
+
+/**
+ * Los textos de cada grupo de votaciones: la página, el acceso de la home y la
+ * placa. Un grupo que no figura acá usa los del primero (el Argentino Juvenil
+ * M17), que es donde nació la votación.
+ */
+export interface XvGroupCopy {
+    /** "Campeonato Argentino Juvenil M17": va después de "Votación abierta ·". */
+    kicker: string;
+    /** El h1 de la página y el título del acceso de la home. */
+    headline: string;
+    /** La bajada del acceso de la home. */
+    homeAction: string;
+    /** Cómo se llama cada votación del grupo: "zona" / "zonas". */
+    unit: string;
+    unitPlural: string;
+    /** Femenino: "una sola zona o las dos" / masculino: "un solo … o los dos". */
+    unitFeminine: boolean;
+    /** Segundo renglón de la placa ("ARGENTINO JUVENIL M17"); null = el nombre de la votación. */
+    plateLine: string | null;
+}
+
+const DEFAULT_GROUP_COPY: XvGroupCopy = {
+    kicker: 'Campeonato Argentino Juvenil M17',
+    headline: 'Votá a los mejores del Argentino Juvenil',
+    homeAction: 'Armá tu XV ideal de la Zona Campeonato y la Zona Ascenso',
+    unit: 'zona',
+    unitPlural: 'zonas',
+    unitFeminine: true,
+    plateLine: 'ARGENTINO JUVENIL M17',
+};
+
+const GROUP_COPY: Record<string, XvGroupCopy> = {
+    'argentino-juvenil-m17-2026': DEFAULT_GROUP_COPY,
+    'regional-pampeano-patagonico-2026': {
+        kicker: 'Regional Pampeano y Patagónico 2026',
+        headline: 'Votá a los mejores del Pampeano y el Patagónico',
+        homeAction: 'Armá tu XV ideal del Regional Pampeano y del Patagónico',
+        unit: 'región',
+        unitPlural: 'regiones',
+        unitFeminine: true,
+        plateLine: null,
+    },
+};
+
+export function xvGroupCopy(groupKey: string | null | undefined): XvGroupCopy {
+    return (groupKey && GROUP_COPY[groupKey]) || DEFAULT_GROUP_COPY;
+}

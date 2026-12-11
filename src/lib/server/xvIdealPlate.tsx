@@ -12,7 +12,7 @@ import path from 'node:path';
 import { ImageResponse } from 'next/og';
 
 import type { VoteEmailRow } from '@/lib/xvIdeal/voteEmail';
-import { XV_PITCH } from '@/lib/xvIdeal/xvIdeal';
+import { XV_PITCH, xvGroupCopy } from '@/lib/xvIdeal/xvIdeal';
 
 export type XvPlateFormat = 'post' | 'story';
 
@@ -23,6 +23,8 @@ export function isXvPlateFormat(value: unknown): value is XvPlateFormat {
 export interface XvPlateInput {
     rows: VoteEmailRow[];
     zoneName: string;
+    /** El grupo de la votación: de ahí salen los textos de la placa. */
+    groupKey?: string;
     format: XvPlateFormat;
 }
 
@@ -57,7 +59,7 @@ async function imageData(publicPath: string | null): Promise<string | null> {
 
 const W = 1080;
 
-function Plate({ rows, zoneName, format, logos, awards }: XvPlateInput & { logos: Map<string, string | null>; awards: string | null }) {
+function Plate({ rows, zoneName, groupKey, format, logos, awards }: XvPlateInput & { logos: Map<string, string | null>; awards: string | null }) {
     const story = format === 'story';
     const H = story ? 1920 : 1350;
     const padX = 64;
@@ -67,6 +69,7 @@ function Plate({ rows, zoneName, format, logos, awards }: XvPlateInput & { logos
     const tileH = story ? 176 : 130;
     const byJersey = new Map(rows.map((row) => [row.jersey, row]));
     const titleSize = 76;
+    const plateLine = xvGroupCopy(groupKey).plateLine;
 
     // Dos bloques por fila van donde estarían los centros 4 y 8 de la cancha de 11 casilleros.
     const sideFor2 = Math.round(innerW * 0.318 - tileW / 2);
@@ -96,9 +99,9 @@ function Plate({ rows, zoneName, format, logos, awards }: XvPlateInput & { logos
 
             <div style={{ display: 'flex', flexDirection: 'column', marginTop: story ? 48 : 22 }}>
                 <div style={{ display: 'flex', fontSize: titleSize, lineHeight: 0.98, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>MI XV IDEAL DEL</div>
-                <div style={{ display: 'flex', fontSize: titleSize, lineHeight: 0.98, textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#7DD3FC' }}>ARGENTINO JUVENIL M17</div>
+                <div style={{ display: 'flex', fontSize: titleSize, lineHeight: 0.98, textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#7DD3FC' }}>{plateLine ?? zoneName}</div>
                 <div style={{ display: 'flex', fontSize: 32, marginTop: 12, textTransform: 'uppercase', color: '#CFE8F7' }}>
-                    {`${zoneName} · 2026`}
+                    {plateLine ? `${zoneName} · 2026` : 'Temporada 2026'}
                 </div>
             </div>
 
