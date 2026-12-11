@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import {
     isCompleteBallot,
+    slugify,
     XV_PITCH,
     type XvCandidate,
     type XvPicks,
@@ -86,6 +87,12 @@ export default function XvIdealClient({ groupKey, isSuperAdmin, available, initi
     const copy = xvGroupCopy(groupKey);
     const [polls, setPolls] = useState(initialPolls);
     const [activeId, setActiveId] = useState(initialPolls[0]?.id ?? '');
+    // Un link con #<votación> ("#patagonico", desde los Awards) abre esa pestaña.
+    useEffect(() => {
+        const hash = decodeURIComponent(window.location.hash.slice(1));
+        const match = hash ? initialPolls.find((poll) => slugify(poll.name) === hash) : undefined;
+        if (match) setActiveId(match.id);
+    }, [initialPolls]);
     const [drafts, setDrafts] = useState<Record<string, XvPicks>>(
         () => Object.fromEntries(initialPolls.map((poll) => [poll.id, draftOf(poll)])),
     );
