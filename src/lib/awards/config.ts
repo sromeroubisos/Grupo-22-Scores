@@ -36,12 +36,22 @@ export interface AwardCategory {
     opensAt?: string;
     /** La pestaña de la página de votación donde vive (solo categorías curadas). */
     section?: AwardSection;
+    /** Textos del desplegable de extras. Sin esto, son los del XV ideal de cada región. */
+    extras?: { label: string; placeholder: string; tag: string };
+    /** Permite votar a alguien fuera de la terna escribiendo nombre y club. Lo escrito no se publica. */
+    writeIn?: boolean;
+    /**
+     * La categoría no se vota acá: es un acceso a otra votación (el XV Ideal de una región).
+     * No lleva terna ni cuenta votos; en su espacio va el texto y un botón al link.
+     */
+    link?: { href: string; label: string; text: string };
 }
 
 /** Las pestañas de la página de votación. Una sin categorías se muestra como "Próximamente". */
 export const AWARD_SECTIONS = [
     { key: 'local', label: 'Rugby local' },
     { key: 'internacional', label: 'Rugby internacional' },
+    { key: 'entrenador', label: 'Entrenador del año' },
     { key: 'super-rugby-americas', label: 'Super Rugby Américas' },
 ] as const;
 export type AwardSection = (typeof AWARD_SECTIONS)[number]['key'];
@@ -130,6 +140,26 @@ function regional(slug: string, region: string, opensAt: string): AwardCategory 
     };
 }
 
+const XV_IDEAL_REGIONAL_HREF = '/xv-ideal/regional-pampeano-patagonico-2026';
+
+/** Una región que en vez de terna vota su XV Ideal: el espacio lleva a esa votación. */
+function xvIdealRegional(slug: string, region: string, tab: string): AwardCategory {
+    return {
+        slug: `xv-ideal-${slug}`,
+        name: `Jugador del año · ${region}`,
+        kind: 'person',
+        group: REGIONAL_GROUP,
+        description: `El ${region} vota su XV ideal.`,
+        curated: true,
+        section: 'local',
+        link: {
+            href: `${XV_IDEAL_REGIONAL_HREF}#${tab === 'Pampeano' ? 'pampeano' : 'patagonico'}`,
+            label: 'Armar mi XV ideal',
+            text: `En el ${region} se vota el XV ideal de la temporada: un jugador por camiseta, entre los mejores de cada puesto.`,
+        },
+    };
+}
+
 /** En el orden de los carruseles: el que sale primero abre primero. */
 const REGIONALES: AwardCategory[] = [
     regional('top14-urba', 'Top 14 de la URBA', '2026-12-02T14:15:00-03:00'),
@@ -138,9 +168,111 @@ const REGIONALES: AwardCategory[] = [
     regional('noa', 'NOA', '2026-12-03T14:15:00-03:00'),
     regional('nea', 'NEA', '2026-12-04T14:15:00-03:00'),
     regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-04T09:15:00-03:00'),
-    regional('pampeano', 'Pampeano', '2026-12-08T14:15:00-03:00'),
-    regional('patagonico', 'Patagónico', '2026-12-09T14:15:00-03:00'),
+    // Pampeano y Patagónico: sin terna de Jugador del año. Se vota su XV Ideal (/xv-ideal).
+    xvIdealRegional('pampeano', 'Regional Pampeano', 'Pampeano'),
+    xvIdealRegional('patagonico', 'Patagónico', 'Patagónico'),
 ];
+
+/** Rugby internacional: la terna la arma la editorial. Sin `opensAt`, abre apenas se publica. */
+const PUMA_DEL_ANO: AwardCategory = {
+    slug: 'puma-del-ano',
+    name: 'Puma del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos, con Los Pumas y en sus clubes. Un voto.',
+    curated: true,
+    section: 'internacional',
+    // Los extras son el resto de los que jugaron un test en 2026.
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Puma que jugó en el año', tag: 'Otro Puma' },
+};
+
+/** La revelación entre los Pumas nuevos. Los extras son otros nominados, en el desplegable. */
+const PUMA_REVELACION: AwardCategory = {
+    slug: 'puma-revelacion',
+    name: 'Revelación Puma',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos a revelación del año. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
+};
+
+/** El mejor argentino sub-20: los Pumitas del Mundial M20 y los sub-20 que juegan en Europa. */
+const PUMITA_DEL_ANO: AwardCategory = {
+    slug: 'pumita-del-ano',
+    name: 'Mejor argentino sub-20',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos entre los Pumitas y los sub-20 que juegan en Europa. Un voto.',
+    curated: true,
+    section: 'internacional',
+    // Los extras son el resto del plantel del Mundial M20 y los sub-20 en clubes europeos.
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Pumita o sub-20 en Europa', tag: 'Otro sub-20' },
+};
+
+/** Seven masculino. Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const PUMA_SEVEN: AwardCategory = {
+    slug: 'puma-seven-del-ano',
+    opensAt: '2026-12-08T09:15:00-03:00',
+    name: 'Puma 7s del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos del seven masculino. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
+};
+
+/** Seven femenino. Los extras son el resto de las que integraron un plantel en 2026 (World Rugby). */
+const YAGUARETES: AwardCategory = {
+    slug: 'yaguaretes-del-ano',
+    name: 'Yaguareté del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Las cinco candidatas del seven femenino. Un voto.',
+    curated: true,
+    section: 'internacional',
+    opensAt: '2026-12-08T14:15:00-03:00',
+    extras: { label: '¿Querés votar a otra?', placeholder: 'Elegí otra nominada', tag: 'Nominada' },
+};
+
+/** Los Cóndores (Chile XV). Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const CONDORES: AwardCategory = {
+    slug: 'condor-del-ano',
+    name: 'Cóndor del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos de Los Cóndores de Chile. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Cóndor que jugó en el año', tag: 'Otro Cóndor' },
+};
+
+/** Los Teros (Uruguay XV). Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
+const TEROS: AwardCategory = {
+    slug: 'tero-del-ano',
+    name: 'Tero del año',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos de Los Teros de Uruguay. Un voto.',
+    curated: true,
+    section: 'internacional',
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Tero que jugó en el año', tag: 'Otro Tero' },
+};
+
+/** La terna es del carrusel; además cada quien puede escribir a su entrenador. */
+const ENTRENADOR: AwardCategory = {
+    slug: 'entrenador-del-ano',
+    name: 'Entrenador del año',
+    kind: 'person',
+    group: 'Local',
+    description: 'Los cinco candidatos, o el que vos postules. Un voto.',
+    curated: true,
+    section: 'entrenador',
+    opensAt: '2026-12-08T16:15:00-03:00',
+    writeIn: true,
+};
 
 const JUGADA_DE_LOS_PIBES: AwardCategory = {
     slug: PLAY_CATEGORY_SLUG,
@@ -180,6 +312,14 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             { slug: 'club-del-ano', name: 'Club del año', kind: 'club', group: 'Local', description: 'Resultados, cantera y comunidad.' },
             JUGADA_DE_LOS_PIBES,
             ...REGIONALES,
+            PUMA_DEL_ANO,
+            PUMA_REVELACION,
+            PUMITA_DEL_ANO,
+            PUMA_SEVEN,
+            YAGUARETES,
+            CONDORES,
+            TEROS,
+            ENTRENADOR,
         ],
     },
     {
