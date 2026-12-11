@@ -15,7 +15,7 @@ import { findFfrPhasePath, findFfrPools, parseFfrMatches, parseFfrTable } from '
 import { parseFfr13Matches, parseFfr13Table, prettyFfr13Name } from './franceXiii.ts';
 import { findEkstraligaUrl, parsePolandMatches, parsePolandTable, shortPolishName } from './poland.ts';
 import { slugOf } from './common.ts';
-import { asiaLegOf, asiaRoundLabel, asiaSlugOf, findMacoocooIds, parseAsiaMatches, type MacoocooMatch } from './asiaRugby.ts';
+import { asiaLegOf, asiaRoundLabel, asiaSlugOf, asiaTzOffset, findMacoocooIds, parseAsiaMatches, type MacoocooMatch } from './asiaRugby.ts';
 import { africaLegOf, findNextPage, parseAfricaSevens } from './rugbyAfrica.ts';
 import { findFirCategories, firSeason, firTeam, parseFirMatches, parseFirTable } from './italy.ts';
 
@@ -410,4 +410,24 @@ test('Rugby Africa: el seven masculino, la sede del slug y las ultimas tres temp
     assert.equal(findNextPage(html), '?5848c477_page=2');
     assert.equal(africaLegOf('mens-sevens-2024-mauritius-week-2-game-13-zambia-algeria', 'Zambia', 'Algeria'), 'Mauritius Week 2');
     assert.equal(africaLegOf('mens-sevens-2025-kenya-zimbabwe-2025-06-22', 'Kenya', 'Zimbabwe'), null);
+});
+
+test('Asia Rugby: la Division 1 y el M19 del XV salen de macoocoo, con la hora de su sede', () => {
+    const d1 = macoocoo({ sportName: 'Rugby Union', parentTournament: null as unknown as string, subTournament: "Asia Rugby Emirates Men's Division 1 2026" });
+    const u19 = macoocoo({ sportName: 'Rugby Union', parentTournament: null as unknown as string, subTournament: "Asia Rugby Emirates Men's U19 Championship 2026" });
+    assert.equal(asiaSlugOf(d1), 'asia-rugby-division-1');
+    assert.equal(asiaSlugOf(u19), 'asia-rugby-u19');
+    assert.equal(asiaRoundLabel('Final', 'AREMD1 : PO34.F'), 'Tercer puesto');
+    assert.equal(asiaRoundLabel('Final', 'AREMD1 : C.F'), 'Final');
+    assert.equal(asiaTzOffset('+5:30'), '+05:30');
+    assert.equal(asiaTzOffset(''), '+08:00');
+
+    // El partido de Colombo: 16:00 de Sri Lanka son las 10:30 UTC, y "Sri Lanka U19" es Sri Lanka.
+    const [m] = parseAsiaMatches([{ ...u19, id: 104488, date: '2026-12-11', time: '16:00', tzOffset: '+5:30',
+        score1: '24', score2: '10', teams: [{ name: 'Sri Lanka U19' }, { name: 'Hong Kong U19' }] }], Date.parse('2026-12-12T00:00:00Z'));
+    assert.equal(m.tournamentId, 'wr-liga-asia-rugby-u19');
+    assert.equal(m.kickoffIso, '2026-12-11T10:30:00.000Z');
+    assert.equal(m.home.name, 'Sri Lanka');
+    assert.equal(m.away.name, 'Hong Kong China');
+    assert.equal(m.status, 'final');
 });

@@ -164,10 +164,11 @@ test('Rugby Africa y Asia Rugby: cada evento cae en su torneo, de cualquier ano'
         ["Asia Rugby Men's Championship 2027", 'asia-rugby-championship'],
         ["Asia Rugby Women's Championship 2026", 'asia-rugby-womens-championship'],
         ["Asia Rugby Men's Championship 2025 Play-Off", 'asia-rugby-championship'],
-        ['Asia Rugby Emirates Mens Division 1 2026', 'asia-rugby-division-1'],
+        // La Division 1 y el M19 salen de macoocoo, no de World Rugby.
+        ['Asia Rugby Emirates Mens Division 1 2026', null],
         ["Asia Rugby Men's Division 2 2027", 'asia-rugby-division-2'],
         ['Asia Rugby Emirates Womens Division 1 2027', 'asia-rugby-womens-division-1'],
-        ['Asia Rugby Emirates U19 Mens Championship 2027', 'asia-rugby-u19'],
+        ['Asia Rugby Emirates U19 Mens Championship 2027', null],
         // Parecidos que no son.
         ['Asia Rugby Emirates Mens Division 1 2026 Sevens', null],
         ['Rugby Africa Cup Zone C 2026', null],

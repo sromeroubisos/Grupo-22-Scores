@@ -401,7 +401,10 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         name: 'Asia Rugby Division 1',
         country: 'Asia',
         logo: '/competiciones/fed-asia-rugby.png',
-        label: /^Asia Rugby (Emirates )?Men'?s Division 1 \d{4}$/i,
+        // Desde 2026-12-11 sale de macoocoo (`officialLeagues/asiaRugby.ts`):
+        // World Rugby cargaba el marcador horas tarde y la hora vieja de la final.
+        label: null,
+        source: { name: 'Asia Rugby', url: 'https://www.asiarugby.com/' },
         seasonStartMonth: 1,
         flashScoreNames: [],
         noTable: true,
@@ -436,16 +439,15 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         flashScoreNames: [],
         noTable: true,
     },
-    // El M19 del XV (2026-12-10): World Rugby no lo publica y macoocoo tampoco,
-    // asi que la edicion 2026 (Colombo, 11 al 19 de diciembre, tres selecciones
-    // todos contra todos) se cargo a mano en la cache desde asiarugby.com. Si un
-    // ano World Rugby lo rotula, entra solo por aca.
+    // El M19 del XV (Colombo, 11 al 19 de diciembre de 2026, tres selecciones
+    // todos contra todos). World Rugby no lo publica.
     {
         slug: 'asia-rugby-u19',
         name: 'Asia Rugby M19',
         country: 'Asia',
         logo: '/competiciones/fed-asia-rugby.png',
-        label: /^Asia Rugby (Emirates )?(U-?19|Under[- ]19) Men'?s Championship \d{4}$/i,
+        // Sale de macoocoo (`officialLeagues/asiaRugby.ts`), id 2601 en 2026.
+        label: null,
         source: { name: 'Asia Rugby', url: 'https://www.asiarugby.com/' },
         seasonStartMonth: 1,
         flashScoreNames: [],

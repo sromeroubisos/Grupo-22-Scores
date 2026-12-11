@@ -15,7 +15,11 @@
  *     se sigue cualquier id nuevo y su padre: asi la edicion que viene entra
  *     sola, sin tocar el codigo.
  *
- * El XV (Asia Rugby Championship) NO va por aca: World Rugby ya lo publica.
+ * El XV: el Championship va por World Rugby. La Division 1 y el M19 van por
+ * aca (2026-12-11): World Rugby no publica el M19 y carga la Division 1 tarde
+ * y con la hora vieja (la final figuraba 16:00 de Malasia y se jugaba 14:00;
+ * macoocoo y la transmision decian 14:00). macoocoo es el sistema de
+ * resultados de la propia Asia Rugby.
  * Los escudos de cdn.macoocoo.com no se usan: cada seleccion sale con su
  * bandera local.
  */
@@ -38,6 +42,8 @@ export const ASIA_KNOWN_PARENTS: readonly number[] = [
     2611, // Asia Rugby Emirates Sevens Trophy 2026 (dos regiones)
     2602, // Asia Rugby Emirates U18 Sevens 2026
     2605, // Asia Rugby Emirates U20s Sevens 2026
+    2593, // Asia Rugby Emirates Men's Division 1 2026 (XV)
+    2601, // Asia Rugby Emirates Men's U19 Championship 2026 (XV)
 ];
 
 export interface MacoocooMatch {
@@ -65,8 +71,15 @@ export function findMacoocooIds(html: string): number[] {
 
 /** Que competicion del registro es un subtorneo, por su nombre. `null`: no va (XV, otro deporte). */
 export function asiaSlugOf(m: Pick<MacoocooMatch, 'sportName' | 'subTournament' | 'parentTournament'>): string | null {
+    const nombre = `${m.parentTournament ?? ''} ${m.subTournament ?? ''}`;
+    if (/rugby union/i.test(m.sportName)) {
+        // El XV: solo lo que World Rugby no publica a tiempo (ver arriba).
+        if (/wom[ae]n|girls/i.test(nombre)) return null;
+        if (/\bU-?19\b/i.test(nombre)) return 'asia-rugby-u19';
+        if (/\bDivision\s+1\b/i.test(nombre)) return 'asia-rugby-division-1';
+        return null;
+    }
     if (!/sevens/i.test(m.sportName)) return null;
-    const nombre = `${m.parentTournament} ${m.subTournament}`;
     const femenino = /women|girls/i.test(m.subTournament);
     const rama = femenino ? 'femenino' : 'masculino';
     if (/\bU-?18\b/i.test(nombre)) return `asia-sevens-m18-${rama}`;
@@ -79,6 +92,9 @@ export function asiaSlugOf(m: Pick<MacoocooMatch, 'sportName' | 'subTournament' 
 /** El cruce en castellano, del codigo de macoocoo (`C.SF.1`, `5/6.F`, `3PO.F`) o de la etapa. */
 export function asiaRoundLabel(stage: string | null, description: string | null): string | null {
     const codigo = String(description ?? '').replace(/^[^:]*:\s*/, '').trim().toUpperCase();
+    // "PO34.F" (el partido por el 3.º y 4.º puesto de la Division 1).
+    const playOff = codigo.match(/^PO(\d)\d?\.F\b/);
+    if (playOff) return Number(playOff[1]) === 3 ? 'Tercer puesto' : `Por el ${playOff[1]}.º puesto`;
     const puesto = codigo.match(/^(\d+)(?:\/\d+|PO|P)?\.(SF|F)\b/);
     if (puesto) {
         const n = Number(puesto[1]);
@@ -113,8 +129,18 @@ export function asiaLegOf(subTournament: string): string | null {
 }
 
 /** Como se nombra una seleccion: los alias de macoocoo pasan al nombre corriente. */
-const NOMBRES: Record<string, string> = { KSA: 'Saudi Arabia', Korea: 'South Korea' };
-const nombreDe = (valor: string) => NOMBRES[valor.trim()] ?? valor.trim();
+const NOMBRES: Record<string, string> = { KSA: 'Saudi Arabia', Korea: 'South Korea', 'Hong Kong': 'Hong Kong China' };
+/** Sin el "U19" del XV juvenil ("Sri Lanka U19"): el torneo ya dice la categoria, y la bandera va por pais. */
+const nombreDe = (valor: string) => {
+    const limpio = valor.trim().replace(/\s+U-?\d{2}$/i, '');
+    return NOMBRES[limpio] ?? limpio;
+};
+
+/** "+5:30" (Sri Lanka) llega con una cifra: se completa a "+05:30". */
+export function asiaTzOffset(valor: string | null | undefined): string {
+    const m = String(valor ?? '').trim().match(/^([+-])(\d{1,2}):(\d{2})$/);
+    return m ? `${m[1]}${m[2].padStart(2, '0')}:${m[3]}` : '+08:00';
+}
 
 const tantoDe = (valor: string | null) => (/^\d+$/.test(String(valor ?? '').trim()) ? Number(valor) : null);
 
@@ -127,7 +153,7 @@ export function parseAsiaMatches(rows: MacoocooMatch[], nowMs: number): Official
         const [local, visita] = (r.teams ?? []).map((t) => nombreDe(t?.name ?? ''));
         if (!local || !visita) continue;
         const hora = /^\d{1,2}:\d{2}$/.test(r.time ?? '') ? r.time.padStart(5, '0') : '12:00';
-        const zona = /^[+-]\d{2}:\d{2}$/.test(r.tzOffset ?? '') ? r.tzOffset : '+08:00';
+        const zona = asiaTzOffset(r.tzOffset);
         const kickoff = Date.parse(`${r.date}T${hora}:00${zona}`);
         const s1 = tantoDe(r.score1);
         const s2 = tantoDe(r.score2);
