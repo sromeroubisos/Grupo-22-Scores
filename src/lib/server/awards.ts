@@ -605,7 +605,7 @@ export async function getVoteTally(config: AwardEditionConfig): Promise<VoteTall
     }
 
     const categories: VoteTallyCategory[] = config.categories
-        .filter((category) => category.curated)
+        .filter((category) => category.curated && !category.link)
         .map((category) => {
             const list = finalists.filter((f) => f.category === category.slug);
             const counts = list.map((f) => byFinalist.get(f.id)?.length ?? 0);
@@ -647,7 +647,7 @@ async function readMyVotes(edition: string, userId: string): Promise<Record<stri
 }
 
 async function assertVotingOpen(config: AwardEditionConfig, category: AwardCategory): Promise<void> {
-    if (!isVotableKind(category.kind)) throw new AwardsRuleError('Esa categoría no se vota.', 400);
+    if (!isVotableKind(category.kind) || category.link) throw new AwardsRuleError('Esa categoría no se vota.', 400);
     const state = await getEditionState(config);
     if (category.curated) {
         // Terna de la editorial: abre a su hora y se vota hasta que la edición pase a resultados.

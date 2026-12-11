@@ -40,6 +40,11 @@ export interface AwardCategory {
     extras?: { label: string; placeholder: string; tag: string };
     /** Permite votar a alguien fuera de la terna escribiendo nombre y club. Lo escrito no se publica. */
     writeIn?: boolean;
+    /**
+     * La categoría no se vota acá: es un acceso a otra votación (el XV Ideal de una región).
+     * No lleva terna ni cuenta votos; en su espacio va el texto y un botón al link.
+     */
+    link?: { href: string; label: string; text: string };
 }
 
 /** Las pestañas de la página de votación. Una sin categorías se muestra como "Próximamente". */
@@ -135,6 +140,26 @@ function regional(slug: string, region: string, opensAt: string): AwardCategory 
     };
 }
 
+const XV_IDEAL_REGIONAL_HREF = '/xv-ideal/regional-pampeano-patagonico-2026';
+
+/** Una región que en vez de terna vota su XV Ideal: el espacio lleva a esa votación. */
+function xvIdealRegional(slug: string, region: string, tab: string): AwardCategory {
+    return {
+        slug: `xv-ideal-${slug}`,
+        name: `Jugador del año · ${region}`,
+        kind: 'person',
+        group: REGIONAL_GROUP,
+        description: `El ${region} vota su XV ideal.`,
+        curated: true,
+        section: 'local',
+        link: {
+            href: `${XV_IDEAL_REGIONAL_HREF}#${tab === 'Pampeano' ? 'pampeano' : 'patagonico'}`,
+            label: 'Armar mi XV ideal',
+            text: `En el ${region} se vota el XV ideal de la temporada: un jugador por camiseta, entre los mejores de cada puesto.`,
+        },
+    };
+}
+
 /** En el orden de los carruseles: el que sale primero abre primero. */
 const REGIONALES: AwardCategory[] = [
     regional('top14-urba', 'Top 14 de la URBA', '2026-12-02T14:15:00-03:00'),
@@ -143,7 +168,9 @@ const REGIONALES: AwardCategory[] = [
     regional('noa', 'NOA', '2026-12-03T14:15:00-03:00'),
     regional('nea', 'NEA', '2026-12-04T14:15:00-03:00'),
     regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-04T09:15:00-03:00'),
-    // Pampeano y Patagónico, postergados: vuelven con regional() cuando tengan fecha y terna.
+    // Pampeano y Patagónico: sin terna de Jugador del año. Se vota su XV Ideal (/xv-ideal).
+    xvIdealRegional('pampeano', 'Regional Pampeano', 'Pampeano'),
+    xvIdealRegional('patagonico', 'Patagónico', 'Patagónico'),
 ];
 
 /** Rugby internacional: la terna la arma la editorial. Sin `opensAt`, abre apenas se publica. */

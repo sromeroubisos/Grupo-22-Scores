@@ -346,6 +346,7 @@
 
 /* ── Lo que todavía no abrió: solo el nombre, cuándo abre y una línea ── */
 .slot[data-open='false'] .slotHead { margin-bottom: 8px; }
+.linkSlot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .lockedText { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--aw-mute); }
 .quiet { margin: 0; font-size: 14px; color: var(--aw-mute); }
 

@@ -544,7 +544,7 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                         <button key={category.slug} type="button" className={styles.railItem} data-open={open} onClick={() => goTo(category.slug)}>
                             <span className={styles.railDot} data-state={voted ? 'voted' : open ? 'open' : 'locked'} aria-hidden="true" />
                             <span className={styles.railName}>{regionName(category)}</span>
-                            <span className={styles.railWhen}>{voted ? 'Votaste' : open ? 'Abierta' : whenLabel(category.opensAt, now)}</span>
+                            <span className={styles.railWhen}>{category.link ? 'XV ideal' : voted ? 'Votaste' : open ? 'Abierta' : whenLabel(category.opensAt, now)}</span>
                         </button>
                     );
                 })}
@@ -567,10 +567,15 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                             <div className={styles.slotHead}>
                                 <h3 id={`aw-reg-${category.slug}`} className={styles.slotTitle}>{regionName(category)}</h3>
                                 <span className={styles.status} data-state={stageClosed && open ? 'closed' : voted ? 'voted' : open ? 'open' : 'locked'}>
-                                    {stageClosed && open ? 'Resultado' : voted ? 'Ya votaste' : open ? 'Votación abierta' : `Abre ${whenLabel(category.opensAt, now)}`}
+                                    {category.link ? 'XV ideal' : stageClosed && open ? 'Resultado' : voted ? 'Ya votaste' : open ? 'Votación abierta' : `Abre ${whenLabel(category.opensAt, now)}`}
                                 </span>
                             </div>
-                            {open ? (
+                            {category.link ? (
+                                <div className={styles.linkSlot}>
+                                    <p className={styles.lockedText}>{category.link.text}</p>
+                                    <Link href={category.link.href} className={`${base.btn} ${base.btnPrimary}`}>{category.link.label}</Link>
+                                </div>
+                            ) : open ? (
                                 <Ballot
                                     key={`${category.slug}-${finalistsOf(category.slug).filter((f) => !f.writeIn).length}`}
                                     config={config}
