@@ -10,6 +10,7 @@ import {
     type XvPicks,
     type XvPollSummary,
     type XvSlotResult,
+    xvGroupCopy,
 } from '@/lib/xvIdeal/xvIdeal';
 import styles from './XvIdeal.module.css';
 
@@ -82,6 +83,7 @@ function Crest({ candidate, className }: { candidate: Pick<XvCandidate, 'logo' |
 
 export default function XvIdealClient({ groupKey, isSuperAdmin, available, initialPolls, migration }: Props) {
     const { user, login } = useAuth();
+    const copy = xvGroupCopy(groupKey);
     const [polls, setPolls] = useState(initialPolls);
     const [activeId, setActiveId] = useState(initialPolls[0]?.id ?? '');
     const [drafts, setDrafts] = useState<Record<string, XvPicks>>(
@@ -287,7 +289,7 @@ export default function XvIdealClient({ groupKey, isSuperAdmin, available, initi
         submitHint = 'Iniciá sesión para votar.';
     } else if (!complete) {
         const missing = totalSlots - chosen;
-        submitHint = `${missing === 1 ? 'Falta' : 'Faltan'} ${plural(missing, 'puesto', 'puestos')}: el XV de la zona tiene que estar completo.`;
+        submitHint = `${missing === 1 ? 'Falta' : 'Faltan'} ${plural(missing, 'puesto', 'puestos')}: el XV de la ${copy.unit} tiene que estar completo.`;
         submitDisabled = true;
     } else if (!dirty) {
         submitHint = 'Tu voto ya está guardado. Cambiá un puesto para reenviarlo.';
@@ -374,7 +376,7 @@ export default function XvIdealClient({ groupKey, isSuperAdmin, available, initi
 
                 {/* Selector de zona: dos bloques. */}
                 {polls.length > 1 && (
-                    <div className={styles.zones} role="tablist" aria-label="Zona">
+                    <div className={styles.zones} role="tablist" aria-label={copy.unit}>
                         {polls.map((entry) => {
                             const count = Object.keys(drafts[entry.id] ?? {}).length;
                             const done = Boolean(entry.userPicks);
@@ -433,24 +435,24 @@ export default function XvIdealClient({ groupKey, isSuperAdmin, available, initi
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img className={styles.infoLogo} src="/awards/oficiales/s22-awards-2026-blanco.png" alt="Salida de 22 Awards 2026" width={3891} height={2868} />
                             <p className={styles.kicker}>
-                                {poll.isOpen ? 'Votación abierta' : 'Votación cerrada'} · Campeonato Argentino Juvenil M17
+                                {poll.isOpen ? 'Votación abierta' : 'Votación cerrada'} · {copy.kicker}
                             </p>
-                            <h1 className={styles.infoTitle}>Votá a los mejores del Argentino Juvenil</h1>
-                            <p className={styles.infoLede}>Tocá una camiseta y elegí a tu jugador. Para votar, completá los 15 puestos de la zona.</p>
+                            <h1 className={styles.infoTitle}>{copy.headline}</h1>
+                            <p className={styles.infoLede}>Tocá una camiseta y elegí a tu jugador. Para votar, completá los 15 puestos de la {copy.unit}.</p>
 
                             <ol className={styles.how}>
                                 <li><span>1</span>Tocá una camiseta y elegí a tu jugador.</li>
-                                <li><span>2</span>Completá los 15 puestos de la zona para poder votar.</li>
+                                <li><span>2</span>Completá los 15 puestos de la {copy.unit} para poder votar.</li>
                                 <li><span>3</span>Enviá tu XV: te lo mandamos a tu mail con placas para compartir.</li>
                             </ol>
-                            <p className={styles.infoNote}>Podés votar una sola zona o las dos: cada una es una votación aparte.</p>
+                            <p className={styles.infoNote}>Podés votar una sola {copy.unit} o las dos: cada una es una votación aparte.</p>
 
                             <a className={styles.cta} href="#xv-cancha">Armar mi XV</a>
 
 
                             <ul className={styles.stats}>
                                 <li><strong>15</strong> camisetas</li>
-                                <li><strong>{polls.length}</strong> {polls.length === 1 ? 'zona' : 'zonas'}</li>
+                                <li><strong>{polls.length}</strong> {polls.length === 1 ? copy.unit : copy.unitPlural}</li>
                             </ul>
 
                             {/* Envío en escritorio (en celular va debajo de la cancha). */}

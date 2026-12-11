@@ -60,8 +60,8 @@ export async function sendXvBallotEmail(params: { to: string; poll: XvPoll; pick
     const attachments: Attachment[] = [];
     try {
         const [post_, story] = await Promise.all([
-            xvPlateBuffer({ rows, zoneName: params.poll.name, format: 'post' }),
-            xvPlateBuffer({ rows, zoneName: params.poll.name, format: 'story' }),
+            xvPlateBuffer({ rows, zoneName: params.poll.name, groupKey: params.poll.groupKey, format: 'post' }),
+            xvPlateBuffer({ rows, zoneName: params.poll.name, groupKey: params.poll.groupKey, format: 'story' }),
         ]);
         attachments.push(
             { filename: 'mi-xv-ideal-posteo.png', content: post_.toString('base64') },

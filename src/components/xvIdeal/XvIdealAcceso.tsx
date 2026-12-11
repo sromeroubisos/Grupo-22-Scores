@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { sharedJson } from '@/lib/home/earlyFetch';
+import { xvGroupCopy } from '@/lib/xvIdeal/xvIdeal';
 
 import styles from './XvIdealAcceso.module.css';
 
@@ -32,6 +33,7 @@ export default function XvIdealAcceso({ variant }: { variant: 'feed' | 'sidebar'
     }, []);
 
     if (!group) return null;
+    const copy = xvGroupCopy(group.groupKey);
 
     return (
         <Link href={`/xv-ideal/${group.groupKey}`} className={`${styles.acceso} ${variant === 'feed' ? styles.feed : styles.sidebar}`}>
@@ -39,8 +41,8 @@ export default function XvIdealAcceso({ variant }: { variant: 'feed' | 'sidebar'
             <img className={styles.logo} src="/awards/oficiales/s22-awards-2026-blanco.png" alt="Salida de 22 Awards 2026" width={3891} height={2868} loading="lazy" />
             <span className={styles.texto}>
                 <span className={styles.kicker}>Votación abierta</span>
-                <span className={styles.titulo}>Votá a los mejores del Argentino Juvenil</span>
-                <span className={styles.accion}>Armá tu XV ideal de la Zona Campeonato y la Zona Ascenso</span>
+                <span className={styles.titulo}>{copy.headline}</span>
+                <span className={styles.accion}>{copy.homeAction}</span>
             </span>
             <svg className={styles.flecha} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <polyline points="9 6 15 12 9 18" />
