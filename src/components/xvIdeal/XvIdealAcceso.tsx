@@ -20,7 +20,15 @@ interface OpenGroup {
  *  - `feed`: una fila arriba del feed, solo abajo de 1500 px.
  *  - `sidebar`: la placa de la columna derecha.
  */
+/** Apagado a pedido (2026-12-10): la home no muestra el cartel aunque haya una votación abierta. */
+const SHOW_HOME_ACCESS = false;
+
 export default function XvIdealAcceso({ variant }: { variant: 'feed' | 'sidebar' }) {
+    if (!SHOW_HOME_ACCESS) return null;
+    return <XvIdealAccesoAbierto variant={variant} />;
+}
+
+function XvIdealAccesoAbierto({ variant }: { variant: 'feed' | 'sidebar' }) {
     const [group, setGroup] = useState<OpenGroup | null>(null);
 
     useEffect(() => {
