@@ -447,3 +447,34 @@
 .voterName { display: flex; flex-direction: column; min-width: 0; }
 .voterName small { font-size: 11.5px; color: var(--aw-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .voterList time { flex: none; font-size: 11.5px; color: var(--aw-mute); font-variant-numeric: tabular-nums; }
+
+/* Pestaña Votos: un bloque por torneo que abre sus votos en una ventana al medio. */
+.tallyBlock {
+    display: flex; flex-direction: column; align-items: stretch; gap: 0;
+    width: 100%; padding: 14px; text-align: left; font: inherit; color: var(--aw-fg);
+    border: 1px solid var(--aw-line); border-radius: 14px; background: var(--aw-bg);
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.tallyBlock:hover { border-color: var(--aw-gold1); background: var(--aw-bg2); }
+.tallyBlock:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
+.tallyBlock .tallyLeader { margin: 0; }
+.dlgBackdrop {
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+}
+.dlg {
+    width: min(560px, 100%); max-height: min(80vh, 720px); display: flex; flex-direction: column;
+    padding: 16px; border: 1px solid var(--aw-line); border-radius: 16px;
+    background: var(--aw-card, var(--aw-bg)); color: var(--aw-fg);
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+.dlgHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.dlgTitle { margin: 0 0 6px; font-size: 20px; line-height: 1.2; color: var(--aw-fg); }
+.dlgHead .tallyLeader { margin: 0; }
+.dlgClose {
+    flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--aw-line);
+    background: var(--aw-bg); color: var(--aw-fg); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.dlgClose:hover { background: var(--aw-bg2); }
+.dlgClose:focus-visible { outline: 2px solid var(--aw-gold1); outline-offset: 2px; }
+.dlgBody { overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }

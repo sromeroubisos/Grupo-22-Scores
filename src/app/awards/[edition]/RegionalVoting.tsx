@@ -4,7 +4,7 @@
 // cinco candidatos de cada torneo (los del carrusel) y cada espacio de voto se abre
 // a la hora en que sale su carrusel. Antes de abrir, los candidatos no viajan.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -328,6 +328,87 @@ function leaderLine(rows: VoteTally['categories'][number]['rows'], total: number
     return `Va ganando ${top.name} · ${top.percent}% · ${lead} ${lead === 1 ? 'voto' : 'votos'} de ventaja`;
 }
 
+/** Los candidatos de un torneo con sus votos. Tocar a uno muestra quiénes lo votaron. */
+function TallyDialog({
+    cat,
+    category,
+    onClose,
+}: {
+    cat: VoteTally['categories'][number];
+    category: AwardCategory;
+    onClose: () => void;
+}) {
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const titleId = `aw-tally-dlg-${cat.category}`;
+    const shown = cat.rows.filter((r) => !r.extra || r.votes > 0);
+    const silentExtras = cat.rows.length - shown.length;
+
+    useEffect(() => {
+        const previous = document.activeElement as HTMLElement | null;
+        closeRef.current?.focus();
+        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKey);
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = overflow;
+            previous?.focus();
+        };
+    }, [onClose]);
+
+    return (
+        <div className={styles.dlgBackdrop} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+            <div className={styles.dlg} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+                <div className={styles.dlgHead}>
+                    <div>
+                        <h4 id={titleId} className={styles.dlgTitle}>{regionName(category)}</h4>
+                        <p className={styles.tallyLeader} data-empty={cat.total === 0}>
+                            {cat.total} {cat.total === 1 ? 'voto' : 'votos'} · {leaderLine(cat.rows, cat.total)}
+                        </p>
+                    </div>
+                    <button ref={closeRef} type="button" className={styles.dlgClose} aria-label="Cerrar" onClick={onClose}>×</button>
+                </div>
+                <ol className={`${styles.tallyList} ${styles.dlgBody}`}>
+                    {shown.map((r, i) => (
+                        <li key={r.id} data-lead={cat.total > 0 && i === 0 && r.votes > (shown[1]?.votes ?? 0)}>
+                            <details className={styles.tallyRow}>
+                                <summary>
+                                    <span className={styles.tallyName}>
+                                        {r.name}
+                                        {r.extra ? <em className={styles.tallyExtra}>{r.writeIn ? 'Postulado' : category.extras?.tag ?? 'XV ideal'}</em> : null}
+                                        <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
+                                    </span>
+                                    <strong>{r.votes} · {r.percent}%</strong>
+                                    <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
+                                </summary>
+                                {r.voters.length === 0 ? (
+                                    <p className={styles.tallyEmpty}>Nadie lo votó todavía.</p>
+                                ) : (
+                                    <ul className={styles.voterList}>
+                                        {r.voters.map((v, j) => (
+                                            <li key={`${v.email ?? v.name}-${j}`}>
+                                                <span className={styles.voterName}>
+                                                    {v.name}
+                                                    {v.email ? <small>{v.email}</small> : null}
+                                                </span>
+                                                <time dateTime={v.at ?? undefined}>{voteTime(v.at)}</time>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </details>
+                        </li>
+                    ))}
+                </ol>
+                {silentExtras > 0 ? (
+                    <p className={styles.tallyEmpty}>{silentExtras} {category.extras ? 'de los otros' : 'del XV ideal'} sin votos.</p>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
 function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: VoteTally }) {
     const router = useRouter();
     const [refreshing, setRefreshing] = useState(false);
@@ -335,6 +416,10 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
     // Primero los torneos que ya tienen candidatos; los que no, al final y en una línea.
     const loaded = tally.categories.filter((c) => c.rows.length > 0);
     const pending = tally.categories.filter((c) => c.rows.length === 0);
+    // Un bloque por torneo; al tocarlo, sus candidatos y votos en una ventana al medio.
+    const [openSlug, setOpenSlug] = useState<string | null>(null);
+    const openCat = openSlug ? loaded.find((c) => c.category === openSlug) ?? null : null;
+    const openCategory = openSlug ? byName.get(openSlug) ?? null : null;
 
     function refresh() {
         setRefreshing(true);
@@ -361,54 +446,26 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                 {loaded.map((cat) => {
                     const category = byName.get(cat.category);
                     if (!category) return null;
-                    const shown = cat.rows.filter((r) => !r.extra || r.votes > 0);
-                    const silentExtras = cat.rows.length - shown.length;
                     return (
-                        <div key={cat.category} className={styles.tallyCard}>
-                            <div className={styles.tallyCardHead}>
+                        <button
+                            key={cat.category}
+                            type="button"
+                            className={styles.tallyBlock}
+                            aria-haspopup="dialog"
+                            onClick={() => setOpenSlug(cat.category)}
+                        >
+                            <span className={styles.tallyCardHead}>
                                 <b>{regionName(category)}</b>
                                 <span>{cat.total} {cat.total === 1 ? 'voto' : 'votos'}</span>
-                            </div>
-                            <p className={styles.tallyLeader} data-empty={cat.total === 0}>{leaderLine(cat.rows, cat.total)}</p>
-                            <ol className={styles.tallyList}>
-                                {shown.map((r, i) => (
-                                    <li key={r.id} data-lead={cat.total > 0 && i === 0 && r.votes > (shown[1]?.votes ?? 0)}>
-                                        <details className={styles.tallyRow}>
-                                            <summary>
-                                                <span className={styles.tallyName}>
-                                                    {r.name}
-                                                    {r.extra ? <em className={styles.tallyExtra}>{r.writeIn ? 'Postulado' : category.extras?.tag ?? 'XV ideal'}</em> : null}
-                                                    <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
-                                                </span>
-                                                <strong>{r.votes} · {r.percent}%</strong>
-                                                <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
-                                            </summary>
-                                            {r.voters.length === 0 ? (
-                                                <p className={styles.tallyEmpty}>Nadie lo votó todavía.</p>
-                                            ) : (
-                                                <ul className={styles.voterList}>
-                                                    {r.voters.map((v, j) => (
-                                                        <li key={`${v.email ?? v.name}-${j}`}>
-                                                            <span className={styles.voterName}>
-                                                                {v.name}
-                                                                {v.email ? <small>{v.email}</small> : null}
-                                                            </span>
-                                                            <time dateTime={v.at ?? undefined}>{voteTime(v.at)}</time>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </details>
-                                    </li>
-                                ))}
-                            </ol>
-                            {silentExtras > 0 ? (
-                                <p className={styles.tallyEmpty}>{silentExtras} {category.extras ? 'de los otros' : 'del XV ideal'} sin votos.</p>
-                            ) : null}
-                        </div>
+                            </span>
+                            <span className={styles.tallyLeader} data-empty={cat.total === 0}>{leaderLine(cat.rows, cat.total)}</span>
+                        </button>
                     );
                 })}
             </div>
+            {openCat && openCategory ? (
+                <TallyDialog cat={openCat} category={openCategory} onClose={() => setOpenSlug(null)} />
+            ) : null}
             {pending.length > 0 ? (
                 <p className={styles.tallyEmpty}>
                     Sin candidatos cargados todavía: {pending.map((c) => { const cat = byName.get(c.category); return cat ? regionName(cat) : c.category; }).join(', ')}.
