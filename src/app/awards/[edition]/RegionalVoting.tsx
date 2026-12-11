@@ -4,7 +4,7 @@
 // cinco candidatos de cada torneo (los del carrusel) y cada espacio de voto se abre
 // a la hora en que sale su carrusel. Antes de abrir, los candidatos no viajan.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -102,7 +102,11 @@ function Ballot({
     // La terna (los del carrusel) va en filas; los extras (p. ej. el resto del XV ideal),
     // en un desplegable abajo. Se vota igual a uno u otro: un voto por torneo.
     const nominees = finalists.filter((f) => !f.extra);
-    const extras = finalists.filter((f) => f.extra);
+    const extras = finalists.filter((f) => f.extra && !f.writeIn);
+    const myWriteIn = finalists.find((f) => f.writeIn && f.id === saved) ?? null;
+    const [writeName, setWriteName] = useState('');
+    const [writeClub, setWriteClub] = useState('');
+    const writeReady = writeName.trim().length >= 3 && writeClub.trim().length >= 2;
     const chosen = finalists.find((f) => f.id === selected) ?? null;
     const chosenExtra = chosen?.extra ? chosen : null;
     const changed = selected !== saved;
@@ -130,6 +134,34 @@ function Ballot({
         }
         setSaved(selected);
         setNotice({ tone: 'ok', text: `Votaste a ${chosen?.name ?? ''}. Lo podés cambiar mientras siga abierta.` });
+        router.refresh();
+    }
+
+    async function voteWriteIn(event: React.FormEvent) {
+        event.preventDefault();
+        if (!writeReady || closed) return;
+        if (!signedIn) {
+            onNeedLogin();
+            return;
+        }
+        setBusy(true);
+        setNotice(null);
+        const result = await callApi(`/api/awards/${config.slug}/vote`, {
+            method: 'POST',
+            body: JSON.stringify({ category: category.slug, writeIn: { name: writeName.trim(), club: writeClub.trim() } }),
+        });
+        setBusy(false);
+        if (!result.ok) {
+            if (result.status === 401) onNeedLogin();
+            setNotice({ tone: 'bad', text: errorOf(result, 'No se pudo guardar tu voto.') });
+            return;
+        }
+        const id = (result.data as { finalistId?: string } | null)?.finalistId ?? null;
+        setSaved(id);
+        setSelected(id);
+        setNotice({ tone: 'ok', text: `Votaste a ${writeName.trim()}. Lo podés cambiar mientras siga abierta.` });
+        setWriteName('');
+        setWriteClub('');
         router.refresh();
     }
 
@@ -204,7 +236,7 @@ function Ballot({
             {extras.length > 0 ? (
                 <div className={styles.extra} data-on={Boolean(chosenExtra)}>
                     <label htmlFor={extrasId} className={styles.extraLabel}>
-                        ¿Otro del XV ideal?
+                        {category.extras?.label ?? '¿Otro del XV ideal?'}
                         {chosenExtra && saved === chosenExtra.id ? <em className={styles.mine}>Tu voto</em> : null}
                     </label>
                     <select
@@ -213,7 +245,7 @@ function Ballot({
                         value={chosenExtra?.id ?? ''}
                         onChange={(event) => { setSelected(event.target.value || saved); setNotice(null); }}
                     >
-                        <option value="">Elegí un jugador que no está en la terna</option>
+                        <option value="">{category.extras?.placeholder ?? 'Elegí un jugador que no está en la terna'}</option>
                         {extras.map((f) => (
                             <option key={f.id} value={f.id}>
                                 {f.name} — {[f.note, f.clubName].filter(Boolean).join(' · ')}
@@ -221,6 +253,33 @@ function Ballot({
                         ))}
                     </select>
                 </div>
+            ) : null}
+            {category.writeIn ? (
+                <form className={styles.extra} onSubmit={voteWriteIn} aria-label="Postular a otro entrenador">
+                    <p className={styles.extraLabel}>
+                        ¿Tu entrenador no está? Postulalo y votalo
+                        {myWriteIn ? <em className={styles.mine}>Tu voto: {myWriteIn.name} · {myWriteIn.clubName}</em> : null}
+                    </p>
+                    <input
+                        className={styles.writeInput}
+                        aria-label="Nombre del entrenador"
+                        placeholder="Nombre del entrenador"
+                        maxLength={80}
+                        value={writeName}
+                        onChange={(event) => setWriteName(event.target.value)}
+                    />
+                    <input
+                        className={styles.writeInput}
+                        aria-label="Club del entrenador"
+                        placeholder="Club"
+                        maxLength={80}
+                        value={writeClub}
+                        onChange={(event) => setWriteClub(event.target.value)}
+                    />
+                    <button type="submit" className={`${base.btn} ${styles.voteBtn}`} disabled={!writeReady || busy}>
+                        {busy ? 'Guardando…' : writeReady ? 'Votar a este entrenador' : 'Completá nombre y club'}
+                    </button>
+                </form>
             ) : null}
             <div className={styles.bar}>
                 <p className={styles.barMsg} role="status">
@@ -269,6 +328,87 @@ function leaderLine(rows: VoteTally['categories'][number]['rows'], total: number
     return `Va ganando ${top.name} · ${top.percent}% · ${lead} ${lead === 1 ? 'voto' : 'votos'} de ventaja`;
 }
 
+/** Los candidatos de un torneo con sus votos. Tocar a uno muestra quiénes lo votaron. */
+function TallyDialog({
+    cat,
+    category,
+    onClose,
+}: {
+    cat: VoteTally['categories'][number];
+    category: AwardCategory;
+    onClose: () => void;
+}) {
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const titleId = `aw-tally-dlg-${cat.category}`;
+    const shown = cat.rows.filter((r) => !r.extra || r.votes > 0);
+    const silentExtras = cat.rows.length - shown.length;
+
+    useEffect(() => {
+        const previous = document.activeElement as HTMLElement | null;
+        closeRef.current?.focus();
+        const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKey);
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = overflow;
+            previous?.focus();
+        };
+    }, [onClose]);
+
+    return (
+        <div className={styles.dlgBackdrop} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+            <div className={styles.dlg} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+                <div className={styles.dlgHead}>
+                    <div>
+                        <h4 id={titleId} className={styles.dlgTitle}>{regionName(category)}</h4>
+                        <p className={styles.tallyLeader} data-empty={cat.total === 0}>
+                            {cat.total} {cat.total === 1 ? 'voto' : 'votos'} · {leaderLine(cat.rows, cat.total)}
+                        </p>
+                    </div>
+                    <button ref={closeRef} type="button" className={styles.dlgClose} aria-label="Cerrar" onClick={onClose}>×</button>
+                </div>
+                <ol className={`${styles.tallyList} ${styles.dlgBody}`}>
+                    {shown.map((r, i) => (
+                        <li key={r.id} data-lead={cat.total > 0 && i === 0 && r.votes > (shown[1]?.votes ?? 0)}>
+                            <details className={styles.tallyRow}>
+                                <summary>
+                                    <span className={styles.tallyName}>
+                                        {r.name}
+                                        {r.extra ? <em className={styles.tallyExtra}>{r.writeIn ? 'Postulado' : category.extras?.tag ?? 'XV ideal'}</em> : null}
+                                        <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
+                                    </span>
+                                    <strong>{r.votes} · {r.percent}%</strong>
+                                    <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
+                                </summary>
+                                {r.voters.length === 0 ? (
+                                    <p className={styles.tallyEmpty}>Nadie lo votó todavía.</p>
+                                ) : (
+                                    <ul className={styles.voterList}>
+                                        {r.voters.map((v, j) => (
+                                            <li key={`${v.email ?? v.name}-${j}`}>
+                                                <span className={styles.voterName}>
+                                                    {v.name}
+                                                    {v.email ? <small>{v.email}</small> : null}
+                                                </span>
+                                                <time dateTime={v.at ?? undefined}>{voteTime(v.at)}</time>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </details>
+                        </li>
+                    ))}
+                </ol>
+                {silentExtras > 0 ? (
+                    <p className={styles.tallyEmpty}>{silentExtras} {category.extras ? 'de los otros' : 'del XV ideal'} sin votos.</p>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
 function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: VoteTally }) {
     const router = useRouter();
     const [refreshing, setRefreshing] = useState(false);
@@ -276,6 +416,10 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
     // Primero los torneos que ya tienen candidatos; los que no, al final y en una línea.
     const loaded = tally.categories.filter((c) => c.rows.length > 0);
     const pending = tally.categories.filter((c) => c.rows.length === 0);
+    // Un bloque por torneo; al tocarlo, sus candidatos y votos en una ventana al medio.
+    const [openSlug, setOpenSlug] = useState<string | null>(null);
+    const openCat = openSlug ? loaded.find((c) => c.category === openSlug) ?? null : null;
+    const openCategory = openSlug ? byName.get(openSlug) ?? null : null;
 
     function refresh() {
         setRefreshing(true);
@@ -302,54 +446,26 @@ function TallyPanel({ config, tally }: { config: AwardEditionConfig; tally: Vote
                 {loaded.map((cat) => {
                     const category = byName.get(cat.category);
                     if (!category) return null;
-                    const shown = cat.rows.filter((r) => !r.extra || r.votes > 0);
-                    const silentExtras = cat.rows.length - shown.length;
                     return (
-                        <div key={cat.category} className={styles.tallyCard}>
-                            <div className={styles.tallyCardHead}>
+                        <button
+                            key={cat.category}
+                            type="button"
+                            className={styles.tallyBlock}
+                            aria-haspopup="dialog"
+                            onClick={() => setOpenSlug(cat.category)}
+                        >
+                            <span className={styles.tallyCardHead}>
                                 <b>{regionName(category)}</b>
                                 <span>{cat.total} {cat.total === 1 ? 'voto' : 'votos'}</span>
-                            </div>
-                            <p className={styles.tallyLeader} data-empty={cat.total === 0}>{leaderLine(cat.rows, cat.total)}</p>
-                            <ol className={styles.tallyList}>
-                                {shown.map((r, i) => (
-                                    <li key={r.id} data-lead={cat.total > 0 && i === 0 && r.votes > (shown[1]?.votes ?? 0)}>
-                                        <details className={styles.tallyRow}>
-                                            <summary>
-                                                <span className={styles.tallyName}>
-                                                    {r.name}
-                                                    {r.extra ? <em className={styles.tallyExtra}>XV ideal</em> : null}
-                                                    <small>{[r.note, r.clubName].filter(Boolean).join(' · ')}</small>
-                                                </span>
-                                                <strong>{r.votes} · {r.percent}%</strong>
-                                                <i className={styles.meter}><i style={{ width: `${r.percent}%` }} /></i>
-                                            </summary>
-                                            {r.voters.length === 0 ? (
-                                                <p className={styles.tallyEmpty}>Nadie lo votó todavía.</p>
-                                            ) : (
-                                                <ul className={styles.voterList}>
-                                                    {r.voters.map((v, j) => (
-                                                        <li key={`${v.email ?? v.name}-${j}`}>
-                                                            <span className={styles.voterName}>
-                                                                {v.name}
-                                                                {v.email ? <small>{v.email}</small> : null}
-                                                            </span>
-                                                            <time dateTime={v.at ?? undefined}>{voteTime(v.at)}</time>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </details>
-                                    </li>
-                                ))}
-                            </ol>
-                            {silentExtras > 0 ? (
-                                <p className={styles.tallyEmpty}>{silentExtras} del XV ideal sin votos.</p>
-                            ) : null}
-                        </div>
+                            </span>
+                            <span className={styles.tallyLeader} data-empty={cat.total === 0}>{leaderLine(cat.rows, cat.total)}</span>
+                        </button>
                     );
                 })}
             </div>
+            {openCat && openCategory ? (
+                <TallyDialog cat={openCat} category={openCategory} onClose={() => setOpenSlug(null)} />
+            ) : null}
             {pending.length > 0 ? (
                 <p className={styles.tallyEmpty}>
                     Sin candidatos cargados todavía: {pending.map((c) => { const cat = byName.get(c.category); return cat ? regionName(cat) : c.category; }).join(', ')}.
@@ -412,15 +528,19 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                 <div className={styles.logo}><EditionLogo config={config} /></div>
                 <div className={styles.headText}>
                     <p className={styles.kicker}>Salida 22 Awards · {state.edition.season}</p>
-                    <h2 className={`${base.display} ${base.gold} ${styles.title}`}>Jugador del año</h2>
-                    <p className={styles.sub}>Cinco candidatos por torneo. Un voto en cada uno, y lo podés cambiar. Cada votación abre cuando sale su carrusel.</p>
+                    <h2 className={`${base.display} ${base.gold} ${styles.title}`}>{tab === 'entrenador' ? 'Entrenador del año' : 'Jugador del año'}</h2>
+                    <p className={styles.sub}>
+                        {tab === 'entrenador'
+                            ? 'Cinco candidatos, o el que vos postules. Un voto, y lo podés cambiar.'
+                            : 'Cinco candidatos por torneo. Un voto en cada uno, y lo podés cambiar. Cada votación abre cuando sale su carrusel.'}
+                    </p>
                     {!signedIn ? (
                         <button type="button" className={`${base.btn} ${base.btnPrimary}`} onClick={toLogin}>Entrar con mi mail para votar</button>
                     ) : null}
                 </div>
             </header>
 
-            {/* Las pestañas: rugby local, internacional y Super Rugby Américas. */}
+            {/* Las pestañas: rugby local, internacional, entrenador y Super Rugby Américas. */}
             <div
                 className={styles.tabs}
                 role="tablist"
@@ -470,7 +590,9 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                 </div>
             ) : (
             <>
-            {/* El índice de torneos: de un vistazo, cuál está abierto y cuándo abre cada uno. */}
+            {/* El índice de torneos: de un vistazo, cuál está abierto y cuándo abre cada uno.
+                Con una sola votación en la pestaña no hay nada que indexar. */}
+            {regions.length > 1 ? (
             <nav className={styles.rail} aria-label="Torneos">
                 {regions.map((category) => {
                     const open = isCategoryOpen(category, now);
@@ -479,11 +601,12 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                         <button key={category.slug} type="button" className={styles.railItem} data-open={open} onClick={() => goTo(category.slug)}>
                             <span className={styles.railDot} data-state={voted ? 'voted' : open ? 'open' : 'locked'} aria-hidden="true" />
                             <span className={styles.railName}>{regionName(category)}</span>
-                            <span className={styles.railWhen}>{voted ? 'Votaste' : open ? 'Abierta' : whenLabel(category.opensAt, now)}</span>
+                            <span className={styles.railWhen}>{category.link ? 'XV ideal' : voted ? 'Votaste' : open ? 'Abierta' : whenLabel(category.opensAt, now)}</span>
                         </button>
                     );
                 })}
             </nav>
+            ) : null}
 
             <div className={styles.slots}>
                 {regions.map((category) => {
@@ -501,12 +624,17 @@ export default function RegionalVoting({ config, state, serverNow, tally }: Prop
                             <div className={styles.slotHead}>
                                 <h3 id={`aw-reg-${category.slug}`} className={styles.slotTitle}>{regionName(category)}</h3>
                                 <span className={styles.status} data-state={stageClosed && open ? 'closed' : voted ? 'voted' : open ? 'open' : 'locked'}>
-                                    {stageClosed && open ? 'Resultado' : voted ? 'Ya votaste' : open ? 'Votación abierta' : `Abre ${whenLabel(category.opensAt, now)}`}
+                                    {category.link ? 'XV ideal' : stageClosed && open ? 'Resultado' : voted ? 'Ya votaste' : open ? 'Votación abierta' : `Abre ${whenLabel(category.opensAt, now)}`}
                                 </span>
                             </div>
-                            {open ? (
+                            {category.link ? (
+                                <div className={styles.linkSlot}>
+                                    <p className={styles.lockedText}>{category.link.text}</p>
+                                    <Link href={category.link.href} className={`${base.btn} ${base.btnPrimary}`}>{category.link.label}</Link>
+                                </div>
+                            ) : open ? (
                                 <Ballot
-                                    key={`${category.slug}-${finalistsOf(category.slug).length}`}
+                                    key={`${category.slug}-${finalistsOf(category.slug).filter((f) => !f.writeIn).length}`}
                                     config={config}
                                     category={category}
                                     finalists={finalistsOf(category.slug)}
