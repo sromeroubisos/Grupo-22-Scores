@@ -198,6 +198,19 @@ const PUMA_REVELACION: AwardCategory = {
     extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro nominado', tag: 'Nominado' },
 };
 
+/** El mejor argentino sub-20: los Pumitas del Mundial M20 y los sub-20 que juegan en Europa. */
+const PUMITA_DEL_ANO: AwardCategory = {
+    slug: 'pumita-del-ano',
+    name: 'Mejor argentino sub-20',
+    kind: 'person',
+    group: 'Selecciones e internacional',
+    description: 'Los cinco candidatos entre los Pumitas y los sub-20 que juegan en Europa. Un voto.',
+    curated: true,
+    section: 'internacional',
+    // Los extras son el resto del plantel del Mundial M20 y los sub-20 en clubes europeos.
+    extras: { label: '¿Querés votar a otro?', placeholder: 'Elegí otro Pumita o sub-20 en Europa', tag: 'Otro sub-20' },
+};
+
 /** Seven masculino. Los extras son el resto de los que integraron un plantel en 2026 (World Rugby). */
 const PUMA_SEVEN: AwardCategory = {
     slug: 'puma-seven-del-ano',
@@ -301,6 +314,7 @@ export const AWARD_EDITIONS: AwardEditionConfig[] = [
             ...REGIONALES,
             PUMA_DEL_ANO,
             PUMA_REVELACION,
+            PUMITA_DEL_ANO,
             PUMA_SEVEN,
             YAGUARETES,
             CONDORES,
