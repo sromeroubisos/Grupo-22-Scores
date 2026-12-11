@@ -160,6 +160,42 @@ export function resolveTournamentAudience(input: TournamentAudienceInput): Tourn
  * porque la portada resuelve la audiencia de un partido sólo con el nombre del
  * torneo, sin el catálogo a mano, y así las dos pantallas coinciden.
  */
+/**
+ * Los torneos INTERNACIONALES juveniles de rugby: selecciones nacionales M17 a
+ * M21. Regla del usuario (2026-12-10): todos van en primera plana, en mayores y
+ * en juveniles, como un Seis Naciones. La portada los sube además a la tanda de
+ * arriba (`RUGBY_FEATURED` en `app/page.tsx`).
+ *
+ * Van por nombre exacto de la competencia, con la marca de la federación
+ * (Asia Rugby, Rugby Europe, World Rugby…): un torneo de CLUBES nunca la lleva,
+ * y los nombres de otros deportes ("WCH U20" de hockey sobre hielo, los M15 del
+ * ITF) no matchean.
+ */
+export const INTERNATIONAL_YOUTH_RUGBY_PATTERNS: readonly RegExp[] = [
+    // Asia Rugby: el M19 del XV y los seven M18 y M20.
+    /\basia\s+rugby\b.*\b(?:u|m)\s*-?\s*(?:1[5-9]|2[01])\b/i,
+    // Seis Naciones M20, en las grafías que llegan.
+    /\b(?:u|m)\s*-?\s*20\s+six\s+nations\b|\bsix\s+nations\s+(?:u|m)\s*-?\s*20\b|\bseis\s+naciones\s+(?:m|u|sub)\s*-?\s*20\b/i,
+    // Rugby Championship M20.
+    /\brugby\s+championship\s+(?:u|m)\s*-?\s*20\b|\b(?:u|m)\s*-?\s*20\s+rugby\s+championship\b/i,
+    // El Mundial M20 y el Trophy de World Rugby.
+    /\bworld\s+rugby\s+(?:u|m)\s*-?\s*20\b|^world\s+championship\s+u\s*-?\s*20$|\bjunior\s+world\s+(?:championship|trophy)\b|^u\s*-?\s*20\s+trophy$|\bmundial\s+(?:m|u|sub)\s*-?\s*20\b|\bmundial\s+juvenil\b/i,
+    /\binternational\s+series\s+u\s*-?\s*20\b/i,
+    // El U20 Challenger de World Rugby (Santiago 2026, con Chile y Brasil).
+    /\bu20\s+challenger\b/i,
+    // Rugby Europe U18 y U20.
+    /\brugby\s+europe\s+u\s*-?\s*(?:18|20)\b/i,
+    // El Trofeo Barthés: el M20 de Rugby Africa.
+    /\bbarth[eé]s\b/i,
+    // Los Sudamericanos juveniles de Sudamérica Rugby (M18 de Asunción, M19, M20).
+    /\bsudamerican[oa]\s+(?:m|u|sub)\s*-?\s*(?:1[5-9]|2[01])\b/i,
+];
+
+/** Si es un internacional juvenil de selecciones (va en primera plana). */
+export function isInternationalYouthRugby(name: string | null | undefined): boolean {
+    return typeof name === 'string' && INTERNATIONAL_YOUTH_RUGBY_PATTERNS.some((p) => p.test(name));
+}
+
 const BOTH_AUDIENCES_PATTERNS = [
     /\bcampeonato\s+argentino\s+juvenil\b/i,
     // Los Argentinos de Seleccionados de hockey (CAH): Sub 14, Sub 16 y Sub 19
@@ -177,16 +213,6 @@ const BOTH_AUDIENCES_PATTERNS = [
     // en la portada igual que el Juvenil. Va con la forma exacta "amistoso de
     // seleccionados" para que el amistoso de la M19 de un club no se cuele.
     /\bamistosos?\s+(?:internacional(?:es)?\s+)?de\s+seleccionad[oa]s\b/i,
-    // El U20 Challenger de World Rugby: selecciones nacionales M20, y en 2026
-    // se juega en Santiago con Chile y Brasil. "U20" lo manda a juveniles y la
-    // portada de mayores lo escondía. Nombre exacto, que ningún torneo de clubes
-    // se llama así.
-    /\bu20\s+challenger\b/i,
-    // El U18 y el U20 Championship de Rugby Europe: selecciones nacionales
-    // juveniles (Georgia, España, Portugal…). Caen en juveniles por el "U18"/"U20"
-    // del nombre y la portada, que abre en mayores, decía "no hay partidos" el día
-    // de las semifinales. Nombre exacto con la marca: ningún torneo de clubes la lleva.
-    /\brugby\s+europe\s+u\s*-?\s*(?:18|20)\b/i,
     // El Select 12 de la UAR: la Zona Desarrollo del Argentino Juvenil M17, con
     // los seleccionados de las uniones. Medido contra los 1.199 nombres de
     // `tournaments`: es el único que lo dice.
@@ -200,9 +226,8 @@ const BOTH_AUDIENCES_PATTERNS = [
     // iría solo a juveniles, pero es un nacional y se busca en la portada. Nombre
     // exacto con "nacional de clubes campeones": ningún otro torneo lo dice.
     /\bnacional\s+de\s+clubes\s+campeones\s+m\s*-?\s*17\b/i,
-    // El Sudamericano M18 de Sudamérica Rugby: selecciones nacionales M18
-    // (Asunción, diciembre 2026). Torneo internacional de primera plana.
-    /\bsudamericano\s+m\s*-?\s*18\b/i,
+    // Todos los internacionales juveniles de selecciones (ver abajo).
+    ...INTERNATIONAL_YOUTH_RUGBY_PATTERNS,
 ];
 
 /** Si el torneo se muestra en los dos segmentos en vez de en el suyo. */

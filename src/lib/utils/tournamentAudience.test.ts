@@ -5,8 +5,7 @@ import {
     AUDIENCE_LABELS,
     isDualAudienceTournament,
     matchesTournamentAudience,
-    resolveTournamentAudience,
-} from './tournamentAudience.ts';
+    resolveTournamentAudience, isInternationalYouthRugby } from './tournamentAudience.ts';
 
 /**
  * La regla del segmento, escrita como se lee en pantalla.
@@ -239,4 +238,26 @@ test('"all" deja pasar todo: es el selector de ligas sin pestañas', () => {
     assert.equal(matchesTournamentAudience({ name: 'Menores de 19' }, 'all'), true);
     assert.equal(matchesTournamentAudience({ name: 'URBA: Top 14 - Intermedia', subcategory: 'Intermedia' }, 'all'), true);
     assert.equal(matchesTournamentAudience({ name: 'Campeonato Argentino Juvenil M17' }, 'all'), true);
+});
+
+test('todos los internacionales juveniles de selecciones van en los dos segmentos', () => {
+    const adentro = [
+        'Asia Rugby M19', 'Asia Rugby U18 Boys Sevens', 'Asia Rugby U20 Women\'s Sevens',
+        'U20 Six Nations', 'Seis Naciones M20', 'Rugby Championship U20 2025', 'U20 Rugby Championship',
+        'World Rugby U20 Championship', 'World Championship U20', 'Junior World Championship', 'U20 Trophy',
+        'International Series U20', 'U20 Challenger', 'Rugby Europe U18 Championship', 'Trofeo Barthés M20',
+        'Sudamericano M18 Asunción', 'Sudamericano M20',
+    ];
+    for (const name of adentro) {
+        assert.equal(isInternationalYouthRugby(name), true, name);
+        assert.equal(matchesTournamentAudience({ name }, 'mayores'), true, name);
+        assert.equal(matchesTournamentAudience({ name }, 'juveniles'), true, name);
+    }
+    // Clubes, otros deportes y torneos mayores: cada uno en lo suyo.
+    const afuera = [
+        'SWEDEN: SuperElit U20', 'WORLD: WCH U20 IA', 'WORLD: World Championship U17', 'ITF MEN - SINGLES: M15 Madrid (Spain), clay',
+        'FRANCE: Espoirs U21', 'Torneo M17 COPA TREBOL (Mar del Plata)', 'Asia Rugby Division 1', 'M19 URBA Grupo 1',
+    ];
+    for (const name of afuera) assert.equal(isInternationalYouthRugby(name), false, name);
+    assert.equal(matchesTournamentAudience({ name: 'M19 URBA Grupo 1' }, 'mayores'), false);
 });

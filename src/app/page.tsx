@@ -34,7 +34,7 @@ import SantaFe2026Acceso from '@/components/odesur/SantaFe2026Acceso';
 import TennisMatchList from '@/components/tennis/TennisMatchList';
 import TennisTournamentList from '@/components/tennis/TennisTournamentList';
 import { toLocalMatch, generateLocalDateKeys } from '@/lib/timezone';
-import { AUDIENCE_LABELS, isDualAudienceTournament, matchesTournamentAudience, resolveTournamentAudience, type TournamentAudience } from '@/lib/utils/tournamentAudience';
+import { AUDIENCE_LABELS, INTERNATIONAL_YOUTH_RUGBY_PATTERNS, isDualAudienceTournament, matchesTournamentAudience, resolveTournamentAudience, type TournamentAudience } from '@/lib/utils/tournamentAudience';
 import { compareTournamentsByPriority, getTournamentPriority } from '@/lib/utils/tournamentOrdering';
 import { readCachedLeagueCatalog, writeCachedLeagueCatalog } from '@/lib/utils/leagueCatalogStorage';
 import { resolveTeamLogo } from '@/lib/utils/teamLogoOverrides';
@@ -193,8 +193,14 @@ const RUGBY_FEATURED: Array<{ name: RegExp; country?: RegExp; not?: RegExp }> = 
   { name: /six nations|seis naciones/, not: /u-?20|sub-?20/ },
   { name: /rugby championship|tres naciones/, not: /u-?20|sub-?20/ },
   { name: /nations (cup|series|championship)|internationals?|test match|lions/, not: /u-?20|sub-?20/ },
-  // El Sudamericano M18 de Sudamérica Rugby (selecciones; Asunción, diciembre 2026).
-  { name: /sudamericano m ?-?18/ },
+  // Todos los internacionales juveniles de selecciones (Asia Rugby M19, Six Nations y
+  // Rugby Championship M20, Mundial M20, Rugby Europe, Barthés, Sudamericanos…): la
+  // lista vive en `INTERNATIONAL_YOUTH_RUGBY_PATTERNS`, la misma que los muestra en
+  // mayores y en juveniles.
+  { name: new RegExp(INTERNATIONAL_YOUTH_RUGBY_PATTERNS.map((p) => p.source).join('|'), 'i') },
+  // Los campeonatos continentales de selecciones mayores de Asia y África (la
+  // Division 1 de Asia no dice "nations" ni "championship" y caía al desplegable).
+  { name: /^asia rugby (women'?s )?(championship|division \d)\b|^rugby africa (women'?s )?cup\b/ },
   // El circuito de seven de World Rugby, en primera plana y en este orden: la etapa del
   // SVNS 1 (y el World Championship), después el SVNS 2 y el SVNS 3. Detrás, el Seven de la
   // Pava (Córdoba Athletic, masculino y femenino) y el Seven de la República, que sin su
