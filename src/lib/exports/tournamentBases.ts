@@ -62,6 +62,10 @@ const BASES = {
         ...base('seven-republica-ascenso', 'Seven de la República · Ascenso', 'seven-republica-azul'),
         ink: '#F2C230',
     },
+    // Copas europeas y Premiership: las tres de Salida de 22 (FONDO BASE / FONDO SIN FOTO / HISTORIA ...).
+    premiership: base('prem', 'Premiership', 'prem'),
+    championsCup: base('champions', 'Champions Cup', 'champions'),
+    challengeCup: base('challenge', 'Challenge Cup', 'challenge'),
 } as const;
 
 const ALL_BASES: readonly TournamentExportBase[] = Object.values(BASES);
@@ -86,6 +90,18 @@ const SEVEN_REPUBLICA_TOURNAMENTS = new Map<string, TournamentExportBase>([
 // Torneos de Sudamérica Rugby con base propia.
 const SUDAMERICA_RUGBY_TOURNAMENTS = new Set([
     '9d2b6c1e-5a18-4f3e-8b7a-1c2d3e4f5a18', // Sudamericano M18 Asunción 2026
+]);
+
+// Premiership, Champions y Challenge Cup: tanto el torneo de la base (`tournaments.id`) como
+// el del proveedor (`rp-comp-<id>`), que es el que traen los partidos externos. La copa
+// galesa y las otras Premiership (Gales, Escocia) NO entran: son otra competición.
+const EUROPE_TOURNAMENTS = new Map<string, TournamentExportBase>([
+    ['0beec6af-5afe-414d-aabd-260bba78b424', BASES.premiership], // Premiership Rugby
+    ['rp-comp-201', BASES.premiership],
+    ['ff17e563-d6b9-4148-b95c-0d5644aea14e', BASES.championsCup], // Champions Cup
+    ['rp-comp-242', BASES.championsCup],
+    ['dbc1a2a3-bab8-41a8-a11d-bccdc608ff1d', BASES.challengeCup], // Challenge Cup (EPCR)
+    ['rp-comp-243', BASES.challengeCup],
 ]);
 
 const SVNS1_TOURNAMENTS = new Set([
@@ -126,6 +142,8 @@ export function resolveTournamentExportBase(
     const republica = SEVEN_REPUBLICA_TOURNAMENTS.get(key);
     if (republica) return republica;
     if (SUDAMERICA_RUGBY_TOURNAMENTS.has(key)) return BASES.sudamericaRugby;
+    const europe = EUROPE_TOURNAMENTS.get(key);
+    if (europe) return europe;
     if (SVNS1_TOURNAMENTS.has(key)) {
         const day = isoDay(kickoffAt);
         if (day && SVNS1_DUBAI_WINDOWS.some(([from, to]) => day >= from && day <= to)) return BASES.svnsDubai;

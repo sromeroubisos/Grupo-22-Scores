@@ -417,6 +417,18 @@ interface RawGame {
     s?: unknown; sts?: unknown; c?: unknown; h?: RawTeam; a?: RawTeam;
 }
 
+/**
+ * El calendario y la temporada piden el escudo con `maxw=70` (el tamaño del
+ * listado de RugbyPass): 70 px de ancho, que en una placa de exportar se ve
+ * borroso. Sin `maxw` el CDN sirve el original completo; el `v` se conserva
+ * porque es el que invalida el caché cuando el club cambia de escudo.
+ */
+export function rugbyPassFullSizeLogo(url: string): string {
+    if (!url || !url.includes('maxw=')) return url;
+    const limpia = url.replace(/([?&])maxw=\d+&?/, '$1').replace(/[?&]$/, '');
+    return limpia;
+}
+
 function parseTeam(raw: RawTeam | undefined): RugbyPassTeam | null {
     const slug = String(raw?.u ?? raw?.un ?? '').trim();
     const name = decodeRugbyPassEntities(String(raw?.n ?? '').trim());
@@ -427,7 +439,7 @@ function parseTeam(raw: RawTeam | undefined): RugbyPassTeam | null {
         id: rugbyPassTeamId(slug),
         slug,
         name,
-        logo: logoPath ? `${RUGBYPASS_CDN}${logoPath.replace(/^\/+/, '')}` : '',
+        logo: logoPath ? rugbyPassFullSizeLogo(`${RUGBYPASS_CDN}${logoPath.replace(/^\/+/, '')}`) : '',
         score,
     };
 }
@@ -578,7 +590,7 @@ function parseSeasonTeam(raw: RawSeasonTeam | undefined): RugbyPassTeam | null {
         slug,
         name,
         // Aca el logo ya viene absoluto, al reves que en el calendario.
-        logo: decodeRugbyPassEntities(String(raw?.logo ?? '').trim()),
+        logo: rugbyPassFullSizeLogo(decodeRugbyPassEntities(String(raw?.logo ?? '').trim())),
         score: null,
     };
 }

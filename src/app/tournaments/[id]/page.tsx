@@ -23,6 +23,11 @@ async function externalRouteOf(id: string): Promise<string | null> {
             .maybeSingle();
         const row = data as { external_id: string | null; data_source: string | null } | null;
         if (row?.data_source === 'fih' && /^fih-wc-\d+$/i.test(row.external_id || '')) return row.external_id;
+        // La Champions y la Challenge Cup (data_source 'rugbypass') son la misma puerta: sus
+        // partidos viven en `external_match_cache` bajo `rp-comp-<id>`. Abiertas por UUID o
+        // slug caían en el camino "solo base", que lee `matches`: ahí hay 1.802 partidos del
+        // archivo y PostgREST devuelve los primeros 1.000 (hasta 2012).
+        if (row?.data_source === 'rugbypass' && /^rp-comp-\d+$/i.test(row.external_id || '')) return row.external_id;
     } catch {
         // Sin base no se sabe: la página sigue por su camino de siempre.
     }

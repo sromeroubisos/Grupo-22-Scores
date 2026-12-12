@@ -7365,6 +7365,33 @@ type TournamentLogoSourceData = {
     title?: string | null;
 };
 
+/**
+ * Las copas europeas (Champions y Challenge Cup) traen un logo con silueta
+ * propia y colores de marca: el contorno que la pieza le dibuja a los demás
+ * torneos lo ensucia. Esas dos van sin stroke (la copa galesa no es esta).
+ */
+const STROKELESS_TOURNAMENT_IDS: ReadonlySet<string> = new Set([
+    'ff17e563-d6b9-4148-b95c-0d5644aea14e', // Champions Cup
+    'dbc1a2a3-bab8-41a8-a11d-bccdc608ff1d', // Challenge Cup (EPCR)
+    'rp-comp-242',
+    'rp-comp-243',
+]);
+
+function tournamentLogoStrokeWidth(data: TournamentLogoSourceData, width: number): number {
+    if (data.tournamentId != null && STROKELESS_TOURNAMENT_IDS.has(String(data.tournamentId).trim().toLowerCase())) return 0;
+    // Sin id (partido externo con el torneo solo por nombre): vale el nombre
+    // EXACTO de la copa europea. Hay otras "Challenge Cup" —la galesa, la de
+    // hockey y la de rugby league del Reino Unido, la de voley femenino— que
+    // conservan el contorno.
+    const name = String(data.tournament ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/^europe:\s*/, '')
+        .trim();
+    return /^(european (rugby )?|epcr |heineken |investec )?(champions|challenge) cup$/.test(name) ? 0 : width;
+}
+
 function getTournamentLogoImageSource(data: TournamentLogoSourceData): string {
     const directLogo = typeof data.tournamentLogo === 'string' ? data.tournamentLogo.trim() : '';
     if (directLogo) return directLogo;
@@ -7983,7 +8010,7 @@ function drawEditorialCrestStroke(
     strokeWidth = 5,
     color = '#ffffff'
 ) {
-    if (!img || typeof document === 'undefined') return;
+    if (!img || typeof document === 'undefined' || strokeWidth <= 0) return;
     // El Tala no lleva contorno en los exports.
     if (crestHasNoOutline(img.currentSrc || img.src)) return;
 
@@ -9279,7 +9306,7 @@ async function drawG22BasePlate(
             logoWidth,
             logoHeight,
             tournamentLogo,
-            5,
+            tournamentLogoStrokeWidth(data, 5),
             hexToRGBA(tone.ink, 0.16)
         );
         drawOverflowCrest(ctx, {
@@ -10073,7 +10100,7 @@ async function drawMatchEditorialResult(
             editorialPreset.tournamentLogoSize,
             editorialPreset.tournamentLogoSize,
             tournamentLogo,
-            5,
+            tournamentLogoStrokeWidth(data, 5),
         );
         drawOverflowCrest(ctx, {
             x: canvas.width / 2,
@@ -18636,7 +18663,7 @@ async function drawMomentumDailyMatches(
             244,
             244,
             tournamentLogo,
-            6,
+            tournamentLogoStrokeWidth(data, 6),
             'rgba(255,255,255,0.16)'
         );
 
@@ -23203,7 +23230,7 @@ async function drawImpactoMatchResult(
             Math.min(contentWidth * 0.82, logoHeight * 2.4),
             logoHeight,
             tournamentLogo,
-            5,
+            tournamentLogoStrokeWidth(data, 5),
             hexToRGBA(tone.ink, 0.18)
         );
         drawOverflowCrest(ctx, {

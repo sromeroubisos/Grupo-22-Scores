@@ -122,7 +122,8 @@ test('un partido con hora conocida conserva el instante en UTC', () => {
     assert.equal(m.home.score, 35);
     assert.equal(m.away.score, 36);
     // El escudo se arma sobre el CDN y con el & ya desescapado.
-    assert.equal(m.home.logo, 'https://eu-cdn.rugbypass.com/webp-images/images/team-images/logos/png/501.png.webp?v=1&maxw=70');
+    // El escudo se pide sin `maxw`: con `maxw=70` el CDN lo entrega en miniatura.
+    assert.equal(m.home.logo, 'https://eu-cdn.rugbypass.com/webp-images/images/team-images/logos/png/501.png.webp?v=1');
 });
 
 test('sin hora confirmada se guarda el dia pero no el instante', () => {
