@@ -310,7 +310,10 @@ async function vivo() {
 
 /** Escudos oficiales que el usuario tiene en su carpeta de Recursos: ganan al generado. */
 const RECURSOS = 'C:/Users/srome/OneDrive/Documentos/________S22/Recursos';
+const SOBRE_DISCO = ['barbarians', 'choique']; // logos con negro: van sobre un disco blanco
 const ESCUDOS_REALES: Record<string, string> = {
+    // Choiques 7: el que mandó el usuario, ya sin el fondo verde (croma).
+    'choique-7s': 'C:/tmp/fdm/choique-real.png',
     'umag-m17-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
     'umag-femenino-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
     'barbarians-ushuaia-femenino-7s': `${RECURSOS}/barbarians.png`,
@@ -328,7 +331,7 @@ async function escudos() {
             ? await (async () => {
                 const logo = await sharp(real).trim().resize(380, 380, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
                 // El de Barbarians es negro sobre transparente: se pierde en el tema oscuro. Va sobre un disco blanco.
-                if (!e.id.startsWith('barbarians')) return sharp(real).trim().resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+                if (!SOBRE_DISCO.some((p) => e.id.startsWith(p))) return sharp(real).trim().resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
                 const disco = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="#ffffff"/></svg>');
                 return sharp(disco).composite([{ input: logo, gravity: 'center' }]).png().toBuffer();
             })()
