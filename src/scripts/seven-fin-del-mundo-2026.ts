@@ -211,7 +211,12 @@ async function alta() {
         const fZ = await fase(T, 'Fase de zonas', 'group_stage', 1, true, def.zonas, { teamsCount: equipos.length });
         const fC = await fase(T, 'Copas', 'playoff', 2, false, [], {
             teamsCount: def.rama === 'masc' ? 12 : equipos.length, phaseMode: 'playoff', bracketMode: 'manual',
-            playoffStages: [{ id: 'playoff_stage_1', name: 'Copas', matchCount: copas.length, orderIndex: 1 }],
+            // Femenino = una sola copa: la página asigna las etapas por posición, así que tienen que ser las de
+            // verdad (Semifinales 2, Final 1; el tercer puesto sale de las rondas). Con una etapa "Copas" de 4
+            // partidos le inventaba 3 cuadros vacíos a la Final. Masc y M17 tienen varias copas: ahí no se usa.
+            playoffStages: def.rama === 'fem'
+                ? [{ id: 'playoff_stage_1', name: 'Semifinales', matchCount: 2, orderIndex: 1 }, { id: 'playoff_stage_2', name: 'Final', matchCount: 1, orderIndex: 2 }]
+                : [{ id: 'playoff_stage_1', name: 'Copas', matchCount: copas.length, orderIndex: 1 }],
         });
         const fE = hayEstimulo ? await fase(T, 'Copa Estímulo', 'group_stage', 3, false, ['Copa Estímulo'], { teamsCount: 3 }) : null;
 
