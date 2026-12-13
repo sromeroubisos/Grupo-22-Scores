@@ -16,7 +16,14 @@
 export type Rama = 'masc' | 'm17' | 'fem';
 
 export const SHEET_ID = '1G84jNgwH6fbUIhG7wOadYqtbEq51azYN';
-export const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
+/**
+ * La planilla tiene DOS pestañas con el mismo formato de fila: el sábado (Nº 1 a 39, zonas) y el
+ * domingo (Nº 40 a 68, copas). `export?format=csv` sin gid devuelve solo la primera, y el domingo
+ * quedó sin actualizarse el 13/12 por eso.
+ */
+export const SHEET_GIDS = ['1912163845', '1737268959'];
+export const sheetCsvUrl = (gid: string) => `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
+export const SHEET_CSV_URL = sheetCsvUrl(SHEET_GIDS[0]);
 export const UNION_TDF = 'union-de-rugby-de-tierra-del-fuego';
 export const ORIGEN = 'seven-fin-del-mundo-2026';
 export const SEDE = 'Ushuaia';
@@ -100,8 +107,12 @@ export const EQUIPOS: Equipo[] = [
     propio('fem', 'UMAG FEM', 'umag-femenino-7s', 'UMAG Femenino', 'UM', ['#1e3a8a', '#f59e0b'], 'UMAG Fem'),
 ];
 
+/** Nombres que la pestaña del domingo escribe distinto que la del sábado. */
+const ALIAS_HOJA: Record<string, string> = { TOLHUIN: 'TOLHUIN RC' };
+
 export const equipoDe = (rama: Rama, nombreHoja: string | null | undefined) => {
-    const n = norm(nombreHoja);
+    const n0 = norm(nombreHoja);
+    const n = ALIAS_HOJA[n0] ?? n0;
     return EQUIPOS.find((e) => e.rama === rama && e.sheet === n) ?? null;
 };
 
@@ -185,13 +196,13 @@ const DOMINGO: D2[] = [
     [50, 'masc', '12:40', '1', 'copas', 'Copa de Oro · Cuartos de final', S('Zona C', 1), S('Zona B', 2)],
     [51, 'masc', '13:00', '1', 'copas', 'Copa de Oro · Cuartos de final', S('Zona B', 1), S('Zona C', 2)],
     [52, 'masc', '13:20', '1', 'copas', 'Copa de Oro · Cuartos de final', S('Zona D', 1), S('Zona A', 2)],
-    [53, 'masc', '13:40', '1', 'estimulo', 'Copa Estímulo', S('Zona A', 4), S('Zona D', 4)],
+    [53, 'masc', '13:40', '1', 'estimulo', 'Copa Estímulo', S('Zona A', 4), S('Zona B', 4)],
     [55, 'masc', '14:20', '1', 'copas', 'Copa de Plata · Semifinales', L(48), L(50)],
     [56, 'masc', '14:40', '1', 'copas', 'Copa de Plata · Semifinales', L(51), L(52)],
     [57, 'masc', '15:00', '1', 'copas', 'Copa de Oro · Semifinales', W(48), W(50)],
     [58, 'masc', '15:20', '1', 'copas', 'Copa de Oro · Semifinales', W(51), W(52)],
-    // La planilla repite Sin Aire 7 v Equipo del Amor Fachi (igual que el 53); el 3.º cruce del triangular es 4.º A v 4.º B.
-    [63, 'masc', '17:00', '1', 'estimulo', 'Copa Estímulo', S('Zona A', 4), S('Zona B', 4)],
+    // Triangular de los 4.º (45: B v D · 53: A v B · 63: A v D). Confirmado con la pestaña del domingo de la planilla.
+    [63, 'masc', '17:00', '1', 'estimulo', 'Copa Estímulo', S('Zona A', 4), S('Zona D', 4)],
     [64, 'masc', '17:20', '1', 'copas', 'Copa de Bronce · Final', W(47), W(49)],
     [66, 'masc', '18:00', '1', 'copas', 'Copa de Plata · Final', W(55), W(56)],
     [68, 'masc', '18:40', '1', 'copas', 'Copa de Oro · Final', W(57), W(58)],
