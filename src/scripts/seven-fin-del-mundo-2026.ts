@@ -310,13 +310,14 @@ async function vivo() {
 
 /** Escudos oficiales que el usuario tiene en su carpeta de Recursos: ganan al generado. */
 const RECURSOS = 'C:/Users/srome/OneDrive/Documentos/________S22/Recursos';
-const SOBRE_DISCO = ['barbarians', 'choique']; // logos con negro: van sobre un disco blanco
+const SOBRE_DISCO = ['choique']; // logos con negro: van sobre un disco blanco
 const ESCUDOS_REALES: Record<string, string> = {
     // Choiques 7: el que mandó el usuario, ya sin el fondo verde (croma).
     'choique-7s': 'C:/tmp/fdm/choique-real.png',
     'umag-m17-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
     'umag-femenino-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
-    'barbarians-ushuaia-femenino-7s': `${RECURSOS}/barbarians.png`,
+    // Barbarians del Fin del Mundo (femenino): el oficial, recortado de la captura del Instagram (disco rojo).
+    'barbarians-ushuaia-femenino-7s': 'C:/tmp/fdm/barbarians-real.png',
 };
 
 /** Regenera el escudo de los equipos sin escudo propio (clubes ya creados) y actualiza clubs.logo_url. */
