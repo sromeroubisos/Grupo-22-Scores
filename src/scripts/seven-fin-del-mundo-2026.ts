@@ -308,6 +308,14 @@ async function vivo() {
     if (CADA > 0) while (true) { await new Promise((r) => setTimeout(r, CADA * 1000)); await pasada(); }
 }
 
+/** Escudos oficiales que el usuario tiene en su carpeta de Recursos: ganan al generado. */
+const RECURSOS = 'C:/Users/srome/OneDrive/Documentos/________S22/Recursos';
+const ESCUDOS_REALES: Record<string, string> = {
+    'umag-m17-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
+    'umag-femenino-7s': `${RECURSOS}/ARGENTINA/1080x1080/Patagonia/SANTA CRUZ/UMAG.png`,
+    'barbarians-ushuaia-femenino-7s': `${RECURSOS}/barbarians.png`,
+};
+
 /** Regenera el escudo de los equipos sin escudo propio (clubes ya creados) y actualiza clubs.logo_url. */
 async function escudos() {
     const spec = await import('@/lib/integrations/findelmundo/spec');
@@ -315,7 +323,16 @@ async function escudos() {
     const sharp: any = (await import('sharp')).default;
     const sb = createAdminClient();
     for (const e of spec.EQUIPOS.filter((x) => x.iniciales)) {
-        const png = await escudoGenerado(sharp, e.corto);
+        const real = ESCUDOS_REALES[e.id];
+        const png = real && fs.existsSync(real)
+            ? await (async () => {
+                const logo = await sharp(real).trim().resize(380, 380, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+                // El de Barbarians es negro sobre transparente: se pierde en el tema oscuro. Va sobre un disco blanco.
+                if (!e.id.startsWith('barbarians')) return sharp(real).trim().resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+                const disco = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="#ffffff"/></svg>');
+                return sharp(disco).composite([{ input: logo, gravity: 'center' }]).png().toBuffer();
+            })()
+            : await escudoGenerado(sharp, e.corto);
         const ruta = `logos/${e.id}/${createHash('sha256').update(png).digest('hex').slice(0, 16)}.png`;
         if (PLAN) { fs.mkdirSync('C:/tmp/fdm/escudos', { recursive: true }); fs.writeFileSync(`C:/tmp/fdm/escudos/${e.id}.png`, png); console.log('plan', e.id); continue; }
         const { error } = await sb.storage.from(BUCKET).upload(ruta, png, { contentType: 'image/png', upsert: true });
