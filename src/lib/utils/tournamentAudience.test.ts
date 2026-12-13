@@ -240,6 +240,13 @@ test('"all" deja pasar todo: es el selector de ligas sin pestañas', () => {
     assert.equal(matchesTournamentAudience({ name: 'Campeonato Argentino Juvenil M17' }, 'all'), true);
 });
 
+test('el Seven del Fin del Mundo (masculino, M17 y femenino) va en los dos segmentos', () => {
+    for (const name of ['Seven del Fin del Mundo', 'Seven del Fin del Mundo M17', 'Seven del Fin del Mundo (Femenino)']) {
+        assert.equal(matchesTournamentAudience({ name }, 'mayores'), true, name);
+        assert.equal(matchesTournamentAudience({ name }, 'juveniles'), true, name);
+    }
+});
+
 test('todos los internacionales juveniles de selecciones van en los dos segmentos', () => {
     const adentro = [
         'Asia Rugby M19', 'Asia Rugby U18 Boys Sevens', 'Asia Rugby U20 Women\'s Sevens',

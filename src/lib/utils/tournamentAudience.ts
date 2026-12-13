@@ -217,6 +217,10 @@ const BOTH_AUDIENCES_PATTERNS = [
     // los seleccionados de las uniones. Medido contra los 1.199 nombres de
     // `tournaments`: es el único que lo dice.
     /\bselect\s*12\b/i,
+    // El Seven del Fin del Mundo (Ushuaia, diciembre 2026): masculino, M17 y femenino
+    // son tres torneos de un mismo fin de semana, y el M17 por el grado iría solo a
+    // juveniles. Se busca en la portada de los dos segmentos.
+    /\bseven\s+del\s+fin\s+del\s+mundo\b/i,
     // Campeones Veco Villegas (Tucumán, M19): el torneo de los campeones M19 de
     // cada unión del país. Es de M19, pero es de los grandes del calendario
     // argentino y el hincha lo busca en la portada de mayores.
