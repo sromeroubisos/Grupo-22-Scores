@@ -16,7 +16,7 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { advanceSeasonFromGroupLabels } from '@/lib/server/advanceFromGroupLabels';
 import { recalculatePhaseStandingsScopes } from '@/lib/server/recalculateStandings';
-import { SHEET_CSV_URL, TORNEOS, equipoDe, filasDeHoja, fixture, puntosDe, validar, type Rama } from './spec';
+import { SHEET_GIDS, sheetCsvUrl, TORNEOS, equipoDe, filasDeHoja, fixture, puntosDe, validar, type Rama } from './spec';
 
 type Fila = Record<string, any>;
 
@@ -25,11 +25,16 @@ export interface ResumenFDM {
     conResultado: number;
 }
 
+/** Baja las dos pestañas (sábado y domingo) y las junta: las filas tienen el mismo formato. */
 export async function bajarCsv(): Promise<string> {
-    const r = await fetch(SHEET_CSV_URL, { cache: 'no-store', redirect: 'follow' });
-    if (!r.ok) throw new Error(`La planilla contestó ${r.status}`);
-    const t = await r.text();
+    const partes = await Promise.all(SHEET_GIDS.map(async (gid) => {
+        const r = await fetch(sheetCsvUrl(gid), { cache: 'no-store', redirect: 'follow' });
+        if (!r.ok) throw new Error(`La planilla (pestaña ${gid}) contestó ${r.status}`);
+        return r.text();
+    }));
+    const t = partes.join('\n');
     if (!t.includes('SEVEN DEL FIN DEL MUNDO')) throw new Error('La planilla no trae el encabezado esperado (¿cambió el archivo o pide login?)');
+    if (!/^\s*(4[0-9]|5[0-9]|6[0-8]),/m.test(t)) throw new Error('La pestaña del domingo no trae partidos (¿cambió el gid?)');
     return t;
 }
 
