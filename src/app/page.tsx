@@ -213,6 +213,7 @@ const RUGBY_FEATURED: Array<{ name: RegExp; country?: RegExp; not?: RegExp }> = 
   { name: /seven de la pava/ },
   { name: /seven de la republica/ },
   { name: /seven del fin del mundo/ },
+  { name: /seven del plumazo/ },
   { name: /champions cup|copa de campeones/ },
   // La Challenge Cup de la EPCR, detrás de la Champions. El país es obligatorio: hay otra
   // "Challenge Cup" galesa y la del hockey y el rugby league del Reino Unido, que no son esta.
