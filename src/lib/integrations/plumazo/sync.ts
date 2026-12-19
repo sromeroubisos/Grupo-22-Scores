@@ -37,6 +37,29 @@ function ladoGanador(p: PartidoFeed, ganadorFeed: string): 'home' | 'away' | nul
     return g === norm(p.equipo1) ? 'home' : g === norm(p.equipo2) ? 'away' : null;
 }
 
+/**
+ * Un cruce nace con rótulos ("Ganador P 29", "Perdedor H43"). Devuelve el nombre del equipo que el
+ * feed ya decidió para ese rótulo, o null si el partido de origen todavía no tiene ganador:
+ * primero lo que declara el cruce de origen (`ganador`/`perdedor`) y, si no, el marcador publicado.
+ */
+export function resolverRotulo(def: (typeof TORNEOS)[number], feed: Feed, nombre: string | null | undefined): string | null {
+    const m = /^(ganador|perdedor)\s+[ph]\s*(\d+)$/i.exec(String(nombre ?? '').trim());
+    if (!m) return null;
+    const quiereGanador = m[1].toLowerCase() === 'ganador';
+    const mismo = (x: { numero: string | number; rama: string; competencia: string }) =>
+        delTorneo(def, x) && String(x.numero).replace(/\D/g, '') === m[2];
+    const cruce = feed.cruces.find(mismo);
+    const declarado = quiereGanador ? cruce?.ganador : cruce?.perdedor;
+    if (declarado) return declarado;
+    const p = feed.partidos.find(mismo);
+    if (!p || !p.publicado || p.resultado1 === null || p.resultado2 === null) return null;
+    const lado = ladoGanador(p, cruce?.ganador ?? '');
+    if (!lado) return null;
+    const gana = lado === 'home' ? p.equipo1 : p.equipo2;
+    const pierde = lado === 'home' ? p.equipo2 : p.equipo1;
+    return quiereGanador ? gana : pierde;
+}
+
 export async function sincronizar(opts: { feed?: Feed; escribir: boolean; log?: (l: string) => void }): Promise<ResumenPlumazo> {
     const log = opts.log ?? (() => {});
     const feed = opts.feed ?? (await bajarFeed());
@@ -81,7 +104,10 @@ export async function sincronizar(opts: { feed?: Feed; escribir: boolean; log?: 
             }
 
             // 2. equipos de los cruces (los de zona ya nacen completos)
-            const e1 = equipoDe(def.rama, p.equipo1), e2 = equipoDe(def.rama, p.equipo2);
+            // "Ganador P 29" / "Perdedor H43": si el partido de origen ya se jugó, el cruce no espera
+            // a que el sitio lo escriba, lo resuelve acá con el resultado del feed.
+            const e1 = equipoDe(def.rama, p.equipo1) ?? equipoDe(def.rama, resolverRotulo(def, feed, p.equipo1));
+            const e2 = equipoDe(def.rama, p.equipo2) ?? equipoDe(def.rama, resolverRotulo(def, feed, p.equipo2));
             const lados: Array<['home' | 'away', typeof e1]> = [['home', e1], ['away', e2]];
             for (const [lado, eq] of lados) {
                 if (!eq) continue; // sigue siendo un rótulo ("Ganador P29")

@@ -109,7 +109,7 @@ export const EQUIPOS: Equipo[] = [
     existente('rugby', 'Jockey Córdoba', 'Jockey Córdoba', 'jockey-club-cordoba'),
     existente('rugby', 'La Tablada', 'La Tablada', 'club-la-tablada'),
     existente('rugby', 'Newman', 'Newman', 'club-newman'),
-    existente('rugby', 'Old Boys', 'Old Boys', 'old-boys-r-c'),
+    existente('rugby', 'Old Boys', 'Old Boys', 'old-boys-girls-club'), // Montevideo (el chileno juega el Top 10 de ARUSA)
     existente('rugby', 'Old Resian', 'Old Resian', 'old-resian-club'),
     existente('rugby', 'PRC', 'PRC', 'parana-rowing'),
     existente('rugby', 'SFRC', 'SFRC', 'santa-fe-r-c'),
