@@ -202,6 +202,7 @@ const RUGBY_FEATURED: Array<{ name: RegExp; country?: RegExp; not?: RegExp }> = 
   { name: /^svns 3\b/ },
   { name: /seven de la pava/ },
   { name: /seven de la republica/ },
+  { name: /seven del plumazo/ },
   { name: /champions cup|copa de campeones/ },
   { name: /super rugby pacific|^super rugby$/ },
   { name: /united rugby championship|^urc$/ },
