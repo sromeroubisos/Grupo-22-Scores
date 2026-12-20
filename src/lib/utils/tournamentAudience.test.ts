@@ -253,7 +253,7 @@ test('todos los internacionales juveniles de selecciones van en los dos segmento
         'U20 Six Nations', 'Seis Naciones M20', 'Rugby Championship U20 2025', 'U20 Rugby Championship',
         'World Rugby U20 Championship', 'World Championship U20', 'Junior World Championship', 'U20 Trophy',
         'International Series U20', 'U20 Challenger', 'Rugby Europe U18 Championship', 'Trofeo Barthés M20',
-        'Sudamericano M18 Asunción', 'Sudamericano M20',
+        'Sudamericano M18 Asunción', 'Sudamericano M20', 'Global Youth Sevens Auckland M18', 'Global Youth Sevens Auckland M18 (Femenino)',
     ];
     for (const name of adentro) {
         assert.equal(isInternationalYouthRugby(name), true, name);

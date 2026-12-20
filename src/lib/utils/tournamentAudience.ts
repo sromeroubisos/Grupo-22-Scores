@@ -189,6 +189,10 @@ export const INTERNATIONAL_YOUTH_RUGBY_PATTERNS: readonly RegExp[] = [
     /\bbarth[eé]s\b/i,
     // Los Sudamericanos juveniles de Sudamérica Rugby (M18 de Asunción, M19, M20).
     /\bsudamerican[oa]\s+(?:m|u|sub)\s*-?\s*(?:1[5-9]|2[01])\b/i,
+    // El Global Youth Sevens (Auckland, diciembre 2026): el seven M18 de clubes y academias
+    // de Oceanía, masculino y femenino. Por el grado iría solo a juveniles y la portada abre
+    // en mayores. Nombre exacto con la marca.
+    /\bglobal\s+youth\s+sevens\b/i,
 ];
 
 /** Si es un internacional juvenil de selecciones (va en primera plana). */
