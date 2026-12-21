@@ -168,9 +168,9 @@ const REGIONALES: AwardCategory[] = [
     regional('noa', 'NOA', '2026-12-03T14:15:00-03:00'),
     regional('nea', 'NEA', '2026-12-04T14:15:00-03:00'),
     regional('copa-oro-oeste', 'Copa Oro del Oeste', '2026-12-04T09:15:00-03:00'),
-    // Pampeano y Patagónico: sin terna de Jugador del año. Se vota su XV Ideal (/xv-ideal).
-    xvIdealRegional('pampeano', 'Regional Pampeano', 'Pampeano'),
-    xvIdealRegional('patagonico', 'Patagónico', 'Patagónico'),
+    // Pampeano y Patagónico: su XV Ideal se votó aparte (/xv-ideal); ahora también tienen terna.
+    regional('pampeano', 'Regional Pampeano', '2026-12-21T00:00:00-03:00'),
+    regional('patagonico', 'Patagónico', '2026-12-21T00:00:00-03:00'),
 ];
 
 /** Rugby internacional: la terna la arma la editorial. Sin `opensAt`, abre apenas se publica. */
