@@ -144,6 +144,20 @@ export default function MinijuegosPage() {
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </a>
 
+                {/* Hockey Argento: tarjeta de texto hasta que tenga afiche. */}
+                <Link href="/juegos/minijuegos/hockey-argento" className={styles.card}>
+                    <div className={styles.cardTop}>
+                        <span className={styles.badge}>Nuevo</span>
+                    </div>
+                    <div className={styles.cardBody}>
+                        <h2 className={styles.cardTitle}>Hockey Argento</h2>
+                        <p className={styles.cardDesc}>
+                            Hockey en píxeles con clubes y ligas de todo el país: córners cortos, ascensos, Copa Nacional y Mundial.
+                        </p>
+                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
+                    </div>
+                </Link>
+
                 {/* El afiche de lo que viene. No es un enlace ni un botón: no hay
                     adónde ir todavía, así que va como div y sin la pastilla de
                     "Jugar". El único guiño al mouse es el cambio de afiche —
