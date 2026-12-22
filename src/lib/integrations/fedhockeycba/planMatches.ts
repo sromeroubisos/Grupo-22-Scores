@@ -41,7 +41,7 @@ export interface ExistenteHockey {
   away_club_id: string;
   date_time: string | null;
   status: string | null;
-  score: { home: number; away: number } | null;
+  score: { home: number; away: number; penalties?: { home: number; away: number } | null } | null;
   phase_id: string | null;
 }
 
@@ -51,14 +51,14 @@ export interface AltaDePartido {
   away_club_id: string;
   date_time: string;
   status: 'scheduled' | 'final';
-  score: { home: number; away: number } | null;
+  score: { home: number; away: number; penalties?: { home: number; away: number } | null } | null;
   venue: string | null;
   round_label: string | null;
   points_autocalculated: false;
   home_base_points: number;
   away_base_points: number;
-  home_bonus_points: 0;
-  away_bonus_points: 0;
+  home_bonus_points: number;
+  away_bonus_points: number;
 }
 
 export type MotivoOmision =

@@ -19,7 +19,8 @@
  *
  * Reglas que este plan no rompe:
  * - Un partido ya `final` no se le pisa el resultado: si el sitio dice otra
- *   cosa, sale en `omitidos` para que lo mire alguien.
+ *   cosa, sale en `omitidos` para que lo mire alguien. La única excepción es
+ *   el 0-0 de relleno (ver `esRelleno`).
  * - Un equipo que no resuelve a un club conocido no se escribe: se reporta.
  *   Agregar el alias es una fila en `club_external_ids`, no un deploy.
  * - Un partido sin marcador es `scheduled` con `score` null. No es 0 a 0.
@@ -49,6 +50,8 @@ export type MotivoOmision =
   | 'mismo_equipo_en_ambos_lados'
   /** el sitio lo publica sin fecha: la AAMH todavía no lo programó */
   | 'sin_programar'
+  /** cerrado 0-0 en bloque sin haberse jugado: ver `cerosDelDia` */
+  | 'nunca_jugado'
   /** el sitio escribió en el día algo que no es una fecha: eso sí es raro */
   | 'dia_ilegible'
   | 'resultado_contradice_final';
@@ -137,6 +140,20 @@ export function planAamhMatches(input: {
   };
   const adoptados = new Set<string>();
 
+  // Un club no empata 0-0 tres veces el mismo día. La AAMH cerró así, todos con
+  // la fecha del arranque, los cruces que la Preparación B no llegó a jugar
+  // (28 por categoría en 2026) y su propia tabla no los cuenta.
+  const cerosDelDia = new Map<string, number>();
+  const esCero = (p: RuedaDeFixture['partidos'][number]) =>
+    p.jugado && p.golesLocal === 0 && p.golesVisitante === 0 && !p.penales;
+  for (const p of ruedas.flatMap((r) => r.partidos)) {
+    if (!esCero(p)) continue;
+    for (const equipo of [p.local, p.visitante]) {
+      const clave = `${claveDeNombre(equipo)}|${p.dia.trim()}`;
+      cerosDelDia.set(clave, (cerosDelDia.get(clave) ?? 0) + 1);
+    }
+  }
+
   for (const rueda of ruedas) {
     for (const p of rueda.partidos) {
       // Un partido que la AAMH todavía no programó se publica con el día
@@ -147,6 +164,10 @@ export function planAamhMatches(input: {
       // cuando la AAMH los programe, el mismo `mid` los va a traer de vuelta.
       if (!p.dia.trim()) {
         plan.omitidos.push({ motivo: 'sin_programar', detalle: `${p.mid}: ${p.local} vs ${p.visitante}` });
+        continue;
+      }
+      if (esCero(p) && [p.local, p.visitante].some((e) => (cerosDelDia.get(`${claveDeNombre(e)}|${p.dia.trim()}`) ?? 0) >= 3)) {
+        plan.omitidos.push({ motivo: 'nunca_jugado', detalle: `${p.mid}: ${p.local} vs ${p.visitante}` });
         continue;
       }
       const dia = diaIso(p.dia, anio);
@@ -175,8 +196,16 @@ export function planAamhMatches(input: {
       const externalId = buildMatchExternalId(p.mid);
       const detalle = detalles?.get(p.mid);
       const cuando = fechaHora(dia, detalle?.hora);
-      const rotulo = `Fecha ${jornada.get(dia) ?? rueda.nro}`;
-      const marcador = p.jugado ? { home: p.golesLocal!, away: p.golesVisitante! } : null;
+      const rotulo = p.instancia ?? `Fecha ${jornada.get(dia) ?? rueda.nro}`;
+      const penales = p.penales ? { home: p.penales.local, away: p.penales.visitante } : null;
+      const marcador = p.jugado
+        ? { home: p.golesLocal!, away: p.golesVisitante!, ...(penales && { penalties: penales }) }
+        : null;
+      // El que gana los penales suma un punto más que el empate. Medido contra
+      // la tabla que publica la AAMH: sin él no coincide ninguna posición del
+      // Top Nivel 1; con él, las ocho. En una llave no hay tabla que sumar.
+      const bonusLocal = !p.instancia && penales && penales.home > penales.away ? 1 : 0;
+      const bonusVisitante = !p.instancia && penales && penales.away > penales.home ? 1 : 0;
       const estado: 'scheduled' | 'final' = p.jugado ? 'final' : 'scheduled';
 
       // Identidad exacta primero; si no, una fila humana del mismo par y día.
@@ -204,8 +233,8 @@ export function planAamhMatches(input: {
           points_autocalculated: false,
           home_base_points: marcador ? puntosDe(marcador.home, marcador.away, puntos) : 0,
           away_base_points: marcador ? puntosDe(marcador.away, marcador.home, puntos) : 0,
-          home_bonus_points: 0,
-          away_bonus_points: 0,
+          home_bonus_points: bonusLocal,
+          away_bonus_points: bonusVisitante,
         });
         continue;
       }
@@ -228,11 +257,43 @@ export function planAamhMatches(input: {
 
       if (detalle?.cancha) patch.venue = detalle.cancha;
 
-      if (existente.status !== 'final' && marcador) {
+      // La AAMH a veces invierte la localía de un partido ya publicado y deja
+      // el mismo `mid`. Sin dar vuelta los clubes, el marcador nuevo cae sobre
+      // los equipos cruzados y la tabla premia al que perdió (120-11, 2026).
+      const invertido = existente.home_club_id === visitante && existente.away_club_id === local;
+      if (invertido) {
+        patch.home_club_id = local;
+        patch.away_club_id = visitante;
+        if (existente.status === 'final' && existente.score) {
+          const s = existente.score;
+          existente = {
+            ...existente,
+            score: { ...s, home: s.away, away: s.home, ...(s.penalties && { penalties: { home: s.penalties.away, away: s.penalties.home } }) },
+          };
+          patch.score = existente.score;
+          patch.home_base_points = puntosDe(existente.score!.home, existente.score!.away, puntos);
+          patch.away_base_points = puntosDe(existente.score!.away, existente.score!.home, puntos);
+          patch.home_bonus_points = bonusLocal;
+          patch.away_bonus_points = bonusVisitante;
+        }
+        cambios.push('localía invertida');
+      }
+
+      // Hasta diciembre de 2026 el conector cerraba como 0-0 los partidos que
+      // la AAMH ya había fechado pero que no se habían jugado (375 filas). Un
+      // 0-0 que el sitio contradice y que nadie editó a mano es ese relleno, no
+      // un resultado: se corrige. Cualquier otro final se respeta.
+      const previo = existente.score as (ExistenteAamh['score'] & { manualOverride?: unknown }) | null;
+      const esRelleno = existente.status === 'final' && previo?.home === 0 && previo.away === 0
+        && !previo.manualOverride && marcador !== null && (marcador.home !== 0 || marcador.away !== 0);
+
+      if ((existente.status !== 'final' || esRelleno) && marcador) {
         patch.status = 'final';
         patch.score = marcador;
         patch.home_base_points = puntosDe(marcador.home, marcador.away, puntos);
         patch.away_base_points = puntosDe(marcador.away, marcador.home, puntos);
+        patch.home_bonus_points = bonusLocal;
+        patch.away_bonus_points = bonusVisitante;
         cambios.push(`resultado ${marcador.home}-${marcador.away}`);
       } else if (existente.status === 'final' && marcador) {
         const ya = existente.score;
@@ -241,6 +302,12 @@ export function planAamhMatches(input: {
             motivo: 'resultado_contradice_final',
             detalle: `${p.mid}: cargado ${ya ? `${ya.home}-${ya.away}` : 'sin marcador'}, el sitio dice ${marcador.home}-${marcador.away}`,
           });
+        } else if (penales && !ya.penalties) {
+          // Mismo marcador, faltaba la definición: se completa, no se pisa nada.
+          patch.score = { ...ya, penalties: penales };
+          patch.home_bonus_points = bonusLocal;
+          patch.away_bonus_points = bonusVisitante;
+          cambios.push(`penales ${penales.home}-${penales.away}`);
         }
       }
 

@@ -51,6 +51,10 @@ export interface PartidoDeFixture {
   golesLocal: number | null;
   golesVisitante: number | null;
   jugado: boolean;
+  /** definición por penales de un empate; `null` si no hubo */
+  penales?: { local: number; visitante: number } | null;
+  /** "Octavos", "Cuartos", "Semifinal", "Final": solo en la solapa de playoffs */
+  instancia?: string;
 }
 
 export interface RuedaDeFixture {
@@ -134,6 +138,12 @@ function bloques(html: string, clase: string): string[] {
 function campo(html: string, clase: string): string {
   const [primero] = bloques(html, clase);
   return primero === undefined ? '' : texto(primero);
+}
+
+/** El texto de cada `span` de esa clase, en orden. No anidan. */
+function spans(html: string, clase: string): string[] {
+  const re = new RegExp(`<span[^>]*class="(?:[^"]*\\s)?${clase}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)<\\/span>`, 'g');
+  return [...html.matchAll(re)].map((m) => texto(m[1]));
 }
 
 /**
@@ -222,19 +232,34 @@ function parsePartido(anclaHtml: string, href: string): PartidoDeFixture | null 
   const equipos = bloques(anclaHtml, 'team').map((t) => campo(t, 'name'));
   if (equipos.length < 2) return null;
 
-  // El marcador viene en un solo `.goals` con los dos números y un guión.
-  // Sin números el partido todavía no se jugó — y eso no es 0 a 0.
-  const goles = campo(anclaHtml, 'goals').match(/\d+/g) ?? [];
-  const jugado = goles.length === 2;
+  // `.date` trae el día y, pegado, el estado: "final", o la hora si todavía no
+  // se cerró. El "parcial" que sale siempre es un rótulo que el tema esconde
+  // por CSS: no dice nada del partido.
+  const [fecha = ''] = bloques(anclaHtml, 'date');
+  const dia = /\d{1,2}\/\d{1,2}/.exec(texto(fecha))?.[0] ?? texto(fecha);
+  const estado = spans(fecha, 'mpru-hide')[0] ?? '';
+  const instancia = spans(fecha, 'instance')[0]
+    ?? /\b(?:16avos|Octavos|Cuartos|Semifinal(?:es)?|Final|Tercer puesto)\b/.exec(texto(fecha).replace(/^.*\bparcial\b/, ''))?.[0];
+
+  // Los goles y los penales van en `span` separados. Los penales están SIEMPRE,
+  // en "(0)", y solo valen cuando el envoltorio lleva `has-penalties`.
+  const goles = spans(anclaHtml, 'goals').map(entero);
+  const penales = /class="[^"]*\bhas-penalties\b/.test(anclaHtml) ? spans(anclaHtml, 'penalties').map(entero) : [];
+  // Un partido sin cerrar también pinta números: solo "final" es un resultado.
+  const jugado = estado.toLowerCase() === 'final' && goles.length === 2 && goles.every((g) => g !== null);
 
   return {
     mid,
-    dia: campo(anclaHtml, 'date'),
+    dia,
     local: equipos[0],
     visitante: equipos[1],
-    golesLocal: jugado ? Number(goles[0]) : null,
-    golesVisitante: jugado ? Number(goles[1]) : null,
+    golesLocal: jugado ? goles[0] : null,
+    golesVisitante: jugado ? goles[1] : null,
     jugado,
+    penales: jugado && penales.length === 2 && penales[0] !== null && penales[1] !== null
+      ? { local: penales[0], visitante: penales[1] }
+      : null,
+    ...(instancia && { instancia }),
   };
 }
 
@@ -268,6 +293,20 @@ function parseRuedas(html: string): RuedaDeFixture[] {
     }
 
     salida.push({ nro: Number(m[2]), rotulo: rotulos.get(m[1]) ?? m[1], partidos });
+  }
+
+  // Los play-offs no tienen ruedas: la llave entera va en una solapa propia, y
+  // la instancia de cada cruce viaja en su fila.
+  const llave = /<div class="tab tab-playoffs[^"]*"[^>]*>/.exec(contenidos);
+  if (llave) {
+    const desde = llave.index + llave[0].length;
+    const hasta = contenidos.indexOf('<div class="tab tab-', desde);
+    const partidos: PartidoDeFixture[] = [];
+    for (const a of contenidos.slice(desde, hasta < 0 ? undefined : hasta).matchAll(/<a href="(\/resultados\/partido\/\d+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+      const partido = parsePartido(a[2], a[1]);
+      if (partido) partidos.push({ ...partido, instancia: partido.instancia ?? 'Playoffs' });
+    }
+    if (partidos.length) salida.push({ nro: 0, rotulo: 'Playoffs', partidos });
   }
   return salida;
 }
