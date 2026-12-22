@@ -264,7 +264,11 @@ function shooter(ctx: Ctx, s: DuelScene, at: number, swing: number) {
     ctx.fillRect(x - 9, ty, 19, 3);
     if (kit.pattern !== 'liso') {
         ctx.fillStyle = kit.shirt2;
-        for (const k of kit.pattern === 'aros' ? [3, 9, 15] : [8]) ctx.fillRect(x - 12, ty + k, 25, 3);
+        if (kit.pattern === 'bastones') for (const k of [-9, -3, 3, 9]) ctx.fillRect(x + k - 1, ty + 2, 3, 18);
+        else if (kit.pattern === 'cuartos') {
+            ctx.fillRect(x - 12, ty + 2, 12, 9);
+            ctx.fillRect(x, ty + 11, 13, 9);
+        } else for (const k of kit.pattern === 'aros' ? [3, 9, 15] : [8]) ctx.fillRect(x - 12, ty + k, 25, 3);
     }
     const num = pixelText(String([1, 4, 5, 8, 10, 9, 11][d.shooter.i] ?? 10), kit.pattern === 'liso' ? kit.shirt2 : OUTLINE, s.font, 16);
     ctx.drawImage(num, x - Math.floor(num.width / 2), ty + 1);

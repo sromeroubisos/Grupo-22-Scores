@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { roundRobin, seedBracket, standings } from './comp.ts';
 import { HockeyMatch, type DuelKind, type MatchConfig, type Player, type Side } from './engine.ts';
+import { kitOfClub } from './colores.ts';
 import { seeded } from './random.ts';
 import { createCup, createSeason, isRunState, myGame, nextSeason, playRound, type RunState } from './season.ts';
 import { CLUBS, LEAGUES, NATIONS, teamOf } from './teams.ts';
@@ -26,6 +27,33 @@ describe('equipos', () => {
     });
     it('los colores son hexadecimales de seis dígitos', () => {
         for (const t of [...CLUBS, ...NATIONS]) for (const c of [t.kit.shirt, t.kit.shirt2, t.kit.shorts]) assert.match(c, /^#[0-9a-f]{6}$/);
+    });
+});
+
+describe('camisetas', () => {
+    const kit = (name: string, region?: string) => CLUBS.find((t) => t.name === name && (!region || LEAGUES.some((l) => l.region === region && l.clubs.includes(t.id))))?.kit;
+    it('el club viste igual en todas sus ligas y el segundo equipo, como el primero', () => {
+        assert.deepEqual(kit('Tucumán Rugby B'), kit('Tucumán Rugby'));
+        for (const l of LEAGUES) for (const id of l.clubs) assert.deepEqual(teamOf(id).kit, kitOfClub(teamOf(id).name, l.region));
+    });
+    it('el que se llama por un color lleva ese color', () => {
+        assert.equal(kit('Tarcos Blanco')?.shirt, '#f4f4f4');
+        assert.equal(kit('Cauquén Negro')?.shirt, '#1c1c20');
+        assert.notEqual(kit('Remo de Azul')?.shirt2, undefined);
+    });
+    it('Urú Curé va de azul y no lleva rojo', () => {
+        assert.deepEqual([kit('Urú Curé')?.shirt, kit('Urú Curé')?.pattern], ['#1b2848', 'cuartos']);
+        assert.equal(Object.values(kit('Urú Curé') ?? {}).includes('#c8102e'), false);
+    });
+    it('dos clubes con el mismo nombre no comparten camiseta', () => {
+        assert.notDeepEqual(kit('San Martín Rojo', 'Tucumán'), kit('San Martín', 'Buenos Aires'));
+    });
+    it('todos los colores y dibujos existen', () => {
+        for (const t of CLUBS) {
+            assert.ok([t.kit.shirt, t.kit.shirt2, t.kit.shorts, t.kit.socks].every(Boolean), t.name);
+            assert.notEqual(t.kit.shirt, t.kit.shirt2, t.name);
+            assert.ok(['liso', 'aros', 'banda', 'bastones', 'cuartos'].includes(t.kit.pattern), t.name);
+        }
     });
 });
 

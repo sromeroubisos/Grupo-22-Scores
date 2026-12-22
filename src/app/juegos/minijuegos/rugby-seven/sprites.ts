@@ -40,7 +40,7 @@ export interface Look {
 export const FEM_STYLES = ['colita', 'colitaVincha', 'melena', 'trenzasLargas', 'rodeteAlto', 'rulosLargos'] as const;
 export type FemStyle = (typeof FEM_STYLES)[number];
 
-export type Pattern = 'liso' | 'aros' | 'banda';
+export type Pattern = 'liso' | 'aros' | 'banda' | 'bastones' | 'cuartos';
 
 export interface Kit {
     shirt: string;
@@ -514,7 +514,7 @@ export function playerSprite(look: Look, kit: Kit, frame: Frame): HTMLCanvasElem
     if (isFlying(frame)) {
         const body = FLYING[frame];
         // Acostado, el aro o la banda corre a lo ancho del cuerpo: van por columnas.
-        const diveColor = (ch: string, _r: number, col: number): string | null => {
+        const diveColor = (ch: string, r: number, col: number): string | null => {
             switch (ch) {
                 case 'O': return OUTLINE;
                 case 'Q': return kit.shorts;
@@ -527,7 +527,8 @@ export function playerSprite(look: Look, kit: Kit, frame: Frame): HTMLCanvasElem
                 case 'p': return BALL_SHADE;
                 case 'J':
                 case 'j': {
-                    const band = (kit.pattern === 'aros' && col % 4 === 1) || (kit.pattern === 'banda' && col >= 15 && col <= 16);
+                    const band = (kit.pattern === 'aros' && col % 4 === 1) || (kit.pattern === 'banda' && col >= 15 && col <= 16)
+                        || (kit.pattern === 'bastones' && r % 2 === 1) || (kit.pattern === 'cuartos' && (r % 4 < 2) === (col % 6 < 3));
                     const base = band ? kit.shirt2 : kit.shirt;
                     return ch === 'j' ? (base === kit.shirt ? shirtDark : shadeFor(base)) : base;
                 }
@@ -558,7 +559,7 @@ export function playerSprite(look: Look, kit: Kit, frame: Frame): HTMLCanvasElem
         }
     });
 
-    paintRows(ctx, TORSO[parts.torso], 1, top + 12, (ch, row) => {
+    paintRows(ctx, TORSO[parts.torso], 1, top + 12, (ch, row, col) => {
         switch (ch) {
             case 'O': return OUTLINE;
             case 'S': return skin;
@@ -566,7 +567,9 @@ export function playerSprite(look: Look, kit: Kit, frame: Frame): HTMLCanvasElem
             case 'C': return collar;
             case 'J':
             case 'j': {
-                const base = (kit.pattern === 'aros' && (row === 2 || row === 4)) || (kit.pattern === 'banda' && row === 2) ? kit.shirt2 : kit.shirt;
+                const second = (kit.pattern === 'aros' && (row === 2 || row === 4)) || (kit.pattern === 'banda' && row === 2)
+                    || (kit.pattern === 'bastones' && col % 2 === 0) || (kit.pattern === 'cuartos' && (row < 3) === (col < 7));
+                const base = second ? kit.shirt2 : kit.shirt;
                 return ch === 'j' ? (base === kit.shirt ? shirtDark : shadeFor(base)) : base;
             }
             default: return null;

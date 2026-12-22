@@ -11,7 +11,7 @@ import styles from './hockey.module.css';
 const COLORS: [string, string][] = [
     ['#c8102e', 'Rojo'], ['#ef7d1a', 'Naranja'], ['#f0c419', 'Amarillo'], ['#0e7a46', 'Verde'], ['#7cc6ec', 'Celeste'], ['#1f4fa0', 'Azul'], ['#1b2848', 'Azul marino'], ['#6b3fa0', 'Violeta'], ['#f4f4f4', 'Blanco'], ['#26262b', 'Negro'],
 ];
-const PATTERNS: { id: Pattern; label: string }[] = [{ id: 'liso', label: 'Lisa' }, { id: 'aros', label: 'Aros' }, { id: 'banda', label: 'Banda' }];
+const PATTERNS: { id: Pattern; label: string }[] = [{ id: 'liso', label: 'Lisa' }, { id: 'aros', label: 'Aros' }, { id: 'banda', label: 'Banda' }, { id: 'bastones', label: 'Bastones' }, { id: 'cuartos', label: 'Cuartos' }];
 const FIRST = ['Atlético', 'Hockey Club', 'Deportivo', 'Social', 'Unión'];
 const LAST = ['del Bajo', 'La Ribera', 'Los Teros', 'El Ombú', 'del Oeste', 'Las Lomas', 'El Faro', 'Los Aromos'];
 const any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];

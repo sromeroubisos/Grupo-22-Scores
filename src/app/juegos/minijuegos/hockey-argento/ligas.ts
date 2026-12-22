@@ -1,7 +1,7 @@
 /*
  * Las ligas locales de todo el país. Datos puros: los clubes de cada una van del más fuerte al más flojo.
  * El orden sale de la última tabla o de los últimos resultados que se encontraron; donde no hay, es aproximado.
- * Los niveles son nuestros. Los colores que no están en COLORS los arma el juego a partir del nombre.
+ * Los niveles son nuestros. Las camisetas están en colores.ts.
  */
 export const ZONES = ['Buenos Aires', 'Centro', 'Litoral', 'Cuyo', 'NOA', 'NEA', 'Patagonia'] as const;
 export type Zone = (typeof ZONES)[number];
@@ -19,18 +19,6 @@ export interface LocalLeague {
     low: number;
     clubs: string;
 }
-
-/** Color principal, para los clubes de los que se conoce. */
-export const COLORS: Record<string, string> = {
-    Talleres: '#1b2848', 'Carlos Paz': '#0e7a46', 'Jockey Villa María': '#036d03', 'Sporting Alta Gracia': '#1f4fa0', Belgrano: '#7cc6ec',
-    'Los Tordos': '#1f3a8a', Murialdo: '#f0c419', 'Regatas Andino': '#1f4fa0', 'Maristas de San Rafael': '#0e7a46', Alemán: '#f4f4f4', Vistalba: '#0e7a46', 'Santiago Lawn Tennis': '#c8102e',
-    'Boca Unidos': '#f0c419', 'San Patricio': '#c8102e', 'San Juan Rugby': '#00a365', 'Gimnasia y Tiro': '#1faee2', 'Universitario de Salta': '#00a235', 'Jockey de Salta': '#ff0101', Tigres: '#0a0a0a',
-    'Old Lions': '#0000fb', 'Independiente de Neuquén': '#c8102e', 'Los Pehuenes': '#0e7a46',
-    'Universitario de Bahía Blanca': '#f4f4f4', 'El Nacional': '#7cc6ec', Pacífico: '#0e7a46', 'Argentino de Bahía Blanca': '#1f4fa0', Palihue: '#0e7a46', 'Sporting de Punta Alta': '#c8102e', CRAR: '#0e7a46',
-    'Atlético Franck': '#c8102e', Unión: '#c8102e', 'Talleres de Paraná': '#c8102e', 'Estudiantes de Paraná': '#f0c419', Tilcara: '#0e7a46', Capibá: '#f0c419', CASI: '#1b2848', SIC: '#1f4fa0', Ferro: '#0e7a46',
-    Banfield: '#0e7a46', Lanús: '#a3122a', Vélez: '#1f4fa0', 'Boca Juniors': '#1f3a8a', Colón: '#c8102e', Hurling: '#332462',
-    'El Quilla': '#1f4fa0', 'Newell’s': '#f42121', 'Rosario Central': '#144178',
-};
 
 export const LOCAL: LocalLeague[] = [
     { id: 'cba-b-d', zone: 'Centro', region: 'Córdoba', name: 'Damas B', gender: 'damas', level: 2, up: 'cba-d', down: 'cba-c-d', top: 61, low: 50, clubs: 'Talleres|Carlos Paz|Jockey Villa María|San Martín de Villa María|Córdoba Athletic Negro|El Carmen|Córdoba Rugby|La Tablada Rojo|La Salle Blanco|Antártida Argentina|Córdoba Athletic Rojo' },
