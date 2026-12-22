@@ -31,6 +31,7 @@ import {
     type Area,
     type IntlState,
 } from './intl';
+import { intlWorld } from './handicap';
 import styles from './seven.module.css';
 
 type Flag = (id: string) => ReactNode;
@@ -181,10 +182,10 @@ export function IntlSquad({ r, onSign, onCall, onStart }: { r: IntlState; onSign
                             </span>
                             <span className={styles.rosterAge}>
                                 {p.pos === 'fw' ? 'Forward' : 'Back'} · {p.age} años · {p.caps} caps · {ORIGIN[p.origin]}
-                                {waiting ? ` · elegible en ${p.from}` : ''} · techo {p.pot.toFixed(1)}
+                                {waiting ? ` · elegible en ${p.from}` : ''} · techo {intlWorld(p.pot)}
                                 {why && <small className={styles.rosterWhy}>{why}</small>}
                             </span>
-                            <span className={p.ovr >= 7 ? styles.fixWin : p.ovr < 4 ? styles.fixLoss : undefined}>{p.ovr.toFixed(1)}</span>
+                            <span className={p.ovr >= 7 ? styles.fixWin : p.ovr < 4 ? styles.fixLoss : undefined}>{intlWorld(p.ovr)}</span>
                             <span className={styles.rosterActions}>
                                 <button
                                     type="button"
@@ -224,9 +225,9 @@ export function IntlSquad({ r, onSign, onCall, onStart }: { r: IntlState; onSign
                                 {p.first} {p.last}
                             </span>
                             <span className={styles.rosterAge}>
-                                {p.pos === 'fw' ? 'Forward' : 'Back'} · llega en {r.season + (20 - p.age)} · techo {p.pot.toFixed(1)}
+                                {p.pos === 'fw' ? 'Forward' : 'Back'} · llega en {r.season + (20 - p.age)} · techo {intlWorld(p.pot)}
                             </span>
-                            <span>{p.ovr.toFixed(1)}</span>
+                            <span>{intlWorld(p.ovr)}</span>
                         </li>
                     ))}
                 </ul>
@@ -238,7 +239,7 @@ export function IntlSquad({ r, onSign, onCall, onStart }: { r: IntlState; onSign
                 r.offers.map((o) => (
                     <div key={o.id} className={styles.nacAsk}>
                         <span className={styles.nacAskQ}>
-                            {o.first} {o.last} · {o.pos === 'fw' ? 'Forward' : 'Back'} · {o.age} años · nivel {o.ovr.toFixed(1)} · techo {o.pot.toFixed(1)}
+                            {o.first} {o.last} · {o.pos === 'fw' ? 'Forward' : 'Back'} · {o.age} años · nivel {intlWorld(o.ovr)} · techo {intlWorld(o.pot)}
                         </span>
                         <small className={styles.nacAskNote}>
                             {o.kind === 'herencia' ? 'Por herencia' : 'Por residencia'}. {o.note}

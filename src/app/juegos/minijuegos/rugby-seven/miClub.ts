@@ -17,6 +17,7 @@ import { defaultNames, nameFromSeed, nameFromText, type PlayerName } from './nam
 import { closeRound, createTour, finalRanking, groupStandings, ratingOf, triesOfScore, type TourDef, type TourState } from './tours';
 import type { Difficulty, Duration, SevenTeam } from './teams';
 import type { PlayerSkill } from './engine';
+import { playerWorld, pointScale, type LevelGroup } from './handicap';
 
 /* ───────────────────────── la pirámide ───────────────────────── */
 
@@ -218,6 +219,12 @@ export interface MiClubState {
     moves?: { season: number; lines: string[] };
     /** El histórico: cada temporada cerrada, con los campeones, quién subió y bajó y cómo le fue al club. */
     archive?: McSeasonArchive[];
+    /** Potencial de los juveniles fichados. No se muestra nunca más: solo pesa en cómo crecen. */
+    pots?: Record<number, number>;
+    /** Jugadores vendidos esta temporada (hay un tope). */
+    sold?: number;
+    /** Lo último que pasó en el mercado, para contarlo ahí mismo. */
+    marketNote?: string;
     /** Lo que dejó el cierre del último año en el plantel (retiros, juveniles). */
     lastNotes?: string[];
 }
@@ -232,6 +239,11 @@ export interface McSeasonArchive {
     cups: { name: string; champion: string }[];
 }
 
+/** La escala de valoración del club propio (0 a 99): la de su mundo. */
+export const mcGroup = (r: { world?: McWorld }): LevelGroup => (r.world === 'eu' ? 'europa' : 'sudamerica');
+export const mcOvr = (r: { world?: McWorld }, ovr: number) => playerWorld(mcGroup(r), ovr);
+export const mcPoints = (r: { world?: McWorld }, d: number) => Math.round(d * pointScale(mcGroup(r)));
+
 /** Un jugador en el mercado: su ficha, su nombre, de dónde viene y cuánto cuesta. */
 export interface McOffer {
     id: number;
@@ -240,6 +252,12 @@ export interface McOffer {
     /** Club real de donde viene (los inventados no traen). */
     from?: string;
     price: number;
+    /** Juvenil: hasta dónde puede llegar. Se ve acá y solo acá: al ficharlo deja de mostrarse. */
+    pot?: number;
+    /** Clubes que también lo quieren y hasta cuánto llegan (no se muestra). */
+    rivals?: { club: string; max: number }[];
+    /** La puja abierta: la última oferta y qué club la hizo. */
+    bid?: { price: number; by: string };
 }
 
 export interface McSponsor {
@@ -452,7 +470,7 @@ function mineTour(def: TourDef, difficulty: Difficulty, duration: Duration): Tou
  * que una temporada alcance para 2 o 3 refuerzos del nivel de la división, no para comprarse Primera.
  */
 export const PAY_BY_LEVEL: Record<McLevel, number> = { base: 10, quinta: 12, cuarta: 15, tercera: 18, segunda: 22, primera: 26, sa4: 11, sa3: 16, sa2: 22, sa1: 26, eu6: 10, eu5: 12, eu4: 15, eu3: 18, eu2: 22, eu1: 26 };
-export const PAY = { win: 10, draw: 4, try: 1, cupRound: 5, nacRound: 10, libRound: 15, wccRound: 25 };
+export const PAY = { win: 10, draw: 4, try: 1, cupRound: 5, nacRound: 10, libRound: 15, wccRound: 25, objective: 8 };
 export const PRIZE = { ascenso: 80, liga: 100, copa: 60, nac: 150, lib: 220, wcc: 400 };
 export const SQUAD_MAX = 14;
 
@@ -475,12 +493,12 @@ export const FACILITIES: { id: McFacility; label: string; effect: (lvl: number) 
         effect: (lvl) =>
             lvl <= 1
                 ? `Entrenamiento básico: "Mejorar" sube ${trainStepAt(lvl).toFixed(2).replace('.', ',')}.`
-                : `Los jugadores crecen ${(0.04 * (lvl - 1)).toFixed(2).replace('.', ',')} más por año, y "Mejorar" sube ${trainStepAt(lvl).toFixed(2).replace('.', ',')}.`,
+                : `Los jugadores crecen ${(0.04 * (lvl - 1) * 4.2).toFixed(1).replace('.', ',')} puntos más por año, y "Entrenar" sube cerca de ${(trainStepAt(lvl) * 4.2).toFixed(1).replace('.', ',')}.`,
         costs: [50, 120, 220, 360],
     },
     {
         id: 'inferiores', label: 'Inferiores',
-        effect: (lvl) => `Cada temporada sube un juvenil de 18 años, de valoración ${(-0.7 + 0.25 * (lvl - 1)).toFixed(2).replace('.', ',')} respecto del plantel.`,
+        effect: (lvl) => `Cada temporada sube un juvenil de 18 años, ${lvl < 4 ? `unos ${Math.round((0.7 - 0.25 * (lvl - 1)) * 4.2)} puntos por debajo` : 'al nivel o por arriba'} del promedio del plantel.`,
         costs: [40, 100, 190, 320],
     },
 ];
@@ -610,8 +628,6 @@ export function trainStepFor(r: MiClubState): number {
 /** Lo que cuesta entrenar a un jugador: según lo que vale, y cada vez más en la misma temporada. */
 export const trainCostFor = (r: MiClubState, p: Player) => Math.max(6, Math.round(priceOf(p) * 0.12)) * (1 + (r.trainings?.[p.id!] ?? 0));
 
-const fmt1 = (v: number) => v.toFixed(1).replace('.', ',');
-
 /** Lo que cuesta mejorar a un jugador (+0,3 de valoración), una vez por temporada. */
 export const trainCost = (p: Player) => Math.max(6, Math.round(priceOf(p) * 0.2));
 
@@ -670,7 +686,26 @@ function payMatches(r: MiClubState, t: TourState) {
 
 /* ───────────────────────── el mercado ───────────────────────── */
 
-/** Seis jugadores para fichar: inventados alrededor del nivel del club y, desde Tercera, de clubes reales de arriba. */
+/** Cuánto hay que poner para superar una oferta. */
+const raise = (v: number) => v + Math.max(2, Math.round(v * 0.08));
+/** Lo que cuesta la próxima oferta por un jugador: el precio de salida o superar la última. */
+export const bidPrice = (o: McOffer) => (o.bid ? raise(o.bid.price) : o.price);
+/** Forward o back, por el peso: es lo que se puede buscar en el mercado. */
+export const isForward = (p: Player) => (p.b?.[0] ?? 95) >= 97;
+
+/** Quiénes más quieren a un jugador: a los buenos y a los pibes los buscan más. Con competencia, arranca más barato. */
+function addRivals(r: MiClubState, o: McOffer, avg: number, rand: () => number): McOffer {
+    const levels = levelsOf(r);
+    const i = levels.findIndex((l) => l.id === (levelOf(r, MC_ME) ?? levels.at(-1)!.id));
+    const pool = [...new Set([...r.divisions[levels[Math.max(0, i - 1)].id], ...r.divisions[levels[i].id]])].filter((c) => c !== MC_ME && c !== o.from).sort();
+    const heat = 0.35 + ((o.player.ovr ?? 1) > avg ? 0.25 : 0) + (o.pot ? 0.2 : 0);
+    const n = (rand() < heat ? 1 : 0) + (rand() < heat * 0.5 ? 1 : 0);
+    if (!n || !pool.length) return o;
+    const rivals = Array.from({ length: n }, () => ({ club: pool[Math.floor(rand() * pool.length)], max: Math.round(o.price * (0.85 + rand() * 0.45)) }));
+    return { ...o, price: Math.max(5, Math.round(o.price * 0.9)), rivals: rivals.filter((x, k) => rivals.findIndex((y) => y.club === x.club) === k) };
+}
+
+/** Los jugadores para fichar (ocho, más dos juveniles con potencial): inventados alrededor del nivel del club y, desde Tercera, de clubes reales de arriba. */
 function makeOffers(r: MiClubState, rand: () => number): McOffer[] {
     const level = levelOf(r, MC_ME) ?? 'base';
     const xi = starters(r);
@@ -687,7 +722,7 @@ function makeOffers(r: MiClubState, rand: () => number): McOffer[] {
     // mejor que la división se consigue fichándolo, pero no es lo normal; sin este tope, cada ventana
     // traía jugadores arriba del propio plantel y el equipo subía sin freno.
     const ceiling = Math.min(worldCeiling(r) - 0.4, divisionCap(r) + 0.6);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
         const id = r.nextId++;
         const age = 19 + Math.floor(rand() * 13);
         if (i < reals) {
@@ -711,13 +746,22 @@ function makeOffers(r: MiClubState, rand: () => number): McOffer[] {
             out.push({ id, player, name: nameFromSeed(team, `${r.team.name}:mercado:${id}`), price: priceOf(player) });
         }
     }
-    return out.sort((a, b) => (b.player.ovr ?? 0) - (a.player.ovr ?? 0));
+    // Dos juveniles: hoy rinden menos que el plantel, pero se sabe hasta dónde pueden llegar.
+    const top = Math.min(worldCeiling(r), divisionCap(r) + 1.2);
+    for (let i = 0; i < 2; i++) {
+        const id = r.nextId++;
+        const player = makePlayer(id, Math.min(ceiling, avg - 0.6 + gauss(rand) * 0.4), 17 + Math.floor(rand() * 3), rand);
+        const now = player.ovr ?? 1;
+        const pot = Math.round(Math.min(10, Math.max(now + 0.4, Math.min(top, now + 0.8 + rand() * 2.6))) * 10) / 10;
+        out.push({ id, player, pot, name: nameFromSeed(team, `${r.team.name}:juvenil:${id}`), price: Math.max(priceOf(player), Math.round(priceOf({ ...player, ovr: (now + pot) / 2 }) * 0.8)) });
+    }
+    return out.map((o) => addRivals(r, o, avg, rand)).sort((a, b) => (b.player.ovr ?? 0) - (a.player.ovr ?? 0));
 }
 
 /** Por qué no se puede fichar a un jugador (null: se puede). */
 export function signBlock(r: MiClubState, o: McOffer): string | null {
-    if (r.squad.length >= SQUAD_MAX) return `El plantel está lleno (${SQUAD_MAX}): liberá a un jugador para hacer lugar.`;
-    if (r.credits < o.price) return `Te faltan ${o.price - r.credits} créditos.`;
+    if (r.squad.length >= SQUAD_MAX) return `El plantel está lleno (${SQUAD_MAX}): vendé o liberá a un jugador para hacer lugar.`;
+    if (r.credits < bidPrice(o)) return `Te faltan ${bidPrice(o) - r.credits} créditos.`;
     return null;
 }
 
@@ -729,21 +773,86 @@ function withClub(s: TourState, fn: (r: MiClubState) => void): TourState {
     return { ...s, miclub: r };
 }
 
-export function mcSign(s: TourState, offerId: number): TourState {
+const clubName = (id: string) => CLUB_NAME.get(id) ?? id;
+const offerName = (o: McOffer) => `${o.name.first} ${o.name.last}`.trim();
+
+/**
+ * Ofertar por un jugador. Si ningún club puede superarla, firma en el momento; si alguno llega, sube la
+ * puja y queda esperando la respuesta. Lo que cada rival está dispuesto a poner se decide al abrir el
+ * mercado: recargar no cambia nada.
+ */
+export function mcBid(s: TourState, offerId: number): TourState {
     return withClub(s, (r) => {
         const o = r.offers?.find((x) => x.id === offerId);
         if (!o || signBlock(r, o)) return;
-        r.credits -= o.price;
+        const mine = bidPrice(o);
+        const next = raise(mine);
+        const rival = [...(o.rivals ?? [])].sort((a, b) => b.max - a.max || a.club.localeCompare(b.club)).find((x) => x.max >= next);
+        if (rival) {
+            o.bid = { price: next, by: rival.club };
+            r.marketNote = `${clubName(rival.club)} subió la oferta por ${offerName(o)} a ${next} créditos.`;
+            return;
+        }
+        r.credits -= mine;
         r.squad.push({ ...o.player, id: o.id });
         r.names[o.id] = o.name;
+        if (o.pot) r.pots = { ...(r.pots ?? {}), [o.id]: o.pot };
         r.offers = r.offers!.filter((x) => x.id !== offerId);
-        r.news = [...(r.news ?? []), `Fichaste a ${o.name.first} ${o.name.last}${o.from ? ` (de ${CLUB_NAME.get(o.from) ?? o.from})` : ''} por ${o.price} créditos.`];
+        r.marketNote = `Fichaste a ${offerName(o)}${o.from ? ` (de ${clubName(o.from)})` : ''} por ${mine} créditos.`;
+        r.news = [...(r.news ?? []), r.marketNote];
+    });
+}
+
+function rivalSigns(r: MiClubState, o: McOffer) {
+    if (!o.bid) return;
+    r.offers = r.offers?.filter((x) => x.id !== o.id);
+    r.marketNote = `${offerName(o)} firmó con ${clubName(o.bid.by)} por ${o.bid.price} créditos.`;
+    r.news = [...(r.news ?? []), r.marketNote];
+}
+
+/** Bajarse de una puja: se lo lleva el club que ofreció más. */
+export function mcFold(s: TourState, offerId: number): TourState {
+    return withClub(s, (r) => {
+        const o = r.offers?.find((x) => x.id === offerId);
+        if (o) rivalSigns(r, o);
+    });
+}
+
+/** Cuántos jugadores se pueden vender por temporada. */
+export const SALES_MAX = 2;
+/** Lo que paga otro club: la mitad de lo que vale. Comprar para revender nunca deja ganancia. */
+export const sellPrice = (p: Player) => Math.max(3, Math.round(priceOf(p) * 0.5));
+export const sellBlock = (r: MiClubState, playerId: number) =>
+    releaseBlock(r, playerId) ?? ((r.sold ?? 0) >= SALES_MAX ? `Ya vendiste ${SALES_MAX} jugadores esta temporada.` : null);
+
+export function mcSell(s: TourState, playerId: number): TourState {
+    return withClub(s, (r) => {
+        const p = r.squad.find((x) => x.id === playerId);
+        if (!p || sellBlock(r, playerId)) return;
+        const rand = seeded(`${r.team.name}:${r.season}:venta:${playerId}`);
+        const pool = [...(r.divisions[levelOf(r, MC_ME) ?? levelsOf(r).at(-1)!.id] ?? [])].filter((c) => c !== MC_ME).sort();
+        const club = pool[Math.floor(rand() * pool.length)];
+        const price = sellPrice(p);
+        const n = r.names[playerId];
+        r.credits += price;
+        r.sold = (r.sold ?? 0) + 1;
+        r.squad = r.squad.filter((x) => x.id !== playerId);
+        r.lineup = r.lineup?.filter((id) => id !== playerId);
+        r.news = [...(r.news ?? []), `Vendiste a ${n ? `${n.first} ${n.last}`.trim() : 'un jugador'}${club ? ` a ${clubName(club)}` : ''} por ${price} créditos.`];
+    });
+}
+
+/** El premio por cumplir el objetivo del partido. */
+export function mcObjective(s: TourState): TourState {
+    return withClub(s, (r) => {
+        r.credits += PAY.objective;
+        r.lastGain = `${r.lastGain ? `${r.lastGain.replace(/\.$/, '')}, ` : ''}${PAY.objective} por el objetivo.`;
     });
 }
 
 /** Por qué no se puede liberar a un jugador (null: se puede). */
 export const releaseBlock = (r: MiClubState, playerId?: number) =>
-    playerId !== undefined && r.marquee?.id === playerId ? 'Es tu jugador: no se libera.' : r.squad.length <= SQUAD_MIN ? `Hacen falta al menos ${SQUAD_MIN} jugadores en el plantel.` : null;
+    playerId !== undefined && r.marquee?.id === playerId ? 'Es tu jugador: no se va del club.' : r.squad.length <= SQUAD_MIN ? `Hacen falta al menos ${SQUAD_MIN} jugadores en el plantel.` : null;
 
 export function mcRelease(s: TourState, playerId: number): TourState {
     return withClub(s, (r) => {
@@ -758,8 +867,8 @@ export function mcRelease(s: TourState, playerId: number): TourState {
 /** Por qué no se puede mejorar a un jugador (null: se puede). */
 export function trainBlock(r: MiClubState, p: Player): string | null {
     const cap = divisionCap(r);
-    if ((p.ovr ?? 1) >= cap) return `Llegó al techo de la división (${fmt1(cap)}): crece cuando el club sube.`;
-    if (seasonGain(r, p.id!) >= SEASON_GROWTH_MAX - 0.05) return `Ya mejoró lo máximo de esta temporada (+${fmt1(SEASON_GROWTH_MAX)}).`;
+    if ((p.ovr ?? 1) >= cap) return `Llegó al techo de la división (${mcOvr(r, cap)}): crece cuando el club sube.`;
+    if (seasonGain(r, p.id!) >= SEASON_GROWTH_MAX - 0.05) return `Ya mejoró lo máximo de esta temporada (+${mcPoints(r, SEASON_GROWTH_MAX)}).`;
     const cost = trainCostFor(r, p);
     if (r.credits < cost) return `Te faltan ${cost - r.credits} créditos.`;
     return null;
@@ -936,6 +1045,8 @@ export function mcAfterRound(s0: TourState): TourState {
 
     // Los partidos propios de esta fecha se cobran (una sola vez cada uno).
     payMatches(r, s);
+    // Una puja sin contestar no espera: el jugador firma con el que ofreció más.
+    for (const o of [...(r.offers ?? [])]) if (o.bid) rivalSigns(r, o);
 
     // Un torneo propio que se terminó en esta fecha: la noticia.
     if (s0.done && !s0.miclub.news?.includes(s0.tourId)) {
@@ -1031,6 +1142,8 @@ export function startSeason(r: MiClubState, difficulty: Difficulty, duration: Du
     r.trained = [];
     r.gains = {};
     r.trainings = {};
+    r.sold = 0;
+    r.marketNote = undefined;
     r.record = [0, 0, 0];
     r.lastGain = undefined;
     const rand = seeded(`${r.team.name}:${r.season}:mercado`);
@@ -1185,9 +1298,13 @@ function developSquad(r: MiClubState, rand: () => number): string[] {
         // El entrenamiento (la instalación) suma a todos un poco por año.
         const gym = 0.04 * ((r.facilities?.entreno ?? 1) - 1);
         const now = p.ovr ?? 1;
-        let grow = base + play + gym + gauss(rand) * 0.08;
+        // Un juvenil con potencial crece rápido hasta llegar, aunque pase el techo de la división.
+        const pot = age <= 25 ? r.pots?.[p.id!] ?? 0 : 0;
+        const rise = pot > now ? Math.min(0.9, (pot - now) * 0.35) : 0;
+        const roof = Math.max(cap, pot);
+        let grow = base + play + gym + rise + gauss(rand) * 0.08;
         // Los topes: nunca más de 1,5 en el año (contando lo entrenado) ni arriba del techo de la división.
-        if (grow > 0) grow = Math.max(0, Math.min(grow, SEASON_GROWTH_MAX - seasonGain(r, p.id!), cap - now));
+        if (grow > 0) grow = Math.max(0, Math.min(grow, SEASON_GROWTH_MAX - seasonGain(r, p.id!), roof - now));
         const ovr = Math.round(Math.max(1, Math.min(10, now + grow)) * 10) / 10;
         const step = Math.round(ovr - (p.ovr ?? 1));
         const s = (p.s ?? [1, 1, 1, 1]).map((v) => Math.max(1, Math.min(10, v + step))) as [number, number, number, number];
@@ -1206,7 +1323,7 @@ function developSquad(r: MiClubState, rand: () => number): string[] {
         const id = r.nextId++;
         const p = makePlayer(id, avg - 0.7 + 0.25 * ((r.facilities?.inferiores ?? 1) - 1) + gauss(rand) * 0.4, 18, rand);
         r.names[id] = nameFromSeed(team, `${r.team.name}:${id}`);
-        notes.push(`Llega de las inferiores ${r.names[id].first} ${r.names[id].last} (valoración ${(p.ovr ?? 1).toFixed(1).replace('.', ',')}).`);
+        notes.push(`Llega de las inferiores ${r.names[id].first} ${r.names[id].last} (valoración ${mcOvr(r, p.ovr ?? 1)}).`);
         out.push(p);
     } else notes.push('El juvenil del año no tuvo lugar: el plantel está lleno.');
     r.squad = out;

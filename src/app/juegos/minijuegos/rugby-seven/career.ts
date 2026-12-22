@@ -44,6 +44,7 @@
 import { AR_LABEL_OVERRIDE, AR_SEVEN_CUPOS, AR_SEVEN_DIVISIONS, arClubById, branchLabel, CBA_DESARROLLO_ZONES, FEM_GUEST_IDS, isArgBranch, isFemBranch, isLeagueBranch, type ArBranch } from './arClubs';
 import { femLook, isFemClub, randomLook, type Look } from './sprites';
 import { CLUB_LEAGUES } from './clubs';
+import { levelGroupOf, playerWorld } from './handicap';
 import { PALMARES_KEYS, PALMARES_LABEL, realTitles, type TitleRow } from './palmares';
 import { nameFromSeed, nameFromText, playerNames, type PlayerName } from './names';
 import type { Difficulty, Duration, SevenTeam } from './teams';
@@ -770,7 +771,7 @@ function evolveRosters(r: CareerState) {
             keep.push(np);
             if (club === r.me && team) {
                 const n = careerPlayerName({ ...r, rosters: { ...r.rosters, [club]: keep } }, team, np.id as number);
-                mine.push(`Sube de la cantera ${n.first} ${n.last} (${np.age} años, valoración ${(np.ovr ?? 0).toFixed(1)}).`);
+                mine.push(`Sube de la cantera ${n.first} ${n.last} (${np.age} años, valoración ${playerWorld(levelGroupOf(club), np.ovr ?? 1)}).`);
             }
         }
         r.rosters![club] = keep;
@@ -973,7 +974,7 @@ function midSeason(r: CareerState) {
         if (p.out?.kind === 'fra') {
             delete p.out;
             p.ovr = capOvr((p.ovr ?? 5) + 0.5);
-            pushNews(r, { kind: 'back', who: p.id, title: `Volvió ${fullName(r, p.id as number)}`, text: `Terminó su temporada con ${franchiseOf(r.me)} y vuelve al club con medio punto más de valoración.` });
+            pushNews(r, { kind: 'back', who: p.id, title: `Volvió ${fullName(r, p.id as number)}`, text: `Terminó su temporada con ${franchiseOf(r.me)} y vuelve al club con más valoración.` });
         }
     }
     if (r.midDone) return;

@@ -15,6 +15,7 @@
 import { DIFF, cpuRatingFor, type DiffParams, type Difficulty, type SevenTeam } from './teams';
 import { playerNames } from './names';
 import { DIVE_ANCHOR, drawBall, playerSprite, SPRITE_H, type Frame, type Kit, type Look } from './sprites';
+import { drawBall3d, drawField3d, drawFigure3d, drawPosts3d, project, type Cam, type FigurePose } from './vista3d';
 
 // Cancha grande respecto del jugador: 80 m a la vista y 70 m de ancho en 210 px,
 // así hay lugar para abrir la pelota, patear al fondo y que el fullback se vea.
@@ -28,12 +29,14 @@ const FIELD_TOP = 48;
 const TRY_R = 110;
 const TRY_L = 10;
 const WIDTH = 70;
+/** Ancho de la tribuna antes de repetirse, en píxeles (400 lugares de 3). */
+const STAND_W = 1200;
 /** Trote para reacomodarse entre jugadas: nadie cruza la cancha en un cuadro. */
 const WALK_SPEED = 9;
 
 type Side = 0 | 1;
 type Pose = 'stand' | 'ground' | 'dive' | 'celebrate' | 'scrum';
-export type Phase = 'ready' | 'play' | 'ruck' | 'scrum' | 'lineout' | 'try' | 'conv' | 'convResult' | 'drop' | 'dropResult' | 'whistle' | 'halftime' | 'end';
+export type Phase = 'ready' | 'play' | 'ruck' | 'scrum' | 'lineout' | 'try' | 'conv' | 'convResult' | 'drop' | 'dropResult' | 'replay' | 'whistle' | 'halftime' | 'end';
 
 interface Player {
     side: Side;
@@ -128,6 +131,57 @@ type Minigame =
     | { kind: 'ruck'; mash: number }
     | { kind: 'timing'; cursor: number; dir: 1 | -1; speed: number; zone: number; userActs: boolean; done: boolean; win: boolean }
     | null;
+
+/**
+ * La patada a los palos, vista desde atrás del pateador. El jugador apunta y carga la fuerza; la pelota
+ * va adonde la mandó. `aim` es el ángulo respecto del centro de los palos (radianes, + a la derecha).
+ */
+interface KickGame {
+    side: Side;
+    user: boolean;
+    quick: boolean; // drop: menos tiempo y más temblor, sin cambiar de pateador
+    kicker: Player;
+    x: number;
+    y: number;
+    gx: number;
+    base: number;
+    aim: number;
+    wind: number; // metros que corre la pelota de costado a los 30 m
+    power: number;
+    powerDir: 1 | -1;
+    charging: boolean;
+    drag: { aim: number } | null;
+    t: number;
+    left: number;
+    stage: 'aim' | 'run' | 'fly' | 'done';
+    runT: number;
+    yaw: number;
+    ft: number;
+    pos: { x: number; y: number; h: number };
+    ok: boolean;
+    post: boolean;
+    plan: { yaw: number; ok: boolean } | null; // la del rival: ya se sabe cómo termina
+}
+
+/** Cámaras de la repetición del try. */
+export type ReplayCam = 'side' | 'front' | 'back';
+interface Snap {
+    ps: { x: number; y: number; vx: number; vy: number; pose: Pose; facing: 1 | -1; anim: number; down: number; lunge: number; passT: number; rucking: boolean }[];
+    b: { x: number; y: number; h: number };
+    holder: number;
+}
+/** Cuadros por segundo y segundos que guarda la repetición. */
+const SNAP_FPS = 30;
+const SNAP_SECS = 5;
+
+const DEG = Math.PI / 180;
+/** Cuánto tiembla la mira, en grados, con un pateador promedio. */
+const SWAY: Record<Difficulty, number> = { 'muy-facil': 1, facil: 2, normal: 3.2, dificil: 4.2, leyenda: 5.2, extremo: 6 };
+/** Viento máximo: metros que corre la pelota a los 30 m. */
+const WIND: Record<Difficulty, number> = { 'muy-facil': 0.8, facil: 1.4, normal: 2.2, dificil: 3, leyenda: 3.6, extremo: 4.2 };
+const KICK_SPEED = 24; // m/s sobre el piso
+const KICK_TAN = 0.9; // con qué ángulo sale
+const BAR = 3;
 
 export interface MatchConfig {
     home: SevenTeam;
@@ -247,6 +301,10 @@ export interface Hud {
     phase: Phase;
     carrier: string | null; // "7 · F. Ferreyra"
     drill: DrillState | null;
+    /** Patada a los palos en curso: quién patea y qué pulso tiene (1 a 5). */
+    kick: { name: string; slot: number; pulse: number; canChange: boolean; aiming: boolean; quick: boolean } | null;
+    /** Cámara de la repetición, si se está viendo. */
+    replay: ReplayCam | null;
 }
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -646,8 +704,7 @@ export class SevenMatch {
             mg.mash += 1;
             return;
         }
-        if (this.phase === 'drop' && this.dropPrep > 0) return; // todavía se está acomodando
-        if ((this.phase === 'lineout' || this.phase === 'conv' || this.phase === 'drop') && mg?.kind === 'timing' && mg.userActs && !mg.done) {
+        if (this.phase === 'lineout' && mg?.kind === 'timing' && mg.userActs && !mg.done) {
             mg.done = true;
             mg.win = Math.abs(mg.cursor - 0.5) <= mg.zone / 2;
             this.phaseT = Math.min(this.phaseT, 0.5);
@@ -1442,7 +1499,7 @@ export class SevenMatch {
         c.vx = this.dir(side) * 6;
         c.vy = 0;
         this.phase = 'try';
-        this.phaseT = 2.2;
+        this.phaseT = 2.8;
         this.ball.holder = c;
         this.puff(c.x + this.dir(side) * 2, c.y, 14);
         this.shake = 1;
@@ -1451,43 +1508,279 @@ export class SevenMatch {
         this.note(side, `Try de ${this.nameOf(c)}`, true, { slot: c.i, kind: 'try' });
     }
 
+    /* ---------------- patada a los palos ---------------- */
+
+    private kg: KickGame | null = null;
+    /** El pateador que eligió el usuario: queda para las que siguen. */
+    private kickerPick: number | null = null;
+
+    /** Los siete de un lado, del mejor pateador al peor. A igual pie, el apertura. */
+    private kickers(side: Side): Player[] {
+        return this.team(side).sort((a, b) => this.skill(b, 'kick') - this.skill(a, 'kick') || Number(b.i === 4) - Number(a.i === 4) || a.i - b.i);
+    }
+
+    private setKick(side: Side, kicker: Player, x: number, y: number, quick: boolean, plan: boolean | null) {
+        const gx = side === 0 ? TRY_R : TRY_L;
+        const base = Math.atan2(WIDTH / 2 - y, gx - x);
+        const w = WIND[this.cfg.difficulty];
+        let fixed: KickGame['plan'] = null;
+        if (plan !== null) {
+            const off = plan ? (rnd() - 0.5) * 3.6 : (rnd() < 0.5 ? -1 : 1) * (3.5 + rnd() * 3);
+            fixed = { yaw: Math.atan2(WIDTH / 2 + off - y, gx - x), ok: plan };
+        }
+        this.kg = {
+            side, user: plan === null, quick, kicker, x, y, gx, base,
+            // La mira no arranca en el centro: hay que llevarla.
+            aim: plan === null ? (rnd() < 0.5 ? -1 : 1) * (4 + rnd() * 4) * DEG : 0,
+            wind: plan === null ? (rnd() * 2 - 1) * w : 0,
+            power: 0, powerDir: 1, charging: false, drag: null, t: 0, left: quick ? 5 : 15,
+            stage: 'aim', runT: 0, yaw: base, ft: 0, pos: { x, y, h: 0 }, ok: false, post: false, plan: fixed,
+        };
+    }
+
+    /** Alcance sobre el piso, en metros, según la fuerza y el pie del pateador. */
+    private kickRange = (k: KickGame, power: number) => (24 + 44 * power) * Math.sqrt(this.fKick(k.kicker));
+
+    /** La fuerza justa para pasar el travesaño desde ahí. */
+    private kickNeed(k: KickGame): number {
+        const d = Math.hypot(k.gx - k.x, WIDTH / 2 - k.y);
+        const range = d / Math.max(0.2, 1 - (BAR + 0.3) / (KICK_TAN * d));
+        return clamp((range / Math.sqrt(this.fKick(k.kicker)) - 24) / 44, 0.03, 0.88);
+    }
+
+    /** El temblor de la mira en este momento, en radianes: menos cuanto mejor patea. */
+    private kickSway(k: KickGame): number {
+        if (!k.user) return 0;
+        const amp = (SWAY[this.cfg.difficulty] * (k.quick ? 1.35 : 1)) / this.fKick(k.kicker) ** 1.6;
+        return amp * DEG * (0.65 * Math.sin(k.t * 1.9) + 0.35 * Math.sin(k.t * 4.3 + 1));
+    }
+
+    /** ¿Se está apuntando una patada propia a los palos? */
+    aimingPosts(): boolean {
+        const k = this.kg;
+        return !!k && k.user && k.stage === 'aim' && (this.phase === 'conv' || (this.phase === 'drop' && this.dropPrep <= 0));
+    }
+
+    /** Tecla apretada: empieza a cargar la fuerza. */
+    kickPress() {
+        const k = this.kg;
+        if (!k || !this.aimingPosts() || k.charging) return;
+        k.charging = true;
+        k.power = 0;
+        k.powerDir = 1;
+    }
+
+    /** Soltar (la tecla o el dedo): sale la patada. Con el dedo, si casi no se tiró para atrás, solo queda apuntado. */
+    kickLoose() {
+        const k = this.kg;
+        if (!k || !this.aimingPosts()) return;
+        const byFinger = !!k.drag;
+        k.drag = null;
+        if (byFinger ? k.power < 0.06 : !k.charging) {
+            k.power = 0;
+            return;
+        }
+        this.launch(k, k.base + k.aim + this.kickSway(k));
+    }
+
+    /** El dedo: de costado apunta, para abajo carga. Fracciones del ancho y del alto de la pantalla desde donde apoyó. */
+    kickDrag(dx: number, dy: number) {
+        const k = this.kg;
+        if (!k || !this.aimingPosts()) return;
+        k.drag ??= { aim: k.aim };
+        k.aim = clamp(k.drag.aim + dx * 40 * DEG, -25 * DEG, 25 * DEG);
+        k.power = clamp((dy - 0.05) / 0.4, 0, 1);
+    }
+
+    /** Cambia el pateador de la conversión. */
+    cycleKicker(step: 1 | -1) {
+        const k = this.kg;
+        if (!k || k.quick || k.charging || k.drag || !this.aimingPosts()) return;
+        const list = this.kickers(0);
+        k.kicker = list[(list.indexOf(k.kicker) + step + list.length) % list.length];
+        this.kickerPick = k.kicker.i;
+        this.convKicker = k.kicker.i;
+        this.ball.holder = k.kicker;
+    }
+
+    private launch(k: KickGame, yaw: number) {
+        // Pasado de fuerza, la pelota se abre.
+        const over = Math.max(0, k.power - 0.9) / 0.1;
+        k.yaw = yaw + (k.plan ? 0 : over * (rnd() * 2 - 1) * 4 * DEG);
+        k.charging = false;
+        k.stage = 'run';
+        k.runT = 0.32;
+    }
+
+    /** Avanza la patada. Devuelve true en el momento en que se sabe si entró. */
+    private stepPosts(dt: number): boolean {
+        const k = this.kg;
+        if (!k) return false;
+        k.t += dt;
+        if (k.stage === 'aim') {
+            if (k.plan) {
+                if (k.t > 1.1) {
+                    k.power = Math.min(0.88, this.kickNeed(k) + 0.12);
+                    this.launch(k, k.plan.yaw);
+                }
+                return false;
+            }
+            const dy = (this.input.down ? 1 : 0) - (this.input.up ? 1 : 0);
+            k.aim = clamp(k.aim + dy * 9 * DEG * dt, -25 * DEG, 25 * DEG);
+            if (k.charging) {
+                k.power += k.powerDir * 0.8 * dt;
+                if (k.power >= 1) {
+                    k.power = 1;
+                    k.powerDir = -1;
+                } else if (k.power <= 0) {
+                    k.power = 0;
+                    k.powerDir = 1;
+                }
+            }
+            k.left -= dt;
+            if (k.left <= 0) {
+                k.stage = 'done';
+                this.say('SE ACABÓ EL TIEMPO', null, 1.3);
+                return true;
+            }
+            return false;
+        }
+        if (k.stage === 'run') {
+            k.runT -= dt;
+            if (k.runT <= 0) {
+                k.stage = 'fly';
+                this.shake = Math.max(this.shake, 0.3);
+            }
+            return false;
+        }
+        // En el aire: sale por su ángulo, el viento la corre cada vez más y la fuerza dice hasta dónde llega.
+        const before = { ...k.pos };
+        const wasFlying = k.stage === 'fly';
+        k.ft += dt;
+        const d = k.ft * KICK_SPEED;
+        const drift = k.wind * (d / 30) ** 2;
+        if (k.post && !k.ok) {
+            // Rebotó: vuelve despacio y cae.
+            k.pos.x -= Math.sign(k.gx - k.x) * 3 * dt;
+            k.pos.h = Math.max(0, k.pos.h - 9 * dt);
+        } else {
+            k.pos = {
+                x: k.x + Math.cos(k.yaw) * d - Math.sin(k.yaw) * drift,
+                y: k.y + Math.sin(k.yaw) * d + Math.cos(k.yaw) * drift,
+                h: Math.max(0, d * KICK_TAN * (1 - d / this.kickRange(k, k.power))),
+            };
+        }
+        if (!wasFlying) return false;
+        const crossed = (k.gx - before.x) * (k.gx - k.pos.x) <= 0;
+        if (crossed) {
+            const u = (k.gx - before.x) / (k.pos.x - before.x || 1);
+            const off = Math.abs(before.y + (k.pos.y - before.y) * u - WIDTH / 2);
+            const h = before.h + (k.pos.h - before.h) * u;
+            const upright = Math.abs(off - 2.8) < 0.16 && h < 11;
+            const bar = off < 2.8 && Math.abs(h - BAR) < 0.16;
+            k.post = !k.plan && (upright || bar);
+            k.ok = k.plan ? k.plan.ok : k.post ? rnd() < 0.4 : off < 2.8 && h > BAR;
+            if (k.post) this.shake = 0.6;
+        }
+        if (crossed || (k.pos.h <= 0 && d > 2)) {
+            k.stage = 'done';
+            return true;
+        }
+        return false;
+    }
+
     private startConversion() {
         const lt = this.lastTry;
         if (!lt) return;
         const wide = Math.abs(lt.y - WIDTH / 2) / (WIDTH / 2);
-        const userKicks = lt.side === 0;
-        this.mg = {
-            kind: 'timing', cursor: 0, dir: 1, speed: 1.6 + wide * 0.9,
-            zone: Math.max(0.05, this.D.kickWindow * (1 - wide * 0.65)),
-            userActs: userKicks, done: false, win: userKicks ? false : rnd() < this.D.cpuKick * (1 - wide * 0.3),
-        };
+        const user = lt.side === 0;
+        const list = this.kickers(lt.side);
+        const kicker = (user && list.find((p) => p.i === this.kickerPick)) || list[0];
+        this.convKicker = kicker.i;
+        this.mg = null;
         this.phase = 'conv';
-        this.afterConv = lt.side === 0 ? 1 : 0;
-        const d = this.dir(lt.side);
+        this.afterConv = user ? 1 : 0;
         for (const p of this.players) {
             p.pose = 'stand';
             p.down = 0;
             p.vx = 0;
             p.vy = 0;
         }
-        // El pateador camina hasta su lugar, en línea con el try; los demás se quedan.
-        // Patea el que apoyó: ya tiene la pelota y vuelve caminando con ella (nada de que aparezca en otras manos).
-        const scorer = this.ball.holder && this.ball.holder.side === lt.side ? this.ball.holder : null;
-        const kicker = scorer ?? this.team(lt.side).sort((a, b) => Math.hypot(a.x - TRY_R, a.y - lt.y) - Math.hypot(b.x - TRY_R, b.y - lt.y))[0];
-        this.convKicker = kicker?.i ?? 4;
-        // La patada del que patea: agranda o achica el verde (o la chance del rival).
-        if (kicker && this.mg?.kind === 'timing') {
-            const f = this.fKick(kicker);
-            if (userKicks) this.mg.zone = clamp(this.mg.zone * f, 0.04, 0.5);
-            else this.mg.win = rnd() < clamp(this.D.cpuKick * (1 - wide * 0.3) * f, 0.05, 0.97);
-        }
-        const places = new Map<Player, { x: number; y: number; pose: Pose; facing: 1 | -1 }>();
-        places.set(kicker, { x: (lt.side === 0 ? TRY_R : TRY_L) - d * 18, y: lt.y, pose: 'stand', facing: d });
-        const walk = this.beginWalk(places, 12);
-        this.phaseT = walk + (userKicks ? 4 : 1.6);
+        // En línea con el try, como en el reglamento. Cuanto más abierto, más atrás: así se abre el ángulo.
+        const x = (user ? TRY_R : TRY_L) - this.dir(lt.side) * (22 + wide * 9);
+        const y = clamp(lt.y, 1, WIDTH - 1);
+        this.setKick(lt.side, kicker, x, y, false, user ? null : rnd() < clamp(this.D.cpuKick * (1 - wide * 0.3) * this.fKick(kicker), 0.05, 0.97));
         this.ball.holder = kicker;
         this.ball.flight = null;
         this.ball.loose = null;
+    }
+
+    private resolveConversion() {
+        const k = this.kg;
+        const lt = this.lastTry;
+        if (!k || !lt) return;
+        if (k.ok) this.score[lt.side] += 2;
+        this.note(lt.side, k.ok ? `Conversión de ${this.nameOf(k.kicker)}` : `${this.nameOf(k.kicker)} erra la conversión`, k.ok, { slot: this.convKicker, kind: k.ok ? 'conv' : 'miss' });
+        if (k.ok) this.say(k.post ? 'PALO Y ADENTRO' : 'CONVERTIDO', '+2', 1.3);
+        else if (k.left > 0) this.say(k.post ? 'AL PALO' : k.pos.h <= 0 ? 'CORTA' : 'AFUERA', null, 1.3);
+        this.phase = 'convResult';
+        this.phaseT = 1.4;
+    }
+
+    /* ---------------- repetición del try ---------------- */
+
+    private snaps: Snap[] = [];
+    private snapT = 0;
+    private replayT = 0;
+    private replayHold = 0;
+    private replayY = WIDTH / 2;
+    replayCam: ReplayCam = 'back';
+    /** Con esto prendido, la repetición sale sola después de cada try. */
+    replayAuto = false;
+
+    private record(dt: number) {
+        this.snapT += dt;
+        if (this.snapT < 1 / SNAP_FPS) return;
+        this.snapT %= 1 / SNAP_FPS;
+        const fl = this.ball.flight;
+        const k = fl ? Math.min(1, fl.t / fl.dur) : 0;
+        this.snaps.push({
+            ps: this.players.map((p) => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, pose: p.pose, facing: p.facing, anim: p.anim, down: p.down, lunge: p.lunge, passT: p.passT, rucking: p.rucking })),
+            b: { x: this.ball.x, y: this.ball.y, h: fl ? Math.sin(Math.PI * k) * (fl.kick ? 12 : 1.4) + 1 : 0.1 },
+            holder: this.ball.holder && !fl ? this.players.indexOf(this.ball.holder) : -1,
+        });
+        if (this.snaps.length > SNAP_FPS * SNAP_SECS) this.snaps.shift();
+    }
+
+    /** Muestra la repetición: se pide durante el festejo. */
+    startReplay(cam: ReplayCam = this.replayCam) {
+        if (this.phase !== 'try' || this.snaps.length < SNAP_FPS) return;
+        this.replayCam = cam;
+        this.phase = 'replay';
+        this.banner = null;
+        this.rewind();
+    }
+
+    private rewind() {
+        this.replayT = 0;
+        this.replayHold = 1.2;
+        this.replayY = this.snaps[0]?.b.y ?? WIDTH / 2;
+    }
+
+    /** Cambia el ángulo y la pasa de nuevo desde el principio. */
+    setReplayCam(cam: ReplayCam) {
+        this.replayCam = cam;
+        if (this.phase === 'replay') this.rewind();
+    }
+
+    skipReplay() {
+        if (this.phase === 'replay') this.afterTry();
+    }
+
+    private afterTry() {
+        this.snaps = [];
+        if (this.overtime) this.finish();
+        else this.startConversion();
     }
 
     /* ---------------- drop ---------------- */
@@ -1503,10 +1796,6 @@ export class SevenMatch {
     dropGoal() {
         // En los ejercicios no hay drop: en el celular, tocar la franja de patear lo disparaba sin querer.
         if (this.drill) return;
-        if (this.phase === 'drop') {
-            this.action();
-            return;
-        }
         const c = this.ball.holder;
         if ((this.phase !== 'play' && this.phase !== 'ready') || !c || c.side !== 0 || c.down > 0) return;
         const dist = TRY_R - c.x;
@@ -1514,22 +1803,17 @@ export class SevenMatch {
             this.say('MUY LEJOS PARA EL DROP', null, 0.9);
             return;
         }
-        const wide = Math.abs(c.y - WIDTH / 2) / (WIDTH / 2);
         this.kickCharge = null;
         this.dropFrom = { x: c.x, y: c.y, side: 0 };
         this.phase = 'drop';
-        this.dropPrep = 0.7;
-        this.phaseT = 0.7 + 3.2;
+        this.dropPrep = 0.5;
         for (const p of this.players) {
             p.vx = 0;
             p.vy = 0;
         }
         c.facing = 1;
-        this.mg = {
-            kind: 'timing', cursor: 0, dir: 1, speed: 1.4 + dist / 40,
-            zone: clamp(this.D.kickWindow * 1.15 * (1 - dist / 75) * (1 - wide * 0.6) * this.fKick(c), 0.04, 0.4),
-            userActs: true, done: false, win: false,
-        };
+        this.mg = null;
+        this.setKick(0, c, c.x, c.y, true, null);
         this.say('DROP', 'Se acomoda para patear', 0.8);
     }
 
@@ -1547,15 +1831,16 @@ export class SevenMatch {
     }
 
     private resolveDrop() {
-        const mg = this.mg;
-        this.dropOk = !!mg && mg.kind === 'timing' && mg.done && mg.win;
-        this.mg = null;
+        this.dropOk = !!this.kg?.ok;
+        if (this.kg?.post) this.say(this.dropOk ? 'PALO Y ADENTRO' : 'AL PALO', null, 1);
         this.phase = 'dropResult';
-        this.phaseT = 1.4;
+        this.phaseT = this.dropOk ? 0.9 : 1.1;
     }
 
     private afterDrop() {
         const from = this.dropFrom;
+        const by = this.kg?.kicker ?? null;
+        this.kg = null;
         if (!from) return;
         const scorer = from.side;
         const other: Side = scorer === 0 ? 1 : 0;
@@ -1563,7 +1848,7 @@ export class SevenMatch {
             this.score[scorer] += 3;
             this.moodAfterScore(scorer, 3);
             this.say('DROP CONVERTIDO', '+3', 1.4);
-            const kicker = this.nearestTo(scorer, from.x, from.y);
+            const kicker = by ?? this.nearestTo(scorer, from.x, from.y);
             this.note(scorer, kicker ? `Drop de ${this.nameOf(kicker)}` : "Drop", true, { slot: kicker?.i ?? 4, kind: 'drop' });
             if (this.lastPlay) {
                 this.endHalf();
@@ -1807,18 +2092,24 @@ export class SevenMatch {
                     }
                 }
                 if (this.phaseT <= 0) {
-                    if (this.overtime) this.finish();
-                    else this.startConversion();
+                    if (this.replayAuto && this.snaps.length >= SNAP_FPS) this.startReplay();
+                    else this.afterTry();
                 }
                 break;
             }
+            case 'replay':
+                // A un 65% de la velocidad: se ve bien y no se hace largo.
+                this.replayT = Math.min(this.snaps.length - 1, this.replayT + dt * SNAP_FPS * 0.65);
+                if (this.replayT >= this.snaps.length - 1) this.replayHold -= dt;
+                if (this.replayHold <= 0) this.afterTry();
+                break;
             case 'conv':
-                if (this.stepWalk(dt)) break;
-                this.updateTiming(dt);
-                if (this.phaseT <= 0) this.resolveConversion();
+                if (this.stepPosts(dt)) this.resolveConversion();
                 break;
             case 'convResult':
+                this.stepPosts(dt);
                 if (this.phaseT <= 0) {
+                    this.kg = null;
                     if (this.lastPlay) this.endHalf();
                     else this.restart(this.afterConv, false);
                 }
@@ -1826,10 +2117,10 @@ export class SevenMatch {
             case 'drop':
                 this.dropPrep -= dt;
                 if (this.dropPrep > 0) break; // se acomoda para patear: el juego frena un momento
-                this.updateTiming(dt);
-                if (this.phaseT <= 0) this.resolveDrop();
+                if (this.stepPosts(dt)) this.resolveDrop();
                 break;
             case 'dropResult':
+                this.stepPosts(dt);
                 if (this.phaseT <= 0) this.afterDrop();
                 break;
             case 'whistle':
@@ -1854,6 +2145,8 @@ export class SevenMatch {
             p.x = clamp(p.x, 0.5, 119.5);
             p.y = clamp(p.y, -1, WIDTH + 1);
         }
+        if (this.phase === 'play' || this.phase === 'ruck' || this.phase === 'try') this.record(dt);
+        else if (this.phase !== 'replay') this.snaps.length = 0;
         // La pelota en mano va con el que la lleva, en todas las fases.
         const holding = this.ball.holder;
         if (holding && !this.ball.flight) {
@@ -1865,7 +2158,7 @@ export class SevenMatch {
         const holder = this.ball.holder ?? this.ball.flight?.to ?? null;
         const att: Side = holder ? holder.side : 0;
         let focus = this.ball.x + this.dir(att) * 8;
-        if ((this.phase === 'conv' || this.phase === 'convResult') && this.lastTry) focus = this.lastTry.side === 0 ? TRY_R - 12 : TRY_L + 12;
+        if ((this.phase === 'conv' || this.phase === 'convResult' || this.phase === 'replay') && this.lastTry) focus = this.lastTry.side === 0 ? TRY_R - 12 : TRY_L + 12;
         const viewM = this.viewW / PXM;
         const want = clamp(focus - viewM / 2, -6, 126 - viewM);
         this.camX += (want - this.camX) * Math.min(1, dt * 4);
@@ -2997,30 +3290,15 @@ export class SevenMatch {
         this.quickRelease(winner, lo.x, catchY, jumper);
     }
 
-    private resolveConversion() {
-        const mg = this.mg;
-        const lt = this.lastTry;
-        if (!mg || mg.kind !== 'timing' || !lt) return;
-        const ok = mg.userActs ? mg.done && mg.win : mg.win;
-        if (ok) this.score[lt.side] += 2;
-        this.note(lt.side, ok ? 'Conversión' : 'Conversión errada', ok, { slot: this.convKicker, kind: ok ? 'conv' : 'miss' });
-        this.mg = null;
-        this.say(ok ? 'CONVERTIDO' : 'AFUERA', ok ? '+2' : null, 1.3);
-        this.phase = 'convResult';
-        this.phaseT = 1.3;
-    }
-
     /* ---------------- HUD ---------------- */
 
     hud(): Hud {
         const c = this.ball.holder ?? this.ball.flight?.to ?? null;
-        const mg = this.mg;
         let hint: string | null = null;
         if (this.phase === 'scrum') hint = 'Tocá ESPACIO lo más rápido que puedas';
         else if (this.phase === 'ruck') hint = this.ruckAt.side === 0 ? 'Tocá ESPACIO para asegurar el ruck' : 'Tocá ESPACIO para disputar el ruck';
         else if (this.phase === 'lineout') hint = this.lineout?.thrower === 0 ? 'ESPACIO cuando la marca pase por el verde' : 'ESPACIO en el verde para robar el line';
-        else if (this.phase === 'conv' && mg?.kind === 'timing') hint = mg.userActs ? 'ESPACIO cuando la marca esté en el verde' : 'Patea el rival';
-        else if (this.phase === 'drop') hint = this.dropPrep > 0 ? 'Se acomoda para el drop' : 'ESPACIO o Q cuando la marca esté en el verde';
+        else if (this.kg && (this.phase === 'conv' || this.phase === 'drop')) hint = !this.kg.user ? 'Patea el rival' : this.aimingPosts() ? 'Apuntá con las flechas · mantené ESPACIO y soltá para patear' : null;
         const s = Math.ceil(this.clock);
         return {
             home: this.cfg.home.short,
@@ -3038,6 +3316,14 @@ export class SevenMatch {
             phase: this.phase,
             carrier: c ? `${c.i + 1} · ${playerNames(c.side === 0 ? this.cfg.home : this.cfg.away)[c.i].short}${c.sk ? ` · ${Math.round(this.legs(c) * 100)}%` : ''}` : null,
             drill: this.drill ? { ...this.drill } : null,
+            kick: this.kg
+                ? {
+                      name: this.nameOf(this.kg.kicker), slot: this.kg.kicker.i, quick: this.kg.quick,
+                      pulse: clamp(Math.round((this.fKick(this.kg.kicker) - 0.55) / 0.15), 1, 5),
+                      canChange: !this.kg.quick && !this.kg.charging && this.aimingPosts(), aiming: this.aimingPosts(),
+                  }
+                : null,
+            replay: this.phase === 'replay' ? this.replayCam : null,
         };
     }
 
@@ -3055,6 +3341,176 @@ export class SevenMatch {
         ctx.imageSmoothingEnabled = false;
         ctx.save();
         if (this.shake > 0) ctx.translate(Math.round((rnd() - 0.5) * this.shake * 3), Math.round((rnd() - 0.5) * this.shake * 2));
+        if (this.kg && (this.phase === 'conv' || this.phase === 'convResult' || this.phase === 'drop' || this.phase === 'dropResult')) {
+            this.drawKick(ctx, this.kg);
+            ctx.restore();
+            return;
+        }
+        if (this.phase === 'replay') {
+            this.drawReplay(ctx);
+            ctx.restore();
+            return;
+        }
+        this.drawScene(ctx);
+        ctx.restore();
+        this.drawMinigame(ctx);
+    }
+
+    /** La patada, desde atrás del pateador. */
+    private drawKick(ctx: CanvasRenderingContext2D, k: KickGame) {
+        const back = 7;
+        const cam: Cam = { x: k.x - Math.cos(k.base) * back, y: k.y - Math.sin(k.base) * back, h: 2.6, yaw: k.base, f: 300, cx: this.viewW / 2, horizon: 138 };
+        drawField3d(ctx, cam, this.viewW, VIEW_H, this.crowd);
+        const landed = k.stage === 'done';
+        const beyond = (k.gx - k.x) * (k.pos.x - k.gx) > 0;
+        const ball = () => {
+            if (k.stage === 'fly' || k.stage === 'done') drawBall3d(ctx, cam, k.pos.x, k.pos.y, k.pos.h, k.ft * 14);
+            else drawBall3d(ctx, cam, k.x, k.y, 0.15);
+        };
+        if (beyond) ball();
+        drawPosts3d(ctx, cam, k.gx, landed && k.ok);
+        // La mira: a dónde sale la pelota si no hubiera viento, y el arco que la lleva.
+        if (k.user && k.stage === 'aim' && this.aimingPosts()) {
+            const yaw = k.base + k.aim + this.kickSway(k);
+            const d = Math.hypot(k.gx - k.x, WIDTH / 2 - k.y);
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            const range = this.kickRange(k, Math.max(k.power, this.kickNeed(k) + 0.05));
+            for (let m = 3; m < d; m += 2.5) {
+                const p = project(cam, k.x + Math.cos(yaw) * m, k.y + Math.sin(yaw) * m, m * KICK_TAN * (1 - m / range));
+                if (p) ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2);
+            }
+            const at = project(cam, k.x + Math.cos(yaw) * d, k.y + Math.sin(yaw) * d, 6);
+            if (at) {
+                const X = Math.round(at.x);
+                const Y = Math.round(at.y);
+                ctx.fillStyle = '#141218';
+                ctx.fillRect(X - 9, Y - 2, 19, 4);
+                ctx.fillRect(X - 2, Y - 9, 4, 19);
+                ctx.fillStyle = '#f0c419';
+                ctx.fillRect(X - 8, Y - 1, 6, 2);
+                ctx.fillRect(X + 3, Y - 1, 6, 2);
+                ctx.fillRect(X - 1, Y - 8, 2, 6);
+                ctx.fillRect(X - 1, Y + 3, 2, 6);
+            }
+        }
+        // El pateador: a un paso de la pelota, y llega a ella en la carrera.
+        const run = k.stage === 'aim' ? 1 : k.stage === 'run' ? clamp(k.runT / 0.32, 0, 1) : 0;
+        const kx = k.x - Math.cos(k.base) * (0.3 + run * 0.9) + Math.sin(k.base) * (0.7 + run * 0.7);
+        const ky = k.y - Math.sin(k.base) * (0.3 + run * 0.9) - Math.cos(k.base) * (0.7 + run * 0.7);
+        const pose: FigurePose = k.stage === 'aim' ? 'idle' : k.stage === 'run' ? (Math.floor(k.runT * 12) % 2 ? 'runA' : 'runB') : k.ft < 0.45 ? 'kick' : landed && k.ok ? 'up' : 'idle';
+        if (!beyond && k.stage !== 'fly' && k.stage !== 'done') ball();
+        drawFigure3d(ctx, cam, { x: kx, y: ky }, k.kicker.look, this.kits[k.side], 'back', pose);
+        if (!beyond && (k.stage === 'fly' || k.stage === 'done')) ball();
+        if (k.user) this.drawKickHud(ctx, k);
+    }
+
+    /** Viento y fuerza a la derecha (el marcador tapa el centro en el celular) y el tiempo que queda. */
+    private drawKickHud(ctx: CanvasRenderingContext2D, k: KickGame) {
+        const cx = this.viewW - 50;
+        const kmh = Math.round(Math.abs(k.wind) * 8);
+        ctx.font = `8px ${this.fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = 'rgba(5,6,8,0.8)';
+        ctx.fillRect(cx - 42, 50, 84, 25);
+        ctx.fillStyle = '#f3f1ea';
+        ctx.fillText(kmh ? `VIENTO ${kmh} KM/H` : 'SIN VIENTO', cx, 60);
+        if (kmh) {
+            const len = clamp(6 + kmh, 8, 34);
+            const d = Math.sign(k.wind);
+            ctx.fillStyle = '#7cc4ef';
+            ctx.fillRect(Math.round(cx - len / 2), 67, len, 2);
+            const tip = Math.round(cx + (d * len) / 2);
+            for (let i = 0; i < 4; i++) ctx.fillRect(tip - d * i - (d > 0 ? 1 : 0), 68 - i, 1, i * 2);
+        }
+        if (k.stage !== 'aim') return;
+        // Barra de fuerza: en verde, desde lo justo para llegar hasta donde se empieza a abrir.
+        const H = 110;
+        const x = this.viewW - 26;
+        const y = 96;
+        const need = this.kickNeed(k);
+        ctx.fillStyle = '#141218';
+        ctx.fillRect(x - 2, y - 2, 14, H + 4);
+        ctx.fillStyle = '#4b4f5c';
+        ctx.fillRect(x, y, 10, H);
+        ctx.fillStyle = '#2c7a3f';
+        ctx.fillRect(x, Math.round(y + H * 0.1), 10, Math.round(H * (0.9 - need)));
+        ctx.fillStyle = '#8f2f2f';
+        ctx.fillRect(x, y, 10, Math.round(H * 0.1));
+        ctx.fillStyle = k.power > 0.9 ? '#e04848' : k.power >= need ? '#3fbf5a' : '#f0c419';
+        ctx.fillRect(x + 2, Math.round(y + H * (1 - k.power)), 6, Math.round(H * k.power));
+        ctx.fillStyle = '#f4f4f4';
+        ctx.fillRect(x - 3, Math.round(y + H * (1 - k.power)) - 1, 16, 2);
+        ctx.fillStyle = '#f3f1ea';
+        ctx.fillText('FUERZA', x - 1, y + H + 13);
+        if (k.left < 6) {
+            ctx.fillStyle = '#e04848';
+            ctx.fillText(String(Math.ceil(k.left)), Math.round(this.viewW / 2), 62);
+        }
+    }
+
+    /** La repetición: de costado se redibuja la escena de siempre; de frente y de atrás, en perspectiva. */
+    private drawReplay(ctx: CanvasRenderingContext2D) {
+        const snap = this.snaps[Math.floor(this.replayT)];
+        const lt = this.lastTry;
+        if (!snap || !lt) return;
+        const d = this.dir(lt.side);
+        if (this.replayCam === 'side') {
+            const keep = this.players.map((p) => ({ ...p }));
+            const ball = { ...this.ball };
+            const cam = this.camX;
+            this.players.forEach((p, i) => Object.assign(p, snap.ps[i]));
+            this.ball = { x: snap.b.x, y: snap.b.y, holder: this.players[snap.holder] ?? null, flight: null, loose: null };
+            const viewM = this.viewW / PXM;
+            this.camX = clamp(snap.b.x + d * 8 - viewM / 2, -6, 126 - viewM);
+            this.drawScene(ctx);
+            if (snap.holder < 0) drawBall(ctx, this.sx(snap.b.x), this.sy(snap.b.y) - 4 - snap.b.h * 4);
+            this.players.forEach((p, i) => Object.assign(p, keep[i]));
+            this.ball = ball;
+            this.camX = cam;
+        } else {
+            const front = this.replayCam === 'front';
+            this.replayY += (snap.b.y - this.replayY) * 0.12;
+            const look = (front ? -d : d) as 1 | -1;
+            const line = lt.side === 0 ? TRY_R : TRY_L;
+            const cam: Cam = {
+                // De frente, plantada detrás del ingoal; de atrás, siguiendo al que la lleva.
+                x: front ? line + d * 15 : snap.b.x - d * 11,
+                y: this.replayY, h: front ? 2.8 : 4, yaw: look === 1 ? 0 : Math.PI, f: front ? 330 : 300, cx: this.viewW / 2, horizon: 104,
+            };
+            drawField3d(ctx, cam, this.viewW, VIEW_H, this.crowd);
+            const items: { x: number; draw: () => void }[] = [{ x: line, draw: () => drawPosts3d(ctx, cam, line) }];
+            snap.ps.forEach((s, i) => {
+                const p = this.players[i];
+                if (p.out) return;
+                const moving = Math.hypot(s.vx, s.vy) > 0.6;
+                const pose: FigurePose = s.pose === 'celebrate' ? (Math.floor(this.replayT / 6 + i) % 2 ? 'up' : 'idle') : moving ? (Math.floor(s.anim) % 2 ? 'runA' : 'runB') : 'idle';
+                const lie = s.pose === 'ground' || s.pose === 'dive' || s.down > 0;
+                items.push({
+                    x: s.x,
+                    draw: () => {
+                        drawFigure3d(ctx, cam, s, p.look, this.kits[p.side], s.facing === look ? 'back' : 'front', pose, lie);
+                        if (i === snap.holder) drawBall3d(ctx, cam, s.x - look * 0.1, s.y + 0.5, lie ? 0.1 : 1.1);
+                    },
+                });
+            });
+            if (snap.holder < 0) items.push({ x: snap.b.x, draw: () => drawBall3d(ctx, cam, snap.b.x, snap.b.y, snap.b.h, this.replayT / 3) });
+            // De lo más lejano a lo más cercano.
+            items.sort((a, b) => (b.x - a.x) * look);
+            for (const it of items) it.draw();
+        }
+        if (Math.floor(this.time * 2) % 2 === 0) {
+            ctx.fillStyle = '#e04848';
+            ctx.fillRect(12, VIEW_H - 18, 6, 6);
+        }
+        ctx.font = `8px ${this.fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#f3f1ea';
+        ctx.fillText('REPETICIÓN', 22, VIEW_H - 12);
+    }
+
+    private drawScene(ctx: CanvasRenderingContext2D) {
         this.drawGround(ctx);
 
         const items: { y: number; draw: () => void }[] = [];
@@ -3089,8 +3545,28 @@ export class SevenMatch {
             ctx.fillStyle = pt.c;
             ctx.fillRect(this.sx(pt.x), this.sy(pt.y) - 1, 1, 1);
         }
-        ctx.restore();
-        this.drawMinigame(ctx);
+    }
+
+    /** La tribuna, pintada una sola vez: tres capas (quietos y dos tandas que saltan en el try). */
+    private standLayers: HTMLCanvasElement[] | null = null;
+    private stands(): HTMLCanvasElement[] {
+        if (this.standLayers) return this.standLayers;
+        this.standLayers = [0, 1, 2].map((layer) => {
+            const cv = document.createElement('canvas');
+            cv.width = STAND_W;
+            cv.height = 23;
+            const g = cv.getContext('2d');
+            for (let row = 0; g && row < 7; row++) {
+                for (let c = 0; c < STAND_W / 3; c++) {
+                    const k = c * 7 + row * 31;
+                    if ((k * 13) % 5 === 0 || (k % 3 === 0 ? 1 + (k % 2) : 0) !== layer) continue;
+                    g.fillStyle = this.crowd[k % 400];
+                    g.fillRect(c * 3, 1 + row * 3, 2, 2);
+                }
+            }
+            return cv;
+        });
+        return this.standLayers;
     }
 
     private drawGround(ctx: CanvasRenderingContext2D) {
@@ -3098,16 +3574,11 @@ export class SevenMatch {
         ctx.fillStyle = '#1b1e29';
         ctx.fillRect(0, 0, this.viewW, FIELD_TOP);
         const par = this.camX * PXM * 0.6;
-        const startCol = Math.floor(par / 3);
-        for (let row = 0; row < 7; row++) {
-            for (let c = 0; c < this.viewW / 3 + 2; c++) {
-                const k = (startCol + c) * 7 + row * 31;
-                if ((k * 13) % 5 === 0) continue;
-                const bounce = this.phase === 'try' && k % 3 === 0 ? Math.round(Math.sin(this.time * 18 + k)) : 0;
-                ctx.fillStyle = this.crowd[((k % 400) + 400) % 400];
-                ctx.fillRect(Math.round(c * 3 - (par % 3)), 4 + row * 3 + bounce, 2, 2);
-            }
-        }
+        const off = -(((Math.round(par) % STAND_W) + STAND_W) % STAND_W);
+        this.stands().forEach((cv, i) => {
+            const hop = i && this.phase === 'try' ? Math.round(Math.sin(this.time * 18 + i * 3)) : 0;
+            for (let x = off; x < this.viewW; x += STAND_W) ctx.drawImage(cv, x, 3 + hop);
+        });
         // Carteles.
         const boardY = FIELD_TOP - 9;
         for (let m = Math.floor(this.camX / 12) * 12 - 12; m < this.camX + this.viewW / PXM + 12; m += 12) {
@@ -3327,15 +3798,6 @@ export class SevenMatch {
             } else {
                 drawBall(ctx, this.sx(lo.x), this.sy(lo.y) - 12);
             }
-        }
-        if (this.phase === 'convResult' && this.lastTry) {
-            const t = Math.min(1, clamp(1 - this.phaseT / 1.3, 0, 1) * 1.4);
-            const gx = this.lastTry.side === 0 ? TRY_R : TRY_L;
-            const kx = gx - this.dir(this.lastTry.side) * 18;
-            const ky = this.lastTry.y;
-            const bx = kx + (gx + this.dir(this.lastTry.side) * 2 - kx) * t;
-            const by = ky + (WIDTH / 2 - ky) * t;
-            drawBall(ctx, this.sx(bx), this.sy(by) - Math.sin(Math.PI * t) * 30 - 6);
         }
         if (this.phase === 'dropResult' && this.dropFrom) {
             // La pelota del drop vuela a los palos: si entra, pasa por el medio; si no, se abre.

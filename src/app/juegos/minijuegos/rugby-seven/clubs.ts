@@ -144,6 +144,26 @@ const LOOKS: Record<string, Look> = {
     'Seattle Seawolves': ['SEA', '#000000', '#00a3e0', '#000000', '#000000', 'liso'],
     'Anthem RC': ['ANT', '#3399ff', '#000000', '#000000', '#ffcc00', 'liso'],
     'California Legion': ['CAL', '#e4002b', '#ffffff', '#e4002b', '#e4002b', 'liso'],
+    // ── Históricos de la Major League Rugby (colores de referencia, aproximados) ──
+    'San Diego Legion': ['SDL', '#e4002b', '#000000', '#000000', '#e4002b', 'liso'],
+    'Rugby FC Los Angeles': ['RLA', '#45caff', '#ffd100', '#45caff', '#ffd100', 'liso'],
+    'Rugby ATL': ['ATL', '#111111', '#d0202e', '#111111', '#d0202e', 'liso'],
+    'Houston SaberCats': ['HOU', '#111111', '#f2b632', '#111111', '#f2b632', 'liso'],
+    'Utah Warriors': ['UTA', '#111111', '#d0202e', '#111111', '#111111', 'banda'],
+    'New Orleans Gold': ['NOL', '#f4f4f4', '#cc9404', '#cc9404', '#f4f4f4', 'liso'],
+    'Miami Sharks': ['MIA', '#19b7ff', '#ff4fa3', '#19b7ff', '#ff4fa3', 'liso'],
+    'Dallas Jackals': ['DAL', '#00b299', '#111111', '#111111', '#00b299', 'liso'],
+    'Toronto Arrows': ['TOR', '#0000ff', '#f4f4f4', '#0000ff', '#f4f4f4', 'liso'],
+    'Rugby New York': ['RNY', '#000d5b', '#6cace4', '#000d5b', '#6cace4', 'liso'],
+    'Austin Gilgronis': ['AUS', '#ff7500', '#111111', '#111111', '#ff7500', 'liso'],
+    'LA Giltinis': ['LAG', '#f4f4f4', '#6cc5e8', '#6cc5e8', '#f4f4f4', 'liso'],
+    'Colorado Raptors': ['COL', '#181d4e', '#7a1e2c', '#181d4e', '#7a1e2c', 'liso'],
+    // ── Históricos del Super Rugby Americas y de la SLAR ──
+    'American Raptors': ['AME', '#ecca9d', '#7a1e2c', '#1c4788', '#1c4788', 'aros'],
+    'Jaguares XV': ['JAG', '#111111', '#f8831d', '#111111', '#f8831d', 'liso'],
+    'Cafeteros Pro': ['CAF', '#efefef', '#0000ff', '#0000ff', '#efefef', 'aros'],
+    Ceibos: ['CEI', '#c62828', '#f4f4f4', '#f4f4f4', '#c62828', 'liso'],
+    'Olimpia Lions': ['OLI', '#f4f4f4', '#111111', '#111111', '#f4f4f4', 'aros'],
     // ── Invitado a la Challenge Cup ──
     'Black Lion': ['BLI', '#1c191c', '#c8102e', '#1c191c', '#1c191c', 'liso'],
     // ── Supercopa Europea (selecciones de clubes de los países chicos de Europa) ──
@@ -168,6 +188,7 @@ const COUNTRY_OF: Record<string, string> = {
     'Dogos XV': 'ar', Pampas: 'ar', Tarucas: 'ar', 'Capibaras XV': 'ar',
     'Peñarol Rugby': 'uy', Selknam: 'cl', 'Cobras Brasil Rugby': 'br', 'Yacaré XV': 'py',
     'Black Lion': 'ge',
+    'Toronto Arrows': 'ca', 'American Raptors': 'us', 'Jaguares XV': 'ar', 'Cafeteros Pro': 'co', Ceibos: 'ar', 'Olimpia Lions': 'py',
 };
 
 /** País → región de planteles (nations.ts) y lista de nombres ficticios (names.ts). */
@@ -189,6 +210,8 @@ const BY_COUNTRY: Record<string, { region: Region; pool: string }> = {
     cl: { region: 'sudamerica', pool: 'latam' },
     br: { region: 'sudamerica', pool: 'luso' },
     us: { region: 'norteamerica', pool: 'anglo' },
+    ca: { region: 'norteamerica', pool: 'anglo' },
+    co: { region: 'sudamerica', pool: 'latam' },
     jp: { region: 'asia', pool: 'japon' },
     ge: { region: 'europa-este', pool: 'georgia' },
     es: { region: 'europa-sur', pool: 'iber' },
@@ -242,12 +265,69 @@ function makeClub(name: string, country: string, league: string): SevenTeam {
     };
 }
 
+/**
+ * Los que figuran en el catálogo de la Carrera pero no juegan la temporada 2027: Cobras se bajó del Super
+ * Rugby Americas y Anthem RC se disolvió. Quedan como históricos, con el mismo id de siempre.
+ */
+const OUT_2027 = new Set(['Cobras Brasil Rugby', 'Anthem RC']);
+
 /** Clubes por liga (de la temporada del catálogo), del más fuerte al más flojo. */
 export const CLUB_LEAGUES: { id: string; name: string; teams: SevenTeam[] }[] = LEAGUES.map((lg) => {
     const group = ROSTERS_2026_27.find((g) => g.competitionId === lg.id);
-    const teams = (group?.clubs ?? []).map((n) => makeClub(n, COUNTRY_OF[n] ?? group?.countryCode ?? 'multi', lg.name));
+    const teams = (group?.clubs ?? []).filter((n) => !OUT_2027.has(n)).map((n) => makeClub(n, COUNTRY_OF[n] ?? group?.countryCode ?? 'multi', lg.name));
     return { id: lg.id, name: lg.name, teams: teams.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) };
 });
+
+export interface HistoricClub {
+    team: SevenTeam;
+    /** La liga en la que jugó (id de CLUB_LEAGUES). */
+    league: 'sra' | 'us-mlr';
+    years: string;
+}
+
+/**
+ * Los que pasaron por la MLR y por el Super Rugby Americas (antes SLAR) y ya no están: se pueden sumar al
+ * armar el torneo. El nivel es una estimación por cómo les fue, en la escala de su liga.
+ */
+const HISTORIC: [string, HistoricClub['league'], string, string, number | null][] = [
+    ['Cobras Brasil Rugby', 'sra', 'br', '2021-2026', null],
+    ['American Raptors', 'sra', 'us', '2023-2024', 56],
+    ['Jaguares XV', 'sra', 'ar', '2021-2022', 70],
+    ['Cafeteros Pro', 'sra', 'co', '2021-2022', 48],
+    ['Ceibos', 'sra', 'ar', '2020', 63],
+    ['Olimpia Lions', 'sra', 'py', '2020-2022', 55],
+    ['Anthem RC', 'us-mlr', 'us', '2024-2026', null],
+    ['San Diego Legion', 'us-mlr', 'us', '2018-2025', 66],
+    ['Houston SaberCats', 'us-mlr', 'us', '2018-2025', 66],
+    ['Utah Warriors', 'us-mlr', 'us', '2018-2025', 65],
+    ['New Orleans Gold', 'us-mlr', 'us', '2018-2025', 62],
+    ['Miami Sharks', 'us-mlr', 'us', '2024-2025', 62],
+    ['Rugby FC Los Angeles', 'us-mlr', 'us', '2024-2025', 61],
+    ['Dallas Jackals', 'us-mlr', 'us', '2022-2024', 61],
+    ['Toronto Arrows', 'us-mlr', 'ca', '2019-2023', 62],
+    ['Rugby New York', 'us-mlr', 'us', '2019-2023', 67],
+    ['Rugby ATL', 'us-mlr', 'us', '2020-2023', 65],
+    ['Austin Gilgronis', 'us-mlr', 'us', '2018-2022', 64],
+    ['LA Giltinis', 'us-mlr', 'us', '2021-2022', 69],
+    ['Colorado Raptors', 'us-mlr', 'us', '2018-2020', 63],
+];
+export const HISTORIC_CLUBS: HistoricClub[] = HISTORIC.map(([name, league, country, years, rating]) => {
+    const t = makeClub(name, country, league === 'sra' ? 'Históricos del Super Rugby Americas' : 'Históricos de la Major League Rugby');
+    return { league, years, team: rating === null ? t : { ...t, rating } };
+});
+
+/** Un club y el que lo continuó: son la misma franquicia, no pueden jugar el mismo torneo. */
+const LINEAGE: string[][] = [['Colorado Raptors', 'American Raptors'], ['Rugby ATL', 'Rugby FC Los Angeles', 'California Legion'], ['San Diego Legion', 'California Legion'], ['Ceibos', 'Dogos XV'], ['Olimpia Lions', 'Yacaré XV']];
+/** Con cuáles de los elegidos no puede convivir un club. */
+export function lineageClash(id: string, picked: string[]): string | null {
+    for (const l of LINEAGE) {
+        const ids = l.map(clubId);
+        const i = ids.indexOf(id);
+        const j = i < 0 ? -1 : ids.findIndex((x) => x !== id && picked.includes(x));
+        if (j >= 0) return l[j];
+    }
+    return null;
+}
 
 const BLACK_LION = makeClub('Black Lion', 'ge', 'Rugby Europe Super Cup');
 
@@ -258,7 +338,7 @@ const BLACK_LION = makeClub('Black Lion', 'ge', 'Rugby Europe Super Cup');
 const SUPER_CUP_DEFS: [string, string, number][] = [['Iberos', 'es', 60], ['Lusitanos', 'pt', 57], ['Lobos de Rumania', 'ro', 59], ['Guerreros de Bohemia', 'cz', 52], ['Diablos de Bruselas', 'be', 50], ['Delta XV', 'nl', 51]];
 export const SUPER_CUP_TEAMS: SevenTeam[] = SUPER_CUP_DEFS.map(([name, country, rating]) => ({ ...makeClub(name, country, 'Supercopa Europea'), rating }));
 
-export const CLUBS: SevenTeam[] = [...CLUB_LEAGUES.flatMap((l) => l.teams), BLACK_LION, ...SUPER_CUP_TEAMS];
+export const CLUBS: SevenTeam[] = [...CLUB_LEAGUES.flatMap((l) => l.teams), BLACK_LION, ...SUPER_CUP_TEAMS, ...HISTORIC_CLUBS.map((h) => h.team)];
 const CLUB_BY_ID: Record<string, SevenTeam> = Object.fromEntries(CLUBS.map((c) => [c.id, c]));
 
 /** Los equipos que armó el usuario (Mis equipos): así pueden ser participantes de una liga o de un torneo. */
@@ -277,18 +357,18 @@ const best = (id: string, n: number) => leagueIds(id).slice(0, n); // ya vienen 
 const rest = (id: string, n: number) => leagueIds(id).slice(n);
 
 /** Liga con fase regular (todos contra todos) y cuadro con los `top` primeros. */
-function league(id: string, leagueId: string, name: string, sub: string, top: 4 | 8, legs: 1 | 2 = 1): TourDef {
+function league(id: string, leagueId: string, name: string, sub: string, top: 2 | 4 | 8, legs: 1 | 2 = 1): TourDef {
     return {
         id, name, sub, source: 'real', clubs: true, teams: leagueIds(leagueId),
-        formatLabel: `Fase regular ${legs === 2 ? 'a dos vueltas' : 'a una vuelta'} · ${top === 8 ? 'cuartos' : 'semifinales'} y final con los ${top} primeros`,
+        formatLabel: `Fase regular ${legs === 2 ? 'a dos vueltas' : 'a una vuelta'} · ${top === 2 ? 'final entre los dos primeros' : `${top === 8 ? 'cuartos' : 'semifinales'} y final con los ${top} primeros`}`,
         stage: { kind: 'grupos', groups: 1, advance: top, legs },
     };
 }
 
 /**
  * Torneos de clubes, con el id de la web. Formato del juego: la fase regular a
- * una vuelta (dos en la MLR, que tiene seis) y el cuadro final con los
- * primeros. Champions y Challenge se arman con las ligas: los 8 más fuertes de
+ * una vuelta (dos en la MLR y en el Super Rugby Americas, como en la temporada 2027) y el cuadro final
+ * con los primeros. Champions y Challenge se arman con las ligas: los 8 más fuertes de
  * Top 14, Premiership y URC van a la Champions; el resto, más dos invitados
  * (Cheetahs y Black Lion), a la Challenge.
  */
@@ -319,8 +399,8 @@ const CLUB_TOURS_RAW: TourDef[] = [
     league('0e56f31c-3d9d-474b-9a90-4bbef1f44333', 'urc', 'United Rugby Championship', 'Irlanda, Escocia, Gales, Italia y Sudáfrica.', 8),
     league('b3d8eab1-71aa-468f-b69d-c220e34ebd79', 'super-rugby', 'Super Rugby Pacific', 'Nueva Zelanda, Australia y el Pacífico.', 4),
     league('1b686da2-e5c8-4ceb-b72b-5450b434646e', 'currie-premier', 'Currie Cup', 'Las uniones de Sudáfrica.', 4),
-    league('f76e47e2-5f9c-4f39-8f06-f6137f5a2846', 'sra', 'Super Rugby Americas', 'Las franquicias de Sudamérica.', 4),
-    league('219d6f1e-a6d9-4197-9f9a-9913bf548696', 'us-mlr', 'Major League Rugby', 'El profesionalismo de Estados Unidos.', 4, 2),
+    league('f76e47e2-5f9c-4f39-8f06-f6137f5a2846', 'sra', 'Super Rugby Americas', 'Las siete franquicias de la temporada 2027.', 4, 2),
+    league('219d6f1e-a6d9-4197-9f9a-9913bf548696', 'us-mlr', 'Major League Rugby', 'Los cinco de la temporada 2027.', 2, 2),
     league('f5312256-5c9d-434b-8006-11f8c7b5bd27', 'jpn-d1', 'Japan League One D1', 'La primera de Japón.', 4),
     league('jpn-league-one-d2', 'jpn-d2', 'Japan League One D2', 'La segunda de Japón.', 4),
     {
@@ -332,3 +412,22 @@ const CLUB_TOURS_RAW: TourDef[] = [
 ];
 
 export const CLUB_TOURS: TourDef[] = CLUB_TOURS_RAW.map((d) => ({ ...d, cat: CAT_OF[d.name] }));
+
+/** Los torneos en los que se eligen los participantes, sumando a los históricos. */
+const PICKABLE: Record<string, HistoricClub['league']> = { 'f76e47e2-5f9c-4f39-8f06-f6137f5a2846': 'sra', '219d6f1e-a6d9-4197-9f9a-9913bf548696': 'us-mlr' };
+export function pickableTour(id: string): { base: TourDef; current: SevenTeam[]; past: HistoricClub[] } | null {
+    const baseId = id.replace(/-mod$/, '');
+    const lg = PICKABLE[baseId];
+    const base = CLUB_TOURS.find((t) => t.id === baseId);
+    if (!lg || !base) return null;
+    return { base, current: CLUB_LEAGUES.find((l) => l.id === lg)?.teams ?? [], past: HISTORIC_CLUBS.filter((h) => h.league === lg) };
+}
+export const PICK_MIN = 4;
+export const PICK_MAX = 14;
+/** El torneo con los participantes elegidos. Con los reales vuelve a ser el de fábrica; con muchos, a una vuelta. */
+export function withField(base: TourDef, teams: string[]): TourDef {
+    if (teams.length === base.teams.length && teams.every((t) => base.teams.includes(t))) return base;
+    if (base.stage.kind !== 'grupos') return { ...base, id: `${base.id}-mod`, teams };
+    const legs = teams.length > 8 ? 1 : 2;
+    return { ...base, id: `${base.id}-mod`, teams, stage: { ...base.stage, legs }, formatLabel: base.formatLabel.replace(/a (una vuelta|dos vueltas)/, legs === 1 ? 'a una vuelta' : 'a dos vueltas') };
+}

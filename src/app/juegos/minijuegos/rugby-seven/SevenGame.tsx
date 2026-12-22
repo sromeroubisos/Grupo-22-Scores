@@ -126,7 +126,11 @@ const countryOfClub = (id: string | null) => CAREER_COUNTRIES.find((c) => AR_SEV
 /** En qué grupo del selector va cada división: Argentina, o el país de afuera. */
 const branchGroup = (b: ArBranch) =>
     ({ chile: 'Chile', uruguay: 'Uruguay', brasil: 'Brasil', espana: 'España', espanaFem: 'España femenino', fem: 'Argentina femenino', francia: 'Francia', inglaterra: 'Inglaterra', sudafrica: 'Sudáfrica', portugal: 'Portugal', franciaFem: 'Francia femenino', inglaterraFem: 'Inglaterra femenino', alemania: 'Alemania', polonia: 'Polonia', georgia: 'Georgia', rusia: 'Rusia', australia: 'Australia', chequia: 'Chequia', bolivia: 'Bolivia', peru: 'Perú', mexico: 'México', gales: 'Gales', escocia: 'Escocia', irlanda: 'Irlanda', rumania: 'Rumania', italia: 'Italia', belgica: 'Bélgica', holanda: 'Países Bajos' } as Record<string, string>)[b] ?? 'Argentina';
-import { CLUB_LEAGUES, CLUBS, registerCustomTeams, teamOfCode } from './clubs';
+import { CLUB_LEAGUES, CLUBS, HISTORIC_CLUBS, lineageClash, pickableTour, PICK_MAX, PICK_MIN, registerCustomTeams, teamOfCode, withField } from './clubs';
+import { crossMatch, pairLevels, setLevelGroups, worldLevel } from './handicap';
+import { objectiveState, pickObjective, type Objective, type ObjectiveState } from './objetivos';
+import { CLASICO_REGIONS, CLASICOS, type Clasico } from './clasicos';
+import { dayKey, desafioOf, liveStreak, loadDesafio, winDesafio, type DesafioRecord } from './desafio';
 import {
     advanceCareer,
     applyCareerContext,
@@ -174,7 +178,7 @@ import { advanceIntl, compName, createIntl, intlBoosts, intlInvest, intlNames, i
 import { IntlRanking, IntlSeason, IntlSquad, IntlUnion, IntlYouth } from './IntlPanels';
 import { advanceSvns, createSvns, SVNS_LEGS, SVNS_PHASE_LABEL, svnsBoosts, svnsRegionName, svnsStartTier, svnsTable, svnsVerdict, TIER_LABEL } from './svns';
 import { CloudSync, markTutorialSeenInAccount, tutorialSeenInAccount, type CloudStatus } from './cloudSave';
-import { advanceMiClub, createMiClub, mcEnsureWorlds, mcSkills, LIB_NAME, levelDef, levelOf, liveMine, mcAfterRound, mcRegionLabel, mcRelease, mcSign, mcTrain, mcUpgrade, mcVerdict, myTeam, nacHowOf, phaseName, WORLDS, zoneName, type McRegion, type McWorld } from './miClub';
+import { advanceMiClub, createMiClub, mcEnsureWorlds, mcSkills, LIB_NAME, levelDef, levelOf, liveMine, mcAfterRound, mcRegionLabel, mcBid, mcFold, mcObjective, mcRelease, mcSell, mcTrain, mcUpgrade, mcVerdict, myTeam, nacHowOf, PAY, phaseName, WORLDS, zoneName, type McRegion, type McWorld } from './miClub';
 import { McArchive, McClubPanel, McCredits, McMarket, McPyramid, McSquad, McTourTables } from './MiClubPanels';
 import { useOfflineReady } from './offline';
 import { readLang, startTranslating, writeLang, type Lang } from './i18n';
@@ -204,9 +208,11 @@ type Screen =
     | { k: 'edit'; team: SevenTeam }
     | { k: 'clubs' }
     | { k: 'clubEdit'; team: SevenTeam }
-    | { k: 'match'; cfg: MatchConfig; mode: Mode; nonce: number }
+    | { k: 'clasicos' }
+    /** `cfg`: los equipos como son. `live`: con el handicap ya aplicado, lo que juega la cancha. */
+    | { k: 'match'; cfg: MatchConfig; live: MatchConfig; mode: Mode; nonce: number; goal: Objective | null; day?: string }
     | { k: 'drill'; kind: 'tutorial' | 'practice'; nonce: number }
-    | { k: 'result'; cfg: MatchConfig; mode: Mode; score: [number, number] };
+    | { k: 'result'; cfg: MatchConfig; mode: Mode; score: [number, number]; goal?: { o: Objective; st: ObjectiveState } | null; day?: string };
 
 type HubTab = 'tabla' | 'calendario' | 'cuadro' | 'resultados' | 'goleadores' | 'otros' | 'plantel' | 'club' | 'palmares' | 'camino' | 'carrera' | 'circuito' | 'ranking' | 'union' | 'temporada' | 'juveniles' | 'piramide' | 'fichajes' | 'historico';
 
@@ -246,6 +252,11 @@ function drillCfg(): MatchConfig {
 function nextNonce() {
     matchNonce += 1;
     return matchNonce;
+}
+
+/** Semilla suelta para el objetivo de un partido que no es de torneo. */
+function randomSeed() {
+    return String(Math.random());
 }
 
 function shuffled<T>(arr: T[]): T[] {
@@ -307,11 +318,13 @@ function FlagIcon({ code, size = 18 }: { code?: string; size?: number }) {
     return <img src={`/flags/${code}.svg`} alt="" aria-hidden="true" width={size} height={Math.round(size * 0.72)} loading="lazy" className={styles.flag} />;
 }
 
-/** Nivel de 1 a 5 a partir del ranking: se lee de un vistazo cuánto cuesta el rival. */
-function Level({ rating }: { rating?: number }) {
-    const lvl = Math.max(1, Math.min(5, Math.round(((rating ?? 70) - 25) / 14)));
+/** Valoración de 0 a 99 en la escala mundial, con sus estrellas: se lee de un vistazo cuánto cuesta el rival. */
+function Level({ id, rating }: { id: string; rating?: number }) {
+    const world = Math.round(worldLevel(id, rating ?? 70));
+    const lvl = Math.max(1, Math.min(5, Math.round((world - 15) / 16)));
     return (
-        <span className={styles.level} role="img" aria-label={`${lvl} de 5 estrellas`}>
+        <span className={styles.level} role="img" aria-label={`Valoración ${world} de 99`}>
+            <b aria-hidden="true">{world}</b>
             {[1, 2, 3, 4, 5].map((i) => (
                 <i key={i} className={i <= lvl ? styles.levelOn : undefined} aria-hidden="true" />
             ))}
@@ -421,7 +434,7 @@ function TeamChooser({ label, teamId, onChange, categories, avoid, active, onAct
                 big
                 label="Equipo"
                 value={team ? <><FlagIcon code={team.flag} size={22} /> {team.name}</> : 'Elegí un equipo'}
-                sub={team ? <><Level rating={team.rating} /> <span className={styles.kitDots} aria-hidden="true"><i style={{ background: team.kit.shirt }} /><i style={{ background: team.kit.shirt2 }} /><i style={{ background: team.kit.shorts }} /></span></> : null}
+                sub={team ? <><Level id={team.id} rating={team.rating} /> <span className={styles.kitDots} aria-hidden="true"><i style={{ background: team.kit.shirt }} /><i style={{ background: team.kit.shirt2 }} /><i style={{ background: team.kit.shorts }} /></span></> : null}
                 onPrev={() => moveTeam(-1)}
                 onNext={() => moveTeam(1)}
             />
@@ -453,7 +466,7 @@ function SettingsStep({ teams, difficulty, setDifficulty, duration, setDuration 
                             <span className={styles.nextTeam}>
                                 <SpritePreview look={t.players[0]} kit={t.kit} scale={4} running />
                                 <b><FlagIcon code={t.flag} /> {t.name}</b>
-                                {i > 0 && <Level rating={cpuRatingFor(difficulty, t.rating)} />}
+                                {i > 0 && <Level id={t.id} rating={cpuRatingFor(difficulty, t.rating)} />}
                             </span>
                         </span>
                     ) : null,
@@ -476,7 +489,8 @@ function SettingsStep({ teams, difficulty, setDifficulty, duration, setDuration 
                 onNext={() => setDuration(DURATIONS[wrap(du + 1, DURATIONS.length)])}
             />
             {teams[0] && teams[1] && (() => {
-                const o = matchupOdds(difficulty, teams[1].rating ?? 70, teams[0].rating ?? 70);
+                const [us, them] = pairLevels(teams[0].id, teams[0].rating ?? 70, teams[1].id, teams[1].rating ?? 70);
+                const o = matchupOdds(difficulty, them, us);
                 return (
                     <p className={styles.note}>
                         Contra {teams[1].name}: tus tackles entran {o.tackle} de cada 10 y romper la línea sale {o.breakLine} de cada 10. Contra las potencias del ranking se te escapan más.
@@ -882,6 +896,11 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
     }
     /** Torneo que se está armando (de fábrica, con reemplazos o personalizado). */
     const [setupDef, setSetupDef] = useState<TourDef | null>(null);
+    // La racha del desafío diario: se lee del dispositivo después de hidratar.
+    const [desafio, setDesafio] = useState<DesafioRecord | null>(null);
+    useEffect(() => {
+        setDesafio(loadDesafio());
+    }, []);
     const [customFormat, setCustomFormat] = useState(0);
     const [customField, setCustomField] = useState<string[]>(['ARG', 'URU', 'CHI', 'BRA']);
     const [customZone, setCustomZone] = useState(0);
@@ -1066,6 +1085,8 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
             { name: 'Mundial 2027', group: 'Internacional', kind: 'Continente', teams: wc },
             ...ZONES.map((z) => ({ name: `${z} · femenino`, group: 'Internacional femenino', kind: 'Continente', teams: FEM_NATIONS.filter((t) => NATION_ZONE[t.id] === z).sort(byRating) })),
             ...CLUB_LEAGUES.map((l) => ({ name: l.name, group: 'Clubes', kind: 'Liga', teams: l.teams })),
+            { name: 'Históricos del Super Rugby Americas', group: 'Clubes', kind: 'Liga', teams: HISTORIC_CLUBS.filter((h) => h.league === 'sra').map((h) => h.team).sort(byRating) },
+            { name: 'Históricos de la MLR', group: 'Clubes', kind: 'Liga', teams: HISTORIC_CLUBS.filter((h) => h.league === 'us-mlr').map((h) => h.team).sort(byRating) },
             ...AR_DIVISIONS_PLAYABLE.map((d) => ({ name: d.label, group: branchGroup(d.branch), kind: 'División', teams: d.clubs.map((id) => teamOfCode(id)).filter((t): t is SevenTeam => !!t) })),
             { name: 'Inventados', teams: PRESET_TEAMS },
             { name: 'Mis equipos', teams: customTeams },
@@ -1078,6 +1099,8 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
     const allTeams = useMemo(() => [...ownTeams, ...NATIONS, ...FEM_NATIONS, ...CLUBS, ...AR_CLUBS, ...PRESET_TEAMS], [ownTeams]);
     // Los equipos propios también se resuelven por código (ligas y torneos con ellos adentro).
     registerCustomTeams(ownTeams);
+    // En qué escala juega el club de Mi Club: la de los amateurs de su continente.
+    setLevelGroups(tour?.miclub ? { [tour.miclub.me]: tour.miclub.world === 'eu' ? 'europa' : 'sudamerica' } : {});
     // Nivel de los equipos propios y, en una carrera, lo que cada club ganó o perdió con las temporadas.
     setRatingContext(Object.fromEntries(ownTeams.map((t) => [t.id, t.rating ?? 70])),tour?.career ? careerBoosts(tour.career) : tour?.svns ? svnsBoosts(tour.svns) : tour?.intl ? intlBoosts(tour.intl) : undefined);
     // En una carrera: quién juega en cada puesto y la localía; afuera, nada.
@@ -1119,8 +1142,28 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
         saveSaved({ customTeams: teams, cup: c, tours: list });
     };
 
-    const play = (cfg: MatchConfig, mode: Mode) => {
-        setScreen({ k: 'match', cfg, mode, nonce: nextNonce() });
+    const play = (cfg: MatchConfig, mode: Mode, fixed?: { goal: Objective | null; day?: string }) => {
+        const live = crossMatch(cfg);
+        const nonce = nextNonce();
+        // El objetivo: en un torneo sale de la fecha (salir y volver a entrar no lo cambia); suelto, al azar.
+        const seed = mode === 'tour' && tour ? `${tour.tourId}:${tour.groupHistory.length}:${tour.koHistory.length}:${cfg.away.id}` : randomSeed();
+        const goal = fixed ? fixed.goal : pickObjective(seed, cfg.minutes, (live.away.rating ?? 70) - (live.home.rating ?? 70));
+        setScreen({ k: 'match', cfg, live, mode, nonce, goal, day: fixed?.day });
+    };
+
+    /** El desafío de hoy: equipos, dificultad y objetivo ya puestos. */
+    const playDesafio = () => {
+        const d = desafioOf(dayKey());
+        const home = byId(d.me);
+        const away = byId(d.rival);
+        if (home && away) play({ home, away, difficulty: d.difficulty, minutes: d.minutes, suddenDeath: false }, 'quick', { goal: d.objective, day: d.day });
+    };
+
+    /** Un clásico: elegís de qué lado estás y pasa a dificultad y duración. */
+    const pickClasico = (c: Clasico, side: 'a' | 'b') => {
+        setMine(side === 'a' ? c.a : c.b);
+        setRival(side === 'a' ? c.b : c.a);
+        setScreen({ k: 'quick', step: 2 });
     };
 
     const startQuick = () => {
@@ -1360,7 +1403,9 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
         if (tour) persist({ tour: { ...tour, ...patch } });
     };
 
-    const onFinish = (cfg: MatchConfig, mode: Mode, score: [number, number], log: MatchEvent[] = []) => {
+    const onFinish = (cfg: MatchConfig, mode: Mode, score: [number, number], log: MatchEvent[] = [], goal: Objective | null = null, day?: string) => {
+        const st = goal ? objectiveState(goal, log, score, true) : null;
+        if (day && st?.status === 'ok') setDesafio(winDesafio(day));
         if (mode === 'cup' && cup) {
             const won = score[0] > score[1];
             persist({
@@ -1386,10 +1431,11 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                     if (e.side === 0) misses.push(id);
                 } else events.push({ team, slot: id, kind: e.stat.kind });
             }
-            persist({ tour: tourRound(tour, score, events, misses) });
+            const next = tourRound(tour, score, events, misses);
+            persist({ tour: next.miclub && st?.status === 'ok' ? mcObjective(next) : next });
         }
         if (mode === 'friendly' && tour) persist({ tour: preseasonFriendly(tour, cfg.away.id, score) });
-        setScreen({ k: 'result', cfg, mode, score });
+        setScreen({ k: 'result', cfg, mode, score, goal: goal && st ? { o: goal, st } : null, day });
     };
 
     const newTeam = makeNewTeam;
@@ -1434,6 +1480,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
 
     const titles: Partial<Record<Screen['k'], string>> = {
         quick: 'Partido rápido',
+        clasicos: 'Clásicos',
         slots: 'Partidas guardadas',
         tourPick: `Torneos · partida ${slot + 1}`,
         tourSetup: setupDef?.name ?? 'Torneo',
@@ -1626,6 +1673,24 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                         <span className={styles.menuIcon} aria-hidden="true">▶</span>
                                         <strong>Partido rápido</strong>
                                         <span>Elegís los dos equipos y a la cancha.</span>
+                                    </button>
+                                    {(() => {
+                                        const d = desafio ? desafioOf(dayKey()) : null;
+                                        const done = !!d && desafio?.last === d.day;
+                                        const streak = desafio ? liveStreak(desafio) : 0;
+                                        return (
+                                            <button type="button" role="menuitem" className={styles.menuBtn} style={{ '--acc': '#b06bff' } as React.CSSProperties} disabled={!d} onClick={playDesafio}>
+                                                <span className={styles.menuIcon} aria-hidden="true">★</span>
+                                                <strong>{done ? 'Desafío del día: cumplido' : 'Desafío del día'}</strong>
+                                                <span>{d ? `${nameOf(d.me)} contra ${nameOf(d.rival)}. ${d.objective.text}.` : 'Un partido distinto cada día.'}</span>
+                                                {streak > 0 && <span>{`Racha: ${streak} · mejor: ${desafio?.best ?? streak}`}</span>}
+                                            </button>
+                                        );
+                                    })()}
+                                    <button type="button" role="menuitem" className={styles.menuBtn} style={{ '--acc': '#ff6fb0' } as React.CSSProperties} onClick={() => setScreen({ k: 'clasicos' })}>
+                                        <span className={styles.menuIcon} aria-hidden="true">⚔</span>
+                                        <strong>Clásicos</strong>
+                                        <span>Los del rugby argentino, de San Isidro a Comodoro.</span>
                                     </button>
                                     <button type="button" role="menuitem" className={styles.menuBtn} style={{ '--acc': '#4aa3ff' } as React.CSSProperties} onClick={() => setScreen({ k: 'drill', kind: 'practice', nonce: nextNonce() })}>
                                         <span className={styles.menuIcon} aria-hidden="true">◎</span>
@@ -1823,6 +1888,37 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                             {btn('Ver simulación', () => simQuick(true))}
                             {btn('Jugar ▶', startQuick, true)}
                         </div>
+                    </div>
+                )}
+
+                {screen.k === 'clasicos' && (
+                    <div className={styles.body}>
+                        {CLASICO_REGIONS.map((reg) => (
+                            <section key={reg} className={styles.clasicoRegion}>
+                                <h2 className={styles.groupTitle}>{reg}</h2>
+                                <ul className={styles.clasicoList}>
+                                    {CLASICOS.filter((c) => c.region === reg).map((c) => {
+                                        const [a, b] = [byId(c.a), byId(c.b)];
+                                        if (!a || !b) return null;
+                                        return (
+                                            <li key={c.id}>
+                                                <strong>{c.name ?? `${a.name} y ${b.name}`}</strong>
+                                                <small>{c.where}</small>
+                                                <div>
+                                                    {([['a', a], ['b', b]] as const).map(([side, t]) => (
+                                                        <button key={side} type="button" className={styles.btnGhost} aria-label={`Jugar con ${t.name}`} onClick={() => pickClasico(c, side)}>
+                                                            <FlagIcon code={t.flag} size={16} /> {t.name} <Level id={t.id} rating={t.rating} />
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        ))}
+                        <p className={styles.note}>Elegí con quién jugás: el otro es tu rival.</p>
+                        <div className={styles.footerBtns}>{btn('◀ Menú', () => setScreen({ k: 'menu' }))}</div>
                     </div>
                 )}
 
@@ -2198,7 +2294,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                                     <label className={on ? styles.pickOn : undefined}>
                                                         <input type="checkbox" checked={on} onChange={() => toggle(c)} />
                                                         <FlagIcon code={t.flag} size={16} /> {t.name}
-                                                        <Level rating={t.rating} />
+                                                        <Level id={t.id} rating={t.rating} />
                                                     </label>
                                                 </li>
                                             );
@@ -2481,47 +2577,88 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                 {screen.k === 'tourSetup' && setupDef && (() => {
                     const def = setupDef;
                     const field = def.teams.map((c) => teamOfCode(c)).filter((t): t is SevenTeam => !!t).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-                    const valid = !!mine && field.some((t) => t.id === mine);
+                    const pickable = pickableTour(def.id);
+                    const valid = !!mine && field.some((t) => t.id === mine) && def.teams.length >= PICK_MIN;
                     const outside = [...(def.teams.some((c) => c.startsWith('ar-')) ? AR_CLUBS : def.teams.some((c) => c.startsWith('club-')) ? CLUBS : def.teams.some((c) => c.endsWith('-F')) ? FEM_NATIONS : NATIONS), ...customTeams].filter((t) => !def.teams.includes(codeOfTeam(t))).sort((a, b) => a.name.localeCompare(b.name));
                     return screen.step === 1 ? (
                         <div className={styles.body}>
                             <div className={styles.single}>
                                 <TeamChooser label={`${def.name}: ${def.clubs ? "tu club" : "tu selección"}`} teamId={valid ? mine : null} onChange={setMine} categories={[{ name: def.name, teams: field }]} />
-                                <button type="button" className={styles.btnGhost} onClick={() => setShowField((v) => !v)} aria-expanded={showField}>
-                                    {showField ? 'Listo con los participantes' : `Reemplazar equipos (${def.teams.length})`}
-                                </button>
-                                {showField && (
-                                    <ul className={styles.fieldList} aria-label="Participantes">
-                                        {def.teams.map((c) => {
-                                            const t = teamOfCode(c);
-                                            return (
-                                                <li key={c}>
-                                                    <span><FlagIcon code={t?.flag} size={16} /> {t?.name ?? c}</span>
-                                                    <select
-                                                        aria-label={`Reemplazar a ${t?.name ?? c}`}
-                                                        value=""
-                                                        onChange={(e) => {
-                                                            const inn = e.target.value;
-                                                            if (!inn) return;
-                                                            // Con un equipo cambiado deja de ser el de fábrica: se congela su definición.
-                                                            setSetupDef({ ...replaceInDef(def, c, inn), id: def.source === 'custom' ? def.id : `${def.id}-mod` });
-                                                            if (mine === t?.id) setMine(teamOfCode(inn)?.id ?? null);
-                                                        }}
-                                                    >
-                                                        <option value="">Cambiar por…</option>
-                                                        {outside.map((o) => (
-                                                            <option key={o.id} value={codeOfTeam(o)}>{o.name}</option>
-                                                        ))}
-                                                    </select>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
+                                <div className={styles.fieldCol}>
+                                    <button type="button" className={styles.btnGhost} onClick={() => setShowField((v) => !v)} aria-expanded={showField}>
+                                        {showField ? 'Listo con los participantes' : pickable ? `Elegir participantes (${def.teams.length})` : `Reemplazar equipos (${def.teams.length})`}
+                                    </button>
+                                    {showField && pickable && (
+                                        <div className={styles.fieldPick}>
+                                            <p className={styles.note}>
+                                                {`Vienen los de la temporada 2027. Podés sacar equipos y sumar históricos, de ${PICK_MIN} a ${PICK_MAX}. El nivel de los históricos es una estimación.`}
+                                            </p>
+                                            {[{ title: 'Temporada 2027', list: pickable.current.map((team) => ({ team, years: '' })) }, { title: 'Históricos', list: pickable.past }].map((g) => (
+                                                <fieldset key={g.title}>
+                                                    <legend>{g.title}</legend>
+                                                    {g.list.map(({ team, years }) => {
+                                                        const on = def.teams.includes(team.id);
+                                                        const clash = on ? null : lineageClash(team.id, def.teams);
+                                                        const why = on ? (def.teams.length <= PICK_MIN ? `Tienen que quedar al menos ${PICK_MIN}.` : null) : clash ? `Es la misma franquicia que ${clash}.` : def.teams.length >= PICK_MAX ? `Como mucho ${PICK_MAX}.` : null;
+                                                        return (
+                                                            <label key={team.id} className={on ? styles.pickOn : undefined}>
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={on}
+                                                                    disabled={!!why}
+                                                                    onChange={() => {
+                                                                        setSetupDef(withField(pickable.base, on ? def.teams.filter((c) => c !== team.id) : [...def.teams, team.id]));
+                                                                        if (on && mine === team.id) setMine(null);
+                                                                    }}
+                                                                />
+                                                                <FlagIcon code={team.flag} size={16} />
+                                                                <span>
+                                                                    {team.name} {(years || why) && <small>{[years, why].filter(Boolean).join(' · ')}</small>}
+                                                                </span>
+                                                                <Level id={team.id} rating={team.rating} />
+                                                            </label>
+                                                        );
+                                                    })}
+                                                </fieldset>
+                                            ))}
+                                            <button type="button" className={styles.btnGhost} disabled={def.id === pickable.base.id} onClick={() => setSetupDef(pickable.base)}>
+                                                {def.id === pickable.base.id ? 'Están los equipos reales' : 'Volver a los equipos reales'}
+                                            </button>
+                                        </div>
+                                    )}
+                                    {showField && !pickable && (
+                                        <ul className={styles.fieldList} aria-label="Participantes">
+                                            {def.teams.map((c) => {
+                                                const t = teamOfCode(c);
+                                                return (
+                                                    <li key={c}>
+                                                        <span><FlagIcon code={t?.flag} size={16} /> {t?.name ?? c}</span>
+                                                        <select
+                                                            aria-label={`Reemplazar a ${t?.name ?? c}`}
+                                                            value=""
+                                                            onChange={(e) => {
+                                                                const inn = e.target.value;
+                                                                if (!inn) return;
+                                                                // Con un equipo cambiado deja de ser el de fábrica: se congela su definición.
+                                                                setSetupDef({ ...replaceInDef(def, c, inn), id: def.source === 'custom' ? def.id : `${def.id}-mod` });
+                                                                if (mine === t?.id) setMine(teamOfCode(inn)?.id ?? null);
+                                                            }}
+                                                        >
+                                                            <option value="">Cambiar por…</option>
+                                                            {outside.map((o) => (
+                                                                <option key={o.id} value={codeOfTeam(o)}>{o.name}</option>
+                                                            ))}
+                                                        </select>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </div>
                             </div>
                             <div className={styles.footerBtns}>
                                 {btn('◀ Torneos', () => setScreen({ k: 'tourPick' }))}
-                                {!valid && <span className={styles.missing}>Elegí tu selección entre las que juegan.</span>}
+                                {!valid && <span className={styles.missing}>{def.clubs ? "Elegí tu club entre los que juegan." : "Elegí tu selección entre las que juegan."}</span>}
                                 {btn('Siguiente ▶', () => setScreen({ ...screen, step: 2 }), true, !valid)}
                             </div>
                         </div>
@@ -2791,7 +2928,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                                     <span className={styles.nextTeam}>
                                                         <SpritePreview look={oppTeam.players[0]} kit={oppTeam.kit} scale={3} running />
                                                         <b><FlagIcon code={oppTeam.flag} /> {oppTeam.name}</b>
-                                                        <Level rating={cpuRatingFor(tour.difficulty, oppTeam.rating)} />
+                                                        <Level id={oppTeam.id} rating={cpuRatingFor(tour.difficulty, oppTeam.rating)} />
                                                     </span>
                                                 </div>
                                             ) : (
@@ -2946,9 +3083,9 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                     <div className={styles.hubPanel}>
                                         {tab === 'tabla' && miclub && <McTourTables s={tour} r={miclub} nameOf={nameOf} flag={(id) => <FlagIcon code={flagOf(id)} size={14} />} />}
                                         {tab === 'piramide' && miclub && <McPyramid s={tour} nameOf={nameOf} flag={(id) => <FlagIcon code={flagOf(id)} size={14} />} bracket={(t) => (defOf(t) ? <Bracket s={t} def={defOf(t)!} nameOf={nameOf} flagOf={flagOf} /> : null)} />}
-                                        {tab === 'plantel' && miclub && <McSquad r={miclub} onTrain={(id) => persist({ tour: mcTrain(tour, id) })} onRelease={(id) => persist({ tour: mcRelease(tour, id) })} />}
+                                        {tab === 'plantel' && miclub && <McSquad r={miclub} onTrain={(id) => persist({ tour: mcTrain(tour, id) })} onSell={(id) => persist({ tour: mcSell(tour, id) })} onRelease={(id) => persist({ tour: mcRelease(tour, id) })} />}
                                         {tab === 'historico' && miclub && <McArchive r={miclub} nameOf={nameOf} flag={(id) => <FlagIcon code={flagOf(id)} size={14} />} />}
-                                        {tab === 'fichajes' && miclub && <McMarket r={miclub} nameOf={nameOf} onSign={(id) => persist({ tour: mcSign(tour, id) })} />}
+                                        {tab === 'fichajes' && miclub && <McMarket r={miclub} nameOf={nameOf} onBid={(id) => persist({ tour: mcBid(tour, id) })} onFold={(id) => persist({ tour: mcFold(tour, id) })} />}
                                         {tab === 'club' && miclub && <McClubPanel r={miclub} onUpgrade={(f) => persist({ tour: mcUpgrade(tour, f) })} />}
                                         {tab === 'tabla' && !miclub && (
                                             <div className={styles.groupGrid}>
@@ -3155,7 +3292,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                                 <LineupBoard tour={tour} kit={byId(career.me)?.kit} onChange={(t) => persist({ tour: t })} />
                                                 <h3 className={styles.groupTitle}>Los doce</h3>
                                                 <p className={styles.note}>
-                                                    Valoración de 1 a 10 y skills: velocidad, patada, tackle y resistencia. La moral (▲▼) sube con los triunfos y los tries y baja con las derrotas y las patadas erradas. Cada año los jóvenes mejoran, los veteranos bajan y se retiran, y sube la camada de M19. Tocá un nombre para cambiarlo.
+                                                    Valoración de 0 a 99 y skills: velocidad, patada, tackle y resistencia. La moral (▲▼) sube con los triunfos y los tries y baja con las derrotas y las patadas erradas. Cada año los jóvenes mejoran, los veteranos bajan y se retiran, y sube la camada de M19. Tocá un nombre para cambiarlo.
                                                 </p>
                                                 <RosterTable tour={tour} kit={byId(career.me)?.kit} onRename={(id, v) => persist({ tour: renamePlayer(tour, id, v) })} />
                                             </div>
@@ -3228,7 +3365,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                                 <ul className={styles.roadSlots}>
                                                     {[...career.history].reverse().map((h) => (
                                                         <li key={`${h.season}-${h.division}`}>
-                                                            <span>{h.season} · {divisionLabel(h.division)} · {h.place}.º{h.rating ? ` · nivel ${h.rating}` : ''}</span>
+                                                            <span>{h.season} · {divisionLabel(h.division)} · {h.place}.º{h.rating ? ` · nivel ${Math.round(worldLevel(career.me, h.rating))}` : ''}</span>
                                                             <small>{h.note}</small>
                                                         </li>
                                                     ))}
@@ -3587,11 +3724,12 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                 {screen.k === 'match' && (
                     <MatchView
                         key={screen.nonce}
-                        cfg={screen.cfg}
+                        cfg={screen.live}
+                        objective={screen.goal}
                         musicSrc={musicSrc}
                         fontFamily={pixel.style.fontFamily}
-                        onFinish={(score, log) => onFinish(screen.cfg, screen.mode, score, log)}
-                        onQuit={() => setScreen(screen.mode === 'cup' ? { k: 'cup' } : screen.mode === 'tour' || screen.mode === 'friendly' ? { k: 'tour' } : { k: 'quick', step: 1 })}
+                        onFinish={(score, log) => onFinish(screen.cfg, screen.mode, score, log, screen.goal, screen.day)}
+                        onQuit={() => setScreen(screen.mode === 'cup' ? { k: 'cup' } : screen.mode === 'tour' || screen.mode === 'friendly' ? { k: 'tour' } : screen.day ? { k: 'menu' } : { k: 'quick', step: 1 })}
                     />
                 )}
 
@@ -3614,6 +3752,14 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                 {screen.mode === 'friendly' ? 'Amistoso · ' : ''}
                                 {screen.score[0] > screen.score[1] ? 'Ganaste' : screen.score[0] < screen.score[1] ? 'Perdiste' : 'Empate'}
                             </p>
+                            {screen.goal && (
+                                <p className={styles.goalResult} data-state={screen.goal.st.status}>
+                                    <strong>{screen.goal.st.status === 'ok' ? '✔ Objetivo cumplido' : '✘ Objetivo no cumplido'}</strong>
+                                    <span>{screen.goal.o.text}</span>
+                                    {screen.day && screen.goal.st.status === 'ok' && desafio && <span>Racha del desafío: {liveStreak(desafio)}</span>}
+                                    {screen.mode === 'tour' && tour?.miclub && screen.goal.st.status === 'ok' && <span>+{PAY.objective} créditos</span>}
+                                </p>
+                            )}
                             {screen.mode === 'friendly' && (
                                 <p className={styles.note}>{screen.score[0] > screen.score[1] ? 'La moral de todo el plantel sube al máximo.' : 'La moral del plantel baja un punto.'}</p>
                             )}
@@ -3634,7 +3780,7 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
                                 {screen.mode === 'quick' && (
                                     <>
                                         {btn('Menú', () => setScreen({ k: 'menu' }))}
-                                        {btn('Revancha ▶', () => play({ ...screen.cfg }, 'quick'), true)}
+                                        {btn(screen.day ? 'Otra vez ▶' : 'Revancha ▶', () => play({ ...screen.cfg }, 'quick', screen.day ? { goal: screen.goal?.o ?? null, day: screen.day } : undefined), true)}
                                     </>
                                 )}
                                 {screen.mode === 'cup' && btn('Ver la Copa ▶', () => setScreen({ k: 'cup' }), true)}

@@ -7,7 +7,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { SKILL_LABEL, type Player } from './career';
-import { browseScopes, cupSpot, type McBrowseItem, type McBrowseScope, facCost, FAC_MAX, FACILITIES, levelDef, levelOf, MC_ME, nextLicense, upgradeBlock, type McFacility, PAY, PAY_BY_LEVEL, PRIZE, releaseBlock, signBlock, SQUAD_MAX, trainBlock, trainCostFor, trainStepFor, divisionCap, seasonGain, SEASON_GROWTH_MAX, movesByLevel, myMove, myRating, LIB_NAME, nacNameOf, seasonNews, starters, tagFor as levelTag, TAG_LABEL, kindOf, WCC_NAME, zoneName, type McLevel, type McTag, type MiClubState } from './miClub';
+import { playerWorld, type LevelGroup } from './handicap';
+import { bidPrice, isForward, mcGroup, mcOvr, mcPoints, SALES_MAX, sellBlock, sellPrice, type McOffer, browseScopes, cupSpot, type McBrowseItem, type McBrowseScope, facCost, FAC_MAX, FACILITIES, levelDef, levelOf, MC_ME, nextLicense, upgradeBlock, type McFacility, PAY, PAY_BY_LEVEL, PRIZE, releaseBlock, signBlock, SQUAD_MAX, trainBlock, trainCostFor, trainStepFor, divisionCap, seasonGain, SEASON_GROWTH_MAX, movesByLevel, myMove, myRating, LIB_NAME, nacNameOf, seasonNews, starters, tagFor as levelTag, TAG_LABEL, kindOf, WCC_NAME, zoneName, type McLevel, type McTag, type MiClubState } from './miClub';
 import { groupStandings, roundLabel, finalRanking, type TourState } from './tours';
 import styles from './seven.module.css';
 
@@ -367,23 +368,23 @@ function CupBlock({ title, t, how, nameOf, flag, bracket }: { title: string; t: 
  * Un jugador como tarjeta: nombre, edad y valoración, sus cuatro habilidades y las acciones abajo.
  * Tarjetas y no tabla: en el celular una tabla de nueve columnas deja el botón fuera de la pantalla.
  */
-function PlayerCard({ name, p, note, mine, children }: { name: string; p: Player; note?: string; mine?: boolean; children: ReactNode }) {
+function PlayerCard({ name, p, g, note, mine, children }: { name: string; p: Player; g: LevelGroup; note?: string; mine?: boolean; children: ReactNode }) {
     const s = p.s ?? [0, 0, 0, 0];
     return (
         <li className={`${styles.mcCard} ${mine ? styles.mcCardMine : ''}`}>
             <div className={styles.mcCardHead}>
                 <strong>{name}</strong>
-                <span className={styles.mcOvr} aria-label={`Valoración ${(p.ovr ?? 0).toFixed(1)}`}>
-                    {(p.ovr ?? 0).toFixed(1)}
+                <span className={styles.mcOvr} aria-label={`Valoración ${playerWorld(g, p.ovr ?? 1)} de 99`}>
+                    {playerWorld(g, p.ovr ?? 1)}
                 </span>
             </div>
             <small className={styles.mcFrom}>
-                {p.age} años{note ? ` · ${note}` : ''}
+                {isForward(p) ? 'Forward' : 'Back'} · {p.age} años{note ? ` · ${note}` : ''}
             </small>
             <ul className={styles.mcSkills} aria-label="Habilidades">
                 {SKILL_LABEL.map((l, k) => (
                     <li key={l}>
-                        <span>{l}</span> <b>{s[k]}</b>
+                        <span>{l}</span> <b>{playerWorld(g, s[k])}</b>
                     </li>
                 ))}
             </ul>
@@ -393,19 +394,20 @@ function PlayerCard({ name, p, note, mine, children }: { name: string; p: Player
 }
 
 /** El plantel: los siete que salen a la cancha y los suplentes; mejorar o liberar a cada uno. */
-export function McSquad({ r, onTrain, onRelease }: { r: MiClubState; onTrain: (id: number) => void; onRelease: (id: number) => void }) {
+export function McSquad({ r, onTrain, onSell, onRelease }: { r: MiClubState; onTrain: (id: number) => void; onSell: (id: number) => void; onRelease: (id: number) => void }) {
     const xi = new Set(starters(r).map((p) => p.id));
     const list = [...r.squad].sort((a, b) => Number(xi.has(b.id)) - Number(xi.has(a.id)) || (b.ovr ?? 0) - (a.ovr ?? 0));
     const relBlock = releaseBlock(r);
     const cap = divisionCap(r);
-    const f2 = (v: number) => v.toFixed(2).replace('.', ',');
+    // Vender no se deshace: el primer toque pregunta y el segundo vende.
+    const [sure, setSure] = useState<number | null>(null);
     // Tu jugador, primero.
     list.sort((a, b) => Number(b.id === r.marquee?.id) - Number(a.id === r.marquee?.id));
     return (
         <div className={styles.othersPanel}>
             <McCredits n={r.credits} />
             <p className={styles.note}>
-                Nivel del club: {myRating(r)}. Entrenar sube {f2(trainStepFor(r))} (más con mejor entrenamiento y cuanto mejor va el equipo) y cada vez cuesta más. En el año, cada jugador mejora como mucho {SEASON_GROWTH_MAX.toFixed(1).replace('.', ',')} entre entrenamiento y rendimiento, y no pasa el techo de la división: {cap.toFixed(1).replace('.', ',')}.
+                {`Nivel del club: ${mcOvr(r, 1 + (myRating(r) - 40) / 6)} de 99. Entrenar suma ${Math.max(1, mcPoints(r, trainStepFor(r)))} (más con mejor entrenamiento y cuanto mejor va el equipo) y cada vez cuesta más. En el año, cada jugador mejora como mucho ${mcPoints(r, SEASON_GROWTH_MAX)} entre entrenamiento y rendimiento, y no pasa el techo de la división: ${mcOvr(r, cap)}. Podés vender ${SALES_MAX} por temporada: van ${r.sold ?? 0}.`}
             </p>
             {!!r.lastNotes?.length && (
                 <div className={styles.roadPending}>
@@ -423,13 +425,28 @@ export function McSquad({ r, onTrain, onRelease }: { r: MiClubState; onTrain: (i
                     const cost = trainCostFor(r, p);
                     const isMarquee = r.marquee?.id === p.id;
                     const rb = releaseBlock(r, p.id);
+                    const sb = sellBlock(r, p.id!);
                     const gain = seasonGain(r, p.id!);
-                    const note = [isMarquee ? '⭐ tu jugador' : null, xi.has(p.id) ? 'titular' : 'suplente', gain > 0 ? `+${gain.toFixed(1).replace('.', ',')} este año` : null].filter(Boolean).join(' · ');
+                    const note = [isMarquee ? '⭐ tu jugador' : null, xi.has(p.id) ? 'titular' : 'suplente', mcPoints(r, gain) > 0 ? `+${mcPoints(r, gain)} este año` : null].filter(Boolean).join(' · ');
                     return (
-                        <PlayerCard key={p.id} name={name} p={p} note={note} mine={xi.has(p.id)}>
+                        <PlayerCard key={p.id} name={name} p={p} g={mcGroup(r)} note={note} mine={xi.has(p.id)}>
                             <button type="button" className={styles.btnGhost} disabled={!!tb} aria-label={tb ? `Entrenar a ${name}: ${tb}` : `Entrenar a ${name} por ${cost} créditos`} onClick={() => onTrain(p.id!)}>
-                                Entrenar · {cost}
+                                {`Entrenar · ${cost}`}
                             </button>
+                            {!isMarquee && (
+                                <button
+                                    type="button"
+                                    className={sure === p.id ? styles.btnPrimary : styles.btnGhost}
+                                    disabled={!!sb}
+                                    aria-label={sb ? `Vender a ${name}: ${sb}` : sure === p.id ? `Confirmar la venta de ${name} por ${sellPrice(p)} créditos` : `Vender a ${name} por ${sellPrice(p)} créditos`}
+                                    onClick={() => {
+                                        if (sure === p.id) onSell(p.id!);
+                                        setSure(sure === p.id ? null : p.id!);
+                                    }}
+                                >
+                                    {sure === p.id ? `¿Vender por ${sellPrice(p)}?` : `Vender · ${sellPrice(p)}`}
+                                </button>
+                            )}
                             {!isMarquee && (
                                 <button type="button" className={styles.btnGhost} disabled={!!rb} aria-label={rb ? `Liberar a ${name}: ${rb}` : `Liberar a ${name}`} onClick={() => onRelease(p.id!)}>
                                     Liberar
@@ -445,29 +462,83 @@ export function McSquad({ r, onTrain, onRelease }: { r: MiClubState; onTrain: (i
     );
 }
 
-/** El mercado: los jugadores para fichar, con su precio y qué falta si todavía no se puede. */
-export function McMarket({ r, nameOf, onSign }: { r: MiClubState; nameOf: (id: string) => string; onSign: (id: number) => void }) {
-    const offers = r.offers ?? [];
+const POS_FILTER = [['todos', 'Todos'], ['fw', 'Forwards'], ['bk', 'Backs']] as const;
+const AGE_FILTER = [['todas', 'Todas'], ['juv', 'Juveniles'], ['joven', 'Hasta 25'], ['grande', '26 o más']] as const;
+const SORTS = [['nivel', 'Valoración'], ['precio', 'Precio'], ['edad', 'Edad']] as const;
+
+/** El mercado: buscar, ofertar y pujar. El potencial de un juvenil se ve acá; al ficharlo, desaparece. */
+export function McMarket({ r, nameOf, onBid, onFold }: { r: MiClubState; nameOf: (id: string) => string; onBid: (id: number) => void; onFold: (id: number) => void }) {
+    const [pos, setPos] = useState<(typeof POS_FILTER)[number][0]>('todos');
+    const [age, setAge] = useState<(typeof AGE_FILTER)[number][0]>('todas');
+    const [sort, setSort] = useState<(typeof SORTS)[number][0]>('nivel');
+    const all = r.offers ?? [];
+    const okAge = (o: McOffer) => (age === 'todas' ? true : age === 'juv' ? !!o.pot : age === 'joven' ? o.player.age <= 25 : o.player.age > 25);
+    const offers = all
+        .filter((o) => (pos === 'todos' || (pos === 'fw') === isForward(o.player)) && okAge(o))
+        .sort((a, b) => Number(!!b.bid) - Number(!!a.bid) || (sort === 'precio' ? bidPrice(a) - bidPrice(b) : sort === 'edad' ? a.player.age - b.player.age : (b.player.ovr ?? 0) - (a.player.ovr ?? 0)) || a.id - b.id);
     const worstXi = Math.min(...starters(r).map((p) => p.ovr ?? 1));
+    const select = <T extends string,>(label: string, value: T, set: (v: NoInfer<T>) => void, options: readonly (readonly [NoInfer<T>, string])[]) => (
+        <label>
+            <small>{label}</small>
+            <select value={value} onChange={(e) => set(e.target.value as T)}>
+                {options.map(([v, l]) => (
+                    <option key={v} value={v}>
+                        {l}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
     return (
         <div className={styles.othersPanel}>
             <McCredits n={r.credits} />
             <p className={styles.note}>
-                {r.squad.length} de {SQUAD_MAX} lugares en el plantel. El mercado se renueva al empezar la temporada y a mitad de año. Los créditos se ganan jugando: no se compran.
+                {`${r.squad.length} de ${SQUAD_MAX} lugares en el plantel. El mercado se renueva al empezar la temporada y a mitad de año. Si otro club sube tu oferta, contestá antes del próximo partido o se lo lleva. El potencial de un juvenil se ve solo antes de ficharlo. Los créditos se ganan jugando: no se compran.`}
             </p>
+            {r.marketNote && (
+                <p className={styles.mcBidNote} role="status">
+                    {r.marketNote}
+                </p>
+            )}
+            {all.length > 0 && (
+                <div className={styles.mcFilters}>
+                    {select('Puesto', pos, setPos, POS_FILTER)}
+                    {select('Edad', age, setAge, AGE_FILTER)}
+                    {select('Ordenar por', sort, setSort, SORTS)}
+                </div>
+            )}
             {offers.length === 0 ? (
-                <p className={styles.empty}>No quedan jugadores en el mercado. Vuelve a abrirse a mitad de año.</p>
+                <p className={styles.empty}>{all.length ? 'Ningún jugador del mercado coincide con esa búsqueda.' : 'No quedan jugadores en el mercado. Vuelve a abrirse a mitad de año.'}</p>
             ) : (
                 <ul className={styles.mcCards} aria-label="Jugadores para fichar">
                     {offers.map((o) => {
                         const block = signBlock(r, o);
                         const name = `${o.name.first} ${o.name.last}`.trim();
-                        const note = [o.from ? `de ${nameOf(o.from)}` : null, (o.player.ovr ?? 0) > worstXi ? 'mejora a los titulares' : null].filter(Boolean).join(' · ');
+                        const n = o.rivals?.length ?? 0;
+                        const note = [o.pot ? 'juvenil' : null, o.from ? `de ${nameOf(o.from)}` : null, (o.player.ovr ?? 0) > worstXi ? 'mejora a los titulares' : null].filter(Boolean).join(' · ');
+                        const cost = bidPrice(o);
                         return (
-                            <PlayerCard key={o.id} name={name} p={o.player} note={note || undefined}>
-                                <button type="button" className={styles.btnPrimary} disabled={!!block} aria-label={block ? `Fichar a ${name}: ${block}` : `Fichar a ${name} por ${o.price} créditos`} onClick={() => onSign(o.id)}>
-                                    Fichar · {o.price}
+                            <PlayerCard key={o.id} name={name} p={o.player} g={mcGroup(r)} note={note || undefined}>
+                                {o.pot && (
+                                    <small className={styles.mcPot}>
+                                        Potencial <b>{mcOvr(r, o.pot)}</b>
+                                    </small>
+                                )}
+                                {o.bid ? (
+                                    <small className={styles.mcWhy}>
+                                        {`${nameOf(o.bid.by)} ofrece ${o.bid.price}.`}
+                                    </small>
+                                ) : (
+                                    n > 0 && <small className={styles.mcFrom}>{n === 1 ? 'Lo quiere otro club.' : `Lo quieren ${n} clubes más.`}</small>
+                                )}
+                                <button type="button" className={styles.btnPrimary} disabled={!!block} aria-label={block ? `Ofertar por ${name}: ${block}` : `Ofertar ${cost} créditos por ${name}`} onClick={() => onBid(o.id)}>
+                                    {`${o.bid ? 'Subir a' : 'Ofertar'} · ${cost}`}
                                 </button>
+                                {o.bid && (
+                                    <button type="button" className={styles.btnGhost} aria-label={`Bajarse de la puja por ${name}`} onClick={() => onFold(o.id)}>
+                                        Bajarme
+                                    </button>
+                                )}
                                 {block && <small className={styles.mcWhy}>{block}</small>}
                             </PlayerCard>
                         );

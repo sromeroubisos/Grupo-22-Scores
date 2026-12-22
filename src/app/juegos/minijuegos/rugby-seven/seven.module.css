@@ -5685,3 +5685,272 @@ button.exitBtn {
 .arcDown {
     color: #e04848;
 }
+
+/* ───────────── patada a los palos, repetición y objetivo del partido ───────────── */
+
+.kickerCard {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: rgba(5, 6, 8, 0.82);
+    color: #f4f4f4;
+    font-size: 0.66rem;
+    max-width: 34%;
+}
+
+.kickerCard strong {
+    color: var(--gold);
+    font-size: 0.78rem;
+}
+
+.kickerCard button {
+    margin-top: 4px;
+    min-height: 40px;
+}
+
+.replayAsk {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    min-height: 44px;
+    background: rgba(5, 6, 8, 0.88);
+    color: #f4f4f4;
+}
+
+.replayAsk:hover {
+    transform: translateX(-50%);
+}
+
+.replayBar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 8px;
+}
+
+.replayBar > div {
+    display: flex;
+    gap: 4px;
+}
+
+.replayBar button {
+    min-height: 40px;
+}
+
+.goalPill {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    max-width: 42%;
+    padding: 4px 8px;
+    border-left: 3px solid var(--gold);
+    background: rgba(5, 6, 8, 0.8);
+    color: #f4f4f4;
+    font-size: 0.6rem;
+    pointer-events: none;
+}
+
+.goalPill small {
+    color: #aab0bd;
+}
+
+.goalPill[data-state='ok'] {
+    border-color: #3fbf5a;
+}
+
+.goalPill[data-state='fail'] {
+    border-color: #e04848;
+}
+
+.goalResult {
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid #e04848;
+    border-radius: 4px;
+    font-size: 0.7rem;
+}
+
+.goalResult[data-state='ok'] {
+    border-color: #3fbf5a;
+}
+
+.level b {
+    margin-right: 4px;
+    font-size: 0.72rem;
+    font-style: normal;
+}
+
+/* ───────────── clásicos, participantes y mercado ───────────── */
+
+.clasicoRegion {
+    width: 100%;
+}
+
+.clasicoList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 10px;
+}
+
+.clasicoList li {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 10px;
+    border-radius: 4px;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+}
+
+.clasicoList li > small {
+    color: var(--color-text-secondary);
+}
+
+.clasicoList li > div {
+    display: grid;
+    gap: 6px;
+}
+
+.clasicoList button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    text-align: left;
+}
+
+.clasicoList button > span:last-child {
+    margin-left: auto;
+}
+
+/* Al lado del equipo: el botón arriba y la lista debajo, con su propio desplazamiento. */
+.fieldCol {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-left: 14px;
+    overflow-y: auto;
+}
+
+.fieldCol > * {
+    flex: none;
+}
+
+.fieldCol:has(.fieldPick),
+.fieldCol:has(.fieldList) {
+    flex: 1 1 0;
+    max-width: 640px;
+}
+
+@media (max-width: 760px) {
+    .fieldCol,
+    .fieldCol:has(.fieldPick),
+    .fieldCol:has(.fieldList) {
+        flex: none;
+        max-width: none;
+        margin-left: 0;
+        overflow: visible;
+    }
+}
+
+/* Celular acostado: la lista se lleva el ancho; el equipo queda en el selector. */
+@media (min-width: 761px) and (max-height: 620px) {
+    .single:has(.fieldPick) .chooser,
+    .single:has(.fieldList) .chooser {
+        width: 250px;
+        flex: none;
+    }
+}
+
+.fieldPick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+
+.fieldPick fieldset {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 4px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.fieldPick label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    font-size: 0.72rem;
+}
+
+.fieldPick label > span:last-child {
+    margin-left: auto;
+}
+
+.fieldPick small {
+    color: var(--color-text-secondary);
+}
+
+.mcFilters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mcFilters label {
+    display: grid;
+    gap: 3px;
+    font-size: 0.66rem;
+}
+
+.mcFilters select {
+    min-height: 40px;
+    padding: 0 8px;
+    font: inherit;
+    color: var(--color-text-primary);
+    background: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.mcBidNote {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--gold);
+    background: var(--color-bg-tertiary);
+    font-size: 0.7rem;
+}
+
+.mcPot {
+    width: 100%;
+}
+
+.mcPot b {
+    color: var(--gold);
+}

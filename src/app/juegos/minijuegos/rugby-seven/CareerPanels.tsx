@@ -30,6 +30,7 @@ import {
     type CareerState,
     type RosterRow,
 } from './career';
+import { levelGroupOf, playerWorld, type LevelGroup } from './handicap';
 import styles from './seven.module.css';
 
 const OUT_LABEL: Record<string, string> = { inj: 'Lesionado', fra: 'En la franquicia', eur: 'En Europa', pum: 'Con los Pumas' };
@@ -64,7 +65,8 @@ function Moral({ m }: { m: number }) {
     );
 }
 
-function Skills({ s }: { s: [number, number, number, number] }) {
+function Skills({ s: raw, g }: { s: [number, number, number, number]; g: LevelGroup }) {
+    const s = raw.map((v) => playerWorld(g, v));
     return (
         <span className={styles.skillRow} aria-label={SKILL_LABEL.map((l, k) => `${l} ${s[k]}`).join(', ')}>
             {s.map((v, k) => (
@@ -182,7 +184,7 @@ export function LineupBoard({ tour, kit, onChange }: { tour: TourState; kit?: Ki
             data-drop={`pid:${p.id}`}
             className={`${styles.lineChip} ${picked === p.id ? styles.lineChipOn : ''} ${p.out ? styles.lineChipOut : ''} ${drag?.id === p.id ? styles.lineChipDragging : ''}`}
             aria-pressed={picked === p.id}
-            aria-label={`${fullOf(p)}, valoración ${p.ovr.toFixed(1)}${slot !== null ? `, ${POSITIONS[slot]}` : ', suplente'}${p.out ? `, ${OUT_LABEL[p.out.kind]}` : ''}`}
+            aria-label={`${fullOf(p)}, valoración ${playerWorld(levelGroupOf(career.me), p.ovr)}${slot !== null ? `, ${POSITIONS[slot]}` : ', suplente'}${p.out ? `, ${OUT_LABEL[p.out.kind]}` : ''}`}
             onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 // Con mouse se arrastra desde cualquier lado; con el dedo, desde el número (el resto scrollea).
@@ -190,12 +192,12 @@ export function LineupBoard({ tour, kit, onChange }: { tour: TourState; kit?: Ki
                 start.current = { id: p.id, x: e.clientX, y: e.clientY, moved: false, canDrag: e.pointerType === 'mouse' || handle };
             }}
         >
-            <b className={styles.lineOvr} data-handle="" title="Arrastrá desde acá">{p.ovr.toFixed(1)}</b>
+            <b className={styles.lineOvr} data-handle="" title="Arrastrá desde acá">{playerWorld(levelGroupOf(career.me), p.ovr)}</b>
             <span className={styles.lineName}>
                 <Face club={career.me} id={p.id} kit={kit} />
                 {p.name.short} <Moral m={p.m} />
             </span>
-            {p.out ? <small className={styles.lineOut}>{OUT_LABEL[p.out.kind]}</small> : <Skills s={p.s} />}
+            {p.out ? <small className={styles.lineOut}>{OUT_LABEL[p.out.kind]}</small> : <Skills s={p.s} g={levelGroupOf(career.me)} />}
         </button>
     );
 
@@ -228,7 +230,7 @@ export function LineupBoard({ tour, kit, onChange }: { tour: TourState; kit?: Ki
             </div>
             {dragged && drag && (
                 <div className={styles.lineGhost} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
-                    <b>{dragged.ovr.toFixed(1)}</b> {dragged.name.short}
+                    <b>{playerWorld(levelGroupOf(career.me), dragged.ovr)}</b> {dragged.name.short}
                 </div>
             )}
         </div>
@@ -261,10 +263,10 @@ export function RosterTable({ tour, kit, onRename }: { tour: TourState; kit?: Ki
                         }}
                     />
                     <span className={styles.rosterAge}>
-                        {p.age} años · {p.b[0]} kg · {(p.b[1] / 100).toFixed(2).replace('.', ',')} m · <Skills s={p.s} /> <Moral m={p.m} /> · XP {p.xp.toFixed(1)}
+                        {p.age} años · {p.b[0]} kg · {(p.b[1] / 100).toFixed(2).replace('.', ',')} m · <Skills s={p.s} g={levelGroupOf(career.me)} /> <Moral m={p.m} /> · XP {p.xp.toFixed(1)}
                         {outText(p) && <small className={styles.lineOut}> · {outText(p)}</small>}
                     </span>
-                    <span className={p.ovr >= 7 ? styles.fixWin : p.ovr < 4 ? styles.fixLoss : undefined}>{p.ovr.toFixed(1)}</span>
+                    <span className={p.ovr >= 7 ? styles.fixWin : p.ovr < 4 ? styles.fixLoss : undefined}>{playerWorld(levelGroupOf(career.me), p.ovr)}</span>
                 </li>
             ))}
         </ul>
@@ -334,7 +336,7 @@ export function PreseasonPanel({
                                             disabled={!on && pick.length >= need}
                                             onChange={() => setPick((cur) => (on ? cur.filter((x) => x !== p.id) : [...cur, p.id]))}
                                         />
-                                        <b>{p.ovr.toFixed(1)}</b> {fullOf(p)} <small>{p.age} años</small> <Skills s={p.s} />
+                                        <b>{playerWorld(levelGroupOf(career.me), p.ovr)}</b> {fullOf(p)} <small>{p.age} años</small> <Skills s={p.s} g={levelGroupOf(career.me)} />
                                     </label>
                                 </li>
                             );

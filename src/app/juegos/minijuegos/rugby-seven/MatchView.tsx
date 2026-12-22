@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DRILLS, SevenMatch, VIEW_H, VIEW_W, type DrillId, type Hud, type MatchConfig, type MatchEvent } from './engine';
+import { DRILLS, SevenMatch, VIEW_H, VIEW_W, type DrillId, type Hud, type MatchConfig, type MatchEvent, type ReplayCam } from './engine';
 import styles from './seven.module.css';
+import { objectiveState, type Objective } from './objetivos';
+import { POSITIONS } from './names';
 import { assignKey, CONTROL_LABELS, DEFAULT_BINDINGS, keyName, loadBindings, saveBindings, type Bindings, type ControlAction } from './controls';
 
 /** Ancho del lienzo (alto fijo 270): entre 4:3 y ~2,4:1. Más ancho o más angosto, se centra. */
@@ -17,6 +19,8 @@ interface Props {
     musicSrc?: string | null;
     /** Ejercicios en vez de partido: el tutorial (una sola vez) o la práctica. */
     drill?: 'tutorial' | 'practice';
+    /** El objetivo de este partido, si hay: se ve el avance en vivo. */
+    objective?: Objective | null;
 }
 
 const DRILL_TITLE: Record<DrillId, string> = {
@@ -147,6 +151,12 @@ const TAP_PX = 14;
 const TAP_MS = 240;
 const DOUBLE_TAP_MS = 320;
 const TOUCH_HELP_KEY = 'g22-rugby-seven-touch-help';
+const REPLAY_KEY = 'g22-rugby-seven-replay';
+const REPLAY_CAMS: { id: ReplayCam; label: string }[] = [
+    { id: 'back', label: 'De atrás' },
+    { id: 'front', label: 'De frente' },
+    { id: 'side', label: 'De costado' },
+];
 const PORTRAIT_KEY = 'g22-rugby-seven-portrait';
 const SCHEME_KEY = 'g22-rugby-seven-touch-scheme';
 const STEP_PX = 18; // esquema B: desde acá un deslizamiento arriba o abajo es un paso de costado
@@ -159,7 +169,7 @@ const LONG_PASS_MS = 420; // esquema B: tocar y dejar quieto este tiempo es un s
 export type TouchScheme = 'tap' | 'swipe';
 
 interface Finger {
-    kind: 'move' | 'kick' | 'swipe' | 'pending' | 'done';
+    kind: 'move' | 'posts' | 'kick' | 'swipe' | 'pending' | 'done';
     x0: number;
     y0: number;
     t0: number;
@@ -177,7 +187,8 @@ const TOUCH_GESTURES: Record<TouchScheme, [string, string][]> = {
         ['Tacklear', 'Sin la pelota, deslizá rápido hacia adelante o hacia atrás.'],
         ['Patear', 'Mantené en la franja izquierda: aparece la mira. Sin soltar, deslizá el dedo hacia arriba o abajo para moverla; soltá para patear.'],
         ['Drop', 'Dos toques seguidos en la franja izquierda.'],
-        ['Scrum, ruck, line y conversión', 'Tocá la pantalla.'],
+        ['A los palos', 'Arrastrá de costado para apuntar y para abajo para cargar la fuerza; soltá para patear.'],
+        ['Scrum, ruck y line', 'Tocá la pantalla.'],
         ['Defendiendo', 'Un toque cambia de jugador.'],
     ],
     swipe: [
@@ -187,7 +198,8 @@ const TOUCH_GESTURES: Record<TouchScheme, [string, string][]> = {
         ['Tacklear', 'Sin la pelota, deslizá rápido hacia adelante o hacia atrás.'],
         ['Patear', 'Mantené en la franja izquierda: aparece la mira. Sin soltar, deslizá el dedo hacia arriba o abajo para moverla; soltá para patear.'],
         ['Drop', 'Dos toques seguidos.'],
-        ['Scrum, ruck, line y conversión', 'Tocá la pantalla.'],
+        ['A los palos', 'Arrastrá de costado para apuntar y para abajo para cargar la fuerza; soltá para patear.'],
+        ['Scrum, ruck y line', 'Tocá la pantalla.'],
         ['Defendiendo', 'Un toque cambia de jugador.'],
     ],
 };
@@ -226,6 +238,7 @@ function TouchLegend({ scheme }: { scheme: TouchScheme }) {
 /** Las ayudas del motor hablan del teclado; en el celular, de la pantalla. */
 const touchHint = (h: string) =>
     h
+        .replace(/^Apuntá con las flechas.*$/, 'Arrastrá: de costado apunta, para abajo da fuerza · soltá para patear')
         .replace(/^Tocá ESPACIO/, 'Tocá la pantalla')
         .replace(/^ESPACIO o Q cuando/, 'Tocá la pantalla cuando')
         .replace(/^ESPACIO (cuando|en)/, 'Tocá la pantalla $1');
@@ -251,7 +264,7 @@ interface SimRun {
 
 function hudKey(h: Hud) {
     const d = h.drill;
-    return `${h.sh}|${h.sa}|${h.clock}|${h.period}|${h.banner}|${h.bannerSub}|${h.hint}|${h.attacking}|${h.phase}|${h.carrier}|${d ? `${d.id}|${d.count}|${d.done}|${d.note}` : ''}`;
+    return `${h.sh}|${h.sa}|${h.clock}|${h.period}|${h.banner}|${h.bannerSub}|${h.hint}|${h.attacking}|${h.phase}|${h.carrier}|${h.replay}|${h.kick ? `${h.kick.slot}${h.kick.pulse}${h.kick.canChange}${h.kick.aiming}` : ''}|${d ? `${d.id}|${d.count}|${d.done}|${d.note}` : ''}`;
 }
 
 /**
@@ -259,7 +272,7 @@ function hudKey(h: Hud) {
  * Teclado: ↑/↓ moverse (y amagar), W/S pase, D chocar o tacklear,
  * Espacio pase al mejor ubicado / cambiar jugador / scrum / line / patada.
  */
-export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, fontFamily, drill }: Props) {
+export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, fontFamily, drill, objective = null }: Props) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const matchRef = useRef<SevenMatch | null>(null);
     const keys = useRef(new Set<string>());
@@ -405,8 +418,9 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
                 // Moverse. Defendiendo, las teclas de pase también mueven (no hay pase que dar).
                 const st = touchStep.current;
                 const stepping = st.dir !== null && now < st.until;
-                const up = k.has(b.up) || (!attacking && k.has(b.passUp)) || touchMove.current.up || (stepping && st.dir === 'up');
-                const down = k.has(b.down) || (!attacking && k.has(b.passDown)) || touchMove.current.down || (stepping && st.dir === 'down');
+                const posts = match.aimingPosts();
+                const up = k.has(b.up) || (posts && k.has('arrowleft')) || (!attacking && !posts && k.has(b.passUp)) || touchMove.current.up || (stepping && st.dir === 'up');
+                const down = k.has(b.down) || (posts && k.has('arrowright')) || (!attacking && !posts && k.has(b.passDown)) || touchMove.current.down || (stepping && st.dir === 'down');
                 // Solo el paso del dedo, sin tecla ni dedo apoyado: va al doble de rápido, como el juke de Retro Bowl.
                 const keyed = k.has(b.up) || k.has(b.down) || k.has(b.passUp) || k.has(b.passDown) || touchMove.current.up || touchMove.current.down;
                 match.setMove(up, down, stepping && !keyed ? STEP_SPEED : 1);
@@ -450,7 +464,9 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
             const m = matchRef.current;
             if (!m) return;
             const b = bindRef.current;
-            const action = (Object.keys(b) as ControlAction[]).find((a) => b[a] === k);
+            // Con la vista de atrás del pateador, izquierda y derecha son lo natural.
+            const side = m.aimingPosts() ? (k === 'arrowleft' ? 'up' : k === 'arrowright' ? 'down' : undefined) : undefined;
+            const action = side ?? (Object.keys(b) as ControlAction[]).find((a) => b[a] === k);
             if (!action && k !== 'escape') return;
             e.preventDefault();
             if (k === 'escape' || action === 'pause') {
@@ -461,6 +477,21 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
             const fresh = !keys.current.has(k);
             keys.current.add(k);
             if (!fresh) return;
+            // A los palos: las flechas de costado también apuntan, y cualquier tecla de patear carga la fuerza.
+            if (m.aimingPosts()) {
+                if (action === 'action' || action === 'kick' || action === 'drop') m.kickPress();
+                else if (action === 'passUp') m.cycleKicker(-1);
+                else if (action === 'passDown') m.cycleKicker(1);
+                return;
+            }
+            if (m.phase === 'replay') {
+                if (action === 'action') m.skipReplay();
+                return;
+            }
+            if (m.phase === 'try' && action === 'action') {
+                m.startReplay();
+                return;
+            }
             const attacking = m.hud().attacking;
             if (action === 'up') m.juke(-1);
             else if (action === 'down') m.juke(1);
@@ -478,6 +509,11 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
             const m = matchRef.current;
             if (!m || pausedRef.current) return;
             const b = bindRef.current;
+            if (m.aimingPosts()) {
+                if (k === b.action || k === b.kick || k === b.drop) m.kickLoose();
+                passDown.current = { w: null, s: null };
+                return;
+            }
             if (k === b.kick) m.releaseKick();
             if (k === b.passUp || k === b.passDown) {
                 const slot = k === b.passUp ? 'w' : 's';
@@ -573,8 +609,14 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
             // Algunos navegadores no lo permiten para ese puntero: el gesto sigue igual.
         }
         const h = m.hud();
-        // Scrum, ruck, line, conversión y drop: cada toque cuenta.
-        if (h.phase === 'scrum' || h.phase === 'ruck' || h.phase === 'lineout' || h.phase === 'conv' || h.phase === 'drop') {
+        // A los palos: el dedo apunta y carga (o el mouse).
+        if (m.aimingPosts()) {
+            fingers.current.set(e.pointerId, { kind: 'posts', x0: pt(e).x, y0: pt(e).y, t0: performance.now(), dir: 'none', kicking: false, ry: 0.5 });
+            return;
+        }
+        if (h.phase === 'conv' || h.phase === 'drop' || h.phase === 'replay' || h.phase === 'try') return;
+        // Scrum, ruck y line: cada toque cuenta.
+        if (h.phase === 'scrum' || h.phase === 'ruck' || h.phase === 'lineout') {
             m.action();
             fingers.current.set(e.pointerId, { kind: 'done', x0: pt(e).x, y0: pt(e).y, t0: performance.now(), dir: 'none', kicking: false, ry: 0.5 });
             return;
@@ -611,6 +653,12 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
     const onPointerMove = (e: React.PointerEvent) => {
         const f = fingers.current.get(e.pointerId);
         if (!f || f.kind === 'done' || f.kind === 'swipe') return;
+        if (f.kind === 'posts') {
+            const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const [bw, bh] = rotatedRef.current ? [box.height, box.width] : [box.width, box.height];
+            matchRef.current?.kickDrag((pt(e).x - f.x0) / bw, (pt(e).y - f.y0) / bh);
+            return;
+        }
         // Cargando la patada: el dedo mueve la zona (la altura del dedo es el costado adonde va).
         if (f.kicking) {
             matchRef.current?.setAimFromScreen(zoneOf(e).ry);
@@ -663,6 +711,11 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
         syncTouchMove();
         const m = matchRef.current;
         if (!f || !m || pausedRef.current || f.kind === 'done') return;
+        if (f.kind === 'posts') {
+            if (e.type === 'pointercancel') m.kickDrag(0, 0);
+            m.kickLoose();
+            return;
+        }
         if (f.kicking) {
             m.releaseKick();
             return;
@@ -849,6 +902,37 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
         matchRef.current?.startDrill(id);
     };
 
+    // Repetición del try: si sale sola y desde qué cámara se recuerda en el dispositivo.
+    const [replayAuto, setReplayAuto] = useState(false);
+    useEffect(() => {
+        try {
+            const [auto, cam] = (localStorage.getItem(REPLAY_KEY) ?? '').split('|');
+            setReplayAuto(auto === '1');
+            const m = matchRef.current;
+            if (m) {
+                m.replayAuto = auto === '1';
+                if (REPLAY_CAMS.some((c) => c.id === cam)) m.replayCam = cam as ReplayCam;
+            }
+        } catch {
+            // Sin localStorage: se pide a mano.
+        }
+    }, [cfg, fontFamily]);
+    const saveReplay = (auto: boolean) => {
+        setReplayAuto(auto);
+        const m = matchRef.current;
+        if (m) m.replayAuto = auto;
+        try {
+            localStorage.setItem(REPLAY_KEY, `${auto ? 1 : 0}|${m?.replayCam ?? 'back'}`);
+        } catch {
+            // Sin localStorage: vale para este partido.
+        }
+    };
+    const pickCam = (cam: ReplayCam) => {
+        matchRef.current?.setReplayCam(cam);
+        saveReplay(replayAuto);
+    };
+    const goal = objective && matchRef.current && hud ? objectiveState(objective, matchRef.current.log, [hud.sh, hud.sa], hud.phase === 'end') : null;
+
     // Pantalla fija mientras se juega: sin zoom con dos dedos (Safari) ni rebote al deslizar.
     useEffect(() => {
         const stop = (e: Event) => e.preventDefault();
@@ -990,6 +1074,49 @@ export default function MatchView({ cfg, onFinish, onQuit, musicSrc = null, font
                     <div className={styles.banner} key={hud.banner + (hud.bannerSub ?? '')}>
                         <strong>{hud.banner}</strong>
                         {hud.bannerSub && <span>{hud.bannerSub}</span>}
+                    </div>
+                )}
+                {objective && goal && !sim && hud?.phase !== 'replay' && !hud?.kick && (
+                    <div className={styles.goalPill} data-state={goal.status}>
+                        <small>Objetivo</small> {objective.text}
+                        {goal.progress && <b> {goal.progress}</b>}
+                    </div>
+                )}
+                {hud?.phase === 'try' && !drillKind && !sim && (
+                    <button type="button" className={`${styles.btnGhost} ${styles.replayAsk}`} onClick={() => matchRef.current?.startReplay()}>
+                        ⟲ Ver la repetición
+                    </button>
+                )}
+                {hud?.replay && (
+                    <div className={styles.replayBar}>
+                        <div role="radiogroup" aria-label="Cámara de la repetición">
+                            {REPLAY_CAMS.map((c) => (
+                                <button key={c.id} type="button" role="radio" aria-checked={hud.replay === c.id} className={hud.replay === c.id ? styles.keyBtnActive : styles.keyBtn} onClick={() => pickCam(c.id)}>
+                                    {c.label}
+                                </button>
+                            ))}
+                        </div>
+                        <button type="button" className={styles.keyBtn} aria-pressed={replayAuto} onClick={() => saveReplay(!replayAuto)}>
+                            {replayAuto ? 'Siempre: sí' : 'Siempre: no'}
+                        </button>
+                        <button type="button" className={styles.keyBtnActive} onClick={() => matchRef.current?.skipReplay()}>
+                            Seguir ▶
+                        </button>
+                    </div>
+                )}
+                {hud?.kick && (hud.phase === 'conv' || hud.phase === 'drop') && (
+                    <div className={styles.kickerCard}>
+                        <strong>{hud.kick.name}</strong>
+                        <small>{POSITIONS[hud.kick.slot]}</small>
+                        <span role="img" aria-label={`Pulso ${hud.kick.pulse} de 5`}>
+                            Pulso {'●'.repeat(hud.kick.pulse)}
+                            {'○'.repeat(5 - hud.kick.pulse)}
+                        </span>
+                        {hud.kick.canChange && (
+                            <button type="button" className={styles.keyBtn} onClick={() => matchRef.current?.cycleKicker(1)}>
+                                Cambiar pateador
+                            </button>
+                        )}
                     </div>
                 )}
                 {hud?.hint && <div className={styles.hint}>{touch ? touchHint(hud.hint) : hud.hint}</div>}

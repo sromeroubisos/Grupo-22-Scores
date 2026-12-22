@@ -17,6 +17,7 @@
 
 import { AR_CLUBS, AR_TOURS } from './arClubs';
 import { CLUB_TOURS, CLUBS } from './clubs';
+import { pairLevels, worldLevel } from './handicap';
 import { FEM_NATIONS, NATIONS, NATION_BY_CODE } from './nations';
 import type { Difficulty, Duration } from './teams';
 import type { CareerState } from './career';
@@ -350,9 +351,12 @@ function crossRounds(a: string[], b: string[]): [string, string][][] {
     return a.map((_, r) => a.map((t, i) => [t, b[(i + r) % b.length]] as [string, string]));
 }
 
+/** Nivel en la escala mundial: para sembrar torneos donde se mezclan ligas de distinto nivel. */
+const worldOf = (id: string) => worldLevel(id, ratingOf(id));
+
 /** Sorteo por bombos: los grupos quedan parejos, cada cabeza de serie en uno distinto. */
 function drawGroups(ids: string[], n: number): string[][] {
-    const ranked = [...ids].sort((x, y) => ratingOf(y) - ratingOf(x));
+    const ranked = [...ids].sort((x, y) => worldOf(y) - worldOf(x));
     const groups: string[][] = Array.from({ length: n }, () => []);
     for (let pot = 0; pot * n < ranked.length; pot++) {
         const slice = ranked.slice(pot * n, pot * n + n);
@@ -374,7 +378,7 @@ export function createTour(def: TourDef, me: string, difficulty: Difficulty, dur
     const frozen = TOURS.some((d) => d === def) ? undefined : def;
     if (def.stage.kind === 'ko') {
         // Cuadro directo, sembrado por ranking.
-        const ranked = [...ids].sort((x, y) => ratingOf(y) - ratingOf(x));
+        const ranked = [...ids].sort((x, y) => worldOf(y) - worldOf(x));
         // Si la cantidad no es potencia de dos, los mejor sembrados quedan libres en la primera ronda.
         let size = 2;
         while (size < ranked.length) size *= 2;
@@ -609,7 +613,9 @@ export function topStats(stats: Record<string, StatLine> | undefined, by: StatBy
  * iguales, muerte súbita.
  */
 export function simulate(a: string, b: string, knockout: boolean, homeAdv = knockout ? 0 : HOME_ADV): [number, number] {
-    const gap = ratingOf(b) - ratingOf(a) - homeAdv;
+    // Entre clubes de la misma liga vale su escala; si se cruzan ligas, la mundial (el handicap).
+    const [la, lb] = pairLevels(a, ratingOf(a), b, ratingOf(b));
+    const gap = lb - la - homeAdv;
     const pa = 1 / (1 + 10 ** (gap / 18));
     // Cada uno arranca con un try "de piso" que no depende del nivel: entre parejos (hasta 10 de
     // diferencia) es el de siempre, pero se achica con la distancia. Si no, un club de la Regional le
