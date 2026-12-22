@@ -9,6 +9,8 @@ import entrenadorIdle from '@/img/13.png';
 import entrenadorActive from '@/img/14.png';
 import argentoIdle from '@/img/15.png';
 import argentoActive from '@/img/16.png';
+import hockeyIdle from '@/img/17.png';
+import hockeyActive from '@/img/18.png';
 import soonIdle from '@/img/9.png';
 import soonActive from '@/img/10.png';
 import styles from '../juegos.module.css';
@@ -156,18 +158,24 @@ export default function MinijuegosPage() {
             <section id="hockey" className={styles.sport} aria-labelledby="minijuegos-hockey">
             <h2 id="minijuegos-hockey" className={styles.sportTitle}>Hockey</h2>
             <div className={`${styles.grid} ${styles.gridSingle}`}>
-                {/* Hockey Argento: tarjeta de texto hasta que tenga afiche. */}
-                <Link href="/juegos/minijuegos/hockey-argento" className={styles.card}>
-                    <div className={styles.cardTop}>
-                        <span className={styles.badge}>Nuevo</span>
-                    </div>
-                    <div className={styles.cardBody}>
-                        <h3 className={styles.cardTitle}>Hockey Argento</h3>
-                        <p className={styles.cardDesc}>
-                            Hockey en píxeles con clubes y ligas de todo el país: córners cortos, ascensos, Copa Nacional y Mundial.
-                        </p>
-                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
-                    </div>
+                <Link href="/juegos/minijuegos/hockey-argento" className={`${styles.card} ${styles.cardPoster}`}>
+                    <h3 className={styles.srOnly}>Hockey Argento</h3>
+                    <span className={styles.cover}>
+                        <Image
+                            src={hockeyIdle}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverIdle}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                        <Image
+                            src={hockeyActive}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverActive}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                    </span>
+                    <span className={styles.badgeOnPoster}>Nuevo</span>
+                    <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </Link>
             </div>
             </section>
