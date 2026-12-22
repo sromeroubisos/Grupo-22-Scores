@@ -110,7 +110,7 @@ async function main() {
     const todos = [...new Set([...Object.values(ZONAS).flat(), ...DESAFIO])].sort();
     const ids = Object.values(BASES).flatMap((b) => [b.base, ...Object.values(b.existentes ?? {})]);
     const { data: filas } = await supabase.from('clubs').select('*').in('id', ids);
-    const porId = new Map((filas ?? []).map((c) => [c.id as string, c as Record<string, unknown>]));
+    const porId = new Map<string, Record<string, unknown>>((filas ?? []).map((c) => [c.id as string, c as Record<string, unknown>]));
     const faltanBase = Object.values(BASES).filter((b) => !porId.has(b.base));
     if (faltanBase.length) console.log('Sin club base (se crea):', faltanBase.map((b) => b.base).join(', '));
 
