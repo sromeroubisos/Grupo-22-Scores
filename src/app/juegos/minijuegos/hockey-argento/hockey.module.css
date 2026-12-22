@@ -18,8 +18,8 @@
     position: fixed;
     inset: 0;
     z-index: 2000;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden auto;
+    overscroll-behavior: none;
     padding: max(12px, var(--st)) max(14px, var(--sr)) max(16px, var(--sb)) max(14px, var(--sl));
     background: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px) 0 0 / 100% 4px, var(--bg);
     color: var(--ink);
@@ -1489,8 +1489,12 @@
     }
 }
 
-/* ---- celular acostado: hay poco alto, así que todo se acomoda en dos columnas ---- */
-@container (max-height: 480px) {
+/*
+ * ---- celular acostado: hay poco alto, así que todo se acomoda en dos columnas ----
+ * El segundo caso es el celular con el zoom del navegador achicado (75 % en Safari): mide más de 480 de
+ * alto, pero en una columna el menú tampoco entra.
+ */
+@container (max-height: 480px) or ((max-height: 660px) and (min-width: 760px)) {
     .bar {
         padding-bottom: 8px;
     }

@@ -52,6 +52,17 @@ export default function HockeyGame() {
         setTouch(window.matchMedia('(hover: none) and (pointer: coarse)').matches);
     }, []);
 
+    // La página de atrás queda quieta: en iPhone, si se mueve al deslizar, el juego girado se dibuja partido.
+    useEffect(() => {
+        const root = document.documentElement;
+        const before = [root.style.overflow, document.body.style.overflow];
+        root.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        return () => {
+            [root.style.overflow, document.body.style.overflow] = before;
+        };
+    }, []);
+
     // Cada pantalla arranca de arriba y con el foco en su contenido, no en un botón que ya no está.
     useEffect(() => {
         moved.current = performance.now();
