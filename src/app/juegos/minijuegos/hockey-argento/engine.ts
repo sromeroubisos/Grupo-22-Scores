@@ -36,6 +36,7 @@ export interface Player {
     tackleCd: number;
     dodge: number; // regate en curso (s)
     dodgeCd: number;
+    spent: number; // regates encadenados: cada uno protege menos que el anterior
     stun: number;
     off: number; // segundos afuera por tarjeta
     think: number;
@@ -111,7 +112,10 @@ export interface MatchConfig {
     knockout: boolean;
     seed: number;
     auto?: boolean;
+    /** Práctica: sin reloj. En 'cancha' las rivales casi no marcan; en las otras se repite la misma jugada. */
+    practice?: Practice;
 }
+export type Practice = 'cancha' | 'corto' | 'penal' | 'atajar';
 
 export interface Hud {
     score: [number, number];
@@ -224,6 +228,9 @@ export class HockeyMatch {
     /** Remate de primera: se cargó mientras venía el pase. */
     private first: { power: number; t: number } | null = null;
     private quick: { long: boolean; t: number } | null = null; // pase de primera
+    /** Lo que apretaste cuando todavía no se podía: sale apenas se puede. */
+    private want: { act: 'regate' | 'quite'; t: number } | null = null;
+    private ownT = 0; // hasta hace cuánto la bocha era tuya
     private volley = false;
     private runs: { x: number; y: number; t: number }[] = [];
     /** Quién sale a buscar la bocha, quién presiona, quién releva y a quién marca cada una. */
@@ -232,16 +239,16 @@ export class HockeyMatch {
     constructor(cfg: MatchConfig) {
         this.cfg = cfg;
         this.rand = seeded(cfg.seed);
-        this.k = KNOBS[cfg.difficulty];
+        this.k = cfg.practice === 'cancha' ? { ...KNOBS.facil, run: 0.6, tackle: 0.08, think: 1.1, cut: 0.08, keeper: 0.45 } : KNOBS[cfg.difficulty];
         this.ratings = cfg.ratings ?? [cfg.home.rating, cfg.away.rating];
         this.quarterLen = (cfg.minutes * 60) / 4;
         this.clock = this.quarterLen;
         for (const side of [0, 1] as Side[]) {
             const t = side === 0 ? cfg.home : cfg.away;
-            skillsFor(t.id, this.ratings[side]).forEach((sk, i) =>
+            (t.own ?? skillsFor(t.id, this.ratings[side])).forEach((sk, i) =>
                 this.players.push({
                     side, i, sk, x: 0, y: 0, vx: 0, vy: 0, fx: side === 0 ? 1 : -1, fy: 0, anim: this.rand() * 4, swing: 0, tackle: 0, tackleCd: 0,
-                    dodge: 0, dodgeCd: 0, stun: 0, off: 0, think: 0, dive: 0, fouls: 0, cards: 0,
+                    dodge: 0, dodgeCd: 0, spent: 0, stun: 0, off: 0, think: 0, dive: 0, fouls: 0, cards: 0,
                 }),
             );
         }
@@ -250,6 +257,14 @@ export class HockeyMatch {
         this.ctrl = this.players[3];
         this.kickoff(0);
         this.say('COMIENZA EL PARTIDO', `${cfg.home.name} contra ${cfg.away.name}`, 2);
+        if (cfg.practice === 'cancha') this.say('PRÁCTICA', 'Sin reloj. Salís desde la pausa', 2);
+        else if (cfg.practice) this.drill();
+    }
+
+    /** La jugada que se repite en la práctica. */
+    private drill() {
+        const kind = this.cfg.practice;
+        this.startDuel(kind === 'penal' ? 'penal' : 'corto', kind === 'atajar' ? 1 : 0);
     }
 
     /* ---------------- entradas ---------------- */
@@ -270,9 +285,10 @@ export class HockeyMatch {
         if (this.duel) return this.duelAction();
         const h = this.ball.holder;
         if (this.phase !== 'play') return;
+        this.want = null;
         if (this.coming) {
             // Todavía viene: sale de primera apenas llega.
-            this.quick = { long, t: 0.7 };
+            this.quick = { long, t: 1.5 };
             this.first = null;
             this.charge = null;
             return;
@@ -281,6 +297,19 @@ export class HockeyMatch {
         const dir = len(this.input.x, this.input.y) > 0.3 ? this.input : { x: h.fx, y: h.fy };
         const to = this.bestMate(h, dir, long);
         if (to) this.sendPass(h, to, long);
+    }
+
+    /** Seguís apretando el pase: la bocha recién salida se levanta y va larga. */
+    loft() {
+        if (this.quick) {
+            this.quick.long = true;
+            return;
+        }
+        const b = this.ball;
+        const p = this.passer;
+        if (this.phase !== 'play' || b.holder || !b.target || !p || p !== b.last || p.side !== 0) return;
+        const to = this.bestMate(p, len(this.input.x, this.input.y) > 0.3 ? this.input : { x: p.fx, y: p.fy }, true);
+        if (to && dist(b, to) > 14) this.sendPass(p, to, true);
     }
 
     /** ¿Viene un pase para la jugadora que manejás? */
@@ -292,8 +321,9 @@ export class HockeyMatch {
     shootDown() {
         if (this.duel) return this.duelAction();
         if (this.phase !== 'play') return;
+        this.want = null;
         if (this.mine || this.coming) this.charge = 0;
-        else if (this.ball.holder?.side !== 0) this.tryTackle(this.ctrl);
+        else if (this.ball.holder?.side !== 0 && !this.tryTackle(this.ctrl)) this.want = { act: 'quite', t: 0.4 };
     }
 
     shootUp() {
@@ -313,12 +343,27 @@ export class HockeyMatch {
         if (this.duel) return this.duelAction();
         if (this.phase !== 'play') return;
         const h = this.mine;
-        if (h) this.startDodge(h);
-        else if (!this.coming) this.switchPlayer();
+        if (!h && !this.coming) return this.switchPlayer();
+        this.quick = null;
+        this.first = null;
+        this.want = h && this.startDodge(h) ? null : { act: 'regate', t: h ? 0.4 : 1.2 };
+    }
+
+    /** Intenta de nuevo lo que quedó apretado. */
+    private retry(dt: number) {
+        const w = this.want;
+        if (!w) return;
+        const h = this.mine;
+        if ((w.t -= dt) <= 0) this.want = null;
+        else if (w.act === 'regate') {
+            if (h ? this.startDodge(h) : !this.coming) this.want = null;
+        } else if (this.ball.holder?.side === 0 || this.coming || this.tryTackle(this.ctrl)) this.want = null;
     }
 
     /** Pasa a la que mejor llega: del lado del arco propio antes que la que quedó superada. */
     switchPlayer() {
+        // Recién la perdiste y venías apretando: ese toque era para la jugada anterior.
+        if (this.ownT > 0) return;
         const at = this.ball.holder ?? this.ball.target ?? this.ball;
         const cost = (p: Player) => dist(p, at) + (p.x > at.x + 1 ? 5 : 0);
         const list = this.field(0).filter((p) => p !== this.ctrl).sort((a, b) => cost(a) - cost(b) || a.i - b.i);
@@ -393,7 +438,7 @@ export class HockeyMatch {
             score: [this.score[0], this.score[1]],
             pens: this.pens ? [this.pens[0], this.pens[1]] : null,
             clock: `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`,
-            quarter: this.pens ? 'Penales' : `${this.quarter}.º cuarto`,
+            quarter: this.cfg.practice ? 'Práctica' : this.pens ? 'Penales' : `${this.quarter}.º cuarto`,
             banner: this.banner?.text ?? null,
             sub: this.banner?.sub ?? null,
             phase: this.phase,
@@ -718,8 +763,9 @@ export class HockeyMatch {
             else this.startDuel('definicion', other);
             return;
         }
+        if (this.cfg.practice && this.cfg.practice !== 'cancha') return this.drill();
         if (d.result === 'gol') {
-            this.kickoff(other);
+            this.kickoff(this.cfg.practice ? 0 : other);
             return;
         }
         // El corto del cierre se juega aunque no quede tiempo; terminado, se termina el cuarto.
@@ -790,11 +836,13 @@ export class HockeyMatch {
             this.say(`${this.quarter}.º CUARTO`, null, 1.2);
             return;
         }
-        this.clock -= dt;
+        if (!this.cfg.practice) this.clock -= dt;
         this.grace = Math.max(0, this.grace - dt);
         this.turnT = Math.max(0, this.turnT - dt);
         this.switchT = Math.max(0, this.switchT - dt);
         this.possT += dt;
+        this.ownT = this.ball.holder?.side === 0 || this.coming ? 0.3 : Math.max(0, this.ownT - dt);
+        this.retry(dt);
         if (this.ball.holder) this.holdT += dt;
         if (this.quick && ((this.quick.t -= dt) <= 0 || !this.coming)) this.quick = null;
         if (this.first && ((this.first.t -= dt) <= 0 || !this.coming)) this.first = null;
@@ -912,7 +960,7 @@ export class HockeyMatch {
     private topSpeed(p: Player) {
         let v = 6.1 + p.sk.spd * 0.2;
         if (this.ball.holder === p) v *= 0.86 + p.sk.drb * 0.008;
-        if (p.dodge > 0) v *= 1.35;
+        if (p.dodge > 0) v *= 1 + 0.35 / (1 + p.spent);
         if (p.tackle > 0) v *= 1.25;
         if (this.charge !== null && this.ball.holder === p) v *= 0.7;
         if (this.foe(p)) v *= this.k.run;
@@ -1269,7 +1317,7 @@ export class HockeyMatch {
         this.countGoal(side, by, 'jugada');
         this.phase = 'goal';
         this.phaseT = 2.4;
-        this.startSide = side === 0 ? 1 : 0;
+        this.startSide = side === 0 && !this.cfg.practice ? 1 : 0;
         this.ball.vx = this.ball.vy = 0;
         this.ball.x = this.goalX(side) + this.dirOf(side) * 1;
         this.charge = null;
@@ -1363,27 +1411,32 @@ export class HockeyMatch {
     /* ---------------- la disputa ---------------- */
 
     private startDodge(p: Player) {
-        if (p.dodgeCd > 0 || p.stun > 0) return;
+        // Vos podés encadenarlos, pero cansan: los de la máquina esperan el tiempo entero.
+        if (p.stun > 0 || (this.human(p) ? p.dodge : p.dodgeCd) > 0) return false;
+        p.spent = p.dodgeCd > 0 ? Math.min(4, p.spent + 1) : 0;
         p.dodge = 0.34;
         p.dodgeCd = this.dodgeWait(p);
         // El regate sale para donde apuntás, o hacia el lado con más cancha.
         const s = Math.abs(this.input.y) > 0.3 && this.human(p) ? Math.sign(this.input.y) : p.y > CY ? -1 : 1;
-        p.vy += s * 4;
+        p.vy += (s * 4) / (1 + p.spent);
         this.emit('mira');
+        return true;
     }
 
     private tryTackle(p: Player) {
-        if (p.tackleCd > 0 || p.stun > 0) return;
+        if (p.stun > 0 || (this.human(p) ? p.tackle : p.tackleCd) > 0) return false;
+        const jump = p.tackleCd > 0 ? 2 : 5; // el envión entero es para el primero
         p.tackle = 0.3;
         p.tackleCd = 0.75;
         const h = this.ball.holder;
-        if (h && h.side !== p.side) {
+        if (h ? h.side !== p.side : this.human(p)) {
             const d = dist(p, this.ball) || 1;
             if (d < 4) {
-                p.vx += ((this.ball.x - p.x) / d) * 5;
-                p.vy += ((this.ball.y - p.y) / d) * 5;
+                p.vx += ((this.ball.x - p.x) / d) * jump;
+                p.vy += ((this.ball.y - p.y) / d) * jump;
             }
         }
+        return true;
     }
 
     private contest(dt: number) {
@@ -1493,7 +1546,7 @@ export class HockeyMatch {
         const behind = (h.x - p.x) * h.fx + (h.y - p.y) * h.fy > 0.5;
         // El regate bien tirado deja pagando a la que va; tirado antes de tiempo, te agarra desacomodada.
         const late = h.dodge <= 0 && h.dodgeCd > this.dodgeWait(h) - 0.75;
-        const win = h.dodge > 0 ? 0.08 : clamp(base + edge - (behind ? 0.25 : 0) + (late ? 0.18 : 0), 0.08, 0.92);
+        const win = h.dodge > 0 ? 0.08 + h.spent * 0.14 : clamp(base + edge - (behind ? 0.25 : 0) + (late ? 0.18 : 0), 0.08, 0.92);
         if (this.rand() < win) {
             this.stats.tackles[p.side]++;
             h.stun = 0.45;
@@ -1518,11 +1571,11 @@ export class HockeyMatch {
         }
         // En el área la árbitra no perdona.
         const strict = this.inCircle(h.side, h.x, h.y) ? 0.16 : 0;
-        if (this.rand() < (behind ? 0.45 : h.dodge > 0 ? 0.34 : 0.24) + strict) {
+        if (this.rand() < (behind ? 0.45 : h.dodge > 0 && !h.spent ? 0.34 : 0.24) + strict) {
             this.foul(p, h, behind);
             return;
         }
-        p.stun = h.dodge > 0 ? 0.9 : 0.62;
+        p.stun = h.dodge > 0 && !h.spent ? 0.9 : 0.62;
     }
 
     /** Lo que tarda en poder volver a regatear. */

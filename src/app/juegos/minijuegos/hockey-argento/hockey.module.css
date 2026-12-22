@@ -121,11 +121,28 @@
 }
 
 .bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
     max-width: 1080px;
-    margin: 0 auto 10px;
+    margin: 0 auto;
+    padding-bottom: 10px;
+    background: var(--bg);
 }
 
-.bar :is(a, button) {
+/* Al deslizar, nada asoma por arriba de la barra. */
+.bar::before {
+    content: '';
+    position: absolute;
+    inset: -20px 0 100%;
+    background: inherit;
+}
+
+.page .back {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -133,8 +150,68 @@
     background: var(--box);
     border: 2px solid var(--line);
     border-radius: 4px;
-    color: var(--dim);
+    color: var(--ink);
+    font-size: 0.72rem;
     text-decoration: none;
+}
+
+.bar h2 {
+    outline: none;
+}
+
+.bar h2 small {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: var(--dim);
+}
+
+.bar .choice {
+    margin-left: auto;
+}
+
+.bar .tabs {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.bar .tabs button {
+    flex: 1 1 auto;
+    padding: 4px;
+    font-size: 0.68rem;
+}
+
+/* Parado en una computadora angosta, las solapas pasan a dos filas: nunca se esconden de costado. */
+@container (max-width: 620px) {
+    .bar .tabs {
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+    }
+}
+
+/* Avisa que la pantalla sigue para abajo. */
+.more {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    height: 0;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+
+.more button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    min-height: 36px;
+    padding: 4px 12px;
+    font-size: 0.68rem;
+    color: #14110a;
+    background: var(--gold);
+    border: 3px solid var(--dark);
+    border-radius: 18px;
 }
 
 .note {
@@ -218,32 +295,57 @@
 /* ---- menú ---- */
 .menu {
     display: grid;
-    gap: 18px;
+    gap: 14px;
     max-width: 860px;
     margin: 0 auto;
 }
 
-.menu section {
-    display: grid;
-    gap: 10px;
+.menu .bar {
+    width: 100%;
+    margin: 0;
+    padding: 0;
 }
 
-.lead {
-    text-align: center;
-    color: var(--dim);
+.options {
+    display: grid;
+    align-content: start;
+    gap: 12px;
 }
 
 .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 10px;
 }
 
-.cards button {
+.cards h2 {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+}
+
+.page .drills {
+    grid-template-columns: 1fr 1fr;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+@container (max-width: 480px) {
+    .cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.savedRow {
     display: grid;
-    align-content: start;
-    gap: 6px;
-    padding: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+}
+
+:is(.cards, .savedRow, .leagues) button {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    padding: 10px 12px;
     text-align: left;
     background: var(--box);
     border: 3px solid var(--dark);
@@ -251,12 +353,15 @@
     box-shadow: 0 4px 0 var(--dark);
 }
 
-.cards button:hover:not(:disabled) {
-    background: var(--box2);
+@media (hover: hover) {
+    :is(.cards, .savedRow, .leagues) button:hover:not(:disabled) {
+        background: var(--box2);
+    }
 }
 
-.cards small {
+:is(.cards, .savedRow, .leagues) small {
     color: var(--dim);
+    font-size: 0.68rem;
 }
 
 .page .cards button:disabled {
@@ -270,14 +375,25 @@
     color: var(--dim);
 }
 
-.page .cards .saved {
+/* Con una partida empezada, seguirla es lo primero. */
+.page .savedRow .saved {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    border-color: var(--gold);
+}
+
+.saved span {
+    min-width: 0;
 }
 
 .saved :is(strong, small) {
     display: block;
+    overflow-wrap: break-word;
+}
+
+.saved small:first-child {
+    color: var(--gold);
 }
 
 .rules {
@@ -292,30 +408,53 @@
 }
 
 /* ---- elegir ---- */
-.setup {
+.leagues {
     display: grid;
-    gap: 14px;
-    max-width: 1080px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: 10px;
+}
+
+.leagues button {
+    min-height: 62px;
+}
+
+.page .leagues button[data-hot] {
+    background: var(--gold);
+    color: #14110a;
+}
+
+.leagues button[data-hot] small {
+    color: inherit;
+}
+
+/* Último paso: quiénes juegan de un lado y cómo se juega del otro. */
+.ready {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+    gap: 20px;
+    max-width: 860px;
     margin: 0 auto;
 }
 
-.pickers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    gap: 14px;
+.ready .versus {
+    grid-template-columns: 1fr 1fr;
 }
 
-.pickers section {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    min-width: 0;
+.ready .versus[data-solo] {
+    grid-template-columns: 1fr;
+}
+
+.ready .primary {
+    width: 100%;
 }
 
 .picker {
     display: grid;
     gap: 10px;
     min-width: 0;
+    max-width: 1080px;
+    margin: 0 auto;
 }
 
 .choice,
@@ -324,19 +463,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-}
-
-@container (max-width: 600px) or (max-height: 480px) {
-    /* En el celular las ligas van en una fila que se desliza: los clubes quedan a la vista. */
-    .picker .tabs {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding: 3px 3px 8px;
-    }
-
-    .picker .tabs button {
-        flex: none;
-    }
 }
 
 .choice > span {
@@ -361,32 +487,23 @@
 
 .teams {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
     gap: 6px;
 }
 
-.teamText,
-.chosen > div {
+.teamText {
     display: grid;
     gap: 2px;
     min-width: 0;
 }
 
-.teamText small,
-.chosen small {
+.teamText small {
     color: var(--dim);
     font-size: 0.65rem;
 }
 
 .search {
-    display: flex;
-    gap: 8px;
-}
-
-.search input {
-    flex: 1;
-    width: 0;
-    min-width: 0;
+    width: 100%;
     min-height: 44px;
     padding: 0 12px;
     font: inherit;
@@ -397,27 +514,20 @@
     border-radius: 4px;
 }
 
-.search input::placeholder {
+/* Con el teléfono parado el teclado saldría de costado: ahí se elige por liga. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+    .search {
+        display: none;
+    }
+}
+
+.search::placeholder {
     color: var(--dim);
 }
 
-.search input:focus-visible {
+.search:focus-visible {
     outline: 3px solid var(--gold);
     outline-offset: 1px;
-}
-
-.chosen {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 12px;
-    background: var(--box2);
-    border: 2px solid var(--gold);
-    border-radius: 6px;
-}
-
-.chosen button {
-    margin-left: auto;
 }
 
 .teams button {
@@ -433,11 +543,6 @@
     border-radius: 6px;
 }
 
-.teams button[aria-checked='true'] {
-    border-color: var(--gold);
-    background: var(--box2);
-}
-
 .teams b {
     margin-left: auto;
     color: var(--gold);
@@ -448,28 +553,33 @@
     gap: 8px;
 }
 
-.go {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 12px;
-}
-
 /* ---- temporada ---- */
 .hub {
     display: grid;
-    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 14px;
     align-items: start;
     max-width: 1080px;
     margin: 0 auto;
 }
 
-@container (max-width: 760px) {
-    .hub {
+@container (max-width: 560px) {
+    .hub,
+    .ready {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Sin nada para decidir al lado, la única columna va al medio. */
+.hub[data-solo] {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 640px;
+}
+
+.side {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
 }
 
 .next,
@@ -549,8 +659,7 @@
 }
 
 /* Lo que hace avanzar queda siempre a mano, aunque haya que deslizar para ver el resto. */
-:is(.next, .final) .playRow,
-.go {
+:is(.next, .final) .playRow {
     position: sticky;
     /* Baja hasta el borde: si no, lo de atrás asoma por el margen de la página. */
     bottom: calc(-1 * max(16px, var(--sb)));
@@ -560,25 +669,36 @@
     border-top: 2px solid var(--line);
 }
 
-.setup .go {
-    background: var(--bg);
-}
-
 /* Apagado no se queda fijo: taparía justo lo que falta elegir. */
-:is(.next, .final, .setup) :is(.playRow, .go):has(> .primary:disabled) {
+:is(.next, .final) .playRow:has(> .primary:disabled) {
     position: static;
 }
 
-/* Las solapas, en una sola fila. */
-.panel .tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: 3px;
+/* Una fecha por vez, con flechas. */
+.stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding-bottom: 8px;
 }
 
-.panel .tabs button {
-    flex: 1 0 auto;
-    padding: 4px 8px;
+.stepper button {
+    width: 52px;
+    min-height: 44px;
+    background: var(--box2);
+    border: 2px solid var(--line);
+    border-radius: 4px;
+}
+
+.stepper h3 {
+    min-width: 13em;
+    text-align: center;
+    color: var(--gold);
+}
+
+.page .day {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
 }
 
 .goal {
@@ -930,13 +1050,6 @@
     background: var(--box2);
 }
 
-.panelBody summary {
-    min-height: 44px;
-    padding: 12px 0;
-    cursor: pointer;
-    color: var(--gold);
-}
-
 .games {
     display: grid;
     gap: 4px;
@@ -1085,7 +1198,15 @@
     margin: 0 auto;
 }
 
+.final > div {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    min-width: 0;
+}
+
 .final h2 {
+    outline: none;
     text-align: center;
     font-size: 1.6rem;
 }
@@ -1116,29 +1237,338 @@
 }
 
 
-/* ---- celular acostado: hay poco alto, así que lo primero es lo que se toca ---- */
+/* El botón que avanza no se tapa. */
+.page:has(:is(.next, .final) .playRow) .more button {
+    bottom: 66px;
+}
+
+/* ---- Mi Club ---- */
+.credits {
+    margin-left: auto;
+    text-align: right;
+    line-height: 1.1;
+    color: var(--gold);
+}
+
+.credits small {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 400;
+    color: var(--dim);
+}
+
+/* La lista de un lado y lo elegido del otro, siempre a la vista. */
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+}
+
+.lists {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.teams button[aria-pressed='true'] {
+    background: var(--box2);
+    border-color: var(--gold);
+}
+
+.detail {
+    position: sticky;
+    top: 62px;
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    background: var(--bg);
+    border-radius: 6px;
+}
+
+.detail h3,
+.houses h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--ink);
+}
+
+:is(.detail, .houses) h3 b {
+    color: var(--gold);
+}
+
+.detail > small {
+    color: var(--dim);
+    font-size: 0.66rem;
+}
+
+.skills {
+    display: grid;
+    gap: 4px;
+    font-size: 0.66rem;
+}
+
+.skills > div {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+}
+
+.skills dt {
+    color: var(--dim);
+}
+
+.skills dd {
+    position: relative;
+    height: 14px;
+    background: var(--dark);
+}
+
+.skills i {
+    display: block;
+    height: 100%;
+    background: #2f7d45;
+}
+
+.skills b {
+    position: absolute;
+    inset: 0 4px 0 auto;
+    line-height: 14px;
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.pair button {
+    padding: 8px 4px;
+}
+
+.houses {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 10px;
+}
+
+.houses li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 10px;
+    background: var(--bg);
+    border-radius: 6px;
+}
+
+.roster {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+}
+
+.roster ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 0 18px;
+}
+
+.roster li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 0;
+    font-size: 0.7rem;
+    line-height: 1.25;
+    border-bottom: 1px solid var(--line);
+}
+
+.roster small {
+    display: block;
+    font-size: 0.6rem;
+    color: var(--dim);
+}
+
+:is(.roster, .squad) b {
+    color: var(--gold);
+}
+
+.versus .wide {
+    grid-column: 1 / -1;
+}
+
+.found {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+    align-items: center;
+    gap: 16px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.foundKit {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.nameRow {
+    display: flex;
+    gap: 8px;
+}
+
+.nameInput {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--box);
+    border: 2px solid var(--line);
+    border-radius: 4px;
+}
+
+.nameInput:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 1px;
+}
+
+/* Parado, el teclado del teléfono saldría de costado: el nombre se cambia con el botón. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+    .nameInput {
+        pointer-events: none;
+    }
+}
+
+.swatches {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.swatches > span {
+    flex: 0 0 92px;
+    font-size: 0.72rem;
+    color: var(--dim);
+}
+
+.swatches button {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 46px;
+    min-height: 44px;
+    border: 3px solid var(--dark);
+    border-radius: 4px;
+}
+
+.swatches button[aria-checked='true'] {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 2px var(--dark);
+}
+
+@container (max-width: 560px) {
+    .split,
+    .found {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail {
+        position: static;
+        grid-row: 1;
+    }
+
+    .swatches {
+        flex-wrap: wrap;
+    }
+}
+
+/* ---- celular acostado: hay poco alto, así que todo se acomoda en dos columnas ---- */
 @container (max-height: 480px) {
+    .bar {
+        padding-bottom: 8px;
+    }
+
+    .menu {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 10px 14px;
+        max-width: 1080px;
+        min-height: calc(100cqh - 28px);
+    }
+
+    .options {
+        grid-column: 2;
+        grid-row: 1 / 3;
+        align-content: center;
+        gap: 10px;
+    }
+
     .pitch {
-        height: 100px;
+        height: 100%;
+        min-height: 120px;
         object-fit: cover;
         object-position: 50% 78%;
     }
 
-    .lead {
-        display: none;
+    .title {
+        font-size: clamp(1.4rem, 4.6cqw, 2.2rem);
     }
 
-    .menu {
-        gap: 12px;
+    .cards button {
+        min-height: 76px;
+        padding: 8px 10px;
     }
 
-    .panel .tabs {
-        gap: 4px;
+    .cards strong {
+        font-size: clamp(0.66rem, 1.6cqw, 0.8rem);
     }
 
-    .panel .tabs button {
-        padding: 4px 5px;
+    .menu .savedRow .saved {
+        min-height: 0;
+        padding: 0 10px;
+        line-height: 1.25;
+    }
+
+    /* Con una partida empezada hay una fila más: las otras se achican para que entre todo. */
+    .savedRow ~ .cards button {
+        min-height: 58px;
+        padding: 4px 10px;
+        line-height: 1.25;
+    }
+
+    .options:has(.savedRow) {
+        gap: 6px;
+    }
+
+    .leagues {
+        gap: 8px;
+    }
+
+    .leagues button {
+        min-height: 52px;
+        padding: 4px 10px;
+    }
+
+    .page :is(.scorers, .facets) {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .teams button {
+        min-height: 50px;
+        padding: 1px 8px;
+        gap: 6px;
         font-size: 0.66rem;
+    }
+
+    .table :is(th, td) {
+        padding: 3px 6px;
     }
 
     .playRow > button {
@@ -1153,7 +1583,21 @@
     }
 
     :is(.next, .panel) {
-        gap: 10px;
+        gap: 8px;
         padding: 10px;
+    }
+
+    .final {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 18px;
+        max-width: 860px;
+    }
+
+    .offers {
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    }
+
+    .hub[data-solo] {
+        max-width: 860px;
     }
 }

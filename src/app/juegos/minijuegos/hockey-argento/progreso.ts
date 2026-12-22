@@ -6,6 +6,7 @@
  * ENERGY_OK el equipo rinde menos.
  */
 import { clamp, hash, seeded } from './random.ts';
+import { clubLevel, clubTeam, lineupOf, memberName } from './club.ts';
 import { FACETS, inventLook, inventName, leagueById, teamOf, trainedTeam, TRAIN_STEP, type Facet, type Team, type Training } from './teams.ts';
 import type { RunState } from './season.ts';
 
@@ -27,7 +28,7 @@ export const FACET_INFO: Record<Facet, { name: string; hint: string }> = {
     marca: { name: 'Marca', hint: 'Más quites, y el arco ataja más.' },
 };
 
-export const ratingOf = (s: RunState, id: string) => clamp(teamOf(id).rating + (s.drift[id] ?? 0), 38, 96);
+export const ratingOf = (s: RunState, id: string) => clamp(s.club && id === s.me ? clubLevel(s.club) : teamOf(id).rating + (s.drift[id] ?? 0), 38, 96);
 /** Lo que se pierde por jugar con el plantel cansado. */
 export const tiredness = (energy: number) => Math.max(0, ENERGY_OK - energy) * 0.12;
 /** El entrenamiento, pasado a puntos de nivel (la misma cuenta que hace skillsFor). */
@@ -54,16 +55,23 @@ export function applyWeek(s: RunState): RunState {
 
 /** Los siete de hoy, con incorporaciones. El octavo nombre es el de quien entra por la convocada. */
 export function squadNames(s: RunState): string[] {
+    if (s.club) return lineupOf(s.club).map((m) => m.name);
     const names = teamOf(s.me).names.map((n, i) => s.squad[i] ?? n);
     const r = seeded(hash(`${s.seed}|${s.year}|suplente`));
-    let sub = inventName(s.gender, r);
-    while (names.includes(sub)) sub = inventName(s.gender, r);
+    const { flag } = teamOf(s.me);
+    let sub = inventName(s.gender, r, flag);
+    while (names.includes(sub)) sub = inventName(s.gender, r, flag);
     return [...names, sub];
 }
-export const scorerName = (s: RunState, team: string, slot: number) => (team === s.me ? squadNames(s) : teamOf(team).names)[slot] ?? '';
+export const scorerName = (s: RunState, team: string, slot: number) => s.club && team === s.me ? memberName(s.club, slot) : (team === s.me ? squadNames(s) : teamOf(team).names)[slot] ?? '';
 
 /** Tu equipo como sale a la cancha: nombres, caras y entrenamiento de hoy. */
 export function myTeam(s: RunState): Team {
+    if (s.club) {
+        const tired = tiredness(s.energy) * 0.12;
+        const [spd, drb, sht, tkl] = FACETS.map((f) => s.train[f] * TRAIN_STEP - tired);
+        return clubTeam(s.me, s.gender, s.club, { spd, drb, sht, tkl });
+    }
     const t = teamOf(s.me);
     const all = squadNames(s);
     const out = s.call?.state === 'afuera' ? s.call.slot : -1;
@@ -100,7 +108,7 @@ export interface Offer {
 
 /** Tres caminos para el receso. Si se cumplió el objetivo (`met`), la dirigencia pone más. */
 export function offersFor(s: RunState, met: boolean): Offer[] {
-    if (s.kind !== 'club' || s.stage !== 'fin') return [];
+    if (s.kind !== 'club' || s.club || s.stage !== 'fin') return [];
     const r = seeded(hash(`${s.seed}|${s.year}|refuerzos`));
     const n = met ? 5 : 3;
     const taken = squadNames(s);

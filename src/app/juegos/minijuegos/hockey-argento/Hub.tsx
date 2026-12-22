@@ -3,12 +3,15 @@
 /* La temporada entre partidos: qué viene, qué se trabaja en la semana y cómo está la competencia. */
 import { useRef, useState } from 'react';
 import { koName, winnerOf, type Game } from './comp';
-import { onArrows, Sprite, TeamName, Trophy } from './piezas';
+import { Bar, Choice, onArrows, Roster, Sprite, TeamName, Trophy } from './piezas';
+import { ClubHouse, ClubMarket, ClubSquad } from './ClubPanels';
+import { baseLevel, nextEditionOf, ratingOf } from './season';
+import type { Club } from './club';
 import {
     applyWeek, callerName, canTrain, ENERGY_OK, FACET_INFO, firstKnockout, goalMet, isClasico, isKnockout, levelOf, MATCH_COST, MAX_OPEN, myGame, myGroup, myPos, myTeam, REFUSE_COST, REST_GAIN,
     roundName, scorerName, seasonOffers, squadNames, tableOf, topScorers, TRAIN_COST, TRAIN_MAX, WALKOVER, type Plan, type RunState,
 } from './season';
-import { FACETS, leagueById, POSITIONS, teamOf } from './teams';
+import { FACETS, leagueById, POSITIONS, ratingsOf, teamOf } from './teams';
 import styles from './hockey.module.css';
 
 function Score({ g }: { g: Game }) {
@@ -168,11 +171,17 @@ function SeasonEnd({ run, onNext }: { run: RunState; onNext: (offer?: string) =>
     const met = goalMet(run);
     return (
         <>
-            <h2>{run.titles.length ? (fem ? 'Campeonas' : 'Campeones') : run.note || (run.groups.length > 1 && last?.path[0] ? `Quedaste en ${phase(last.path[0])}` : `Terminaste ${last?.pos}.º`)}</h2>
+            <h2>{run.titles.length ? (fem ? 'Campeonas' : 'Campeones') : run.note || ((run.groups.length > 1 || run.cup === 'copa') && last?.path[0] ? `Quedaste en ${phase(last.path[0])}` : `Terminaste ${last?.pos}.º`)}</h2>
             {run.titles.map((t) => <p key={t} className={styles.trophy}><Trophy /> {t}</p>)}
             {run.note && run.titles.length > 0 && <p>{run.note}</p>}
             {run.kind === 'club' && last?.path.map((p) => <p key={p} className={styles.note}>{p.split(': ')[0]}: quedaste en {phase(p)}.</p>)}
-            {run.kind === 'club' ? (
+            {run.club ? (
+                <>
+                    <p>{met ? `Objetivo cumplido: pedían terminar ${run.goal}.º o mejor.` : `Pedían terminar ${run.goal}.º o mejor y no se dio.`}</p>
+                    <p className={styles.note}>En el receso el plantel cumple un año, sube alguien de inferiores y se renueva el mercado. Se pierde la mitad de lo entrenado.</p>
+                    <div className={styles.playRow}><button type="button" className={styles.primary} onClick={() => onNext()}>Empezar la temporada {run.year + 1}</button></div>
+                </>
+            ) : run.kind === 'club' ? (
                 <>
                     <p>{met ? `Objetivo cumplido: pedían terminar ${run.goal}.º o mejor. La dirigencia se la juega con los refuerzos.` : `Pedían terminar ${run.goal}.º o mejor y no se dio. Hay menos para reforzarse.`}</p>
                     {run.titles.length > 0 && <p className={styles.note}>Al que gana lo salen a buscar: tus rivales también se refuerzan.</p>}
@@ -192,7 +201,7 @@ function SeasonEnd({ run, onNext }: { run: RunState; onNext: (offer?: string) =>
                 </>
             ) : (
                 <div className={styles.playRow}>
-                    <button type="button" className={styles.primary} onClick={() => onNext()}>Jugar la edición {run.year + (run.cup === 'mundial' ? 4 : 1)}</button>
+                    <button type="button" className={styles.primary} onClick={() => onNext()}>{run.cup === 'copa' ? 'Jugar otra copa' : run.world ? `Seguir: ${nextEditionOf(run).cup === 'mundial' ? 'Mundial' : 'Pro League'} ${nextEditionOf(run).year}` : `Jugar la edición ${nextEditionOf(run).year}`}</button>
                 </div>
             )}
         </>
@@ -201,22 +210,27 @@ function SeasonEnd({ run, onNext }: { run: RunState; onNext: (offer?: string) =>
 
 /* ---------------- la pantalla ---------------- */
 
-type Tab = 'tabla' | 'fecha' | 'cuadro' | 'goleo' | 'plantel' | 'vitrina';
+type Tab = 'partido' | 'tabla' | 'fecha' | 'cuadro' | 'goleo' | 'plantel' | 'mercado' | 'club' | 'vitrina';
+const COMP: Tab[] = ['tabla', 'fecha', 'cuadro', 'goleo'];
 
 export interface HubActions {
+    onMenu: () => void;
     onPlay: () => void;
     onSim: () => void;
     onSkip: () => void;
     onForfeit: () => void;
     onPlan: (p: Plan) => void;
+    onClub: (fn: (c: Club) => Club) => void;
     onCall: (yes: boolean) => void;
     onNext: (offer?: string) => void;
     onDelete: () => void;
 }
 
-export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onCall, onNext, onDelete }: { run: RunState } & HubActions) {
-    const [tab, setTab] = useState<Tab>(run.ko.length ? 'cuadro' : 'tabla');
+export default function Hub({ run, onMenu, onPlay, onSim, onSkip, onForfeit, onPlan, onClub, onCall, onNext, onDelete }: { run: RunState } & HubActions) {
+    const [tab, setTab] = useState<Tab>('partido');
+    const [look, setLook] = useState<number | null>(null);
     const [sure, setSure] = useState(false);
+    const [side, setSide] = useState<'me' | 'rival'>('me');
     const erase = useRef<HTMLButtonElement>(null);
     const me = myTeam(run);
     const mine = myGame(run);
@@ -228,19 +242,38 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
     const lost = run.open >= MAX_OPEN;
     const place = (id: string) => (run.stage === 'liga' && run.round > 0 ? `${tableOf(run, myGroup(run)).findIndex((r) => r.id === id) + 1}.º · ` : '');
     const preview = run.stage === 'liga' ? firstKnockout(run) : [];
-    const tabs: [Tab, string][] = [
-        ['tabla', 'Tabla'], ['fecha', 'Fixture'], ...(run.ko.length || preview.length ? [['cuadro', 'Cuadro'] as [Tab, string]] : []), ['goleo', 'Goleo'], ['plantel', 'Plantel'], ['vitrina', 'Vitrina'],
+    const comp: [Tab, string][] = [
+        ...(run.rounds.length ? [['tabla', 'Tabla'], ['fecha', 'Fixture']] as [Tab, string][] : []), ...(run.ko.length || preview.length ? [['cuadro', 'Cuadro'] as [Tab, string]] : []), ['goleo', 'Goleo'],
     ];
+    // Mi Club suma dos solapas: para que entren todas, lo del torneo va junto.
+    const { club } = run;
+    const tabs: [Tab, string][] = [
+        ['partido', over ? 'Cierre' : 'Partido'], ...(club ? [['tabla', 'Torneo'], ['plantel', 'Plantel'], ['mercado', 'Mercado'], ['club', 'Club']] as [Tab, string][] : [...comp, ['plantel', 'Plantel'] as [Tab, string]]), ['vitrina', 'Vitrina'],
+    ];
+    const at = club && COMP.includes(tab) ? 'tabla' : tab;
     const names = squadNames(run);
+    const ovr = ratingsOf(me, baseLevel(run));
     const out = run.call?.state === 'afuera' ? run.call.slot : -1;
     const r = run.records;
     const now = Math.round(levelOf(run, run.me));
     const then = Math.round(levelOf(ready, run.me));
     const current = Math.min(run.round, run.rounds.length - 1);
+    const seen = Math.min(look ?? current, run.rounds.length - 1);
     const titles = run.history.flatMap((h) => h.titles);
     const pos = started && run.stage === 'liga' && run.round > 0 ? myPos(run) : 0;
     return (
-        <div className={styles.hub}>
+        <>
+            <Bar back="Menú" onBack={onMenu}>
+                <div className={styles.tabs} role="tablist" aria-label="La temporada" onKeyDown={(e) => onArrows(e, true)}>
+                    {tabs.map(([id, label]) => (
+                        <button key={id} type="button" role="tab" id={`hockey-tab-${id}`} aria-controls="hockey-panel" aria-selected={at === id} tabIndex={at === id ? 0 : -1} onClick={() => { setTab(id); setLook(null); }}>{label}</button>
+                    ))}
+                </div>
+                {club && <b className={styles.credits}>{club.credits}<small>créditos</small></b>}
+            </Bar>
+            <div role="tabpanel" id="hockey-panel" aria-labelledby={`hockey-tab-${at}`}>
+            {tab === 'partido' && (
+            <div className={styles.hub} data-solo={over || !mine || lost ? '1' : undefined}>
             <section className={styles.next} aria-label="Próximo partido">
                 <p className={styles.kicker}>{run.title} {run.year} · {roundName(run)}</p>
                 {(run.last || run.news.length > 0) && (
@@ -259,18 +292,6 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                             <div><Sprite team={rival} scale={3} /><TeamName team={rival} /><small>{place(rival.id)}Nivel {Math.round(levelOf(run, rival.id))}</small></div>
                         </div>
                         {isKnockout(run) && <p className={styles.note}>Partido único. Si empatan, se define por penales.</p>}
-                        {calling && run.call ? (
-                            <div className={styles.call}>
-                                <strong>{names[run.call.slot]}, a {callerName(run)}</strong>
-                                <p>{run.gender === 'damas' ? 'La llaman por sus goles. Se perdería' : 'Lo llaman por sus goles. Se perdería'} los próximos dos partidos.</p>
-                                <button type="button" className={styles.ghost} onClick={() => onCall(true)}>
-                                    {run.gender === 'damas' ? 'Cederla' : 'Cederlo'}<small>-3 de nivel por dos partidos. Vuelve con +2 de Técnica y +1 de Definición.</small>
-                                </button>
-                                <button type="button" className={styles.ghost} onClick={() => onCall(false)}>
-                                    Pedir que se quede<small>Jugás con todo, pero el vestuario lo siente: -{REFUSE_COST} de energía.</small>
-                                </button>
-                            </div>
-                        ) : <Week run={run} onPlan={onPlan} />}
                         {lost ? (
                             <>
                                 <p className={styles.warn}>Saliste dos veces a jugar este partido y no lo terminaste. Queda perdido 0-{WALKOVER}.</p>
@@ -284,7 +305,6 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                                     <button type="button" className={styles.primary} onClick={onPlay} disabled={calling}>Jugar</button>
                                     {run.open === 0 && <button type="button" className={styles.ghost} onClick={onSim} disabled={calling}>Simular la fecha</button>}
                                 </div>
-                                <p className={styles.note}>Abandonar un partido empezado lo pierde 0-{WALKOVER}.</p>
                             </>
                         )}
                     </>
@@ -295,26 +315,34 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                         <div className={styles.playRow}><button type="button" className={styles.primary} onClick={onSkip}>{isKnockout(run) ? 'Ver cómo termina' : 'Seguir'}</button></div>
                     </>
                 )}
+            </section>
+            {!over && mine && !lost && (
+                <section className={styles.side} aria-label="Antes de jugar">
+                    {calling && run.call ? (
+                            <div className={styles.call}>
+                                <strong>{names[run.call.slot]}, a {callerName(run)}</strong>
+                                <p>{run.gender === 'damas' ? 'La llaman por sus goles. Se perdería' : 'Lo llaman por sus goles. Se perdería'} los próximos dos partidos.</p>
+                                <button type="button" className={styles.ghost} onClick={() => onCall(true)}>
+                                    {run.gender === 'damas' ? 'Cederla' : 'Cederlo'}<small>-3 de nivel por dos partidos. Vuelve con +2 de Técnica y +1 de Definición.</small>
+                                </button>
+                                <button type="button" className={styles.ghost} onClick={() => onCall(false)}>
+                                    Pedir que se quede<small>Jugás con todo, pero el vestuario lo siente: -{REFUSE_COST} de energía.</small>
+                                </button>
+                            </div>
+                        ) : <Week run={run} onPlan={onPlan} />}
                 {run.goal > 0 && !over && run.stage === 'liga' && (
                     <p className={styles.goal}><b>La dirigencia pide</b> terminar {run.goal}.º o mejor.{pos > 0 && ` Hoy vas ${pos}.º.`}</p>
                 )}
-                {sure ? (
-                    <div className={styles.sure}>
-                        <span>Se borra para siempre.</span>
-                        <button type="button" className={styles.danger} onClick={onDelete}>Borrar</button>
-                        <button type="button" className={styles.ghost} autoFocus onClick={() => { setSure(false); requestAnimationFrame(() => erase.current?.focus()); }}>No</button>
-                    </div>
-                ) : (
-                    <button type="button" ref={erase} className={styles.linkBtn} onClick={() => setSure(true)}>Borrar partida</button>
-                )}
-            </section>
-            <section className={styles.panel} aria-label="Competencia">
-                <div className={styles.tabs} role="tablist" onKeyDown={(e) => onArrows(e, true)}>
-                    {tabs.map(([id, label]) => (
-                        <button key={id} type="button" role="tab" id={`hockey-tab-${id}`} aria-controls="hockey-panel" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{label}</button>
-                    ))}
-                </div>
-                <div className={styles.panelBody} role="tabpanel" id="hockey-panel" aria-labelledby={`hockey-tab-${tab}`}>
+                </section>
+            )}
+            </div>
+            )}
+            {tab !== 'partido' && (
+                <div className={`${styles.panel} ${styles.panelBody}`}>
+                    {club && COMP.includes(tab) && <Choice<Tab> label="Torneo" hideLabel value={tab} options={comp.map(([id, label]) => ({ id, label }))} onChange={(t) => { setTab(t); setLook(null); }} />}
+                    {club && tab === 'plantel' && <ClubSquad run={run} club={club} onClub={onClub} />}
+                    {club && tab === 'mercado' && <ClubMarket run={run} club={club} onClub={onClub} />}
+                    {club && tab === 'club' && <ClubHouse club={club} onClub={onClub} />}
                     {tab === 'tabla' && (
                         <div className={run.groups.length > 1 ? styles.groups : undefined}>
                             {[myGroup(run), ...run.groups.map((_, i) => i).filter((i) => i !== myGroup(run))].map((g) => <Table key={g} run={run} group={g} />)}
@@ -322,13 +350,12 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                     )}
                     {tab === 'fecha' && (
                         <div>
-                            {/* La fecha de hoy primero, después las que vienen y al final las jugadas, de la última a la primera. */}
-                            {[...run.rounds.keys()].sort((a, b) => Number(a < current) - Number(b < current) || (a < current ? b - a : a - b)).map((i) => (
-                                <details key={i} open={i === current}>
-                                    <summary>Fecha {i + 1}{i < run.round ? ' · Jugada' : ''}</summary>
-                                    <ul className={styles.games}>{run.rounds[i].map((g) => <GameRow key={g.h + g.a} g={g} run={run} />)}</ul>
-                                </details>
-                            ))}
+                            <div className={styles.stepper}>
+                                <button type="button" aria-label="Fecha anterior" disabled={seen <= 0} onClick={() => setLook(seen - 1)}>◀</button>
+                                <h3 aria-live="polite">Fecha {seen + 1} de {run.rounds.length}{seen < run.round ? ' · Jugada' : seen === current && run.stage === 'liga' ? ' · La que viene' : ''}</h3>
+                                <button type="button" aria-label="Fecha siguiente" disabled={seen >= run.rounds.length - 1} onClick={() => setLook(seen + 1)}>▶</button>
+                            </div>
+                            <ul className={`${styles.games} ${styles.day}`}>{run.rounds[seen].map((g) => <GameRow key={g.h + g.a} g={g} run={run} />)}</ul>
                         </div>
                     )}
                     {tab === 'cuadro' && (run.ko.length
@@ -350,12 +377,16 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                             </ol>
                         ) : <p className={styles.note}>Todavía no hubo goles.</p>
                     )}
-                    {tab === 'plantel' && (
+                    {!club && tab === 'plantel' && (
                         <>
+                            {rival && <Choice label="Equipo" hideLabel value={side} options={[{ id: 'me', label: 'El tuyo' }, { id: 'rival', label: `El rival: ${rival.name}` }]} onChange={(v: 'me' | 'rival') => setSide(v)} />}
+                            {rival && side === 'rival' ? <Roster team={rival} rating={ratingOf(run, rival.id)} /> : (
+                            <>
                             <ul className={styles.squad}>
                                 {names.map((n, i) => (i < 7 || out >= 0 || run.scorers[`${run.me}#7`]) && (
                                     <li key={n}>
                                         {i < 7 && <Sprite team={me} i={i} />}
+                                        {i < 7 && <b aria-label={`Valoración ${ovr[i]}`}>{ovr[i]}</b>}
                                         <span>{n}<small>{i === 7 ? 'Suplente' : POSITIONS[i]} · {run.scorers[`${run.me}#${i}`] ?? 0} {run.scorers[`${run.me}#${i}`] === 1 ? 'gol' : 'goles'}{i === out ? ' · En la selección' : ''}{run.squad[i] ? ' · Refuerzo' : ''}</small></span>
                                     </li>
                                 ))}
@@ -364,6 +395,8 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                             <ul className={styles.facets}>
                                 {FACETS.map((f) => <li key={f}><span>{FACET_INFO[f].name}</span><b>{run.train[f]} de {TRAIN_MAX}</b><small>{FACET_INFO[f].hint}</small></li>)}
                             </ul>
+                            </>
+                            )}
                         </>
                     )}
                     {tab === 'vitrina' && (
@@ -386,15 +419,25 @@ export default function Hub({ run, onPlay, onSim, onSkip, onForfeit, onPlan, onC
                                     {[...run.history].reverse().map((h) => (
                                         <li key={h.year}>
                                             <b>{h.year}</b>
-                                            <span>{h.league}: {h.pos}.º{run.groups.length > 1 ? ' del grupo' : ''}{h.note ? ` · ${h.note}` : ''}{h.path.map((p) => <small key={p}>{p}</small>)}{h.titles.map((t) => <em key={t}>{t}</em>)}</span>
+                                            <span>{h.league}{run.cup === 'copa' ? '' : `: ${h.pos}.º`}{run.groups.length > 1 ? ' del grupo' : ''}{h.note ? ` · ${h.note}` : ''}{h.path.map((p) => <small key={p}>{p}</small>)}{h.titles.map((t) => <em key={t}>{t}</em>)}</span>
                                         </li>
                                     ))}
                                 </ul>
                             ) : <p className={styles.note}>Tu primera temporada está en juego.</p>}
+                {sure ? (
+                    <div className={styles.sure}>
+                        <span>Se borra para siempre.</span>
+                        <button type="button" className={styles.danger} onClick={onDelete}>Borrar</button>
+                        <button type="button" className={styles.ghost} autoFocus onClick={() => { setSure(false); requestAnimationFrame(() => erase.current?.focus()); }}>No</button>
+                    </div>
+                ) : (
+                    <button type="button" ref={erase} className={styles.linkBtn} onClick={() => setSure(true)}>Borrar partida</button>
+                )}
                         </>
                     )}
                 </div>
-            </section>
-        </div>
+            )}
+            </div>
+        </>
     );
 }

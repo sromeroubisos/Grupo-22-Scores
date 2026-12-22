@@ -4,14 +4,16 @@
  */
 import { koName, nextRound, roundRobin, seedBracket, simScore, simShootout, standings, winnerOf, type Game, type TableRow } from './comp.ts';
 import { answerCall, applyWeek, bump, halve, levelOf, MATCH_COST, offersFor, ratingOf, squadNames, type Plan } from './progreso.ts';
+import { clubTeam, collect, foundClub, isClub, nextYear, PRIZE, restock, type Club, type Founding } from './club.ts';
 import { clamp, hash, seeded, type Rand } from './random.ts';
-import { FACETS, LEAGUES, NATIONS, hasTeam, leagueById, teamOf, type Difficulty, type Gender, type Training } from './teams.ts';
+import { CLUBS, FACETS, LEAGUES, NATIONS, PYRAMID, hasTeam, register, leagueById, teamOf, type Difficulty, type Gender, type Training } from './teams.ts';
 
 export * from './progreso.ts';
 
 export const SCHEMA = 2;
 
-export type CupId = 'mundial' | 'proleague';
+/** 'copa' es la Copa relámpago: cuartos, semis y final contra rivales de tu nivel. */
+export type CupId = 'mundial' | 'proleague' | 'copa';
 export type Stage = 'liga' | 'playoff' | 'promo' | 'copa' | 'fin';
 
 export interface HistoryRow {
@@ -42,6 +44,10 @@ export interface RunState {
     schema: number;
     kind: 'club' | 'seleccion';
     cup: CupId | null;
+    /** Carrera internacional: Pro League todos los años y Mundial cada cuatro. */
+    world?: boolean;
+    /** Mi Club: el plantel, los créditos y lo demás. En los otros modos no está. */
+    club?: Club;
     seed: number;
     me: string;
     gender: Gender;
@@ -142,17 +148,64 @@ export function createSeason(club: string, difficulty: Difficulty, minutes: numb
     });
 }
 
+/** El nivel promedio de una categoría, sin contar a tu club. */
+const avgLevel = (s: RunState, league: string | null | undefined) => {
+    const ids = (s.members[league ?? ''] ?? []).filter((id) => id !== s.me);
+    return ids.reduce((sum, id) => sum + ratingOf(s, id), 0) / Math.max(1, ids.length);
+};
+export const divisionOf = (s: RunState) => leagueById(s.leagueId ?? '')?.level ?? 1;
+/** Hasta dónde puede mejorar una jugadora en esta categoría: un poco más que el mejor equipo. */
+export const growthCap = (s: RunState) => Math.min(95, Math.round(Math.max(...(s.members[s.leagueId ?? ''] ?? []).filter((id) => id !== s.me).map((id) => ratingOf(s, id)))) + 4);
+/**
+ * Pone una partida al día con el catálogo: anota tu club, para que el resto del juego lo encuentre como a cualquier otro,
+ * y a las que se empezaron antes les suma las ligas que entraron después.
+ */
+export const adopt = (s: RunState): RunState => {
+    if (s.club) register(clubTeam(s.me, s.gender, s.club));
+    else if (s.kind === 'club') {
+        for (const l of LEAGUES) {
+            if (l.gender !== s.gender || s.members[l.id]) continue;
+            s.members[l.id] = [...l.clubs];
+            if (Object.keys(s.order).length) s.order[l.id] = [...l.clubs];
+        }
+    }
+    return s;
+};
+export const withClub = (s: RunState, fn: (c: Club) => Club): RunState => (s.club ? adopt({ ...s, club: fn(s.club) }) : s);
+const stock = (s: RunState): RunState => withClub(s, (c) => restock(c, s.gender, avgLevel(s, leagueById(s.leagueId ?? '')?.up ?? s.leagueId), randFor(s, `mercado${s.round}`)));
+
+/** Funda un club y lo anota en la última categoría, en el lugar del más flojo. */
+export function createMyClub(f: Founding, difficulty: Difficulty, minutes: number, seed: number): RunState {
+    const me = `mc-${seed}`;
+    const leagues = PYRAMID.filter((l) => l.gender === f.gender);
+    const last = leagues[leagues.length - 1];
+    const center = last.clubs.reduce((sum, id) => sum + teamOf(id).rating, 0) / last.clubs.length;
+    const club = foundClub(f, center - 1, last.level, seeded(hash(`${seed}|fundacion`)));
+    register(clubTeam(me, f.gender, club));
+    const members = Object.fromEntries(leagues.map((l) => [l.id, l === last ? [...l.clubs.slice(0, -1), me] : [...l.clubs]]));
+    return stock(startLeague({ ...blank(me, difficulty, minutes, seed), club, leagueId: last.id, members }));
+}
+
 export const CUPS: { id: CupId; name: string; hint: string }[] = [
     { id: 'mundial', name: 'Mundial', hint: '16 selecciones en cuatro grupos. Las dos primeras de cada uno van a cuartos, semis y final. Un mal día en un cruce te deja afuera.' },
     { id: 'proleague', name: 'Pro League', hint: 'Nueve selecciones, todas contra todas una vez. No hay final: gana la que más puntos suma, así que cada empate pesa.' },
 ];
+const worldCup = (year: number): CupId => (year % 4 === 2 ? 'mundial' : 'proleague');
 
-export const createCup = (cup: CupId, nation: string, difficulty: Difficulty, minutes: number, seed: number): RunState =>
-    drawCup({ ...blank(nation, difficulty, minutes, seed), kind: 'seleccion', cup, year: cup === 'mundial' ? 2030 : 2027 });
+export const createCup = (cup: CupId | 'carrera', nation: string, difficulty: Difficulty, minutes: number, seed: number): RunState =>
+    drawCup({ ...blank(nation, difficulty, minutes, seed), kind: 'seleccion', cup: cup === 'carrera' ? worldCup(2027) : cup, year: cup === 'mundial' ? 2030 : 2027, ...(cup === 'carrera' ? { world: true } : {}) });
 
 function drawCup(base: RunState): RunState {
     const all = NATIONS.filter((n) => n.gender === base.gender).sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
     const rand = randFor(base, 'sorteo');
+    if (base.cup === 'copa') {
+        const me = teamOf(base.me);
+        const near = (me.flag ? NATIONS : CLUBS).filter((t) => t.gender === base.gender && t.id !== me.id).sort((a, b) => Math.abs(a.rating - me.rating) - Math.abs(b.rating - me.rating) || a.id.localeCompare(b.id)).slice(0, 14);
+        const ids = [me.id];
+        while (ids.length < 8) ids.push(near.splice(Math.floor(rand() * near.length), 1)[0].id);
+        ids.sort((a, b) => teamOf(b).rating - teamOf(a).rating || a.localeCompare(b));
+        return { ...base, title: 'Copa relámpago', koTitle: 'Copa relámpago', stage: 'playoff', groups: [ids], ko: [seedBracket(ids)] };
+    }
     if (base.cup === 'proleague') {
         const ids = all.slice(0, 9).map((n) => n.id);
         if (!ids.includes(base.me)) ids[8] = base.me;
@@ -169,9 +222,13 @@ function drawCup(base: RunState): RunState {
 }
 
 /** Otra edición del mismo torneo: quedan la historia, los récords y la mitad de lo entrenado. */
+export const nextEditionOf = (s: RunState): { cup: CupId | null; year: number } => {
+    const year = s.year + (s.cup === 'mundial' && !s.world ? 4 : 1);
+    return { cup: s.world ? worldCup(year) : s.cup, year };
+};
 export const nextEdition = (s: RunState): RunState =>
     drawCup({
-        ...blank(s.me, s.difficulty, s.minutes, s.seed), kind: 'seleccion', cup: s.cup, year: s.year + (s.cup === 'mundial' ? 4 : 1), tick: s.tick + 1,
+        ...blank(s.me, s.difficulty, s.minutes, s.seed), kind: 'seleccion', ...nextEditionOf(s), ...(s.world ? { world: true } : {}), tick: s.tick + 1,
         history: s.history, records: s.records, train: halve(s.train),
     });
 
@@ -196,6 +253,7 @@ export const roundName = (s: RunState) =>
     s.stage === 'liga' ? `Fecha ${s.round + 1} de ${s.rounds.length}`
         : s.stage === 'fin' ? 'Terminada'
             : s.stage === 'promo' ? 'Promoción a partido único'
+            : s.cup === 'copa' ? koName(currentGames(s).length)
                 : `${cupLabel(s)} · ${koName(currentGames(s).length)}`;
 export const seasonOffers = (s: RunState) => offersFor(s, goalMet(s));
 
@@ -241,6 +299,11 @@ function afterMine(s: RunState, g: Game) {
         r.big = { rival, s: [us, them], year: s.year };
     }
     s.energy = Math.max(0, s.energy - MATCH_COST);
+    if (s.club) {
+        const { club, text } = collect(s.club, { us, them, won: winner === s.me, ko: isKnockout(s), home, level: divisionOf(s) });
+        s.club = club;
+        s.news.push(text);
+    }
     if (isClasico(s, g)) {
         r.clasico[winner === s.me ? 0 : winner === rival ? 2 : 1]++;
         s.energy = clamp(s.energy + (winner === s.me ? 10 : winner === rival ? -5 : 0), 0, 100);
@@ -269,7 +332,7 @@ export function playRound(prev: RunState, mine: MyResult | null): RunState {
     const rand = randFor(s, 'fecha');
     const ko = isKnockout(s);
     const credit = (team: string, slot: number) => {
-        const who = team === s.me && s.call?.state === 'afuera' && s.call.slot === slot ? 7 : slot;
+        const who = team === s.me && s.club ? s.club.lineup[slot] : team === s.me && s.call?.state === 'afuera' && s.call.slot === slot ? 7 : slot;
         s.scorers[`${team}#${who}`] = (s.scorers[`${team}#${who}`] ?? 0) + 1;
     };
     const games = currentGames(prev).map((g): Game => {
@@ -298,6 +361,10 @@ export function playRound(prev: RunState, mine: MyResult | null): RunState {
     if (s.stage === 'liga') {
         s.rounds = s.rounds.map((r, i) => (i === s.round ? games : r));
         s.round++;
+        if (s.club && s.round === Math.ceil(s.rounds.length / 2)) {
+            s.news.push('Se renovó el mercado: hay seis para fichar.');
+            return stock(s);
+        }
         return s.round >= s.rounds.length ? closeLeague(s) : maybeCall(s);
     }
     if (played && winnerOf(played) !== s.me && s.stage !== 'promo') s.path = [...s.path, `${cupLabel(s)}: ${koName(games.length).toLowerCase()}`];
@@ -335,7 +402,7 @@ export const forfeit = (s: RunState): RunState => playRound(s, { us: 0, them: WA
 
 /** De mitad de torneo en adelante, si estás arriba, a tu goleadora la mira la selección. Una vez por año. */
 function maybeCall(s: RunState): RunState {
-    if (s.kind !== 'club' || s.call || s.round < Math.ceil(s.rounds.length / 2) || s.rounds.length - s.round < 3 || myPos(s) > 3) return s;
+    if (s.kind !== 'club' || s.club || s.call || s.round < Math.ceil(s.rounds.length / 2) || s.rounds.length - s.round < 3 || myPos(s) > 3) return s;
     const best = topScorers(s, 1000).find((x) => x.team === s.me && x.slot >= 3 && x.slot <= 6);
     return best && best.goals >= 4 ? { ...s, call: { slot: best.slot, left: 2, state: 'pendiente' } } : s;
 }
@@ -389,15 +456,27 @@ function startPromo(s: RunState, final: Game, champ: string | null): RunState {
 
 /** Copa Nacional de Clubes, 16 equipos: el campeón y los mejores de tu liga, y los mejores de las otras primeras. */
 function startCup(s: RunState, champ: string | null): RunState {
+    if (s.club) {
+        // Los cuatro primeros de tu categoría y los doce mejores del país.
+        const own = [champ, ...tableOf(s).map((r) => r.id)].filter((id, i, arr): id is string => !!id && arr.indexOf(id) === i).slice(0, 4);
+        const best = Object.values(s.members).flat().filter((id) => !own.includes(id) && id !== s.me).sort((a, b) => ratingOf(s, b) - ratingOf(s, a) || a.localeCompare(b)).slice(0, 12);
+        const all = [...own, ...best].sort((a, b) => ratingOf(s, b) - ratingOf(s, a) || a.localeCompare(b));
+        return { ...s, stage: 'copa', koTitle: CLUB_CUP, ko: [seedBracket(all)] };
+    }
     const top = LEAGUES.filter((l) => l.gender === s.gender && l.level === 1);
     if (!top.some((l) => l.id === s.leagueId)) return finish(s);
     const mine = [champ, ...tableOf(s).map((r) => r.id)].filter((id, i, arr): id is string => !!id && arr.indexOf(id) === i).slice(0, 4);
     const rand = randFor(s, 'copa');
     const others = top
         .filter((l) => l.id !== s.leagueId)
-        .map((l) => (s.members[l.id] ?? []).map((id) => ({ id, v: ratingOf(s, id) + rand() * 12 })).sort((a, b) => b.v - a.v || a.id.localeCompare(b.id)).map((x) => x.id));
+        .map((l) => (s.members[l.id] ?? []).map((id) => ({ id, v: ratingOf(s, id) + rand() * 12 })).sort((a, b) => b.v - a.v || a.id.localeCompare(b.id)))
+        .filter((o) => o.length)
+        .sort((a, b) => b[0].v - a[0].v || a[0].id.localeCompare(b[0].id))
+        .map((o) => o.map((x) => x.id));
     const field = [...mine];
-    for (let i = 0; field.length < 16 && i < 14; i++) for (const o of others) if (o[i] && field.length < 16) field.push(o[i]);
+    // Un club puede jugar su liga y el regional: entra una sola vez.
+    const inside = (id: string) => field.some((f) => teamOf(f).name === teamOf(id).name);
+    for (let i = 0; field.length < 16 && i < 14; i++) for (const o of others) if (o[i] && field.length < 16 && !inside(o[i])) field.push(o[i]);
     field.sort((a, b) => ratingOf(s, b) - ratingOf(s, a) || a.localeCompare(b));
     return { ...s, stage: 'copa', koTitle: CLUB_CUP, ko: [seedBracket(field)] };
 }
@@ -409,6 +488,16 @@ function finish(s: RunState): RunState {
     let note = '';
     if (league?.up && (pos === 1 || (p?.down === s.me && p.winner === s.me))) note = `Ascenso a ${leagueById(league.up)?.name}`;
     else if (league?.down && (pos === s.groups[0].length || (p?.up === s.me && p.winner !== s.me))) note = `Descenso a ${leagueById(league.down)?.name}`;
+    if (s.club) {
+        const prizes: [number, string][] = s.titles.map((t) => (t.startsWith(CLUB_CUP) ? [PRIZE.copa, 'por la Copa'] : [PRIZE.titulo, 'por el título']));
+        if (note.startsWith('Ascenso')) prizes.push([PRIZE.ascenso, 'por el ascenso']);
+        if (goalMet(s)) prizes.push([PRIZE.objetivo, 'por cumplir el objetivo']);
+        const total = prizes.reduce((sum, [n]) => sum + n, 0);
+        if (total) {
+            s.club = { ...s.club, credits: s.club.credits + total };
+            s.news = [...s.news, `Premios de la temporada, +${total} créditos: ${prizes.map(([n, why]) => `${n} ${why}`).join(', ')}.`];
+        }
+    }
     return { ...s, stage: 'fin', note, history: [...s.history, { year: s.year, league: s.title, pos, note, titles: s.titles, path: s.path }] };
 }
 
@@ -452,6 +541,10 @@ export function nextSeason(prev: RunState, offerId?: string): RunState {
     if (offer && offer.slot !== null) s.squad[offer.slot] = offer.name;
     s.year++;
     s.leagueId = Object.keys(s.members).sort().find((k) => s.members[k].includes(s.me)) ?? s.leagueId;
+    if (s.club) {
+        const { club, news } = nextYear(s.club, s.gender, divisionOf(s), growthCap(s), prev.titles.length > 0 || prev.note.startsWith('Ascenso'), randFor(s, 'plantel'));
+        return { ...stock(startLeague({ ...s, club })), news };
+    }
     return startLeague(s);
 }
 
@@ -470,7 +563,7 @@ const isGame = (g: Game | null) => !!g && hasTeam(g.h) && hasTeam(g.a) && (g.s =
 export function isRunState(v: unknown): v is RunState {
     const s = v as RunState;
     return (
-        !!s && s.schema === SCHEMA && typeof s.me === 'string' && hasTeam(s.me) && Array.isArray(s.rounds) && Array.isArray(s.groups) && Array.isArray(s.ko) &&
+        !!s && s.schema === SCHEMA && typeof s.me === 'string' && (s.club === undefined || (isClub(s.club) && !!adopt(s))) && hasTeam(s.me) && Array.isArray(s.rounds) && Array.isArray(s.groups) && Array.isArray(s.ko) &&
         s.groups.flat().every(hasTeam) && Object.values(s.members ?? {}).flat().every(hasTeam) && (s.rival === null || hasTeam(s.rival)) &&
         isNum(s.energy) && !!s.train && FACETS.every((f) => isNum(s.train[f])) && !!s.squad && !!s.order &&
         (s.gender === 'damas' || s.gender === 'caballeros') && ['liga', 'playoff', 'promo', 'copa', 'fin'].includes(s.stage) && s.groups.length > 0 && s.groups.every(Array.isArray) &&
@@ -480,6 +573,6 @@ export function isRunState(v: unknown): v is RunState {
         !!s.scorers && Object.entries(s.scorers).every(([k, n]) => isNum(n) && hasTeam(k.split('#')[0])) &&
         Array.isArray(s.history) && s.history.every((h) => !!h && isNum(h.year) && isTexts(h.titles) && isTexts(h.path)) &&
         !!s.records && [s.records.pj, s.records.g, s.records.e, s.records.p, s.records.gf, s.records.gc, s.records.best].every(isNum) && Array.isArray(s.records.clasico) &&
-        (!s.records.big || (hasTeam(s.records.big.rival) && Array.isArray(s.records.big.s))) && (s.call === null || isNum(s.call?.slot))
+        (!s.records.big || (hasTeam(s.records.big.rival) && Array.isArray(s.records.big.s))) && (s.call === null || isNum(s.call?.slot)) && !!adopt(s)
     );
 }

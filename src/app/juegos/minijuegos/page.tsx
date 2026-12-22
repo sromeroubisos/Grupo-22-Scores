@@ -15,7 +15,7 @@ import styles from '../juegos.module.css';
 
 export const metadata: Metadata = {
     title: 'Minijuegos | G22 Scores',
-    description: 'Partidas rápidas y desafíos de G22 Scores. Jugá el simulador de Carrera de Rugby.',
+    description: 'Partidas rápidas y desafíos de G22 Scores. Juegos de rugby y de hockey para jugar gratis.',
 };
 
 function ChevronRight() {
@@ -49,6 +49,13 @@ export default function MinijuegosPage() {
                 </p>
             </header>
 
+            <nav className={styles.sports} aria-label="Deportes">
+                <a href="#rugby">Rugby</a>
+                <a href="#hockey">Hockey</a>
+            </nav>
+
+            <section id="rugby" className={styles.sport} aria-labelledby="minijuegos-rugby">
+            <h2 id="minijuegos-rugby" className={styles.sportTitle}>Rugby</h2>
             <div className={`${styles.grid} ${styles.gridSingle}`}>
                 {/* `?nuevo=1`: la portada entra directo a crear el jugador. Si hay
                     una partida guardada el juego igual muestra la intro, que es el
@@ -57,7 +64,7 @@ export default function MinijuegosPage() {
                     {/* El afiche dice el nombre, pero lo dice en píxeles: el h2 lo
                         deja también en texto, que es lo único que puede leer un
                         lector de pantalla o un buscador. */}
-                    <h2 className={styles.srOnly}>Carrera de Rugby</h2>
+                    <h3 className={styles.srOnly}>Carrera de Rugby</h3>
                     <span className={styles.cover}>
                         {/* Dos afiches, uno encima del otro: en desktop el gris
                             manda y el verde aparece al pasar el mouse; en táctil
@@ -80,7 +87,7 @@ export default function MinijuegosPage() {
                 </Link>
 
                 <Link href="/juegos/minijuegos/el-capitan" className={`${styles.card} ${styles.cardPoster}`}>
-                    <h2 className={styles.srOnly}>El Capitán</h2>
+                    <h3 className={styles.srOnly}>El Capitán</h3>
                     <span className={styles.cover}>
                         <Image
                             src={capitanIdle}
@@ -99,7 +106,7 @@ export default function MinijuegosPage() {
                 </Link>
 
                 <Link href="/juegos/minijuegos/el-entrenador" className={`${styles.card} ${styles.cardPoster}`}>
-                    <h2 className={styles.srOnly}>El Entrenador</h2>
+                    <h3 className={styles.srOnly}>El Entrenador</h3>
                     <span className={styles.cover}>
                         <Image
                             src={entrenadorIdle}
@@ -125,7 +132,7 @@ export default function MinijuegosPage() {
                     abría G22 Scores en vez del juego. Una carga completa trae el <head> del juego. */}
                 {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                 <a href="/juegos/minijuegos/rugby-seven" className={`${styles.card} ${styles.cardPoster}`}>
-                    <h2 className={styles.srOnly}>Rugby Argento: llevá a tu club a lo más alto del rugby argentino, del interior a la URBA</h2>
+                    <h3 className={styles.srOnly}>Rugby Argento: llevá a tu club a lo más alto del rugby argentino, del interior a la URBA</h3>
                     <span className={styles.cover}>
                         <Image
                             src={argentoIdle}
@@ -143,21 +150,29 @@ export default function MinijuegosPage() {
                     <span className={styles.badgeOnPoster}>Nuevo</span>
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </a>
+            </div>
+            </section>
 
+            <section id="hockey" className={styles.sport} aria-labelledby="minijuegos-hockey">
+            <h2 id="minijuegos-hockey" className={styles.sportTitle}>Hockey</h2>
+            <div className={`${styles.grid} ${styles.gridSingle}`}>
                 {/* Hockey Argento: tarjeta de texto hasta que tenga afiche. */}
                 <Link href="/juegos/minijuegos/hockey-argento" className={styles.card}>
                     <div className={styles.cardTop}>
                         <span className={styles.badge}>Nuevo</span>
                     </div>
                     <div className={styles.cardBody}>
-                        <h2 className={styles.cardTitle}>Hockey Argento</h2>
+                        <h3 className={styles.cardTitle}>Hockey Argento</h3>
                         <p className={styles.cardDesc}>
                             Hockey en píxeles con clubes y ligas de todo el país: córners cortos, ascensos, Copa Nacional y Mundial.
                         </p>
                         <span className={styles.cardCta}>Jugar <ChevronRight /></span>
                     </div>
                 </Link>
+            </div>
+            </section>
 
+            <div className={`${styles.grid} ${styles.gridSingle} ${styles.sport}`}>
                 {/* El afiche de lo que viene. No es un enlace ni un botón: no hay
                     adónde ir todavía, así que va como div y sin la pastilla de
                     "Jugar". El único guiño al mouse es el cambio de afiche —
@@ -166,7 +181,7 @@ export default function MinijuegosPage() {
                 <div className={`${styles.card} ${styles.cardPoster} ${styles.cardStatic}`}>
                     {/* El afiche dice "Próximamente" en píxeles; el h2 lo deja en
                         texto para el lector de pantalla y el buscador. */}
-                    <h2 className={styles.srOnly}>Próximamente: más juegos en camino</h2>
+                    <h3 className={styles.srOnly}>Próximamente: más juegos en camino</h3>
                     <span className={styles.cover}>
                         <Image
                             src={soonIdle}

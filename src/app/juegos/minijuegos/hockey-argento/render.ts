@@ -3,6 +3,7 @@
  * Lo quieto (cancha, tribuna, arcos) y las jugadoras salen de lienzos ya armados: por cuadro hay unas
  * pocas decenas de copias, no miles de rectángulos.
  */
+import { ovrOf } from './teams.ts';
 import { CY, GOAL_HALF, L, W, type HockeyMatch, type Player } from './engine.ts';
 import { clamp } from './random.ts';
 import { drawDuel, resetDuel } from './duelo.ts';
@@ -89,8 +90,6 @@ export class Renderer {
     fontFamily = 'monospace';
     /** Sin sacudidas ni lluvia de papelitos, para quien pidió menos movimiento. */
     calm = false;
-    /** El pase está mantenido: se marca a quién le llega la bocha aérea. */
-    long = false;
     /** Metros que la cámara puede mostrar detrás de cada fondo (hasta 21). */
     air = 5;
     readonly kits: [Kit, Kit];
@@ -369,7 +368,7 @@ export class Renderer {
             if (m.time > this.mateAt || m.time < this.mateAt - 1) {
                 this.mateAt = m.time + 0.08;
                 const h = m.ball.holder;
-                this.mate = m['bestMate'](h, Math.hypot(m.input.x, m.input.y) > 0.3 ? m.input : { x: h.fx, y: h.fy }, this.long);
+                this.mate = m['bestMate'](h, Math.hypot(m.input.x, m.input.y) > 0.3 ? m.input : { x: h.fx, y: h.fy }, false);
             }
             if (this.mate && m.charge === null) {
                 const x0 = this.sx(c.x);
@@ -394,7 +393,7 @@ export class Renderer {
         const c = m.ctrl;
         const x = clamp(this.sx(c.x), 24, this.viewW - 24);
         const y = this.sy(c.y);
-        const name = pixelText(m.cfg.home.names[c.i].split(' ').slice(1).join(' ').toUpperCase(), '#ffffff', this.fontFamily);
+        const name = pixelText(`${m.cfg.home.names[c.i].split(' ').slice(1).join(' ')} ${ovrOf(c.sk, c.i)}`.toUpperCase(), '#ffffff', this.fontFamily);
         const top = y - SPRITE_H - 17;
         ctx.fillStyle = 'rgba(5,10,20,0.8)';
         ctx.fillRect(x - Math.ceil(name.width / 2) - 3, top, name.width + 6, 10);

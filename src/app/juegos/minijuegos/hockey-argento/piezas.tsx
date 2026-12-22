@@ -1,10 +1,23 @@
 'use client';
 
 /* Piezas chicas que comparten el menú, el armado y la temporada. */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ACTION, actionSprite, drawHockeyBall, fieldSprite, keeperSprite } from './sprites';
-import { LEAGUES, NATIONS, teamOf, type Gender, type Team } from './teams';
+import { hash, seeded } from './random';
+import { inventLook, LEAGUES, NATIONS, ratingsOf, teamOf, type Gender, type Team } from './teams';
+import { ZONES, type Zone } from './ligas';
+import type { Kit } from '../rugby-seven/sprites';
 import styles from './hockey.module.css';
+
+/** La barra de arriba, siempre a la vista: por dónde se vuelve y lo propio de cada pantalla. */
+export function Bar({ back, onBack, children }: { back: string; onBack: () => void; children?: ReactNode }) {
+    return (
+        <div className={styles.bar}>
+            <button type="button" className={styles.back} data-start onClick={onBack}>← {back}</button>
+            {children}
+        </div>
+    );
+}
 
 export function Flag({ iso }: { iso: string }) {
     return <img src={`/flags/${iso}.svg`} alt="" width={20} height={14} loading="lazy" className={styles.flag} />;
@@ -20,6 +33,33 @@ export function Sprite({ team, i = 5, scale = 2 }: { team: Team; i?: number; sca
         ctx.drawImage(i === 0 ? keeperSprite(team.looks[0], team.kit, 'idle') : fieldSprite(team.looks[i], team.kit, 'idle'), 0, 0);
     }, [team, i]);
     return <canvas ref={ref} width={16} height={24} style={{ width: 16 * scale, height: 24 * scale }} className={styles.sprite} aria-hidden="true" />;
+}
+
+/** Alguien del plantel de Mi Club, con la cara que lleva a la cancha. */
+export function Face({ id, name, gender, kit, keeper }: { id: number; name: string; gender: Gender; kit: Kit; keeper: boolean }) {
+    const ref = useRef<HTMLCanvasElement>(null);
+    useEffect(() => {
+        const ctx = ref.current?.getContext('2d');
+        if (!ctx) return;
+        const look = inventLook(gender, seeded(hash(`${id}${name}`)));
+        ctx.clearRect(0, 0, 16, 24);
+        ctx.drawImage((keeper ? keeperSprite : fieldSprite)(look, kit, 'idle'), 0, 0);
+    }, [id, name, gender, kit, keeper]);
+    return <canvas ref={ref} width={16} height={24} style={{ width: 32, height: 48 }} className={styles.sprite} aria-hidden="true" />;
+}
+
+export const posName = (pos: number, fem: boolean) => (fem ? ['Arquera', 'Defensora', 'Volante', 'Delantera'] : ['Arquero', 'Defensor', 'Volante', 'Delantero'])[pos];
+const LINES = [0, 1, 1, 2, 2, 3, 3];
+
+/** Las siete de un equipo, con su valoración. */
+export function Roster({ team, rating }: { team: Team; rating?: number }) {
+    const ovr = ratingsOf(team, rating);
+    return (
+        <div className={styles.roster}>
+            <TeamName team={team} />
+            <ul>{team.names.map((n, i) => <li key={n}><span>{n}<small>{posName(LINES[i], team.gender === 'damas')}</small></span><b aria-label={`Valoración ${ovr[i]}`}>{ovr[i]}</b></li>)}</ul>
+        </div>
+    );
 }
 
 export function TeamName({ team }: { team: Team }) {
@@ -57,10 +97,10 @@ export function onArrows(e: KeyboardEvent<HTMLElement>, pick: boolean) {
     if (pick) next.click();
 }
 
-export function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+export function Choice<T extends string | number>({ label, hideLabel, value, options, onChange }: { label: string; hideLabel?: boolean; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
     return (
         <div className={styles.choice} role="radiogroup" aria-label={label} onKeyDown={(e) => onArrows(e, true)}>
-            <span>{label}</span>
+            {!hideLabel && <span>{label}</span>}
             {options.map((o) => (
                 <button key={o.id} type="button" role="radio" aria-checked={value === o.id} tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)}>
                     {o.label}
@@ -74,92 +114,66 @@ export function Choice<T extends string | number>({ label, value, options, onCha
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Elegir equipo: por liga o buscando por nombre. Con uno elegido se cierra y deja lugar para seguir. */
-export function TeamPicker({ gender, value, onPick, only, random }: {
+/** Elegir equipo en dos toques: primero la liga y después el club. O buscando por nombre. */
+export function TeamPicker({ gender, league, onLeague, onPick, only, random, skip }: {
     gender: Gender;
-    value: string | null;
-    onPick: (id: string | null) => void;
+    /** La liga abierta; sin ninguna se ven todas. */
+    league: string | null;
+    onLeague: (id: string | null) => void;
+    onPick: (id: string) => void;
     only?: 'clubes' | 'selecciones';
     /** Atajo para no elegir a mano. */
-    random?: { label: string; pick: () => void };
+    random?: { label: string; hint: string; pick: () => void };
+    /** El que ya está elegido no puede ser su propio rival. */
+    skip?: string | null;
 }) {
-    const leagues = LEAGUES.filter((l) => l.gender === gender);
-    const [group, setGroup] = useState(only === 'selecciones' ? 'sel' : leagues[0].id);
     const [query, setQuery] = useState('');
-    const change = useRef<HTMLButtonElement>(null);
-    const list = useRef<HTMLDivElement>(null);
-    const picked = useRef(false);
-    useEffect(() => {
-        // Al elegir (o cambiar) el botón tocado desaparece: el foco pasa a lo que quedó en su lugar.
-        if (!picked.current) return;
-        picked.current = false;
-        (value ? change.current : list.current?.querySelector('button'))?.focus({ preventScroll: !!value });
-    }, [value]);
-
-    if (value) {
-        const t = teamOf(value);
-        const league = LEAGUES.find((l) => l.clubs.includes(value));
-        return (
-            <div className={styles.chosen}>
-                <Sprite team={t} scale={3} />
-                <div>
-                    <TeamName team={t} />
-                    <small>{league ? `${league.name} · ${league.region}` : 'Selección'} · Nivel {t.rating}</small>
-                </div>
-                <button
-                    type="button" ref={change} className={styles.ghost}
-                    onClick={() => {
-                        picked.current = true;
-                        onPick(null);
-                    }}
-                >
-                    Cambiar
-                </button>
-            </div>
-        );
-    }
-    const active = group === 'sel' ? group : leagues.some((l) => l.id === group) ? group : leagues[0].id;
-    const q = plain(query.trim());
+    const leagues = LEAGUES.filter((l) => l.gender === gender);
+    const [zone, setZone] = useState<Zone>('Buenos Aires');
+    // Las categorías de un mismo lugar, juntas y de arriba para abajo.
+    const inZone = leagues.filter((l) => l.zone === zone);
+    const near = [...new Set(inZone.map((l) => l.region))].flatMap((r) => inZone.filter((l) => l.region === r).sort((a, b) => a.level - b.level));
     const nations = NATIONS.filter((n) => n.gender === gender).sort((a, b) => b.rating - a.rating);
-    const found = q
-        ? [...(only === 'selecciones' ? [] : leagues.flatMap((l) => l.clubs.map((id) => ({ id, where: `${l.region} · ${l.name}` })))), ...(only === 'clubes' ? [] : nations.map((n) => ({ id: n.id, where: 'Selección' })))]
+    const open = only === 'selecciones' ? 'sel' : league;
+    const q = open ? '' : plain(query.trim());
+    const found = (q
+        ? [...leagues.flatMap((l) => l.clubs.map((id) => ({ id, where: `${l.region} · ${l.name}` }))), ...(only ? [] : nations.map((n) => ({ id: n.id, where: 'Selección' })))]
             .filter((x) => plain(teamOf(x.id).name).includes(q) || plain(x.where).includes(q))
-        : (active === 'sel' ? nations.map((n) => n.id) : leagues.find((l) => l.id === active)?.clubs ?? []).map((id) => ({ id, where: '' }));
+        : (open === 'sel' ? nations.map((n) => n.id) : leagues.find((l) => l.id === open)?.clubs ?? []).map((id) => ({ id, where: '' }))
+    ).filter((x) => x.id !== skip);
+    const at = leagues.find((l) => l.id === open);
     return (
         <div className={styles.picker}>
-            {only !== 'selecciones' && (
-                <>
-                    <div className={styles.search}>
-                        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar club o región" aria-label="Buscar club o región" />
-                        {random && <button type="button" className={styles.ghost} onClick={() => { picked.current = true; random.pick(); }}>{random.label}</button>}
-                    </div>
-                    {!q && (
-                        <div className={styles.tabs} role="radiogroup" aria-label="Liga" onKeyDown={(e) => onArrows(e, true)}>
-                            {leagues.map((l) => (
-                                <button key={l.id} type="button" role="radio" aria-checked={active === l.id} tabIndex={active === l.id ? 0 : -1} onClick={() => setGroup(l.id)}>
-                                    {l.name.startsWith(l.region) ? l.name : `${l.region}${leagues.some((x) => x !== l && x.region === l.region) ? ` · ${l.name}` : ''}`}
-                                </button>
-                            ))}
-                            {!only && (
-                                <button type="button" role="radio" aria-checked={active === 'sel'} tabIndex={active === 'sel' ? 0 : -1} onClick={() => setGroup('sel')}>Selecciones</button>
-                            )}
-                        </div>
-                    )}
-                </>
+            {!open && (
+                <input type="search" className={styles.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar club o región" aria-label="Buscar club o región" />
             )}
-            <div ref={list} className={styles.teams} role="radiogroup" aria-label="Equipo" onKeyDown={(e) => onArrows(e, false)}>
-                {found.map(({ id, where }, i) => {
-                    const t = teamOf(id);
-                    return (
-                        <button key={id} type="button" role="radio" aria-checked={false} tabIndex={i === 0 ? 0 : -1} onClick={() => { picked.current = true; onPick(id); }}>
-                            <Sprite team={t} />
-                            <span className={styles.teamText}><TeamName team={t} />{where && <small>{where}</small>}</span>
-                            <b aria-label={`Nivel ${t.rating}`}>{t.rating}</b>
-                        </button>
-                    );
-                })}
-            </div>
-            {!found.length && <p className={styles.note} role="status">No hay ningún club con ese nombre en esta rama.</p>}
+            {at && <p className={styles.kicker}>{at.region} · {at.name}</p>}
+            {!open && !q ? (
+                <>
+                <Choice<Zone> label="Zona del país" hideLabel value={zone} options={ZONES.map((z) => ({ id: z, label: z }))} onChange={setZone} />
+                <div className={styles.leagues}>
+                    {random && <button type="button" data-hot="" onClick={random.pick}><strong>{random.label}</strong><small>{random.hint}</small></button>}
+                    {near.map((l) => (
+                        <button key={l.id} type="button" onClick={() => onLeague(l.id)}><strong>{l.region}</strong><small>{l.name} · {l.clubs.length} clubes</small></button>
+                    ))}
+                    {!only && <button type="button" onClick={() => onLeague('sel')}><strong>Selecciones</strong><small>{nations.length} países</small></button>}
+                </div>
+                </>
+            ) : (
+                <div className={styles.teams}>
+                    {found.map(({ id, where }) => {
+                        const t = teamOf(id);
+                        return (
+                            <button key={id} type="button" onClick={() => onPick(id)}>
+                                <Sprite team={t} />
+                                <span className={styles.teamText}><TeamName team={t} />{where && <small>{where}</small>}</span>
+                                <b aria-label={`Nivel ${t.rating}`}>{t.rating}</b>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+            {!!q && !found.length && <p className={styles.note} role="status">No hay ningún club con ese nombre en esta rama.</p>}
         </div>
     );
 }

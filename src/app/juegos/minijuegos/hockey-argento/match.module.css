@@ -340,6 +340,7 @@
 
 .pad[data-off] {
     visibility: hidden;
+    pointer-events: none;
 }
 
 /* La palanca nace donde apoyás el pulgar: toda la zona izquierda sirve. */
@@ -385,10 +386,15 @@
 
 .buttons {
     position: absolute;
-    right: max(12px, var(--sr));
-    bottom: max(10px, var(--sb));
-    width: 196px;
-    height: 164px;
+    /* Más grande que los botones, hasta el borde de la pantalla: un dedo que le erra por poco cae acá. */
+    right: 0;
+    bottom: 0;
+    width: calc(256px + var(--gr));
+    height: calc(224px + var(--gb));
+    --gr: max(12px, var(--sr));
+    --gb: max(10px, var(--sb));
+    pointer-events: auto;
+    touch-action: none;
 }
 
 .match .buttons button {
@@ -419,8 +425,8 @@
 }
 
 .match .buttons .tiro {
-    right: 0;
-    bottom: 36px;
+    right: var(--gr);
+    bottom: calc(var(--gb) + 36px);
     width: 94px;
     height: 94px;
     font-size: 0.85rem;
@@ -433,14 +439,14 @@
 }
 
 .match .buttons .pase {
-    left: 12px;
-    bottom: 0;
+    right: calc(var(--gr) + 106px);
+    bottom: var(--gb);
     --fill: var(--gold);
 }
 
 .match .buttons .regate {
-    left: 22px;
-    top: 0;
+    right: calc(var(--gr) + 104px);
+    bottom: calc(var(--gb) + 94px);
     width: 70px;
     height: 70px;
     --fill: #7cc6ec;
@@ -448,8 +454,8 @@
 
 /* En el córner corto y el penal hay una sola cosa para hacer: un solo botón, grande. */
 .match .buttons .frenar {
-    right: 6px;
-    bottom: 10px;
+    right: calc(var(--gr) + 6px);
+    bottom: calc(var(--gb) + 10px);
     width: 132px;
     height: 132px;
     font-size: 0.95rem;

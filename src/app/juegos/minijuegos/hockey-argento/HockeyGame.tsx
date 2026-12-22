@@ -5,14 +5,16 @@ import Link from 'next/link';
 import { Silkscreen } from 'next/font/google';
 import Hub from './Hub';
 import MatchView, { ControlsHelp, type MatchResult } from './MatchView';
-import type { MatchConfig } from './engine';
-import { Choice, MenuPitch, Sprite, TeamName, TeamPicker } from './piezas';
+import type { MatchConfig, Practice } from './engine';
+import type { Founding } from './club';
+import { Bar, Choice, MenuPitch, Sprite, TeamName } from './piezas';
+import Setup, { type Prefs, type SetupKind } from './Setup';
 import {
-    answerCall, baseLevel, createCup, createSeason, CUPS, forfeit, isKnockout, matchSeed, myGame, myTeam, nextEdition, nextSeason, openMatch, playRound, ratingOf, roundName, setPlan, skipAhead,
-    WALKOVER, type CupId, type RunState,
+    answerCall, baseLevel, createCup, createMyClub, createSeason, forfeit, isKnockout, matchSeed, myGame, myTeam, nextEdition, nextSeason, openMatch, playRound, ratingOf, roundName, setPlan, skipAhead, withClub,
+    WALKOVER, type RunState,
 } from './season';
 import { KEY, loadSaved, saveRuns, SLOTS } from './storage';
-import { CLUBS, DIFFICULTIES, MINUTES, NATIONS, teamOf, type Difficulty, type Gender } from './teams';
+import { teamOf } from './teams';
 import styles from './hockey.module.css';
 
 const pixel = Silkscreen({ subsets: ['latin'], weight: ['400', '700'] });
@@ -20,14 +22,14 @@ const pixel = Silkscreen({ subsets: ['latin'], weight: ['400', '700'] });
 type Screen =
     | { id: 'menu' }
     | { id: 'ayuda' }
-    | { id: 'amistoso' }
-    | { id: 'nueva'; kind: 'club' | 'seleccion' }
+    | { id: 'practica' }
+    | { id: 'partidas' }
+    | { id: 'armado'; kind: SetupKind }
     | { id: 'hub'; slot: number }
     | { id: 'partido'; cfg: MatchConfig; slot: number | null }
     | { id: 'final'; cfg: MatchConfig; slot: number | null; res: MatchResult };
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-const GENDERS: { id: Gender; label: string }[] = [{ id: 'damas', label: 'Damas' }, { id: 'caballeros', label: 'Caballeros' }];
 
 export default function HockeyGame() {
     const [screen, setScreen] = useState<Screen>({ id: 'menu' });
@@ -35,12 +37,9 @@ export default function HockeyGame() {
     const [ready, setReady] = useState(false);
     const [outdated, setOutdated] = useState(false);
     const [touch, setTouch] = useState(false);
-    const [gender, setGender] = useState<Gender>('damas');
-    const [difficulty, setDifficulty] = useState<Difficulty>('facil');
-    const [minutes, setMinutes] = useState<number>(4);
-    const [mine, setMine] = useState<string | null>(null);
-    const [rival, setRival] = useState<string | null>(null);
-    const [cup, setCup] = useState<CupId>('mundial');
+    const [prefs, setPrefs] = useState<Prefs>({ gender: 'damas', difficulty: 'facil', minutes: 4, cup: 'carrera' });
+    const [guide, setGuide] = useState<'controles' | 'temporada'>('controles');
+    const [more, setMore] = useState(false);
     const mainRef = useRef<HTMLElement>(null);
     const first = useRef(true);
     const moved = useRef(0);
@@ -64,6 +63,28 @@ export default function HockeyGame() {
         mainRef.current?.scrollTo(0, 0);
         mainRef.current?.querySelector<HTMLElement>('[data-start]')?.focus({ preventScroll: true });
     }, [screen.id]);
+
+    // Si queda algo más abajo, se avisa: en el celular no se ve la barra de deslizar.
+    const inMatch = screen.id === 'partido';
+    useEffect(() => {
+        const main = mainRef.current;
+        if (!main || inMatch) {
+            setMore(false);
+            return;
+        }
+        const look = () => setMore(main.scrollHeight - main.clientHeight - main.scrollTop > 28);
+        look();
+        main.addEventListener('scroll', look, { passive: true });
+        const ro = new ResizeObserver(look);
+        ro.observe(main);
+        const mo = new MutationObserver(look);
+        mo.observe(main, { childList: true, subtree: true });
+        return () => {
+            main.removeEventListener('scroll', look);
+            ro.disconnect();
+            mo.disconnect();
+        };
+    }, [inMatch]);
 
     // Otra pestaña guardó: se toma lo suyo. Con un partido abierto, la partida que se está jugando no se toca.
     const playing = (screen.id === 'partido' || screen.id === 'final') ? screen.slot : null;
@@ -90,21 +111,20 @@ export default function HockeyGame() {
     };
     const free = runs.findIndex((r) => !r);
     const full = ready && free < 0;
-    const go = (s: Screen) => {
-        setMine(null);
-        setRival(null);
-        setScreen(s);
-    };
-    const changeGender = (g: Gender) => {
-        setGender(g);
-        setMine(null);
-        setRival(null);
-    };
-    /** Un rival de nivel parecido al tuyo, para no pensar. */
-    const evenRival = () => {
-        const base = mine ? teamOf(mine) : null;
-        const pool = (base?.flag ? NATIONS : CLUBS).filter((t) => t.gender === gender && t.id !== mine).sort((a, b) => Math.abs(a.rating - (base?.rating ?? 75)) - Math.abs(b.rating - (base?.rating ?? 75)));
-        setRival(pool[Math.floor(Math.random() * Math.min(8, pool.length))].id);
+    const toMenu = () => setScreen({ id: 'menu' });
+    const practice = (kind: Practice) => setScreen({ id: 'partido', slot: null, cfg: { home: teamOf('nd-arg'), away: teamOf('nd-ned'), ratings: [90, 80], difficulty: 'normal', minutes: 4, knockout: false, seed: newSeed(), practice: kind } });
+    const start = (kind: SetupKind, mine: string, rival: string | null, found: Founding | null) => {
+        const { difficulty, minutes, cup } = prefs;
+        if (kind === 'amistoso') {
+            if (rival) setScreen({ id: 'partido', slot: null, cfg: { home: teamOf(mine), away: teamOf(rival), difficulty, minutes, knockout: false, seed: newSeed() } });
+            return;
+        }
+        if (free < 0) return;
+        if (kind === 'miclub') {
+            if (!found) return;
+            store(free, createMyClub(found, difficulty, minutes, newSeed()));
+        } else store(free, kind === 'club' ? createSeason(mine, difficulty, minutes, newSeed()) : createCup(kind === 'copa' ? 'copa' : cup, mine, difficulty, minutes, newSeed()));
+        setScreen({ id: 'hub', slot: free });
     };
 
     const playSeason = (slot: number) => {
@@ -149,16 +169,17 @@ export default function HockeyGame() {
         setScreen({ id: 'hub', slot });
     };
 
-    const settings = (
-        <div className={styles.settings}>
-            <Choice<Difficulty> label="Dificultad" value={difficulty} options={DIFFICULTIES} onChange={setDifficulty} />
-            <p className={styles.note}>{DIFFICULTIES.find((d) => d.id === difficulty)?.hint}</p>
-            <Choice<number> label="Duración" value={minutes} options={MINUTES.map((m) => ({ id: m as number, label: `${m} min` }))} onChange={setMinutes} />
-        </div>
-    );
     const saved = runs.find(Boolean);
+    const count = runs.filter(Boolean).length;
+    const modeOf = (r: RunState) => (r.club ? 'Mi Club' : r.cup === 'copa' ? 'Copa relámpago' : r.kind === 'club' ? 'Modo carrera' : r.world ? 'Carrera internacional' : r.title);
+    const savedList = runs.map((r, i) => r && (
+        <button key={i} type="button" className={styles.saved} onClick={() => setScreen({ id: 'hub', slot: i })}>
+            <Sprite team={teamOf(r.me)} />
+            <span><small>Seguir · {modeOf(r)}</small><strong>{teamOf(r.me).name}</strong><small>{r.year} · {roundName(r)}</small></span>
+        </button>
+    ));
     const hubRun = screen.id === 'hub' ? runs[screen.slot] : null;
-    const fullHint = `Tenés las ${SLOTS} partidas ocupadas. Entrá a una y borrala para empezar otra.`;
+    const fullHint = `Tenés las ${SLOTS} partidas ocupadas. Borrá una desde su Vitrina.`;
 
     return (
         <main ref={mainRef} className={`${styles.page} ${pixel.className}`}>
@@ -170,127 +191,107 @@ export default function HockeyGame() {
                     quitLoses={screen.slot !== null}
                     onResult={(res) => keep(screen.slot, res)}
                     onFinish={(res) => setScreen({ id: 'final', cfg: screen.cfg, slot: screen.slot, res })}
-                    onQuit={() => (screen.slot === null ? go({ id: 'menu' }) : leave(screen.slot))}
+                    onQuit={() => (screen.slot === null ? toMenu() : leave(screen.slot))}
                 />
             )}
-            {screen.id !== 'partido' && (
-                <nav className={styles.bar} aria-label="Juego">
-                    {screen.id === 'menu' ? <Link href="/juegos/minijuegos">← Minijuegos</Link> : <button type="button" data-start onClick={() => go({ id: 'menu' })}>← Menú</button>}
-                </nav>
-            )}
-
             {screen.id === 'menu' && (
                 <div className={styles.menu}>
+                    <nav className={styles.bar} aria-label="Juego"><Link className={styles.back} href="/juegos/minijuegos">← Minijuegos</Link><button type="button" className={styles.back} onClick={() => setScreen({ id: 'ayuda' })}>Cómo se juega</button></nav>
                     <header className={styles.hero}>
                         <MenuPitch teams={saved ? [saved.me, saved.rival ?? (saved.gender === 'damas' ? 'nd-ned' : 'nc-ned')] : ['nd-arg', 'nd-ned']} />
                         <h1 className={styles.title} data-start tabIndex={-1}>Hockey Argento</h1>
                     </header>
-                    <p className={styles.lead}>Clubes y ligas del hockey argentino, en píxeles.</p>
-                    {outdated && <p className={styles.warn} role="status">Había una partida de una versión anterior que ya no se puede abrir. Podés empezar otra.</p>}
-                    {ready && saved && (
-                        <section>
-                            <h2>Seguir jugando</h2>
-                            <div className={styles.cards}>
-                                {runs.map((r, i) => r && (
-                                    <button key={i} type="button" className={styles.saved} onClick={() => setScreen({ id: 'hub', slot: i })}>
-                                        <Sprite team={teamOf(r.me)} />
-                                        <span><strong>{teamOf(r.me).name}</strong><small>{r.title} {r.year}</small><small>{roundName(r)}</small></span>
-                                    </button>
-                                ))}
-                            </div>
+                    <div className={styles.options}>
+                        {outdated && <p className={styles.warn} role="status">Había una partida de una versión anterior que ya no se puede abrir. Podés empezar otra.</p>}
+                        {ready && count === 1 && <section aria-label="Seguir jugando" className={styles.savedRow}>{savedList}</section>}
+                        {ready && count > 1 && (
+                            <section aria-label="Seguir jugando" className={styles.savedRow}>
+                                <button type="button" className={styles.saved} onClick={() => setScreen({ id: 'partidas' })}>
+                                    {saved && <Sprite team={teamOf(saved.me)} />}
+                                    <span><small>Seguir</small><strong>Mis partidas</strong><small>{count} guardadas de {SLOTS}</small></span>
+                                </button>
+                            </section>
+                        )}
+                        <section aria-labelledby="hockey-ya" className={styles.cards}>
+                            <h2 id="hockey-ya">Jugar ahora</h2>
+                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'amistoso' })}><strong>Partido rápido</strong><small>Elegís los dos equipos.</small></button>
+                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'copa' })} disabled={full}><strong>Copa relámpago</strong><small>Cuartos, semis y final.</small></button>
+                            <button type="button" onClick={() => setScreen({ id: 'practica' })}><strong>Práctica</strong><small>Sin reloj.</small></button>
                         </section>
-                    )}
-                    <section>
-                        <h2>Jugar</h2>
-                        <div className={styles.cards}>
-                            <button type="button" onClick={() => go({ id: 'nueva', kind: 'club' })} disabled={full}><strong>Temporada con tu club</strong><small>{full ? fullHint : 'Liga, playoff, Copa Nacional, ascensos y descensos.'}</small></button>
-                            <button type="button" onClick={() => go({ id: 'nueva', kind: 'seleccion' })} disabled={full}><strong>Selecciones</strong><small>{full ? fullHint : 'Mundial o Pro League.'}</small></button>
-                            <button type="button" onClick={() => go({ id: 'amistoso' })}><strong>Amistoso</strong><small>Dos equipos y a la cancha. No suma para ninguna temporada.</small></button>
-                            <button type="button" onClick={() => go({ id: 'ayuda' })}><strong>Cómo se juega</strong><small>Controles, reglas y la semana de trabajo.</small></button>
-                        </div>
-                    </section>
-                    <p className={styles.note}>Los clubes y las ligas son los de los torneos 2026 cargados en G22. Los nombres de jugadoras y jugadores son inventados.</p>
+                        <section aria-labelledby="hockey-carreras" className={styles.cards}>
+                            <h2 id="hockey-carreras">Carreras</h2>
+                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'miclub' })} disabled={full}><strong>Mi Club</strong><small>Fundalo, fichá y subí a Primera.</small></button>
+                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'club' })} disabled={full}><strong>Modo carrera</strong><small>Con un club real, liga y copa.</small></button>
+                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'seleccion' })} disabled={full}><strong>Selecciones</strong><small>Carrera, Mundial o Pro League.</small></button>
+                        </section>
+                        {full && <p className={styles.note} role="status">{fullHint}</p>}
+                    </div>
                 </div>
             )}
 
             {screen.id === 'ayuda' && (
-                <div className={styles.panel}>
-                    <h2>Cómo se juega</h2>
-                    <ControlsHelp touch={touch} />
-                    <h2>La temporada</h2>
-                    <ul className={styles.rules}>
-                        <li>Antes de cada partido elegís qué trabajar. Entrenar mejora al equipo y gasta energía; descansar la recupera. Por debajo de 70, el equipo rinde menos.</li>
-                        <li>Los cuatro primeros juegan el playoff por el título. Los mejores de cada primera van a la Copa Nacional.</li>
-                        <li>Donde hay más de una categoría, el primero asciende y el último desciende. El anteúltimo juega la Promoción contra el ganador del playoff de abajo.</li>
-                        <li>La dirigencia pide un puesto. Si lo cumplís, el refuerzo del receso es mejor.</li>
-                        <li>Un partido empezado se termina: abandonarlo lo pierde 0-{WALKOVER}.</li>
-                    </ul>
-                </div>
+                <>
+                    <Bar back="Menú" onBack={toMenu}>
+                        <Choice label="Qué mirar" hideLabel value={guide} options={[{ id: 'controles', label: 'Controles' }, { id: 'temporada', label: 'La temporada' }]} onChange={(g: 'controles' | 'temporada') => setGuide(g)} />
+                    </Bar>
+                    <div className={styles.panel}>
+                        <h2>{guide === 'controles' ? 'Cómo se juega' : 'La temporada'}</h2>
+                        {guide === 'controles' ? <ControlsHelp touch={touch} /> : (
+                            <>
+                                <ul className={styles.rules}>
+                                    <li>Antes de cada partido elegís qué trabajar. Entrenar mejora al equipo y gasta energía; descansar la recupera. Por debajo de 70, el equipo rinde menos.</li>
+                                    <li>Los cuatro primeros juegan el playoff por el título. Los mejores de cada primera van a la Copa Nacional.</li>
+                                    <li>Donde hay más de una categoría, el primero asciende y el último desciende. El anteúltimo juega la Promoción contra el ganador del playoff de abajo.</li>
+                                    <li>En Mi Club arrancás en la última categoría. Con los créditos que ganás jugando fichás, mejorás y ampliás el club.</li>
+                                    <li>La dirigencia pide un puesto. Si lo cumplís, el refuerzo del receso es mejor.</li>
+                                    <li>Un partido empezado se termina: abandonarlo lo pierde 0-{WALKOVER}.</li>
+                                </ul>
+                                <p className={styles.note}>Los clubes y las ligas son los de los torneos 2026 cargados en G22. Los nombres de jugadoras y jugadores son inventados.</p>
+                            </>
+                        )}
+                    </div>
+                </>
             )}
 
-            {screen.id === 'amistoso' && (
-                <div className={styles.setup}>
-                    <h2>Amistoso</h2>
-                    <Choice<Gender> label="Rama" value={gender} options={GENDERS} onChange={changeGender} />
-                    <div className={styles.pickers}>
-                        <section aria-label="Tu equipo"><h3>Tu equipo</h3><TeamPicker gender={gender} value={mine} onPick={setMine} /></section>
-                        {mine && <section aria-label="Rival"><h3>Rival</h3><TeamPicker gender={gender} value={rival} onPick={setRival} random={{ label: 'Uno parejo', pick: evenRival }} /></section>}
-                    </div>
-                    {settings}
-                    <div className={styles.go}>
-                        {(!mine || !rival || mine === rival) && <p className={styles.note} role="status">{!mine ? 'Elegí tu equipo para empezar.' : !rival ? 'Elegí un rival para empezar.' : 'Elegí dos equipos distintos.'}</p>}
-                        <button
-                            type="button" className={styles.primary} disabled={!mine || !rival || mine === rival}
-                            onClick={() => mine && rival && setScreen({ id: 'partido', slot: null, cfg: { home: teamOf(mine), away: teamOf(rival), difficulty, minutes, knockout: false, seed: newSeed() } })}
-                        >
-                            Jugar
-                        </button>
-                    </div>
-                </div>
+            {screen.id === 'partidas' && (
+                <>
+                    <Bar back="Menú" onBack={toMenu}><h2>Mis partidas</h2></Bar>
+                    <div className={`${styles.savedRow} ${styles.drills}`}>{savedList}</div>
+                </>
             )}
 
-            {screen.id === 'nueva' && (
-                <div className={styles.setup}>
-                    <h2>{screen.kind === 'club' ? 'Temporada con tu club' : 'Selecciones'}</h2>
-                    {screen.kind === 'seleccion' && (
-                        <>
-                            <Choice<CupId> label="Torneo" value={cup} options={CUPS.map((c) => ({ id: c.id, label: c.name }))} onChange={setCup} />
-                            <p className={styles.note}>{CUPS.find((c) => c.id === cup)?.hint}</p>
-                        </>
-                    )}
-                    <Choice<Gender> label="Rama" value={gender} options={GENDERS} onChange={changeGender} />
-                    <TeamPicker key={screen.kind} gender={gender} value={mine} onPick={setMine} only={screen.kind === 'club' ? 'clubes' : 'selecciones'} />
-                    {settings}
-                    <div className={styles.go}>
-                        {!mine && <p className={styles.note} role="status">{screen.kind === 'club' ? 'Elegí un club para empezar.' : 'Elegí una selección para empezar.'}</p>}
-                        <button
-                            type="button" className={styles.primary} disabled={!mine || free < 0}
-                            onClick={() => {
-                                if (!mine || free < 0) return;
-                                store(free, screen.kind === 'club' ? createSeason(mine, difficulty, minutes, newSeed()) : createCup(cup, mine, difficulty, minutes, newSeed()));
-                                setScreen({ id: 'hub', slot: free });
-                            }}
-                        >
-                            Empezar
-                        </button>
+            {screen.id === 'practica' && (
+                <>
+                    <Bar back="Menú" onBack={toMenu}><h2>Práctica</h2></Bar>
+                    <div className={`${styles.cards} ${styles.drills}`}>
+                        <button type="button" onClick={() => practice('cancha')}><strong>Cancha libre</strong><small>Pases, regates y tiros sin reloj. Las rivales casi no marcan.</small></button>
+                        <button type="button" onClick={() => practice('corto')}><strong>Córner corto</strong><small>Uno atrás del otro, antes de que te tape la salida.</small></button>
+                        <button type="button" onClick={() => practice('penal')}><strong>Penales</strong><small>Frená la mira y tirale a contrapierna.</small></button>
+                        <button type="button" onClick={() => practice('atajar')}><strong>Atajar</strong><small>Te patean córners cortos. El cuerpo avisa para dónde va.</small></button>
                     </div>
-                </div>
+                </>
+            )}
+
+            {screen.id === 'armado' && (
+                <Setup key={screen.kind} kind={screen.kind} prefs={prefs} onPrefs={setPrefs} onMenu={toMenu} onStart={(mine, rival, found) => start(screen.kind, mine, rival, found)} />
             )}
 
             {screen.id === 'hub' && hubRun && (
                 <Hub
                     key={`${screen.slot}-${hubRun.stage}-${hubRun.year}`}
                     run={hubRun}
+                    onMenu={toMenu}
                     onPlay={() => once(() => playSeason(screen.slot))}
                     onSim={() => advance(screen.slot, playRound(hubRun, null))}
                     onSkip={() => advance(screen.slot, skipAhead(hubRun))}
                     onForfeit={() => advance(screen.slot, forfeit(hubRun))}
                     onPlan={(p) => store(screen.slot, setPlan(hubRun, p))}
+                    onClub={(fn) => store(screen.slot, withClub(hubRun, fn))}
                     onCall={(yes) => store(screen.slot, answerCall(hubRun, yes))}
                     onNext={(offer) => advance(screen.slot, hubRun.kind === 'club' ? nextSeason(hubRun, offer) : nextEdition(hubRun))}
                     onDelete={() => {
                         store(screen.slot, null);
-                        go({ id: 'menu' });
+                        toMenu();
                     }}
                 />
             )}
@@ -308,7 +309,8 @@ export default function HockeyGame() {
                 });
                 return (
                     <div className={styles.final}>
-                        <h2>{won === null ? 'Empate' : won ? 'Ganaste' : 'Perdiste'}</h2>
+                        <div>
+                        <h2 data-start tabIndex={-1}>{won === null ? 'Empate' : won ? 'Ganaste' : 'Perdiste'}</h2>
                         <div className={styles.versus}>
                             <div><Sprite team={cfg.home} scale={3} /><TeamName team={cfg.home} /></div>
                             <b>{a} - {b}{res.pens && <small>Penales {res.pens[0]} - {res.pens[1]}</small>}</b>
@@ -320,6 +322,8 @@ export default function HockeyGame() {
                                 <ul aria-label={`Goles de ${cfg.away.name}`}>{goals(1)}</ul>
                             </div>
                         )}
+                        </div>
+                        <div>
                         <table className={styles.stats}>
                             <tbody>
                                 <tr><td>{poss}%</td><th scope="row">Posesión</th><td>{100 - poss}%</td></tr>
@@ -335,13 +339,19 @@ export default function HockeyGame() {
                             ) : (
                                 <>
                                     <button type="button" className={styles.primary} onClick={() => once(() => setScreen({ id: 'partido', slot: null, cfg: { ...cfg, seed: newSeed() } }))}>Revancha</button>
-                                    <button type="button" className={styles.ghost} onClick={() => go({ id: 'menu' })}>Menú</button>
+                                    <button type="button" className={styles.ghost} onClick={toMenu}>Menú</button>
                                 </>
                             )}
+                        </div>
                         </div>
                     </div>
                 );
             })()}
+            {more && (
+                <div className={styles.more}>
+                    <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => mainRef.current?.scrollBy({ top: mainRef.current.clientHeight * 0.7, behavior: 'smooth' })}>▼ Hay más</button>
+                </div>
+            )}
         </main>
     );
 }

@@ -1,7 +1,7 @@
 import { isRunState, type RunState } from './season.ts';
 
 export const KEY = 'g22-hockey-argento';
-export const SLOTS = 3;
+export const SLOTS = 4;
 
 export interface Saved {
     runs: (RunState | null)[];

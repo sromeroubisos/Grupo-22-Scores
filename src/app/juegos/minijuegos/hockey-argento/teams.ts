@@ -10,6 +10,8 @@
  */
 import { femLook, randomLook, type Kit, type Look, type Pattern } from '../rugby-seven/sprites.ts';
 import { clamp, hash, seeded } from './random.ts';
+import { poolOf } from './nombres.ts';
+import { COLORS, LOCAL, type Zone } from './ligas.ts';
 
 export type Gender = 'damas' | 'caballeros';
 
@@ -33,12 +35,16 @@ export interface Team {
     looks: Look[];
     names: string[];
     skills: Skills[];
+    /** Mi Club: cada jugadora con lo suyo, en lugar de lo que sale del nivel del equipo. */
+    own?: Skills[];
 }
 
 export interface League {
     id: string;
     name: string;
     region: string;
+    /** Zona del país; la pirámide de Mi Club no tiene. */
+    zone?: Zone;
     gender: Gender;
     level: number; // 1 = la más alta de su región
     up: string | null;
@@ -48,14 +54,13 @@ export interface League {
 
 export const POSITIONS = ['Arco', 'Defensa', 'Defensa', 'Volante', 'Volante', 'Delantera', 'Delantera'] as const;
 
-const FIRST: Record<Gender, string[]> = {
-    damas: ['Sofía', 'Valentina', 'Camila', 'Martina', 'Lucía', 'Agustina', 'Florencia', 'Julieta', 'Micaela', 'Rocío', 'Catalina', 'Milagros', 'Delfina', 'Pilar', 'Victoria', 'Josefina'],
-    caballeros: ['Facundo', 'Tomás', 'Joaquín', 'Santiago', 'Matías', 'Nicolás', 'Agustín', 'Lautaro', 'Bautista', 'Ignacio', 'Franco', 'Martín', 'Lucas', 'Pedro', 'Juan', 'Manuel'],
-};
-const LAST = ['Ferreyra', 'Aguirre', 'Bustos', 'Correa', 'Domínguez', 'Ledesma', 'Medina', 'Olivera', 'Quiroga', 'Sosa', 'Vera', 'Zárate', 'Cabral', 'Ojeda', 'Paredes', 'Villalba', 'Funes', 'Arce', 'Luna', 'Peralta', 'Roldán', 'Toledo', 'Britos', 'Godoy'];
+const oneOf = (list: string[], r: () => number) => list[Math.floor(r() * list.length)];
 
-/** Una persona inventada: siempre sale de estas listas, nunca de un plantel real. */
-export const inventName = (gender: Gender, r: () => number) => `${FIRST[gender][Math.floor(r() * FIRST[gender].length)]} ${LAST[Math.floor(r() * LAST.length)]}`;
+/** Una persona inventada, con nombre y apellido comunes de su país. */
+export function inventName(gender: Gender, r: () => number, flag?: string) {
+    const pool = poolOf(flag);
+    return `${oneOf(pool[gender], r)} ${oneOf(pool.last, r)}`;
+}
 export function inventLook(gender: Gender, r: () => number): Look {
     const l = randomLook(r);
     return gender === 'damas' ? femLook(l) : l;
@@ -65,14 +70,15 @@ export function makeTeam(id: string, name: string, short: string, kit: Kit, rati
     const r = seeded(hash(id));
     const looks: Look[] = [];
     const names: string[] = [];
+    const pool = poolOf(flag);
     const used = new Set<string>();
     for (let i = 0; i < 7; i++) {
         const l = randomLook(r);
         looks.push(gender === 'damas' ? femLook(l) : l);
-        let last = LAST[Math.floor(r() * LAST.length)];
-        while (used.has(last)) last = LAST[Math.floor(r() * LAST.length)];
+        let last = oneOf(pool.last, r);
+        while (used.has(last)) last = oneOf(pool.last, r);
         used.add(last);
-        names.push(`${FIRST[gender][Math.floor(r() * FIRST[gender].length)]} ${last}`);
+        names.push(`${oneOf(pool[gender], r)} ${last}`);
     }
     return { id, name, short, kit, rating, gender, flag, looks, names, skills: skillsFor(id, rating) };
 }
@@ -90,16 +96,36 @@ export const TRAIN_STEP = 0.2;
  */
 export const trainedTeam = (team: Team, t: Training): Team => (FACETS.some((f) => t[f]) ? { ...team, id: `${team.id}~${FACETS.map((f) => t[f]).join('.')}` } : team);
 
+/** Qué línea es cada puesto, hacia dónde tira (velocidad, bocha, remate, marca) y qué pesa en su valoración. */
+const LINE = [0, 1, 1, 2, 2, 3, 3];
+const BIAS: [number, number, number, number][] = [[-1, -1.5, -2, 0.5], [-0.2, -0.6, -0.8, 1], [0.2, 0.4, 0, 0], [0.6, 0.6, 1, -1.2]];
+const WEIGHT = [[0.15, 0.1, 0.05, 0.7], [0.25, 0.2, 0.05, 0.5], [0.25, 0.35, 0.15, 0.25], [0.2, 0.3, 0.45, 0.05]];
+const baseOf = (rating: number) => 2.2 + ((rating - 40) / 55) * 6.6;
+
 /** Skills de los siete según el nivel del equipo: cada puesto tira para lo suyo. */
 export function skillsFor(id: string, rating: number): Skills[] {
     const [club, trained = ''] = id.split('~');
     const plus = FACETS.map((_, i) => (Number(trained.split('.')[i]) || 0) * TRAIN_STEP);
     const r = seeded(hash(club) ^ 0x5bd1e995);
-    const base = 2.2 + ((clamp(rating, 40, 95) - 40) / 55) * 6.6;
+    const base = baseOf(clamp(rating, 40, 95));
     const v = (bias: number, facet: number) => Math.round(clamp(base + bias + plus[facet] + (r() - 0.5) * 2, 1, 10) * 10) / 10;
     const row = (spd: number, drb: number, sht: number, tkl: number): Skills => ({ spd: v(spd, 0), drb: v(drb, 1), sht: v(sht, 2), tkl: v(tkl, 3) });
-    return POSITIONS.map((_, i) => (i === 0 ? row(-1, -1.5, -2, 0.5) : i <= 2 ? row(-0.2, -0.6, -0.8, 1) : i <= 4 ? row(0.2, 0.4, 0, 0) : row(0.6, 0.6, 1, -1.2)));
+    return POSITIONS.map((_, i) => row(...BIAS[LINE[i]]));
 }
+
+/** Valoración de una jugadora en un puesto (0 a 6), en la misma escala que el nivel de los equipos. */
+export function ovrOf(sk: Skills, slot: number): number {
+    const bias = BIAS[LINE[slot]];
+    const v = [sk.spd, sk.drb, sk.sht, sk.tkl].reduce((sum, x, k) => sum + (x - bias[k]) * WEIGHT[LINE[slot]][k], 0);
+    return Math.round(clamp(40 + ((v - 2.2) / 6.6) * 55, 30, 99));
+}
+/** La cuenta al revés: skills al azar para alguien de ese puesto y esa valoración. */
+export function skillsAt(slot: number, ovr: number, r: () => number): Skills {
+    const [spd, drb, sht, tkl] = BIAS[LINE[slot]].map((b) => Math.round(clamp(baseOf(ovr) + b + (r() - 0.5) * 1.6, 1, 10) * 100) / 100);
+    return { spd, drb, sht, tkl };
+}
+/** Las valoraciones de las siete, con el nivel de hoy del equipo. */
+export const ratingsOf = (team: Team, rating = team.rating) => (team.own ?? skillsFor(team.id, rating)).map(ovrOf);
 
 const W = '#f4f4f4';
 const K = '#1c1c20';
@@ -121,7 +147,7 @@ interface LeagueDef {
 
 const DEFS: LeagueDef[] = [
     {
-        id: 'met-d', name: 'Metropolitano', region: 'Buenos Aires', gender: 'damas', level: 1, top: 86, low: 70,
+        id: 'met-d', name: 'Metropolitano', region: 'Buenos Aires', gender: 'damas', level: 1, down: 'met-b-d', top: 86, low: 70,
         rows: [
             'Santa Bárbara|SBA|#00942e|#f4f4f4|#f4f4f4|liso', 'Lomas Athletic|LOM|#fcca0e|#015440|#015440|aros', 'GEBA|GEB|#2bafcf|#f4f4f4|#1b2848|aros',
             'Club Italiano|ITA|#e30512|#f4f4f4|#0e7a46|banda', 'San Fernando|SFE|#0b3770|#037017|#0b3770|banda', 'Belgrano Athletic|BAC|#fdca00|#4a2f1d|#4a2f1d|aros',
@@ -131,7 +157,7 @@ const DEFS: LeagueDef[] = [
         ],
     },
     {
-        id: 'cba-d', name: 'Damas A', region: 'Córdoba', gender: 'damas', level: 1, top: 78, low: 52,
+        id: 'cba-d', name: 'Damas A', region: 'Córdoba', gender: 'damas', level: 1, down: 'cba-b-d', top: 78, low: 52,
         rows: [
             'Córdoba Athletic|ATH|#26262b|#f4f4f4|#26262b|aros', 'Universitario de Córdoba|UNC|#e01010|#f4f4f4|#1b2848|liso', 'Jockey Club Córdoba|JCC|#fa0000|#f4f4f4|#f4f4f4|aros',
             'La Salle|LSA|#3a469f|#f0c419|#3a469f|liso', 'Tala|TAL|#26262b|#f4f4f4|#f4f4f4|aros', 'Urú Curé|URU|#2c58a0|#c8102e|#f4f4f4|aros',
@@ -156,7 +182,7 @@ const DEFS: LeagueDef[] = [
         ],
     },
     {
-        id: 'lit-c-d', name: 'Litoral C', region: 'Litoral', gender: 'damas', level: 3, up: 'lit-b-d', top: 53, low: 42,
+        id: 'lit-c-d', name: 'Litoral C', region: 'Litoral', gender: 'damas', level: 3, up: 'lit-b-d', down: 'lit-d-d', top: 53, low: 42,
         rows: [
             'Unión Casildense|CAS|#1f4fa0|#f4f4f4|#f4f4f4|liso', 'Atlético del Rosario C|PLC|#5bc0e6|#f4f4f4|#f4f4f4|liso', 'Susanense|SUS|#0e7a46|#f4f4f4|#f4f4f4|liso', 'Fisherton B|FIB|#834256|#8fabd2|#834256|liso',
             'Old Resian B|ORB|#bf0411|#f4f4f4|#1b2848|liso', 'Jockey de Rosario D|JRD|#2e9028|#213761|#f4f4f4|liso', 'Duendes C|DUC|#2e9446|#1c1c20|#f4f4f4|liso', 'Regatas B|REB|#f4f4f4|#1f4fa0|#1b2848|liso',
@@ -192,21 +218,21 @@ const DEFS: LeagueDef[] = [
         ],
     },
     {
-        id: 'mdp-b-d', name: 'Top Nivel 2', region: 'Mar del Plata', gender: 'damas', level: 2, up: 'mdp-a-d', top: 61, low: 48,
+        id: 'mdp-b-d', name: 'Top Nivel 2', region: 'Mar del Plata', gender: 'damas', level: 2, up: 'mdp-a-d', down: 'mdp-3-d', top: 61, low: 48,
         rows: [
             'Villa Gesell|VGE|#1f6fc5|#f0c419|#f4f4f4|liso', 'Unión del Sur|UDS|#116299|#c8102e|#f4f4f4|aros', 'Biguá|BIG|#002438|#7cc6ec|#f4f4f4|liso', 'Del Valle Necochea|NEC|#f4f4f4|#0e7a46|#0e7a46|banda',
             'Mar del Plata Club B|MDB|#01933d|#1c1c20|#1c1c20|liso', 'Náutico MdP|NMP|#2d2e81|#f4f4f4|#f4f4f4|liso', 'Pato Balcarce|BAL|#0e7a46|#f0c419|#f4f4f4|liso', 'Talleres MdP|TMP|#1b2848|#f4f4f4|#f4f4f4|aros',
         ],
     },
     {
-        id: 'pat-d', name: 'Patagónico', region: 'Patagonia', gender: 'damas', level: 1, top: 71, low: 54,
+        id: 'pat-d', name: 'Patagónico', region: 'Patagonia', gender: 'damas', level: 1, down: 'pat-b-d', top: 71, low: 54,
         rows: [
             'Ushuaia Rugby|USH|#1f4fa0|#f0c419|#f4f4f4|aros', 'Hispano Americano|HIS|#c8102e|#f0c419|#1b2848|liso', 'Los Pehuenes|PEH|#0e7a46|#f4f4f4|#4a2f1d|liso', 'Boxing Club|BOX|#26262b|#f0c419|#26262b|liso',
             'San Esteban|SES|#1b2848|#7cc6ec|#f4f4f4|liso', 'Hualas Patagónico|HUA|#7cc6ec|#1b2848|#1b2848|liso', 'Lagartos|LAG|#3fbf5a|#1c1c20|#1c1c20|aros', 'Deportivo Chaltén|CHA|#ef7d1a|#f4f4f4|#1b2848|liso',
         ],
     },
     {
-        id: 'met-c', name: 'Metropolitano', region: 'Buenos Aires', gender: 'caballeros', level: 1, top: 86, low: 62,
+        id: 'met-c', name: 'Metropolitano', region: 'Buenos Aires', gender: 'caballeros', level: 1, down: 'met-b-c', top: 86, low: 62,
         rows: [
             'San Fernando|SFE|#037017|#0b3770|#0b3770|banda', 'Banco Provincia|BPR|#e40613|#f4f4f4|#1c1c20|liso', 'Mitre|MIT|#143c98|#f0c419|#f4f4f4|liso', 'Ciudad|CIU|#8fabd2|#f4f4f4|#1b2848|liso', 'GEBA|GEB|#2bafce|#f4f4f4|#1b2848|aros',
             'Ducilo|DUC|#35509d|#f4f4f4|#f4f4f4|aros', 'Universitario de La Plata|ULP|#26262b|#f0c419|#f4f4f4|aros', 'Hurling|HUR|#332462|#0e7a46|#f4f4f4|aros', 'Santa Bárbara|SBA|#058329|#f4f4f4|#f4f4f4|liso', 'Quilmes|QUI|#00002f|#f4f4f4|#f4f4f4|liso',
@@ -243,11 +269,35 @@ const DEFS: LeagueDef[] = [
     },
 ];
 
+/** La zona del país de cada una de las ligas de arriba. */
+const ZONE_OF: Record<string, Zone> = { 'Buenos Aires': 'Buenos Aires', 'Mar del Plata': 'Buenos Aires', Córdoba: 'Centro', 'Córdoba y Rosario': 'Centro', Litoral: 'Litoral', Tucumán: 'NOA', Patagonia: 'Patagonia' };
+
 const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export const CLUBS: Team[] = [];
-export const LEAGUES: League[] = DEFS.map((d) => ({
-    id: d.id, name: d.name, region: d.region, gender: d.gender, level: d.level, up: d.up ?? null, down: d.down ?? null,
+/** Dos colores y un dibujo que salen del nombre: el club viste igual en damas y en caballeros. */
+const PAINT = ['#c8102e', '#1f4fa0', '#0e7a46', '#1b2848', '#7cc6ec', '#26262b', '#ef7d1a', '#6b3fa0', '#a3122a', '#f0c419'];
+function autoKit(name: string): Kit {
+    const base = name.replace(/ (?:[B-E]|Rojo|Azul|Azulgrana|Verde|Blanco|Negro|Celeste|Amarillo)$/, '');
+    const r = seeded(hash(`${base}|colores`));
+    const main = COLORS[base] ?? PAINT[Math.floor(r() * PAINT.length)];
+    const second = ['#f4f4f4', '#f4f4f4', '#f0c419', '#1c1c20'].filter((c) => c !== main)[Math.floor(r() * 3)];
+    return base === name ? kitOf(main, second, second, (['liso', 'aros', 'banda'] as Pattern[])[Math.floor(r() * 3)]) : kitOf(second, main, main);
+}
+/** Tres letras: las iniciales si alcanzan, o el arranque de la palabra que distingue al club. */
+function autoShort(name: string, used: Set<string>) {
+    const words = name.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter((w) => !/^(de|del|la|las|los|el|y|club|rugby|hockey)$/i.test(w));
+    const first = words[0] ?? name;
+    const last = words[words.length - 1] ?? name;
+    const tries = [words.length > 2 ? words.map((w) => w[0]).join('') : first, first.slice(0, 2) + last[0], first[0] + last.slice(0, 2), ...[...first.slice(2)].map((c) => first.slice(0, 2) + c), ...'123456789'.split('').map((n) => first.slice(0, 2) + n)]
+        .map((x) => x.slice(0, 3).toUpperCase().padEnd(3, 'X'));
+    const short = tries.find((x) => !used.has(x)) ?? tries[0];
+    used.add(short);
+    return short;
+}
+
+const MAIN_LEAGUES: League[] = DEFS.map((d) => ({
+    zone: ZONE_OF[d.region], id: d.id, name: d.name, region: d.region, gender: d.gender, level: d.level, up: d.up ?? null, down: d.down ?? null,
     clubs: d.rows.map((row, i) => {
         const [name, short, shirt, shirt2, shorts, pattern] = row.split('|');
         const id = `${d.gender === 'damas' ? 'd' : 'c'}-${d.id.split('-')[0]}-${slug(name)}`;
@@ -256,6 +306,18 @@ export const LEAGUES: League[] = DEFS.map((d) => ({
         return id;
     }),
 }));
+/** Un club que juega dos torneos viste igual en los dos. */
+const WORN = new Map(CLUBS.map((t) => [t.name, t.kit]));
+const shorts = new Map(LOCAL.map((d) => [d.id, new Set<string>()]));
+const LOCAL_LEAGUES: League[] = LOCAL.map((d) => ({
+    id: d.id, name: d.name, region: d.region, zone: d.zone, gender: d.gender, level: d.level, up: d.up ?? null, down: d.down ?? null,
+    clubs: d.clubs.split('|').map((name, i, all) => {
+        const id = `${d.gender[0]}-${d.id}-${slug(name)}`;
+        CLUBS.push(makeTeam(id, name, autoShort(name, shorts.get(d.id) as Set<string>), WORN.get(name) ?? autoKit(name), Math.round(d.top - ((d.top - d.low) * i) / (all.length - 1)), d.gender));
+        return id;
+    }),
+}));
+export const LEAGUES: League[] = [...MAIN_LEAGUES, ...LOCAL_LEAGUES];
 
 /* Selecciones: fuerza aproximada nuestra, según el nivel de los últimos años. */
 type NationRow = [name: string, short: string, flag: string, damas: number, caballeros: number, kit: Kit];
@@ -287,8 +349,28 @@ export const teamOf = (id: string): Team => {
     if (!t) throw new Error(`Equipo desconocido: ${id}`);
     return t;
 };
+/** Mi Club no está en el catálogo: se anota al fundarlo o al abrir la partida. */
+export const register = (t: Team) => void BY_ID.set(t.id, t);
 export const hasTeam = (id: string) => BY_ID.has(id);
-export const leagueById = (id: string) => LEAGUES.find((l) => l.id === id) ?? null;
+
+/**
+ * La pirámide de Mi Club: clubes de todo el país, repartidos por nivel en categorías de diez. Sin segundos equipos.
+ * No existe en la realidad: la arma el juego para que haya de dónde subir.
+ */
+export const DIVISIONS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta'];
+const DIV_COUNT: Record<Gender, number> = { damas: 5, caballeros: 4 };
+export const PYRAMID: League[] = (['damas', 'caballeros'] as Gender[]).flatMap((g) => {
+    const n = DIV_COUNT[g];
+    const seen = new Set<string>();
+    const pool = CLUBS.filter((t) => t.gender === g && !/ (B|C|D|E|Rojo|Azul|Azulgrana|Gris|Verde|Blanco|Negro|Celeste|Amarillo)$/.test(t.name)).sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id))
+        .filter((t) => !seen.has(t.name) && !!seen.add(t.name));
+    const ids = Array.from({ length: n * 10 }, (_, i) => pool[Math.floor((i * pool.length) / (n * 10))].id);
+    return Array.from({ length: n }, (_, i) => ({
+        id: `mc-${g[0]}-${i + 1}`, name: DIVISIONS[i], region: 'Argentina', gender: g, level: i + 1,
+        up: i ? `mc-${g[0]}-${i}` : null, down: i < n - 1 ? `mc-${g[0]}-${i + 2}` : null, clubs: ids.slice(i * 10, i * 10 + 10),
+    }));
+});
+export const leagueById = (id: string) => LEAGUES.find((l) => l.id === id) ?? PYRAMID.find((l) => l.id === id) ?? null;
 
 export type Difficulty = 'facil' | 'normal' | 'dificil' | 'leyenda';
 export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [

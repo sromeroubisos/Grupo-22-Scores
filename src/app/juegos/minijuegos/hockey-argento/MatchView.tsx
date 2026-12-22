@@ -9,7 +9,8 @@ import styles from './match.module.css';
 const MIN_W = 270;
 const MAX_W = 640;
 const STICK_R = 48; // recorrido de la palanca, en píxeles de pantalla
-const LONG_MS = 220; // mantener el pase esto lo hace largo
+const LONG_MS = 170; // mantener el pase esto lo levanta
+const NEAR = 60; // cuánto le podés errar a un botón, en píxeles
 const MUTE_KEY = 'g22-hockey-argento-mute';
 const HELP_KEY = 'g22-hockey-argento-ayuda';
 const BUZZ_KEY = 'g22-hockey-argento-vibrar';
@@ -50,10 +51,10 @@ interface Props {
 export function ControlsHelp({ touch }: { touch: boolean }) {
     const rows: [name: string, keys: string[], then: string, finger: string][] = [
         ['Moverte', ['Flechas', 'W A S D'], '', 'Palanca: apoyá el pulgar a la izquierda'],
-        ['Pase', ['J', 'Z', 'Espacio'], 'Mantenido, bocha aérea', 'PASE. Mantenido, bocha aérea'],
+        ['Pase', ['J', 'Z', 'Espacio'], 'Si lo mantenés, la bocha se levanta', 'PASE. Si lo mantenés, la bocha se levanta'],
         ['Tiro', ['K', 'X'], 'Mantené y soltá. Con arriba o abajo elegís el palo', 'Mantené TIRO y soltá. La palanca elige el palo'],
-        ['De primera', ['K', 'X'], 'Apretalo mientras viene la bocha y soltá antes de que llegue. Con el pase, igual', 'Apretá TIRO o PASE mientras viene la bocha y soltá antes de que llegue'],
-        ['Regate', ['L', 'C'], 'Justo antes del quite', 'REGATE, justo antes del quite'],
+        ['De primera', ['K', 'X'], 'Apretalo y soltalo mientras viene la bocha. Con el pase, igual', 'Tocá TIRO o PASE mientras viene la bocha'],
+        ['Regate', ['L', 'C'], 'Justo antes del quite. Se puede repetir, pero cada uno seguido protege menos', 'REGATE, justo antes del quite. Se puede repetir, pero cada uno seguido protege menos'],
         ['Quite (sin bocha)', ['K', 'X'], 'De atrás suele ser falta', 'QUITE. De atrás suele ser falta'],
         ['Cambiar (sin bocha)', ['J', 'L', 'Espacio'], '', 'CAMBIAR'],
         ['Córner corto y penal', ['Espacio'], 'Frená la mira a lo ancho y después a lo alto. Tirale a contrapierna: al palo contrario de donde se vuelca', 'FRENAR: la mira a lo ancho y después a lo alto. Tirale a contrapierna, al palo contrario de donde se vuelca'],
@@ -231,8 +232,11 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
         }
         if (b === 'tiro') m.shootDown();
         else if (b === 'regate') m.skill();
-        else if ((m.ball.holder ?? m.ball.target)?.side === 0) passAt.current = performance.now();
-        else m.switchPlayer();
+        else if ((m.ball.holder ?? m.ball.target)?.side === 0) {
+            // Sale al apretar, no al soltar. Si seguís apretando, se levanta.
+            m.pass();
+            passAt.current = performance.now();
+        } else m.switchPlayer();
     }, []);
 
     /** Solo cuenta si el botón seguía apretado: soltarlo en la pausa o después de perder el foco no hace nada. */
@@ -244,11 +248,7 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
         if (b === 'tiro') {
             if (cancel) m.charge = null;
             else if (!m.duel) m.shootUp();
-        } else if (b === 'pase' && passAt.current !== null) {
-            const long = performance.now() - passAt.current > LONG_MS;
-            passAt.current = null;
-            if (!cancel && !m.duel) m.pass(long);
-        }
+        } else if (b === 'pase') passAt.current = null;
     }, []);
 
     // El dedo se escucha en la ventana: si el botón se fue mientras lo apretabas, igual queda suelto.
@@ -354,6 +354,10 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
             }
             if (!stopped.current) {
                 match.setMove(x, y);
+                if (passAt.current !== null && now - passAt.current > LONG_MS) {
+                    passAt.current = null;
+                    match.loft();
+                }
                 match.update(dt);
             }
             for (const s of match.sfx.splice(0)) {
@@ -370,7 +374,6 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
             if (ctx && canvasRef.current) {
                 rend.viewW = canvasRef.current.width;
                 rend.air = airRef.current;
-                rend.long = passAt.current !== null && now - passAt.current > LONG_MS;
                 rend.draw(ctx);
             }
             const h: Shown = {
@@ -520,7 +523,29 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
               ? <><b>{key}</b> 2 de 2: ahora, la altura</>
               : null;
     /** A la vista pero apagado: todavía no hace nada. */
-    const idle = (b: Btn) => (duel ? !aiming : b === 'regate' && !!hud?.coming);
+    const idle = () => !!duel && !aiming;
+    /** El dedo cuenta para el botón más cercano: errarle por un poco también es apretarlo. */
+    const grab = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (idle()) return;
+        const spot = spotOf(e);
+        const box = e.currentTarget;
+        let best: HTMLButtonElement | null = null;
+        let gap = NEAR;
+        // Medido sin el giro ni el achique del botón apretado: el contenedor cuelga de la pantalla entera.
+        for (const el of box.querySelectorAll('button')) {
+            const r = el.offsetWidth / 2;
+            const d = Math.hypot(spot.x - box.offsetLeft - el.offsetLeft - r, spot.y - box.offsetTop - el.offsetTop - r) - r;
+            if (d < gap) {
+                gap = d;
+                best = el;
+            }
+        }
+        const b = best?.dataset.b as Btn | undefined;
+        if (!best || !b || held.current.has(b)) return;
+        best.dataset.on = '';
+        fingers.current.set(e.pointerId, { b, el: best });
+        press(b);
+    };
     const rest = hud?.phase === 'goal' || hud?.phase === 'break';
     const teams = [cfg.home, cfg.away];
     const goal = !!hud?.banner && /^gol\b/i.test(hud.banner);
@@ -538,7 +563,7 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
                     <span><i style={{ background: cfg.home.kit.shirt }} aria-hidden="true" />{cfg.home.short}</span>
                     <strong aria-live="polite">{hud ? `${hud.score[0]} - ${hud.score[1]}` : '0 - 0'}</strong>
                     <span>{cfg.away.short}<i style={{ background: awayKit(cfg.home.kit, cfg.away.kit).shirt }} aria-hidden="true" /></span>
-                    <small>{hud?.pens ? `Penales ${hud.pens[0]} - ${hud.pens[1]}` : `${hud?.quarter ?? ''} · ${hud?.clock ?? ''}`}</small>
+                    <small>{hud?.pens ? `Penales ${hud.pens[0]} - ${hud.pens[1]}` : cfg.practice ? 'Práctica' : `${hud?.quarter ?? ''} · ${hud?.clock ?? ''}`}</small>
                     {!!hud?.cards[0] && <small className={styles.low}>Jugás con {hud.cards[0]} menos</small>}
                     {!!hud?.cards[1] && <small className={styles.more}>Rival con {hud.cards[1]} menos</small>}
                     {hud?.shots && (
@@ -588,20 +613,15 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
                 <div className={styles.pad} data-off={ended ? '' : undefined} data-rest={rest ? '' : undefined}>
                     <div className={styles.zone} aria-hidden="true" onPointerDown={grabStick} onPointerMove={moveStick} onPointerUp={dropStick} onPointerCancel={dropStick} />
                     <div className={styles.stick} ref={stickEl} aria-hidden="true"><i /></div>
-                    <div className={styles.buttons}>
+                    <div className={styles.buttons} onPointerDown={grab}>
                         {buttons.map((b) => (
                             <button
                                 key={b}
                                 type="button"
                                 className={duel ? styles.frenar : styles[b]}
                                 data-ready={b === 'tiro' && hud?.ready ? '' : undefined}
-                                aria-disabled={idle(b) || undefined}
-                                onPointerDown={(e) => {
-                                    if (idle(b) || held.current.has(b)) return;
-                                    e.currentTarget.dataset.on = '';
-                                    fingers.current.set(e.pointerId, { b, el: e.currentTarget });
-                                    press(b);
-                                }}
+                                data-b={b}
+                                aria-disabled={idle() || undefined}
                             >
                                 {duel ? 'FRENAR' : labels[b]}
                             </button>
@@ -613,7 +633,7 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
                 <Layer title="Pausa">
                     <div className={styles.layerBtns}>
                         <button type="button" className={styles.primary} onClick={() => setPaused(false)} autoFocus>Seguir</button>
-                        <button
+                        {!cfg.practice && <button
                             type="button"
                             className={styles.ghost}
                             onClick={() => {
@@ -622,10 +642,10 @@ export default function MatchView({ cfg, fontFamily, onResult, onFinish, onQuit,
                             }}
                         >
                             Simular el resto
-                        </button>
+                        </button>}
                         {touch && <button type="button" className={styles.ghost} onClick={toggleBuzz} aria-pressed={buzz}>Vibración: {buzz ? 'sí' : 'no'}</button>}
-                        <button type="button" className={styles.ghost} data-sure={sure ? '' : undefined} onClick={() => (sure ? onQuit() : setSure(true))}>
-                            {sure ? (quitLoses ? '¿Seguro? Se pierde el partido' : '¿Salir del partido?') : 'Abandonar'}
+                        <button type="button" className={styles.ghost} data-sure={sure ? '' : undefined} onClick={() => (sure || cfg.practice ? onQuit() : setSure(true))}>
+                            {cfg.practice ? 'Terminar la práctica' : sure ? (quitLoses ? '¿Seguro? Se pierde el partido' : '¿Salir del partido?') : 'Abandonar'}
                         </button>
                     </div>
                     <ControlsHelp touch={touch} />

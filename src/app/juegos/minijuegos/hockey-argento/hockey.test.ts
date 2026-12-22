@@ -287,6 +287,46 @@ describe('controles', () => {
         until(m, () => m.stats.shots[0] === 1, 200);
         assert.equal(m.ball.last, m.players[5]);
     });
+    it('mantener el pase levanta la bocha que acaba de salir', () => {
+        const m = toMate();
+        put(m.players[4], 86, 40);
+        put(m.players[6], 88, 20);
+        for (let i = 0; i < 6; i++) m.update(1 / 60);
+        m.loft();
+        m.update(1 / 60);
+        assert.ok(m.ball.z > 0);
+        assert.equal(m.ball.last, m.players[3]);
+    });
+    it('apretar regate seguido encadena regates, y cada uno protege menos', () => {
+        const m = live();
+        for (const p of m.players) if (p.side === 1 && p.i > 0) put(p, 10, 4 + p.i);
+        const p = m.players[3];
+        put(p, 50, 27.5);
+        guts(m).give(p);
+        const seen = new Set<number>();
+        let idle = 0;
+        for (let i = 0; i < 60; i++) {
+            if (i % 8 === 0) m.skill();
+            m.update(1 / 60);
+            if (p.dodge > 0) seen.add(p.spent);
+            else idle++;
+        }
+        assert.ok(seen.size >= 3, `regates ${seen.size}`);
+        assert.ok(idle <= 4, `cuadros sin responder ${idle}`);
+    });
+    it('el quite apretado de más no se pierde: sale apenas se puede', () => {
+        const m = live();
+        guts(m).give(m.players[12]);
+        put(m.players[12], 60, 27.5);
+        put(m.ctrl, 40, 10);
+        m.shootDown();
+        assert.ok(m.ctrl.tackle > 0);
+        for (let i = 0; i < 12; i++) m.update(1 / 60);
+        const left = m.ctrl.tackle;
+        m.shootDown();
+        for (let i = 0; i < 9; i++) m.update(1 / 60);
+        assert.ok(m.ctrl.tackle > left);
+    });
     it('en defensa la jugadora no cambia más de una vez cada medio segundo', () => {
         const m = live(4);
         let last = m.ctrl;

@@ -6,7 +6,9 @@ import {
     answerCall, applyWeek, baseLevel, createCup, createSeason, firstKnockout, forfeit, goalMet, isClasico, isRunState, levelOf, matchSeed, myGame, myPos, myTeam, nextEdition, nextSeason, openMatch,
     playRound, seasonOffers, setPlan, skipAhead, squadNames, tableOf, TRAIN_MAX, trainBonus, type MyResult, type RunState,
 } from './season.ts';
-import { FACETS, LEAGUES, leagueById, skillsFor, teamOf, trainedTeam } from './teams.ts';
+import { FACETS, LEAGUES, NATIONS, leagueById, skillsFor, teamOf, trainedTeam } from './teams.ts';
+import { LOCAL } from './ligas.ts';
+import { hasNames, poolOf } from './nombres.ts';
 
 const win: MyResult = { us: 4, them: 0, ourScorers: [5, 5, 6, 6], theirScorers: [] };
 const lose: MyResult = { us: 0, them: 4, ourScorers: [], theirScorers: [6, 6, 6, 6] };
@@ -210,5 +212,62 @@ describe('guardado', () => {
         }
         assert.equal(isRunState({ ...good, records: {} }), false);
         assert.equal(isRunState({ ...good, rounds: [null] }), false);
+    });
+});
+
+describe('nombres', () => {
+    it('cada selección tiene los de su país, y sin apellidos repetidos', () => {
+        for (const n of NATIONS) {
+            assert.ok(n.flag && hasNames(n.flag), n.name);
+            const pool = poolOf(n.flag);
+            const split = n.names.map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]);
+            for (const [first, last] of split) assert.ok(pool[n.gender].includes(first) && pool.last.includes(last), `${n.name}: ${first} ${last}`);
+            assert.equal(new Set(split.map((x) => x[1])).size, 7);
+        }
+    });
+});
+
+describe('ligas de todo el país', () => {
+    it('cada una está bien armada: sin clubes repetidos, y los ascensos se corresponden', () => {
+        for (const l of LEAGUES) {
+            assert.ok(l.zone, l.id);
+            assert.ok(l.clubs.length >= 4 && l.clubs.length <= 16, `${l.id}: ${l.clubs.length}`);
+            assert.equal(new Set(l.clubs).size, l.clubs.length, l.id);
+            if (l.up) assert.equal(leagueById(l.up)?.down, l.id);
+            if (l.down) assert.equal(leagueById(l.down)?.up, l.id);
+        }
+        assert.equal(new Set(LEAGUES.flatMap((l) => l.clubs)).size, LEAGUES.flatMap((l) => l.clubs).length);
+    });
+
+    it('en todas se puede jugar una temporada y empezar la siguiente', () => {
+        for (const l of LEAGUES) {
+            let s = createSeason(l.clubs[0], 'normal', 4, 9);
+            for (let i = 0; i < 90 && s.stage !== 'fin'; i++) s = playRound(s, null);
+            assert.equal(s.stage, 'fin', l.id);
+            assert.ok(isRunState(JSON.parse(JSON.stringify(nextSeason(s)))), l.id);
+        }
+    });
+
+    it('una partida de antes, sin las ligas nuevas, se abre y sigue en cualquier momento de la temporada', () => {
+        const old = (s: ReturnType<typeof createSeason>) => {
+            const c = JSON.parse(JSON.stringify(s));
+            for (const { id } of LOCAL) {
+                delete c.members[id];
+                delete c.order[id];
+            }
+            return c;
+        };
+        for (const league of ['cba-d', 'lit-c-d', 'pat-d', 'met-c']) {
+            const ids = leagueById(league)?.clubs ?? [];
+            for (const stage of ['liga', 'playoff', 'fin']) {
+                let s = createSeason(ids[ids.length - 2], 'normal', 4, 21);
+                for (let i = 0; i < 90 && s.stage !== stage; i++) s = playRound(s, null);
+                let c = old(s);
+                assert.ok(isRunState(c), `${league} ${stage}`);
+                for (let i = 0; i < 90 && c.stage !== 'fin'; i++) c = playRound(c, null);
+                assert.equal(c.stage, 'fin');
+                assert.ok(isRunState(nextSeason(c)));
+            }
+        }
     });
 });
