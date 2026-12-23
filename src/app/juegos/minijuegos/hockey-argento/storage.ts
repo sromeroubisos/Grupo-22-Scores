@@ -29,10 +29,13 @@ export function loadSaved(): Saved {
     }
 }
 
-export function saveRuns(runs: (RunState | null)[]) {
+/** Devuelve si quedó guardado: cuando no, el juego lo avisa en vez de callarlo. */
+export function saveRuns(runs: (RunState | null)[]): boolean {
     try {
         localStorage.setItem(KEY, JSON.stringify({ runs }));
+        return true;
     } catch {
         // Sin acceso a localStorage (modo privado, cuota): la partida sigue en memoria.
+        return false;
     }
 }

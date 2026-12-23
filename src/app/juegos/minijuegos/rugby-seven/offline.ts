@@ -1,5 +1,5 @@
 /*
- * Rugby Seven sin conexión: la parte de la página.
+ * Rugby Seven y Hockey Argento sin conexión: la parte de la página.
  *
  * El service worker (public/sw.js) tiene una caché propia del juego. Acá, cada vez
  * que el juego abre CON conexión, se le pasa la lista exacta de lo que usó (la
@@ -37,10 +37,30 @@ function sameOriginAssets(): string[] {
 }
 
 /**
+ * El service worker al día. Uno anterior no conoce los juegos nuevos y guardaría sus archivos en la caché de
+ * Rugby Seven, borrando la suya: si hay una versión nueva instalándose, se espera a que tome el control.
+ */
+async function currentWorker(registration: ServiceWorkerRegistration): Promise<ServiceWorker | null> {
+    await registration.update();
+    const next = registration.installing ?? registration.waiting;
+    if (next) {
+        await new Promise<void>((resolve) => {
+            const look = () => {
+                if (next.state === 'activated' || next.state === 'redundant') resolve();
+            };
+            next.addEventListener('statechange', look);
+            look();
+        });
+    }
+    return registration.active;
+}
+
+/**
  * Prepara el juego para jugarse sin conexión y dice en qué está.
  * `flags`: códigos de bandera de todos los equipos del juego (sin los `kit:`).
+ * `game`: el nombre del juego en `GAMES` de public/sw.js.
  */
-export function useOfflineReady(flags: string[], media: string[] = []): OfflineState {
+export function useOfflineReady(flags: string[], media: string[] = [], game = 'rugby-seven'): OfflineState {
     const [state, setState] = useState<OfflineState>('off');
 
     useEffect(() => {
@@ -49,8 +69,8 @@ export function useOfflineReady(flags: string[], media: string[] = []): OfflineS
         let timer: ReturnType<typeof setTimeout> | null = null;
 
         const onMessage = (event: MessageEvent) => {
-            const data = event.data as { type?: string; failed?: number } | null;
-            if (!alive || data?.type !== 'g22-game-cache-done') return;
+            const data = event.data as { type?: string; game?: string; failed?: number } | null;
+            if (!alive || data?.type !== 'g22-game-cache-done' || (data.game ?? 'rugby-seven') !== game) return;
             setState(data.failed === 0 ? 'ready' : 'partial');
         };
         const onOffline = () => alive && setState('offline');
@@ -66,9 +86,16 @@ export function useOfflineReady(flags: string[], media: string[] = []): OfflineS
             // El SW es el mismo del sitio (avisos, escudos): registrarlo de nuevo no hace nada si ya está.
             navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
             void navigator.serviceWorker.ready.then((registration) => {
-                timer = setTimeout(() => {
+                timer = setTimeout(async () => {
+                    let worker: ServiceWorker | null;
+                    try {
+                        worker = await currentWorker(registration);
+                    } catch {
+                        // Hay wifi pero no internet: el navegador se cree conectado y el servidor no contesta.
+                        if (alive) setState('offline');
+                        return;
+                    }
                     if (!alive) return;
-                    const worker = registration.active;
                     if (!worker) {
                         setState('off');
                         return;
@@ -81,7 +108,7 @@ export function useOfflineReady(flags: string[], media: string[] = []): OfflineS
                         ...media,
                         ...flags.map((code) => `/flags/${code}.svg`),
                     ];
-                    worker.postMessage({ type: 'g22-game-cache', urls });
+                    worker.postMessage({ type: 'g22-game-cache', game, urls });
                     timer = setTimeout(() => alive && setState((current) => (current === 'preparing' ? 'off' : current)), ANSWER_TIMEOUT_MS);
                 }, SETTLE_MS);
             });

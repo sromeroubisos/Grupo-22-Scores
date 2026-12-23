@@ -14,7 +14,8 @@ import {
     WALKOVER, type RunState,
 } from './season';
 import { KEY, loadSaved, saveRuns, SLOTS } from './storage';
-import { teamOf } from './teams';
+import { NATIONS, teamOf } from './teams';
+import { useOfflineReady, type OfflineState } from '../rugby-seven/offline';
 import styles from './hockey.module.css';
 
 const pixel = Silkscreen({ subsets: ['latin'], weight: ['400', '700'] });
@@ -24,10 +25,22 @@ type Screen =
     | { id: 'ayuda' }
     | { id: 'practica' }
     | { id: 'partidas' }
-    | { id: 'armado'; kind: SetupKind }
+    | { id: 'nueva'; slot: number }
+    /** `slot`: la ranura elegida. Sin ranura, va a la primera libre. */
+    | { id: 'armado'; kind: SetupKind; slot?: number }
     | { id: 'hub'; slot: number }
     | { id: 'partido'; cfg: MatchConfig; slot: number | null }
     | { id: 'final'; cfg: MatchConfig; slot: number | null; res: MatchResult };
+
+/** Las banderas se ven recién al elegir selección: se guardan todas de entrada. */
+const FLAGS = [...new Set(NATIONS.flatMap((t) => t.flag ?? []))];
+const OFFLINE_TEXT: Record<OfflineState, string> = {
+    off: '',
+    preparing: 'Guardando para jugar sin conexión',
+    ready: 'Listo para jugar sin conexión',
+    partial: 'Falta guardar una parte para jugar sin conexión',
+    offline: 'Sin conexión: se juega igual',
+};
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
@@ -36,10 +49,13 @@ export default function HockeyGame() {
     const [runs, setRuns] = useState<(RunState | null)[]>(() => Array(SLOTS).fill(null));
     const [ready, setReady] = useState(false);
     const [outdated, setOutdated] = useState(false);
+    const [unsaved, setUnsaved] = useState(false);
+    const offline = useOfflineReady(FLAGS, [], 'hockey-argento');
     const [touch, setTouch] = useState(false);
     const [prefs, setPrefs] = useState<Prefs>({ gender: 'damas', difficulty: 'facil', minutes: 4, cup: 'carrera' });
     const [guide, setGuide] = useState<'controles' | 'temporada'>('controles');
     const [more, setMore] = useState(false);
+    const [erasing, setErasing] = useState<number | null>(null);
     const mainRef = useRef<HTMLElement>(null);
     const first = useRef(true);
     const moved = useRef(0);
@@ -66,6 +82,7 @@ export default function HockeyGame() {
     // Cada pantalla arranca de arriba y con el foco en su contenido, no en un botón que ya no está.
     useEffect(() => {
         moved.current = performance.now();
+        setErasing(null);
         if (first.current) {
             first.current = false;
             return;
@@ -118,24 +135,29 @@ export default function HockeyGame() {
     const store = (slot: number, run: RunState | null) => {
         const next = runs.map((r, i) => (i === slot ? run : r));
         setRuns(next);
-        saveRuns(next);
+        setUnsaved(!saveRuns(next));
     };
     const free = runs.findIndex((r) => !r);
     const full = ready && free < 0;
     const toMenu = () => setScreen({ id: 'menu' });
     const practice = (kind: Practice) => setScreen({ id: 'partido', slot: null, cfg: { home: teamOf('nd-arg'), away: teamOf('nd-ned'), ratings: [90, 80], difficulty: 'normal', minutes: 4, knockout: false, seed: newSeed(), practice: kind } });
-    const start = (kind: SetupKind, mine: string, rival: string | null, found: Founding | null) => {
+    /** La ranura donde queda la partida nueva. Si la elegida se ocupó desde otra pestaña, la primera libre. */
+    const slotFor = (wanted?: number) => (wanted !== undefined && !runs[wanted] ? wanted : free);
+    /** Con todas ocupadas no se puede empezar: lleva a las ranuras, a elegir cuál borrar. */
+    const setup = (kind: SetupKind, slot?: number) => setScreen(slotFor(slot) < 0 ? { id: 'partidas' } : { id: 'armado', kind, slot });
+    const start = (kind: SetupKind, wanted: number | undefined, mine: string, rival: string | null, found: Founding | null) => {
         const { difficulty, minutes, cup } = prefs;
         if (kind === 'amistoso') {
             if (rival) setScreen({ id: 'partido', slot: null, cfg: { home: teamOf(mine), away: teamOf(rival), difficulty, minutes, knockout: false, seed: newSeed() } });
             return;
         }
-        if (free < 0) return;
+        const at = slotFor(wanted);
+        if (at < 0) return setScreen({ id: 'partidas' });
         if (kind === 'miclub') {
             if (!found) return;
-            store(free, createMyClub(found, difficulty, minutes, newSeed()));
-        } else store(free, kind === 'club' ? createSeason(mine, difficulty, minutes, newSeed()) : createCup(kind === 'copa' ? 'copa' : cup, mine, difficulty, minutes, newSeed()));
-        setScreen({ id: 'hub', slot: free });
+            store(at, createMyClub(found, difficulty, minutes, newSeed()));
+        } else store(at, kind === 'club' ? createSeason(mine, difficulty, minutes, newSeed()) : createCup(kind === 'copa' ? 'copa' : cup, mine, difficulty, minutes, newSeed()));
+        setScreen({ id: 'hub', slot: at });
     };
 
     const playSeason = (slot: number) => {
@@ -183,14 +205,16 @@ export default function HockeyGame() {
     const saved = runs.find(Boolean);
     const count = runs.filter(Boolean).length;
     const modeOf = (r: RunState) => (r.club ? 'Mi Club' : r.cup === 'copa' ? 'Copa relámpago' : r.kind === 'club' ? 'Modo carrera' : r.world ? 'Carrera internacional' : r.title);
-    const savedList = runs.map((r, i) => r && (
-        <button key={i} type="button" className={styles.saved} onClick={() => setScreen({ id: 'hub', slot: i })}>
-            <Sprite team={teamOf(r.me)} />
-            <span><small>Seguir · {modeOf(r)}</small><strong>{teamOf(r.me).name}</strong><small>{r.year} · {roundName(r)}</small></span>
-        </button>
-    ));
+    const only = count === 1 ? runs.findIndex(Boolean) : -1;
+    const careers = (slot?: number) => (
+        <>
+            <button type="button" onClick={() => setup('miclub', slot)}><strong>Mi Club</strong><small>Fundalo, fichá y subí a Primera.</small></button>
+            <button type="button" onClick={() => setup('club', slot)}><strong>Modo carrera</strong><small>Con un club real, liga y copa.</small></button>
+            <button type="button" onClick={() => setup('seleccion', slot)}><strong>Selecciones</strong><small>Carrera, Mundial o Pro League.</small></button>
+        </>
+    );
+    const cupCard = (slot?: number) => <button type="button" onClick={() => setup('copa', slot)}><strong>Copa relámpago</strong><small>Cuartos, semis y final.</small></button>;
     const hubRun = screen.id === 'hub' ? runs[screen.slot] : null;
-    const fullHint = `Tenés las ${SLOTS} partidas ocupadas. Borrá una desde su Vitrina.`;
 
     return (
         <main ref={mainRef} className={`${styles.page} ${pixel.className}`}>
@@ -205,37 +229,41 @@ export default function HockeyGame() {
                     onQuit={() => (screen.slot === null ? toMenu() : leave(screen.slot))}
                 />
             )}
+            {unsaved && screen.id !== 'partido' && <p className={`${styles.warn} ${styles.unsaved}`} role="alert">No se pudo guardar en este navegador. Si cerrás el juego, se pierde lo último.</p>}
             {screen.id === 'menu' && (
                 <div className={styles.menu}>
                     <nav className={styles.bar} aria-label="Juego"><Link className={styles.back} href="/juegos/minijuegos">← Minijuegos</Link><button type="button" className={styles.back} onClick={() => setScreen({ id: 'ayuda' })}>Cómo se juega</button></nav>
                     <header className={styles.hero}>
                         <MenuPitch teams={saved ? [saved.me, saved.rival ?? (saved.gender === 'damas' ? 'nd-ned' : 'nc-ned')] : ['nd-arg', 'nd-ned']} />
                         <h1 className={styles.title} data-start tabIndex={-1}>Hockey Argento</h1>
+                        <p className={styles.offline} role="status">{OFFLINE_TEXT[offline]}</p>
                     </header>
                     <div className={styles.options}>
                         {outdated && <p className={styles.warn} role="status">Había una partida de una versión anterior que ya no se puede abrir. Podés empezar otra.</p>}
-                        {ready && count === 1 && <section aria-label="Seguir jugando" className={styles.savedRow}>{savedList}</section>}
-                        {ready && count > 1 && (
+                        {ready && (
                             <section aria-label="Seguir jugando" className={styles.savedRow}>
+                                {only >= 0 && saved && (
+                                    <button type="button" className={styles.saved} onClick={() => setScreen({ id: 'hub', slot: only })}>
+                                        <Sprite team={teamOf(saved.me)} />
+                                        <span><small>Seguir · {modeOf(saved)}</small><strong>{teamOf(saved.me).name}</strong><small>{saved.year} · {roundName(saved)}</small></span>
+                                    </button>
+                                )}
                                 <button type="button" className={styles.saved} onClick={() => setScreen({ id: 'partidas' })}>
-                                    {saved && <Sprite team={teamOf(saved.me)} />}
-                                    <span><small>Seguir</small><strong>Mis partidas</strong><small>{count} guardadas de {SLOTS}</small></span>
+                                    {count > 1 && saved && <Sprite team={teamOf(saved.me)} />}
+                                    <span><small>{count > 1 ? 'Seguir' : 'Guardado'}</small><strong>Mis partidas</strong><small>{count} de {SLOTS} ranuras ocupadas</small></span>
                                 </button>
                             </section>
                         )}
                         <section aria-labelledby="hockey-ya" className={styles.cards}>
                             <h2 id="hockey-ya">Jugar ahora</h2>
                             <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'amistoso' })}><strong>Partido rápido</strong><small>Elegís los dos equipos.</small></button>
-                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'copa' })} disabled={full}><strong>Copa relámpago</strong><small>Cuartos, semis y final.</small></button>
+                            {cupCard()}
                             <button type="button" onClick={() => setScreen({ id: 'practica' })}><strong>Práctica</strong><small>Sin reloj.</small></button>
                         </section>
                         <section aria-labelledby="hockey-carreras" className={styles.cards}>
                             <h2 id="hockey-carreras">Carreras</h2>
-                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'miclub' })} disabled={full}><strong>Mi Club</strong><small>Fundalo, fichá y subí a Primera.</small></button>
-                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'club' })} disabled={full}><strong>Modo carrera</strong><small>Con un club real, liga y copa.</small></button>
-                            <button type="button" onClick={() => setScreen({ id: 'armado', kind: 'seleccion' })} disabled={full}><strong>Selecciones</strong><small>Carrera, Mundial o Pro League.</small></button>
+                            {careers()}
                         </section>
-                        {full && <p className={styles.note} role="status">{fullHint}</p>}
                     </div>
                 </div>
             )}
@@ -267,7 +295,48 @@ export default function HockeyGame() {
             {screen.id === 'partidas' && (
                 <>
                     <Bar back="Menú" onBack={toMenu}><h2>Mis partidas</h2></Bar>
-                    <div className={`${styles.savedRow} ${styles.drills}`}>{savedList}</div>
+                    {full && <p className={`${styles.note} ${styles.slotsNote}`}>Las {SLOTS} ranuras están ocupadas. Para empezar otra partida, borrá una.</p>}
+                    <div className={styles.slots}>
+                        {runs.map((r, i) => (
+                            <section key={i} aria-label={`Partida ${i + 1}`} data-empty={r ? undefined : '1'}>
+                                <h3>Partida {i + 1}</h3>
+                                {r ? (
+                                    <>
+                                        <div className={styles.saved}>
+                                            <Sprite team={teamOf(r.me)} />
+                                            <span><small>{modeOf(r)}</small><strong>{teamOf(r.me).name}</strong><small>{r.year} · {roundName(r)}</small></span>
+                                        </div>
+                                        {erasing === i ? (
+                                            <div className={styles.slotButtons} role="group" aria-label={`Borrar la partida ${i + 1}`}>
+                                                <p className={styles.note}>Se borra para siempre.</p>
+                                                <button type="button" className={styles.ghost} autoFocus onClick={() => setErasing(null)}>No</button>
+                                                <button type="button" className={styles.danger} onClick={() => { store(i, null); setErasing(null); }}>Borrar</button>
+                                            </div>
+                                        ) : (
+                                            <div className={styles.slotButtons}>
+                                                <button type="button" className={styles.primary} onClick={() => setScreen({ id: 'hub', slot: i })}>Seguir</button>
+                                                <button type="button" className={styles.linkBtn} aria-label={`Borrar la partida ${i + 1}`} onClick={() => setErasing(i)}>Borrar</button>
+                                            </div>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className={styles.note}>Vacía</p>
+                                        <div className={styles.slotButtons}>
+                                            <button type="button" className={styles.ghost} aria-label={`Empezar en la partida ${i + 1}`} onClick={() => setScreen({ id: 'nueva', slot: i })}>Empezar</button>
+                                        </div>
+                                    </>
+                                )}
+                            </section>
+                        ))}
+                    </div>
+                </>
+            )}
+
+            {screen.id === 'nueva' && (
+                <>
+                    <Bar back="Partidas" onBack={() => setScreen({ id: 'partidas' })}><h2>Partida {screen.slot + 1}<small>Qué querés jugar</small></h2></Bar>
+                    <div className={`${styles.cards} ${styles.drills}`}>{careers(screen.slot)}{cupCard(screen.slot)}</div>
                 </>
             )}
 
@@ -284,7 +353,11 @@ export default function HockeyGame() {
             )}
 
             {screen.id === 'armado' && (
-                <Setup key={screen.kind} kind={screen.kind} prefs={prefs} onPrefs={setPrefs} onMenu={toMenu} onStart={(mine, rival, found) => start(screen.kind, mine, rival, found)} />
+                <Setup
+                    key={screen.kind} kind={screen.kind} prefs={prefs} onPrefs={setPrefs} saveIn={screen.kind === 'amistoso' ? undefined : slotFor(screen.slot) + 1}
+                    back={screen.slot === undefined ? 'Menú' : 'Partida'} onMenu={() => (screen.slot === undefined ? toMenu() : setScreen({ id: 'nueva', slot: screen.slot }))}
+                    onStart={(mine, rival, found) => start(screen.kind, screen.slot, mine, rival, found)}
+                />
             )}
 
             {screen.id === 'hub' && hubRun && (

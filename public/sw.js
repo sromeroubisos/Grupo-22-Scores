@@ -19,28 +19,43 @@ const MAX_CACHEABLE_RESPONSE_BYTES = 150_000;
 const GAME_CACHE = 'g22-game-cache-rugby-seven';
 const GAME_PATH = '/juegos/minijuegos/rugby-seven';
 const GAME_ASSET_PREFIXES = ['/_next/static/', '/juegos/rugby-seven/', '/flags/'];
-const GAME_NAVIGATION_TIMEOUT_MS = 4000;
+/** Un juego, una caché. El nombre es el que manda la página; sin nombre es Rugby Seven, el primero que hubo. */
+const GAMES = {
+  'rugby-seven': { cache: GAME_CACHE, path: GAME_PATH, title: 'Rugby Seven' },
+  'hockey-argento': { cache: 'g22-game-cache-hockey-argento', path: '/juegos/minijuegos/hockey-argento', title: 'Hockey Argento' },
+};
 
-function isGamePath(pathname) {
-  return pathname === GAME_PATH || pathname === `${GAME_PATH}/`;
+function gameAt(pathname) {
+  return Object.values(GAMES).find((game) => pathname === game.path || pathname === `${game.path}/`) || null;
 }
+
+/** Busca un archivo en las cachés de todos los juegos. */
+async function matchGameAsset(request) {
+  for (const game of Object.values(GAMES)) {
+    if (!(await caches.has(game.cache))) continue;
+    const cached = await (await caches.open(game.cache)).match(request);
+    if (cached) return cached;
+  }
+  return undefined;
+}
+const GAME_NAVIGATION_TIMEOUT_MS = 4000;
 
 function isGameAsset(url) {
   return GAME_ASSET_PREFIXES.some((prefix) => url.pathname.startsWith(prefix)) || url.pathname === '/icon.png';
 }
 
 /** La página del juego: primero la red (para tener la última versión), y sin red la guardada. */
-async function gameNavigation(request) {
-  const cache = await caches.open(GAME_CACHE);
+async function gameNavigation(request, game) {
+  const cache = await caches.open(game.cache);
   try {
     const response = await Promise.race([
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), GAME_NAVIGATION_TIMEOUT_MS)),
     ]);
-    if (response && response.ok) await cache.put(GAME_PATH, response.clone());
+    if (response && response.ok) await cache.put(game.path, response.clone());
     return response;
   } catch (error) {
-    const cached = await cache.match(GAME_PATH);
+    const cached = await cache.match(game.path);
     if (cached) return cached;
     throw error;
   }
@@ -48,10 +63,12 @@ async function gameNavigation(request) {
 
 /** El cartel de "sin conexión" para las páginas que no se guardan. */
 async function offlinePage() {
-  const cache = await caches.open(GAME_CACHE);
-  const hasGame = Boolean(await cache.match(GAME_PATH));
-  const action = hasGame
-    ? `<a href="${GAME_PATH}">Jugar Rugby Seven</a><p class="hint">El juego quedó guardado en este dispositivo: se juega sin señal.</p>`
+  const saved = [];
+  for (const game of Object.values(GAMES)) {
+    if (await caches.has(game.cache) && await (await caches.open(game.cache)).match(game.path)) saved.push(game);
+  }
+  const action = saved.length
+    ? `${saved.map((game) => `<a href="${game.path}">Jugar ${game.title}</a>`).join(' ')}<p class="hint">${saved.length === 1 ? 'El juego quedó guardado' : 'Los juegos quedaron guardados'} en este dispositivo: se juega sin señal.</p>`
     : '<p class="hint">Cuando vuelva la señal, el sitio carga solo.</p>';
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión · G22 Scores</title><style>
 :root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#f2f4f8;font:16px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
@@ -74,21 +91,21 @@ function overlayRetryPage() {
 }
 
 /** Deja en la caché exactamente lo que el juego dijo que usa: suma lo nuevo y saca lo viejo. */
-async function syncGameCache(urls) {
-  const cache = await caches.open(GAME_CACHE);
+async function syncGameCache(urls, game) {
+  const cache = await caches.open(game.cache);
   const wanted = new Set(
     urls
       .map((value) => {
         try {
           const url = new URL(value, self.location.origin);
-          return isSameOrigin(url) && (isGamePath(url.pathname) || isGameAsset(url)) ? url.href : null;
+          return isSameOrigin(url) && (gameAt(url.pathname) === game || isGameAsset(url)) ? url.href : null;
         } catch {
           return null;
         }
       })
       .filter(Boolean),
   );
-  const pageUrl = new URL(GAME_PATH, self.location.origin).href;
+  const pageUrl = new URL(game.path, self.location.origin).href;
   wanted.add(pageUrl);
 
   const existing = await cache.keys();
@@ -125,10 +142,13 @@ async function syncGameCache(urls) {
 self.addEventListener('message', (event) => {
   const data = event.data;
   if (!data || data.type !== 'g22-game-cache' || !Array.isArray(data.urls)) return;
+  const name = data.game || 'rugby-seven';
+  const game = Object.hasOwn(GAMES, name) ? GAMES[name] : null;
+  if (!game) return;
   event.waitUntil((async () => {
-    const result = await syncGameCache(data.urls).catch(() => ({ total: 0, failed: -1 }));
+    const result = await syncGameCache(data.urls, game).catch(() => ({ total: 0, failed: -1 }));
     if (event.source && typeof event.source.postMessage === 'function') {
-      event.source.postMessage({ type: 'g22-game-cache-done', ...result });
+      event.source.postMessage({ type: 'g22-game-cache-done', game: name, ...result });
     }
   })());
 });
@@ -225,8 +245,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method === 'GET') {
     const url = new URL(request.url);
     if (isSameOrigin(url)) {
-      if (request.mode === 'navigate' && isGamePath(url.pathname)) {
-        event.respondWith(gameNavigation(request));
+      const game = request.mode === 'navigate' ? gameAt(url.pathname) : null;
+      if (game) {
+        event.respondWith(gameNavigation(request, game));
         return;
       }
       // Cualquier otra página sin red: en vez de la pantalla de error del navegador, un cartel que
@@ -245,8 +266,7 @@ self.addEventListener('fetch', (event) => {
       // Solo lo que el juego guardó; el resto del sitio sigue por su camino de siempre.
       if (isGameAsset(url) && url.pathname !== '/api/assets/team-logo') {
         event.respondWith((async () => {
-          const cache = await caches.open(GAME_CACHE);
-          const cached = await cache.match(request);
+          const cached = await matchGameAsset(request);
           if (cached) return cached;
           const target = getCacheTarget(request);
           return target ? staleWhileRevalidate(request, target.cacheName, target.maxEntries) : fetch(request);

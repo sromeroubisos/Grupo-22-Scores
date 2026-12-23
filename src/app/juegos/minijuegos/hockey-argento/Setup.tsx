@@ -23,12 +23,16 @@ type Step = 'mine' | 'fundar' | 'rival' | 'ajustes';
 const CAREER = { id: 'carrera' as const, name: 'Carrera', hint: 'Año tras año con la misma selección: Pro League todas las temporadas y Mundial cada cuatro.' };
 const COMPS = [CAREER, ...CUPS];
 
-export default function Setup({ kind, prefs, onPrefs, onStart, onMenu }: {
+export default function Setup({ kind, prefs, onPrefs, onStart, onMenu, back: from, saveIn }: {
     kind: SetupKind;
     prefs: Prefs;
     onPrefs: (p: Prefs) => void;
     onStart: (mine: string, rival: string | null, found: Founded | null) => void;
     onMenu: () => void;
+    /** A dónde vuelve el primer paso. */
+    back: string;
+    /** Número de la ranura donde queda guardada. */
+    saveIn?: number;
 }) {
     const steps: Step[] = kind === 'amistoso' ? ['mine', 'rival', 'ajustes'] : [kind === 'miclub' ? 'fundar' : 'mine', 'ajustes'];
     const [step, setStep] = useState<Step>(steps[0]);
@@ -79,7 +83,7 @@ export default function Setup({ kind, prefs, onPrefs, onStart, onMenu }: {
     const teams = [mine, rival].filter((id): id is string => !!id);
     return (
         <>
-            <Bar back={step === steps[0] && !league ? 'Menú' : 'Atrás'} onBack={back}>
+            <Bar back={step === steps[0] && !league ? from : 'Atrás'} onBack={back}>
                 <h2 ref={title} tabIndex={-1}>{names[step]}<small>Paso {steps.indexOf(step) + 1} de {steps.length}</small></h2>
                 {step === steps[0] && !league && <Choice<Gender> label="Rama" hideLabel value={gender} options={GENDERS} onChange={(g) => onPrefs({ ...prefs, gender: g })} />}
             </Bar>
@@ -120,6 +124,7 @@ export default function Setup({ kind, prefs, onPrefs, onStart, onMenu }: {
                         <Choice<Difficulty> label="Dificultad" value={difficulty} options={DIFFICULTIES} onChange={(d) => onPrefs({ ...prefs, difficulty: d })} />
                         <p className={styles.note}>{DIFFICULTIES.find((d) => d.id === difficulty)?.hint}</p>
                         <Choice<number> label="Duración" value={minutes} options={MINUTES.map((m) => ({ id: m as number, label: `${m} min` }))} onChange={(m) => onPrefs({ ...prefs, minutes: m })} />
+                        {!!saveIn && <p className={styles.note}>Se guarda en la partida {saveIn}.</p>}
                         <button type="button" className={styles.primary} onClick={() => (mine || found) && onStart(mine ?? '', rival, found)}>{kind === 'amistoso' ? 'Jugar' : 'Empezar'}</button>
                     </div>
                     )}
