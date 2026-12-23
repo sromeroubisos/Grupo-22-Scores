@@ -43,7 +43,7 @@ export class Studio {
         const top = this.headTop(crew), face = shot === 'cara', mid = top - (face ? 0.155 : 0.35), half = face ? 0.2 : 0.39, fov = 0.24, eye = [half / Math.tan(fov / 2), mid + (face ? -0.06 : 0.02), 0];
         const VP = mul(perspective(fov, w / h, 0.5, 30), lookAt(eye, [0, mid, 0])), n = Math.hypot(0.62, 0.62, 0.48);
         gl.useProgram(P.p); gl.uniformMatrix4fv(P.u('VP'), false, VP); gl.uniform3f(P.u('L'), 0.62 / n, 0.62 / n, 0.48 / n); gl.uniform3f(P.u('sun'), 0.74, 0.71, 0.67); gl.uniform3f(P.u('amb'), 0.6, 0.62, 0.66);
-        gl.uniform3fv(P.u('eye'), eye); gl.uniform3f(P.u('fog'), 1, 1, 1); gl.uniform1f(P.u('shadow'), 0); gl.uniform1f(P.u('fine'), 1); gl.uniform1i(P.u('nums'), 0); gl.uniform1i(P.u('bones'), 1); gl.uniform1i(P.u('skin'), 2); gl.uniform1i(P.u('base'), 0);
+        gl.uniform3fv(P.u('eye'), eye); gl.uniform3f(P.u('fog'), 1, 1, 1); gl.uniform1f(P.u('shadow'), 0); gl.uniform1f(P.u('fine'), 1); gl.uniform1i(P.u('nums'), 0); gl.uniform1i(P.u('bones'), 1); gl.uniform1i(P.u('skin'), 2); gl.uniform1i(P.u('base'), 0); gl.uniform1i(P.u('smap'), 5);
         gl.uniform3fv(P.u('rest'), [...q[14], ...q[15], ...q[18], ...q[19]]); gl.uniform1fv(P.u('leg'), H.muslo); gl.uniform3fv(P.u('eyes'), [q[22][0] + 0.19, q[22][1] - 0.06, 0]);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HROW, 1, gl.RGBA, gl.FLOAT, crew.data.subarray(0, HROW * 4));
         gl.bindVertexArray(this.vao); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, 1);

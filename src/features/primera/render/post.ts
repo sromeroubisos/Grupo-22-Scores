@@ -1,0 +1,108 @@
+/* Lo que pasa después de dibujar: brillo de las luces, sombra en los rincones, color y nitidez. */
+import type { Quality } from './scene.ts';
+
+const QVS = `#version 300 es
+layout(location=0) in vec2 p; out vec2 u; void main(){ u = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
+/** Se queda con lo que pasa de blanco. */
+const PICK = `#version 300 es
+precision highp float; in vec2 u; out vec4 C; uniform sampler2D a; uniform vec2 px;
+void main(){ vec3 c = vec3(0.); for (int i=0;i<4;i++) { vec3 s = min(texture(a, u+px*(vec2(i&1, i>>1)*2.-1.)).rgb, vec3(6.)); c += s*smoothstep(1.25, 2.1, max(s.r,max(s.g,s.b))); } C = vec4(c*.25, 1.); }`;
+const BLUR = `#version 300 es
+precision highp float; in vec2 u; out vec4 C; uniform sampler2D a; uniform vec2 px;
+void main(){ vec3 c = texture(a,u).rgb*.227; c += (texture(a,u+px*1.385).rgb+texture(a,u-px*1.385).rgb)*.316; c += (texture(a,u+px*3.231).rgb+texture(a,u-px*3.231).rgb)*.0703; C = vec4(c,1.); }`;
+/** Oscurece donde dos cosas se juntan: pies y pasto, brazo y cuerpo, la gente en la tribuna. */
+const NOOK = `#version 300 es
+precision highp float; in vec2 u; out vec4 C; uniform sampler2D a; uniform vec2 k;
+float Z(vec2 q){ return 420. / (420.5 - (texture(a,q).r*2.-1.)*419.5); }
+vec3 at(vec2 q){ float z = Z(q); return vec3((q*2.-1.)*k*z, z); }
+void main(){
+  vec3 p = at(u); if (p.z > 130.) { C = vec4(1.); return; }
+  vec3 n = normalize(cross(dFdy(p), dFdx(p))); if (n.z > 0.) n = -n;
+  float r = min(.5/(p.z*k.y), .09), t = fract(52.98*fract(dot(gl_FragCoord.xy, vec2(.0671,.00584))))*6.283, o = 0.;
+  for (int i=0;i<10;i++) { float f = (float(i)+.5)/10., g = t+float(i)*2.4; vec3 v = at(u+vec2(cos(g)*k.y/k.x, sin(g))*r*sqrt(f))-p; float d = dot(v,v); o += max(dot(v,n)-.012-p.z*.0012, 0.)/(d+.02)*smoothstep(1.6,.3,d); }
+  C = vec4(1.-min(o*.085,.75)*smoothstep(130.,80.,p.z));
+}`;
+const LAST = `#version 300 es
+precision highp float; in vec2 u; out vec4 C; uniform sampler2D a, b, c, nook; uniform vec2 px; uniform float ao, glow, night; uniform vec3 warm;
+void main(){
+  vec3 q = texture(a,u).rgb, s = q;
+  vec3 m = (texture(a,u+vec2(px.x,0.)).rgb+texture(a,u-vec2(px.x,0.)).rgb+texture(a,u+vec2(0.,px.y)).rgb+texture(a,u-vec2(0.,px.y)).rgb)*.25;
+  s = max(q + clamp((q-m)*.3, -.06, .06), 0.);
+  if (ao > .5) { float o = 0.; for (int i=0;i<9;i++) o += texture(nook, u+px*2.*vec2(i%3-1, i/3-1)).r; s *= mix(vec3(.05,.06,.1), vec3(1.), o/9.); }
+  s += (texture(b,u).rgb*.5 + texture(c,u).rgb*.7)*glow;
+  // El blanco no se quema de golpe: se dobla al llegar arriba.
+  s = mix(s, .72+.33*(1.-exp(-(s-.72)/.33)), step(.72, s));
+  float l = dot(s, vec3(.25,.65,.1)); s = mix(vec3(l), s, .93); s = pow(max(s,0.), vec3(.88)); s = mix(s, s*s*(3.-2.*s), .3);
+  s *= mix(vec3(1.), mix(vec3(.93,.98,1.08), warm, smoothstep(.1,.75,l)), .55);
+  vec2 v = (u-.5)*vec2(1.,.92); s *= 1.-dot(v,v)*mix(.2,.3,night);
+  C = vec4(s + (fract(52.98*fract(dot(gl_FragCoord.xy, vec2(.0671,.00584))))-.5)/255., 1.);
+}`;
+
+type Prog = { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null };
+interface Target { f: WebGLFramebuffer; t: WebGLTexture; w: number; h: number }
+export class Post {
+    /** Si la placa no puede, el juego se dibuja como siempre. */
+    ok = true;
+    private gl: WebGL2RenderingContext; private make: (vs: string, fs: string) => Prog;
+    private w = 0; private h = 0; private deep = false;
+    private ms: { f: WebGLFramebuffer; r: WebGLRenderbuffer[] } | null = null; private flat: Target | null = null; private depth: WebGLTexture | null = null;
+    private small: Target[] = []; private ao: Target | null = null; private fmt: [number, number, number]; private samples = 4;
+    private progs = new Map<string, Prog>(); private quad: WebGLVertexArrayObject;
+    constructor(gl: WebGL2RenderingContext, quad: WebGLVertexArrayObject, make: (vs: string, fs: string) => Prog) {
+        this.gl = gl; this.quad = quad; this.make = make;
+        const hdr = !!gl.getExtension('EXT_color_buffer_float');
+        this.fmt = hdr ? [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+        const l = gl.getInternalformatParameter(gl.RENDERBUFFER, this.fmt[0], gl.SAMPLES) as Int32Array | null; this.samples = Math.min(4, l?.[0] ?? 0);
+    }
+    private prog(fs: string) { let p = this.progs.get(fs); if (!p) { p = this.make(QVS, fs); this.progs.set(fs, p); } return p; }
+    private target(w: number, h: number, f = this.fmt): Target {
+        const gl = this.gl, t = gl.createTexture()!, fb = gl.createFramebuffer()!; w = Math.max(1, w); h = Math.max(1, h);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f[0], w, h, 0, f[1], f[2], null);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        return { f: fb, t, w, h };
+    }
+    private free() {
+        const gl = this.gl; for (const q of [this.flat, this.ao, ...this.small]) if (q) { gl.deleteTexture(q.t); gl.deleteFramebuffer(q.f); }
+        if (this.depth) gl.deleteTexture(this.depth); if (this.ms) { gl.deleteFramebuffer(this.ms.f); for (const r of this.ms.r) gl.deleteRenderbuffer(r); }
+        this.flat = this.ao = this.ms = this.depth = null; this.small = [];
+    }
+    private size(w: number, h: number, deep: boolean) {
+        if (w === this.w && h === this.h && deep === this.deep) return;
+        const gl = this.gl; this.free(); this.w = w; this.h = h; this.deep = deep;
+        const f = gl.createFramebuffer()!, r = [gl.createRenderbuffer()!, gl.createRenderbuffer()!]; gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        [[this.fmt[0], gl.COLOR_ATTACHMENT0], [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]].forEach(([q, at], i) => { gl.bindRenderbuffer(gl.RENDERBUFFER, r[i]); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, q, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r[i]); });
+        this.ms = { f, r }; let good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        this.flat = this.target(w, h);
+        if (deep) {
+            this.depth = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.depth); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH24_STENCIL8, w, h, 0, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, null);
+            for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
+        }
+        good = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        if (deep) this.ao = this.target(w >> 1, h >> 1, [gl.R8, gl.RED, gl.UNSIGNED_BYTE]);
+        for (const k of [2, 2, 3, 3]) this.small.push(this.target(w >> k, h >> k));
+        this.ok = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        if (!this.ok) { this.free(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    }
+    /** Todo lo que sigue se dibuja aparte. Falso si no se puede. */
+    begin(w: number, h: number, deep: boolean) { if (!this.ok) return false; this.size(w, h, deep); if (!this.ok) return false; this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, this.ms!.f); return true; }
+    end(tan: number, night: boolean, warm: [number, number, number]) {
+        const gl = this.gl, { w, h } = this, F = this.flat!;
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms!.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F.f);
+        gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | (this.deep ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_STENCIL_ATTACHMENT]);
+        gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.quad);
+        const pass = (fs: string, to: Target | null, tex: WebGLTexture[], names: string[], px: [number, number], more?: (p: Prog) => void) => {
+            const p = this.prog(fs); gl.bindFramebuffer(gl.FRAMEBUFFER, to?.f ?? null); gl.viewport(0, 0, to?.w ?? w, to?.h ?? h); gl.useProgram(p.p);
+            tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u(names[i]), i); }); gl.uniform2f(p.u('px'), ...px); more?.(p); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+        if (this.deep) pass(NOOK, this.ao, [this.depth!], ['a'], [0, 0], (p) => gl.uniform2f(p.u('k'), (tan * w) / h, tan));
+        const [a, b, c, d] = this.small;
+        pass(PICK, b, [F.t], ['a'], [1 / w, 1 / h]); pass(BLUR, a, [b.t], ['a'], [1 / a.w, 0]); pass(BLUR, b, [a.t], ['a'], [0, 1 / a.h]);
+        pass(BLUR, c, [b.t], ['a'], [2 / c.w, 0]); pass(BLUR, d, [c.t], ['a'], [0, 2 / c.h]); pass(BLUR, c, [d.t], ['a'], [3.5 / c.w, 0]); pass(BLUR, d, [c.t], ['a'], [0, 3.5 / c.h]);
+        pass(LAST, null, [F.t, b.t, d.t, (this.ao ?? b).t], ['a', 'b', 'c', 'nook'], [1 / w, 1 / h], (p) => { gl.uniform1f(p.u('ao'), this.deep ? 1 : 0); gl.uniform1f(p.u('glow'), 1); gl.uniform1f(p.u('night'), night ? 1 : 0); gl.uniform3fv(p.u('warm'), warm); });
+        gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
+    }
+}
+/** Qué se hace en cada nivel: 0 nada, 1 brillo y color, 2 también los rincones. */
+export const FINISH: Record<Quality, 0 | 1 | 2> = { alta: 2, media: 1, baja: 0 };

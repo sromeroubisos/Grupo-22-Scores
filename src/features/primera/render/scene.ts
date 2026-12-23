@@ -8,6 +8,7 @@ import { rgb } from '../data/model.ts';
 import { lookOf } from '../data/faces.ts';
 import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
 import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, type Human } from './human.ts';
+import { FINISH, Post } from './post.ts';
 import { batches, beam, contrast, dressOf, ident, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
 
 /** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
@@ -45,13 +46,20 @@ function drag(f: Frame): Frame['ball'] {
     return { ...f.ball, x: f.ball.x - Math.sin(v.dir) * k, z: f.ball.z + Math.cos(v.dir) * k };
 }
 
+/** La sombra de las tribunas: desde cada punto se mira hacia el sol y se ve si un techo lo tapa. */
+const ROOF = `
+uniform vec4 roofs[2];
+float roof(vec3 p, vec3 l){ float s = 0.; for (int i=0;i<2;i++) { vec4 r = roofs[i]; if (r.w > 0.) { float t = (r.z-dot(p.xz,r.xy))/max(dot(l.xz,r.xy),.01); s = max(s, t < 0. ? step(p.y, r.w) : smoothstep(.7,-.7, p.y+t*l.y-r.w)); } } return s; }`;
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
 layout(location=2) in mat4 M; layout(location=6) in vec4 a; layout(location=7) in vec4 b;
 uniform mat4 VP; uniform vec3 L; uniform float shadow, time, hype;
 out vec3 N, O, P; flat out vec4 A, B;
 void main(){
-  vec4 w = M * vec4(p,1.);
+  vec3 q = p;
+  // Los brazos del público traen la normal al doble: con la tribuna encendida, muchos los levantan.
+  if (dot(n,n) > 2. && fract(b.w*13.7) < .08+hype*.75) { float s = sign(p.x), k = s*(2.35+.4*sin(time*6.+b.w*40.)), c = cos(k), e = sin(k); vec2 o = vec2(s*.22,.22), d = p.xy-o; q.xy = o+vec2(d.x*c-d.y*e, d.x*e+d.y*c); }
+  vec4 w = M * vec4(q,1.);
   if (a.w > 6.5 && a.w < 7.5) w.y += abs(sin(time*(5.+fract(b.w*7.)*3.) + b.w*6.28)) * .34 * hype;
   if (shadow > .5) { w.xz -= L.xz/L.y * w.y; w.y = .018; }
   N = mat3(M) * (n / vec3(dot(M[0].xyz,M[0].xyz), dot(M[1].xyz,M[1].xyz), dot(M[2].xyz,M[2].xyz)));
@@ -60,19 +68,32 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec3 N, O, P; flat in vec4 A, B; out vec4 C;
-uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark;
+uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark, lamp;${ROOF}
+float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void main(){
   if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
-  vec3 c = A.rgb; float m = A.w;
-  if (m > 8.5) { C = vec4(c, B.w); return; }
-  if (m > 7.5) { C = vec4(c,1.); return; }
-  if (m > 6.5) { if (O.y > .62) c = B.rgb*.35; else if (O.y > .37) c = B.rgb; }
+  vec3 c = A.rgb; float m = A.w, own = 1.;
+  // El vidrio de los palcos: ventanas parejas, algunas con luz.
+  if (m > 9.5 && m < 10.5) { vec2 g = vec2((P.x+P.z)*.42, (P.y-B.w)*.8), f = fract(g), k = floor(g); float w = step(.07,f.x)*step(.1,f.y), on = step(.62, h2(k+3.)); vec3 q = mix(vec3(.1,.13,.17), fog*.5, .35+.3*f.y); q = mix(q, vec3(1.,.86,.64)*(.35+.5*h2(k)), on*lamp); C = vec4(mix(c*(amb*.6+sun*.2), q, w), 1.); return; }
+  if (m > 8.5 && m < 9.5) { C = vec4(c, B.w); return; }
+  if (m > 10.5) { c *= .55+.75*h2(floor(P.xy*3.5)+floor(P.z*3.5)*7.); own = .8; }
+  else if (m > 7.5) { C = vec4(c*(1.+B.w),1.); return; }
+  if (m > 6.5 && m < 7.5) {
+    float r = fract(B.w*31.3), arm = step(.245, abs(O.x));
+    if (O.y > .34) { c = B.rgb; if (O.y > .575 || (r > .6 && O.z < -.03)) c = r < .25 ? vec3(.07,.05,.04) : r < .6 ? vec3(.2,.12,.07) : r < .85 ? vec3(.12,.08,.06) : r < .93 ? vec3(.55,.42,.22) : A.rgb*.8; }
+    else if (arm > .5 && O.y < (r > .5 ? -.08 : .07)) c = B.rgb;
+    else if (O.y < -.2 && arm < .5) c = vec3(.1,.12,.18)*(.7+r);
+    else if (r > .72) c = mix(c, vec3(.9), step(.5, fract(O.y*7.))*.8);
+    own = mix(.42, 1.05, smoothstep(-.42,.3,O.y));
+  }
   if (m > 4.5 && m < 5.5) { float u = abs(O.x), q = fract(atan(O.y,O.z)/1.5708+.5); if ((u > .56 && u < .66) || (u < .44 && abs(q-.5) < .24-u*.28)) c = B.rgb; if (u < .3 && abs(fract(atan(O.y,O.z)/1.5708)-.5) < .012) c *= .7; }
   vec3 nn = normalize(N), V = normalize(eye-P);
   float d = max(dot(nn,L),0.), h = nn.y*.5+.5;
-  vec3 lit = c * (amb*(.5+.6*h) + sun*(d*.95));
-  lit += sun * pow(1.-max(dot(nn,V),0.),3.) * .16 * h;
-  lit += sun * pow(max(dot(reflect(-L,nn),V),0.),18.) * .1;
+  vec3 S = sun*(1.-.85*roof(P,L))*own;
+  if (m < .5) c *= .93+.14*h2(floor(P.xz*2.)+floor(P.y*3.));
+  vec3 lit = c * (amb*(.5+.6*h)*own + S*(d*.95));
+  lit += S * pow(1.-max(dot(nn,V),0.),3.) * .16 * h;
+  lit += S * pow(max(dot(reflect(-L,nn),V),0.),18.) * .1;
   C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), 1.);
 }`;
 /** El cuerpo: la placa mezcla los dos huesos de cada vértice. Los huesos y los colores vienen en una textura. */
@@ -203,9 +224,9 @@ void main(){
   P = v; gl_Position = VP * vec4(v,1.);
 }`;
 export const HFS = `#version 300 es
-precision highp float; precision highp int; precision highp sampler2D;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
 in vec3 N, O, P; in vec4 U; flat in float R; flat in int I; out vec4 C;
-uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine; uniform sampler2D bones, nums, skin, names;
+uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine, self; uniform sampler2D bones, nums, skin, names; uniform sampler2DShadow smap; uniform mat4 LM;${ROOF}
 vec4 t(int k){ return texelFetch(bones, ivec2(${HBONES * 3}+k, I), 0); }
 float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 float ns(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -214,7 +235,7 @@ void main(){
   int r = int(R+.5);
   vec4 X = r == 0 || (r > 5 && r < 9) ? texture(skin, U.xy) : vec4(1.);
   if ((r == ${PART.hair} || r == ${PART.brow}) && X.a < .4) discard;
-  if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
+  if (abs(shadow) > .5) { C = vec4(0.,.02,.05,dark); return; }
   vec4 A = t(0), B = t(1), S = t(4), H = t(5), T = t(6);
   vec3 c = S.rgb, nn = normalize(N); if (!gl_FrontFacing) nn = -nn;
   float gloss = .06, sharp = 26., warm = 0., cloth = 0., ao = U.z;
@@ -268,6 +289,10 @@ void main(){
     else if (fine > .5) nn = normalize(nn + cloth*.1*vec3(sin(O.y*62.+O.z*21.+O.x*9.), sin(O.z*48.+O.y*30.)*.5, sin(O.y*44.-O.z*37.+O.x*25.)));
   }
   vec3 V = normalize(eye-P); float raw = dot(nn,L), d = max(mix(raw, (raw+.3)/1.3, warm*.6), 0.)*mix(1., ao, .45), h = nn.y*.5+.5, v = max(dot(nn,V),0.);
+  // Lo que el propio cuerpo, o el de al lado, le tapa a la luz.
+  float open = 1.-.88*roof(P,L);
+  if (self > .5 && open > .05) { vec3 g = (LM*vec4(P+normalize(N)*.03,1.)).xyz*.5+.5; if (all(lessThan(abs(g-.5), vec3(.49)))) { float s = 0., e = .7/float(textureSize(smap,0).x); for (int i=0;i<4;i++) s += texture(smap, vec3(g.xy+e*(vec2(i&1,i>>1)*2.-1.), g.z-.0007)); open *= mix(.18, 1., s*.25); } }
+  vec3 sun = sun*open;
   vec3 lit = c * (amb*(.4+.66*h)*(.25+.75*ao) + sun*d*.98);
   lit += c*vec3(.35,.1,.05)*warm*smoothstep(.0,.3,d)*(1.-smoothstep(.3,.75,d))*.45;
   lit += sun * pow(1.-v,4.) * .16 * h * ao + sun * pow(max(dot(normalize(L+V),nn),0.),sharp) * gloss * ao;
@@ -278,7 +303,7 @@ layout(location=0) in vec2 p; uniform mat4 VP; uniform vec2 size; out vec2 w;
 void main(){ w = p*size; gl_Position = VP*vec4(w.x,0.,w.y,1.); }`;
 const GFS = `#version 300 es
 precision highp float; in vec2 w; out vec4 C;
-uniform sampler2D lines, badge; uniform vec2 field, tex, face; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grain, wet, near; uniform vec3 L;
+uniform sampler2D lines, badge; uniform vec2 field, tex, face; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grain, wet, near; uniform vec3 L;${ROOF}
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){
@@ -291,12 +316,20 @@ void main(){
   c = c*(1.-m.a)+m.rgb*.8;
   float n = ns(w*.35)*.5 + ns(w*1.7)*.3 + ns(w*9.)*.2;
   c *= 1. + (n-.5)*grain;
+  vec3 G = vec3(w.x,0.,w.y), E = normalize(eye-G);
+  if (grain > .2) {
+    // El corte peina el pasto: cada franja brilla distinto según de dónde se la mira. Y hay manchas secas y zonas gastadas.
+    c *= 1. + (in_ ? s*2.-1. : 0.)*(.02+.035*E.z);
+    c = mix(c, c*vec3(1.35,1.08,.6), smoothstep(.45,.85, ns(w*.11)*.6+ns(w*.5)*.4)*.3);
+    float worn = in_ ? smoothstep(.56,.8, ns(w*.42+9.)*.55+ns(w*2.3)*.45)*exp(-w.y*w.y/420.) : 0.; c = mix(c, vec3(.27,.23,.12), worn*.26);
+  }
   vec2 uv = w/tex*.5+.5; vec4 t = texture(lines, vec2(uv.x,uv.y));
   c = mix(c, t.rgb, t.a*.93*(1.-m.a*.8));
-  float d = length(vec3(w.x,0.,w.y)-eye);
+  float d = length(G-eye);
   // De cerca, el pasto tiene hebras: finas a lo ancho y largas hacia el fondo.
   if (near > .5 && wet < .01 && d < 42.) { vec2 g = mat2(.83,.56,-.56,.83)*w, k = mat2(.45,-.89,.89,.45)*w; float b = ns(g*17.+2.*ns(k*5.))*.45 + ns(k*31.)*.35 + ns(g*57.)*.2; c *= 1. + (b-.5)*.5*(1.-smoothstep(14.,42.,d)); }
-  c *= amb*.62 + sun*.5;
+  float cut = roof(G,L); c *= amb*.62 + sun*.5*(1.-.86*cut);
+  if (grain > .2) c += c*sun*pow(1.-E.y,4.)*.5*(1.-cut);
   float a = 1.;
   if (wet > .01) {
     // Cancha de agua: refleja más cuanto más de costado se la mira, y brilla hacia la luz.
@@ -308,8 +341,24 @@ void main(){
 const SVS = `#version 300 es
 layout(location=0) in vec2 p; out vec2 u; void main(){ u=p; gl_Position=vec4(p,.9999,1.); }`;
 const SFS = `#version 300 es
-precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog; uniform float horizon, wet;
-void main(){ float k = clamp((wet > .5 ? abs(u.y-horizon) : u.y-horizon)*.9,0.,1.); vec3 c = mix(fog,top,pow(k,.7)); C = vec4(mix(c, vec3(.13,.17,.18), wet > .5 ? 0. : clamp((horizon-u.y)*3.,0.,1.)),1.); }`;
+precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog, ff, rr, uu, L, sun; uniform float wet, night, time;
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  vec3 d = normalize(ff+rr*u.x+uu*u.y); if (wet > .5) d.y = abs(d.y);
+  if (d.y < -.01) { C = vec4(mix(fog, vec3(.13,.17,.18), clamp(-d.y*9.,0.,1.)),1.); return; }
+  float k = max(d.y,0.), g = max(dot(d,L),0.); vec3 c = mix(fog, top, pow(min(k*1.5,1.),.6));
+  c += sun*(pow(g,6.)*.16 + pow(g,60.)*.3)*(1.-night);
+  // Nubes: una sola capa que se aleja hacia el horizonte.
+  vec2 q = d.xz/(k+.12)*1.1 + time*.004; float n = ns(q)*.5+ns(q*2.1+4.)*.27+ns(q*4.3+9.)*.15+ns(q*9.1)*.08, m = smoothstep(.5,.78,n)*smoothstep(.0,.14,k);
+  float lit = clamp((n-(ns(q+L.xz*.25)*.5+ns((q+L.xz*.25)*2.1+4.)*.27+.12))*2.2+.62, 0., 1.);
+  c = mix(c, mix(fog*.62+top*.12, vec3(.55)+sun*.45, lit)*(night > .5 ? .13 : 1.), m*(night > .5 ? .7 : .85));
+  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(floor(z)))*smoothstep(.42,.1,length(fract(z)-.5))*(1.-m)*.5; }
+  // La ciudad, lejos.
+  float az = atan(d.z,d.x)*42., b = floor(az), t = .012+.05*pow(h(vec2(b,1.)),3.)+.012*h(vec2(floor(az*3.),2.));
+  if (d.y < t) { vec3 e = mix(fog*.72, top*.5+.04, .35)*(.86+.2*h(vec2(b,5.))); vec2 w = vec2(az*9., d.y*420.); c = e*(night > .5 ? .5 : 1.) + (night > .5 ? step(.8, h(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*vec3(1.,.75,.42)*.5 : vec3(0.)); }
+  C = vec4(c,1.);
+}`;
 /** Los carteles: una sola textura con cuatro leyendas. */
 const AVS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 uv; uniform mat4 VP; out vec2 u; out vec3 P; void main(){ u=uv; P=p; gl_Position=VP*vec4(p,1.); }`;
@@ -361,9 +410,16 @@ function ringGeo(): Geo {
 const sphere = (seg: number, rows: number) => lathe(Array.from({ length: rows + 1 }, (_, j) => { const t = (j / rows) * Math.PI; return [Math.sin(t), -Math.cos(t)] as [number, number]; }), seg);
 /** El hincha: cuerpo y cabeza en una sola pieza. */
 function fanGeo(): Geo {
-    const a = lathe([[0, -0.36], [0.2, -0.36], [0.22, -0.05], [0.25, 0.16], [0.2, 0.3], [0.06, 0.37]], 6, 0.72), b = lathe([[0.05, 0.37], [0.11, 0.44], [0.12, 0.54], [0.1, 0.63], [0, 0.68]], 6), o = a.v.length / 6;
+    const a = lathe([[0.21, -0.4], [0.18, -0.08], [0.225, 0.14], [0.215, 0.25], [0.07, 0.33]], 6, 0.68), b = lathe([[0.055, 0.32], [0.1, 0.41], [0.115, 0.52], [0.095, 0.61], [0, 0.66]], 6), o = a.v.length / 6;
     for (let i = 0; i < a.v.length; i += 6) { [a.v[i], a.v[i + 2]] = [a.v[i + 2], a.v[i]]; [a.v[i + 3], a.v[i + 5]] = [a.v[i + 5], a.v[i + 3]]; }
-    return { v: [...a.v, ...b.v], i: [...a.i, ...b.i.map((k) => k + o)] };
+    const v = [...a.v, ...b.v], i = [...a.i, ...b.i.map((k) => k + o)];
+    // Brazos: un prisma de cada lado, del hombro a la mano.
+    for (const s of [-1, 1]) for (let q = 0; q < 4; q++) {
+        const at = v.length / 6, u = (q * Math.PI) / 2 + 0.785, w = u + Math.PI / 2, n = u + 0.785, r = 0.062;
+        for (const [x, y, z, k] of [[0.262, 0.26, 0, 1], [0.315, -0.17, 0.09, 0.8]]) for (const t of [u, w]) v.push(s * x + Math.cos(t) * r * k * 0.8, y, z + Math.sin(t) * r * k, Math.cos(n) * 2, 0.3, Math.sin(n) * 2);
+        i.push(at, at + 1, at + 2, at + 2, at + 1, at + 3);
+    }
+    return { v, i };
 }
 const GEO: Record<MeshId, () => Geo> = {
     limb: () => lathe([[0, -1.03], [0.55, -1.02], [0.78, -0.96], [0.86, -0.7], [1, -0.3], [0.98, -0.06], [0.7, 0.06], [0, 0.1]], 10),
@@ -375,9 +431,9 @@ const GEO: Record<MeshId, () => Geo> = {
 
 /* ---------- escena ---------- */
 interface Light { L: [number, number, number]; sun: RGB; amb: RGB; fog: RGB; top: RGB }
-const DAY: Light = { L: [0.42, 0.78, 0.46], sun: [1.05, 0.98, 0.84], amb: [0.62, 0.7, 0.8], fog: [0.76, 0.86, 0.93], top: [0.24, 0.52, 0.86] };
-const DUSK: Light = { L: [-0.5, 0.62, 0.6], sun: [1.12, 0.86, 0.66], amb: [0.56, 0.55, 0.7], fog: [0.93, 0.66, 0.5], top: [0.2, 0.24, 0.5] };
-const NIGHT: Light = { L: [0.3, 0.9, 0.3], sun: [1, 1.02, 1.06], amb: [0.6, 0.66, 0.8], fog: [0.07, 0.1, 0.19], top: [0.015, 0.025, 0.07] };
+const DAY: Light = { L: [0.46, 0.7, 0.5], sun: [1.3, 1.17, 0.94], amb: [0.56, 0.63, 0.74], fog: [0.74, 0.84, 0.92], top: [0.2, 0.44, 0.78] };
+const DUSK: Light = { L: [-0.52, 0.46, 0.6], sun: [1.5, 1.0, 0.62], amb: [0.54, 0.56, 0.7], fog: [0.95, 0.68, 0.5], top: [0.22, 0.3, 0.55] };
+const NIGHT: Light = { L: [0.3, 0.9, 0.3], sun: [1.22, 1.22, 1.2], amb: [0.58, 0.61, 0.68], fog: [0.07, 0.1, 0.19], top: [0.015, 0.025, 0.07] };
 
 export type Quality = 'alta' | 'media' | 'baja';
 /** Qué se dibuja en cada nivel. `scale` es el tope de píxeles por punto de pantalla. */
@@ -427,10 +483,11 @@ export class Scene {
     hype = 0;
     private signs: Prog; private signsTex: WebGLTexture; private signsMesh: { g: Group; vao: WebGLVertexArrayObject; n: number }[]; private bright: boolean;
     private names: WebGLTexture; private namesCv = document.createElement('canvas'); private cells = new Map<string, number>();
+    private post: Post; private smap: { f: WebGLFramebuffer; t: WebGLTexture; n: number } | null = null; private roofs = new Float32Array(8);
     private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }[] = []; private spat = 0;
 
     constructor(canvas: HTMLCanvasElement, m: Match, opt: { female: boolean; quality: Quality; human?: Human | null }) {
-        const gl = canvas.getContext('webgl2', { antialias: opt.quality !== 'baja', stencil: true, alpha: false, powerPreference: 'high-performance' });
+        const gl = canvas.getContext('webgl2', { antialias: false, stencil: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) throw new Error('webgl2');
         this.gl = gl; this.canvas = canvas; this.sport = m.sport; this.female = opt.female; this.quality = opt.quality;
         this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, GFS); this.sky = program(gl, SVS, SFS); this.signs = program(gl, AVS, AFS); this.human = null;
@@ -438,6 +495,7 @@ export class Scene {
         this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+        this.post = new Post(gl, this.quad, (v, f) => program(gl, v, f));
         this.bones = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.bones);
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, ROW, MAX_BODIES);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -445,6 +503,8 @@ export class Scene {
         const st = m.teams[0].stadium, unit = (v: number[]) => { const q = Math.hypot(...v); return v.map((x) => x / q) as [number, number, number]; };
         const base = st >= 4 ? NIGHT : st === 3 ? DUSK : DAY;
         this.light = { ...base, L: unit(base.L) };
+        // De día, las tribunas con techo le hacen sombra a la cancha.
+        if (st < 4) roofsOf(m.sport, st).filter(([x, z]) => x * this.light.L[0] + z * this.light.L[2] > 0.05).slice(0, 2).forEach((r, i) => this.roofs.set(r, i * 4));
         // De noche hay una sombra por torre de luz.
         this.lamps = st >= 4 ? [this.light.L, unit([-0.62, 0.8, 0.5]), unit([0.6, 0.8, -0.55]), unit([-0.55, 0.8, -0.6])] : [this.light.L];
         this.dress = [dressOf(m.teams[0].kit), dressOf(m.teams[1].kit)]; this.gk = keeperDress([m.teams[0].kit, m.teams[1].kit]);
@@ -532,6 +592,22 @@ export class Scene {
         do g.font = `900 ${px}px Outfit, Arial, sans-serif`; while (g.measureText(t).width > 238 && --px > 12);
         const x = (n % 4) * 256 + 128, y = Math.floor(n / 4) * 32 + 17; g.strokeStyle = '#0f0'; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = '#f00'; g.fillText(t, x, y);
         this.cells.set(name, n + 1); fresh.on = true; return n + 1;
+    }
+    /** La profundidad vista desde la luz, alrededor de la jugada: con eso los cuerpos se hacen sombra entre sí. */
+    private shade(n: number, at: { x: number; z: number }, L: number[], draw: (M: M4) => void): M4 | null {
+        const gl = this.gl; gl.activeTexture(gl.TEXTURE5);
+        if (this.smap?.n !== n) {
+            if (this.smap) { gl.deleteTexture(this.smap.t); gl.deleteFramebuffer(this.smap.f); }
+            const t = gl.createTexture()!, f = gl.createFramebuffer()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, n, n);
+            for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); this.smap = { f, t, n };
+        }
+        if (n < 2) { gl.bindTexture(gl.TEXTURE_2D, this.smap!.t); gl.activeTexture(gl.TEXTURE0); return null; }
+        const r = n > 1500 ? 20 : 14, o = ident(); o[0] = o[5] = 1 / r; o[10] = -1 / 40; o[14] = -1;
+        const M = mul(o, lookAt([at.x + L[0] * 40, L[1] * 40, at.z + L[2] * 40], [at.x, 0, at.z]));
+        gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, this.smap!.f); gl.viewport(0, 0, n, n); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+        draw(M); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.smap!.t); gl.activeTexture(gl.TEXTURE0);
+        return M;
     }
     /** Gotas de la cancha mojada y pasto que salta: poca cosa y chica, para que se note el golpe. */
     private spray(f: Frame, dt: number, out: Batches) {
@@ -662,16 +738,6 @@ export class Scene {
             const r = ident(); move(r, k.x, k.y, k.z); out.ball.add(scale(r, 0.08, 0.08, 0.08), rgb(k.c), 8);
         }
 
-        gl.viewport(0, 0, c.width, c.height);
-        gl.clearColor(...li.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-        gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
-        // Cielo
-        gl.disable(gl.DEPTH_TEST); gl.useProgram(this.sky.p); gl.uniform3fv(this.sky.u('top'), li.top); gl.uniform3fv(this.sky.u('fog'), li.fog);
-        const dy = this.look[1] - this.eye[1], dh = Math.hypot(this.look[0] - this.eye[0], this.look[2] - this.eye[2]);
-        const wet = !rugby && tier.mirror ? 1 : 0; gl.uniform1f(this.sky.u('wet'), wet);
-        gl.uniform1f(this.sky.u('horizon'), -Math.tan(Math.atan2(dy, dh)) / Math.tan(this.fov / 2));
-        gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        gl.enable(gl.DEPTH_TEST);
         // Huesos: una fila por jugador.
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones);
         if (rig.n) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.crew ? HROW : ROW, rig.n, gl.RGBA, gl.FLOAT, rig.data);
@@ -680,8 +746,9 @@ export class Scene {
         for (const g of [P, D]) {
             gl.useProgram(g.p);
             gl.uniformMatrix4fv(g.u('VP'), false, VP); gl.uniform3fv(g.u('L'), li.L); gl.uniform3fv(g.u('sun'), li.sun); gl.uniform3fv(g.u('amb'), li.amb);
-            gl.uniform3fv(g.u('eye'), ey); gl.uniform3fv(g.u('fog'), li.fog); gl.uniform1f(g.u('shadow'), 0);
+            gl.uniform3fv(g.u('eye'), ey); gl.uniform3fv(g.u('fog'), li.fog); gl.uniform1f(g.u('shadow'), 0); gl.uniform4fv(g.u('roofs'), this.roofs);
         }
+        gl.useProgram(P.p); gl.uniform1f(P.u('lamp'), this.bright ? 1 : 0.12); gl.useProgram(D.p);
         gl.uniform1i(D.u('nums'), 0); gl.uniform1i(D.u('bones'), 1); gl.uniform1f(D.u('fine'), tier.fine);
         if (this.human) {
             const H = this.human.meta, q = H.bones;
@@ -696,6 +763,23 @@ export class Scene {
             const k = Math.min(rig.n, tier.near); group(this.personMesh(tier.body), 0, k); group(this.personMesh(tier.body - 1), k, rig.n - k);
         };
         for (const id of Object.keys(out) as MeshId[]) this.upload(id, out);
+        const finish = FINISH[this.quality];
+        if (this.human) {
+            gl.useProgram(D.p); gl.uniform1i(D.u('smap'), 5); gl.uniform1i(D.u('names'), 4);
+            const M = this.shade(finish ? (finish > 1 ? 2048 : 1024) : 1, b, li.L, (m) => { gl.uniformMatrix4fv(D.u('VP'), false, m); gl.uniform1f(D.u('shadow'), -1); people(finish < 2); gl.uniform1f(D.u('shadow'), 0); gl.uniformMatrix4fv(D.u('VP'), false, VP); });
+            gl.uniform1f(D.u('self'), M ? 1 : 0); if (M) gl.uniformMatrix4fv(D.u('LM'), false, M);
+        }
+        const post = finish > 0 && this.post.begin(c.width, c.height, finish > 1); if (!post) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, c.width, c.height);
+        gl.clearColor(...li.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+        gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+        // Cielo
+        gl.disable(gl.DEPTH_TEST); gl.useProgram(this.sky.p); gl.uniform3fv(this.sky.u('top'), li.top); gl.uniform3fv(this.sky.u('fog'), li.fog);
+        const wet = !rugby && tier.mirror ? 1 : 0; gl.uniform1f(this.sky.u('wet'), wet);
+        const see = [0, 1, 2].map((i) => this.look[i] - ey[i]), sl = Math.hypot(...see), ff = see.map((v) => v / sl), rl = Math.hypot(ff[0], ff[2]) || 1, rr = [-ff[2] / rl, 0, ff[0] / rl], uu = [rr[1] * ff[2] - rr[2] * ff[1], rr[2] * ff[0] - rr[0] * ff[2], rr[0] * ff[1] - rr[1] * ff[0]], tan = Math.tan(this.fov / 2), wide = (tan * c.width) / c.height;
+        gl.uniform3fv(this.sky.u('ff'), ff); gl.uniform3fv(this.sky.u('rr'), rr.map((v) => v * wide)); gl.uniform3fv(this.sky.u('uu'), uu.map((v) => v * tan)); gl.uniform3fv(this.sky.u('L'), li.L); gl.uniform3fv(this.sky.u('sun'), li.sun); gl.uniform1f(this.sky.u('night'), this.bright ? 1 : 0); gl.uniform1f(this.sky.u('time'), time);
+        gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.enable(gl.DEPTH_TEST);
         const X = rugby ? 64 : 51, Z = rugby ? 39 : 31, vx = this.look[0] - this.eye[0], vz = this.look[2] - this.eye[2], vl = Math.hypot(vx, vz) || 1;
         // La tribuna desde donde se filma no se dibuja, y la que queda a la espalda tampoco.
         const hidden = (g: Group) => { const [ox, oz] = OUT[g]; return !!(ox || oz) && (this.eye[0] * ox + this.eye[2] * oz > (ox ? X : Z) || (vx * ox + vz * oz) / vl < -0.7); };
@@ -719,13 +803,13 @@ export class Scene {
         gl.useProgram(this.ground.p);
         const G = this.ground;
         gl.uniformMatrix4fv(G.u('VP'), false, VP); gl.uniform2f(G.u('size'), 260, 260); gl.uniform2fv(G.u('field'), rugby ? [62, 38] : [50, 31]); gl.uniform2fv(G.u('tex'), this.lines2);
-        const col = rugby ? [[0.2, 0.47, 0.17], [0.25, 0.54, 0.2], [0.17, 0.38, 0.16]] : [[0.08, 0.36, 0.68], [0.085, 0.375, 0.7], [0.13, 0.48, 0.4]];
+        const col = rugby ? [[0.2, 0.385, 0.14], [0.235, 0.43, 0.16], [0.16, 0.3, 0.13]] : [[0.12, 0.35, 0.58], [0.125, 0.365, 0.6], [0.14, 0.42, 0.34]];
         gl.uniform3fv(G.u('g1'), col[0]); gl.uniform3fv(G.u('g2'), col[1]); gl.uniform3fv(G.u('outer'), col[2]);
         gl.uniform3fv(G.u('sun'), li.sun); gl.uniform3fv(G.u('amb'), li.amb); gl.uniform3fv(G.u('fog'), li.fog); gl.uniform3fv(G.u('eye'), ey);
         gl.uniform1f(G.u('stripe'), rugby ? 10 : 11.4); gl.uniform1f(G.u('grain'), rugby ? 0.34 : 0.12);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lines); gl.uniform1i(G.u('lines'), 0);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.uniform1i(G.u('badge'), 3); gl.uniform2fv(G.u('face'), this.face); gl.uniform1f(G.u('logo'), rugby ? 4.16 : 3.68); gl.activeTexture(gl.TEXTURE0);
-        gl.uniform1f(G.u('wet'), wet); gl.uniform1f(G.u('near'), tier.fine); gl.uniform3fv(G.u('L'), li.L); gl.bindVertexArray(this.quad);
+        gl.uniform1f(G.u('wet'), wet); gl.uniform1f(G.u('near'), tier.fine); gl.uniform3fv(G.u('L'), li.L); gl.uniform4fv(G.u('roofs'), this.roofs); gl.bindVertexArray(this.quad);
         if (wet) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, this.nums);
 
@@ -751,6 +835,7 @@ export class Scene {
             gl.bindVertexArray(s.vao); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, s.count);
             if (ghost) { gl.disable(gl.BLEND); gl.depthMask(true); }
         }
+        if (post) this.post.end(tan, this.bright, this.bright ? [1.02, 1, 0.97] : [1.06, 1, 0.93]);
         gl.bindVertexArray(null);
         return VP;
     }
@@ -847,13 +932,19 @@ function signGeo(sport: Sport): { g: Group; v: number[] }[] {
 }
 
 /* ---------- estadio ---------- */
+const ROWS = [3, 6, 10, 15, 20];
+/** Techos que pueden dar sombra: hacia dónde quedan, dónde empieza el borde y a qué altura. */
+function roofsOf(sport: Sport, lv: number): [number, number, number, number][] {
+    const Z = sport === 'rugby' ? 42 : 34, r = ROWS[lv - 1], h = 1 + r * 0.62 + 5;
+    return [...(lv >= 2 ? [[0, -1, Z - r * 0.08, h]] : []), ...(lv >= 3 ? [[0, 1, Z - r * 0.08, h]] : [])] as [number, number, number, number][];
+}
 function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: number): Record<Group, Batches> {
     const all: Record<Group, Batches> = { c: batches(), n: batches(), s: batches(), e: batches(), w: batches(), pw: batches(), pe: batches() };
     let o = all.c; const rugby = sport === 'rugby';
     const X = rugby ? 66 : 53, Z = rugby ? 42 : 34;
     let seed = 7 + lv; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: RGB, mat = 0, ry = 0, ex = 0) => { const m = ident(); move(m, x, y, z); if (ry) rotY(m, ry); o.box.add(scale(m, sx, sy, sz), c, mat, c, ex); };
-    const H = kh.map(rgb), A = ka.map(rgb), conc: RGB = lv >= 4 ? [0.3, 0.32, 0.38] : [0.6, 0.6, 0.58];
+    const H = kh.map(rgb), A = ka.map(rgb), conc: RGB = lv >= 4 ? [0.3, 0.32, 0.38] : lv === 3 ? [0.46, 0.48, 0.52] : [0.57, 0.57, 0.56];
     const coats: RGB[] = [[0.16, 0.18, 0.24], [0.82, 0.8, 0.76], [0.35, 0.36, 0.4], [0.7, 0.25, 0.2], [0.2, 0.34, 0.55], [0.86, 0.72, 0.4]], skins: RGB[] = [[0.94, 0.78, 0.65], [0.82, 0.62, 0.46], [0.56, 0.38, 0.26]];
 
     {
@@ -882,34 +973,50 @@ function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: numbe
         for (let r = 0; r < rows; r++) {
             const [x, z] = put(0, r * 1 + 0.5), h = 1 + r * 0.62;
             box(x, h / 2, z, len, h, 1.02, [conc[0] * (0.86 + (r % 2) * 0.14), conc[1] * (0.86 + (r % 2) * 0.14), conc[2] * (0.86 + (r % 2) * 0.14)], 0, ry);
+            // Pasillos con escalones claros, y la gente repartida entre uno y otro.
+            const gap = len / Math.max(2, Math.round(len / 13)); for (let a = -len / 2 + gap; a < len / 2 - 1; a += gap) { const [ax, az] = put(a, r * 1 + 0.2); box(ax, h - 0.12, az, 1, 0.36, 0.5, [0.74, 0.73, 0.68], 0, ry); }
             for (let u = -len / 2 + 0.6; u < len / 2 - 0.4; u += st) {
-                if (rnd() > fill) { if (lv >= 3) { const [sx, sz] = put(u, r + 0.6); box(sx, h + 0.18, sz, 0.55, 0.36, 0.4, H[0], 0, ry); } continue; }
-                const [px, pz] = put(u + (rnd() - 0.5) * 0.3, r + 0.55), aw = side > 0 && u > len * 0.26, ph = rnd();
+                const q = ((u + len / 2) / gap) % 1; if (Math.min(q, 1 - q) * gap < 0.72) continue;
+                if (rnd() > fill) { if (lv >= 3) { const [sx, sz] = put(u, r + 0.78); box(sx, h + 0.2, sz, 0.5, 0.36, 0.1, [H[0][0] * 0.5 + 0.03, H[0][1] * 0.5 + 0.03, H[0][2] * 0.5 + 0.04], 0, ry); } continue; }
+                const [px, pz] = put(u + (rnd() - 0.5) * 0.4, r + 0.5 + rnd() * 0.2), aw = side > 0 && u > len * 0.26, ph = rnd();
                 const c = rnd() < 0.62 ? (aw ? A : H)[rnd() < 0.7 ? 0 : 1] : coats[Math.floor(rnd() * coats.length)];
-                const m = ident(); move(m, px, h + 0.4, pz); if (ry) rotY(m, ry); const big = 0.94 + rnd() * 0.12; o.fan.add(scale(m, big, big, big), c, 7, skins[Math.floor(rnd() * 3)], ph);
+                const m = ident(); move(m, px, h + 0.38 + (rnd() < 0.16 ? 0.2 : 0) + rnd() * 0.05, pz); if (ry) rotY(m, ry); const big = 0.94 + rnd() * 0.12; o.fan.add(scale(m, big, big, big), c, 7, skins[Math.floor(rnd() * 3)], ph);
             }
         }
         const top = 1 + rows * 0.62, [bx, bz] = put(0, rows + 0.5);
-        box(bx, (top + (roof ? 6 : 1.4)) / 2, bz, len, top + (roof ? 6 : 1.4), 0.5, [conc[0] * 0.7, conc[1] * 0.7, conc[2] * 0.75], 0, ry);
+        const wall = top + (roof ? 5 : 1.4), dark: RGB = [conc[0] * 0.62, conc[1] * 0.62, conc[2] * 0.68];
+        box(bx, wall / 2, bz, len, wall, 0.5, dark, 0, ry);
         if (roof) {
-            const [rx, rz] = put(0, rows * 0.42), [ex, ez] = put(0, -rows * 0.08);
-            box(rx, top + 6, rz, len + 2, 0.4, rows * 1.05, [0.86, 0.88, 0.92], 0, ry); box(ex, top + 5.7, ez, len + 2, 1.1, 0.3, H[0], lv >= 4 ? 8 : 0, ry);
+            // Palcos con vidrio, la franja del club y las columnas que sostienen el techo.
+            const [gx, gz] = put(0, rows + 0.18), [fx, fz] = put(0, rows + 0.12);
+            box(gx, top + 2.5, gz, len, 2.5, 0.2, [0.75, 0.76, 0.78], 10, ry, top + 1.25); box(fx, top + 0.95, fz, len, 0.5, 0.2, H[0], 0, ry); box(fx, top + 4.1, fz, len, 0.5, 0.2, [0.8, 0.81, 0.83], 0, ry);
+            const [rx, rz] = put(0, rows * 0.46), [ex, ez] = put(0, -rows * 0.08), n = Math.max(3, Math.round(len / 13));
+            box(rx, top + 5.2, rz, len + 2, 0.35, rows * 1.1, [0.8, 0.82, 0.86], 0, ry); box(ex, top + 5.1, ez, len + 2, 1.1, 0.3, H[0], 0, ry); box(ex, top + 5.72, ez, len + 2, 0.16, 0.36, [0.95, 0.96, 1], lv >= 4 ? 8 : 0, ry, 1.4);
+            for (let i = 0; i <= n; i++) {
+                const u = -len / 2 + 0.6 + (i / n) * (len - 1.2), [ax, az] = put(u, -rows * 0.06), [cx, cz] = put(u, rows + 0.1), [px, pz] = put(u, rows * 0.72);
+                beam(o, ax, top + 4.9, az, cx, top + 4.2, cz, 0.11, [0.62, 0.64, 0.68]); beam(o, px, top + 4.7, pz, px, 1 + rows * 0.72 * 0.62, pz, 0.13, [0.66, 0.68, 0.72]);
+                if (lv >= 4 && i < n) for (const q of [0.25, 0.75]) { const [lx, lz] = put(u + (q * (len - 1.2)) / n, -rows * 0.02); box(lx, top + 4.42, lz, 2.1, 0.3, 0.5, [1, 0.98, 0.92], 8, ry, 2.6); }
+            }
         }
     };
-    const rows = [3, 6, 10, 15, 20][lv - 1], fill = [0.4, 0.55, 0.72, 0.84, 0.93][lv - 1], len = [52, 84, X * 2 - 6, X * 2, X * 2 + 4][lv - 1];
+    const rows = ROWS[lv - 1], fill = [0.4, 0.55, 0.72, 0.84, 0.93][lv - 1], len = [52, 84, X * 2 - 6, X * 2, X * 2 + 4][lv - 1];
     o = all.n; stand(len, rows, (u, v) => [u, -Z - v], 0, fill, lv >= 2, 1);
     if (lv >= 2) { o = all.s; stand(len, rows, (u, v) => [u, Z + v], 0, fill, lv >= 3, 1); }
     if (lv >= 3) for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; stand(Z * 2 - 4, Math.round(rows * 0.75), (u, v) => [s * (X + v), u], Math.PI / 2, fill * 0.9, lv >= 4, 0); }
     o = all.c;
     // Torres de luz
-    if (lv >= 2) for (const x of [-X - 6, X + 6]) for (const z of [-Z - 5, Z + 9]) { o = x < 0 ? all.w : all.e; beam(o, x, 27, z, x, 0, z, 0.32, [0.6, 0.62, 0.66]); box(x, 28, z, 5.5, 3, 0.5, [1, 0.99, 0.9], lv >= 3 ? 8 : 0, x * z > 0 ? 0.6 : -0.6); }
+    if (lv >= 2) for (const x of [-X - 6, X + 6]) for (const z of [-Z - 5, Z + 9]) { o = x < 0 ? all.w : all.e; beam(o, x, 27, z, x, 0, z, 0.32, [0.6, 0.62, 0.66]); box(x, 28, z, 5.5, 3, 0.5, [0.3, 0.31, 0.34], 0, x * z > 0 ? 0.6 : -0.6); for (let i = 0; i < 15; i++) { const u = ((i % 5) - 2) * 1.02, t = x * z > 0 ? 0.6 : -0.6; for (const f of [-0.3, 0.3]) box(x + Math.cos(t) * u + Math.sin(t) * f, 27.05 + Math.floor(i / 5) * 0.95, z - Math.sin(t) * u + Math.cos(t) * f, 0.8, 0.72, 0.12, [1, 0.98, 0.9], lv >= 3 ? 8 : 0, t, lv >= 4 ? 4 : 0.6); } }
     // Árboles en las canchas chicas
     if (lv <= 3) for (let i = 0; i < 116; i++) {
         const along = i < 88, s = i % 2 ? 1 : -1, x = along ? -120 + (i / 88) * 240 : s * (X + 14 + rnd() * 26), z = along ? s * (Z + (lv >= 2 ? 22 : 12) + rnd() * 16) : -50 + rnd() * 100, h = 5 + rnd() * 6, g = 0.75 + rnd() * 0.4;
         if (!along && lv === 3) continue;
         o = along ? (s < 0 ? all.n : all.s) : s < 0 ? all.w : all.e;
         beam(o, x, h * 0.5, z, x, 0, z, 0.3, [0.33, 0.24, 0.17]);
-        for (let k = 0; k < 3; k++) { const m = ident(); move(m, x + (rnd() - 0.5) * 2, h * (0.55 + k * 0.17), z + (rnd() - 0.5) * 2); o.ball.add(scale(m, h * (0.36 - k * 0.06), h * 0.27, h * (0.36 - k * 0.06)), [0.13 * g, 0.36 * g, 0.15 * g]); }
+        // La copa: varios manojos chicos de hojas, más claros arriba.
+        for (let k = 0; k < 7; k++) {
+            const m = ident(), a = k * 2.4 + rnd(), up = k / 6, r = h * 0.24 * (1 - up * 0.75), w = h * (0.23 - up * 0.07) * (0.85 + rnd() * 0.3), t = g * (0.72 + up * 0.34 + rnd() * 0.12);
+            move(m, x + Math.cos(a) * r, h * (0.46 + up * 0.45), z + Math.sin(a) * r); o.ball.add(scale(m, w, w * 0.78, w), [0.15 * t, 0.32 * t, 0.13 * t], 11);
+        }
     }
     return all;
 }
