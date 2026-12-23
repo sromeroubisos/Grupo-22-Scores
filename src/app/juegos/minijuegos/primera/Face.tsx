@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import { lookOf } from '@/features/primera/data/faces';
 import type { Kit, Player, Sport } from '@/features/primera/data/model';
 import { loadHuman } from '@/features/primera/render/human';
-import { Studio, type Shot } from '@/features/primera/render/studio';
+import { Studio, type Shirt, type Shot } from '@/features/primera/render/studio';
 import { bodyLevel } from './video';
 import s from './lineup.module.css';
 
 /* Un estudio por cuerpo y las fotos ya sacadas. Se saca una por cuadro: así la pantalla no se traba. */
 const studios = new Map<string, Promise<Studio>>(), shots = new Map<string, HTMLCanvasElement>();
-const waiting: { shot: Shot; run: () => Promise<void> }[] = []; let busy = false;
+const waiting: { shot: Shot | 'ropa'; run: () => Promise<void> }[] = []; let busy = false;
 /** De a una, y primero las grandes: son las que están al frente. */
 async function work() {
     if (busy) return; busy = true;
@@ -38,6 +38,19 @@ function photo({ sport, female, kit, p, num = 9 }: Who, shot: Shot): Promise<HTM
     };
     return new Promise((ok, no) => { waiting.push({ shot, run: () => take().then(ok, no) }); void work(); });
 }
+/** La camiseta sola, ya guardada si alguien la pidió antes. Entra en la misma fila que las caras. */
+export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
+    const key = JSON.stringify(['ropa', p, px]), had = shots.get(key); if (had) return Promise.resolve(had);
+    const take = async () => {
+        const again = shots.get(key); if (again) return again;
+        const st = await studio(p.female); await new Promise((r) => setTimeout(r, 0));
+        const c = st.shirt(p, px, px); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
+        shots.set(key, c); return c;
+    };
+    return new Promise((ok, no) => { waiting.push({ shot: 'ropa', run: () => take().then(ok, no) }); void work(); });
+}
+/** La camiseta en este instante, sin guardarla: para girarla. */
+export const shirtNow = async (p: Shirt, px: number, fast: boolean) => (await studio(p.female)).shirt(p, px, px, fast);
 /** La foto de un jugador. Hasta que está lista, o si el equipo no puede con el 3D, queda el lugar vacío. */
 export default function Face({ shot, className, ...who }: Who & { shot: Shot; className?: string }) {
     const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), key = JSON.stringify([who.p.id, who.p.look, who.kit, who.num]), at = useRef(who);

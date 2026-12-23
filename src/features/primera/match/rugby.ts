@@ -6,7 +6,7 @@
  * palos y las salidas son fases con la pelota muerta.
  */
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { assignByZ, CPU, DROP, dropBall, DT, Match, other, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
+import { assignByZ, DROP, dropBall, DT, Match, other, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
 
 export const L = 50; // línea de try
 export const DEAD = 60; // línea de pelota muerta
@@ -217,7 +217,7 @@ export class RugbyMatch extends Match {
     /** Qué parte del partido ya se jugó: 0 a 1. */
     private get done() { return this.clock / (this.half * 2); }
     /** El que cumple un puesto. En el seven faltan varios: contesta el más parecido. */
-    override get cpu() { return CPU[this.seven ? 'seven' : 'rugby'][this.opt.difficulty]; }
+    protected override get kind() { return this.seven ? 'seven' as const : 'rugby' as const; }
     at(t: Side, num: number): Body {
         if (!this.seven) return super.at(t, num);
         const l = this.squad(t);
@@ -615,7 +615,7 @@ export class RugbyMatch extends Match {
         }
         // Cargar una patada no lo frena: sigue corriendo a donde va el stick, que también apunta. El drop sí: hay que acomodarse.
         const v = this.topSpeed(c) * (fast ? 1 : 0.8) * Math.min(1, m);
-        if (c.lock <= 0) { if (drop) this.push(c, at * this.topSpeed(c) * 0.42, 0, 17); else this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 22); }
+        if (c.lock <= 0) { if (drop) this.push(c, at * this.topSpeed(c) * 0.42, 0, 17); else this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 22 - 6 * this.swerve(c, inp.mx, inp.mz)); }
         if (fast && m > 0.1 && !drop) c.st = Math.max(0.15, c.st - DT * 0.035);
         // Dos patadas, dos botones: Patear (un toque, rastrón; mantenido, al aire) y drop, a los palos.
         const lo = clamp(Math.hypot(L * at - c.x, c.z) / 52, 0.3, 0.86);
@@ -711,6 +711,9 @@ export class RugbyMatch extends Match {
 
     private throwTo(c: Body, to: Body, x0 = c.x, z0 = c.z, y0?: number) {
         const at = this.att(c.team);
+        // Si la acaba de levantar, el pase sale de donde se ve la pelota y no de sus manos.
+        const off = Math.hypot(this.ball.x - x0, this.ball.z - z0);
+        if (y0 === undefined && off > 0.8 && off < 3) { x0 = this.ball.x; z0 = this.ball.z; y0 = Math.max(0.2, this.ball.y); }
         const sp = 12.5 + c.man * 4;
         const t0 = Math.max(0.2, Math.hypot(to.x - x0, to.z - z0) / sp);
         // Al hueco: la pelota va donde el receptor va a estar, sin cruzar para adelante.
@@ -1003,7 +1006,9 @@ export class RugbyMatch extends Match {
         const gap = (4.4 + T.ancho * 3.4) * (this.seven ? 1.45 : 1), hot = this.open(c.x, c.z, c.team) < 4.5; // con la marca encima, uno de cada lado se pega para el offload
         const near = (b: Body) => Math.hypot(b.x - c.x, b.z - c.z), room = (s: number) => (s > 0 ? W - 1.5 - c.z : c.z + W - 1.5);
         const s = room(1) >= room(-1) ? 1 : -1, free = new Set(mates), nine = this.at(c.team, 8);
-        const go = (b: Body, back: number, z: number) => { b.tx = clamp(c.x - at * back, -DEAD + 2, DEAD - 2); b.tz = clamp(z, -W + 1.5, W - 1.5); };
+        // El apoyo corre a la par: apunta a donde va a estar la pelota, no a donde está. Si alguien se escapó, los de atrás también pican.
+        const ahead = c.x + c.vx * 0.26, away = this.pt > 0.6 && c.vx * at > 4.5 && !this.squad(other(c.team)).some((q) => q.lock <= 0 && (q.x - c.x) * at > 0 && Math.hypot(q.x - c.x, q.z - c.z) < 9);
+        const go = (b: Body, back: number, z: number) => { b.tx = clamp(ahead - at * back, -DEAD + 2, DEAD - 2); b.tz = clamp(z, -W + 1.5, W - 1.5); };
         const close = new Set<Body>();
         if (free.delete(nine)) go(nine, 5, c.z + s * 1.2);
         for (const k of [s, -s]) {
@@ -1014,7 +1019,8 @@ export class RugbyMatch extends Match {
             if (hot) go(b, 1.5, c.z + k * 2.8); else go(b, 2.2, c.z + k * Math.min(gap, room(k)));
         }
         const pack = [...free].filter((b) => b.num < 8).sort((p, q) => near(p) - near(q) || p.i - q.i), clean = pack.shift();
-        if (clean) go(clean, 3.4, c.z - s * 1.4);
+        if (clean) { go(clean, 3.4, c.z - s * 1.4); if (away) close.add(clean); }
+        if (away) for (const b of [...free].filter((q) => (c.x - q.x) * at > -2).sort((p, q) => near(p) - near(q) || p.i - q.i).slice(0, 2)) close.add(b);
         const far = room(s), pods: [number, number][] = [[s * 9.5, 3.2], [s * 12.6, 3.8], [-s * 9, 3.4], [s * Math.min(24, far - 5), 6.6], [s * Math.min(27.4, far - 2), 7.4], [s * 15.7, 3.4], [-s * 13.5, 5]];
         this.place(pack, pods.slice(0, pack.length), c, at);
         const backs = [...free].filter((b) => b.num > 8), blind = room(-s);
@@ -1121,7 +1127,7 @@ export class RugbyMatch extends Match {
             else if (d < 2.5) { this.tBuf = 0; this.tryTackle(u, c, 0.14); if (this.phase !== 'play' || this.pass || this.safe > 0) return; }
         }
         for (const d of this.squad(t)) {
-            if (d.lock > 0 || d.cd > 0 || Math.hypot(d.x - c.x, d.z - c.z) > (c.team === this.human ? REACH[this.opt.difficulty] : 1.2)) continue;
+            if (d.lock > 0 || d.cd > 0 || Math.hypot(d.x - c.x, d.z - c.z) > (c.team === this.human ? this.by(REACH) : 1.2)) continue;
             this.tryTackle(d, c, ((c.x - d.x) * at > 0.5 ? -0.08 : 0) + (d === u ? 0.03 : 0));
             if (this.phase !== 'play' || this.pass || this.safe > 0) return;
         }
@@ -1139,13 +1145,17 @@ export class RugbyMatch extends Match {
         if (trick && !c.side) {
             // Se lo llevó puesto: el tackleador cae de espaldas y él sigue, más lento.
             this.pose(d, 'fall', 1.5); d.how = 3; d.side = 0; d.dir = Math.atan2(c.z - d.z, c.x - d.x);
-            d.vx = c.vx * 0.75; d.vz = c.vz * 0.75; this.play('hit'); this.shake = 0.25;
+            d.vx = c.vx * 0.75; d.vz = c.vz * 0.75; this.play('hit'); this.impact(d, 0.45 + this.force(c, d) * 0.4, c.vx, c.vz);
         } else { this.pose(d, 'dive', 1.05); this.beat(c, d); }
         c.vx *= 0.72; c.vz *= 0.72; this.safe = 0.3;
         this.stats[c.team].b++;
         if (this.rng.chance(0.3)) this.play('ooh');
     }
 
+    /** Con cuánta fuerza se encuentran dos: lo rápido que se acercan y lo que pesan. De 0 a 1. */
+    private force(c: Body, d: Body) { return clamp((Math.hypot(c.vx - d.vx, c.vz - d.vz) - 5) / 13, 0, 1) ** 1.7 * 0.9 + clamp((c.fue + d.fue) / 2 - 0.5, 0, 0.5) * 0.3; }
+    /** Cuánto avanza el que cayó tackleado: 1 cae para adelante, menos de 0 lo llevaron para atrás. */
+    private drive = 1;
     /** Cuánto se gastó el pick and go, o chocar sin pasarla: 0 el primero, 4 cuando ya lo espera toda la defensa. */
     private stale() { return Math.max(this.picking ? clamp(this.picks - 1, 0, 4) : 0, this.moved ? 0 : Math.min(4, this.solo)); }
     /** Cómo lo agarra, según de dónde viene: 0 a las piernas, 1 de frente con el hombro, 2 de atrás por la cintura. */
@@ -1163,13 +1173,17 @@ export class RugbyMatch extends Match {
     private tackled(c: Body, d: Body, crash = false) {
         const at = this.att(c.team), x = c.x, z = c.z;
         this.stats[d.team].a++;
-        this.play('hit');
-        this.shake = 0.35;
+        const power = this.force(c, d), v0 = [d.vx - c.vx, d.vz - c.vz];
+        this.play('hit'); this.impact(c, power, v0[0], v0[1]);
         if (!this.opt.practice && this.rng.chance(KNOCK * (1.6 - (c.st + d.st) / 2))) this.hurt(this.rng.chance(0.55) ? c : d);
         const line = L - x * at;
         d.vx = c.vx * 0.5; d.vz = c.vz * 0.5;
         const again = this.stale();
-        c.vx = at * (5 + (c.fue - d.fue) * 6 + c.fue * 2) * (1 - again * 0.24); d.vx = c.vx;
+        // De frente manda el que llega con más envión: si es el que defiende, lo para en seco o lo lleva para atrás.
+        const facing = Math.cos(Math.atan2(c.z - d.z, c.x - d.x) - c.dir) < -0.55, meets = -v0[0] * at - c.vx * at;
+        this.drive = facing ? 1 - 1.5 * clamp(meets * 0.1 - Math.max(0, c.vx * at) * 0.045 + (d.fue - c.fue) * 1.1 - 0.08, 0, 1) : 1;
+        c.vx = at * (5 + (c.fue - d.fue) * 6 + c.fue * 2) * (1 - again * 0.24) * this.drive; d.vx = c.vx;
+        if (this.drive < 0.35 && power > 0.55 && this.rng.chance(0.6)) this.play('ooh');
         this.pose(d, 'dive', 1.3); this.pose(c, 'fall', 1.6); this.wrap(c, d);
         // El segundo que llega también lo agarra: en el quince, la mitad de los tackles son de a dos.
         const pal = this.seven ? null : this.nearest(d.team, x, z, (b) => b !== d && b.lock <= 0 && b.i !== this.ctl && Math.hypot(b.x - x, b.z - z) < 2.1);
@@ -1181,7 +1195,7 @@ export class RugbyMatch extends Match {
             this.ball.holder = -1; this.stop(() => this.setRestart(d.team, -this.att(d.team) * L, true));
             return;
         }
-        if (line < 0 || (line < 1.6 && this.rng.chance(0.3 + c.fue * 0.35))) { this.tryAt(c); return; }
+        if (line < 0 || (line < 1.6 && this.drive > 0.2 && this.rng.chance(0.3 + c.fue * 0.35))) { this.tryAt(c); return; }
         if (-x * at > L) { this.annul(c); return; }
         if (this.rng.chance(0.012)) { this.penalty(c.team, x, z, 'Tackle alto', d); if (this.phase !== 'play') return; }
         // Offload: se pide con cualquier pase justo antes del golpe, y sale para el lado pedido.
@@ -1208,14 +1222,14 @@ export class RugbyMatch extends Match {
         this.poss = c.team; this.phases++;
         this.solo = this.moved ? 0 : this.solo + 1; this.moved = false;
         if (c.team === this.human && this.solo === 3 && this.picks < 2) this.say('Ya te leyeron', 'Chocás siempre igual. Movela con un pase', 'info');
-        const x = clamp(c.x + this.att(c.team) * 0.9 * (1 - this.stale() * 0.25), -L + 1, L - 0.7), z = clamp(c.z, -W + 1.5, W - 1.5);
+        const x = clamp(c.x + this.att(c.team) * 0.9 * (1 - this.stale() * 0.25) * this.drive, -L + 1, L - 0.7); this.drive = 1; const z = clamp(c.z, -W + 1.5, W - 1.5);
         this.ball = { x: x - this.att(c.team) * 0.5, y: 0.2, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
         if (!this.picking) this.picks = 0;
         this.picking = false;
         // Ganar metros da pelota rápida; si lo frenaron en seco, la limpieza tarda.
-        const T = clamp(2.25 - clamp(won, -3, 4) * 0.16 + this.rng.float(-0.3, 0.45), 1.45, 3) * (this.seven ? 0.8 : 1) * (this.human < 0 ? 1 : SLOW[this.opt.difficulty]), open = T * this.rng.float(0.42, 0.56), def = other(c.team);
+        const T = clamp(2.25 - clamp(won, -3, 4) * 0.16 + this.rng.float(-0.3, 0.45), 1.45, 3) * (this.seven ? 0.8 : 1) * (this.human < 0 ? 1 : this.by(SLOW)), open = T * this.rng.float(0.42, 0.56), def = other(c.team);
         c.lock = Math.max(c.lock, T + 0.4);
-        this.ruck = { x, z, T, joined: [], open, shut: open + (def === this.human ? FISH[this.opt.difficulty] : FISH_CPU), fish: 99, fished: false, early: false, next: 0 };
+        this.ruck = { x, z, T, joined: [], open, shut: open + (def === this.human ? this.by(FISH) : FISH_CPU), fish: 99, fished: false, early: false, next: 0 };
         for (const t of [0, 1] as Side[]) {
             const own = t === c.team, base = this.seven ? (own ? 2 : 1) : own ? 3 : rush(this.teams[t].tactics.presion);
             // Los tuyos los mandás vos: entran los de siempre menos uno, y cada toque suma otro.

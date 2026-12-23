@@ -5,7 +5,7 @@ export type QualityPref = Quality | 'auto';
 /** Los cambios en el partido: los hace el juego solo, los recomienda, o los pedís vos desde la pausa. */
 export type SubsPref = 'auto' | 'avisa' | 'no';
 export const SUBS: { id: SubsPref; label: string }[] = [{ id: 'avisa', label: 'Recomendarlos' }, { id: 'auto', label: 'Automáticos' }, { id: 'no', label: 'Los hago yo' }];
-export interface Video { subs: SubsPref; /** A qué velocidad va el partido mientras cargás una patada o un tiro. */ slow: number; /** Explica cada situación la primera vez. */ tips: boolean; cam: CamId; zoom: number; quality: QualityPref; /** Presenta la formación antes del partido. */ lineup: boolean; /** Tamaño de los botones en pantalla. */ pad: number; /** Cómo se pasa la pelota en rugby con el dedo. */ pass: PassId; /** El stick: quieto en su lugar, o donde apoyás el dedo. */ stick: StickId; /** El mapa chico. */ radar: boolean }
+export interface Video { /** La máquina se acomoda a cómo va el partido. */ adapt: boolean; subs: SubsPref; /** A qué velocidad va el partido mientras cargás una patada o un tiro. */ slow: number; /** Explica cada situación la primera vez. */ tips: boolean; cam: CamId; zoom: number; quality: QualityPref; /** Presenta la formación antes del partido. */ lineup: boolean; /** Tamaño de los botones en pantalla. */ pad: number; /** Cómo se pasa la pelota en rugby con el dedo. */ pass: PassId; /** El stick: quieto en su lugar, o donde apoyás el dedo. */ stick: StickId; /** El mapa chico. */ radar: boolean }
 export type StickId = 'fijo' | 'libre';
 export const STICKS: { id: StickId; label: string }[] = [{ id: 'fijo', label: 'Fijo' }, { id: 'libre', label: 'Donde apoyás el dedo' }];
 export const SLOWS: { id: string; label: string }[] = [{ id: '1', label: 'No' }, { id: '0.55', label: 'Un poco' }, { id: '0.3', label: 'Mucho' }];
@@ -27,12 +27,12 @@ export const QUALITIES: { id: QualityPref; label: string; hint: string }[] = [
 const KEY = 'g22-primera-video';
 
 export function loadVideo(): Video {
-    const base: Video = { subs: 'avisa', slow: 1, tips: true, cam: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'detras' : 'tv', zoom: 1, quality: 'auto', lineup: true, pad: 1, pass: 'paleta', stick: 'fijo', radar: !matchMedia('(pointer: coarse)').matches };
+    const base: Video = { adapt: true, subs: 'avisa', slow: 1, tips: true, cam: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'detras' : 'tv', zoom: 1, quality: 'auto', lineup: true, pad: 1, pass: 'paleta', stick: 'fijo', radar: !matchMedia('(pointer: coarse)').matches };
     try {
         const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Video>;
         return {
             cam: CAMERAS.some((c) => c.id === v.cam) ? v.cam! : base.cam,
-            subs: SUBS.some((z) => z.id === v.subs) ? v.subs! : base.subs,
+            adapt: typeof v.adapt === 'boolean' ? v.adapt : base.adapt, subs: SUBS.some((z) => z.id === v.subs) ? v.subs! : base.subs,
             slow: SLOWS.some((z) => Number(z.id) === v.slow) ? v.slow! : base.slow, tips: typeof v.tips === 'boolean' ? v.tips : base.tips,
             zoom: ZOOMS.some((z) => Number(z.id) === v.zoom) ? v.zoom! : base.zoom,
             lineup: typeof v.lineup === 'boolean' ? v.lineup : base.lineup,

@@ -1,12 +1,14 @@
 'use client';
 
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { CLUBS, toMatchTeam, toSevenTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
+import { awayKit, CLUBS, toMatchTeam, toSevenTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { zoneOf } from '@/features/primera/data/leagues';
 import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
 import MatchScreen from './MatchScreen';
 import { Arrow, Sheet, Stepper } from './menu';
 import type { Prefs } from './storage';
+import { teamFlag } from '@/features/primera/data/flags';
+import { Shirt } from './Shirt';
 import { BigCrest, Crest, LENGTHS, Radio } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -56,7 +58,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
         <div className={k.face}>{([0, 1] as const).map((i) => <Fragment key={i}>{i === 1 && <b aria-hidden="true">vs</b>}
             <div className={k.half} data-me={side === i || undefined}>
                 <button type="button" className={k.turn} aria-label={`${i ? 'Visitante' : 'Local'}: equipo anterior`} onClick={() => turn(i, -1)}><Arrow back /></button>
-                <button type="button" className={k.who} aria-live="polite" onClick={() => setOpen(i)}><BigCrest id={teams[i].id} name={teams[i].name} kit={teams[i].kit} /><span><strong>{teams[i].name}</strong><span>{i ? 'Visitante' : 'Local'} · {teams[i].level}</span></span></button>
+                <button type="button" className={k.who} aria-live="polite" onClick={() => setOpen(i)}><BigCrest id={teams[i].id} name={teams[i].name} kit={teams[i].kit} /><Shirt sport={sport} kit={i ? awayKit(teams[0].kit, teams[1].kit) : teams[0].kit} female={gender === 'f'} name={teamFlag(teams[i].id) ? undefined : teams[i].name} size={150} /><span><strong>{teams[i].name}</strong><span>{i ? 'Visitante' : 'Local'} · {teams[i].level}</span></span></button>
                 <button type="button" className={k.turn} aria-label={`${i ? 'Visitante' : 'Local'}: equipo siguiente`} onClick={() => turn(i, 1)}><Arrow /></button>
             </div></Fragment>)}</div>
         <div className={k.opts}>

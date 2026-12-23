@@ -98,7 +98,7 @@ class Memo {
     grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
     cycle = 0; low = -1; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
-    t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
+    t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
 
 /** Mezcla dos giros y lo deja en `o`. */
@@ -280,6 +280,12 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         } else if (!act && holder && !hk && !tuck) { this.tilt(SP2, 0.05); this.tilt(SP3, 0.06); }
         if (!(legs && kIn === 1) && m.sx < 0.97) { this.fk(); this.strafe(m.sx, m.sz); }
         if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 8) * 0.1);
+        // El peso del cuerpo: se tira hacia adentro en la curva, para atrás al frenar y para adelante al salir.
+        if (!legs && (Math.abs(m.ax) > 0.4 || Math.abs(m.az) > 0.4)) {
+            const R = qmul([Math.sin(m.az * 0.0085), 0, 0, Math.cos(m.az * 0.0085)], Rz(-m.ax * (m.ax < 0 ? 0.021 : 0.012)));
+            for (let j = 0; j < HBONES; j++) Q[j] = qmul(R, Q[j]);
+            const r = turn(R, [this.root[0], this.root[1] - M.suelo, this.root[2]]); this.root = [r[0], r[1] + M.suelo, r[2]];
+        }
         let base: Q4 = Q[PEL];
         if (act) {
             const flat = ['ready', 'trap', 'bind', 'pass', 'lift', 'flick', 'drag', 'back', 'scoop'].includes(an), pel = qmul(p.roll ? Rx(p.roll) : [0, 0, 0, 1], Rz(-p.pitch)), put = (j: number, q: Q4) => { Q[j] = lerp(Q[j], q, kIn); };
@@ -419,8 +425,12 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         let m = this.memo.get(v.i); if (!m) this.memo.set(v.i, m = new Memo());
         const same = m.anim === v.anim && v.at >= m.at - 1e-6, dt = same ? v.at - m.at : v.at, turn = (v.phase - m.phase) / (Math.PI * 2);
         if (m.mode < 0 || this.time < m.time || this.frame - m.frame > 1 || dt > 0.25 || Math.hypot(v.x - m.x, v.z - m.z) > 1.2 || turn < -1e-4 || turn > 0.5) {
-            m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0;
+            m.ax = m.az = 0; m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0;
         } else {
+            if (dt > 1e-4) {
+                const lim = (q: number) => Math.max(-13, Math.min(13, q)), fx = lim((v.vx - m.vx) / dt), fz = lim((v.vz - m.vz) / dt), c = Math.cos(v.dir), s = Math.sin(v.dir), k = Math.min(1, dt * 9), run = Math.min(1, Math.max(sp, m.sp) / 4);
+                m.ax += ((fx * c + fz * s) * run - m.ax) * k; m.az += ((fz * c - fx * s) * run - m.az) * k;
+            }
             m.t += dt; m.turn = turn; m.low += (crouch - m.low) * Math.min(1, dt * 9); m.dt = dt;
             // Un choque lo frena de golpe, pero el paso no puede saltar de una fase a otra.
             m.sp += Math.max(-16 * dt, Math.min(16 * dt, sp - m.sp));
@@ -438,7 +448,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 if (Math.abs(m.lift - v.lift) > 0.08) m.off0[3] += m.lift - v.lift;
             }
         }
-        m.anim = v.anim; m.at = v.at; m.mode = mode; m.phase = v.phase; m.x = v.x; m.z = v.z; m.dir = v.dir; m.lift = v.lift; m.time = this.time; m.frame = this.frame; m.team = v.team;
+        m.anim = v.anim; m.at = v.at; m.mode = mode; m.phase = v.phase; m.vx = v.vx; m.vz = v.vz; m.x = v.x; m.z = v.z; m.dir = v.dir; m.lift = v.lift; m.time = this.time; m.frame = this.frame; m.team = v.team;
         return m;
     }
     /** Guarda lo que se dibujó. `v` es la vista corrida y `real`, la del motor. */

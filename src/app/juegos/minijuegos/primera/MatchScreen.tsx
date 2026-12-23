@@ -10,6 +10,7 @@ import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { drawEmblem } from '@/features/primera/render/emblem';
 import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useQuietMusic } from './music';
+import { keepLean, leanOf } from './ritmo';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
 import Lineup from './Lineup';
@@ -171,6 +172,8 @@ async function goFull() {
 /** Celular parado: game.module.css dibuja el juego girado un cuarto de vuelta, así que los toques también se giran. */
 const spotOf = (e: { clientX: number; clientY: number }) => (matchMedia(SIDEWAYS).matches ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+/** Un golpe en el joystick, si tiene motor. */
+const rumble = (pad: Gamepad | null, v: number) => { try { void pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 90 + v * 130, strongMagnitude: v, weakMagnitude: v * 0.6 }).catch(() => {}); } catch { /* sin motor */ } };
 
 /** Lo que cada deporte agrega al partido común. */
 type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void };
@@ -244,10 +247,12 @@ export default function MatchScreen(props: MatchProps) {
 
     useEffect(() => {
         const cv = canvas.current!;
-        const touchy = matchMedia('(pointer: coarse)').matches;
+        const touchy = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Se acomoda en los partidos de verdad: ni en la práctica, ni en el tutorial, ni en el desafío del día, que es igual para todos.
+        const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut;
         const start: Quality = vid.current.quality === 'auto' ? guess(touchy) : vid.current.quality;
         const A: MatchTeam = { ...home, players: home.players.slice() }, B: MatchTeam = { ...away, players: away.players.slice(), kit: awayKit(home.kit, away.kit) };
-        const m = createMatch(sport, A, B, { seed, seconds, difficulty, human, knockout, practice: drill, start: late });
+        const m = createMatch(sport, A, B, { seed, seconds, difficulty, human, knockout, practice: drill, start: late, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
         match.current = m;
         let scene: Scene;
         try { scene = new Scene(cv, m, { female, quality: start }); } catch { setError(true); return; }
@@ -377,7 +382,14 @@ export default function MatchScreen(props: MatchProps) {
         /** Mientras cargás una patada, el partido entero baja la velocidad si así lo elegiste. */
         let pace = 1;
         const loading = () => m.human >= 0 && (m as Extra).poss === m.human && !!m.meter && (m.meter.kind === 'aim' || (m.meter.kind === 'power' && (m.meter.v > 0 || m.phase === 'place' || m.phase === 'set')));
-        let shown: Frame | null = null;
+        let shown: Frame | null = null, felt = 0, stun = 0, calmHit = 9, counted = false;
+        /** Un golpe fuerte: todo se clava un instante, el celular vibra y el joystick también. */
+        const feel = () => {
+            const q = m.blow; if (q.id === felt) return; felt = q.id;
+            if (m.human < 0) return;
+            if (touchy) buzz(Math.round(8 + q.v * 42)); if (dev.current === 'pad') rumble(pad, q.v);
+            if (q.v > 0.5 && calmHit > 0.7) { stun = 0.035 + q.v * 0.075; calmHit = 0; }
+        };
         const frame = (now: number) => {
             if (dead) return;
             raf = requestAnimationFrame(frame);
@@ -396,10 +408,13 @@ export default function MatchScreen(props: MatchProps) {
                     if (skip.current || rp.t >= rp.l.length - 1) rp = null;
                 } else {
                     pace += ((loading() ? vid.current.slow : 1) - pace) * Math.min(1, dt * 14);
-                    acc += dt * pace; teachNow(dt); if (!paused.current) restNow();
+                    calmHit += dt; acc += dt * pace * (stun > 0 ? 0.05 : 1); stun -= dt; teachNow(dt); if (!paused.current) restNow();
                     for (let n = 0; acc >= DT && n < 6; n++) {
                         acc -= DT; read(); m.step(input); step++; if (guide) learn();
-                        for (const x of m.sfx) { snd.play(x); if (touchy && m.human >= 0 && (x === 'hit' || x === 'roar')) buzz(x === 'hit' ? 18 : 60); }
+                        for (const x of m.sfx) { snd.play(x, x === 'hit' ? m.blow.v : undefined); if (touchy && m.human >= 0 && x === 'roar') buzz(60); }
+                        feel();
+                        // Cómo te fue queda anotado una vez, al terminar: con eso arranca el próximo.
+                        if (m.over && !counted) { counted = true; if (tuned && m.human >= 0) { const me = m.human as Side; keepLean(sport, difficulty, home.tactics.formation === 'seven' ? 'seven' : sport, m.score[me] - m.score[me ? 0 : 1]); } }
                         if (step % 2 === 0) { rec.push(snap(m)); if (rec.length > 110) rec.shift(); }
                         if (m.replay !== seen) { seen = m.replay; wait = 0.9; }
                         if (wait > 0) { wait -= DT; if (wait <= 0 && rec.length > 60) { rp = { l: rec.slice(-96), t: 0 }; skip.current = false; break; } }
@@ -425,7 +440,7 @@ export default function MatchScreen(props: MatchProps) {
             // Cuando se rearma el juego en otro lado, un fundido corto: si no, parece que la pelota apareció ahí.
             if (shown && moved(shown, view)) { scene.cut(); canvas.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
             shown = view;
-            scene.draw(view, { mode: m.cam, at: m.camAt, shake: m.shake, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
+            scene.draw(view, { mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
@@ -645,6 +660,7 @@ export default function MatchScreen(props: MatchProps) {
             {menu === 'video' && <Panel label="Ajustes" className={s.video}><h2>Ajustes</h2>
                 {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>Mientras cargás y apuntás, todo el partido va más despacio.</p>
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}
+                {human >= 0 && !practice && !late && !debut && <><Radio label="Dificultad que se adapta" value={video.adapt ? 'si' : 'no'} onChange={(v) => { setVideo({ adapt: v === 'si' }); m!.opt.adapt = v === 'si' ? leanOf(sport, difficulty) : undefined; }} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No, siempre igual' }]} /><p>Si vas perdiendo por mucho, afloja un poco. Si ganás fácil, aprieta.</p></>}
                 {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}
                 {coarse && human >= 0 && <><Radio label="Stick" value={video.stick} onChange={(v) => setVideo({ stick: v as StickId })} options={STICKS} /><Radio label="Botones" value={String(video.pad)} onChange={(v) => setVideo({ pad: Number(v) })} options={PADS} /></>}
                 <Radio label="Mapa chico" value={video.radar ? 'si' : 'no'} onChange={(v) => setVideo({ radar: v === 'si' })} options={[{ id: 'si', label: 'A la vista' }, { id: 'no', label: 'Escondido' }]} />

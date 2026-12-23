@@ -2,6 +2,7 @@
  * Lo común a los dos partidos: cuerpos, pelota, entrada y reloj. Metros y segundos.
  * x corre a lo largo de la cancha, z a lo ancho, y para arriba. Paso fijo de 1/60.
  */
+import { between, goalOf, type Pace } from './adapt.ts';
 import { createRng, type Rng } from '../../career/engine/random.ts';
 import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
 
@@ -114,7 +115,9 @@ export interface LateStart {
     /** Metros pasando la mitad de la cancha, para el lado que ataca `poss`. */ x: number; z: number;
     /** Diferencia de puntos con la que `poss` cumple y se corta el partido. */ need: number;
 }
-export interface MatchOptions { seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
+/** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
+export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }
+export interface MatchOptions { /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
 export interface Change { slot: number; bench: number }
@@ -151,6 +154,12 @@ export abstract class Match {
     /** Sube uno cuando hay algo para repetir. */
     replay = 0;
     shake = 0;
+    /** El último golpe fuerte, para que la pantalla lo haga sentir. */
+    blow: Blow = { id: 0, t: 9, v: 0, x: 0, z: 0, dx: 0, dz: 0 };
+    protected impact(b: Body, v: number, dx: number, dz: number) {
+        const d = Math.hypot(dx, dz) || 1; this.blow = { id: this.blow.id + 1, t: 0, v: clamp(v, 0, 1), x: b.x, z: b.z, dx: dx / d, dz: dz / d };
+        this.shake = Math.max(this.shake, 0.14 + 0.4 * this.blow.v);
+    }
     human: Side | -1;
 
     constructor(home: MatchTeam, away: MatchTeam, opt: MatchOptions) {
@@ -193,6 +202,7 @@ export abstract class Match {
     /** El desgaste de un rato de juego. La primera línea se gasta antes, y en hockey el que está en el banco se recupera. */
     private clocked = 0;
     protected tire(game: number) {
+        this.weigh();
         this.clocked += game;
         const k = game / this.whole, field = new Set<string>();
         for (const b of this.bodies) {
@@ -299,8 +309,21 @@ export abstract class Match {
         const n = this.nearest(t === 0 ? 1 : 0, x, z, (b) => b.lock <= 0);
         return n ? Math.hypot(n.x - x, n.z - z) : 99;
     }
-    /** Cuánto da la máquina en esta dificultad. */
-    get cpu() { return CPU[this.sport][this.opt.difficulty]; }
+    /** Cuánto da la máquina en esta dificultad, ya acomodada a cómo va el partido. */
+    get cpu() { return this.eased ?? CPU[this.kind][this.opt.difficulty]; }
+    protected get kind(): Pace { return this.sport; }
+    /** Hacia dónde se corrió la máquina: -1 afloja, 1 aprieta. */
+    tilt = 0; private eased: { speed: number; tackle: number; brain: number } | null = null;
+    /** Una tabla por dificultad, leída donde está la máquina ahora. */
+    protected by(table: Record<Difficulty, number>) { return between(table, this.opt.difficulty, this.tilt); }
+    /** Se corre de a poco, medio minuto de punta a punta: nadie tiene que notar un salto. */
+    private weigh() {
+        if (this.opt.adapt === undefined || this.human < 0 || this.opt.practice || this.opt.start) { this.tilt = 0; this.eased = null; return; }
+        const to = goalOf(this.kind, this.score[this.human as Side] - this.score[other(this.human as Side)], this.opt.adapt), was = this.tilt;
+        this.tilt += clamp(to - was, -DT / 15, DT / 15); if (this.tilt === was && this.eased) return;
+        const T = CPU[this.kind], q = (k: 'speed' | 'tackle' | 'brain') => this.by({ facil: T.facil[k], normal: T.normal[k], dificil: T.dificil[k], leyenda: T.leyenda[k] });
+        this.eased = { speed: q('speed'), tackle: q('tackle'), brain: q('brain') };
+    }
     topSpeed(b: Body): number {
         const cpu = this.human !== -1 && b.team !== this.human ? this.cpu.speed : 1;
         return (5.7 + b.vel * 3.3) * (0.82 + 0.18 * b.st) * cpu;
@@ -326,6 +349,8 @@ export abstract class Match {
         const v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.6);
         this.push(b, d > 0.05 ? (dx / d) * v : 0, d > 0.05 ? (dz / d) * v : 0, b.i === this.ctl || b.i === this.ball.holder ? 13 : 10.5);
     }
+    /** Cuánto le pide el stick en contra de lo que trae: 0 sigue derecho, 1 quiere volver a toda carrera. A más velocidad, más cuesta. */
+    protected swerve(b: Body, mx: number, mz: number) { const v = Math.hypot(b.vx, b.vz), m = Math.hypot(mx, mz); return m < 0.1 ? 0 : clamp((0.7 - (b.vx * mx + b.vz * mz) / ((v || 1) * m)) / 1.4, 0, 1) * clamp((v - 4) / 4, 0, 1); }
     protected push(b: Body, wx: number, wz: number, acc = 13) {
         const ax = wx - b.vx, az = wz - b.vz, a = Math.hypot(ax, az), m = acc * DT;
         const k = a > m ? m / a : 1;
@@ -370,6 +395,7 @@ export abstract class Match {
                 a.x -= (dx / d) * p; a.z -= (dz / d) * p; b.x += (dx / d) * p; b.z += (dz / d) * p;
             }
         }
+        this.blow.t += DT;
         if (this.shake > 0) this.shake = Math.max(0, this.shake - DT * 2);
     }
     faceBall(b: Body) { if (Math.hypot(b.vx, b.vz) < 0.8) b.dir = turn(b.dir, Math.atan2(this.ball.z - b.z, this.ball.x - b.x), 6 * DT); }

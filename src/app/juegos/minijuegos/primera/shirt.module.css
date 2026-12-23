@@ -1,0 +1,8 @@
+.shirt { position: relative; display: block; flex: none; width: var(--w); height: var(--w); }
+.shirt > *, .turn > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shirt > canvas, .turn > canvas { opacity: 0; }
+.shirt[data-ok] > svg, .turn[data-ok] > svg { visibility: hidden; }
+.shirt[data-ok] > canvas, .turn[data-ok] > canvas { opacity: 1; }
+.turn { position: relative; aspect-ratio: 1; padding: 0; background: none; border: 0; border-radius: 14px; cursor: grab; touch-action: none; }
+.turn:active { cursor: grabbing; }
+@media (prefers-reduced-motion: no-preference) { .shirt > canvas, .turn > canvas { transition: opacity .16s ease-out; } }

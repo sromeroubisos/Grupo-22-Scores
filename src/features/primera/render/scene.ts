@@ -2,7 +2,7 @@
  * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
  * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
  */
-import { DROP, dropBall, type Match, type Side } from '../match/core.ts';
+import { DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
 import type { Sport } from '../data/model.ts';
 import { rgb } from '../data/model.ts';
 import { lookOf } from '../data/faces.ts';
@@ -226,13 +226,14 @@ void main(){
 export const HFS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;
 in vec3 N, O, P; in vec4 U; flat in float R; flat in int I; out vec4 C;
-uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine, self; uniform sampler2D bones, nums, skin, names; uniform sampler2DShadow smap; uniform mat4 LM;${ROOF}
+uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine, self, only; uniform sampler2D bones, nums, skin, names, crest; uniform sampler2DShadow smap; uniform mat4 LM;${ROOF}
 vec4 t(int k){ return texelFetch(bones, ivec2(${HBONES * 3}+k, I), 0); }
 float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 float ns(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x), f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x), f.y), f.z); }
 void main(){
   int r = int(R+.5);
+  if (only > .5 && r != ${PART.shirt}) discard; // la camiseta sola, para los menús
   vec4 X = r == 0 || (r > 5 && r < 9) ? texture(skin, U.xy) : vec4(1.);
   if ((r == ${PART.hair} || r == ${PART.brow}) && X.a < .4) discard;
   if (abs(shadow) > .5) { C = vec4(0.,.02,.05,dark); return; }
@@ -263,7 +264,8 @@ void main(){
     if (t(7).w > .5 && abs(z) > .46+1.1*(y-.32)*(y-.32) && y < .68 && !arm) c = t(9).rgb;
     if (U.w < .16) c = t(7).rgb; else if (U.w > .905) c = t(8).rgb;
     bool back = O.x < .0;
-    if (!back) { float e = length(vec2((z+.42)/.13, (y-.70)/.066)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.16) c *= .4; }
+    if (!back && only > 1.5) { vec2 q = vec2(.5-(z+.42)/.36, .5-(y-.70)/.19); if (all(lessThan(abs(q-.5), vec2(.5)))) { vec4 k = texture(crest, q); c = mix(c, k.rgb/max(k.a,.01), k.a); } }
+    else if (!back) { float e = length(vec2((z+.42)/.13, (y-.70)/.066)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.16) c *= .4; }
     else if (t(8).w > .5 && abs(z) < .54 && y > .74 && y < .86) {
       float n = t(8).w-.5; vec2 uv = vec2(z/1.08+.5, 1.-(y-.74)/.12), cell = vec2(mod(floor(n),4.), floor(floor(n)/4.));
       vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.); vec4 q = texture(names, (cell+uv)/vec2(4.,32.)); c = mix(c, 1.-ink, q.g*.85); c = mix(c, ink, q.r);
@@ -284,6 +286,7 @@ void main(){
   else if (r == ${PART.cap}) { c = S.w > .5 ? A.rgb : vec3(.07,.07,.08); gloss = S.w > .5 ? .35 : .08; if (S.w < .5) c += .05*step(.5, fract(O.z*22.+.25))*step(.5, fract(O.x*22.)); }
   else if (r == ${PART.cage}) { c = vec3(.12); gloss = .5; }
   else { c = A.rgb; cloth = .2; gloss = .15; }
+  if (only > .5) { cloth *= .5; ao = mix(ao, 1., .55); if (!gl_FrontFacing) c *= .42; } // por el cuello y las mangas se ve el revés
   if (cloth > 0.) {
     if (fine > 1.5 && length(eye-P) < 26.) { vec3 g = O*vec3(16.,9.,16.) + T.z*40.; float e = .22, a = ns(g); vec3 w = vec3(ns(g+vec3(e,0,0)), ns(g+vec3(0,e,0)), ns(g+vec3(0,0,e)))-a; g = O*vec3(38.,20.,38.)+T.z*17.; float b = ns(g); w += .45*(vec3(ns(g+vec3(e,0,0)), ns(g+vec3(0,e,0)), ns(g+vec3(0,0,e)))-b); nn = normalize(nn - cloth*w*1.5); ao *= .9+.2*a; }
     else if (fine > .5) nn = normalize(nn + cloth*.1*vec3(sin(O.y*62.+O.z*21.+O.x*9.), sin(O.z*48.+O.y*30.)*.5, sin(O.y*44.-O.z*37.+O.x*25.)));
@@ -455,7 +458,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
 ];
-export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number } | null; shake: number; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number }
+export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number } | null; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number }
 
 type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe';
 /** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
@@ -609,10 +612,12 @@ export class Scene {
         draw(M); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.smap!.t); gl.activeTexture(gl.TEXTURE0);
         return M;
     }
+    private felt = 0;
     /** Gotas de la cancha mojada y pasto que salta: poca cosa y chica, para que se note el golpe. */
-    private spray(f: Frame, dt: number, out: Batches) {
+    private spray(f: Frame, dt: number, out: Batches, hit?: Blow) {
         const rugby = this.sport === 'rugby', b = f.ball, sp = Math.hypot(b.vx, b.vz); this.spat += dt;
         const put = (x: number, z: number, vx: number, vz: number, n: number) => { for (let i = 0; i < n && this.bits.length < 60; i++) { const a = Math.random() * 6.28, q = 0.4 + Math.random(); this.bits.push({ x, y: 0.05, z, vx: vx + Math.cos(a) * q, vy: 1 + Math.random() * 1.6, vz: vz + Math.sin(a) * q, t: 0 }); } };
+        if (hit && hit.id !== this.felt) { this.felt = hit.id; if (rugby && hit.v > 0.4) put(hit.x, hit.z, hit.dx * 1.6 * hit.v, hit.dz * 1.6 * hit.v, Math.round(4 + hit.v * 14)); }
         if (this.spat > 0.03 && dt > 0) {
             this.spat = 0;
             if (!rugby && b.y < 0.2 && sp > 9) put(b.x, b.z, b.vx * 0.22, b.vz * 0.22, 2);
@@ -701,8 +706,9 @@ export class Scene {
         const fx = this.face[0] + (f0[0] / fl - this.face[0]) * q, fz = this.face[1] + (f0[1] / fl - this.face[1]) * q, n = Math.hypot(fx, fz);
         this.face = n > 0.05 ? [fx / n, fz / n] : [f0[0] / fl, f0[1] / fl];
         this.fov += ((asp < 1 ? fov * 1.25 : fov) - this.fov) * q; this.first = false;
-        const sh = cam.shake * 0.12, ey = [this.eye[0] + Math.sin(time * 61) * sh, this.eye[1] + Math.cos(time * 53) * sh, this.eye[2]];
-        return { VP: mul(perspective(this.fov, asp, 0.5, 420), lookAt(ey, this.look)), ey, asp };
+        const hit = cam.blow, push = hit && !replay && cam.shake > 0 ? hit.v * hit.v * Math.exp(-hit.t * 9) : 0; // el golpe empuja la cámara para el lado del choque y la acerca
+        const sh = cam.shake * 0.12, ey = [this.eye[0] + Math.sin(time * 61) * sh + (hit?.dx ?? 0) * push * 0.45, this.eye[1] + Math.cos(time * 53) * sh - push * 0.12, this.eye[2] + (hit?.dz ?? 0) * push * 0.45];
+        return { VP: mul(perspective(this.fov * (1 - push * 0.07), asp, 0.5, 420), lookAt(ey, this.look)), ey, asp };
     }
 
     draw(f: Frame, cam: CamAsk, marks: { x: number; /** Con altura, la marca va parada: es un lugar del arco. */ y?: number; z: number; r: number; c: string }[], time: number, dt: number, replay = false) {
@@ -722,7 +728,7 @@ export class Scene {
             rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
         }
         if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
-        if (tier.mirror) this.spray(f, replay ? 0 : dt, out);
+        if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
         const bm = ident(); const hold = rugby ? rig.held : null; if (hold) bm.set(hold); else move(bm, b.x, Math.max(b.y, rugby ? BALL[1] : 0.06), b.z);
         if (rugby) {

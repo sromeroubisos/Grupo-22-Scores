@@ -6,7 +6,8 @@ import type { League } from '@/features/primera/season/custom';
 import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { BadgeEditor, Shield } from './Shield';
 import { TeamBoard } from './squad';
-import { Dial, Jersey, KitColors, useBack } from './ui';
+import { ShirtTurn } from './Shirt';
+import { Dial, KitColors, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 
@@ -58,9 +59,9 @@ export default function TeamEditor({ start, real, sport, teams, leagues, onChang
             <button type="button" className={`${s.go} ${k.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
         <Rail<Part> label="Partes del equipo" value={part} onChange={setPart} items={PARTS} />
         <div key={part} className={k.pane} data-fix={part === 'plantel' || undefined}>
-            {part === 'camiseta' && <div className={k.shirtBig}><Jersey kit={t.kit} size={240} number={10} /><div><Stepper label="Diseño" value={t.kit.pattern} onChange={(v) => setT({ ...t, kit: { ...t.kit, pattern: v as Pattern } })} options={PATTERNS} /><KitColors kit={t.kit} onChange={(kit) => setT({ ...t, kit })} /></div></div>}
+            {part === 'camiseta' && <div className={k.shirtBig}><ShirtTurn sport={sport} kit={t.kit} female={t.gender === 'f'} name={t.name || 'Club'} size={240} /><div><Stepper label="Diseño" value={t.kit.pattern} onChange={(v) => setT({ ...t, kit: { ...t.kit, pattern: v as Pattern } })} options={PATTERNS} /><KitColors kit={t.kit} onChange={(kit) => setT({ ...t, kit })} /></div></div>}
             {part === 'escudo' && <BadgeEditor name={t.name} kit={t.short ? { ...t.kit, ...(t.kit.badge ? { badge: { ...t.kit.badge, text: tag } } : {}) } : t.kit} onChange={(kit) => setT({ ...t, kit })} />}
-            {part === 'plantel' && <TeamBoard sport={sport} formation={t.tactics!.formation} squad={t.squad!} kit={t.kit} sel={-1} onTap={setOn}><p>Tocá a un jugador para cambiarlo.</p></TeamBoard>}
+            {part === 'plantel' && <TeamBoard sport={sport} formation={t.tactics!.formation} squad={t.squad!} kit={t.kit} female={t.gender === 'f'} sel={-1} onTap={setOn}><p>Tocá a un jugador para cambiarlo.</p></TeamBoard>}
             {part === 'datos' && <div className={k.data}>
                 <label>Nombre<input value={t.name} maxLength={28} onChange={(e) => setT({ ...t, name: e.target.value })} /></label>
                 <label>Sigla, para el marcador<input value={t.short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setT({ ...t, short: e.target.value.replace(/[^\p{L}\d]/gu, '') })} /></label>

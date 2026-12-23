@@ -30,7 +30,8 @@ import RealStart from './RealStart';
 import { BadgeEditor, Shield } from './Shield';
 import { Energy, TeamBoard } from './squad';
 import { protect, today, type Prefs } from './storage';
-import { BigCrest, Dial, Jersey, KitColors, MatchPrefs, Radio, Table, TeamName, toResult, useBack } from './ui';
+import { ShirtTurn } from './Shirt';
+import { BigCrest, Dial, KitColors, MatchPrefs, Radio, Table, TeamName, toResult, useBack } from './ui';
 import { AroundList, AroundView } from './Around';
 import Face from './Face';
 import Scorers from './Scorers';
@@ -144,7 +145,7 @@ export function NewClub({ sport, franchise, onCreate, onBack }: { /** El torneo 
     const sheet = importing && <Sheet title="Traer un club guardado" onClose={() => setImporting(false)}><ClubBackup sport={sport} career={null} onImport={onCreate} /></Sheet>;
     return <section className={k.match}>
         <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{franchise ? 'Tu franquicia' : 'Mi Club'}</h2><div className={k.end}>{!franchise && bring}</div></header>
-        <div className={k.found}><span><Shield big name={name} kit={full} size={190} /><Jersey kit={kit} size={120} number={10} /></span><div>
+        <div className={k.found}><span><Shield big name={name} kit={full} size={190} /><ShirtTurn sport={sport} kit={full} female={gender === 'f'} name={name.trim() || 'Club'} size={120} /></span><div>
             <label>Nombre<input value={name} maxLength={28} onChange={(e) => setName(e.target.value)} /></label>
             <button type="button" className={s.alt} onClick={() => setName(names[(names.indexOf(name) + 1) % names.length])}>Otro nombre</button>
             <label>Sigla<input value={short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setShort(e.target.value.replace(/[^\p{L}\d]/gu, ''))} /></label>
@@ -268,7 +269,7 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const tap = (j: number) => { if (i < 0) setSel(c.squad[j].id); else if (j === i) setFile(true); else { onChange(swap(c, i, j)); clear(); } };
     const blocked = (j: number) => i >= 0 && j !== i && ((i < S && !!c.squad[j].inj) || (j < S && !!p?.inj));
     return <>
-        <TeamBoard live sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
+        <TeamBoard live sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} female={c.gender === 'f'} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
             {p ? <><button type="button" className={k.look} onClick={() => setFile(true)}>Ficha de {nameOf(p)}</button><p role="status">Tocá a otro para cambiarlos.</p></> : <><button type="button" className={s.alt} onClick={() => onChange(autoLineup(c))}>Armar el mejor</button><button type="button" className={s.alt} onClick={() => setEvo(true)}>Evolución</button></>}
         </TeamBoard>
         {evo && <Sheet wide title="Evolución del plantel" onClose={() => setEvo(false)}><p className={s.note}>Cuánto cambió cada uno desde el cierre de la temporada anterior. El que juega seguido crece más.</p><ul className={m.evo}>{c.squad.map((q) => ({ q, by: grown(c, q) })).sort((a, b) => b.by - a.by || ovr(b.q) - ovr(a.q)).map(({ q, by }) => <li key={q.id}><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age} años · techo {q.pot}</small></span><b>{ovr(q)}</b><em data-up={by > 0 || undefined}>{by > 0 ? `+${by}` : by < 0 ? `−${-by}` : '='}</em></li>)}</ul></Sheet>}
@@ -351,7 +352,7 @@ function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'obras' |
 function Settings({ c, onChange, onClose }: { c: Career; onChange: (c: Career | null) => void; onClose: () => void }) {
     const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } });
     return <><Sheet title="Ajustes del club" onClose={onClose}><div className={k.set}>
-        <div className={k.shirt}><Jersey kit={kit} size={96} number={10} /><Stepper label="Diseño" value={kit.pattern} onChange={(v) => put({ ...kit, pattern: v as Pattern })} options={PATTERNS} /><KitColors kit={kit} onChange={put} /></div>
+        <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={kit} female={c.gender === 'f'} name={c.you.name} size={132} /><Stepper label="Diseño" value={kit.pattern} onChange={(v) => put({ ...kit, pattern: v as Pattern })} options={PATTERNS} /><KitColors kit={kit} onChange={put} /></div>
         <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={c.you.name} kit={kit} size={40} />Cambiar escudo</button>
         <h3>Copia de seguridad</h3><ClubBackup real={!c.ut} sport={c.sport} career={c} onImport={onChange} />
         <button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar el club</button>

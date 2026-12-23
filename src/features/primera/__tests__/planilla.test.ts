@@ -33,7 +33,8 @@ for (const sport of ['rugby', 'hockey'] as const) {
             if (l.length) {
                 seen = true; const pl = m.teams[0].players, slots = m.slots(0), out = l.map((q) => pl[q.slot]), into = l.map((q) => pl[q.bench]);
                 l.forEach((q, k) => { assert.equal(into[k].pos, slots[q.slot].pos); assert.ok(m.fuelOf(into[k]) > m.fuelOf(out[k])); assert.ok(q.bench >= S); });
-                if (sport === 'rugby') assert.ok(['PI', 'HO'].includes(slots[l[0].slot].pos));
+                // La primera línea va antes que nadie, salvo que ya haya entrado una fresca.
+                if (sport === 'rugby' && [0, 1, 2].some((q) => m.fuelOf(pl[q]) < 0.74)) assert.ok(['PI', 'HO'].includes(slots[l[0].slot].pos));
                 for (const q of l) assert.ok(m.substitute(0, q.slot, q.bench));
                 assert.deepEqual(l.map((q) => pl[q.slot].id), into.map((p) => p.id));
             }

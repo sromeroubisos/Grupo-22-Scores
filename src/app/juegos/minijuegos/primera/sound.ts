@@ -1,7 +1,7 @@
 import type { Sfx } from '@/features/primera/match/core';
 
 /** Sonido del partido: hinchada, silbato y golpes grabados (public/juegos/primera/sonidos). Lo que no cargó suena sintetizado. */
-export interface Sound { start(): void; play(s: Sfx): void; crowd(v: number): void; mute(on: boolean): void; stop(): void }
+export interface Sound { start(): void; play(s: Sfx, /** Con cuánta fuerza, de 0 a 1. Solo cambia los golpes. */ v?: number): void; crowd(v: number): void; mute(on: boolean): void; stop(): void }
 
 const DIR = '/juegos/primera/sonidos/', NAMES = ['cancha', 'aliento', 'aplauso', 'festejo', 'festejo2', 'uh', 'uh2', 'silbato', 'final', 'golpe1', 'golpe2', 'golpe3', 'caida1', 'patada1', 'patada2', 'patada3', 'palo1', 'palo2', 'palo3'];
 export const SOUND_FILES = NAMES.map((n) => `${DIR}${n}.mp3`);
@@ -38,11 +38,11 @@ export function createSound(): Sound {
         }).catch(() => {});
     };
     /** Toca un archivo; `false` si todavía no está. Con `vary`, cada golpe suena un poco distinto. */
-    const clip = (names: string[], v: number, vary = 0, to: AudioNode = out) => {
+    const clip = (names: string[], v: number, vary = 0, delay = 0) => {
         const c = ctx!, b = clips.get(names[Math.floor(Math.random() * names.length)]);
         if (!b) return false;
         const q = c.createBufferSource(), g = c.createGain(); q.buffer = b; q.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary; g.gain.value = v;
-        q.connect(g).connect(to); q.start(); return true;
+        q.connect(g).connect(out); q.start(c.currentTime + delay); return true;
     };
     const tone = (type: OscillatorType, f0: number, f1: number, t: number, v: number, delay = 0) => {
         const c = ctx!, o = c.createOscillator(), g = c.createGain(), at = c.currentTime + delay;
@@ -59,12 +59,16 @@ export function createSound(): Sound {
     const whistle = (t: number, delay = 0) => { tone('square', 2350, 2300, t, 0.05, delay); tone('sine', 2820, 2780, t, 0.08, delay); };
     return {
         start,
-        play(s) {
+        play(s, v = 0.5) {
             if (!ctx || muted) return;
             if (s === 'whistle') { if (!clip(['silbato'], 0.45)) whistle(0.32); }
             else if (s === 'long') { if (!clip(['final'], 0.45)) { whistle(0.3); whistle(0.3, 0.4); whistle(0.8, 0.8); } clip(['aplauso'], 0.45); }
             else if (s === 'kick') { tone('sine', 170, 55, 0.16, 0.45); if (!clip(['patada1', 'patada2', 'patada3'], 0.7, 0.06)) hiss(900, 0.07, 0.3); }
-            else if (s === 'hit') { tone('sine', 110, 40, 0.2, 0.5); if (!clip(['golpe1', 'golpe2', 'golpe3', 'caida1'], 0.75, 0.1)) hiss(380, 0.16, 0.6); }
+            else if (s === 'hit') {
+                // Cuanto más fuerte, más grave y más lleno; y los dos cuerpos caen un instante después.
+                tone('sine', 128 - v * 34, 36, 0.16 + v * 0.14, 0.26 + v * 0.5); if (!clip(['golpe1', 'golpe2', 'golpe3'], 0.42 + v * 0.62, 0.1)) hiss(380, 0.16, 0.3 + v * 0.6);
+                if (v > 0.45) { hiss(210, 0.09, v * 0.9, 0.004); clip(['caida1'], v * 0.6, 0.12, 0.2); }
+            }
             else if (s === 'pass') hiss(1500, 0.09, 0.12);
             else if (s === 'wood') { if (!clip(['palo1', 'palo2', 'palo3'], 0.6, 0.08)) { tone('triangle', 900, 420, 0.06, 0.3); hiss(2400, 0.04, 0.2); } }
             else if (s === 'roar') { if (!clip(['festejo', 'festejo2'], 0.95)) { hiss(700, 3.4, 1.5, 0.25); hiss(1300, 2.4, 0.7, 0.3); } chant = ctx.currentTime + 14; }

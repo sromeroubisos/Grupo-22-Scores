@@ -33,7 +33,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['El aire', 'La barra al lado del nombre. Correr a fondo la gasta y trotar la devuelve. Sin aire se corre menos.'],
         ['El cansancio', 'Jugar baja la energía de una fecha a la otra. Cuanto menos tiene, menos rinde y más se lesiona. Por debajo de 60 te avisamos.'],
         ['La táctica', 'Ancho, ritmo, presión y juego de pie cambian dónde se paran y qué eligen tus compañeros. Se nota cuando jugás.'],
-        ['La dificultad', 'Cambia qué tan rápido corren y deciden los rivales. No toca la valoración de nadie.'],
+        ['La dificultad', 'Cambia qué tan rápido corren y deciden los rivales. No toca la valoración de nadie. Además se adapta: si vas perdiendo por mucho afloja un poco, y si ganás fácil aprieta. Se apaga desde la pausa, en Ajustes.'],
         ['Simular', 'El resultado sale de la diferencia de nivel, el cansancio y la suerte. La táctica no cuenta.'],
     ],
     club: () => [

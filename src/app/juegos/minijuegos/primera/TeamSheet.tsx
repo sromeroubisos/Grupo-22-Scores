@@ -14,7 +14,7 @@ import m from './modes.module.css';
 export default function TeamSheet({ sport, team, female, level, row, place, note, onClose }: { sport: Sport; team: MatchTeam; female: boolean; level: number; row?: Row; /** En qué puesto va y de qué torneo. */ place?: string; note?: string; onClose: () => void }) {
     const [sel, setSel] = useState(-1), p = team.players[sel];
     return <Sheet wide title={team.name} onClose={onClose}><div className={m.rival}>
-        <TeamBoard sport={sport} formation={team.tactics.formation} squad={team.players} kit={team.kit} sel={sel} onTap={(i) => setSel(i === sel ? -1 : i)} onClear={() => setSel(-1)}>
+        <TeamBoard sport={sport} formation={team.tactics.formation} squad={team.players} kit={team.kit} female={female} sel={sel} onTap={(i) => setSel(i === sel ? -1 : i)} onClear={() => setSel(-1)}>
             {p ? <div className={m.card} role="status"><strong><Face shot="cara" className={m.mug} sport={sport} female={female} kit={team.kit} p={p} /><span>{nameOf(p)}</span><b>{ovr(p)}</b></strong><small>{POS_LABEL[p.pos]} · {p.age} años · puede llegar a {p.pot}</small>
                 <dl>{SKILL_KEYS.map((q) => <div key={q}><dt>{skillLabel(sport, p.pos, q)}</dt><dd>{p.sk[q]}</dd></div>)}</dl></div>
                 : <div className={m.card}><strong><Crest id={team.id} name={team.name} kit={team.kit} size={40} /><span>Valoración</span><b>{Math.round(level)}</b></strong>

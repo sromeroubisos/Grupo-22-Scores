@@ -6,7 +6,7 @@
  * Los mata-mata empatados se definen mano a mano: ocho segundos desde las 23 contra la arquera.
  */
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { CPU, DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN } from './core.ts';
+import { DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN } from './core.ts';
 
 export const L = 45.7;
 export const W = 27.5;
@@ -608,7 +608,7 @@ export class HockeyMatch extends Match {
         const gz = b.z + b.vz * Math.max(0, (L - b.x * dir) / Math.max(1, Math.abs(b.vx)));
         if (Math.abs(gz) > GW + 0.35) return false; // se va sola
         const dz = Math.abs(cz - k.z);
-        const cpu = this.human !== -1 && t !== this.human ? (CPU.hockey[this.opt.difficulty].tackle - 1) * 0.35 : 0;
+        const cpu = this.human !== -1 && t !== this.human ? (this.cpu.tackle - 1) * 0.35 : 0;
         const p = clamp(0.99 - dz * (0.62 - k.def * 0.25) - Math.max(0, v - 18) * 0.02 - b.y * 0.07 + (k.def - 0.6) * 0.45 + cpu - (this.empty[t] ? 0.35 : 0) + (s.bonus === 9 ? 0 : s.bonus), 0.05, 0.95);
         k.side = Math.sign(cz - k.z) || 1;
         this.pose(k, dz > 0.55 ? 'save' : 'trap', dz > 0.55 ? 0.95 : 0.25);
@@ -893,7 +893,7 @@ export class HockeyMatch extends Match {
         const d = this.nearest(other(c.team), c.x, c.z, (q) => q.lock <= 0 && q.pos !== 'AR' && (q.x - c.x) * this.att(c.team) > 0);
         if (!d || Math.hypot(d.x - c.x, d.z - c.z) > 1.9) return;
         this.evadeCd = 1.6;
-        const brain = this.human < 0 || c.team === this.human ? 0.9 : CPU.hockey[this.opt.difficulty].brain;
+        const brain = this.human < 0 || c.team === this.human ? 0.9 : this.cpu.brain;
         if (this.rng.chance(clamp((dribbleOf(c) - 0.35) * 1.1 * brain, 0.05, 0.7))) this.dodge(c, Math.sign(c.z - d.z) || 1);
     }
     /** El compañero mejor ubicado hacia donde apunta el stick (o el más libre, si está quieto). */
@@ -1022,7 +1022,7 @@ export class HockeyMatch extends Match {
         const at = this.att(c.team), m = Math.hypot(inp.mx, inp.mz), area = inD(c.x, c.z, at);
         const fast = inp.sprint && c.st > 0.22;
         const v = this.topSpeed(c) * (fast ? 0.94 : 0.74) * Math.min(1, m);
-        this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 15);
+        this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 15 - 2 * this.swerve(c, inp.mx, inp.mz));
         if (fast && m > 0.1) c.st = Math.max(0.15, c.st - DT * 0.03);
         if (c.anim !== 'move' && c.at > (SPAN[c.anim] ?? 0.4)) this.pose(c, 'move');
         this.meter = inp.b.down ? { kind: 'power', v: Math.min(1, inp.b.held / 0.7), label: area ? 'Tiro' : 'Bochazo', ...(area ? { lo: 0.45, hi: 0.85 } : {}) } : null;
@@ -1063,7 +1063,7 @@ export class HockeyMatch extends Match {
         if (this.dragging(c)) return;
         this.cpuDodge(c);
         const at = this.att(c.team), T = this.teams[c.team].tactics;
-        const brain = this.human === -1 || c.team === this.human ? 0.9 : CPU.hockey[this.opt.difficulty].brain;
+        const brain = this.human === -1 || c.team === this.human ? 0.9 : this.cpu.brain;
         if (c.anim !== 'move' && c.at > (SPAN[c.anim] ?? 0.4)) this.pose(c, 'move');
         this.think -= DT;
         if (this.think <= 0) {
@@ -1136,7 +1136,7 @@ export class HockeyMatch extends Match {
     }
     private tryTackle(q: Body, c: Body, bonus: number, at: number) {
         const behind = (c.x - q.x) * at > 0.6;
-        const hard = CPU.hockey[this.opt.difficulty].tackle - 1;
+        const hard = this.cpu.tackle - 1;
         const cpu = this.human === -1 ? 0 : q.team !== this.human ? hard * 0.5 + this.covers(q.team) * 0.045 + (this.covers(q.team) ? 0.05 : 0) : -hard * 0.3;
         let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0);
         const two = this.hogging(q.team);
@@ -1145,7 +1145,7 @@ export class HockeyMatch extends Match {
         q.cd = 1.25;
         this.pose(q, 'trap');
         if (this.rng.chance(clamp(p, 0.06, 0.9))) {
-            this.play('wood');
+            this.play('wood'); this.impact(q, 0.22 + clamp(Math.hypot(q.vx - c.vx, q.vz - c.vz) / 12, 0, 1) * 0.3, c.x - q.x, c.z - q.z);
             if (this.rng.chance(0.62)) { this.touchBy(q); this.give(q); this.safe = 0.5; c.cd = 0.8; return; }
             const b = this.ball;
             this.touchBy(q);
