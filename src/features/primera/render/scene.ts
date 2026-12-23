@@ -21,6 +21,22 @@ export function snap(m: Match): Frame {
     };
 }
 
+/** ¿Entre un cuadro y el otro se rearmó el juego? Un line, un saque o un scrum ponen a todos en su lugar de una vez. */
+export const moved = (a: Frame, b: Frame) => Math.hypot(b.ball.x - a.ball.x, b.ball.z - a.ball.z) > 5
+    || b.views.filter((w) => { const v = a.views.find((q) => q.i === w.i); return !!v && Math.hypot(w.x - v.x, w.z - v.z) > 4; }).length > 3;
+/** Un cuadro intermedio entre dos: la repetición va más lenta que lo grabado y sin esto se ve a saltos. */
+export function tween(a: Frame, b: Frame, k: number): Frame {
+    if (k <= 0 || a === b) return a;
+    const m = (p: number, q: number) => p + (q - p) * k, was = new Map(a.views.map((v) => [v.i, v]));
+    return {
+        views: b.views.map((w) => {
+            const v = was.get(w.i); if (!v || Math.hypot(w.x - v.x, w.z - v.z) > 1.5) return w;
+            const same = v.anim === w.anim && w.at >= v.at, o = k < 0.5 && !same ? v : w, ph = w.phase - v.phase;
+            return { ...o, x: m(v.x, w.x), z: m(v.z, w.z), vx: m(v.vx, w.vx), vz: m(v.vz, w.vz), lift: m(v.lift, w.lift), dir: v.dir + Math.atan2(Math.sin(w.dir - v.dir), Math.cos(w.dir - v.dir)) * k, at: same ? m(v.at, w.at) : o.at, phase: Math.abs(ph) < 3 ? m(v.phase, w.phase) : o.phase };
+        }),
+        ball: a.ball.holder === b.ball.holder && Math.hypot(b.ball.x - a.ball.x, b.ball.z - a.ball.z) < 3 ? { ...b.ball, x: m(a.ball.x, b.ball.x), y: m(a.ball.y, b.ball.y), z: m(a.ball.z, b.ball.z) } : k < 0.5 ? a.ball : b.ball,
+    };
+}
 /** En el regate la bocha cruza de un lado al otro del palo: amaga para un costado y sale para el otro. */
 function drag(f: Frame): Frame['ball'] {
     const v = f.views.find((q) => q.i === f.ball.holder && q.anim === 'dribble'); if (!v) return f.ball;
@@ -460,6 +476,18 @@ export class Scene {
     }
     dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 
+    /** Dónde se ve un lugar de la cancha, de 0 a 1 en la pantalla. Null si quedó detrás de la cámara. */
+    project(x: number, y: number, z: number): [number, number] | null {
+        const m = this.vp; if (!m) return null;
+        const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w <= 0.1) return null;
+        return [(((m[0] * x + m[4] * y + m[8] * z + m[12]) / w) + 1) / 2, (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2];
+    }
+    private vp: Float32Array | number[] | null = null;
+    /** Cuánto se abrió la cámara por una patada: sube y baja de a poco. */
+    private air = 0;
+
+    /** El juego se rearmó en otro lado: el próximo cuadro arranca desde ahí, sin barrer la cancha. */
+    cut() { this.first = true; }
     private camera(f: Frame, cam: CamAsk, dt: number, time: number, replay: boolean) {
         const W = this.canvas.width, H = this.canvas.height, asp = W / H, rugby = this.sport === 'rugby';
         const b = f.ball, def = CAMERAS.find((q) => q.id === cam.id) ?? CAMERAS[0];
@@ -483,13 +511,15 @@ export class Scene {
             e = [(fw[0] ? x : x * 0.94) - fw[0] * d, h, z - fw[1] * d]; l = [x + fw[0] * (wide ? 3 : def.ahead), def.id === 'hombro' || def.id === 'baja' ? 1.1 : 0, z + fw[1] * def.ahead];
             // Un paso a la derecha: los botones no tapan al compañero de ese lado.
             if (rugby && def.id === 'detras') for (const v of [e, l]) v[2] += fw[0] * 1.8; fov = def.fov; k = cam.id === 'hombro' ? 7 : 3.6;
-            if (rugby && b.holder < 0 && (b.y > 3.5 || (b.vy > 5 && Math.hypot(b.vx, b.vz) > 6))) {
+            const flying = rugby && b.holder < 0 && (b.y > 3.5 || (b.vy > 5 && Math.hypot(b.vx, b.vz) > 6));
+            this.air += ((flying ? 1 : 0) - this.air) * (1 - Math.exp(-dt * (flying ? 1.5 : 2.4)));
+            if (flying) {
                 // Patada en el aire: entran la pelota y el lugar donde cae, para llegar a recibirla.
-                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), dx = Math.max(-62, Math.min(62, b.x + b.vx * t)) - b.x, dz = Math.max(-37, Math.min(37, b.z + b.vz * t)) - b.z, gap = Math.hypot(dx, dz), mine = f.views.find((v) => v.i === cam.me), mx1 = mine ? mine.x - b.x - dx * 0.55 : 0, mz1 = mine ? mine.z - b.z - dz * 0.55 : 0, off = Math.hypot(mx1, mz1), wide = Math.min(0.62, Math.max(gap / 70, off / 60));
-                if (off > 9) for (const v of [e, l]) { v[0] += mx1 * 0.3; v[2] += mz1 * 0.3 * def.follow; }
-                for (const v of [e, l]) { v[0] += dx * 0.55; v[2] += dz * 0.55 * def.follow; }
+                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), dx = Math.max(-62, Math.min(62, b.x + b.vx * t)) - b.x, dz = Math.max(-37, Math.min(37, b.z + b.vz * t)) - b.z, gap = Math.hypot(dx, dz), mine = f.views.find((v) => v.i === cam.me), mx1 = mine ? mine.x - b.x - dx * 0.55 : 0, mz1 = mine ? mine.z - b.z - dz * 0.55 : 0, off = Math.hypot(mx1, mz1), wide = Math.min(0.4, Math.max(gap / 95, off / 80)) * this.air, go = 0.55 * this.air;
+                if (off > 9) for (const v of [e, l]) { v[0] += mx1 * 0.3 * this.air; v[2] += mz1 * 0.3 * this.air * def.follow; }
+                for (const v of [e, l]) { v[0] += dx * go; v[2] += dz * go * def.follow; }
                 for (let i = 0; i < 3; i += 2) e[i] += (e[i] - l[i]) * wide;
-                e[1] *= 1 + wide; fov += 0.06; k = 3;
+                e[1] *= 1 + wide; fov += 0.06 * this.air; k = 2.6;
             }
             const gk = cam.duel === undefined ? undefined : f.views.find((v) => v.gk && v.team !== cam.duel), me = f.views.find((v) => v.i === cam.me);
             if (gk && gk.i === cam.me) {
@@ -510,7 +540,7 @@ export class Scene {
                 const A = a < -back ? Math.max(-10, a + back) : 0, C = Math.abs(c) > side ? Math.sign(c) * Math.min(14, Math.abs(c) - side) : 0;
                 for (const v of [e, l]) { v[0] += A * fw[0] - C * fw[1]; v[2] += A * fw[1] + C * fw[0]; }
             }
-            if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += 0.08; }
+            if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += Math.min(0.08, (b.y - 5) * 0.02); }
         }
         this.fwd = fw;
         // El emblema mira a la cámara, también en la repetición y en las patadas.
@@ -529,7 +559,7 @@ export class Scene {
 
     draw(f: Frame, cam: CamAsk, marks: { x: number; /** Con altura, la marca va parada: es un lugar del arco. */ y?: number; z: number; r: number; c: string }[], time: number, dt: number, replay = false) {
         const gl = this.gl, c = this.canvas, li = this.light;
-        const { VP, ey } = this.camera(f, cam, dt, time, replay);
+        const { VP, ey } = this.camera(f, cam, dt, time, replay); this.vp = VP;
         const out = this.out, rig = this.crew ?? this.rig, rugby = this.sport === 'rugby', b = drag(f), tier = TIER[this.quality];
         if (this.crew) this.crew.begin(time, b); else this.rig.begin(); for (const id of Object.keys(out) as MeshId[]) out[id].n = 0;
         // Los más cercanos a la cámara primero: esos van con todo el detalle.

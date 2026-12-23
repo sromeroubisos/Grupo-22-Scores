@@ -2,7 +2,9 @@
 import { CAMERAS, type CamId, type Quality } from '@/features/primera/render/scene';
 
 export type QualityPref = Quality | 'auto';
-export interface Video { cam: CamId; zoom: number; quality: QualityPref; /** Tamaño de los botones en pantalla. */ pad: number; /** Cómo se pasa la pelota en rugby con el dedo. */ pass: PassId }
+export interface Video { cam: CamId; zoom: number; quality: QualityPref; /** Tamaño de los botones en pantalla. */ pad: number; /** Cómo se pasa la pelota en rugby con el dedo. */ pass: PassId; /** El stick: quieto en su lugar, o donde apoyás el dedo. */ stick: StickId; /** El mapa chico. */ radar: boolean }
+export type StickId = 'fijo' | 'libre';
+export const STICKS: { id: StickId; label: string }[] = [{ id: 'fijo', label: 'Fijo' }, { id: 'libre', label: 'Donde apoyás el dedo' }];
 export type PassId = 'paleta' | 'arco' | 'gatillos' | 'stick';
 export const PASSES: { id: PassId; label: string; hint: string }[] = [
     { id: 'paleta', label: 'Paleta', hint: 'Una tecla partida en dos bajo el pulgar derecho. Tocás un lado, o deslizás hacia donde va el pase.' },
@@ -21,13 +23,14 @@ export const QUALITIES: { id: QualityPref; label: string; hint: string }[] = [
 const KEY = 'g22-primera-video';
 
 export function loadVideo(): Video {
-    const base: Video = { cam: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'detras' : 'tv', zoom: 1, quality: 'auto', pad: 1, pass: 'paleta' };
+    const base: Video = { cam: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'detras' : 'tv', zoom: 1, quality: 'auto', pad: 1, pass: 'paleta', stick: 'fijo', radar: !matchMedia('(pointer: coarse)').matches };
     try {
         const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Video>;
         return {
             cam: CAMERAS.some((c) => c.id === v.cam) ? v.cam! : base.cam,
             zoom: ZOOMS.some((z) => Number(z.id) === v.zoom) ? v.zoom! : base.zoom,
             pass: PASSES.some((q) => q.id === v.pass) ? v.pass! : base.pass,
+            stick: STICKS.some((q) => q.id === v.stick) ? v.stick! : base.stick, radar: typeof v.radar === 'boolean' ? v.radar : base.radar,
             pad: PADS.some((z) => Number(z.id) === v.pad) ? v.pad! : base.pad,
             quality: QUALITIES.some((q) => q.id === v.quality) ? v.quality! : base.quality,
         };

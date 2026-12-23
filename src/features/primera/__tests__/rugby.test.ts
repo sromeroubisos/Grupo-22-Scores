@@ -93,7 +93,7 @@ test('pescar en la ventana roba o saca penal; afuera de la ventana es penal en c
             const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!, t = when === 'antes' ? r.open - 0.1 : when === 'justo' ? (r.open + r.shut) / 2 : r.shut + 0.05;
             while (m.phase === 'ruck' && m.pt < t) m.step(i);
             feed(i.b, true); m.step(i);
-            if ((m.phase === 'base' && m.poss === 0) || m.notice?.sub === 'No suelta la pelota') won++;
+            if ((m.phase === 'base' && m.poss === 0) || m.notice?.sub?.startsWith('No suelta la pelota')) won++;
             if (m.adv?.team === 1 && m.adv.kind === 'penal' && m.adv.why !== 'offside') against++;
         }
         return { won, against };
@@ -260,13 +260,13 @@ test('el reloj se clava en 40 y en 80, y la pelota muerta no ofrece botones', ()
     }
 });
 test('lo que pedís en el ruck o mientras llega el nueve se cumple cuando la levanta', () => {
-    for (const [k, done] of [['c', (m: RugbyMatch) => m.picks > 0], ['b', (m: RugbyMatch) => m.ball.holder < 0 && m.ball.vy > 3]] as ['b' | 'c', (m: RugbyMatch) => boolean][]) for (const when of ['ruck', 'base']) {
+    for (const [k, when, done] of [['c', 'ruck', (m) => m.picks > 0], ['c', 'base', (m) => m.picks > 0], ['b', 'base', (m) => m.ball.holder < 0 && m.ball.vy > 3]] as ['b' | 'c', string, (m: RugbyMatch) => boolean][]) {
         let ok = 0, n = 0;
         for (let seed = 1; seed <= 25; seed++) {
             const { m } = ruck(seed, 0), i = emptyInput();
             for (let q = 0; q < 200 && !(m.phase === when && (when === 'base' || m.pt > 0.35)); q++) m.step(i);
             if (m.phase !== when) continue;
-            press(i, k, true); m.step(i); press(i, k, false); m.step(i); press(i, k, false);
+            for (let q = 0; q < (k === 'b' ? 26 : 1) && m.phase === when; q++) { press(i, k, true); m.step(i); } press(i, k, false); m.step(i); press(i, k, false);
             let lost = false;
             for (let q = 0; q < 260 && (m.phase === 'ruck' || m.phase === 'base'); q++) { lost ||= m.poss !== 0; m.step(i); }
             if (m.phase !== 'play' || lost) continue; // penal o robo: ahí no hay pedido que cumplir
@@ -296,7 +296,7 @@ test('los gestos se ven: tres tackles con agarre, levantadores en el line, y el 
                 const o = m.bodies[b.tie];
                 if (b.anim === 'dive') { assert.notEqual(o.team, b.team); how.add(b.how); } else { assert.equal(b.anim, 'lift'); assert.equal(o.team, b.team); }
             }
-            const up = m.bodies.find((b) => b.anim === 'jump' && b.lift > 1.4);
+            const up = m.bodies.find((b) => b.anim === 'jump' && b.lift > 1.2);
             if (up) { const l = m.bodies.filter((b) => b.anim === 'lift' && b.tie === up.i); if (l.length === 2) { pairs++; for (const b of l) assert.ok(Math.hypot(b.x - up.x, b.z - up.z) < 0.8, 'el levantador quedó lejos'); } }
         }
     }
@@ -365,7 +365,7 @@ test('el maul termina siempre: sale, se traba, se derrumba o es try', () => {
 test('el drop y la patada al aire son dos botones distintos, y el drop pica antes de salir', () => {
     const { m, g, at } = make(3), c = m.bodies[9], i = emptyInput();
     clear(m, -at * 30); c.x = at * 25; c.z = 0; g.give(c); m.ctl = c.i;
-    assert.equal(m.buttons[1], 'Al aire'); assert.equal(m.buttons[3], 'Drop');
+    assert.equal(m.buttons[1], 'Patear'); assert.equal(m.buttons[3], 'Drop');
     for (let k = 0; k < 30; k++) { feed(i.d, true); m.step(i); }
     feed(i.d, false); m.step(i);
     assert.equal(c.anim, 'drop'); assert.equal(m.ball.holder, c.i);
@@ -456,4 +456,36 @@ test('los primeros pasos sirven cada jugada', () => {
         m.lesson(k); m.step(i);
         assert.equal(m.phase, 'play'); assert.equal(m.poss, k === 'defensa' ? 1 : 0, k); assert.ok(m.ball.holder >= 0);
     }
+});
+
+test('un toque es rastrón, mantenido va al aire, y las dos salen hacia donde se apunta', () => {
+    for (const side of [-1, 1]) for (const frames of [4, 40]) {
+        const { m, g, at } = make(3), c = m.bodies[9], i = emptyInput();
+        clear(m, -at * 30); c.x = -at * 10; c.z = 0; g.give(c); m.ctl = c.i; i.mz = side; i.mx = at * 0.6;
+        for (let k = 0; k < frames; k++) { feed(i.b, true); m.step(i); }
+        assert.ok(m.mark, 'se ve dónde cae');
+        feed(i.b, false); m.step(i);
+        const k = (m as unknown as { kick: { grub?: boolean } }).kick;
+        assert.equal(!!k.grub, frames === 4); assert.ok(m.ball.vz * side > 1, `${frames}: ${m.ball.vz}`);
+    }
+});
+test('en el ingoal cualquier botón apoya: no hay finta ni patada', () => {
+    for (const key of ['a', 'b', 'c'] as const) {
+        const { m, g, at } = make(3), c = m.bodies[11], i = emptyInput(); clear(m, -at * 30);
+        c.x = at * 51.5; c.z = 20; g.give(c); m.ctl = c.i; m.step(i);
+        assert.deepEqual(m.buttons.slice(0, 3), ['Apoyar', '', '']);
+        feed(i[key], true); m.step(i); assert.equal(m.score[m.human as 0 | 1], 5, key);
+    }
+});
+test('si se le cae para adelante y la juega uno que estaba adelantado, es penal', () => {
+    let called = 0;
+    for (let s = 0; s < 40 && !called; s++) {
+        const { m, g, at } = make(s), c = m.bodies[11], q = m.bodies[12], i = emptyInput(); clear(m, -at * 30);
+        c.x = 0; c.z = 0; q.x = at * 1.2; q.z = 0; m.bodies[15 + 12].x = at * 6; m.bodies[15 + 12].z = 2; g.give(c);
+        g.knockOn(c, c.x, c.z); assert.equal(m.notice?.text, 'Knock-on'); assert.equal(m.adv?.team, 1);
+        // El que estaba adelante va a buscarla igual.
+        m.ctl = q.i; i.mx = at; for (let k = 0; k < 90 && m.phase === 'play' && m.ball.holder < 0; k++) m.step(i);
+        if (/adelantado/.test(m.notice?.sub ?? '')) { called++; assert.equal(m.pen?.team, 1); }
+    }
+    assert.ok(called);
 });

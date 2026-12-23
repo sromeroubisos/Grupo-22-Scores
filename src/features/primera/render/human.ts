@@ -6,7 +6,7 @@
 import { lum, type Sport } from '../data/model.ts';
 import { dragTip, SPAN } from '../match/core.ts';
 import { rgb } from '../data/model.ts';
-import { beam, ease, mix, poseOf, SPRINT, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
+import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
 type V3 = [number, number, number];
 type Q4 = [number, number, number, number];
@@ -260,7 +260,7 @@ export class Crew {
         // Qué toma la pose: todo el cuerpo o solo del torso para arriba.
         const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && sp > 2.5), torso = act && an !== 'grab';
         const crouch = hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : 0;
-        const tuck = !hk && holder && (sp > SPRINT || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
+        const tuck = !hk && holder && (sp > 2.6 || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
         // Lo que falta del fundido: 1 recién cambió, 0 ya está en la pose nueva.
         const left = m.t < m.span ? 1 - ease(m.t / m.span) : 0, at0 = v; if (m.side !== v.side) v = { ...v, side: m.side }; if (left) v = { ...v, x: v.x + m.off0[0] * left, z: v.z + m.off0[1] * left, dir: v.dir + m.off0[2] * left, lift: v.lift + m.off0[3] * left };
         const prey = v.tie >= 0 ? this.seen.get(v.tie) : undefined, lifting = v.anim === 'lift';
@@ -276,9 +276,9 @@ export class Crew {
             const k = low * 0.3; this.tilt(PEL, k);
 this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             [SP1, SP2, SP3].forEach((j, i) => this.tilt(j, k + 0.14 * (i + 1) * low)); this.tilt(NECK, 0.46 * low); this.tilt(HEAD, 0.2 * low);
-        } else if (!act && holder && !hk && sp < SPRINT) { this.tilt(SP2, 0.08); this.tilt(SP3, 0.12); }
+        } else if (!act && holder && !hk && !tuck) { this.tilt(SP2, 0.05); this.tilt(SP3, 0.06); }
         if (!(legs && kIn === 1) && m.sx < 0.97) { this.fk(); this.strafe(m.sx, m.sz); }
-        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : sp > SPRINT ? 0.4 : 0.27);
+        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 8) * 0.1);
         let base: Q4 = Q[PEL];
         if (act) {
             const flat = ['ready', 'trap', 'bind', 'pass', 'lift', 'flick', 'drag', 'back', 'scoop'].includes(an), pel = qmul(p.roll ? Rx(p.roll) : [0, 0, 0, 1], Rz(-p.pitch)), put = (j: number, q: Q4) => { Q[j] = lerp(Q[j], q, kIn); };
@@ -302,7 +302,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         const whole = left > 0 && m.hot && (legs || m.legs0 > 0.15); m.whole = whole; if (left) this.fade(m, whole ? PEL : SP1, whole ? TAIL : LEGS, left);
         // El que espera el pase gira hacia la pelota.
         const wait = hk || holder ? 0 : this.expect(v, tall, m);
-        if (wait) { const yaw = Math.max(-1.2, Math.min(1.2, Math.atan2(WAIT[2], WAIT[0]))) * wait; for (let j = SP2; j < LEGS; j++) Q[j] = qmul(Ry(-yaw * (j === SP2 ? 0.2 : j === NECK ? 0.6 : j === HEAD ? 0.8 : 0.4)), Q[j]); }
+        if (wait) { const yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(WAIT[2], WAIT[0]))) * wait; for (let j = SP2; j < LEGS; j++) Q[j] = qmul(Ry(-yaw * (j === SP2 ? 0.2 : j === NECK ? 0.6 : j === HEAD ? 0.8 : 0.4)), Q[j]); }
         this.fk();
         // El que pisa, pisa el piso.
         const g = M.suelo, hop = an === 'joy' && sp < 2.6 ? Math.abs(Math.sin(v.at * 5 + v.i * 1.3)) * 0.22 : 0, onRun = (soleR - this.sole(0)) * this.foot + (soleL - this.sole(1)) * (1 - this.foot), low1 = this.low();
@@ -354,7 +354,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 if (tip[1] < g + 0.03) tip[1] = g + 0.03;
             }
         } else if (!hk && holder && !['pass', 'kick', 'jump', 'drop'].includes(an)) {
-            const X = unit(turn(T, tuck ? [0.93, 0.42, -0.12] : [0.94, 0.34, 0])), at = from(P[SP3], tuck ? [0.12, 0.05, 0.236] : [0.33, 0.04, 0]);
+            const X = unit(turn(T, tuck ? [0.8, 0.58, -0.14] : [0.94, 0.34, 0])), at = from(P[SP3], tuck ? [0.07, -0.03, 0.235] : [0.3, 0, 0]);
             // La mano se calcula desde la pelota: queda apoyada en el cuero, nunca adentro.
             this.cup(0, at, X, turn(T, tuck ? [-0.1, 0.8, -0.6] : [0, 0.3, -1]), turn(T, tuck ? [-1, -0.25, 0.35] : [-0.5, -0.55, 0.65])); hr = 2;
             if (!tuck) { this.cup(1, at, X, turn(T, [0, 0.3, 1]), turn(T, [-0.5, -0.55, -0.65])); hl = 2; }

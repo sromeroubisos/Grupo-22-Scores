@@ -221,3 +221,9 @@
 .page button:active:not(:disabled, [data-phase] *) { scale: .97; }
 @media (prefers-reduced-motion: reduce) { .page button:active:not(:disabled, [data-phase] *) { scale: none; filter: brightness(.9); } }
 @media (prefers-contrast: more) { .page { --line: #14201b; } .page p { color: inherit; } }
+
+/* Entrar al juego y pasar de una pantalla a otra: un movimiento corto, que se corta solo y no frena los toques. */
+@media (prefers-reduced-motion: no-preference) {
+    .page > :is(div, section, form):not([data-phase]) { animation: entra .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+}
+@keyframes entra { from { opacity: 0; transform: translateY(14px); } }

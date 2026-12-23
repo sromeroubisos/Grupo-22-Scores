@@ -227,3 +227,10 @@
 @container (max-height: 460px) { .hub:has(> .pane[data-board]) > .hubBar { display: none; } .pane[data-board] { padding-top: max(6px, var(--st)); padding-bottom: max(6px, var(--sb)); } .pane[data-board] .sub { margin-bottom: 6px; } .pane[data-board] .sub button { min-height: 40px; } }
 
 .sub[data-many] button { padding: 0 10px; }
+
+/* La portada se arma de a una tarjeta. */
+@media (prefers-reduced-motion: no-preference) {
+    .tiles > * { animation: sube .42s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .tiles > :nth-child(2) { animation-delay: .06s; } .tiles > :nth-child(3) { animation-delay: .12s; } .tiles > :nth-child(4) { animation-delay: .18s; } .tiles > :nth-child(n + 5) { animation-delay: .24s; }
+}
+@keyframes sube { from { opacity: 0; transform: translateY(26px) scale(.97); } }

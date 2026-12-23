@@ -1,0 +1,67 @@
+/*
+ * Un jugador automático contra la máquina, para medir qué tan difícil es: npx tsx scripts/primera/jugador.ts <corre|juega> <n> [15|7] [dificultades]
+ * `corre` va derecho al ingoal y nada más. `juega` finta con la marca encima, pasa cuando lo encierran y tacklea con el botón.
+ */
+import { makeSquad, defaultTactics, type MatchTeam } from '../../src/features/primera/data/model';
+import { createMatch } from '../../src/features/primera/match/run';
+import { DT, emptyInput, feed, type Difficulty } from '../../src/features/primera/match/core';
+
+const [how = 'corre', n = '4', size = '15', levels = 'facil,normal,dificil,leyenda'] = process.argv.slice(2);
+const team = (id: string): MatchTeam => {
+    const tactics = { ...defaultTactics('rugby'), ...(size === '7' ? { formation: 'seven' } : {}) } as MatchTeam['tactics'];
+    return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, 65, 'm', tactics.formation), tactics, stadium: 1 };
+};
+for (const difficulty of levels.split(',') as Difficulty[]) {
+    const T: Record<string, number> = {}, inc = (k: string, v = 1) => { T[k] = (T[k] ?? 0) + v; }, jumps: string[] = [];
+    let wins = 0;
+    for (let g = 0; g < Number(n); g++) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- se miran campos internos del motor
+        const m: any = createMatch('rugby', team(`A${g}`), team(`B${g}`), { seed: 500 + g, seconds: 360, difficulty, human: 0 }), inp = emptyInput();
+        let last = '', q = 7 + g; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+        let hold = 0, press = { a: false, b: false, c: false, d: false }, bx = 0, bz = 0, by = 0;
+        for (let s = 0; s < 60 * 1500 && !m.over; s++) {
+            if (m.phase === 'half') m.resume();
+            const at = m.att(0), me = m.bodies[m.ctl]; press = { a: false, b: false, c: false, d: false };
+            inp.mx = inp.mz = 0; inp.sprint = false; inp.side = 0; inp.pass = false;
+            if (s % 6 === 0 && m.choices) m.choose(m.choices[Math.floor(rnd() * m.choices.length)].id);
+            if (m.phase === 'play' && m.ball.holder >= 0 && m.bodies[m.ball.holder].team === 0 && me) {
+                inp.mx = at; inp.sprint = true;
+                const foe = m.nearest(1, me.x + at, me.z, (b: { lock: number }) => b.lock <= 0), d = foe ? Math.hypot(foe.x - me.x, foe.z - me.z) : 99;
+                if (how === 'juega') {
+                    if (d < 6) inp.mz = me.z > foe.z ? 0.7 : -0.7;
+                    if (d < 2.4 && rnd() < 0.09) { if (rnd() < 0.55) press.c = true; else { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } }
+                }
+                if (me.x * at > 50) press.a = s % 8 < 2;
+            } else if (m.phase === 'play' && m.poss === 1 && m.ball.holder >= 0 && me) {
+                const c = m.bodies[m.ball.holder], d = Math.hypot(c.x - me.x, c.z - me.z);
+                if (how === 'juega') { inp.mx = (c.x + c.vx * 0.3 - me.x) / (d || 1); inp.mz = (c.z + c.vz * 0.3 - me.z) / (d || 1); inp.sprint = true; }
+                if (d < 1.9) press.b = rnd() < 0.2;
+            } else if (m.phase === 'base' && m.poss === 0) { if (m.pt > 0.3 && s % 10 === 0) { if (rnd() < 0.75) { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } else press.c = true; } }
+            else if (m.phase === 'ruck' || m.phase === 'maul') press.a = s % 30 === 0;
+            else if (m.phase === 'scrum') press.a = !!m.meter && m.meter.v > 0.66 && m.meter.v < 0.9;
+            // A los palos: apunta al medio de lo verde con el error de una mano (unos cinco centésimos).
+            else if (m.phase === 'place' && m.placeKick?.team === 0 && m.meter) { const mid = (m.meter.lo + (m.meter.hi ?? 1)) / 2; if (!hold && Math.abs(m.meter.v - mid) < 0.02) hold = 1 + Math.floor(rnd() * 7); else if (hold && --hold === 0) press.b = true; }
+            else if (m.phase === 'restart' || m.phase === 'touch') press.b = s % 80 < 34;
+            for (const k of ['a', 'b', 'c', 'd'] as const) feed(inp[k], press[k]);
+            const was = m.phase, notice = m.noticeId, holder = m.ball.holder; bx = m.ball.x; by = m.ball.y; bz = m.ball.z;
+            const pos = m.bodies.map((b: { x: number; z: number }) => [b.x, b.z]);
+            m.step(inp);
+            if (['play', 'ruck', 'base'].includes(was) && ['play', 'ruck', 'base', 'maul'].includes(m.phase)) {
+                const j = Math.hypot(m.ball.x - bx, m.ball.y - by, m.ball.z - bz); if (j > 1.3) { inc('saltos de pelota'); if (jumps.length < 6) jumps.push(`pelota ${j.toFixed(1)} m ${was}→${m.phase} ${holder}→${m.ball.holder}`); }
+                m.bodies.forEach((b: { x: number; z: number; out: number }, i: number) => { const k = Math.hypot(b.x - pos[i][0], b.z - pos[i][1]); if (k > 1 && b.out <= 0) { inc('saltos de jugador'); if (jumps.length < 12) jumps.push(`jugador ${k.toFixed(1)} m ${was}→${m.phase}`); } });
+            }
+            if (m.noticeId !== notice && m.notice) inc(`aviso ${m.notice.text}`);
+            if (m.phase !== last) { if (['ruck', 'scrum', 'line', 'maul'].includes(m.phase)) inc(m.phase); last = m.phase; }
+            inc('s', DT); if (m.phase === 'play' && m.pt > 0 && m.poss === 0) inc('s atacando', DT);
+        }
+        inc('puntos a favor', m.score[0]); inc('puntos en contra', m.score[1]); if (m.score[0] > m.score[1]) wins++;
+        inc('mis tackles', m.stats[0].a); inc('tackles rival', m.stats[1].a); inc('mis quiebres', m.stats[0].b); inc('quiebres rival', m.stats[1].b);
+        inc('mis tries', m.scores.filter((k: { kind: string; team: number }) => k.kind === 'Try' && !k.team).length); inc('mis conversiones', m.scores.filter((k: { kind: string; team: number }) => k.kind === 'Conversión' && !k.team).length);
+        inc('posesión', (100 * m.stats[0].poss) / (m.stats[0].poss + m.stats[1].poss));
+    }
+    const N = Number(n), f = (v: number) => (v / N).toFixed(1), S = Object.entries(T);
+    console.log(`== ${how} · ${size} · ${difficulty}: ganó ${wins} de ${n}`);
+    console.log(S.filter(([k]) => !k.startsWith('aviso')).map(([k, v]) => `${k} ${f(v)}`).join(' | '));
+    console.log('avisos:', S.filter(([k]) => k.startsWith('aviso')).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => `${k.slice(6)} ${f(v)}`).join(' · '));
+    if (jumps.length) console.log('  ' + jumps.join('\n  '));
+}

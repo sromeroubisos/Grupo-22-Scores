@@ -77,7 +77,7 @@ export default function ClubMode({ real = false, sport, career, prefs, onChange,
             const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined };
             setPlaying(false); setTab('inicio'); after(played, c);
         };
-        return <MatchScreen sport={sport} home={teamFor(c, next.h)} away={teamFor(c, next.a)} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Queda como derrota 0-${FORFEIT[sport]} y no cobrás la fecha.`} onEnd={end} onQuit={() => { setTab('inicio'); setPlaying(false); }} />;
+        return <MatchScreen sport={sport} home={teamFor(c, next.h)} away={teamFor(c, next.a)} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[sport]}, como si no te hubieras presentado, y no cobrás la fecha. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={end} onQuit={() => { setTab('inicio'); setPlaying(false); }} />;
     }
     if (c.party.length) return <CupWon key={`${c.party[0].kind}-${c.party.length}`} party={c.party[0]} kit={c.you.kit} club={c.you.name} female={c.gender === 'f'} onClose={() => onChange(cheer(c))} />;
     // Lo que espera una respuesta antes de la próxima fecha.

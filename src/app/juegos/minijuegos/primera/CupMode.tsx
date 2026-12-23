@@ -124,7 +124,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         const side: Side = g.h === c.me ? 0 : 1;
         const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(false); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
         return <MatchScreen sport={c.sport} home={cupTeam(c, g.h)} away={cupTeam(c, g.a)} human={side} difficulty={c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
-            quitNote={`Queda como derrota 0-${FORFEIT[c.sport]}.`} onEnd={end} onQuit={() => setPlaying(false)} />;
+            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={end} onQuit={() => setPlaying(false)} />;
     }
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
     const next = nextCup(c), T = cupTables(c), at = c.groups.findIndex((q) => q.includes(c.me)), world = Object.keys(c.rank).length > 0;

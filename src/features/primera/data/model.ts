@@ -340,6 +340,8 @@ export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?:
     };
 }
 const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
+/** Los del seven argentino, en el orden de los puestos: en esa cancha no juegan los del quince. */
+const PUMAS7 = ['Matías/Osadczuk', 'Agustín/Fraga', 'Matteo/Graziano', 'Santiago/Vera Feld', 'Joaquín/Pellandini', 'Santiago/Mare', 'Marcos/Moneta', 'Pedro/De Haro', 'Gregorio/Pérez Pardo', 'Tomás/Elizalde', 'Luciano/González', 'Tobías/Wade'];
 /** El plantel de seven de un equipo: siete y cinco. Si el equipo se armó a mano, sale de su propia gente. */
 export function toSevenTeam(club: Club, level = club.level): MatchTeam {
     const base = toMatchTeam('rugby', club, level), tactics = { ...base.tactics, formation: SEVEN };
@@ -356,7 +358,9 @@ export function toSevenTeam(club: Club, level = club.level): MatchTeam {
             used.add(pl.last);
             return pl;
         });
-        players = realNames(club.id, players, level - (levelFrom(club.id) ?? level));
+        // Las selecciones de seven son otra gente: los nombres del quince quedan para los clubes.
+        if (club.id === 'nat-arg') players.forEach((p, i) => { [p.first, p.last] = PUMAS7[i].split('/'); });
+        else if (club.group !== 'sel') players = realNames(club.id, players, level - (levelFrom(club.id) ?? level));
     }
     return { ...base, tactics, players };
 }

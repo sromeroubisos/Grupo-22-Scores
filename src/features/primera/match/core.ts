@@ -46,6 +46,8 @@ export interface Input {
     mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button;
     /** Pase directo (rugby): para qué lado de la cancha se apunta, si es largo, y si sale en este paso. */
     side?: number; far?: boolean; pass?: boolean;
+    /** Hacia dónde apunta la patada cuando se arrastra el botón. Sin esto, manda el stick. */
+    ax?: number; az?: number;
 }
 const btn = (): Button => ({ down: false, hit: false, up: false, held: 0 });
 export const emptyInput = (): Input => ({ mx: 0, mz: 0, sprint: false, a: btn(), b: btn(), c: btn(), d: btn() });
@@ -68,8 +70,8 @@ export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
 export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
-        facil: { speed: 0.86, tackle: 0.4, brain: 0.4 }, normal: { speed: 0.925, tackle: 0.7, brain: 0.66 },
-        dificil: { speed: 0.98, tackle: 0.8, brain: 0.9 }, leyenda: { speed: 1.03, tackle: 1.05, brain: 1.21 },
+        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.94, tackle: 0.76, brain: 0.66 },
+        dificil: { speed: 0.985, tackle: 0.94, brain: 0.9 }, leyenda: { speed: 1.03, tackle: 1.1, brain: 1.21 },
     },
     seven: {
         facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
@@ -134,7 +136,7 @@ export abstract class Match {
     choices: Choice[] | null = null;
     meter: Meter | null = null;
     /** Punto marcado en el piso (dónde cae la pelota, a quién va el pase). */
-    mark: { x: number; z: number; r: number } | null = null;
+    mark: { x: number; /** Con altura es un lugar entre los palos, no del piso. */ y?: number; z: number; r: number } | null = null;
     /** Pedido de cámara de la fase. */
     cam: 'tv' | 'kick' | 'set' | 'joy' = 'tv';
     camAt: { x: number; z: number; dx: number; dz: number } | null = null;
