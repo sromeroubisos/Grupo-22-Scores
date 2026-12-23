@@ -105,7 +105,7 @@ const plain = (t: string) => t.replace(/ (de|del) (la URBA|Córdoba|Litoral|Oest
 const divs = AR_SEVEN_DIVISIONS.filter((d) => ['urba', 'interior', 'fem'].includes(d.branch)), bronce = divs.find((d) => d.id === 'ar-oeste-bronce')!;
 const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     const fem = d.branch === 'fem', c = arDivisionOf(d.id), cup = AR_SEVEN_CUPOS.find((q) => q.sourceCompetitionId === d.id);
-    const l: Lg = { id: d.id, name: plain(d.label), zone: d.id === 'ar-noa-andina' ? 'Catamarca y La Rioja' : d.id === 'af-centro' ? 'Córdoba' : fem ? 'Buenos Aires' : ZONA[d.region] ?? d.region, g: fem ? 'f' : 'm', up: d.promotesTo, swap: c?.promotionSlots ?? 1, a: cup?.tdiA, b: cup?.tdiB, clubs: d.clubs };
+    const l: Lg = { id: d.id, name: d.region === 'oeste' && d.branch === 'interior' ? plain(d.label).replace('Copa de', 'Cuyano de') : plain(d.label), zone: d.id === 'ar-noa-andina' ? 'Catamarca y La Rioja' : d.id === 'af-centro' ? 'Córdoba' : fem ? 'Buenos Aires' : ZONA[d.region] ?? d.region, g: fem ? 'f' : 'm', up: d.promotesTo, swap: c?.promotionSlots ?? 1, a: cup?.tdiA, b: cup?.tdiB, clubs: d.clubs };
     // De la Copa de Bronce se conocen dos clubes: no alcanza para un torneo y juegan la de Plata.
     if (d.id === bronce.id) return [];
     if (d.id === 'ar-oeste-plata') return [{ ...l, clubs: [...d.clubs, ...bronce.clubs] }];

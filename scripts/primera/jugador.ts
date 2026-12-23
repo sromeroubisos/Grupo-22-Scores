@@ -38,7 +38,9 @@ for (const difficulty of levels.split(',') as Difficulty[]) {
                 if (d < 1.9) press.b = rnd() < 0.2;
             } else if (m.phase === 'base' && m.poss === 0) { if (m.pt > 0.3 && s % 10 === 0) { if (rnd() < 0.75) { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } else press.c = true; } }
             else if (m.phase === 'ruck' || m.phase === 'maul') press.a = s % 30 === 0;
-            else if (m.phase === 'scrum') press.a = !!m.meter && m.meter.v > 0.66 && m.meter.v < 0.9;
+            else if (m.phase === 'scrum') press.a = !!m.meter && m.meter.v > 0.66 && m.meter.v < 0.9 && (Math.floor(m.pt) % 3 > 0); // un compás de cada tres se le pasa
+            else if (m.phase === 'line' && m.meter) press.a = how === 'juega' && m.meter.v > m.meter.lo + 0.04 && m.meter.v < m.meter.hi;
+            else if (m.phase === 'ruck' && how === 'juega' && m.poss === 1 && m.meter?.alert) press.b = s % 20 === 0;
             // A los palos: apunta al medio de lo verde con el error de una mano (unos cinco centésimos).
             else if (m.phase === 'place' && m.placeKick?.team === 0 && m.meter) { const mid = (m.meter.lo + (m.meter.hi ?? 1)) / 2; if (!hold && Math.abs(m.meter.v - mid) < 0.02) hold = 1 + Math.floor(rnd() * 7); else if (hold && --hold === 0) press.b = true; }
             else if (m.phase === 'restart' || m.phase === 'touch') press.b = s % 80 < 34;

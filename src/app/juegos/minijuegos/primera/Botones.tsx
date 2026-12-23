@@ -7,8 +7,8 @@ import b from './botones.module.css';
 
 export type Device = 'keys' | 'pad' | 'touch';
 const TECLA: Record<Exclude<Device, 'touch'>, Record<Boton, string[]>> = {
-    keys: { stick: ['WASD'], run: ['Shift'], lados: ['Q', 'E'], a: ['J'], b: ['K'], c: ['L'], x2: ['I'], opciones: ['J', 'K', 'L'] },
-    pad: { stick: ['Stick'], run: ['RT'], lados: ['LB', 'RB'], a: ['A'], b: ['X'], c: ['Y'], x2: ['B'], opciones: ['A', 'X', 'Y'] },
+    keys: { stick: ['WASD'], run: ['Shift'], lados: ['Q', 'E'], a: ['J'], b: ['K'], c: ['L'], x2: ['I'], x3: ['O'], opciones: ['J', 'K', 'L'] },
+    pad: { stick: ['Stick'], run: ['RT'], lados: ['LB', 'RB'], a: ['A'], b: ['X'], c: ['Y'], x2: ['B'], x3: ['LT'], opciones: ['A', 'X', 'Y'] },
 };
 /** El botón tal como se ve en el partido: un círculo en el celular, la tecla en la computadora. */
 function Tecla({ id, device }: { id: Boton; device: Device }) {

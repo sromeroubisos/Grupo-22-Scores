@@ -17,6 +17,7 @@ import primeraHockeyIdle from '@/img/primera-hockey.webp';
 import primeraHockeyActive from '@/img/primera-hockey-activa.webp';
 import soonIdle from '@/img/9.png';
 import soonActive from '@/img/10.png';
+import EntradaJuego from './EntradaJuego';
 import styles from '../juegos.module.css';
 
 export const metadata: Metadata = {
@@ -157,7 +158,7 @@ export default function MinijuegosPage() {
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </a>
 
-                <Link href="/juegos/minijuegos/primera-rugby" className={`${styles.card} ${styles.cardPoster}`}>
+                <EntradaJuego href="/juegos/minijuegos/primera-rugby" className={`${styles.card} ${styles.cardPoster}`}>
                     <h3 className={styles.srOnly}>Primera Rugby: quince contra quince en 3D: jugá los partidos, llevá a tu club a Primera y armá tus propias ligas</h3>
                     <span className={styles.cover}>
                         <Image
@@ -175,7 +176,7 @@ export default function MinijuegosPage() {
                     </span>
                     <span className={styles.badgeOnPoster}>Nuevo</span>
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
-                </Link>
+                </EntradaJuego>
 
             </div>
             </section>
@@ -203,7 +204,7 @@ export default function MinijuegosPage() {
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </Link>
 
-                <Link href="/juegos/minijuegos/primera-hockey" className={`${styles.card} ${styles.cardPoster}`}>
+                <EntradaJuego href="/juegos/minijuegos/primera-hockey" className={`${styles.card} ${styles.cardPoster}`}>
                     <h3 className={styles.srOnly}>Primera Hockey: once contra once en 3D, damas y caballeros: córners cortos, tu club, tus equipos y tus ligas</h3>
                     <span className={styles.cover}>
                         <Image
@@ -221,7 +222,7 @@ export default function MinijuegosPage() {
                     </span>
                     <span className={styles.badgeOnPoster}>Nuevo</span>
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
-                </Link>
+                </EntradaJuego>
             </div>
             </section>
 

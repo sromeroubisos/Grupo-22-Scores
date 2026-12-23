@@ -10,9 +10,9 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     reglas: (sport) => (sport === 'rugby' ? [
         ['Cuánto vale', 'Try, 5. La conversión, 2 más. Penal a los palos o drop, 3.'],
         ['Para atrás', 'Con la mano se pasa para atrás. Con el pie, para donde quieras.'],
-        ['El ruck', 'Te tacklean y la pelota queda en el piso. La gana el que llega con más gente. Si venías ganando metros, sale más rápido.'],
-        ['El scrum', 'Se cae para adelante y empujan los ocho. Tocá Empujar cuando la marca pasa por el verde.'],
-        ['El line', 'La pelota sale por el costado. Elegís a quién saltarle: el rival trata de adivinarlo.'],
+        ['El ruck', 'Te tacklean y la pelota queda en el piso. La gana el que llega con más gente. Si venías ganando metros, sale más rápido. En el del rival podés pescar: robarla con las manos en el momento justo.'],
+        ['El scrum', 'Se cae para adelante y empujan los ocho. Tocá Empujar cuando la marca pasa por el verde. Si los llevás para atrás, te quedás con la pelota aunque la hayan metido ellos.'],
+        ['El line', 'La pelota sale por el costado. Elegís a quién va y saltás a tiempo. Un amague te muestra a quién marcan. En el del rival, adiviná el lugar y saltá para robarla.'],
         ['El penal', 'Elegís: al touch, scrum o jugarla rápido. Si estás a distancia, también a los palos.'],
         ['Tarjetas', 'Amarilla, diez minutos afuera, del reloj del partido. La segunda es roja y no vuelve.'],
         ['Punto bonus', 'En la tabla suma uno el que hace cuatro tries, y uno el que pierde por siete o menos.'],

@@ -34,7 +34,7 @@ export interface MatchProps {
 }
 interface Hud {
     sig: string; score: [number, number]; period: string; notice: Notice | null; meter: Match['meter']; choices: Match['choices'];
-    labels: [string, string, string, string]; who: { n: string; name: string; st: number } | null; phase: string; replay: boolean; over: boolean;
+    labels: [string, string, string, string]; /** El choque, en rugby. */ bump: string; who: { n: string; name: string; st: number } | null; phase: string; replay: boolean; over: boolean;
     /** Ventaja que se está jugando, para que quede a la vista mientras dure. */ adv: { team: Side; what: string } | null; /** Qué se cobró, mientras se decide o se patea. */ asking: string;
     /** Los que cumplen una tarjeta. */ outs: { id: string; team: Side; name: string; card: Card; left: number }[];
     /** Serie de la definición mano a mano de hockey. */ series: { goals: [number, number]; taken: [number, number] } | null;
@@ -47,10 +47,10 @@ type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | '
 
 const KEYS: Record<string, string> = {
     ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
-    KeyJ: 'a', KeyZ: 'a', KeyK: 'b', KeyX: 'b', KeyL: 'c', KeyC: 'c', KeyI: 'x2', ShiftLeft: 'run', ShiftRight: 'run', Space: 'run', KeyQ: 'pl', KeyE: 'pr',
+    KeyJ: 'a', KeyZ: 'a', KeyK: 'b', KeyX: 'b', KeyL: 'c', KeyC: 'c', KeyI: 'x2', KeyO: 'x3', ShiftLeft: 'run', ShiftRight: 'run', Space: 'run', KeyQ: 'pl', KeyE: 'pr',
 };
 /** Cómo se llama cada botón según con qué estás jugando. */
-type Key = 'a' | 'b' | 'c' | 'x2' | 'pl' | 'pr';
+type Key = 'a' | 'b' | 'c' | 'x2' | 'x3' | 'pl' | 'pr';
 /** Cuánto se le puede errar a un botón, en píxeles desde su borde: el toque va al más cercano. */
 const NEAR = 60;
 /** Cómo se reparten los botones: lo que más se usa en cada momento queda abajo, donde descansa el pulgar. */
@@ -61,7 +61,7 @@ function gripOf(sport: Sport, h: Hud): string {
     return sport === 'rugby' ? 'pases' : 'bocha';
 }
 const GLYPH: Record<Device, Record<Key, string>> = {
-    keys: { a: 'J', b: 'K', c: 'L', x2: 'I', pl: 'Q', pr: 'E' }, pad: { a: 'A', b: 'X', c: 'Y', x2: 'B', pl: 'LB', pr: 'RB' }, touch: { a: '', b: '', c: '', x2: '', pl: '', pr: '' },
+    keys: { a: 'J', b: 'K', c: 'L', x2: 'I', x3: 'O', pl: 'Q', pr: 'E' }, pad: { a: 'A', b: 'X', c: 'Y', x2: 'B', x3: 'LT', pl: 'LB', pr: 'RB' }, touch: { a: '', b: '', c: '', x2: '', x3: '', pl: '', pr: '' },
 };
 export const HELP: Record<Sport, [string, string, string, string][]> = {
     // [qué hace, teclado, joystick, táctil]
@@ -69,9 +69,9 @@ export const HELP: Record<Sport, [string, string, string, string][]> = {
         ['Moverte', 'WASD o flechas', 'Stick izquierdo', 'Pulgar izquierdo'], ['Correr a fondo', 'Shift o espacio', 'RT', 'Stick al borde'],
         ['Pase a un lado o al otro', 'Q y E', 'LB y RB', 'Tocá la flecha o deslizá sobre ella'], ['Pase largo', 'Mantené Q o E', 'Mantené LB o RB', 'Mantené la flecha'],
         ['Offload: pasarla mientras te tacklean', 'Q o E en el golpe', 'LB o RB en el golpe', 'Flecha en el golpe'],
-        ['Patada al aire: mantené, apuntá con el stick y soltá', 'K', 'X', 'Mantené Patear'], ['Rastrón, por el piso. Otro toque al alcanzarla la vuelve a patear', 'Un toque de K', 'Un toque de X', 'Un toque de Patear'], ['Drop a los palos, a menos de 42 metros (apuntá y soltá en el verde)', 'I', 'B', 'Drop'], ['Finta: con el stick a un costado. Vale lo que valen sus manos y su velocidad', 'L', 'Y', 'Finta'], ['Choque: derecho y a fondo, contra uno solo. Vale lo que vale su físico', 'L', 'Y', 'Choque'],
+        ['Patada al aire: mantené, apuntá con el stick y soltá', 'K', 'X', 'Mantené Patear'], ['Rastrón, por el piso. Otro toque al alcanzarla la vuelve a patear', 'Un toque de K', 'Un toque de X', 'Un toque de Patear'], ['Drop a los palos, a menos de 42 metros (apuntá y soltá en el verde)', 'I', 'B', 'Drop'], ['Finta: sale para donde va el stick. Vale lo que valen sus manos y su velocidad', 'L', 'Y', 'Finta'], ['Choque: derecho y a fondo, contra uno solo. Vale lo que vale su físico', 'O', 'LT', 'Choque'],
         ['Tacklear', 'K', 'X', 'Tackle'], ['Pescar en el ruck rival, con la marca en el verde', 'K', 'X', 'Pescar'], ['Mandar uno más a buscar al que la lleva', 'L', 'Y', 'Presionar'], ['Cambiar de jugador', 'J', 'A', 'Cambiar'],
-        ['Que un forward la levante del ruck y choque', 'L', 'Y', 'Entrar con ella'], ['Sumar un jugador al ruck', 'J', 'A', 'Sumar gente'], ['Armar el maul desde el line', 'L', 'Y', 'Maul'], ['Armar el maul en juego, con un forward y tres más al lado', 'J', 'A', 'Maul'], ['Empujar el scrum o el maul', 'J', 'A', 'Empujar'], ['Apoyar o anular', 'J', 'A', 'Apoyar o Anular'], ['Cambiar la cámara', 'V', 'Select', 'Botón de cámara'],
+        ['Que un forward la levante del ruck y choque', 'L', 'Y', 'Entrar con ella'], ['Sumar un jugador al ruck', 'J', 'A', 'Sumar gente'], ['Armar el maul desde el line', 'L', 'Y', 'Maul'], ['Armar el maul en juego, con un forward y tres más al lado', 'J', 'A', 'Maul'], ['Empujar el scrum o el maul', 'J', 'A', 'Empujar'], ['Saltar en el line, con la marca en el verde', 'J', 'A', 'Saltar'], ['Apoyar o anular', 'J', 'A', 'Apoyar o Anular'], ['Cambiar la cámara', 'V', 'Select', 'Botón de cámara'],
     ],
     hockey: [
         ['Moverte', 'WASD o flechas', 'Stick izquierdo', 'Pulgar izquierdo'], ['Correr a fondo', 'Shift o espacio', 'RT', 'Stick al borde'],
@@ -138,7 +138,7 @@ export const STEPS: Record<Sport, Step[]> = {
     rugby: [
         ['correr', 'Corré', 'Mové el stick hacia los palos rivales. Al borde, vas a fondo.', 'Movete hacia el ingoal rival. Con {run} vas a fondo.'],
         ['pase', 'Pasala', 'Tocá una flecha. Va siempre para atrás.', '{pl} pasa para un lado y {pr} para el otro. Va siempre para atrás.'],
-        ['finta', 'Sacate a uno', 'Con la marca cerca, tocá Finta o Choque.', 'Con la marca cerca, tocá {c}: finta o choque.'],
+        ['finta', 'Sacate a uno', 'Con la marca cerca, tocá Finta para esquivarla o Choque para llevártela puesta.', 'Con la marca cerca, tocá {c} para esquivarla o {x3} para chocarla.'],
         ['patada', 'Pateá', 'Mantené Patear, apuntá con el stick y soltá. Un toque es rastrón.', 'Mantené {b}, apuntá y soltá. Un toque es rastrón.'],
         ['defensa', 'Tackleá', 'Acercate y tocá Tackle.', 'Acercate y tocá {b}.'],
         ['tanto', 'Hacé un try', 'Llegá al fondo y apoyala.', 'Llegá al fondo. Si no se apoya sola, tocá {a}.'],
@@ -173,7 +173,7 @@ const spotOf = (e: { clientX: number; clientY: number }) => (matchMedia(SIDEWAYS
 const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
 
 /** Lo que cada deporte agrega al partido común. */
-type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void };
+type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -315,7 +315,7 @@ export default function MatchScreen(props: MatchProps) {
                 if (hit(1) && paused.current) escape.current();
             } else {
                 if (hit(8)) nextCam();
-                for (const i of [0, 1, 2, 3, 4, 5]) if (hit(i)) { skip.current = true; tapped.current.add(i === 0 ? 'a' : i === 1 ? 'x2' : i === 3 ? 'c' : i === 4 ? 'pl' : i === 5 ? 'pr' : 'b'); }
+                for (const i of [0, 1, 2, 3, 4, 5, 6]) if (hit(i)) { skip.current = true; tapped.current.add(i === 6 ? 'x3' : i === 0 ? 'a' : i === 1 ? 'x2' : i === 3 ? 'c' : i === 4 ? 'pl' : i === 5 ? 'pr' : 'b'); }
             }
             padWas = now;
         };
@@ -324,7 +324,7 @@ export default function MatchScreen(props: MatchProps) {
         const lateral = () => { const [fx] = scene.fwd; return Math.abs(fx) > 0.5 ? Math.sign(fx) : m.att((m.human < 0 ? 0 : m.human) as Side); };
         const read = () => {
             const k = keys.current, t = touch.current, tap = tapped.current, on = (q: string, i: number, j = -1) => k.has(q) || t.has(q) || tap.has(q) || !!pad?.buttons[i]?.pressed || !!pad?.buttons[j]?.pressed;
-            let x = (k.has('r') ? 1 : 0) - (k.has('l') ? 1 : 0), y = (k.has('d') ? 1 : 0) - (k.has('u') ? 1 : 0), run = k.has('run') || !!pad?.buttons[7]?.pressed || !!pad?.buttons[6]?.pressed;
+            let x = (k.has('r') ? 1 : 0) - (k.has('l') ? 1 : 0), y = (k.has('d') ? 1 : 0) - (k.has('u') ? 1 : 0), run = k.has('run') || !!pad?.buttons[7]?.pressed || (sport !== 'rugby' && !!pad?.buttons[6]?.pressed);
             if (stick.current.on) { x = stick.current.x; y = stick.current.y; run = run || Math.hypot(x, y) > 0.92; }
             if (pad) {
                 const l = Math.hypot(pad.axes[0], pad.axes[1]);
@@ -336,7 +336,7 @@ export default function MatchScreen(props: MatchProps) {
             // El motor piensa en la cancha: se gira según hacia dónde mira la cámara.
             const [fx, fz] = scene.fwd;
             input.mx = -fz * x - fx * y; input.mz = fx * x - fz * y; input.sprint = run;
-            feed(input.a, on('a', 0)); feed(input.b, on('b', 2)); feed(input.c, on('c', 3)); feed(input.d, on('x2', 1));
+            feed(input.a, on('a', 0)); feed(input.b, on('b', 2)); feed(input.c, on('c', 3)); feed(input.d, on('x2', 1)); if (input.e) feed(input.e, on('x3', sport === 'rugby' ? 6 : 99));
             // Arrastrar el botón de patear también apunta.
             const g = aimAt.current, gl = g ? Math.hypot(g.dx, g.dy) : 0;
             if (g && gl > 14) { const w = Math.min(1, gl / 60) / gl; input.ax = (-fz * g.dx - fx * g.dy) * w; input.az = (fx * g.dx - fz * g.dy) * w; } else { input.ax = undefined; input.az = undefined; }
@@ -446,10 +446,10 @@ export default function MatchScreen(props: MatchProps) {
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
                 const outs = outsOf(m);
                 // React solo se entera cuando cambia algo que se lee.
-                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, u?.i, m.phase, !!rp, m.over, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), JSON.stringify(outs)].join('|');
+                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, (m as Extra).bump, u?.i, m.phase, !!rp, m.over, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), JSON.stringify(outs)].join('|');
                 if (sig !== hudSig) { hudSig = sig;
                 if (m.notice && m.notice.id !== told.current.id) told.current = { id: m.notice.id, why: WHY[sport][m.notice.text] && human >= 0 && firstTime(sport, m.notice.text) ? reason(sport, m.notice) : '' };
-                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, choices: m.choices, labels, arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, replay: !!rp, over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
+                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, choices: m.choices, labels, bump: (m as Extra).bump ?? '', arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, replay: !!rp, over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
             }
         };
         raf = requestAnimationFrame(frame);
@@ -610,11 +610,11 @@ export default function MatchScreen(props: MatchProps) {
                 {toast > 0 && <p key={`camara-${toast}`} className={s.camName} role="status">{CAMERAS.find((c) => c.id === video.cam)?.label}</p>}
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${glyph.a} para saltar`}</small></button> : null}
                 {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || hud.notice.sub) && <span>{hud.why || hud.notice.sub}</span>}</div>}
-                {hud.meter && !hud.replay && <div ref={meterBox} className={s.meter} data-near={sport === 'rugby' && ['ruck', 'maul', 'scrum'].includes(hud.phase) ? '' : undefined} hidden={sport === 'hockey' && coarse && hud.meter.kind === 'power' && hud.phase !== 'place' && hud.phase !== 'set'} data-high={(sport === 'rugby' && hud.meter.kind === 'power') || hud.phase === 'place' || hud.phase === 'set' || (sport === 'hockey' && hud.meter.kind === 'timing') || undefined}><span>{hud.meter.alert ?? hud.meter.label}</span><div className={s.bar}>
+                {hud.meter && !hud.replay && <div ref={meterBox} className={s.meter} data-near={sport === 'rugby' && ['ruck', 'maul', 'scrum'].includes(hud.phase) ? '' : undefined} hidden={sport === 'hockey' && coarse && hud.meter.kind === 'power' && hud.phase !== 'place' && hud.phase !== 'set'} data-high={(sport === 'rugby' && hud.meter.kind === 'power') || hud.phase === 'place' || hud.phase === 'set' || (sport === 'hockey' && hud.meter.kind === 'timing') || undefined}><span>{hud.meter.alert ?? hud.meter.label}{hud.meter.left !== undefined && <b className={s.left} data-late={hud.meter.left <= 5 || undefined}>{hud.meter.left} s</b>}</span><div className={s.bar}>
                     {hud.meter.lo !== undefined && <em style={{ left: `${Math.max(0, hud.meter.lo) * 100}%`, width: `${(Math.min(1, hud.meter.hi ?? 1) - Math.max(0, hud.meter.lo)) * 100}%` }} />}
                     {hud.meter.kind === 'aim' || hud.meter.lo !== undefined ? <i ref={meterEl} /> : <u ref={meterEl} />}
                 </div></div>}
-                {coarse && hud.meter?.alert && !hud.replay && <p className={s.alert}>{hud.meter.alert}</p>}
+                {coarse && hud.meter?.alert && !(sport === 'rugby' && hud.meter.kind === 'timing') && !hud.replay && <p className={s.alert}>{hud.meter.alert}</p>}
                 {hud.asking && !hud.replay && !hud.over && <p className={s.asking}><b>Penal</b> {hud.asking}</p>}
                 {hud.choices && !hud.replay && <div className={s.choices} data-wide={hud.phase === 'set' || undefined} data-top={hud.phase === 'line' || undefined}>{hud.choices.map((c) => <button key={c.id} type="button" onClick={() => m?.choose(c.id)}>{device !== 'touch' && <kbd>{glyph[c.key === 'd' ? 'x2' : c.key]}</kbd>}<strong>{c.label}</strong>{c.hint && <span>{c.hint}</span>}</button>)}</div>}
                 {guide && <div className={s.class}><p className={s.lesson} role="status">{STEPS[sport][lesson] ? <><b>{lesson + 1} de {STEPS[sport].length}</b><strong>{STEPS[sport][lesson][1]}</strong><span>{stepText(STEPS[sport][lesson], device)}</span></> : null}</p>
@@ -625,6 +625,7 @@ export default function MatchScreen(props: MatchProps) {
                     {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[k]} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><kbd>{glyph[k]}</kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
                     {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows ? s.extra : ''}`} {...press(k)}><kbd>{glyph[k]}</kbd>{hud.labels[i]}</button> : null)}
                     {coarse && passing && !hud.labels[2] && <button key="hueco" type="button" className={s.kc} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
+                    {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} {...press('x3')}><kbd>{glyph.x3}</kbd>{hud.bump}</button>}
                     {hud.labels[3] && <button key="x2" ref={altEl} type="button" className={s.kd} {...press('x2')}><kbd>{glyph.x2}</kbd>{hud.labels[3]}</button>}
                 </div>}
             </div>}

@@ -18,6 +18,12 @@ function outline(g: G, s: BadgeShape) {
     else if (s === 'banderin') path(g, [-38, -45, 38, -45, 38, 26, 0, 47, -38, 26]);
     else if (s === 'recto') { g.moveTo(-39, -44); g.lineTo(39, -44); g.lineTo(39, 14); g.quadraticCurveTo(39, 38, 10, 41); g.quadraticCurveTo(3, 42, 0, 47); g.quadraticCurveTo(-3, 42, -10, 41); g.quadraticCurveTo(-39, 38, -39, 14); g.closePath(); }
     else if (s === 'punta') { g.moveTo(0, -47); g.quadraticCurveTo(20, -38, 40, -40); g.quadraticCurveTo(45, 18, 0, 47); g.quadraticCurveTo(-45, 18, -40, -40); g.quadraticCurveTo(-20, -38, 0, -47); g.closePath(); }
+    else if (s === 'ovalo') g.ellipse(0, 0, 38, 47, 0, 0, T);
+    else if (s === 'suizo') { g.moveTo(-40, -36); g.quadraticCurveTo(-20, -34, 0, -47); g.quadraticCurveTo(20, -34, 40, -36); g.bezierCurveTo(34, -10, 46, 24, 0, 47); g.bezierCurveTo(-46, 24, -34, -10, -40, -36); g.closePath(); }
+    else if (s === 'cuadrado') { g.moveTo(-32, -44); g.lineTo(32, -44); g.quadraticCurveTo(42, -44, 42, -34); g.lineTo(42, 34); g.quadraticCurveTo(42, 44, 32, 44); g.lineTo(-32, 44); g.quadraticCurveTo(-42, 44, -42, 34); g.lineTo(-42, -34); g.quadraticCurveTo(-42, -44, -32, -44); g.closePath(); }
+    else if (s === 'rombo') path(g, [0, -48, 46, -6, 0, 48, -46, -6]);
+    else if (s === 'octogono') path(g, [-19, -46, 19, -46, 45, -19, 45, 19, 19, 46, -19, 46, -45, 19, -45, -19]);
+    else if (s === 'olas') { g.moveTo(-40, -44); g.lineTo(-20, -34); g.lineTo(0, -46); g.lineTo(20, -34); g.lineTo(40, -44); g.lineTo(40, 2); g.bezierCurveTo(40, 26, 18, 39, 0, 47); g.bezierCurveTo(-18, 39, -40, 26, -40, 2); g.closePath(); }
     else { g.moveTo(-40, -44); g.lineTo(40, -44); g.lineTo(40, 0); g.bezierCurveTo(40, 26, 18, 39, 0, 47); g.bezierCurveTo(-18, 39, -40, 26, -40, 0); g.closePath(); }
 }
 /** Los que no están entre los símbolos de las competencias. Alrededor del cero y dentro de ±14. */
@@ -52,7 +58,7 @@ export function drawBadge(g: G, q: Drawn, size: number, rugby = true) {
     if (q.field === 'cuartos') { g.fillRect(0, -50, 50, 50); g.fillRect(-50, 0, 50, 50); }
     if (q.field === 'faja') g.fillRect(-50, -14, 100, 32);
     // La cabecera, con las iniciales o las estrellas.
-    const head = q.top === 'nada' ? 0 : 22, round = q.shape === 'redondo' || q.shape === 'hexagono', y0 = round ? -36 : q.shape === 'punta' ? -38 : -44, base = y0 + head + (head ? 2 : 0);
+    const head = q.top === 'nada' ? 0 : 22, round = ['redondo', 'hexagono', 'ovalo', 'rombo', 'octogono', 'suizo'].includes(q.shape), y0 = round ? -36 : q.shape === 'punta' ? -38 : -44, base = y0 + head + (head ? 2 : 0);
     if (head) {
         const c = bare ? b : a, ink = readable(c, bare ? a : b); g.fillStyle = c; g.fillRect(-50, -50, 100, 50 + base); g.fillStyle = edge === c ? ink : edge; g.fillRect(-50, base, 100, 2.4); g.fillStyle = ink;
         const mid = (y0 + base) / 2 + 2;

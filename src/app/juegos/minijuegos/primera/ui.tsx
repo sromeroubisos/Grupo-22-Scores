@@ -1,5 +1,6 @@
 'use client';
 
+import { SIDEWAYS } from './entrada';
 import { sheetOf } from '@/features/primera/season/scorers';
 import type { Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
@@ -57,8 +58,7 @@ export function useBack(back: (() => void) | null) {
     }, [on]);
 }
 
-/** El celular parado con el juego acostado: los toques llegan en el sistema del vidrio. */
-export const SIDEWAYS = '(hover: none) and (pointer: coarse) and (orientation: portrait)';
+export { SIDEWAYS };
 /** Con el juego girado, bajar una lista es un gesto hacia el costado del vidrio: pasado el tope, el navegador lo toma como "atrás". */
 export function useNoPull(page: RefObject<HTMLElement | null>) {
     useEffect(() => {

@@ -13,7 +13,7 @@ import { PAST } from '@/features/primera/data/past';
 import { Sheet, Stepper } from './menu';
 import { Shield } from './Shield';
 import { protect } from './storage';
-import { Crest } from './ui';
+import { Crest, Radio } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -35,14 +35,14 @@ export default function RealStart({ sport, onCreate, onBack }: { sport: Sport; o
         <div className={s.setup}>
             {!l ? <><Stepper label="Rama" value={gender} onChange={(v) => { setGender(v as Gender); go(null); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />
                 <p className={s.note}>Un club real en su liga real. Subís y bajás por la pirámide de verdad, y tus jugadores crecen, envejecen y se retiran.</p></>
-                : <>{sys.length > 1 && <Stepper label="Liga" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} />}
+                : <>{sys.length > 1 && (sys.length < 5 ? <Radio label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} /> : <Stepper label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} />)}
                     {long && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa' }, { id: 'corta', label: 'Corta' }]} />}
                     <p className={s.note}>{l.zone}, {list.length} clubes.{up && ` Asciende a ${up.name}.`}{l.id.startsWith('ar-noa-') && l.id !== 'ar-noa-andina' && ' El año empieza con el Anual Tucumano, la Liga Norte Grande o el Desarrollo, según el club. De ahí se clasifica al Regional.'}{long && ` ${short ? 'Se juega una rueda.' : 'Se juega ida y vuelta.'}`}{l.est && ' Esta liga no publica tablas completas: el orden de fuerza es aproximado.'}</p>
                     {open && <><FormatButton league={l.id} extra={false} value={format} onChange={(f) => { setFormat(f); if (club && PAST[l.id][club.id] && !f.past.includes(club.id)) setClub(null); }} /><button type="button" className={s.alt} onClick={() => setMine(l.id)}>Crear tu franquicia</button></>}
                     {club?.squad && <p className={s.note}>Retocaste este club: arranca con tus cambios.</p>}</>}
         </div>
         <div className={s.picker} data-tall>
-            {!l ? <ul className={m.zones} aria-label="Ligas">{sport === 'rugby' && gender === 'm' && <li><button type="button" onClick={() => setMine('sra')}><Shield name="Tu Franquicia" kit={OWN} size={52} /><span><strong>Tu franquicia</strong><small>Creala y jugá el Super Rugby Américas o la MLR</small></span></button></li>}{tops(sport, gender).map((q) => { const n = systemOf(sport, q.id).length; return <li key={q.id}><button type="button" onClick={() => go(q.id)}><EmblemMark emblem={emblemOf({ sport, name: q.name, zone: q.zone })} size={52} /><span><strong>{q.zone}</strong><small>{q.name}{n > 1 && ` · ${n} divisiones`}</small></span></button></li>; })}</ul>
+            {!l ? <ul className={m.zones} aria-label="Ligas">{sport === 'rugby' && gender === 'm' && <li><button type="button" onClick={() => setMine('sra')}><Shield name="Tu Franquicia" kit={OWN} size={52} /><span><strong>Tu franquicia</strong><small>Creala y jugá el Super Rugby Américas o la MLR</small></span></button></li>}{tops(sport, gender).map((q) => { const all = systemOf(sport, q.id), n = all.length; return <li key={q.id}><button type="button" onClick={() => go(q.id)}><EmblemMark emblem={emblemOf({ sport, name: q.name, zone: q.zone })} size={52} /><span><strong>{q.zone}</strong><small>{n === 2 ? all.map((d) => d.name).join(' y ') : <>{q.name}{n > 1 && ` y ${n - 1} más abajo`}</>}</small></span></button></li>; })}</ul>
                 : <ul aria-label="Clubes">{list.map((c) => <li key={c.id}><button type="button" aria-pressed={club?.id === c.id} onClick={() => setClub(c)}><Crest id={c.id} name={c.name} kit={c.kit} size={34} /><span>{c.name}</span><b>{c.level}</b></button></li>)}</ul>}
         </div>
         <div className={s.dock}><button type="button" className={s.go} disabled={!club} onClick={create}>{club ? 'Empezar la temporada' : l ? 'Elegí un club' : 'Elegí una liga'}</button></div>

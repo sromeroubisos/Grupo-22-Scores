@@ -43,14 +43,14 @@ export interface Body {
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; spin: number }
 export interface Button { down: boolean; hit: boolean; up: boolean; held: number }
 export interface Input {
-    mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button;
+    mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button; /** El choque, en rugby. */ e?: Button;
     /** Pase directo (rugby): para qué lado de la cancha se apunta, si es largo, y si sale en este paso. */
     side?: number; far?: boolean; pass?: boolean;
     /** Hacia dónde apunta la patada cuando se arrastra el botón. Sin esto, manda el stick. */
     ax?: number; az?: number;
 }
 const btn = (): Button => ({ down: false, hit: false, up: false, held: 0 });
-export const emptyInput = (): Input => ({ mx: 0, mz: 0, sprint: false, a: btn(), b: btn(), c: btn(), d: btn() });
+export const emptyInput = (): Input => ({ mx: 0, mz: 0, sprint: false, a: btn(), b: btn(), c: btn(), d: btn(), e: btn() });
 /** Pasa el estado crudo de un botón a flancos. Se llama una vez por paso. */
 export function feed(b: Button, down: boolean) {
     b.hit = down && !b.down;
@@ -70,8 +70,8 @@ export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
 export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
-        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.95, tackle: 0.81, brain: 0.75 },
-        dificil: { speed: 0.99, tackle: 0.96, brain: 0.95 }, leyenda: { speed: 1.03, tackle: 1.1, brain: 1.21 },
+        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.95, tackle: 0.9, brain: 0.75 },
+        dificil: { speed: 0.99, tackle: 1.05, brain: 0.95 }, leyenda: { speed: 1.03, tackle: 1.17, brain: 1.21 },
     },
     seven: {
         facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
@@ -91,7 +91,7 @@ export interface Score { team: Side; kind: string; who: string; minute: number; 
 export interface Stats { poss: number; terr: number; a: number; b: number; c: number; d: number }
 export interface Choice { id: string; label: string; hint?: string; key: 'a' | 'b' | 'c' | 'd' }
 /** Lo que la pantalla tiene que dibujar encima de la cancha. */
-export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a' }
+export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a'; /** Segundos que quedan para decidir. */ left?: number }
 /** Práctica sin reloj: la cancha libre o una jugada que se repite hasta que salís. */
 export type Practice = 'cancha' | 'palos' | 'scrum' | 'line' | 'corto' | 'duelo' | 'atajar';
 export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: string }[]> = {
@@ -255,10 +255,11 @@ export abstract class Match {
     protected fresh(inp: Input, role: string): Input {
         if (this.human < 0) return inp;
         const out = { ...inp };
-        for (const k of ['a', 'b', 'c', 'd'] as const) {
-            if (this.role && role !== this.role && inp[k].down && !inp[k].hit) this.old[k] = true;
+        for (const k of ['a', 'b', 'c', 'd', 'e'] as const) {
+            const now = inp[k]; if (!now) continue;
+            if (this.role && role !== this.role && now.down && !now.hit) this.old[k] = true;
             if (!this.old[k]) continue;
-            if (inp[k].hit) { this.old[k] = false; continue; }
+            if (now.hit) { this.old[k] = false; continue; }
             out[k] = { down: false, hit: false, up: false, held: 0 };
             if (!inp[k].down) this.old[k] = false;
         }

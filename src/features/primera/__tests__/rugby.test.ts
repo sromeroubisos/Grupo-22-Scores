@@ -93,6 +93,8 @@ test('pescar en la ventana roba o saca penal; afuera de la ventana es penal en c
             const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!, t = when === 'antes' ? r.open - 0.1 : when === 'justo' ? (r.open + r.shut) / 2 : r.shut + 0.05;
             while (m.phase === 'ruck' && m.pt < t) m.step(i);
             feed(i.b, true); m.step(i);
+            // El primer apuro solo se avisa: la falta es insistir.
+            if (when === 'antes') { assert.equal(m.notice?.text, 'Todavía no'); assert.notEqual(m.adv?.why, 'Manos en el ruck'); feed(i.b, false); m.step(i); feed(i.b, true); m.step(i); }
             if ((m.phase === 'base' && m.poss === 0) || m.notice?.sub?.startsWith('No suelta la pelota')) won++;
             if (m.adv?.team === 1 && m.adv.kind === 'penal' && m.adv.why !== 'offside') against++;
         }
@@ -484,7 +486,7 @@ test('si se le cae para adelante y la juega uno que estaba adelantado, es penal'
         c.x = 0; c.z = 0; q.x = at * 1.2; q.z = 0; m.bodies[15 + 12].x = at * 6; m.bodies[15 + 12].z = 2; g.give(c);
         g.knockOn(c, c.x, c.z); assert.equal(m.notice?.text, 'Knock-on'); assert.equal(m.adv?.team, 1);
         // El que estaba adelante va a buscarla igual.
-        m.ctl = q.i; i.mx = at; for (let k = 0; k < 90 && m.phase === 'play' && m.ball.holder < 0; k++) m.step(i);
+        m.ctl = q.i; for (let k = 0; k < 90 && m.phase === 'play' && m.ball.holder < 0; k++) { const x = m.ball.x - q.x, z = m.ball.z - q.z, d = Math.hypot(x, z) || 1; i.mx = x / d; i.mz = z / d; m.step(i); }
         if (/adelantado/.test(m.notice?.sub ?? '')) { called++; assert.equal(m.pen?.team, 1); }
     }
     assert.ok(called);
@@ -523,4 +525,49 @@ test('el rastrón se puede volver a patear en carrera, y si no se pide la levant
     assert.equal(again, 2); assert.equal(m.ctl, c.i); assert.ok((m.ball.x - c.x) * at > 0, 'le quedó adelante');
     for (let k = 0; k < 240 && m.ball.holder < 0; k++) { i.mz = Math.max(-1, Math.min(1, (m.ball.z - c.z) / 2)); m.step(i); }
     assert.equal(m.ball.holder, c.i);
+});
+
+/* ---------- lo que pidieron los que lo probaron ---------- */
+const lineout = (seed: number, team: Side, jump: 'bien' | 'mal' | 'nada') => {
+    const { m } = make(seed, 'normal'), i = emptyInput(), x = m as unknown as { setLine(t: Side, x: number, s: number): void };
+    x.setLine(team, 0, 1); let hit = false;
+    for (let k = 0; k < 900 && m.phase === 'line'; k++) {
+        if (m.choices && m.pt > 0.3) m.choose('1');
+        const q = m.meter; let now = false;
+        if (q && !hit && jump !== 'nada') { now = jump === 'bien' ? q.v > (q.lo! + q.hi!) / 2 : q.v > 0.2; hit = now; }
+        feed(i.a, now); m.step(i);
+    }
+    return m;
+};
+test('en el line el salto a tiempo gana más pelotas, con saque propio y ajeno', () => {
+    const won = (team: Side, how: 'bien' | 'mal' | 'nada') => { let n = 0; for (let s = 0; s < 150; s++) { const m = lineout(s, team, how); if (m.phase === 'base' && m.poss === 0) n++; } return n; };
+    for (const t of [0, 1] as Side[]) { const a = won(t, 'bien'), b = won(t, 'nada'), c = won(t, 'mal'); assert.ok(a > b && b > c, `${t}: ${a} ${b} ${c}`); }
+    assert.ok(won(1, 'bien') > 25, 'el line del rival se puede robar');
+});
+test('el amague del line muestra a quién marcan y se usa una vez', () => {
+    const { m } = make(3, 'normal'), i = emptyInput(); (m as unknown as { setLine(t: Side, x: number, s: number): void }).setLine(0, 0, 1);
+    for (let k = 0; k < 30; k++) m.step(i);
+    assert.ok(m.choices!.some((c) => c.id === 'amague')); m.choose('amague'); m.step(i);
+    assert.ok(!m.choices!.some((c) => c.id === 'amague')); assert.equal(m.choices!.filter((c) => c.hint === 'Ahí te esperan').length, 1);
+});
+test('el scrum del rival se puede ganar empujando en el verde', () => {
+    let won = 0;
+    for (let s = 0; s < 100; s++) {
+        const { m } = make(s, 'normal'), i = emptyInput(); (m as unknown as { setScrum(t: Side, x: number, z: number): void }).setScrum(1, 0, 0); let was = false;
+        for (let k = 0; k < 500 && m.phase === 'scrum'; k++) { const q = m.meter, on = !!q && q.v > q.lo! + 0.1 && q.v < q.hi!; feed(i.a, on && !was); was = on; m.step(i); }
+        if (m.poss === 0 || m.pen?.team === 0) won++;
+    }
+    assert.ok(won > 35 && won < 85, `${won} de 100`);
+});
+test('finta y choque son dos botones: la finta sin stick busca el lado libre', () => {
+    for (const key of ['c', 'e'] as const) {
+        const { m, g, at } = make(4), c = m.bodies[11], i = emptyInput(); clear(m, -at * 30); c.x = 0; c.z = 0; g.give(c);
+        i.mx = at; i.sprint = true; for (let k = 0; k < 20; k++) m.step(i);
+        assert.ok(m.buttons[2].startsWith('Finta') && m.bump.startsWith('Choque'));
+        feed(i[key]!, true); m.step(i); assert.equal(c.anim, key === 'c' ? 'step' : 'charge'); assert.equal(c.side !== 0, key === 'c');
+    }
+});
+test('a los palos corre un reloj de quince segundos', () => {
+    const { m } = make(2), i = emptyInput(); (m as unknown as { setPlace(k: string, t: Side, x: number, z: number): void }).setPlace('conv', 0, 20 * m.att(0), 5);
+    m.step(i); assert.equal(m.meter?.left, 15); for (let k = 0; k < 120; k++) m.step(i); assert.equal(m.meter?.left, 13);
 });

@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { applyEdits, CLUBS, findClub, type Sport } from '@/features/primera/data/model';
 import { clubOf, divisionName, nextMatch, type Career } from '@/features/primera/season/club';
 import { introVista } from './ayudas';
+import { juegoListo } from './entrada';
 import { Intro, PartidoTutorial, Pasos, PerfilForm, Recorrido } from './Debut';
 import { MODOS, type ModoId } from './modos';
 import { callarModo, guardarPerfil, leerPerfil, modosCallados, type Perfil } from './perfil';
@@ -55,7 +56,8 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
     useEffect(() => { const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) setScreen('perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) setScreen('intro'); }, [sport]);
     const up = useCallback((patch: Partial<Save>) => setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }), []);
     const setPro = useCallback((i: number, c: Career | null) => setSave((p) => { const pros = p!.pros.slice(); if (c) pros[Math.min(i, pros.length)] = c; else pros.splice(i, 1); const n = { ...p!, pros }; setLost(!store(n)); return n; }), []), setCups = useCallback((cups: Save['cups']) => up({ cups }), [up]);
-    const page = useRef<HTMLElement>(null);
+    const page = useRef<HTMLElement>(null), ready = !!save;
+    useEffect(() => { if (ready) juegoListo(); }, [ready]);
     // El juego tapa el sitio entero: la cabecera y el pie quedan fuera del Tab y del lector de pantalla.
     useEffect(() => {
         const under = [...document.querySelectorAll<HTMLElement>('header, footer, nav')].filter((e) => !page.current?.contains(e) && !e.inert);

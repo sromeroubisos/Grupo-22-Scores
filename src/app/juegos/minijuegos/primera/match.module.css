@@ -69,6 +69,7 @@
 /* La barra del ruck, el maul y el scrum se dibuja encima de la montonera: la pantalla le da el lugar en cada cuadro. */
 .stage .meter[data-near] { bottom: auto; top: 30%; translate: -50% -100%; width: 210px; font-size: 14px; } .meter[data-near] .bar { height: 16px; margin-top: 4px; }
 .stage .meter[hidden] { display: none; }
+.left { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 5px; color: #14181a; background: #fff; text-shadow: none; font-variant-numeric: tabular-nums; } .left[data-late] { background: #ffe14d; }
 .stage .alert { position: absolute; left: 50%; top: 22%; translate: -50% 0; margin: 0; padding: 5px 14px; font-weight: 800; font-size: 16px; background: rgba(10, 16, 18, .84); border-radius: 6px; pointer-events: none; }
 
 /* Abajo */
@@ -109,6 +110,10 @@
 .btns[data-grip='pases'] .kc, .btns[data-grip='pases'] .ka, .btns[data-grip='bocha'] .kc { right: 52px; bottom: 88px; width: 78px; height: 78px; }
 .btns[data-grip='pases'] .kb, .btns[data-grip='bocha'] .kd { right: 142px; bottom: 92px; width: 72px; height: 72px; font-size: 13px; }
 .btns[data-grip='pases'] .kd { right: 0; bottom: 146px; width: 64px; height: 64px; }
+/* El choque, al lado de la finta; el drop aparece arriba solo cerca de los palos. */
+.ke { background: rgba(28, 92, 150, .82) !important; } .btns .ke { right: 0; bottom: 98px; width: 70px; height: 70px; font-size: 12.5px; } .btns .ke[data-off] { opacity: .45; }
+.btns[data-grip='pases'] .kc { right: 78px; bottom: 90px; width: 74px; height: 74px; } .btns[data-grip='pases'] .kb { right: 160px; bottom: 84px; }
+.btns[data-grip='pases'] .kd { right: 22px; bottom: 176px; }
 /* Gatillos: una tecla alta en cada borde, a la altura del pulgar estirado. */
 .stage .btns[data-pass='gatillos'] .pr, .stage .btns[data-pass='gatillos'] .pl { width: 74px; height: 112px; bottom: 176px; border-radius: 18px; }
 .stage .btns[data-pass='gatillos'] .pr { right: 0; } .stage .btns[data-pass='gatillos'] .pl { right: calc((100cqw - max(14px, var(--sr)) - max(14px, var(--sl))) / var(--pad, 1) - 74px); }
@@ -116,18 +121,21 @@
 
 .stage .btns[data-pass='gatillos'] .kb { right: 0; bottom: 0; width: 92px; height: 92px; }
 .stage .btns[data-pass='gatillos'] .kc { right: 102px; bottom: 0; width: 86px; height: 86px; }
-.stage .btns[data-pass='gatillos'] .kd { right: 66px; bottom: 92px; width: 72px; height: 72px; }
+.stage .btns[data-pass='gatillos'] .ke { right: 82px; bottom: 90px; width: 72px; height: 72px; }
+.stage .btns[data-pass='gatillos'] .kd { right: 0; bottom: 100px; width: 66px; height: 66px; }
 /* Paleta: una sola tecla ancha partida al medio. */
 .stage .btns[data-pass='paleta'] .pr, .stage .btns[data-pass='paleta'] .pl { bottom: 0; width: 100px; height: 88px; font-size: 13px; background: rgba(10, 16, 18, .5); } .stage .btns[data-pass='paleta'] :is(.pl, .pr) svg { width: 34px; height: 34px; }
 .stage .btns[data-pass='paleta'] .pr { right: 0; border-radius: 12px 44px 44px 12px; } .stage .btns[data-pass='paleta'] .pl { right: 104px; border-radius: 44px 12px 12px 44px; }
 .stage .btns[data-pass='paleta'] .kc { right: 0; bottom: 98px; width: 82px; height: 82px; font-size: 14px; }
 .stage .btns[data-pass='paleta'] .kb { right: 92px; bottom: 98px; width: 82px; height: 82px; font-size: 14px; }
-.stage .btns[data-pass='paleta'] .kd { right: 5px; bottom: 188px; width: 72px; height: 72px; font-size: 14px; }
+.stage .btns[data-pass='paleta'] .ke { right: 5px; bottom: 188px; width: 72px; height: 72px; font-size: 12.5px; }
+.stage .btns[data-pass='paleta'] .kd { right: 90px; bottom: 188px; width: 68px; height: 68px; font-size: 14px; }
 .stage .btns[data-pass='paleta'] .ka { right: 0; bottom: 98px; width: 82px; height: 82px; }
 .stage .btns[data-pass='stick'] .ka { right: 0; bottom: 0; width: 108px; height: 108px; font-size: 17px; }
 .stage .btns[data-pass='stick'] .kc { right: 118px; bottom: 0; width: 82px; height: 82px; }
 .stage .btns[data-pass='stick'] .kb { right: 88px; bottom: 92px; width: 76px; height: 76px; }
-.stage .btns[data-pass='stick'] .kd { right: 0; bottom: 118px; width: 68px; height: 68px; }
+.stage .btns[data-pass='stick'] .ke { right: 6px; bottom: 118px; width: 72px; height: 72px; }
+.stage .btns[data-pass='stick'] .kd { right: 74px; bottom: 176px; width: 64px; height: 64px; }
 /* Defendiendo, el tackle es lo primero. */
 .btns[data-grip='defensa'] .kb { right: 0; bottom: 0; width: 104px; height: 104px; font-size: 17px; }
 .btns[data-grip='defensa'] .ka { right: 114px; bottom: 4px; width: 80px; height: 80px; font-size: 14px; }
@@ -156,7 +164,7 @@
 .stage .goalie { position: absolute; top: calc(max(12px, var(--st)) + 48px); right: calc(max(14px, var(--sr)) + 52px); min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; font-weight: 800; font-size: 14px; color: #14181a; background: #ffe14d; } .stage .goalie kbd { margin-left: 8px; }
 .keys { width: auto; height: auto; transform: none; display: flex; gap: 12px; align-items: center; padding: 8px 13px; background: rgba(10, 16, 18, .62); border-radius: 8px; }
 .keys > span { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 800; }
-.btns.keys .kc, .btns.keys .kd, .btns.keys button { position: static; width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; font-size: 14px !important; display: flex; gap: 6px; align-items: center; border-radius: 0; }
+.btns.keys .kc, .btns.keys .kd, .btns.keys .ke, .btns.keys button { position: static; width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; font-size: 14px !important; display: flex; gap: 6px; align-items: center; border-radius: 0; }
 .keys kbd { display: inline-block; } .btns.keys .ka::after, .btns.keys .kb::after, .btns.keys .kd::after { display: none; } .keys svg { width: 16px; height: 16px; } .btns.keys .pl { margin-right: -4px; }
 .pad { position: absolute; inset: 60px 50% 0 0; touch-action: none; }
 .base { position: fixed; left: calc(max(20px, var(--sl)) + 84px); bottom: calc(max(16px, var(--sb)) + 8px); opacity: .62; pointer-events: none; width: 132px; height: 132px; margin: -66px 0 0 -66px; will-change: transform; border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(10, 16, 18, .3); }

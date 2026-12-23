@@ -6,7 +6,7 @@
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import type { Kit } from './model.ts';
 
-export const SHAPES = [{ id: 'clasico', label: 'Clásico' }, { id: 'recto', label: 'Recto' }, { id: 'punta', label: 'En punta' }, { id: 'redondo', label: 'Redondo' }, { id: 'hexagono', label: 'Hexágono' }, { id: 'banderin', label: 'Banderín' }] as const;
+export const SHAPES = [{ id: 'clasico', label: 'Clásico' }, { id: 'recto', label: 'Recto' }, { id: 'punta', label: 'En punta' }, { id: 'redondo', label: 'Redondo' }, { id: 'hexagono', label: 'Hexágono' }, { id: 'banderin', label: 'Banderín' }, { id: 'ovalo', label: 'Óvalo' }, { id: 'suizo', label: 'Suizo' }, { id: 'cuadrado', label: 'Cuadrado' }, { id: 'rombo', label: 'Rombo' }, { id: 'octogono', label: 'Octógono' }, { id: 'olas', label: 'Con puntas' }] as const;
 export const FIELDS = [{ id: 'liso', label: 'Liso' }, { id: 'mitades', label: 'Mitades' }, { id: 'bastones', label: 'Bastones' }, { id: 'aros', label: 'Aros' }, { id: 'banda', label: 'Banda' }, { id: 'cuartos', label: 'Cuartos' }, { id: 'faja', label: 'Faja' }] as const;
 export const SYMBOLS = [
     { id: 'sigla', label: 'Iniciales' }, { id: 'pelota', label: 'Pelota' }, { id: 'palos', label: 'Palos' }, { id: 'huella', label: 'Huella' }, { id: 'toro', label: 'Toro' }, { id: 'ave', label: 'Ave' }, { id: 'rayo', label: 'Rayo' },

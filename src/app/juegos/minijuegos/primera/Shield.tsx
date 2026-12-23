@@ -29,7 +29,8 @@ export function BadgeEditor({ name, kit, onChange }: { name: string; kit: Kit; o
     return <div className={m.badge}>
         <div><Shield name={name} kit={kit} size={190} /><button type="button" className={s.alt} onClick={() => { setN(n + 1); put(suggest(name, kit, n + 1)); }}>Proponer otro</button></div>
         <div>
-            <Stepper label="Forma" value={q.shape} options={[...SHAPES]} onChange={(v) => put({ shape: v as Badge['shape'] })} />
+            <div className={m.shapes} role="radiogroup" aria-label="Forma">{SHAPES.map((o) => <button key={o.id} type="button" role="radio" aria-checked={q.shape === o.id} aria-label={o.label} title={o.label} onClick={() => put({ shape: o.id })}>
+                <Shield name={name} kit={{ ...kit, badge: { shape: o.id, field: q.field, symbol: q.symbol, top: q.top, tone: q.tone, ...(text ? { text } : {}) } }} size={40} /></button>)}</div>
             <Stepper label="Fondo" value={q.field} options={[...FIELDS]} onChange={(v) => put({ field: v as Badge['field'] })} />
             <Stepper label="Símbolo" value={q.symbol} options={[...SYMBOLS]} onChange={(v) => put({ symbol: v as Badge['symbol'] })} />
             <Stepper label="Arriba" value={q.top} options={TOPS.filter((t) => t.id !== 'sigla' || q.symbol !== 'sigla')} onChange={(v) => put({ top: v as Badge['top'] })} />
