@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { getAuthCookieHost, getRequestOrigin } from '@/lib/auth/requestOrigin'
 import { syncUserProfile } from '@/lib/auth/syncUserProfile';
 import { sanitizeNext } from '@/lib/auth/redirect'
+import { UPDATE_PASSWORD_PATH } from '@/lib/auth/passwordRecovery'
 import { rateLimitAuthCallback } from '@/lib/rateLimit';
 import { getSupabaseAuthCookieOptions } from '@/lib/supabase/auth-cookie';
 import { appendAuthSetCookieHeader, clearAllAuthCookieScopes } from '@/lib/supabase/proxy';
@@ -35,6 +36,11 @@ export async function handleAuthCallback(request: NextRequest | Request) {
     const next = sanitizeNext(rawNext);
     const origin = getRequestOrigin(request);
 
+    // Un enlace de recuperacion vencido, ya usado o abierto en otro navegador
+    // vuelve a la pantalla para pedir uno nuevo, no a un error de login.
+    const isRecovery = next === UPDATE_PASSWORD_PATH;
+    const recoveryFailedUrl = `${origin}/auth/forgot-password?error=enlace`;
+
     // If user cancelled or provider returned an error
     const providerError = searchParams.get('error');
     if (providerError || !code) {
@@ -42,7 +48,9 @@ export async function handleAuthCallback(request: NextRequest | Request) {
             ? 'login_provider_error'
             : 'login_cancelled';
         const response = NextResponse.redirect(
-            `${origin}/login?error=${errorMessage}&next=${encodeURIComponent(next)}`
+            isRecovery
+                ? recoveryFailedUrl
+                : `${origin}/login?error=${errorMessage}&next=${encodeURIComponent(next)}`
         );
         if ((request as NextRequest).cookies?.getAll) {
             clearAllAuthCookieScopes(request as NextRequest, response);
@@ -124,7 +132,9 @@ export async function handleAuthCallback(request: NextRequest | Request) {
         }
         const detail = errorMsg.replace(/[^\x20-\x7E]/g, '').slice(0, 160);
         const response = NextResponse.redirect(
-            `${origin}/login?error=${errorCode}&detail=${encodeURIComponent(detail)}&next=${encodeURIComponent(next)}`
+            isRecovery
+                ? recoveryFailedUrl
+                : `${origin}/login?error=${errorCode}&detail=${encodeURIComponent(detail)}&next=${encodeURIComponent(next)}`
         );
         if (requestNext.cookies?.getAll) {
             clearAllAuthCookieScopes(requestNext, response);

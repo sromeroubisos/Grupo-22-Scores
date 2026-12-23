@@ -1,9 +1,11 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { getAuthErrorMessage, isAuthRateLimitError } from '@/lib/auth/errors'
+import { readRecoveryToken } from '@/lib/auth/passwordRecovery'
 import styles from '../../login/login.module.css'
 import AuthErrorBanner from '../../login/components/AuthErrorBanner'
 import AuthSuccessBanner from '../../login/components/AuthSuccessBanner'
@@ -17,12 +19,28 @@ export default function UpdatePasswordPage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
+    // Token del enlace del mail, sin canjear. Es de un solo uso y se gasta recien
+    // al guardar: los filtros de correo abren los enlaces solos y lo quemarian.
+    const recoveryTokenRef = useRef<string | null>(null)
     const supabase = createClient()
 
     useEffect(() => {
         let isMounted = true
 
+        const token = readRecoveryToken(window.location.hash)
+        if (token) {
+            recoveryTokenRef.current = token
+            // Que no quede en la barra ni en el historial.
+            window.history.replaceState(null, '', window.location.pathname)
+        }
+
         const loadSession = async () => {
+            if (recoveryTokenRef.current) {
+                setReady(true)
+                setCheckingSession(false)
+                return
+            }
+
             const { data, error: sessionError } = await supabase.auth.getSession()
 
             if (!isMounted) return
@@ -44,7 +62,7 @@ export default function UpdatePasswordPage() {
             data: { subscription },
         } = supabase.auth.onAuthStateChange((_event, session) => {
             if (!isMounted) return
-            setReady(Boolean(session))
+            setReady(Boolean(session) || recoveryTokenRef.current !== null)
             if (session) {
                 setError(null)
             }
@@ -80,14 +98,35 @@ export default function UpdatePasswordPage() {
 
         setLoading(true)
         try {
+            if (recoveryTokenRef.current) {
+                const { error: verifyError } = await supabase.auth.verifyOtp({
+                    token_hash: recoveryTokenRef.current,
+                    type: 'recovery',
+                })
+                if (verifyError) {
+                    // Sin este corte se le cambiaria la clave a la sesion que
+                    // ya estuviera abierta, que puede ser de otra persona.
+                    if (isAuthRateLimitError(verifyError) || verifyError.status === undefined || verifyError.status === 0 || verifyError.status >= 500) {
+                        throw verifyError
+                    }
+                    setReady(false)
+                    setError('El enlace no es valido o ya expiro. Solicita un nuevo email de recuperacion.')
+                    return
+                }
+                recoveryTokenRef.current = null
+            }
+
             const { error: updateError } = await supabase.auth.updateUser({ password })
             if (updateError) throw updateError
+
+            // Si alguien mas tenia la cuenta abierta, queda afuera.
+            await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
 
             setSuccess('Tu contrasena fue actualizada correctamente.')
             setPassword('')
             setConfirmPassword('')
         } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : 'No pudimos actualizar tu contrasena')
+            setError(getAuthErrorMessage(err, 'No pudimos actualizar tu contrasena'))
         } finally {
             setLoading(false)
         }
@@ -154,6 +193,14 @@ export default function UpdatePasswordPage() {
                         {loading ? 'Actualizando...' : 'Guardar nueva contrasena'}
                     </button>
                 </form>
+
+                {!ready && !checkingSession ? (
+                    <div className={styles.footerLink}>
+                        <Link href="/auth/forgot-password" className={styles.linkAccent}>
+                            Pedir un enlace nuevo
+                        </Link>
+                    </div>
+                ) : null}
 
                 <div className={styles.footerLink}>
                     <Link href="/login?message=password-updated" className={styles.linkAccent}>
