@@ -1,0 +1,770 @@
+/*
+ * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
+ * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
+ */
+import { DROP, dropBall, type Match, type Side } from '../match/core.ts';
+import type { Sport } from '../data/model.ts';
+import { rgb } from '../data/model.ts';
+import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
+import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, type Human } from './human.ts';
+import { batches, beam, dressOf, ident, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
+
+/** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
+export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }; }
+/** En el seven no hay pilares de verdad: los forwards tienen cuerpo de tercera línea. */
+const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
+export function snap(m: Match): Frame {
+    const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
+    return {
+        views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: b.p.look, gk: b.pos === 'AR' })),
+        ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z, vx: m.ball.vx, vy: m.ball.vy, vz: m.ball.vz, holder: loose ? -1 : m.ball.holder, ...loose },
+    };
+}
+
+/** En el regate la bocha cruza de un lado al otro del palo: amaga para un costado y sale para el otro. */
+function drag(f: Frame): Frame['ball'] {
+    const v = f.views.find((q) => q.i === f.ball.holder && q.anim === 'dribble'); if (!v) return f.ball;
+    const bump = (a: number, b: number) => (v.at <= a || v.at >= b ? 0 : Math.sin(((v.at - a) / (b - a)) * Math.PI)), k = v.side * (bump(0.08, 0.46) * 0.55 - bump(0, 0.16) * 0.32);
+    return { ...f.ball, x: f.ball.x - Math.sin(v.dir) * k, z: f.ball.z + Math.cos(v.dir) * k };
+}
+
+const VS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n;
+layout(location=2) in mat4 M; layout(location=6) in vec4 a; layout(location=7) in vec4 b;
+uniform mat4 VP; uniform vec3 L; uniform float shadow, time, hype;
+out vec3 N, O, P; flat out vec4 A, B;
+void main(){
+  vec4 w = M * vec4(p,1.);
+  if (a.w > 6.5 && a.w < 7.5) w.y += abs(sin(time*(5.+fract(b.w*7.)*3.) + b.w*6.28)) * .34 * hype;
+  if (shadow > .5) { w.xz -= L.xz/L.y * w.y; w.y = .018; }
+  N = mat3(M) * (n / vec3(dot(M[0].xyz,M[0].xyz), dot(M[1].xyz,M[1].xyz), dot(M[2].xyz,M[2].xyz)));
+  O = p; P = w.xyz; A = a; B = b; gl_Position = VP * w;
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 N, O, P; flat in vec4 A, B; out vec4 C;
+uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark;
+void main(){
+  if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
+  vec3 c = A.rgb; float m = A.w;
+  if (m > 8.5) { C = vec4(c, B.w); return; }
+  if (m > 7.5) { C = vec4(c,1.); return; }
+  if (m > 6.5) { if (O.y > .62) c = B.rgb*.35; else if (O.y > .37) c = B.rgb; }
+  if (m > 4.5 && m < 5.5) { float u = abs(O.x), q = fract(atan(O.y,O.z)/1.5708+.5); if ((u > .56 && u < .66) || (u < .44 && abs(q-.5) < .24-u*.28)) c = B.rgb; if (u < .3 && abs(fract(atan(O.y,O.z)/1.5708)-.5) < .012) c *= .7; }
+  vec3 nn = normalize(N), V = normalize(eye-P);
+  float d = max(dot(nn,L),0.), h = nn.y*.5+.5;
+  vec3 lit = c * (amb*(.5+.6*h) + sun*(d*.95));
+  lit += sun * pow(1.-max(dot(nn,V),0.),3.) * .16 * h;
+  lit += sun * pow(max(dot(reflect(-L,nn),V),0.),18.) * .1;
+  C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), 1.);
+}`;
+/** El cuerpo: la placa mezcla los dos huesos de cada vértice. Los huesos y los colores vienen en una textura. */
+const BVS = `#version 300 es
+precision highp float; precision highp sampler2D;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 j; layout(location=3) in vec2 r;
+uniform mat4 VP; uniform vec3 L; uniform float shadow; uniform sampler2D bones;
+out vec3 N, O, P; flat out float R; flat out int I;
+vec4 q(int k){ return texelFetch(bones, ivec2(k, gl_InstanceID), 0); }
+void main(){
+  int a = int(j.x)*3, b = int(j.y)*3;
+  vec4 x = mix(q(b), q(a), j.z), y = mix(q(b+1), q(a+1), j.z), z = mix(q(b+2), q(a+2), j.z), v = vec4(p,1.);
+  vec3 w = vec3(dot(x,v), dot(y,v), dot(z,v));
+  N = vec3(dot(x.xyz,n), dot(y.xyz,n), dot(z.xyz,n)); O = p; R = r.x; I = gl_InstanceID;
+  if (shadow > .5) { w.xz -= L.xz/L.y * w.y; w.y = .018; }
+  P = w; gl_Position = VP * vec4(w,1.);
+  if (r.y > .5 && ((int(q(${BONES * 3 + 2}).w) >> int(r.y)) & 1) == 0) gl_Position = vec4(0.,0.,-9.,1.);
+}`;
+const BFS = `#version 300 es
+precision highp float; precision highp sampler2D;
+in vec3 N, O, P; flat in float R; flat in int I; out vec4 C;
+uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark, fine; uniform sampler2D bones, nums;
+vec4 t(int k){ return texelFetch(bones, ivec2(${BONES * 3}+k, I), 0); }
+float el(vec2 p, vec2 r){ return length(p/r); }
+void main(){
+  if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
+  vec4 A = t(0), B = t(1), S = t(4), H = t(5); int r = int(R+.5);
+  vec3 c = S.rgb, nn = normalize(N); float gloss = .1, warm = 0., cloth = 0., ao = 1., side = abs(O.z);
+  if (r == ${REGION.shirt}) {
+    c = A.rgb; cloth = 1.; float m = A.w, y = O.y/.57, z = O.z/.222, k = 0.; if (t(6).w > .5 && side > .155 && O.y < .4) c = t(8).rgb;
+    if (m > 1.5 && m < 2.5) k = step(.5, fract(y*3.2+.1));
+    else if (m > 2.5 && m < 3.5) k = step(.5, fract(z*2.4+.25));
+    else if (m > 3.5 && m < 4.5) k = 1.-smoothstep(.12,.14, abs(y-.52-z*.42));
+    else if (m > 4.5 && m < 5.5) k = step(z, 0.);
+    else if (m > 5.5 && m < 6.5) { float f = fract(y*4.6+.2); k = step(.5, f); if (abs(f-.5) < .08 || f < .04 || f > .96) { k = 0.; c = t(9).rgb; } }
+    else if (m > 6.5) c = z > 0. ? (y > .56 ? A.rgb : t(9).rgb) : (y > .56 ? B.rgb : t(10).rgb);
+    c = mix(c, B.rgb, k);
+    if (O.y > .566) c = t(6).rgb;
+    // Escudo en el pecho y sombra bajo los brazos y en la cintura.
+    if (O.x > 0. && O.y < .5) { float e = length(vec2((O.z+.085)/.02, (O.y-.405)/.026)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.18) c *= .35; }
+    ao = (1.-.38*smoothstep(.15,.21,side)*(1.-smoothstep(.36,.47,O.y))) * (.72+.28*smoothstep(.08,.15,O.y));
+    if (O.x < 0. && abs(z) < .62 && y > .36 && y < .86) {
+      vec2 uv = vec2(z/1.24+.5, (y-.36)/.5), cell = vec2(mod(B.w,8.), floor(B.w/8.));
+      vec4 q = texture(nums, (cell + vec2(uv.x, 1.-uv.y)) / vec2(8.,4.));
+      vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.);
+      c = mix(c, 1.-ink, q.g*.9); c = mix(c, ink, q.r);
+    }
+  } else if (r == ${REGION.sleeve}) {
+    c = A.rgb; cloth = 1.; float y = O.y/.57;
+    if (A.w > 1.5 && A.w < 2.5) c = mix(A.rgb, B.rgb, step(.5, fract(y*3.2+.1)));
+    else if (A.w > 6.5 || (A.w > 4.5 && A.w < 5.5)) c = O.z > 0. ? A.rgb : B.rgb;
+    if (O.y < .318) c = t(7).rgb;
+    ao = 1.-.32*smoothstep(0.,.05,.205-side)*(1.-smoothstep(.36,.47,O.y));
+  } else if (r == ${REGION.shorts}) { c = t(2).rgb; cloth = .8; if (abs(O.z) > .165 && abs(O.x) < .022) c = mix(c, B.rgb, .85); ao = 1.-.4*(1.-smoothstep(0.,.055,side))*(1.-smoothstep(-.1,0.,O.y)); }
+  else if (r == ${REGION.sock}) { c = t(3).rgb; cloth = .4; if ((O.y < -.535 && O.y > -.555) || (O.y < -.575 && O.y > -.595)) c = B.rgb; }
+  else if (r == ${REGION.boot}) {
+    float k = H.w; c = k < .5 ? vec3(.07) : k < 1.5 ? vec3(.92) : k < 2.5 ? vec3(.95,.34,.1) : vec3(.72,.88,.14);
+    if (S.w > .5) c = A.rgb;
+    if (O.y < -.952) c = k < .5 ? vec3(.8) : vec3(.12); else if (O.x > .02 && O.x < .1 && O.y > -.905) c = k < .5 ? vec3(.75) : vec3(.95); gloss = .35;
+  } else if (r == ${REGION.head}) {
+    vec3 f = O - vec3(.03,.75,0.); float z = abs(f.z); vec3 hair = H.rgb; warm = 1.;
+    if (S.w > .5) hair = vec3(.15);
+    float scalp = smoothstep(.055,.075, f.y + (f.x < .02 ? .055 : 0.));
+    c = mix(c, hair, scalp*.55);
+    if (f.x > .03) {
+      c *= 1. - .16*(1.-smoothstep(.6,1.5, el(vec2(z-.032,f.y-.006), vec2(.02,.013))));
+      c = mix(c, vec3(.72,.36,.32), (1.-smoothstep(.7,1.15, el(vec2(z,f.y+.063), vec2(.025,.0085))))*.5);
+      if (abs(f.y+.063) < .0014 && z < .023) c *= .55;
+      float beard = t(3).w * (1.-smoothstep(-.055,-.035,f.y));
+      c = mix(c, hair, beard*(el(vec2(z,f.y+.063), vec2(.027,.011)) < 1. ? 0. : .62));
+      float e = el(vec2(z-.032,f.y-.006), vec2(.0135,.0068));
+      if (e < 1.) { c = vec3(.93); float i = length(vec2(z-.032,f.y-.006)); if (i < .0062) c = vec3(.2,.13,.08); if (i < .003) c = vec3(.02); gloss = .5; }
+      else if (e < 1.22 && f.y > .006) c *= .35;
+      float bw = el(vec2(z-.033,f.y-.027+(z-.033)*(z-.033)*9.), vec2(.02,.0042)); if (bw < 1.) c = mix(c, hair*.7, .85);
+    } else c = mix(c, hair, t(3).w * (1.-smoothstep(-.05,-.03,f.y)) * smoothstep(-.01,.01,f.x)*.6);
+  } else if (r == ${REGION.hair}) { c = H.rgb; float s = sin(O.z*420.+O.x*160.)*.5+.5; if (S.w < .5) c *= .82 + .3*s*fine; gloss = .22; }
+  else { warm = 1.;
+    // Piel: sombra donde la tapa la tela y debajo del mentón.
+    if (r != 0) ao = 1.; else if (O.y < -.1) ao = 1.-.34*smoothstep(-.37,-.285,O.y); else if (O.y > .5) ao = 1.-.32*smoothstep(.6,.69,O.y); else ao = 1.-.3*smoothstep(.235,.3,O.y);
+    if (r == ${REGION.hand} && S.w > .5) { c = A.rgb; warm = 0.; } }
+  c *= ao;
+  // Pliegues de la tela y volumen de la piel.
+  if (cloth > 0. && fine > .5) nn = normalize(nn + cloth*.13*vec3(sin(O.y*62.+O.z*21.+O.x*9.), sin(O.z*48.+O.y*30.)*.5, sin(O.y*44.-O.z*37.+O.x*25.)));
+  vec3 V = normalize(eye-P);
+  float raw = dot(nn,L), d = max(mix(raw, (raw+.35)/1.35, warm*.6), 0.), h = nn.y*.5+.5, v = max(dot(nn,V),0.);
+  vec3 lit = c * (amb*(.44+.62*h) + sun*d*.98);
+  lit += c*vec3(.35,.1,.05)*warm*smoothstep(.0,.35,d)*(1.-smoothstep(.35,.8,d))*.5;
+  lit += sun * pow(1.-v,3.) * .2 * h + sun * pow(max(dot(normalize(L+V),nn),0.),28.) * gloss;
+  C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), 1.);
+}`;
+/** Los cuerpos con modelo: cuatro huesos por vértice y la ropa pintada según el lugar de la prenda. */
+const HVS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 uv; layout(location=3) in uvec4 j; layout(location=4) in vec4 w; layout(location=5) in uvec4 k;
+uniform mat4 VP; uniform vec3 L; uniform float shadow; uniform int base; uniform sampler2D bones; uniform vec3 rest[4]; uniform float leg[10];
+out vec3 N, O, P; out vec4 U; flat out float R; flat out int I;
+vec4 q(int c){ return texelFetch(bones, ivec2(c, base+gl_InstanceID), 0); }
+vec3 at(int b, vec3 v){ vec4 h = vec4(v,1.); return vec3(dot(q(b*3),h), dot(q(b*3+1),h), dot(q(b*3+2),h)); }
+void main(){
+  int part = int(k.w>>4u), tag = int(k.w&15u);
+  if (tag > 0 && ((int(q(${HBONES * 3 + 2}).w+.5) >> tag) & 1) == 0) { gl_Position = vec4(0.,0.,-9.,1.); return; }
+  vec4 T = q(${HBONES * 3 + 6}); vec3 r = p*1.25, a = r + n*(T.x + (part == ${PART.shirt} ? T.y + (((int(q(${HBONES * 3 + 2}).w+.5) >> 6) & 1) == 1 ? .017*(1.-smoothstep(.0,.25,uv.y*2.)) : 0.) : tag == 6 ? -.013*smoothstep(.78,.95,uv.y*2.) : 0.))*float(k.z)/255.;
+  vec4 X = vec4(0.), Y = vec4(0.), Z = vec4(0.);
+  for (int i=0;i<4;i++) if (w[i] > 0.) { int b = int(j[i])*3; X += q(b)*w[i]; Y += q(b+1)*w[i]; Z += q(b+2)*w[i]; }
+  vec4 h = vec4(a,1.); vec3 v = vec3(dot(X,h), dot(Y,h), dot(Z,h)); N = vec3(dot(X.xyz,n), dot(Y.xyz,n), dot(Z.xyz,n));
+  if (tag == 6 && part == ${PART.shorts}) {
+    // La pollera se apoya en los muslos: lo que quedaría adentro de la pierna sale hacia afuera.
+    float hem = smoothstep(.0,.35, 1.-uv.y*2.);
+    for (int c=0;c<3;c++) for (int s=0;s<2;s++) {
+      vec3 A = at(14+s*4, rest[s*2]), B = at(14+s*4, rest[s*2+1]), d = B-A; float t = clamp(dot(v-A,d)/dot(d,d),0.,1.); vec3 e = v-A-d*t; float D = max(length(e),1e-4);
+      float x = t*9.; int i = int(min(x,8.)); float R0 = mix(leg[i], leg[i+1], x-float(i))*1.01 + .006 + T.x;
+      if (D < R0) v += e/D*(R0-D)*hem;
+    }
+  }
+  O = r; R = float(part); I = base+gl_InstanceID; U = vec4(uv*2., float(k.x)/255., float(k.y)/255.);
+  if (shadow > .5) { v.xz -= L.xz/L.y * v.y; v.y = .018; }
+  P = v; gl_Position = VP * vec4(v,1.);
+}`;
+const HFS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+in vec3 N, O, P; in vec4 U; flat in float R; flat in int I; out vec4 C;
+uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine; uniform sampler2D bones, nums, skin;
+vec4 t(int k){ return texelFetch(bones, ivec2(${HBONES * 3}+k, I), 0); }
+float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+float ns(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x), f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x), f.y), f.z); }
+void main(){
+  int r = int(R+.5);
+  vec4 X = r == 0 || (r > 5 && r < 9) ? texture(skin, U.xy) : vec4(1.);
+  if ((r == ${PART.hair} || r == ${PART.brow}) && X.a < .4) discard;
+  if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
+  vec4 A = t(0), B = t(1), S = t(4), H = t(5), T = t(6);
+  vec3 c = S.rgb, nn = normalize(N); if (!gl_FrontFacing) nn = -nn;
+  float gloss = .06, sharp = 26., warm = 0., cloth = 0., ao = U.z;
+  if (r == ${PART.skin}) {
+    c = pow(S.rgb, vec3(1.25)) * X.rgb * 1.72; warm = 1.; gloss = .07; vec3 f = O - eyes;
+    // Barba corta: mandíbula, mentón y bigote.
+    if (t(3).w > .5 && f.y < -.035 && f.y > -.17 && f.x > -.085) { float m = smoothstep(-.035,-.06,f.y)*smoothstep(-.085,-.05,f.x); m *= 1.-smoothstep(1.25,.8, length(vec2(f.z/.027,(f.y+.074)/.0115))); c = mix(c, H.rgb*.9, m*.62); }
+  } else if (r == ${PART.shirt}) { // los límites salen de medir el molde: el torso no pasa de z = .8
+    float m = A.w, y = U.y, z = (U.x-.5)/.4, k = 0.; bool arm = abs(z) > .74 && y > .5; cloth = 1.; c = A.rgb;
+    if (m > 1.5 && m < 2.5) k = step(.5, fract(y*3.5+.1));
+    else if (m > 2.5 && m < 3.5) k = step(.5, fract(z*2.+.25));
+    else if (m > 3.5 && m < 4.5) k = 1.-smoothstep(.115,.125, abs(y-.58-z*.36));
+    else if (m > 4.5 && m < 5.5) k = step(z, 0.);
+    else if (m > 5.5 && m < 6.5) { if (!arm && y < .88) { float f = fract(y*4.6+.2); k = step(.5, f); if (abs(f-.5) < .08 || f < .04 || f > .96) { k = 0.; c = t(10).rgb; } } }
+    else if (m > 6.5) c = z > 0. ? (y > .52 || arm ? A.rgb : t(10).rgb) : (y > .52 || arm ? B.rgb : t(11).rgb);
+    c = mix(c, B.rgb, k);
+    if (t(7).w > .5 && abs(z) > .46+1.1*(y-.32)*(y-.32) && y < .68 && !arm) c = t(9).rgb;
+    if (U.w < .16) c = t(7).rgb; else if (U.w > .905) c = t(8).rgb;
+    bool back = O.x < .0;
+    if (!back) { float e = length(vec2((z+.42)/.13, (y-.70)/.066)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.16) c *= .4; }
+    else if (abs(z) < .56 && y > .36 && y < .82) {
+      vec2 uv = vec2(z/1.12+.5, (y-.36)/.46), cell = vec2(mod(B.w,8.), floor(B.w/8.));
+      vec4 q = texture(nums, (cell + vec2(uv.x, 1.-uv.y)) / vec2(8.,4.)); vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.);
+      c = mix(c, 1.-ink, q.g*.9); c = mix(c, ink, q.r);
+    }
+  } else if (r == ${PART.shorts}) { c = t(2).rgb; cloth = .8; if (U.w > .62 && abs(U.x-.5) < .045) c = mix(c, B.rgb, .9); }
+  else if (r == ${PART.under}) c = t(2).rgb*.55;
+  else if (r == ${PART.sock}) { c = t(3).rgb; cloth = .25; if ((U.y > .84 && U.y < .885) || (U.y > .925 && U.y < .97)) c = B.rgb; }
+  else if (r == ${PART.boot}) { float k = H.w; c = k < .5 ? vec3(.06) : k < 1.5 ? vec3(.9) : k < 2.5 ? vec3(.93,.32,.09) : vec3(.62,.72,.2); if (U.y < .16) c = k < .5 ? vec3(.75) : vec3(.1); gloss = .4; sharp = 40.; }
+  else if (r == ${PART.lace}) c = H.w < .5 ? vec3(.85) : vec3(.12);
+  else if (r == ${PART.hair}) { c = H.rgb * (.35 + X.r*1.35); gloss = .16; sharp = 14.; }
+  else if (r == ${PART.brow}) c = H.rgb*.55;
+  else if (r == ${PART.eye}) { c = X.rgb; gloss = .5; sharp = 80.; }
+  else if (r == ${PART.cap}) { c = S.w > .5 ? A.rgb : vec3(.07,.07,.08); gloss = S.w > .5 ? .35 : .08; if (S.w < .5) c += .05*step(.5, fract(O.z*22.+.25))*step(.5, fract(O.x*22.)); }
+  else if (r == ${PART.cage}) { c = vec3(.12); gloss = .5; }
+  else { c = A.rgb; cloth = .2; gloss = .15; }
+  if (cloth > 0.) {
+    if (fine > 1.5 && length(eye-P) < 26.) { vec3 g = O*vec3(16.,9.,16.) + T.z*40.; float e = .22, a = ns(g); vec3 w = vec3(ns(g+vec3(e,0,0)), ns(g+vec3(0,e,0)), ns(g+vec3(0,0,e)))-a; g = O*vec3(38.,20.,38.)+T.z*17.; float b = ns(g); w += .45*(vec3(ns(g+vec3(e,0,0)), ns(g+vec3(0,e,0)), ns(g+vec3(0,0,e)))-b); nn = normalize(nn - cloth*w*1.5); ao *= .9+.2*a; }
+    else if (fine > .5) nn = normalize(nn + cloth*.1*vec3(sin(O.y*62.+O.z*21.+O.x*9.), sin(O.z*48.+O.y*30.)*.5, sin(O.y*44.-O.z*37.+O.x*25.)));
+  }
+  vec3 V = normalize(eye-P); float raw = dot(nn,L), d = max(mix(raw, (raw+.3)/1.3, warm*.6), 0.)*mix(1., ao, .45), h = nn.y*.5+.5, v = max(dot(nn,V),0.);
+  vec3 lit = c * (amb*(.4+.66*h)*(.25+.75*ao) + sun*d*.98);
+  lit += c*vec3(.35,.1,.05)*warm*smoothstep(.0,.3,d)*(1.-smoothstep(.3,.75,d))*.45;
+  lit += sun * pow(1.-v,4.) * .16 * h * ao + sun * pow(max(dot(normalize(L+V),nn),0.),sharp) * gloss * ao;
+  C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), 1.);
+}`;
+const GVS = `#version 300 es
+layout(location=0) in vec2 p; uniform mat4 VP; uniform vec2 size; out vec2 w;
+void main(){ w = p*size; gl_Position = VP*vec4(w.x,0.,w.y,1.); }`;
+const GFS = `#version 300 es
+precision highp float; in vec2 w; out vec4 C;
+uniform sampler2D lines, badge; uniform vec2 field, tex, face; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grain;
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  bool in_ = abs(w.x)<field.x && abs(w.y)<field.y;
+  float s = smoothstep(.47,.53,abs(fract(w.x/stripe)-.5)*2.);
+  vec3 c = in_ ? mix(g1,g2,s) : outer;
+  // El emblema de la competencia, pintado en el medio y derecho para la cámara elegida.
+  vec2 q = vec2(dot(w,vec2(-face.y,face.x)),-dot(w,face))/logo; vec4 m = texture(badge, q*.5+.5)*(max(abs(q.x),abs(q.y))<1. ? .5 : 0.);
+  // Un poco más apagado que la pelota: si no, la bocha blanca se pierde encima.
+  c = c*(1.-m.a)+m.rgb*.8;
+  float n = ns(w*.35)*.5 + ns(w*1.7)*.3 + ns(w*9.)*.2;
+  c *= 1. + (n-.5)*grain;
+  vec2 uv = w/tex*.5+.5; vec4 t = texture(lines, vec2(uv.x,uv.y));
+  c = mix(c, t.rgb, t.a*.93*(1.-m.a*.8));
+  float d = length(vec3(w.x,0.,w.y)-eye);
+  c *= amb*.62 + sun*.5;
+  C = vec4(mix(c,fog,smoothstep(90.,280.,d)*.8),1.);
+}`;
+const SVS = `#version 300 es
+layout(location=0) in vec2 p; out vec2 u; void main(){ u=p; gl_Position=vec4(p,.9999,1.); }`;
+const SFS = `#version 300 es
+precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog; uniform float horizon;
+void main(){ float k = clamp((u.y-horizon)*.9,0.,1.); vec3 c = mix(fog,top,pow(k,.7)); C = vec4(mix(c, vec3(.13,.17,.18), clamp((horizon-u.y)*3.,0.,1.)),1.); }`;
+
+function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
+    const p = gl.createProgram()!;
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) {
+        const sh = gl.createShader(t)!; gl.shaderSource(sh, s); gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
+        gl.attachShader(p, sh);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'program');
+    const cache = new Map<string, WebGLUniformLocation | null>();
+    return { p, u: (n: string) => { if (!cache.has(n)) cache.set(n, gl.getUniformLocation(p, n)); return cache.get(n)!; } };
+}
+type Prog = ReturnType<typeof program>;
+
+/* ---------- mallas ---------- */
+type Geo = { v: number[]; i: number[] };
+/** Superficie de revolución: perfil de [radio, altura]. */
+function lathe(prof: [number, number][], seg: number, flat = 1): Geo {
+    const v: number[] = [], idx: number[] = [];
+    prof.forEach(([r, y], j) => {
+        const a = prof[Math.max(0, j - 1)], b = prof[Math.min(prof.length - 1, j + 1)], dr = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dr, dy) || 1;
+        for (let k = 0; k <= seg; k++) { const t = (k / seg) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); v.push(c * r, y, s * r * flat, (c * dy) / q, -dr / q, (s * dy) / q); }
+    });
+    for (let j = 0; j < prof.length - 1; j++) for (let k = 0; k < seg; k++) { const a = j * (seg + 1) + k, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    return { v, i: idx };
+}
+function cube(): Geo {
+    const v: number[] = [], i: number[] = [];
+    for (const [n, a, b] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]] as [number[], number[], number[]][]) {
+        const o = v.length / 6;
+        for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) v.push(...[0, 1, 2].map((k) => (n[k] + a[k] * s + b[k] * t) / 2), ...n);
+        i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    return { v, i };
+}
+function ringGeo(): Geo {
+    const v: number[] = [], i: number[] = [], S = 36;
+    for (let k = 0; k <= S; k++) { const t = (k / S) * Math.PI * 2; for (const r of [0.78, 1]) v.push(Math.cos(t) * r, 0, Math.sin(t) * r, 0, 1, 0); }
+    for (let k = 0; k < S; k++) { const a = k * 2; i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+    return { v, i };
+}
+const sphere = (seg: number, rows: number) => lathe(Array.from({ length: rows + 1 }, (_, j) => { const t = (j / rows) * Math.PI; return [Math.sin(t), -Math.cos(t)] as [number, number]; }), seg);
+/** El hincha: cuerpo y cabeza en una sola pieza. */
+function fanGeo(): Geo {
+    const a = lathe([[0, -0.36], [0.2, -0.36], [0.22, -0.05], [0.25, 0.16], [0.2, 0.3], [0.06, 0.37]], 6, 0.72), b = lathe([[0.05, 0.37], [0.11, 0.44], [0.12, 0.54], [0.1, 0.63], [0, 0.68]], 6), o = a.v.length / 6;
+    for (let i = 0; i < a.v.length; i += 6) { [a.v[i], a.v[i + 2]] = [a.v[i + 2], a.v[i]]; [a.v[i + 3], a.v[i + 5]] = [a.v[i + 5], a.v[i + 3]]; }
+    return { v: [...a.v, ...b.v], i: [...a.i, ...b.i.map((k) => k + o)] };
+}
+const GEO: Record<MeshId, () => Geo> = {
+    limb: () => lathe([[0, -1.03], [0.55, -1.02], [0.78, -0.96], [0.86, -0.7], [1, -0.3], [0.98, -0.06], [0.7, 0.06], [0, 0.1]], 10),
+    ball: () => sphere(14, 9),
+    fan: fanGeo,
+    box: cube,
+    ring: ringGeo,
+};
+
+/* ---------- escena ---------- */
+interface Light { L: [number, number, number]; sun: RGB; amb: RGB; fog: RGB; top: RGB }
+const DAY: Light = { L: [0.42, 0.78, 0.46], sun: [1.05, 0.98, 0.84], amb: [0.62, 0.7, 0.8], fog: [0.76, 0.86, 0.93], top: [0.24, 0.52, 0.86] };
+const DUSK: Light = { L: [-0.5, 0.62, 0.6], sun: [1.12, 0.86, 0.66], amb: [0.56, 0.55, 0.7], fog: [0.93, 0.66, 0.5], top: [0.2, 0.24, 0.5] };
+const NIGHT: Light = { L: [0.3, 0.9, 0.3], sun: [1, 1.02, 1.06], amb: [0.6, 0.66, 0.8], fog: [0.07, 0.1, 0.19], top: [0.015, 0.025, 0.07] };
+
+export type Quality = 'alta' | 'media' | 'baja';
+/** Qué se dibuja en cada nivel. `scale` es el tope de píxeles por punto de pantalla. */
+export const TIER: Record<Quality, { body: 0 | 1 | 2; /** Cuántos van en el mejor detalle; el resto usa el siguiente. */ near: number; shadows: number; crowd: number; scale: number; lines: number; fine: number }> = {
+    alta: { body: 2, near: 8, shadows: 4, crowd: 0.95, scale: 2, lines: 4096, fine: 2 },
+    media: { body: 1, near: 8, shadows: 2, crowd: 1.3, scale: 1.5, lines: 2048, fine: 1 },
+    baja: { body: 0, near: 0, shadows: 1, crowd: 2, scale: 1, lines: 2048, fine: 0 },
+};
+export type CamId = 'tv' | 'baja' | 'opuesta' | 'esquina' | 'detras' | 'frente' | 'hombro' | 'aerea';
+/** `dir` es hacia dónde mira: fijo, o según para dónde ataca tu equipo ('ataque' y 'contra'). */
+interface CamDef { id: CamId; label: string; hint: string; dir: [number, number] | 'ataque' | 'contra'; /** Cambia de rincón con el entretiempo: los palos del fondo son siempre los que atacás. */ turn?: boolean; d: number; h: number; ahead: number; fov: number; follow: number }
+export const CAMERAS: CamDef[] = [
+    { id: 'tv', label: 'Transmisión', hint: 'Desde la tribuna, como en la tele.', dir: [0, -1], d: 31, h: 13.6, ahead: 4.5, fov: 0.5, follow: 0.72 },
+    { id: 'baja', label: 'Al ras', hint: 'Desde la línea de touch, bien cerca.', dir: [0, -1], d: 17, h: 4.6, ahead: 3, fov: 0.62, follow: 0.94 },
+    { id: 'opuesta', label: 'Tribuna de enfrente', hint: 'El mismo partido desde el otro lado.', dir: [0, 1], d: 31, h: 13.6, ahead: 4.5, fov: 0.5, follow: 0.72 },
+    { id: 'esquina', label: 'Diagonal', hint: 'Desde el rincón, con los palos de fondo.', dir: [0.72, -0.69], turn: true, d: 27, h: 12, ahead: 3, fov: 0.54, follow: 0.92 },
+    { id: 'detras', label: 'Detrás de tu equipo', hint: 'Atacás siempre hacia arriba.', dir: 'ataque', d: 21, h: 11, ahead: 8, fov: 0.66, follow: 1 },
+    { id: 'frente', label: 'De frente', hint: 'Tu equipo viene hacia la cámara.', dir: 'contra', d: 18, h: 8, ahead: 4, fov: 0.62, follow: 1 },
+    { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
+    { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
+];
+export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number } | null; shake: number; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number }
+
+type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe';
+/** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
+const OUT: Record<Group, [number, number]> = { c: [0, 0], pw: [0, 0], pe: [0, 0], n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+
+export class Scene {
+    private gl: WebGL2RenderingContext;
+    private main: Prog; private body: Prog; private ground: Prog; private sky: Prog;
+    private meshes = {} as Record<MeshId, { vao: WebGLVertexArrayObject; buf: WebGLBuffer; n: number; cap: number }>;
+    private statics: { id: MeshId; vao: WebGLVertexArrayObject; n: number; count: number; g: Group }[] = [];
+    private bodies = new Map<number, { vao: WebGLVertexArrayObject; n: number }>();
+    private rig = new Rig(); private crew: Crew | null = null; private human: Human | null; private skinned: Prog | null = null; private skin: WebGLTexture | null = null; private people = new Map<number, { vao: WebGLVertexArrayObject; n: number }>();
+    private out = batches(); private bones: WebGLTexture;
+    private quad: WebGLVertexArrayObject;
+    private lines: WebGLTexture; private nums: WebGLTexture; private badge: WebGLTexture; private face: [number, number] = [0, -1];
+    private light: Light; private lamps: [number, number, number][];
+    private dress: [Dress, Dress]; private gk: Dress;
+    private eye = [0, 24, 50]; private look = [0, 0, 0]; private fov = 0.6; private first = true; private last = '';
+    private sport: Sport; private female: boolean; private lines2: [number, number];
+    private canvas: HTMLCanvasElement;
+    /** Baja sola si el equipo no llega. */
+    quality: Quality;
+    /** Hacia dónde mira la cámara sobre el piso: los controles se mueven según esto. */
+    fwd: [number, number] = [0, -1];
+    hype = 0;
+
+    constructor(canvas: HTMLCanvasElement, m: Match, opt: { female: boolean; quality: Quality; human?: Human | null }) {
+        const gl = canvas.getContext('webgl2', { antialias: opt.quality !== 'baja', stencil: true, alpha: false, powerPreference: 'high-performance' });
+        if (!gl) throw new Error('webgl2');
+        this.gl = gl; this.canvas = canvas; this.sport = m.sport; this.female = opt.female; this.quality = opt.quality;
+        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, GFS); this.sky = program(gl, SVS, SFS); this.human = null;
+        for (const id of Object.keys(GEO) as MeshId[]) this.meshes[id] = this.mesh(id);
+        this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+        this.bones = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.bones);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, ROW, MAX_BODIES);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        if (opt.human) this.attach(opt.human);
+        const st = m.teams[0].stadium, unit = (v: number[]) => { const q = Math.hypot(...v); return v.map((x) => x / q) as [number, number, number]; };
+        const base = st >= 4 ? NIGHT : st === 3 ? DUSK : DAY;
+        this.light = { ...base, L: unit(base.L) };
+        // De noche hay una sombra por torre de luz.
+        this.lamps = st >= 4 ? [this.light.L, unit([-0.62, 0.8, 0.5]), unit([0.6, 0.8, -0.55]), unit([-0.55, 0.8, -0.6])] : [this.light.L];
+        this.dress = [dressOf(m.teams[0].kit), dressOf(m.teams[1].kit)]; this.gk = keeperDress([m.teams[0].kit, m.teams[1].kit]);
+        this.lines2 = m.sport === 'rugby' ? [64, 40] : [51, 32];
+        this.lines = this.texture(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)), true);
+        this.badge = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.generateMipmap(gl.TEXTURE_2D);
+        this.nums = this.texture(paintNumbers(), true);
+        const all = stadium(m.sport, st, [m.teams[0].kit.a, m.teams[0].kit.b], [m.teams[1].kit.a, m.teams[1].kit.b], TIER[opt.quality].crowd);
+        for (const g of Object.keys(all) as Group[]) for (const id of Object.keys(all[g]) as MeshId[]) { const b = all[g][id]; if (b.n) { const k = this.mesh(id, b.data.subarray(0, b.n * STRIDE)); this.statics.push({ id, vao: k.vao, n: k.n, count: b.n, g }); } }
+    }
+    /** El cuerpo con modelo, en el detalle pedido o el que haya bajado. */
+    private personMesh(want: number) {
+        const have = this.human!.mesh; let q = want as 0 | 1 | 2; if (q < 0) q = 0; while (q > 0 && !have[q]) q--;
+        const had = this.people.get(q); if (had) return had;
+        const gl = this.gl, g = have[q as 0 | 1 | 2]!, vao = gl.createVertexArray()!, F = HSTRIDE;
+        gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
+        for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, F, 8); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
+        gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, F, 16); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, F, 20); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, F, 24);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW); gl.bindVertexArray(null);
+        const r = { vao, n: g.i.length }; this.people.set(q, r); return r;
+    }
+    private bodyMesh(q: 0 | 1 | 2) {
+        const had = this.bodies.get(q); if (had) return had;
+        const gl = this.gl, g = bodyGeo(q), vao = gl.createVertexArray()!, F = BODY_STRIDE * 4;
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
+        for (const [l, n, o] of [[0, 3, 0], [1, 3, 12], [2, 3, 24], [3, 2, 36]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, F, o); }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+        const r = { vao, n: g.i.length }; this.bodies.set(q, r); return r;
+    }
+    private mesh(id: MeshId, fixed?: Float32Array) {
+        const gl = this.gl, g = GEO[id](), vao = gl.createVertexArray()!;
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.v), gl.STATIC_DRAW);
+        for (const [l, o] of [[0, 0], [1, 12]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 24, o); }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(g.i), gl.STATIC_DRAW);
+        const buf = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        if (fixed) gl.bufferData(gl.ARRAY_BUFFER, fixed, gl.STATIC_DRAW);
+        for (let k = 0; k < 6; k++) { gl.enableVertexAttribArray(2 + k); gl.vertexAttribPointer(2 + k, 4, gl.FLOAT, false, STRIDE * 4, k * 16); gl.vertexAttribDivisor(2 + k, 1); }
+        gl.bindVertexArray(null);
+        return { vao, buf, n: g.i.length, cap: 0 };
+    }
+    /** El emblema de la competencia. Llega aparte porque se vuelve a pintar cuando termina de bajar la letra. */
+    setEmblem(c: TexImageSource) { const gl = this.gl; gl.deleteTexture(this.badge); this.badge = this.texture(c, true, true); }
+    private texture(c: TexImageSource, aniso: boolean, pre = false) {
+        const gl = this.gl, t = gl.createTexture()!;
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const e = aniso && gl.getExtension('EXT_texture_filter_anisotropic');
+        if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+        return t;
+    }
+    /** Cambia a los cuerpos con modelo cuando terminan de bajar. Hasta entonces se juega con los dibujados. */
+    attach(h: Human) {
+        const gl = this.gl; if (gl.isContextLost() || this.human === h) return;
+        if (!this.skinned) {
+            this.skinned = program(gl, HVS, HFS); gl.deleteTexture(this.bones); this.bones = gl.createTexture()!;
+            gl.bindTexture(gl.TEXTURE_2D, this.bones); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, HROW, HMAX);
+            for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        }
+        for (const p of this.people.values()) gl.deleteVertexArray(p.vao);
+        this.people.clear(); if (this.skin) gl.deleteTexture(this.skin);
+        this.skin = h.skin ? this.texture(h.skin, true) : null; this.crew = new Crew(h.meta); this.human = h;
+    }
+    dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+
+    private camera(f: Frame, cam: CamAsk, dt: number, time: number, replay: boolean) {
+        const W = this.canvas.width, H = this.canvas.height, asp = W / H, rugby = this.sport === 'rugby';
+        const b = f.ball, def = CAMERAS.find((q) => q.id === cam.id) ?? CAMERAS[0];
+        let e: number[], l: number[], fov = 0.5, snapTo = this.first, k = 4;
+        let fw: [number, number] = def.dir === 'ataque' ? [cam.attack, 0] : def.dir === 'contra' ? [-cam.attack, 0] : def.turn ? [def.dir[0] * cam.attack, def.dir[1]] : def.dir;
+        // En vertical se ve menos ancho: se aleja y se abre.
+        const tall = asp < 1 ? 1.35 : asp > 1.9 ? 0.94 : 1;
+        if (replay) {
+            const s = b.x >= 0 ? 1 : -1; e = [b.x - s * 7.5, 2.7, b.z + (b.z > 0 ? -10 : 10)]; l = [b.x, 1, b.z]; fov = 0.6; k = 3;
+        } else if (cam.mode === 'kick' && cam.at) {
+            const c = cam.at, back = rugby ? 11.5 : 8.5; e = [c.x - c.dx * back, rugby ? 3.9 : 3.2, c.z - c.dz * back]; l = [c.x + c.dx * 20, rugby ? 2.6 : 0.6, c.z + c.dz * 20]; fov = 0.72; k = 9; fw = [c.dx, c.dz];
+        } else if (cam.mode === 'joy') {
+            const c = cam.at ?? { x: 0, z: 0 }, a = time * 0.22 + 1.2, r = cam.at ? 7.5 : 17; e = [c.x + Math.cos(a) * r, cam.at ? 2.3 : 5, c.z + Math.sin(a) * r]; l = [c.x, 1.2, c.z]; fov = 0.62;
+        } else if (cam.mode === 'set' && cam.at) {
+            // Scrum y line: la cámara elegida, pero encima de la jugada.
+            const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : 18.5, h = up ? 23 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
+        } else {
+            // En hockey, detrás y defendiendo, hace falta ver a las que vienen: más lejos y centrada en la bocha.
+            const wide = !rugby && cam.defend && def.id === 'detras', near = cam.zoom * tall * (rugby ? 1 : 0.9) * (cam.tight ? 0.76 : 1) * (wide ? 1.3 : 1), lead = Math.max(-3.5, Math.min(3.5, b.vx * 0.25)), mx = rugby ? 57 : 45;
+            const x = Math.max(-mx, Math.min(mx, b.x + (fw[0] ? 0 : lead))), z = b.z * def.follow, d = def.d * near, h = def.h * near;
+            e = [(fw[0] ? x : x * 0.94) - fw[0] * d, h, z - fw[1] * d]; l = [x + fw[0] * (wide ? 3 : def.ahead), def.id === 'hombro' || def.id === 'baja' ? 1.1 : 0, z + fw[1] * def.ahead];
+            // Un paso a la derecha: los botones no tapan al compañero de ese lado.
+            if (rugby && def.id === 'detras') for (const v of [e, l]) v[2] += fw[0] * 1.8; fov = def.fov; k = cam.id === 'hombro' ? 7 : 3.6;
+            if (rugby && b.holder < 0 && (b.y > 3.5 || (b.vy > 5 && Math.hypot(b.vx, b.vz) > 6))) {
+                // Patada en el aire: entran la pelota y el lugar donde cae, para llegar a recibirla.
+                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), dx = Math.max(-62, Math.min(62, b.x + b.vx * t)) - b.x, dz = Math.max(-37, Math.min(37, b.z + b.vz * t)) - b.z, gap = Math.hypot(dx, dz), mine = f.views.find((v) => v.i === cam.me), mx1 = mine ? mine.x - b.x - dx * 0.55 : 0, mz1 = mine ? mine.z - b.z - dz * 0.55 : 0, off = Math.hypot(mx1, mz1), wide = Math.min(0.62, Math.max(gap / 70, off / 60));
+                if (off > 9) for (const v of [e, l]) { v[0] += mx1 * 0.3; v[2] += mz1 * 0.3 * def.follow; }
+                for (const v of [e, l]) { v[0] += dx * 0.55; v[2] += dz * 0.55 * def.follow; }
+                for (let i = 0; i < 3; i += 2) e[i] += (e[i] - l[i]) * wide;
+                e[1] *= 1 + wide; fov += 0.06; k = 3;
+            }
+            const gk = cam.duel === undefined ? undefined : f.views.find((v) => v.gk && v.team !== cam.duel), me = f.views.find((v) => v.i === cam.me);
+            if (gk && gk.i === cam.me) {
+                // Atajando: la cámara va detrás del arco, por encima del travesaño, y entran las dos.
+                const s = gk.x >= 0 ? 1 : -1, far = Math.min(1, Math.hypot(gk.x - b.x, gk.z - b.z) / 24);
+                e = [s * 53.5, 5.6, gk.z * 0.5]; l = [gk.x - s * (4 + far * 7), 0.4, gk.z * 0.4 + b.z * 0.4]; fov = 0.7; fw = [-s, 0];
+            } else if (gk) {
+                // Mano a mano: entran la que ataca y la arquera, aunque arranquen lejos.
+                const dx = gk.x - b.x, dz = gk.z - b.z, wide = Math.min(0.5, Math.hypot(dx, dz) / 60);
+                // Desde atrás el ojo no se adelanta: si no, pasa por encima de la que lleva la bocha.
+                for (const v of fw[0] && !fw[1] ? [l] : [e, l]) { v[0] += dx * 0.5; v[2] += dz * 0.5 * def.follow; }
+                for (let i = 0; i < 3; i++) e[i] += (e[i] - l[i]) * wide;
+            }
+            else if (me && cam.id !== 'aerea') {
+                // El que manejás siempre en cuadro: si quedó atrás o a un costado de la pelota, la cámara se corre hasta agarrarlo.
+                const dx = me.x - x, dz = me.z - z, a = dx * fw[0] + dz * fw[1], c = dz * fw[0] - dx * fw[1];
+                const pitch = Math.atan2(e[1] - l[1], d + def.ahead), back = d - e[1] / Math.tan(pitch + fov / 2) - 1.5, side = Math.hypot(d + a, e[1]) * Math.tan(fov / 2) * asp * 0.82;
+                const A = a < -back ? Math.max(-10, a + back) : 0, C = Math.abs(c) > side ? Math.sign(c) * Math.min(14, Math.abs(c) - side) : 0;
+                for (const v of [e, l]) { v[0] += A * fw[0] - C * fw[1]; v[2] += A * fw[1] + C * fw[0]; }
+            }
+            if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += 0.08; }
+        }
+        this.fwd = fw;
+        // El emblema mira a la cámara, también en la repetición y en las patadas.
+        const f0: [number, number] = replay ? [l[0] - e[0], l[2] - e[2]] : fw, fl = Math.hypot(f0[0], f0[1]) || 1;
+        const tag = `${cam.id}${cam.attack}${replay}`;
+        if (tag !== this.last || Math.hypot(this.eye[0] - e[0], this.eye[1] - e[1], this.eye[2] - e[2]) > 45) snapTo = true;
+        this.last = tag;
+        const q = snapTo ? 1 : 1 - Math.exp(-dt * k);
+        for (let i = 0; i < 3; i++) { this.eye[i] += (e[i] - this.eye[i]) * q; this.look[i] += (l[i] - this.look[i]) * q; }
+        const fx = this.face[0] + (f0[0] / fl - this.face[0]) * q, fz = this.face[1] + (f0[1] / fl - this.face[1]) * q, n = Math.hypot(fx, fz);
+        this.face = n > 0.05 ? [fx / n, fz / n] : [f0[0] / fl, f0[1] / fl];
+        this.fov += ((asp < 1 ? fov * 1.25 : fov) - this.fov) * q; this.first = false;
+        const sh = cam.shake * 0.12, ey = [this.eye[0] + Math.sin(time * 61) * sh, this.eye[1] + Math.cos(time * 53) * sh, this.eye[2]];
+        return { VP: mul(perspective(this.fov, asp, 0.5, 420), lookAt(ey, this.look)), ey, asp };
+    }
+
+    draw(f: Frame, cam: CamAsk, marks: { x: number; /** Con altura, la marca va parada: es un lugar del arco. */ y?: number; z: number; r: number; c: string }[], time: number, dt: number, replay = false) {
+        const gl = this.gl, c = this.canvas, li = this.light;
+        const { VP, ey } = this.camera(f, cam, dt, time, replay);
+        const out = this.out, rig = this.crew ?? this.rig, rugby = this.sport === 'rugby', b = drag(f), tier = TIER[this.quality];
+        if (this.crew) this.crew.begin(time, b); else this.rig.begin(); for (const id of Object.keys(out) as MeshId[]) out[id].n = 0;
+        // Los más cercanos a la cámara primero: esos van con todo el detalle.
+        const far = (v: View) => (v.x - ey[0]) ** 2 + (v.z - ey[2]) ** 2, order = this.crew ? f.views.slice().sort((p, q) => far(p) - far(q)) : f.views;
+        // El que agarra a otro se dibuja después: las manos necesitan saber dónde quedó el cuerpo.
+        const shown = new Set(order.map((v) => v.i)), tied = (v: View) => v.tie >= 0 && shown.has(v.tie), line: View[] = [];
+        for (const v of order) if (!tied(v)) { line.push(v); for (const w of order) if (w.tie === v.i) line.push(w); }
+        for (const v of line) {
+            const own = b.holder === v.i || (rugby && b.holder < 0 && v.anim === 'fall' && v.hug === 1 && v.at < 0.6);
+            rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
+        }
+        // Pelota
+        const bm = ident(); const hold = rugby ? rig.held : null; if (hold) bm.set(hold); else move(bm, b.x, Math.max(b.y, rugby ? BALL[1] : 0.06), b.z);
+        if (rugby) {
+            const sp = Math.hypot(b.vx, b.vy, b.vz), h = f.views.find((v) => v.i === b.holder);
+            if (!hold) { rotY(bm, h ? -h.dir : -Math.atan2(b.vz, b.vx || 1)); if (!h && sp > 3) rotZ(bm, time * 14); }
+            const [bl, bw] = this.crew ? HBALL : BALL; out.ball.add(scale(bm, bl, bw, bw), [0.96, 0.95, 0.91], 5, [0.05, 0.2, 0.62]);
+        } else out.ball.add(scale(bm, 0.075, 0.075, 0.075), [1, 1, 1], 8);
+        for (const k of marks) {
+            if (k.y === undefined) { const r = ident(); move(r, k.x, 0.03, k.z); out.ring.add(scale(r, k.r, 1, k.r), rgb(k.c), 9, rgb(k.c), 0.9); continue; }
+            // En el arco va parada y maciza: los aros del piso se pintan antes que los carteles y quedarían tapados.
+            const n = 16, at = (i: number): [number, number, number] => [k.x, k.y! + Math.cos((i / n) * 2 * Math.PI) * k.r, k.z + Math.sin((i / n) * 2 * Math.PI) * k.r];
+            for (let i = 0; i < n; i++) beam(out, ...at(i), ...at(i + 1), 0.04, rgb(k.c), 8);
+            const r = ident(); move(r, k.x, k.y, k.z); out.ball.add(scale(r, 0.08, 0.08, 0.08), rgb(k.c), 8);
+        }
+
+        gl.viewport(0, 0, c.width, c.height);
+        gl.clearColor(...li.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+        gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+        // Cielo
+        gl.disable(gl.DEPTH_TEST); gl.useProgram(this.sky.p); gl.uniform3fv(this.sky.u('top'), li.top); gl.uniform3fv(this.sky.u('fog'), li.fog);
+        const dy = this.look[1] - this.eye[1], dh = Math.hypot(this.look[0] - this.eye[0], this.look[2] - this.eye[2]);
+        gl.uniform1f(this.sky.u('horizon'), -Math.tan(Math.atan2(dy, dh)) / Math.tan(this.fov / 2));
+        gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        // Cancha
+        gl.enable(gl.DEPTH_TEST); gl.useProgram(this.ground.p);
+        const G = this.ground;
+        gl.uniformMatrix4fv(G.u('VP'), false, VP); gl.uniform2f(G.u('size'), 260, 260); gl.uniform2fv(G.u('field'), rugby ? [62, 38] : [50, 31]); gl.uniform2fv(G.u('tex'), this.lines2);
+        const col = rugby ? [[0.2, 0.47, 0.17], [0.25, 0.54, 0.2], [0.17, 0.38, 0.16]] : [[0.08, 0.36, 0.68], [0.085, 0.375, 0.7], [0.13, 0.48, 0.4]];
+        gl.uniform3fv(G.u('g1'), col[0]); gl.uniform3fv(G.u('g2'), col[1]); gl.uniform3fv(G.u('outer'), col[2]);
+        gl.uniform3fv(G.u('sun'), li.sun); gl.uniform3fv(G.u('amb'), li.amb); gl.uniform3fv(G.u('fog'), li.fog); gl.uniform3fv(G.u('eye'), ey);
+        gl.uniform1f(G.u('stripe'), rugby ? 10 : 11.4); gl.uniform1f(G.u('grain'), rugby ? 0.34 : 0.12);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lines); gl.uniform1i(G.u('lines'), 0);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.uniform1i(G.u('badge'), 3); gl.uniform2fv(G.u('face'), this.face); gl.uniform1f(G.u('logo'), rugby ? 4.16 : 3.68); gl.activeTexture(gl.TEXTURE0);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+        // Huesos: una fila por jugador.
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones);
+        if (rig.n) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.crew ? HROW : ROW, rig.n, gl.RGBA, gl.FLOAT, rig.data);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.nums);
+        const P = this.main, D = this.skinned ?? this.body, parts = ['limb', 'ball', 'box'] as MeshId[];
+        for (const g of [P, D]) {
+            gl.useProgram(g.p);
+            gl.uniformMatrix4fv(g.u('VP'), false, VP); gl.uniform3fv(g.u('L'), li.L); gl.uniform3fv(g.u('sun'), li.sun); gl.uniform3fv(g.u('amb'), li.amb);
+            gl.uniform3fv(g.u('eye'), ey); gl.uniform3fv(g.u('fog'), li.fog); gl.uniform1f(g.u('shadow'), 0);
+        }
+        gl.uniform1i(D.u('nums'), 0); gl.uniform1i(D.u('bones'), 1); gl.uniform1f(D.u('fine'), tier.fine);
+        if (this.human) {
+            const H = this.human.meta, q = H.bones;
+            gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.skin); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(D.u('skin'), 2);
+            gl.uniform3fv(D.u('rest'), [...q[14], ...q[15], ...q[18], ...q[19]]); gl.uniform1fv(D.u('leg'), H.muslo); gl.uniform3fv(D.u('eyes'), [q[22][0] + 0.19, q[22][1] - 0.06, 0]);
+        }
+        const group = (m: { vao: WebGLVertexArrayObject; n: number }, from: number, count: number) => { if (count <= 0) return; if (this.human) gl.uniform1i(D.u('base'), from); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, count); };
+        const people = (cast = false) => {
+            if (!rig.n) return;
+            if (!this.human) { group(this.bodyMesh(tier.body), 0, rig.n); return; }
+            if (cast) { group(this.personMesh(0), 0, rig.n); return; }
+            const k = Math.min(rig.n, tier.near); group(this.personMesh(tier.body), 0, k); group(this.personMesh(tier.body - 1), k, rig.n - k);
+        };
+        for (const id of Object.keys(out) as MeshId[]) this.upload(id, out);
+        // Sombras: se aplastan contra el piso, una pasada por luz. Cada luz usa su bit para no sumarse consigo misma.
+        const lamps = this.lamps.slice(0, tier.shadows), dark = lamps.length > 1 ? 0.62 / (lamps.length + 0.6) : 0.42;
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+        lamps.forEach((lamp, i) => {
+            gl.stencilMask(1 << i); gl.stencilFunc(gl.NOTEQUAL, 1 << i, 1 << i);
+            for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 1); gl.uniform1f(g.u('dark'), dark); gl.uniform3fv(g.u('L'), lamp); if (g === P) for (const id of parts) this.run(id, out); else people(true); }
+        });
+        gl.stencilMask(255); gl.disable(gl.STENCIL_TEST);
+        gl.uniform1f(D.u('shadow'), 0); gl.uniform3fv(D.u('L'), li.L);
+        gl.useProgram(P.p); gl.uniform1f(P.u('shadow'), 0); gl.uniform3fv(P.u('L'), li.L); gl.uniform1f(P.u('time'), time); gl.uniform1f(P.u('hype'), this.hype);
+        this.run('ring', out);
+        gl.depthMask(true); gl.disable(gl.BLEND);
+        gl.useProgram(D.p); people(); gl.useProgram(P.p);
+        for (const id of parts) this.run(id, out);
+        const X = rugby ? 64 : 51, Z = rugby ? 39 : 31, vx = this.look[0] - this.eye[0], vz = this.look[2] - this.eye[2], vl = Math.hypot(vx, vz) || 1;
+        for (const s of this.statics) {
+            const [ox, oz] = OUT[s.g];
+            // La tribuna desde donde se filma no se dibuja, y la que queda a la espalda tampoco.
+            if ((ox || oz) && (this.eye[0] * ox + this.eye[2] * oz > (ox ? X : Z) || (vx * ox + vz * oz) / vl < -0.7)) continue;
+            const side = s.g === 'pw' ? -1 : s.g === 'pe' ? 1 : 0, ghost = side !== 0 && this.eye[0] * side > 50 && this.look[0] * side < 50;
+            if (ghost) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.16); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); }
+            gl.bindVertexArray(s.vao); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, s.count);
+            if (ghost) { gl.disable(gl.BLEND); gl.depthMask(true); }
+        }
+        gl.bindVertexArray(null);
+        return VP;
+    }
+    private upload(id: MeshId, out: Batches) {
+        const gl = this.gl, b = out[id];
+        if (!b.n) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.meshes[id].buf); gl.bufferData(gl.ARRAY_BUFFER, b.data.subarray(0, b.n * STRIDE), gl.DYNAMIC_DRAW);
+    }
+    private run(id: MeshId, out: Batches) {
+        if (!out[id].n) return;
+        const gl = this.gl, m = this.meshes[id];
+        gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, out[id].n);
+    }
+    /** Punto de la cancha a coordenadas de pantalla (0..1), para los carteles sobre los jugadores. */
+    static project(VP: M4, x: number, y: number, z: number): [number, number] | null {
+        const w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15];
+        if (w <= 0) return null;
+        return [((VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w) * 0.5 + 0.5, 0.5 - ((VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w) * 0.5];
+    }
+}
+
+function perspective(fov: number, asp: number, n: number, f: number): M4 {
+    const t = 1 / Math.tan(fov / 2), m = new Float32Array(16);
+    m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = (2 * f * n) / (n - f);
+    return m;
+}
+function lookAt(e: number[], c: number[]): M4 {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let q = Math.hypot(zx, zy, zz) || 1; zx /= q; zy /= q; zz /= q;
+    let xx = zz, xz = -zx; q = Math.hypot(xx, xz) || 1; xx /= q; xz /= q;
+    const yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;
+    return new Float32Array([xx, yx, zx, 0, 0, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
+}
+
+/* ---------- texturas ---------- */
+function paintNumbers() {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Outfit, Arial, sans-serif'; g.lineJoin = 'round';
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 32; i++) { const x = (i % 8) * 128 + 64, y = Math.floor(i / 8) * 128 + 68; g.strokeStyle = '#0f0'; g.lineWidth = 12; g.strokeText(String(i), x, y); g.fillStyle = '#f00'; g.fillText(String(i), x, y); }
+    return c;
+}
+function paintLines(sport: Sport, half: [number, number], w: number) {
+    const c = document.createElement('canvas'); c.width = w; c.height = Math.round((w * half[1]) / half[0]);
+    const g = c.getContext('2d')!, k = w / (half[0] * 2);
+    g.translate(w / 2, c.height / 2); g.scale(k, k);
+    g.strokeStyle = g.fillStyle = '#ffffff'; g.lineWidth = 0.14;
+    const ln = (x0: number, z0: number, x1: number, z1: number, dash: number[] = []) => { g.setLineDash(dash); g.beginPath(); g.moveTo(x0, z0); g.lineTo(x1, z1); g.stroke(); g.setLineDash([]); };
+    if (sport === 'rugby') {
+        // Ingoales
+        g.save(); g.globalAlpha = 0.16; g.fillStyle = '#0b2a10'; g.fillRect(-60, -35, 10, 70); g.fillRect(50, -35, 10, 70); g.restore();
+        g.strokeRect(-60, -35, 120, 70);
+        for (const x of [-50, 50, -28, 28, 0]) ln(x, -35, x, 35);
+        for (const x of [-10, 10, -45, 45]) ln(x, -35, x, 35, [5, 5]);
+        for (const z of [-30, -20, 20, 30]) ln(-50, z, 50, z, [1, 9]);
+        g.font = '900 5.4px Outfit, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = 0.85;
+        for (const s of [-1, 1]) g.fillText('22', s * 23.6, 28);
+    } else {
+        const L = 45.7, W = 27.5;
+        g.strokeRect(-L, -W, L * 2, W * 2);
+        for (const x of [0, -22.9, 22.9]) ln(x, -W, x, W);
+        for (const s of [-1, 1]) {
+            const area = (r: number, dash: number[]) => {
+                g.setLineDash(dash); g.beginPath();
+                g.arc(s * L, -1.83, r, s > 0 ? Math.PI * 1.5 : Math.PI * 1.5, s > 0 ? Math.PI : Math.PI * 2, s > 0);
+                g.lineTo(s * (L - r), 1.83);
+                g.arc(s * L, 1.83, r, s > 0 ? Math.PI : 0, Math.PI * 0.5, s > 0);
+                g.stroke(); g.setLineDash([]);
+            };
+            g.save(); g.globalAlpha = 0.1; g.beginPath(); g.arc(s * L, 0, 15.4, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fill(); g.restore();
+            area(14.63, []); area(19.63, [0.3, 3]);
+            g.beginPath(); g.arc(s * (L - 6.4), 0, 0.17, 0, 7); g.fill();
+            for (const z of [5, 10, -5, -10]) ln(s * L, z, s * (L + 0.35), z);
+        }
+    }
+    return c;
+}
+
+/* ---------- estadio ---------- */
+function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: number): Record<Group, Batches> {
+    const all: Record<Group, Batches> = { c: batches(), n: batches(), s: batches(), e: batches(), w: batches(), pw: batches(), pe: batches() };
+    let o = all.c; const rugby = sport === 'rugby';
+    const X = rugby ? 66 : 53, Z = rugby ? 42 : 34;
+    let seed = 7 + lv; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: RGB, mat = 0, ry = 0, ex = 0) => { const m = ident(); move(m, x, y, z); if (ry) rotY(m, ry); o.box.add(scale(m, sx, sy, sz), c, mat, c, ex); };
+    const H = kh.map(rgb), A = ka.map(rgb), conc: RGB = lv >= 4 ? [0.3, 0.32, 0.38] : [0.6, 0.6, 0.58];
+    const coats: RGB[] = [[0.16, 0.18, 0.24], [0.82, 0.8, 0.76], [0.35, 0.36, 0.4], [0.7, 0.25, 0.2], [0.2, 0.34, 0.55], [0.86, 0.72, 0.4]], skins: RGB[] = [[0.94, 0.78, 0.65], [0.82, 0.62, 0.46], [0.56, 0.38, 0.26]];
+
+    {
+        // Arcos
+        const wh: RGB = [0.97, 0.97, 0.97];
+        for (const s of [-1, 1]) if (rugby) {
+            o = s < 0 ? all.pw : all.pe;
+            for (const z of [-2.8, 2.8]) { beam(o, s * 50, 11.5, z, s * 50, 0, z, 0.07, wh); const m = ident(); move(m, s * 50, 1, z); o.box.add(scale(m, 0.42, 2, 0.42), H[0]); }
+            beam(o, s * 50, 3, -2.8, s * 50, 3, 2.8, 0.06, wh);
+            o = all.c;
+        } else {
+            const L = 45.7;
+            for (const z of [-1.86, 1.86]) { beam(o, s * L, 2.18, z, s * L, 0, z, 0.05, wh); beam(o, s * L, 2.18, z, s * (L + 0.9), 2.1, z, 0.025, wh); beam(o, s * (L + 0.9), 2.1, z, s * (L + 1.2), 0, z, 0.025, wh); box(s * (L + 0.6), 0.23, z, 1.2, 0.46, 0.05, [0.1, 0.16, 0.3]); }
+            beam(o, s * L, 2.17, -1.86, s * L, 2.17, 1.86, 0.05, wh); box(s * (L + 1.2), 0.23, 0, 0.05, 0.46, 3.72, [0.1, 0.16, 0.3]);
+            for (let k = 0; k <= 12; k++) { const z = -1.86 + k * 0.31; beam(o, s * (L + 0.9), 2.1, z, s * (L + 1.2), 0.4, z, 0.008, [0.8, 0.83, 0.88]); if (k < 8) beam(o, s * (L + 0.93 + k * 0.035), 2 - k * 0.21, -1.86, s * (L + 0.93 + k * 0.035), 2 - k * 0.21, 1.86, 0.008, [0.8, 0.83, 0.88]); }
+        }
+        // Banderines
+        for (const x of rugby ? [-50, -28, 0, 28, 50] : [-45.7, 45.7]) for (const s of [-1, 1]) { const z = s * (rugby ? 35.6 : 27.8); beam(o, x, 1.3, z, x, 0, z, 0.025, wh); box(x + 0.2, 1.15, z, 0.4, 0.28, 0.02, H[0]); }
+        // Carteles
+        const ads: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], H[1]];
+        for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), 7.2, 0.9, 0.14, ads[i % 4], lv >= 4 ? 8 : 0); }
+        for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, 0.9, 7.2, ads[(i + 1) % 4], lv >= 4 ? 8 : 0); }
+    }
+    /** Una tribuna de `rows` escalones; `u` corre a lo largo y `v` se aleja de la cancha. */
+    const stand = (len: number, rows: number, put: (u: number, v: number) => [number, number], ry: number, fill: number, roof: boolean, side: number) => {
+        for (let r = 0; r < rows; r++) {
+            const [x, z] = put(0, r * 1 + 0.5), h = 1 + r * 0.62;
+            box(x, h / 2, z, len, h, 1.02, [conc[0] * (0.86 + (r % 2) * 0.14), conc[1] * (0.86 + (r % 2) * 0.14), conc[2] * (0.86 + (r % 2) * 0.14)], 0, ry);
+            for (let u = -len / 2 + 0.6; u < len / 2 - 0.4; u += st) {
+                if (rnd() > fill) { if (lv >= 3) { const [sx, sz] = put(u, r + 0.6); box(sx, h + 0.18, sz, 0.55, 0.36, 0.4, H[0], 0, ry); } continue; }
+                const [px, pz] = put(u + (rnd() - 0.5) * 0.3, r + 0.55), aw = side > 0 && u > len * 0.26, ph = rnd();
+                const c = rnd() < 0.62 ? (aw ? A : H)[rnd() < 0.7 ? 0 : 1] : coats[Math.floor(rnd() * coats.length)];
+                const m = ident(); move(m, px, h + 0.4, pz); if (ry) rotY(m, ry); const big = 0.94 + rnd() * 0.12; o.fan.add(scale(m, big, big, big), c, 7, skins[Math.floor(rnd() * 3)], ph);
+            }
+        }
+        const top = 1 + rows * 0.62, [bx, bz] = put(0, rows + 0.5);
+        box(bx, (top + (roof ? 6 : 1.4)) / 2, bz, len, top + (roof ? 6 : 1.4), 0.5, [conc[0] * 0.7, conc[1] * 0.7, conc[2] * 0.75], 0, ry);
+        if (roof) {
+            const [rx, rz] = put(0, rows * 0.42), [ex, ez] = put(0, -rows * 0.08);
+            box(rx, top + 6, rz, len + 2, 0.4, rows * 1.05, [0.86, 0.88, 0.92], 0, ry); box(ex, top + 5.7, ez, len + 2, 1.1, 0.3, H[0], lv >= 4 ? 8 : 0, ry);
+        }
+    };
+    const rows = [3, 6, 10, 15, 20][lv - 1], fill = [0.4, 0.55, 0.72, 0.84, 0.93][lv - 1], len = [52, 84, X * 2 - 6, X * 2, X * 2 + 4][lv - 1];
+    o = all.n; stand(len, rows, (u, v) => [u, -Z - v], 0, fill, lv >= 2, 1);
+    if (lv >= 2) { o = all.s; stand(len, rows, (u, v) => [u, Z + v], 0, fill, lv >= 3, 1); }
+    if (lv >= 3) for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; stand(Z * 2 - 4, Math.round(rows * 0.75), (u, v) => [s * (X + v), u], Math.PI / 2, fill * 0.9, lv >= 4, 0); }
+    o = all.c;
+    // Torres de luz
+    if (lv >= 2) for (const x of [-X - 6, X + 6]) for (const z of [-Z - 5, Z + 9]) { beam(o, x, 27, z, x, 0, z, 0.32, [0.6, 0.62, 0.66]); box(x, 28, z, 5.5, 3, 0.5, [1, 0.99, 0.9], lv >= 3 ? 8 : 0, x * z > 0 ? 0.6 : -0.6); }
+    // Árboles en las canchas chicas
+    if (lv <= 3) for (let i = 0; i < 116; i++) {
+        const along = i < 88, s = i % 2 ? 1 : -1, x = along ? -120 + (i / 88) * 240 : s * (X + 14 + rnd() * 26), z = along ? s * (Z + (lv >= 2 ? 22 : 12) + rnd() * 16) : -50 + rnd() * 100, h = 5 + rnd() * 6, g = 0.75 + rnd() * 0.4;
+        if (!along && lv === 3) continue;
+        o = along ? (s < 0 ? all.n : all.s) : s < 0 ? all.w : all.e;
+        beam(o, x, h * 0.5, z, x, 0, z, 0.3, [0.33, 0.24, 0.17]);
+        for (let k = 0; k < 3; k++) { const m = ident(); move(m, x + (rnd() - 0.5) * 2, h * (0.55 + k * 0.17), z + (rnd() - 0.5) * 2); o.ball.add(scale(m, h * (0.36 - k * 0.06), h * 0.27, h * (0.36 - k * 0.06)), [0.13 * g, 0.36 * g, 0.15 * g]); }
+    }
+    return all;
+}

@@ -1,0 +1,83 @@
+/*
+ * Lo que comparten la temporada del club y las ligas propias: fixture, tabla y resultados de los partidos que
+ * no se juegan. Puro y determinista: el azar entra por parámetro.
+ */
+import type { Rng } from '../../career/engine/random.ts';
+import { clamp, type Sport } from '../data/model.ts';
+
+/** Un partido. `ht` y `at` son los tries (rugby), para el bonus. `w` es quién pasa si fue mata-mata. */
+export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1 }
+export interface Row { id: string; pj: number; g: number; e: number; p: number; pf: number; pc: number; bonus: number; pts: number; form: ('G' | 'E' | 'P')[] }
+
+/** Todos contra todos por el método del círculo. Con número impar, alguien queda libre. */
+export function fixture(ids: string[], double: boolean): [string, string][][] {
+    const l = ids.length % 2 ? [...ids, ''] : ids.slice();
+    const n = l.length, out: [string, string][][] = [];
+    for (let r = 0; r < n - 1; r++) {
+        const round: [string, string][] = [];
+        for (let i = 0; i < n / 2; i++) {
+            const a = l[i], b = l[n - 1 - i];
+            if (!a || !b) continue;
+            round.push((i === 0 ? r % 2 : i % 2) ? [b, a] : [a, b]);
+        }
+        out.push(round);
+        l.splice(1, 0, l.pop()!);
+    }
+    return double ? [...out, ...out.map((r) => r.map(([a, b]) => [b, a] as [string, string]))] : out;
+}
+
+/** `duel`: entre dos empatados en puntos manda el partido que jugaron. */
+export function table(sport: Sport, ids: string[], results: Result[], duel = false): Row[] {
+    const rows = new Map<string, Row>(ids.map((id) => [id, { id, pj: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, bonus: 0, pts: 0, form: [] }]));
+    const [W, D] = sport === 'rugby' ? [4, 2] : [3, 1];
+    for (const r of results) {
+        for (const [me, pf, pc, tries] of [[r.h, r.hs, r.as, r.ht], [r.a, r.as, r.hs, r.at]] as [string, number, number, number][]) {
+            const q = rows.get(me);
+            if (!q) continue;
+            q.pj++; q.pf += pf; q.pc += pc;
+            if (pf > pc) { q.g++; q.pts += W; q.form.push('G'); } else if (pf === pc) { q.e++; q.pts += D; q.form.push('E'); } else { q.p++; q.form.push('P'); }
+            if (sport === 'rugby') { const b = (tries >= 4 ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
+        }
+    }
+    const out = [...rows.values()].sort((a, b) => b.pts - a.pts || b.g - a.g || (b.pf - b.pc) - (a.pf - a.pc) || b.pf - a.pf || a.id.localeCompare(b.id));
+    if (duel) for (let i = 0; i + 1 < out.length; i++) {
+        const [a, b] = [out[i], out[i + 1]];
+        if (a.pts !== b.pts || out[i - 1]?.pts === a.pts || out[i + 2]?.pts === a.pts) continue;
+        const l = results.filter((r) => (r.h === a.id && r.a === b.id) || (r.h === b.id && r.a === a.id)), by = l.reduce((v, r) => v + Math.sign(r.hs - r.as) * (r.h === a.id ? 1 : -1), 0);
+        if (by < 0) { out[i] = b; out[i + 1] = a; }
+    }
+    return out;
+}
+
+function poisson(rng: Rng, mean: number): number {
+    const l = Math.exp(-mean);
+    let k = 0, p = rng.next();
+    while (p > l && k < 30) { k++; p *= rng.next(); }
+    return k;
+}
+/** Resultado por diferencia de nivel, calibrado con los partidos simulados de verdad (scripts/primera/medir.ts). */
+export function quick(sport: Sport, h: string, a: string, lh: number, la: number, rng: Rng, knockout = false): Result {
+    const d = clamp(lh - la + 1.5, -30, 30);
+    const side = (s: number) => {
+        if (sport === 'hockey') return { v: poisson(rng, 2.3 * Math.exp(s * 0.036)), t: 0 };
+        const t = poisson(rng, 1.7 * Math.exp(s * 0.055));
+        let v = t * 5 + poisson(rng, 0.9 * Math.exp(s * 0.025)) * 3;
+        for (let i = 0; i < t; i++) if (rng.chance(0.74)) v += 2;
+        return { v, t };
+    };
+    const x = side(d), y = side(-d);
+    const r: Result = { h, a, hs: x.v, as: y.v, ht: x.t, at: y.t };
+    if (knockout) r.w = x.v > y.v ? 0 : x.v < y.v ? 1 : rng.chance(0.5 + d * 0.01) ? 0 : 1;
+    return r;
+}
+export const winnerOf = (r: Result) => (r.w === 1 || (r.w === undefined && r.as > r.hs) ? r.a : r.h);
+
+/** Cuadro de eliminación: 1 contra el último, 2 contra el anteúltimo, y así. */
+export function seeded(ids: string[]): [string, string][] {
+    let order = [0];
+    while (order.length < ids.length) { const n = order.length * 2; order = order.flatMap((s) => [s, n - 1 - s]); }
+    const out: [string, string][] = [];
+    for (let i = 0; i < order.length; i += 2) out.push([ids[order[i]], ids[order[i + 1]]]);
+    return out;
+}
+export const roundName = (teams: number) => ({ 2: 'Final', 4: 'Semifinal', 8: 'Cuartos de final', 16: 'Octavos de final', 32: 'Primera ronda' } as Record<number, string>)[teams] ?? `Ronda de ${teams}`;

@@ -1,0 +1,47 @@
+/* Cámara y calidad: son del dispositivo, no de la partida, así que van en su propia clave. */
+import { CAMERAS, type CamId, type Quality } from '@/features/primera/render/scene';
+
+export type QualityPref = Quality | 'auto';
+export interface Video { cam: CamId; zoom: number; quality: QualityPref; /** Tamaño de los botones en pantalla. */ pad: number; /** Cómo se pasa la pelota en rugby con el dedo. */ pass: PassId }
+export type PassId = 'paleta' | 'arco' | 'gatillos' | 'stick';
+export const PASSES: { id: PassId; label: string; hint: string }[] = [
+    { id: 'paleta', label: 'Paleta', hint: 'Una tecla partida en dos bajo el pulgar derecho. Tocás un lado, o deslizás hacia donde va el pase.' },
+    { id: 'arco', label: 'Dos flechas', hint: 'Dos flechas redondas bajo el pulgar derecho.' },
+    { id: 'gatillos', label: 'A los costados', hint: 'Una flecha en cada borde, como L1 y R1. Para jugar con los índices arriba.' },
+    { id: 'stick', label: 'Un botón', hint: 'El pase sale hacia donde apunta el stick.' },
+];
+export const PADS = [{ id: '0.88', label: 'Chicos' }, { id: '1', label: 'Normales' }, { id: '1.14', label: 'Grandes' }];
+export const ZOOMS = [{ id: '0.78', label: 'Cerca' }, { id: '1', label: 'Normal' }, { id: '1.3', label: 'Lejos' }];
+export const QUALITIES: { id: QualityPref; label: string; hint: string }[] = [
+    { id: 'auto', label: 'Automática', hint: 'Se ajusta sola para que el partido vaya fluido.' },
+    { id: 'alta', label: 'Alta', hint: 'Para PC con placa de video.' },
+    { id: 'media', label: 'Media', hint: 'Para notebooks y celulares nuevos.' },
+    { id: 'baja', label: 'Baja', hint: 'Para equipos viejos.' },
+];
+const KEY = 'g22-primera-video';
+
+export function loadVideo(): Video {
+    const base: Video = { cam: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'detras' : 'tv', zoom: 1, quality: 'auto', pad: 1, pass: 'paleta' };
+    try {
+        const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Video>;
+        return {
+            cam: CAMERAS.some((c) => c.id === v.cam) ? v.cam! : base.cam,
+            zoom: ZOOMS.some((z) => Number(z.id) === v.zoom) ? v.zoom! : base.zoom,
+            pass: PASSES.some((q) => q.id === v.pass) ? v.pass! : base.pass,
+            pad: PADS.some((z) => Number(z.id) === v.pad) ? v.pad! : base.pad,
+            quality: QUALITIES.some((q) => q.id === v.quality) ? v.quality! : base.quality,
+        };
+    } catch { return base; }
+}
+export function storeVideo(v: Video) {
+    try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* sin acceso: vale para este partido */ }
+}
+/** Por dónde empieza la calidad automática; después se corrige midiendo. */
+export function guess(coarse: boolean): Quality {
+    const n = navigator as Navigator & { deviceMemory?: number }, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory ?? 8;
+    if (cores <= 4 && mem <= 4) return 'baja';
+    return coarse || cores <= 4 || mem <= 4 ? 'media' : 'alta';
+}
+/** Qué cuerpos bajar en este equipo: el celular se queda con los livianos. */
+export const BODY: Record<Quality, 0 | 1 | 2> = { baja: 0, media: 1, alta: 2 };
+export function bodyLevel() { const q = loadVideo().quality; return BODY[q === 'auto' ? guess(matchMedia('(pointer: coarse)').matches) : q]; }

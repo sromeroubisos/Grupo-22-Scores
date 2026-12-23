@@ -1,0 +1,240 @@
+.stage { position: absolute; inset: 0; overflow: hidden; background: #0b1210; color: #fff; font-family: var(--font-primary, 'Outfit'), system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+/* Lo que va encima de la cancha: una sola caja para dejarla inerte cuando hay un panel. */
+.hud { display: contents; }
+.stage:focus { outline: 0; }
+.stage button:focus-visible { outline: 3px solid #ffe14d; outline-offset: 2px; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage button { font: inherit; color: inherit; cursor: pointer; }
+.stage kbd { font: 700 11px/1 var(--font-primary, 'Outfit'), sans-serif; padding: 4px 6px; background: rgba(255, 255, 255, .16); border-radius: 4px; }
+
+/* Marcador */
+.top { position: absolute; top: max(12px, var(--st)); left: max(14px, var(--sl)); display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.board { display: flex; align-items: stretch; height: 38px; font-weight: 800; font-size: 17px; background: #10161a; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+.board > * { display: grid; place-items: center; }
+.board > .ta, .board > .tb { grid-auto-flow: column; gap: 8px; }
+.ta, .tb { padding: 0 13px; letter-spacing: .02em; }
+.ta { background: var(--ka); color: var(--kaInk); }
+.tb { background: var(--kb); color: var(--kbInk); }
+.board b { min-width: 36px; font-size: 21px; font-variant-numeric: tabular-nums; }
+.board b + b { border-left: 1px solid rgba(255, 255, 255, .18); }
+.board.practice { margin: 0; padding: 0 14px; align-items: center; font-size: 15px; color: #fff; }
+.clock { grid-auto-flow: column; gap: 7px; padding: 0 13px; font-size: 15px; font-variant-numeric: tabular-nums; background: #1c252b; }
+.clock small { font-size: 11px; opacity: .7; }
+
+.pause { position: absolute; top: max(10px, var(--st)); right: max(14px, var(--sr)); width: 44px; height: 44px; display: flex; gap: 5px; align-items: center; justify-content: center; background: rgba(10, 16, 18, .62); border: 0; border-radius: 50%; }
+.pause i { width: 5px; height: 16px; background: #fff; border-radius: 1px; }
+
+.pause kbd, .cam kbd { position: absolute; top: 47px; left: 50%; translate: -50% 0; background: rgba(10, 16, 18, .72) !important; }
+
+.cam { position: absolute; top: max(10px, var(--st)); right: calc(max(14px, var(--sr)) + 54px); width: 44px; height: 44px; display: grid; place-items: center; background: rgba(10, 16, 18, .62); border: 0; border-radius: 50%; }
+.camName { position: absolute; top: calc(max(10px, var(--st)) + 78px); right: calc(max(14px, var(--sr)) + 54px); margin: 0; padding: 7px 13px; font-weight: 700; background: rgba(10, 16, 18, .8); border-radius: 6px; pointer-events: none; animation: name 1.8s both; }
+.stage .camName { color: #fff; }
+@keyframes name { 0%, 75% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.video { text-align: left; display: grid; gap: 14px; }
+.stage .video [role='radio'] { min-height: 44px; padding: 0 13px; font-size: 15px; color: #fff; background: rgba(255, 255, 255, .13); border: 2px solid transparent; }
+.stage .video [role='radio'][aria-checked='true'] { color: #14181a; background: #ffe14d; }
+.stage .video p { margin: -6px 0 0; font-size: 14px; }
+
+/* Avisos */
+.notice { position: absolute; top: 15%; left: 50%; translate: -50% 0; text-align: center; pointer-events: none; animation: in 2.6s both; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
+.notice strong { display: block; font-size: clamp(30px, 6.4cqw, 68px); line-height: .95; font-weight: 900; letter-spacing: -.02em; }
+.notice span { display: block; margin-top: 6px; font-size: clamp(14px, 1.8cqw, 20px); font-weight: 600; }
+.good strong { color: #b6ff5c; } .bad strong { color: #ff8b78; } .info strong { color: #fff; }
+@keyframes in { 0% { opacity: 0; transform: scale(1.25); } 9% { opacity: 1; transform: none; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.replay { position: absolute; top: max(62px, 12%); left: 50%; translate: -50% 0; padding: 9px 18px; font-weight: 800 !important; font-size: 17px !important; background: #d9281e; border: 0; border-radius: 5px; }
+.replay small { display: block; font-size: 12px; font-weight: 500; }
+
+/* Las faltas de todos los partidos: un renglón debajo del marcador. La primera vez, con la regla explicada. */
+.brief { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 46px); display: flex; align-items: baseline; gap: 8px; max-width: 58cqw; font-size: 16px; line-height: 1.2; pointer-events: none; text-shadow: 0 1px 5px #000, 0 0 2px #000; animation: name 1.7s both; }
+.brief strong { font-weight: 800; white-space: nowrap; } .brief span { font-weight: 600; font-size: 14px; }
+.brief[data-why] { padding: 6px 11px; background: rgba(10, 16, 18, .84); border-radius: 6px; text-shadow: none; animation-duration: 4.4s; }
+.stage:has(.adv) .brief { top: calc(max(12px, var(--st)) + 78px); }
+.stage:has(.brief[data-why]) .radar { visibility: hidden; }
+/* Primeros pasos */
+.class { position: absolute; left: 50%; top: 17%; translate: -50% 0; width: max-content; max-width: 90cqw; display: grid; justify-items: center; gap: 8px; pointer-events: none; } .class .skip { pointer-events: auto; }
+.stage .lesson { margin: 0; text-align: center; display: grid; justify-items: center; gap: 1px; padding: 8px 18px; color: #fff; background: rgba(10, 16, 18, .84); border-radius: 8px; pointer-events: none; }
+.lesson b { font-size: 12px; color: #ffe14d; } .lesson strong { font-size: 21px; line-height: 1.1; } .lesson span { font-size: 14px; } .lesson:empty { display: none; }
+.stage .skip { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 700; color: #fff; background: rgba(10, 16, 18, .84); border: 0; border-radius: 8px; }
+
+/* Medidores y elecciones */
+.meter { position: absolute; left: 50%; bottom: 17%; translate: -50% 0; width: min(380px, 56cqw); text-align: center; font-weight: 700; font-size: 15px; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.bar { position: relative; height: 18px; margin-top: 7px; background: rgba(8, 13, 15, .78); border: 2px solid #fff; border-radius: 5px; overflow: hidden; }
+.bar u { position: absolute; inset: 0 auto 0 0; background: #ffe14d; }
+.bar em { position: absolute; inset: 0 auto; background: #57c93c; }
+.bar i { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 0 2px #111; }
+.choices { position: absolute; left: 50%; bottom: max(26px, var(--sb)); translate: -50% 0; display: flex; gap: 10px; width: max-content; max-width: 94cqw; }
+.choices button { min-width: 142px; min-height: 64px; padding: 12px 14px; display: grid; gap: 3px; justify-items: start; text-align: left; background: rgba(12, 18, 21, .9); border: 2px solid rgba(255, 255, 255, .22); border-radius: 8px; }
+.choices button:hover, .choices button:focus-visible { border-color: #ffe14d; }
+.choices strong { font-size: 17px; } .choices span { font-size: 13px; opacity: .8; }
+
+/* En el celular la barra del ruck y del scrum va encima del botón que la mueve, sin frase. */
+.stage .meter[data-near] { left: auto; right: max(14px, var(--sr)); bottom: calc(max(12px, var(--sb)) + 100px); translate: none; width: 174px; } .meter[data-near] .bar { height: 10px; margin: 0; border-width: 1px; }
+.meter[data-near] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stage .meter[hidden] { display: none; }
+.stage .alert { position: absolute; left: 50%; top: 22%; translate: -50% 0; margin: 0; padding: 5px 14px; font-weight: 800; font-size: 16px; background: rgba(10, 16, 18, .84); border-radius: 6px; pointer-events: none; }
+
+/* Abajo */
+.outs { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; font-weight: 700; line-height: 1; pointer-events: none; }
+.outs li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; white-space: nowrap; background: rgba(10, 16, 18, .78); border-left: 4px solid var(--k); border-radius: 4px; }
+.outs i { width: 9px; height: 13px; border-radius: 1.5px; background: #ffd21f; } .outs i[data-card='verde'] { background: #35b85a; } .outs i[data-card='roja'] { background: #ef3b2d; } .outs b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.who { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-weight: 700; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.who b { width: 36px; height: 36px; display: grid; place-items: center; background: #ffe14d; color: #14181a; border-radius: 50%; text-shadow: none; }
+.who i { display: block; width: 104px; height: 5px; margin-top: 4px; background: rgba(0, 0, 0, .55); border-radius: 3px; overflow: hidden; }
+.who u { display: block; height: 100%; background: #b6ff5c; transform-origin: left; }
+/* En las listas largas, el botón para salir queda siempre a la vista. */
+.panel > .row:last-child { position: sticky; bottom: 0; background: #10161a; box-shadow: 0 0 0 8px #10161a, 0 24px 0 8px #10161a; }
+/* Ventaja: debajo del marcador, mientras el árbitro la deja correr. */
+.stage .adv { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 46px); margin: 0; display: flex; align-items: center; font-size: 13px; color: #fff; background: rgba(10, 16, 18, .84); border-radius: 6px; overflow: hidden; pointer-events: none; }
+.adv b { padding: 4px 9px; font-weight: 800; color: var(--ink); background: var(--k); }
+.stage .panel .serie { margin: 0 0 8px; text-align: center; font-weight: 700; color: #ffe14d; }
+.radar { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 78px); width: 140px; opacity: .88; pointer-events: none; }
+.radar[data-long='true'] { width: 84px; }
+.choices ~ .radar, .stage:is([data-replay], [data-phase='scrum'], [data-phase='maul'], [data-phase='place'], [data-phase='set'], [data-phase='line'], [data-phase='dead'], [data-phase='end']) .radar { display: none; }
+.stage:is([data-replay], [data-phase='scrum'], [data-phase='place'], [data-phase='dead'], [data-phase='end']) .base { opacity: 0; }
+.btns { position: absolute; right: max(14px, var(--sr)); bottom: max(12px, var(--sb)); width: 0; height: 0; transform: scale(var(--pad, 1)); }
+.grab { position: absolute; inset: 60px 0 0 50%; touch-action: none; }
+.btns button { position: absolute; width: 88px; height: 88px; border-radius: 50%; font-weight: 800; font-size: 15px; line-height: 1.05; border: 2px solid rgba(255, 255, 255, .7); background: rgba(10, 16, 18, .5); touch-action: none; }
+.btns button:active, .btns button[data-on] { background: rgba(255, 255, 255, .45); transform: scale(.95); }
+/* El botón de patear se llena mientras se carga. */
+.btns .ka::after, .btns .kb::after, .btns .kd::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: conic-gradient(#ffe14d calc(var(--p, 0) * 360deg), transparent 0), conic-gradient(transparent calc(var(--lo, 0) * 360deg), #57c93c 0 calc(var(--hi, 0) * 360deg), transparent 0); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); pointer-events: none; }
+.btns .pl, .btns .pr { display: grid; place-content: center; justify-items: center; gap: 1px; font-size: 13px; }
+.btns kbd { display: none; }
+.kb { background: rgba(224, 58, 42, .78) !important; } .kd { background: rgba(178, 92, 12, .85) !important; } .btns .kc, .btns .kd { font-size: 13px; }
+/* Cinco lugares alrededor del pulgar. El primero es donde descansa; el resto se abre en arco, de más a menos usado. */
+.btns[data-grip='pases'] .pr, .btns[data-grip='bocha'] .ka { right: 0; bottom: 0; width: 86px; height: 86px; }
+.btns[data-grip='pases'] .pl, .btns[data-grip='bocha'] .kb { right: 94px; bottom: 0; width: 86px; height: 86px; }
+.btns[data-grip='pases'] .kc, .btns[data-grip='pases'] .ka, .btns[data-grip='bocha'] .kc { right: 52px; bottom: 88px; width: 78px; height: 78px; }
+.btns[data-grip='pases'] .kb, .btns[data-grip='bocha'] .kd { right: 142px; bottom: 92px; width: 72px; height: 72px; font-size: 13px; }
+.btns[data-grip='pases'] .kd { right: 0; bottom: 146px; width: 64px; height: 64px; }
+/* Gatillos: una tecla alta en cada borde, a la altura del pulgar estirado. */
+.stage .btns[data-pass='gatillos'] .pr, .stage .btns[data-pass='gatillos'] .pl { width: 74px; height: 112px; bottom: 176px; border-radius: 18px; }
+.stage .btns[data-pass='gatillos'] .pr { right: 0; } .stage .btns[data-pass='gatillos'] .pl { right: calc((100cqw - max(14px, var(--sr)) - max(14px, var(--sl))) / var(--pad, 1) - 74px); }
+.radar:has(~ .btns[data-pass='gatillos']) { left: calc(max(14px, var(--sl)) + 84px); }
+
+.stage .btns[data-pass='gatillos'] .kb { right: 0; bottom: 0; width: 92px; height: 92px; }
+.stage .btns[data-pass='gatillos'] .kc { right: 102px; bottom: 0; width: 86px; height: 86px; }
+.stage .btns[data-pass='gatillos'] .kd { right: 66px; bottom: 92px; width: 72px; height: 72px; }
+/* Paleta: una sola tecla ancha partida al medio. */
+.stage .btns[data-pass='paleta'] .pr, .stage .btns[data-pass='paleta'] .pl { bottom: 0; width: 72px; height: 66px; font-size: 0; background: rgba(10, 16, 18, .34); }
+.stage .btns[data-pass='paleta'] .pr { right: 0; border-radius: 10px 33px 33px 10px; } .stage .btns[data-pass='paleta'] .pl { right: 75px; border-radius: 33px 10px 10px 33px; }
+.stage .btns[data-pass='paleta'] .kc { right: 0; bottom: 76px; width: 64px; height: 64px; font-size: 12px; }
+.stage .btns[data-pass='paleta'] .kb { right: 73px; bottom: 76px; width: 62px; height: 62px; font-size: 12px; }
+.stage .btns[data-pass='paleta'] .kd { right: 144px; bottom: 76px; width: 54px; height: 54px; font-size: 12px; }
+.stage .btns[data-pass='stick'] .ka { right: 0; bottom: 0; width: 108px; height: 108px; font-size: 17px; }
+.stage .btns[data-pass='stick'] .kc { right: 118px; bottom: 0; width: 82px; height: 82px; }
+.stage .btns[data-pass='stick'] .kb { right: 88px; bottom: 92px; width: 76px; height: 76px; }
+.stage .btns[data-pass='stick'] .kd { right: 0; bottom: 118px; width: 68px; height: 68px; }
+/* Defendiendo, el tackle es lo primero. */
+.btns[data-grip='defensa'] .kb { right: 0; bottom: 0; width: 104px; height: 104px; font-size: 17px; }
+.btns[data-grip='defensa'] .ka { right: 114px; bottom: 4px; width: 80px; height: 80px; font-size: 14px; }
+.btns[data-grip='defensa'] .kc { right: 60px; bottom: 106px; width: 80px; height: 80px; }
+/* Ruck y maul: dos botones grandes, uno al lado del otro. */
+.btns[data-grip='ruck'] .ka { right: 0; bottom: 0; width: 108px; height: 108px; font-size: 16px; }
+.btns[data-grip='ruck'] .kb { right: 120px; bottom: 0; width: 100px; height: 100px; font-size: 16px; }
+.btns[data-grip='uno'] button { right: 0; bottom: 0; width: 112px; height: 112px; font-size: 17px; }
+.stage .btns[data-grip='bocha'] .kd { font-size: 11.5px; letter-spacing: -.01em; }
+/* En hockey, un poco menos: la bocha y las compañeras quedan a la vista. */
+.stage .btns[data-grip='bocha'] .ka, .stage .btns[data-grip='bocha'] .kb { width: 78px; height: 78px; } .stage .btns[data-grip='bocha'] .kb { right: 86px; }
+.stage .btns[data-grip='bocha'] .kc { right: 46px; bottom: 82px; width: 68px; height: 68px; } .stage .btns[data-grip='bocha'] .kd { right: 124px; bottom: 82px; width: 64px; height: 64px; }
+.stage .btns[data-sport='hockey'][data-grip='defensa'] .kb { width: 90px; height: 90px; } .stage .btns[data-sport='hockey'][data-grip='defensa'] .ka { right: 100px; bottom: 0; width: 72px; height: 72px; font-size: 13px; }
+.stage .btns[data-sport='hockey'][data-grip='defensa'] .kc { right: 52px; bottom: 94px; width: 70px; height: 70px; }
+/* En rugby hay más gente cerca de los botones: van más chicos. La zona que responde sigue siendo la misma. */
+.stage .btns[data-sport='rugby'][data-grip='defensa'] .kb { width: 84px; height: 84px; font-size: 15px; }
+.stage .btns[data-sport='rugby'][data-grip='defensa'] .ka { right: 94px; bottom: 0; width: 66px; height: 66px; font-size: 12px; }
+.stage .btns[data-sport='rugby'][data-grip='defensa'] .kc { right: 48px; bottom: 88px; width: 64px; height: 64px; font-size: 12px; }
+.stage .btns[data-sport='rugby'][data-grip='ruck'] .ka { width: 84px; height: 84px; font-size: 14px; }
+.stage .btns[data-sport='rugby'][data-grip='ruck'] .kb { right: 94px; width: 80px; height: 80px; font-size: 14px; }
+.stage .btns[data-sport='rugby'][data-grip='uno'] button { width: 86px; height: 86px; font-size: 15px; }
+/* Apoyar y anular van en amarillo, en el lugar de la finta. */
+.stage .btns:not(.keys) .extra { font-size: 14px; color: #14181a; background: #ffe14d; border-color: #ffe14d; }
+.stage .goalie { position: absolute; top: calc(max(12px, var(--st)) + 48px); right: calc(max(14px, var(--sr)) + 52px); min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; font-weight: 800; font-size: 14px; color: #14181a; background: #ffe14d; } .stage .goalie kbd { margin-left: 8px; }
+.keys { width: auto; height: auto; transform: none; display: flex; gap: 12px; align-items: center; padding: 8px 13px; background: rgba(10, 16, 18, .62); border-radius: 8px; }
+.keys > span { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 800; }
+.btns.keys .kc, .btns.keys .kd, .btns.keys button { position: static; width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; font-size: 14px !important; display: flex; gap: 6px; align-items: center; border-radius: 0; }
+.keys kbd { display: inline-block; } .btns.keys .ka::after, .btns.keys .kb::after, .btns.keys .kd::after { display: none; } .keys svg { width: 16px; height: 16px; } .btns.keys .pl { margin-right: -4px; }
+.pad { position: absolute; inset: 60px 50% 0 0; touch-action: none; }
+.base { position: fixed; left: calc(max(20px, var(--sl)) + 68px); bottom: calc(max(16px, var(--sb)) + 24px); opacity: .4; pointer-events: none; width: 112px; height: 112px; margin: -56px 0 0 -56px; will-change: transform; border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(10, 16, 18, .3); }
+.base[data-on='true'] { opacity: 1; }
+.base i { position: absolute; left: 31px; top: 31px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+
+.help { width: 100%; border-collapse: collapse; font-size: 15px; }
+.help td, .help th { padding: 7px 10px 7px 0; text-align: left; border-top: 1px solid rgba(255, 255, 255, .1); } .help tbody th { font-weight: 500; } .help td { font-weight: 700; } .help thead > tr > * { border: 0; font-size: 13px; font-weight: 600; }
+
+/* En el celular el marcador va finito: se lee de un vistazo y deja ver la cancha. */
+[data-device='touch'] .top { gap: 9px; }
+[data-device='touch'] .board { height: 28px; font-size: 13px; border-radius: 5px; } [data-device='touch'] .board b { min-width: 25px; font-size: 16px; }
+[data-device='touch'] .board .ta, [data-device='touch'] .board .tb { gap: 5px; padding: 0 8px; } [data-device='touch'] .board :is(.ta, .tb) > :first-child { zoom: .78; }
+[data-device='touch'] .clock { gap: 5px; padding: 0 9px; font-size: 12.5px; } [data-device='touch'] .clock small { font-size: 10px; }
+[data-device='touch'] .outs { font-size: 12px; } [data-device='touch'] .outs li { padding: 3px 6px 3px 5px; }
+@container (max-width: 760px) { .outs span { display: none; } }
+[data-device='touch'] .who { gap: 7px; font-size: 13px; } [data-device='touch'] .who b { width: 27px; height: 27px; font-size: 13px; } [data-device='touch'] .who i { width: 78px; height: 4px; margin-top: 2px; }
+/* En el celular el radar es una referencia, no un mapa: chico y transparente. */
+[data-device='touch'] .radar { width: 92px; opacity: .62; } [data-device='touch'] .radar[data-long='true'] { width: 54px; }
+
+/* Paneles */
+.panel { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(580px, 94cqw); max-height: 94%; overflow: auto; padding: 24px 26px; background: #11181c; border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(5, 9, 10, .55), 0 20px 60px rgba(0, 0, 0, .5); touch-action: pan-x pan-y; overscroll-behavior: contain; z-index: 3; }
+.panel h2 { margin: 0 0 14px; font-size: 25px; font-weight: 900; letter-spacing: -.01em; }
+.stage .panel p { margin: 0 0 12px; color: #c9d3d8; }
+.panel:focus { outline: 0; }
+.basics { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; } .basics li { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 16px; } .stage .basics kbd { justify-self: center; font-size: 17px; padding: 8px 12px; white-space: pre; } .basics strong { display: block; font-size: 17px; line-height: 1.2; } .basics span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: #c9d3d8; }
+.gestures { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 14px; }
+.gestures li { display: flex; align-items: center; gap: 14px; } .gestures svg { flex: none; }
+.gestures strong { display: block; font-size: 17px; line-height: 1.2; } .gestures span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.3; color: #c9d3d8; }
+.row { display: flex; gap: 10px; margin-top: 18px; } .col { display: grid; gap: 9px; }
+.row button, .col button { flex: 1; min-height: 48px; padding: 0 18px; font-weight: 700; background: #243038; border: 0; border-radius: 7px; }
+.row button:hover, .col button:hover { background: #30404a; }
+.panel .main { background: #ffe14d; color: #14181a; } .panel .main:hover { background: #fff08a; }
+.panel .quit { background: none; color: #ff9b8a; }
+.other { display: none; }
+.stage .panel button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.big { display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 14px; align-items: center; font-weight: 700; }
+.big b { font-size: 46px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; } .big span:first-child { text-align: right; }
+.goals { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 10px 0 0; font-size: 14px; opacity: .85; }
+.goals b { font-weight: 700; } .goals ul { list-style: none; margin: 0; padding: 0; } .goals ul:first-child { text-align: right; }
+.stats { width: 100%; margin-top: 14px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats td, .stats th { padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .1); text-align: center; font-weight: 700; } .stats th { font-weight: 500; opacity: .8; } .stats td { width: 26%; }
+.subs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .subs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
+.subs button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 4px; padding: 5px 10px; text-align: left; background: #1c262c; border: 2px solid transparent; border-radius: 6px; font-weight: 600; }
+.subs button[aria-pressed='true'] { border-color: #ffe14d; } .subs button:disabled { opacity: .5; cursor: default; } .subs small { font-size: 12px; opacity: .8; }
+.subs i { grid-column: 1 / -1; height: 3px; background: #0a0f11; } .subs i u { display: block; height: 100%; background: #b6ff5c; }
+
+/* Pantallas grandes: todo un punto más grande y las ayudas de teclado a la vista. */
+@container (min-width: 1400px) and (min-height: 760px) {
+    .stage .adv { font-size: 16px; } .radar { width: 210px; } .radar[data-long='true'] { width: 126px; }
+    .keys { gap: 18px; padding: 11px 18px; } .btns.keys button, .keys > span { font-size: 16px !important; } .stage .keys kbd { font-size: 13px; padding: 5px 8px; }
+    .who { font-size: 18px; } .who b { width: 44px; height: 44px; } .who i { width: 140px; }
+    .panel { width: 680px; padding: 32px 36px; } .panel h2 { font-size: 30px; } .panel:has(.subs, .help) { width: 860px; } .help { font-size: 16px; }
+}
+@container (max-height: 460px) {
+    .help td, .help th { padding: 3px 8px 3px 0; font-size: 14px; }
+    .notice { top: 17%; } .meter { bottom: 14%; width: clamp(130px, calc(100cqw - 580px), 300px); } .panel { padding: 15px 18px; } .panel h2 { margin-bottom: 8px; font-size: 20px; } .big b { font-size: 32px; } .stats td, .stats th { padding: 3px 0; } .row { margin-top: 10px; }
+    .panel { width: min(640px, 94cqw); } .col { grid-template-columns: 1fr 1fr; } .col .main { grid-column: 1 / -1; }
+    .gestures { grid-template-columns: repeat(3, 1fr); } .gestures li { display: grid; align-content: start; gap: 8px; } .gestures strong { font-size: 16px; }
+    .choices button { min-height: 52px; padding: 7px 12px; min-width: 0; }
+    /* Los tantos y los números, uno al lado del otro: el panel entra sin deslizar. */
+    .sum:has(.goals) { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; align-items: start; } .sum .goals { margin-top: 6px; gap: 16px; font-size: 13px; } .sum .stats { margin-top: 6px; font-size: 14px; }
+}
+/* Ventana angosta en la computadora. En el celular no pasa: ahí el juego siempre está acostado. */
+@container (max-width: 620px) {
+    .board { font-size: 14px; } .ta, .tb { padding: 0 9px; } .board b { min-width: 30px; }
+    .choices { flex-direction: column; width: 88cqw; } .choices button { min-height: 52px; } .big b { font-size: 32px; } .big { gap: 8px; }
+    .subs { grid-template-columns: 1fr; } .subs[data-step='sale'] ul:last-child, .subs[data-step='entra'] ul:first-child { display: none; } .other { display: block; }
+    .row { flex-wrap: wrap; } .row .main { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .notice { animation-duration: 2.6s; animation-name: fade; } @keyframes fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+/* Flecha apagada: de ese lado no hay a quién pasarle. */
+.btns button[data-off] { opacity: .38; }
+/* Con lugar, la ayuda va en dos columnas: entra entera sin deslizar. */
+@container (min-width: 1000px) {
+    .panel:has(.help) { width: min(1080px, 94cqw); }
+    .help tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .help thead { display: none; }
+    .help tbody tr { display: grid; grid-template-columns: 1fr 130px 130px; }
+}
+/* A los palos, la barra va arriba: abajo están la pelota y el que patea. */
+.stage .meter[data-high] { bottom: auto; top: 22%; }
+/* Con la barra arriba, el cartel baja para no pisarla. */
+.stage:has(.meter[data-high]) .notice { top: 36%; }
+/* Juntas y abajo a la derecha, donde ya está el pulgar: en el medio tapaban a la que tira. */
+.choices[data-wide] { left: auto; right: max(14px, var(--sr)); bottom: max(14px, var(--sb)); translate: none; gap: 8px; } .choices[data-wide] button { min-width: 84px; min-height: 56px; padding: 8px 10px; justify-items: center; } .choices[data-wide] span { font-size: 12px; line-height: 1.15; max-width: 118px; text-align: center; }
+/* En el line, arriba: abajo están los que saltan. */
+.choices[data-top] { bottom: auto; top: 15%; } .stage:has(.choices[data-top]) .notice { top: 62%; } .stage:has(.choices[data-top]) .brief { top: auto; bottom: max(18px, var(--sb)); }

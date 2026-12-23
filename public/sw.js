@@ -18,10 +18,12 @@ const MAX_CACHEABLE_RESPONSE_BYTES = 150_000;
  */
 const GAME_CACHE = 'g22-game-cache-rugby-seven';
 const GAME_PATH = '/juegos/minijuegos/rugby-seven';
-const GAME_ASSET_PREFIXES = ['/_next/static/', '/juegos/rugby-seven/', '/flags/'];
+const GAME_ASSET_PREFIXES = ['/_next/static/', '/juegos/rugby-seven/', '/juegos/primera/', '/flags/', '/fonts/'];
 /** Un juego, una caché. El nombre es el que manda la página; sin nombre es Rugby Seven, el primero que hubo. */
 const GAMES = {
   'rugby-seven': { cache: GAME_CACHE, path: GAME_PATH, title: 'Rugby Seven' },
+  'primera-rugby': { cache: 'g22-game-cache-primera-rugby', path: '/juegos/minijuegos/primera-rugby', title: 'Primera Rugby' },
+  'primera-hockey': { cache: 'g22-game-cache-primera-hockey', path: '/juegos/minijuegos/primera-hockey', title: 'Primera Hockey' },
   'hockey-argento': { cache: 'g22-game-cache-hockey-argento', path: '/juegos/minijuegos/hockey-argento', title: 'Hockey Argento' },
 };
 

@@ -1,0 +1,12 @@
+Sonidos de Primera Rugby y Primera Hockey.
+
+Grabaciones: colecciones "Red Library" y "SSE Library" (USC / Sunset Editorial), en archive.org con licencia CC0
+(dominio publico). No hace falta citar la fuente.
+  cancha, festejo, uh .... https://archive.org/details/SSE_Library_CROWDS
+  aliento ................ https://archive.org/details/Red_Library_Voices_Men_2
+  aplauso ................ https://archive.org/details/Red_Library_Crowds_Applause
+  golpe, caida ........... https://archive.org/details/Red_Library_Fights
+  patada ................. https://archive.org/details/SSE_Library_SPORTS
+  palo ................... https://archive.org/details/Red_Library_Sports
+silbato y final estan sintetizados: los genera scripts/primera/sonidos.py, el mismo que recorta el resto.
+cancion: generada con Gemini (instrumental, sin letra) el 23/12/2026; la recorta scripts/primera/cancion.py.

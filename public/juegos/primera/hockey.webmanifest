@@ -1,0 +1,26 @@
+{
+  "name": "Primera Hockey",
+  "short_name": "Primera Hockey",
+  "description": "Hockey en 3D: partidos, tu club y tus ligas. Se juega con o sin conexión.",
+  "id": "/juegos/minijuegos/primera-hockey",
+  "start_url": "/juegos/minijuegos/primera-hockey",
+  "scope": "/juegos/minijuegos/primera-hockey",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1459a8",
+  "theme_color": "#1459a8",
+  "icons": [
+    {
+      "src": "/juegos/primera/hockey-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/juegos/primera/hockey-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

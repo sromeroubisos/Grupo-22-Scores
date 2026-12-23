@@ -1,0 +1,50 @@
+/*
+ * La memoria del club: lo que hizo cada jugador, los que ya no están, los títulos y a quién se le festeja.
+ * No sabe de la carrera: recibe lo que necesita. Puro y determinista.
+ */
+import type { Rng } from '../../career/engine/random.ts';
+import { folkOf, lastNames } from '../data/names.ts';
+import type { Gender, Player, Pos } from '../data/model.ts';
+
+/** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
+export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number }
+/** El que ya no está. */
+export interface Legend { id: string; name: string; pos: Pos; age: number; from: number; to: number; yrs: number; pj: number; g: number; titles: number; why: 'retiro' | 'venta' | 'libre'; idol: boolean }
+/** Uno que se fue a otro club y puede volver a cruzarse. */
+export interface Ex { p: Player; club: string; season: number; /** Lo que había hecho en el club. */ bio?: Pick<Bio, 'yrs' | 'pj' | 'g'> }
+
+export const isIdol = (b: Pick<Bio, 'yrs' | 'pj'>) => b.pj >= 110 && b.yrs >= 6;
+/** Cuánto rinde de más el que hace años que está en el club: se nota en la cancha. */
+export const loyalty = (b: Bio | undefined) => (!b || b.sour ? 0 : Math.min(3, Math.floor(b.yrs / 2)));
+
+/** Se guardan los que dejaron algo. Los ídolos no se borran por los que vinieron después. */
+export const MAX_LEGENDS = 40;
+export const worth = (l: Pick<Legend, 'yrs' | 'pj'>) => l.yrs >= 3 || l.pj >= 50;
+export const remember = (list: Legend[], l: Legend): Legend[] => [...list, l].sort((a, b) => Number(b.idol) - Number(a.idol) || b.pj - a.pj || a.id.localeCompare(b.id)).slice(0, MAX_LEGENDS);
+
+/* ---------- títulos ---------- */
+export type Cup = 'liga' | 'copa' | 'campeones' | 'continental';
+export interface Trophy { n: number; kind: Cup; label: string }
+/** Los títulos no se guardan: salen de las temporadas jugadas, también de las que son de antes de la vitrina. */
+export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string }[], division: (i: number) => string): Trophy[] {
+    return seasons.flatMap((h): Trophy[] => [
+        ...(h.pos === 1 ? [{ n: h.n, kind: h.div < 0 ? 'continental' as const : 'liga' as const, label: division(h.div) }] : []),
+        ...(h.cup === 'Campeón' ? [{ n: h.n, kind: 'copa' as const, label: 'Copa' }] : []),
+        ...(h.champs === 'Campeón' ? [{ n: h.n, kind: 'campeones' as const, label: 'Copa de Campeones' }] : []),
+    ]);
+}
+/** Un título recién ganado: tiene su pantalla y queda pendiente hasta que se cierra. */
+export interface Party { kind: Cup; title: string; n: number; prize: number; /** Cuántas veces se ganó, contando esta. */ nth: number; rival?: string; score?: string; /** Quiénes anotaron, o las figuras del año. */ names: string[] }
+
+/* ---------- nombres ---------- */
+/** Que no haya dos iguales: primero prueba otro apellido y, si se acabaron, otro nombre de pila. */
+export function rename(rng: Rng, p: Player, gender: Gender, lasts: Set<string>, fulls: Set<string>): Player {
+    const from = p.from ?? 'ARG', names = lastNames(from, gender), pila = folkOf(from)[gender];
+    if (lasts.has(p.last)) { const free = names.filter((q) => !lasts.has(q)); if (free.length) p.last = rng.pick(free); }
+    for (let i = 0; i < pila.length * names.length && fulls.has(`${p.first} ${p.last}`); i++) {
+        p.first = pila[(pila.indexOf(p.first) + 1) % pila.length];
+        if (i % pila.length === pila.length - 1) p.last = names[(names.indexOf(p.last) + 1) % names.length];
+    }
+    lasts.add(p.last); fulls.add(`${p.first} ${p.last}`);
+    return p;
+}

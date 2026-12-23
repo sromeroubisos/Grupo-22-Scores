@@ -1,0 +1,361 @@
+/*
+ * Lo común a los dos partidos: cuerpos, pelota, entrada y reloj. Metros y segundos.
+ * x corre a lo largo de la cancha, z a lo ancho, y para arriba. Paso fijo de 1/60.
+ */
+import { createRng, type Rng } from '../../career/engine/random.ts';
+import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
+
+export const DT = 1 / 60;
+export type Side = 0 | 1;
+export type Anim = 'move' | 'pass' | 'kick' | 'dive' | 'fall' | 'bind' | 'jump' | 'joy' | 'sad' | 'swing' | 'trap' | 'save' | 'grab' | 'ready'
+    | 'step' | 'fend' | 'charge' | 'lift' | 'drop' // rugby: amague, mano en la cara, levantador del line
+    | 'dribble' | 'boot' | 'foot' | 'flick' | 'back' | 'scoop' | 'drag'; // hockey: regate, patada de la arquera, pie, arrastrada, revés, picada
+/** Los gestos cortos se terminan solos. En segundos. */
+export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, fend: 0.62, charge: 0.6, dribble: 0.46, boot: 0.55, foot: 0.9, pass: 0.5, kick: 0.75, flick: 0.55, back: 0.5, scoop: 0.6, drag: 0.5, drop: 0.95 };
+const smooth = (k: number) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
+/** Segundos de bocha pegada al palo antes de soltar la arrastrada, y de pelota en el aire antes de patear el drop. */
+export const DRAG = 0.38, DROP = 0.34;
+/** Dónde está la bocha en la arrastrada: [adelante, al costado] del cuerpo. Arranca atrás y termina bien adelante. */
+export const dragTip = (t: number): [number, number] => { const e = smooth(t / DRAG); return [-0.2 + 1.3 * e, 0.62 - 0.4 * e]; };
+/** La pelota del drop: sale de las manos, pica y recién ahí se patea. */
+export function dropBall(b: { x: number; z: number; dir: number; at: number }): { x: number; y: number; z: number } {
+    const t = b.at, f = clamp((t - 0.1) / 0.17, 0, 1), y = t < 0.27 ? 1.02 - 0.9 * f * f : 0.12 + clamp((t - 0.27) / 0.07, 0, 1) * 0.16;
+    return { x: b.x + Math.cos(b.dir) * 0.5 - Math.sin(b.dir) * 0.12, y, z: b.z + Math.sin(b.dir) * 0.5 + Math.cos(b.dir) * 0.12 };
+}
+
+export interface Body {
+    i: number; team: Side; slot: number; /** El puesto que cumple, numerado como en el XV: en el seven no coincide con `slot`. */ num: number; pos: Pos; p: Player;
+    x: number; z: number; vx: number; vz: number; dir: number;
+    tx: number; tz: number; /** fracción de la velocidad máxima con la que va a su destino */ run: number;
+    anim: Anim; at: number; phase: number;
+    /** Segundos sin control del cuerpo (caído, pifió un tackle). */
+    lock: number;
+    /** Segundos hasta poder volver a intentar un tackle o un quite. */
+    cd: number;
+    /** Segundos de reloj real afuera por tarjeta. */
+    out: number;
+    st: number; lift: number;
+    vel: number; fue: number; man: number; pie: number; def: number; res: number;
+    side: number; // hacia qué lado se tira o esquiva
+    /** Solo para el dibujo: a quién tiene agarrado (-1, a nadie), de qué manera y hacia dónde lo mira. En el que cae, `hug` 1 es que todavía tiene la pelota. */
+    tie: number; how: number; hug: number;
+}
+export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; spin: number }
+export interface Button { down: boolean; hit: boolean; up: boolean; held: number }
+export interface Input {
+    mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button;
+    /** Pase directo (rugby): para qué lado de la cancha se apunta, si es largo, y si sale en este paso. */
+    side?: number; far?: boolean; pass?: boolean;
+}
+const btn = (): Button => ({ down: false, hit: false, up: false, held: 0 });
+export const emptyInput = (): Input => ({ mx: 0, mz: 0, sprint: false, a: btn(), b: btn(), c: btn(), d: btn() });
+/** Pasa el estado crudo de un botón a flancos. Se llama una vez por paso. */
+export function feed(b: Button, down: boolean) {
+    b.hit = down && !b.down;
+    b.up = !down && b.down;
+    b.held = down ? (b.down ? b.held + DT : 0) : b.up ? b.held : 0;
+    b.down = down;
+}
+
+export type Difficulty = 'facil' | 'normal' | 'dificil' | 'leyenda';
+export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
+    { id: 'facil', label: 'Fácil', hint: 'Para aprender los controles.' },
+    { id: 'normal', label: 'Normal', hint: 'Partidos parejos.' },
+    { id: 'dificil', label: 'Difícil', hint: 'Cada metro cuesta.' },
+    { id: 'leyenda', label: 'Leyenda', hint: 'No perdonan un error.' },
+];
+/** Cuánto corre, quita y piensa la máquina respecto del jugador. */
+export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
+    // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
+    rugby: {
+        facil: { speed: 0.86, tackle: 0.4, brain: 0.4 }, normal: { speed: 0.925, tackle: 0.7, brain: 0.66 },
+        dificil: { speed: 0.98, tackle: 0.8, brain: 0.9 }, leyenda: { speed: 1.03, tackle: 1.05, brain: 1.21 },
+    },
+    seven: {
+        facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
+        dificil: { speed: 0.98, tackle: 0.95, brain: 1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 },
+    },
+    // Medido con jugadores automáticos de tres niveles: en hockey perder la bocha cuesta más, y las puntas eran muy duras.
+    hockey: {
+        facil: { speed: 0.86, tackle: 0.61, brain: 0.4 }, normal: { speed: 0.955, tackle: 0.9, brain: 0.67 },
+        dificil: { speed: 1.01, tackle: 1.08, brain: 1.1 }, leyenda: { speed: 1.045, tackle: 1.2, brain: 1.32 },
+    },
+};
+
+export type Tone = 'good' | 'bad' | 'info';
+export type Sfx = 'whistle' | 'long' | 'kick' | 'hit' | 'pass' | 'roar' | 'ooh' | 'horn' | 'post' | 'wood';
+export interface Notice { text: string; sub?: string; tone: Tone; id: number }
+export interface Score { team: Side; kind: string; who: string; minute: number; points: number; pid: string }
+export interface Stats { poss: number; terr: number; a: number; b: number; c: number; d: number }
+export interface Choice { id: string; label: string; hint?: string; key: 'a' | 'b' | 'c' | 'd' }
+/** Lo que la pantalla tiene que dibujar encima de la cancha. */
+export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a' }
+/** Práctica sin reloj: la cancha libre o una jugada que se repite hasta que salís. */
+export type Practice = 'cancha' | 'palos' | 'scrum' | 'line' | 'corto' | 'duelo' | 'atajar';
+export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: string }[]> = {
+    rugby: [
+        { id: 'cancha', label: 'Cancha libre', hint: 'Pases, tackles y patadas sin reloj.' },
+        { id: 'palos', label: 'A los palos', hint: 'Un penal atrás de otro, cada vez desde otro lugar y con otro viento.' },
+        { id: 'scrum', label: 'Scrum', hint: 'Empujá a tiempo y jugá la salida.' },
+        { id: 'line', label: 'Line', hint: 'Elegí a quién saltarle y jugá lo que sigue.' },
+    ],
+    hockey: [
+        { id: 'cancha', label: 'Cancha libre', hint: 'Pases, regates y tiros sin reloj.' },
+        { id: 'corto', label: 'Córner corto', hint: 'Uno atrás de otro, antes de que te tapen la salida.' },
+        { id: 'duelo', label: 'Mano a mano', hint: 'Ocho segundos contra la arquera.' },
+        { id: 'atajar', label: 'Atajar', hint: 'Vos sos la arquera: salí a achicar.' },
+    ],
+};
+export interface MatchOptions { seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice }
+
+export type Card = 'verde' | 'amarilla' | 'roja';
+export abstract class Match {
+    abstract readonly sport: Sport;
+    rng: Rng;
+    teams: [MatchTeam, MatchTeam];
+    opt: MatchOptions;
+    bodies: Body[] = [];
+    ball: Ball = { x: 0, y: 0.2, z: 0, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
+    score: [number, number] = [0, 0];
+    scores: Score[] = [];
+    stats: [Stats, Stats] = [{ poss: 0, terr: 0, a: 0, b: 0, c: 0, d: 0 }, { poss: 0, terr: 0, a: 0, b: 0, c: 0, d: 0 }];
+    subs: [number, number] = [0, 0];
+    phase = 'start';
+    /** Segundos dentro de la fase. */
+    pt = 0;
+    clock = 0; // segundos de reloj de juego, ya en escala de partido
+    period = 1;
+    flip = false; // cambio de lado
+    ctl = -1;
+    over = false;
+    notice: Notice | null = null;
+    noticeId = 0;
+    sfx: Sfx[] = [];
+    choices: Choice[] | null = null;
+    meter: Meter | null = null;
+    /** Punto marcado en el piso (dónde cae la pelota, a quién va el pase). */
+    mark: { x: number; z: number; r: number } | null = null;
+    /** Pedido de cámara de la fase. */
+    cam: 'tv' | 'kick' | 'set' | 'joy' = 'tv';
+    camAt: { x: number; z: number; dx: number; dz: number } | null = null;
+    /** Sube uno cuando hay algo para repetir. */
+    replay = 0;
+    shake = 0;
+    human: Side | -1;
+
+    constructor(home: MatchTeam, away: MatchTeam, opt: MatchOptions) {
+        this.teams = [home, away];
+        this.opt = opt;
+        this.human = opt.human;
+        this.rng = createRng(opt.seed);
+    }
+
+    protected build() {
+        for (const t of [0, 1] as Side[]) {
+            slotsOf(this.sport, this.teams[t].tactics.formation).forEach((s, slot) => {
+                const b: Body = {
+                    i: this.bodies.length, team: t, slot, num: s.num ?? slot, pos: s.pos, p: this.teams[t].players[slot],
+                    x: 0, z: 0, vx: 0, vz: 0, dir: 0, tx: 0, tz: 0, run: 0.6, anim: 'move', at: 0, phase: slot * 0.7, lock: 0, cd: 0, out: 0,
+                    st: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0,
+                };
+                this.dress(b);
+                this.bodies.push(b);
+            });
+        }
+    }
+    /** Las habilidades que usa el cuerpo: las del jugador, con la pena de jugar fuera de puesto. */
+    protected dress(b: Body) {
+        const p = b.p;
+        const pen = clamp((ovrAt(p, p.pos) - ovrAt(p, b.pos)) * (p.pos === b.pos ? 0 : 0.5), 0, 30);
+        const tired = 1 - (100 - p.energy) * 0.0016;
+        for (const k of ['vel', 'fue', 'man', 'pie', 'def', 'res'] as const) b[k] = clamp((p.sk[k] - pen) * tired, 8, 99) / 100;
+        b.st = 0.55 + 0.45 * (p.energy / 100);
+    }
+    slots(t: Side): Slot[] { return slotsOf(this.sport, this.teams[t].tactics.formation); }
+
+    /** Los que se lastimaron en este partido, por id. */
+    readonly injured = new Set<string>();
+    /** La última tarjeta de cada uno en este partido, por id. */
+    readonly cards = new Map<string, Card>();
+    /** Fechas de suspensión que deja este partido, por id. Solo las rojas. */
+    readonly bans = new Map<string, number>();
+    /** En rugby el que sale no vuelve. En hockey los cambios son libres. */
+    private readonly gone = new Set<string>();
+    canEnter(p: Player) { return !p.inj && !this.injured.has(p.id) && !this.gone.has(p.id); }
+    /** El que cumple una sanción no se puede cambiar: el que entra la heredaría y él podría volver por otro. */
+    serving(t: Side, slot: number) { return (this.bodies.find((q) => q.team === t && q.slot === slot)?.out ?? 0) > 0; }
+    /** Cambio: entra el del banco `bench` por el del puesto `slot`. */
+    substitute(t: Side, slot: number, bench: number): boolean {
+        const max = this.sport === 'rugby' ? (this.bodies.length < 20 ? 5 : 8) : 99;
+        const pl = this.teams[t].players;
+        if (this.subs[t] >= max || !pl[bench] || !this.canEnter(pl[bench]) || this.serving(t, slot)) return false;
+        if (this.sport === 'rugby') this.gone.add(pl[slot].id);
+        [pl[slot], pl[bench]] = [pl[bench], pl[slot]];
+        const b = this.bodies.find((q) => q.team === t && q.slot === slot)!;
+        b.p = pl[slot];
+        this.dress(b);
+        this.subs[t]++;
+        return true;
+    }
+
+    /** Hacia dónde ataca cada equipo: +1 o -1 en x. */
+    att(t: Side): 1 | -1 { return ((t === 0) !== this.flip ? 1 : -1); }
+    private role = ''; private old = { a: false, b: false, c: false, d: false };
+    /** Un botón apretado para defender no puede pasar ni patear al recuperar la pelota: hay que soltarlo primero. */
+    protected fresh(inp: Input, role: string): Input {
+        if (this.human < 0) return inp;
+        const out = { ...inp };
+        for (const k of ['a', 'b', 'c', 'd'] as const) {
+            if (this.role && role !== this.role && inp[k].down && !inp[k].hit) this.old[k] = true;
+            if (!this.old[k]) continue;
+            if (inp[k].hit) { this.old[k] = false; continue; }
+            out[k] = { down: false, hit: false, up: false, held: 0 };
+            if (!inp[k].down) this.old[k] = false;
+        }
+        this.role = role;
+        return out;
+    }
+    say(text: string, sub?: string, tone: Tone = 'info') { this.notice = { text, sub, tone, id: ++this.noticeId }; }
+    toneFor(t: Side): Tone { return this.human === -1 ? 'info' : t === this.human ? 'good' : 'bad'; }
+    play(s: Sfx) { this.sfx.push(s); }
+    go(phase: string) { this.phase = phase; this.pt = 0; this.choices = null; this.meter = null; this.mark = null; }
+    /** Quién pasa en un mata-mata que terminó empatado. */
+    tiebreak: Side | -1 = -1;
+    abstract get minute(): number;
+    abstract step(input: Input): void;
+    /** Vuelve del entretiempo (o del corte entre cuartos). */
+    abstract resume(): void;
+    /** Elección hecha en pantalla. */
+    abstract choose(id: string): void;
+    winner(): Side | -1 { const d = this.score[0] - this.score[1]; return d > 0 ? 0 : d < 0 ? 1 : this.tiebreak; }
+
+    on(b: Body) { return b.out <= 0; }
+    squad(t: Side) { return this.bodies.filter((b) => b.team === t && b.out <= 0); }
+    at(t: Side, slot: number): Body {
+        const b = this.bodies[(t === 0 ? 0 : this.bodies.length / 2) + slot];
+        return b.out <= 0 ? b : this.squad(t).find((q) => q.pos !== 'AR')!;
+    }
+    nearest(t: Side, x: number, z: number, ok: (b: Body) => boolean = () => true): Body | null {
+        let best: Body | null = null, d = 1e9;
+        for (const b of this.bodies) {
+            if (b.team !== t || b.out > 0 || !ok(b)) continue;
+            const q = Math.hypot(b.x - x, b.z - z);
+            if (q < d) { d = q; best = b; }
+        }
+        return best;
+    }
+    pressure(t: Side, x: number, z: number): number {
+        const n = this.nearest(t === 0 ? 1 : 0, x, z, (b) => b.lock <= 0);
+        return n ? Math.hypot(n.x - x, n.z - z) : 99;
+    }
+    /** Cuánto da la máquina en esta dificultad. */
+    get cpu() { return CPU[this.sport][this.opt.difficulty]; }
+    topSpeed(b: Body): number {
+        const cpu = this.human !== -1 && b.team !== this.human ? this.cpu.speed : 1;
+        return (5.7 + b.vel * 3.3) * (0.82 + 0.18 * b.st) * cpu;
+    }
+    pose(b: Body, a: Anim, lock = 0) { b.anim = a; b.at = 0; b.tie = -1; b.how = 0; if (lock) b.lock = Math.max(b.lock, lock); }
+
+    /**
+     * A qué ritmo va: nadie corre a fondo los ochenta minutos. Cerca de la pelota se corre, lejos se trota o se camina,
+     * y se pica solo si quedó muy lejos de su lugar. Con `frac` 1 va a la pelota y no se guarda nada.
+     */
+    private pace(b: Body, d: number, frac: number): number {
+        const top = this.topSpeed(b) * frac;
+        if (frac >= 1 || b.pos === 'AR') return top;
+        // Con la pelota quieta en el piso todos se acomodan al paso o al trote.
+        const near = clamp((15 - Math.hypot(b.x - this.ball.x, b.z - this.ball.z)) / 9, 0, 1) * (this.phase === 'play' ? 1 : 0.5), late = clamp((d - 2.5) / 11, 0, 1);
+        return Math.min(top, 1.7 + (top - 1.7) * Math.max(near * (0.35 + late * 1.3), late));
+    }
+    /** Mueve un cuerpo hacia su destino con aceleración; frena al llegar. */
+    protected seek(b: Body, frac = b.run) {
+        const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
+        // El que ya está parado no sale por un ajuste de medio metro: espera a que valga la pena. Lejos de la pelota, más todavía.
+        const idle = b.anim === 'move' && b.i !== this.ctl && b.i !== this.ball.holder && Math.hypot(b.vx, b.vz) < 0.6 && d < (Math.hypot(b.x - this.ball.x, b.z - this.ball.z) > 12 ? 1.9 : 0.9);
+        const v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.6);
+        this.push(b, d > 0.05 ? (dx / d) * v : 0, d > 0.05 ? (dz / d) * v : 0, b.i === this.ctl || b.i === this.ball.holder ? 13 : 10.5);
+    }
+    protected push(b: Body, wx: number, wz: number, acc = 13) {
+        const ax = wx - b.vx, az = wz - b.vz, a = Math.hypot(ax, az), m = acc * DT;
+        const k = a > m ? m / a : 1;
+        b.vx += ax * k; b.vz += az * k;
+    }
+    /** Integra cuerpos, animaciones y resistencia. `box` limita dónde pueden pisar. */
+    protected integrate(bx: number, bz: number) {
+        for (const b of this.bodies) {
+            b.at += DT;
+            if (b.at > (SPAN[b.anim] ?? 99)) this.pose(b, 'move');
+            if (b.out > 0) { b.x = 0; b.z = bz + 1.5 + b.slot * 0.01; b.vx = b.vz = 0; continue; }
+            if (b.lock > 0) {
+                b.lock -= DT;
+                b.vx *= 0.93; b.vz *= 0.93;
+                if (b.lock <= 0 && (b.anim === 'fall' || b.anim === 'dive' || b.anim === 'save')) this.pose(b, 'move');
+            }
+            if (b.cd > 0) b.cd -= DT;
+            b.x = clamp(b.x + b.vx * DT, -bx, bx);
+            b.z = clamp(b.z + b.vz * DT, -bz, bz);
+            const sp = Math.hypot(b.vx, b.vz);
+            // Una vuelta de la fase son dos pasos: cuanto más rápido corre, más larga la zancada.
+            b.phase += (sp * DT * Math.PI * 2) / clamp(1.3 + sp * 0.42, 1.5, 4.2);
+            if (sp > 0.6 && b.lock <= 0) {
+                // Gira de a poco y frena el giro al llegar: a toda velocidad cuesta más que caminando.
+                const to = Math.atan2(b.vz, b.vx), off = Math.abs(Math.atan2(Math.sin(to - b.dir), Math.cos(to - b.dir)));
+                b.dir = turn(b.dir, to, Math.min(off * 9, b.i === this.ctl ? 10 : 7.5 - Math.min(2, sp * 0.22)) * DT);
+            }
+            const hard = sp / 9;
+            b.st = clamp(b.st + (hard > 0.72 ? -(0.03 - b.res * 0.018) : 0.018 + b.res * 0.012) * DT, 0.15, 1);
+        }
+        // Que no se pisen: los cuerpos se empujan apenas.
+        const L = this.bodies;
+        for (let i = 0; i < L.length; i++) {
+            const a = L[i];
+            if (a.out > 0 || a.anim === 'bind' || a.anim === 'fall') continue;
+            for (let j = i + 1; j < L.length; j++) {
+                const b = L[j];
+                if (b.out > 0 || b.anim === 'bind' || b.anim === 'fall') continue;
+                const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+                if (d2 > 0.42 || d2 < 1e-6) continue;
+                const d = Math.sqrt(d2), p = (0.65 - d) * 0.25;
+                a.x -= (dx / d) * p; a.z -= (dz / d) * p; b.x += (dx / d) * p; b.z += (dz / d) * p;
+            }
+        }
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - DT * 2);
+    }
+    faceBall(b: Body) { if (Math.hypot(b.vx, b.vz) < 0.8) b.dir = turn(b.dir, Math.atan2(this.ball.z - b.z, this.ball.x - b.x), 6 * DT); }
+    /** Tarjetas: corre el tiempo de los que están afuera. */
+    protected benchTime(game: number) { for (const b of this.bodies) if (b.out > 0 && b.out < 1e8) { b.out -= game; if (b.out <= 0) { b.out = 0; b.x = 0; } } }
+    /** Los cambios de la máquina: en el segundo tiempo salen los más cansados. */
+    protected cpuSubs(n: number) {
+        const S = this.bodies.length / 2;
+        for (const t of [0, 1] as Side[]) {
+            if (t === this.human) continue;
+            const tired = this.squad(t).slice().sort((a, b) => a.st - b.st || a.i - b.i);
+            let done = 0;
+            for (const b of tired) {
+                if (done >= n) break;
+                const pl = this.teams[t].players;
+                const k = pl.findIndex((p, i) => i >= S && p && p.pos === b.pos && this.canEnter(p) && p.energy > 60);
+                if (k > 0 && ovrAt(pl[k], b.pos) > ovrAt(b.p, b.pos) - 9 && this.substitute(t, b.slot, k)) done++;
+            }
+        }
+    }
+    /** Datos para la planilla. */
+    credit(t: Side, b: Body, kind: string, points: number) {
+        this.score[t] += points;
+        this.scores.push({ team: t, kind, who: nameOf(b.p), pid: b.p.id, minute: Math.max(1, Math.ceil(this.minute)), points });
+    }
+}
+
+export function turn(a: number, to: number, max: number): number {
+    let d = (to - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + clamp(d, -max, max);
+}
+export const other = (t: Side): Side => (t === 0 ? 1 : 0);
+/** Reparte cuerpos en lugares cruzando lo menos posible: ambos ordenados por z. */
+export function assignByZ(bodies: Body[], spots: { x: number; z: number }[]) {
+    const B = bodies.slice().sort((a, b) => a.z - b.z || a.i - b.i);
+    const S = spots.slice().sort((a, b) => a.z - b.z);
+    B.forEach((b, i) => { const s = S[Math.min(i, S.length - 1)]; b.tx = s.x; b.tz = s.z; });
+}

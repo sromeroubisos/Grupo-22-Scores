@@ -31,6 +31,8 @@ export default function ZoomLock() {
         // Doble toque rápido = zoom en iOS.
         let lastTouchEnd = 0;
         const onTouchEnd = (event: TouchEvent) => {
+            // En los juegos dos toques seguidos son dos jugadas. Ahí el zoom lo frena `touch-action`.
+            if (event.target instanceof Element && event.target.closest('[data-toques]')) return;
             const now = Date.now();
             if (now - lastTouchEnd <= 300) event.preventDefault();
             lastTouchEnd = now;

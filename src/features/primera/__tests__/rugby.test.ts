@@ -1,0 +1,459 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CLUBS, defaultTactics, makeSquad, toSevenTeam, type MatchTeam } from '../data/model.ts';
+import { emptyInput, feed, type Body, type Difficulty, type Input, type Side } from '../match/core.ts';
+import { RugbyMatch, type Advantage, type Action } from '../match/rugby.ts';
+
+const team = (id: string): MatchTeam => {
+    const tactics = defaultTactics('rugby');
+    return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, 70, 'm', tactics.formation), tactics, stadium: 1 };
+};
+/** Lo privado del motor que hace falta para armar una jugada puntual. */
+interface Inside {
+    enterPlay(): void; give(b: Body): void; setRuck(c: Body): void; setRestart(t: Side, x: number, drop: boolean): void;
+    knockOn(b: Body, x: number, z: number): void; launch(k: string, t: Side, x: number, z: number, T: number): void; toBase(k: string, x: number, z: number, gap: number): void;
+}
+const make = (seed: number, difficulty: Difficulty = 'normal', human: Side | -1 = 0) => {
+    const m = new RugbyMatch(team('A'), team('B'), { seed, seconds: 360, difficulty, human });
+    const g = m as unknown as Inside;
+    g.enterPlay();
+    return { m, g, at: m.att(0) };
+};
+const until = (m: RugbyMatch, i: Input, ok: () => boolean, max = 900) => { for (let k = 0; k < max && !ok(); k++) m.step(i); assert.ok(ok(), `no llegó: quedó en ${m.phase}`); };
+/** Todos lejos salvo los que se piden. */
+const clear = (m: RugbyMatch, x: number) => m.bodies.forEach((b, k) => { b.x = x; b.z = (k % 15) * 3 - 21; b.vx = b.vz = 0; });
+
+/** Un ruck armado en el medio, con el equipo 0 o el 1 atacando. */
+const ruck = (seed: number, attack: Side) => {
+    const s = make(seed), { m, g } = s, at = m.att(attack), c = m.bodies[attack * 15 + 11], d = m.bodies[(1 - attack) * 15 + 12];
+    m.bodies.forEach((b, k) => { b.x = b.team === attack ? -at * 3 : at * 4; b.z = ((k % 15) - 7) * 1.4; });
+    c.x = 0; c.z = 0; d.x = at * 0.5; d.z = 0; c.lock = d.lock = 1.6;
+    m.poss = attack;
+    g.setRuck(c);
+    return s;
+};
+const mine = (m: RugbyMatch) => m.ruck!.joined.filter((i) => m.bodies[i].team === 0).length;
+
+test('repetir pick and go cierra a la defensa sobre el ruck', () => {
+    const near = (picks: number) => {
+        const { m, g } = make(3, 'normal'), i = emptyInput();
+        m.bodies.forEach((b, k) => { b.x = b.team === 0 ? -m.att(0) * 4 : m.att(0) * 4; b.z = ((k % 15) - 7) * 4; });
+        m.poss = 0; g.toBase('ruck', 0, 0, 1); m.picks = picks;
+        for (let k = 0; k < 120; k++) m.step(i);
+        return m.bodies.filter((b) => b.team === 1 && Math.abs(b.z) < 4.5 && Math.abs(b.x) < 3).length;
+    };
+    assert.ok(near(3) >= near(0) + 3, `${near(0)} contra ${near(3)}`);
+});
+
+test('pick and go y correr derecho no gana la mitad de los partidos en difícil', () => {
+    let won = 0;
+    const N = 16;
+    for (let s = 0; s < N; s++) {
+        const m = new RugbyMatch(team(`A${s}`), team(`B${s}`), { seed: 500 + s, seconds: 360, difficulty: 'dificil', human: 0 }), i = emptyInput();
+        for (let k = 0; k < 90000 && !m.over; k++) {
+            if (m.phase === 'half') m.resume();
+            let a = false, b = false, c = false;
+            i.mx = i.mz = 0; i.sprint = true;
+            const h = m.ball.holder, me = m.bodies[m.ctl], at = m.att(0);
+            if (m.phase === 'ruck' || m.phase === 'scrum') a = k % 10 < 3;
+            else if (m.phase === 'base' && m.poss === 0) c = k % 20 < 3;
+            else if (m.phase === 'penalty' || m.phase === 'line') a = m.pt > 0.4;
+            else if (m.phase === 'place' && m.placeKick!.team === 0 && m.meter) b = m.meter.v > m.meter.lo! + 0.02 && m.meter.v < m.meter.hi! - 0.02 && m.placeKick!.t > 0.3;
+            else if (m.phase === 'play' && me) {
+                if (h === m.ctl) i.mx = at;
+                else {
+                    const o = h >= 0 ? m.bodies[h] : m.ball, dx = o.x + o.vx * 0.3 - me.x, dz = o.z + o.vz * 0.3 - me.z, d = Math.hypot(dx, dz) || 1;
+                    i.mx = dx / d; i.mz = dz / d;
+                    b = h >= 0 && m.bodies[h].team === 1 && Math.hypot(o.x - me.x, o.z - me.z) < 2 && k % 8 < 4;
+                }
+            }
+            feed(i.a, a); feed(i.b, b); feed(i.c, c);
+            m.step(i);
+        }
+        if (m.score[0] > m.score[1]) won++;
+    }
+    assert.ok(won <= N / 2, `ganó ${won} de ${N}`);
+});
+
+test('en el ruck cada toque suma un hombre y apretar más rápido no suma más', () => {
+    const run = (every: number, held = 3) => {
+        const { m } = ruck(5, 0), i = emptyInput(), from = mine(m);
+        for (let k = 0; k < 40; k++) { feed(i.a, every > 0 && k % every < held); m.step(i); }
+        return mine(m) - from;
+    };
+    assert.equal(run(0), 0);
+    assert.equal(run(100), 1);
+    assert.equal(run(4, 2), run(8), 'veinte toques valen lo mismo que cinco');
+});
+
+test('pescar en la ventana roba o saca penal; afuera de la ventana es penal en contra', () => {
+    const run = (when: 'antes' | 'justo' | 'tarde') => {
+        let won = 0, against = 0;
+        for (let s = 0; s < 120; s++) {
+            const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!, t = when === 'antes' ? r.open - 0.1 : when === 'justo' ? (r.open + r.shut) / 2 : r.shut + 0.05;
+            while (m.phase === 'ruck' && m.pt < t) m.step(i);
+            feed(i.b, true); m.step(i);
+            if ((m.phase === 'base' && m.poss === 0) || m.notice?.sub === 'No suelta la pelota') won++;
+            if (m.adv?.team === 1 && m.adv.kind === 'penal' && m.adv.why !== 'offside') against++;
+        }
+        return { won, against };
+    };
+    const a = run('antes'), j = run('justo'), t = run('tarde');
+    assert.ok(j.won > 30, `justo ganó ${j.won}`);
+    assert.equal(j.against, 0);
+    assert.equal(a.won + t.won, 0);
+    assert.ok(a.against > 50 && t.against > 40, `${a.against} y ${t.against}`);
+});
+
+test('un ruck limpio, con gente y sin manos, nunca termina en penal', () => {
+    let seen = 0;
+    for (let s = 0; s < 150; s++) {
+        const { m } = ruck(s, 0), i = emptyInput();
+        m.ruck!.fish = 99; m.teams[1].tactics.presion = -1; // sin apuro nadie se adelanta: el offside no entra en esta cuenta
+        while (m.phase === 'ruck') { m.step(i); assert.equal(m.adv, null); }
+        if (m.phase === 'base') seen++;
+        assert.notEqual(m.notice?.text, 'Penal');
+    }
+    assert.equal(seen, 150);
+});
+
+test('el offload sale con el pase lateral y para el lado pedido', () => {
+    let done = 0;
+    for (const side of [-1, 1]) for (let s = 0; s < 60; s++) {
+        const { m, g, at } = make(s), i = emptyInput(), c = m.bodies[11], d = m.bodies[21];
+        clear(m, -at * 40);
+        c.x = 0; c.z = 0; d.x = at; d.z = 0;
+        for (const [k, z] of [[12, 4], [10, -4]]) { m.bodies[k].x = -at * 2; m.bodies[k].z = z; }
+        g.give(c);
+        i.side = side;
+        m.step(i);
+        if (!m.pass) continue;
+        done++;
+        assert.equal(Math.sign(m.pass.z1), side);
+        // Al soltar la tecla no sale otro pase solo.
+        const to = m.pass.to;
+        until(m, i, () => !m.pass);
+        if (m.ball.holder !== to) continue;
+        i.pass = true; m.step(i);
+        assert.equal(m.pass, null);
+    }
+    assert.ok(done > 30, `${done} offloads`);
+});
+
+test('anular: si la entró tu equipo es scrum a cinco del rival, si la pateó el rival es salida de goal', () => {
+    const own = make(1), i = emptyInput(), c = own.m.bodies[14];
+    clear(own.m, own.at * 30);
+    c.x = -own.at * 47; c.z = 0; own.g.give(c);
+    i.mx = -own.at;
+    until(own.m, i, () => (own.m.action as Action | null)?.id === 'anular' && -c.x * own.at > 51);
+    assert.equal(own.m.buttons[0], 'Anular');
+    own.m.choose('anular');
+    i.mx = 0;
+    until(own.m, i, () => own.m.phase === 'scrum');
+    assert.equal(own.m.scrum!.team, 1);
+    assert.ok(Math.abs(own.m.scrum!.x + own.at * 45) < 1);
+
+    const kick = make(2), e = emptyInput(), f = kick.m.bodies[14];
+    clear(kick.m, kick.at * 30);
+    f.x = -kick.at * 54; f.z = 0;
+    kick.m.ball = { ...kick.m.ball, x: 0, y: 0.5, z: 0 };
+    kick.g.launch('punt', 1, -kick.at * 54, 0, 2);
+    until(kick.m, e, () => kick.m.ball.holder === f.i);
+    kick.m.step(e);
+    assert.equal(kick.m.action?.id, 'anular');
+    kick.m.choose('anular');
+    until(kick.m, e, () => kick.m.phase === 'restart');
+    assert.equal(kick.m.restartInfo.team, 0);
+    assert.equal(kick.m.restartInfo.x, -kick.at * 50);
+});
+
+test('ventaja: el knock-on con un rival cerca sigue, y vuelve al scrum si no se gana nada', () => {
+    const start = (seed: number) => {
+        const s = make(seed), { m, g, at } = s, c = m.bodies[11], r = m.bodies[21];
+        clear(m, at * 30);
+        c.x = 0; c.z = 0; r.x = at * 3; r.z = 0;
+        g.give(c); g.knockOn(c, 0, 0);
+        assert.equal(m.phase, 'play');
+        assert.notEqual(m.notice?.text, 'Ventaja'); // alcanza con la plaquita del costado
+        assert.equal((m.adv as Advantage | null)?.team, 1);
+        return s;
+    };
+    // El infractor la vuelve a tocar: se corta y es scrum del rival.
+    const a = start(1), i = emptyInput();
+    a.g.give(a.m.bodies[12]);
+    until(a.m, i, () => a.m.phase === 'scrum');
+    assert.equal(a.m.scrum!.team, 1);
+    // El rival la levanta y gana terreno: no se vuelve.
+    const b = start(2), r = b.m.bodies[21];
+    b.g.give(r); r.x = -b.at * 12;
+    b.m.step(i); b.m.step(i);
+    assert.equal(b.m.adv, null);
+    assert.equal(b.m.phase, 'play');
+    assert.equal(b.m.notice?.text, 'Ventaja ganada');
+    // Nadie la agarra: vuelve.
+    const n = start(3);
+    n.m.bodies.forEach((q) => { q.lock = 9; });
+    until(n.m, i, () => n.m.phase === 'scrum', 400);
+});
+
+test('con la pelota en el aire la botonera no ofrece pasar ni patear', () => {
+    const { m, g } = make(4);
+    g.launch('punt', 1, 0, 0, 2);
+    assert.equal(m.poss, 0);
+    assert.deepEqual(m.buttons, ['Cambiar', '', '', '']);
+});
+
+/* ---------- lo que marcó la prueba de juego ---------- */
+const press = (i: Input, k: 'a' | 'b' | 'c', down: boolean) => feed(i[k], down);
+
+test('el botón que venías apretando para defender no patea ni pasa al recuperar la pelota', () => {
+    for (const k of ['a', 'b'] as const) for (let seed = 1; seed <= 10; seed++) {
+        const { m, g, at } = make(seed), i = emptyInput(), c = m.bodies[11], d = m.bodies[26];
+        clear(m, -at * 20); d.x = at * 20; d.z = 0; g.give(d);
+        press(i, k, true); m.step(i); press(i, k, true); m.step(i);
+        c.x = at * 20; c.z = 10; g.give(c);
+        press(i, k, true); m.step(i);
+        press(i, k, false); m.step(i);
+        assert.equal(m.ball.holder, c.i, `${k}: la sigue teniendo`);
+        // Y apretado de nuevo, ahora sí.
+        press(i, 'b', true); m.step(i); for (let n = 0; n < 12; n++) { press(i, 'b', true); m.step(i); } press(i, 'b', false); m.step(i);
+        assert.notEqual(m.ball.holder, c.i);
+    }
+});
+
+test('el pase pedido a un lado sale para ese lado o no sale', () => {
+    let out = 0;
+    for (let seed = 1; seed <= 40; seed++) for (const side of [-1, 1]) {
+        const { m, g } = make(seed), i = emptyInput();
+        m.bodies.forEach((b, k) => { b.x = b.team === 0 ? -m.att(0) * (4 + (k % 4)) : m.att(0) * 6; b.z = 12 + ((k % 15) - 7) * 2.4; });
+        m.poss = 0; g.toBase('ruck', 0, 22, 1);
+        for (let n = 0; n < 40; n++) m.step(i);
+        const can = m.sides[side > 0 ? 1 : 0];
+        i.side = side; i.pass = true; m.step(i); i.pass = false; i.side = 0;
+        for (let n = 0; n < 130 && !m.pass && m.phase === 'base'; n++) m.step(i); // la orden espera al nueve
+        if (!m.pass) { assert.ok(!can || m.phase !== 'base', 'la flecha prendida tiene que servir'); continue; }
+        out++; assert.equal(Math.sign(m.pass.z1 - 22), side);
+    }
+    assert.ok(out > 20, `${out} pases`);
+});
+
+test('pescar siempre contesta algo', () => {
+    let said = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+        const { m } = ruck(seed, 1), i = emptyInput(), id = m.notice?.id;
+        for (let n = 0; n < 20 + (seed % 5) * 12 && m.phase === 'ruck'; n++) m.step(i);
+        if (m.phase !== 'ruck') continue;
+        press(i, 'b', true); m.step(i);
+        assert.ok(m.notice?.id !== id || m.adv, `semilla ${seed}: mudo`); said++;
+    }
+    assert.ok(said > 30);
+});
+
+test('el reloj se clava en 40 y en 80, y la pelota muerta no ofrece botones', () => {
+    const m = new RugbyMatch(team('A'), team('B'), { seed: 8, seconds: 60, difficulty: 'normal', human: 0 }), i = emptyInput();
+    for (let n = 0; n < 60 * 600 && !m.over; n++) {
+        if (m.phase === 'half') m.resume();
+        if (m.phase === 'penalty' && m.choices) { press(i, 'a', true); } else press(i, 'a', false);
+        m.step(i);
+        assert.ok(m.clock <= 2400 * m.period + 1e-6);
+        if (m.phase === 'dead' || m.phase === 'penalty') assert.deepEqual(m.buttons, ['', '', '', '']);
+    }
+});
+test('lo que pedís en el ruck o mientras llega el nueve se cumple cuando la levanta', () => {
+    for (const [k, done] of [['c', (m: RugbyMatch) => m.picks > 0], ['b', (m: RugbyMatch) => m.ball.holder < 0 && m.ball.vy > 3]] as ['b' | 'c', (m: RugbyMatch) => boolean][]) for (const when of ['ruck', 'base']) {
+        let ok = 0, n = 0;
+        for (let seed = 1; seed <= 25; seed++) {
+            const { m } = ruck(seed, 0), i = emptyInput();
+            for (let q = 0; q < 200 && !(m.phase === when && (when === 'base' || m.pt > 0.35)); q++) m.step(i);
+            if (m.phase !== when) continue;
+            press(i, k, true); m.step(i); press(i, k, false); m.step(i); press(i, k, false);
+            let lost = false;
+            for (let q = 0; q < 260 && (m.phase === 'ruck' || m.phase === 'base'); q++) { lost ||= m.poss !== 0; m.step(i); }
+            if (m.phase !== 'play' || lost) continue; // penal o robo: ahí no hay pedido que cumplir
+            n++; if (done(m)) ok++;
+        }
+        assert.ok(n > 8 && ok === n, `${k} en ${when}: ${ok} de ${n}`);
+    }
+});
+test('chocar siempre sin pasarla se paga, y un pase limpia la memoria', () => {
+    type In = { solo: number; moved: boolean; stale: () => number; hands: [number, number]; setRuck: (c: Body) => void };
+    const { m, g } = make(5), q = m as unknown as In, c = m.bodies[11];
+    for (const want of [1, 2, 3]) { g.give(c); q.setRuck(c); assert.equal(q.solo, want); }
+    g.give(c); assert.equal(q.stale(), 3); q.moved = true; assert.equal(q.stale(), 0);
+    q.setRuck(c); assert.equal(q.solo, 0);
+    g.give(m.bodies[20]); assert.equal(q.solo, 0, 'al perderla se empieza de nuevo');
+});
+test('los gestos se ven: tres tackles con agarre, levantadores en el line, y el amague se termina solo', () => {
+    const how = new Set<number>(), seen = new Set<string>(); let pairs = 0;
+    for (const seed of [2, 7, 11]) {
+        const m = new RugbyMatch(team('A'), team('B'), { seed, seconds: 360, difficulty: 'normal', human: -1 }), i = emptyInput();
+        for (let k = 0; k < 60 * 400 && !m.over; k++) {
+            m.step(i);
+            for (const b of m.bodies) {
+                seen.add(b.anim);
+                if (b.anim === 'step' || b.anim === 'fend') assert.ok(b.at < 0.7);
+                if (b.tie < 0) continue;
+                const o = m.bodies[b.tie];
+                if (b.anim === 'dive') { assert.notEqual(o.team, b.team); how.add(b.how); } else { assert.equal(b.anim, 'lift'); assert.equal(o.team, b.team); }
+            }
+            const up = m.bodies.find((b) => b.anim === 'jump' && b.lift > 1.4);
+            if (up) { const l = m.bodies.filter((b) => b.anim === 'lift' && b.tie === up.i); if (l.length === 2) { pairs++; for (const b of l) assert.ok(Math.hypot(b.x - up.x, b.z - up.z) < 0.8, 'el levantador quedó lejos'); } }
+        }
+    }
+    assert.deepEqual([...how].sort(), [0, 1, 2]);
+    for (const a of ['step', 'fend', 'lift']) assert.ok(seen.has(a), a);
+    assert.ok(pairs > 0);
+});
+
+/** Mano a mano: uno con la pelota lanzado contra un tackleador, muchas veces. Devuelve qué parte de las veces pasa. */
+const duel = (side: number, set: (c: Body, d: Body) => void, { speed = 1, help = 0 } = {}) => {
+    let past = 0; const N = 300;
+    for (let s = 0; s < N; s++) {
+        const { m, g, at } = make(s, 'leyenda'), c = m.bodies[11], d = m.bodies[15 + 12];
+        clear(m, -at * 30); c.x = 0; c.z = 0; d.x = at * 1.1; d.z = 0; c.dir = at > 0 ? 0 : Math.PI;
+        for (const b of [c, d]) for (const k of ['vel', 'fue', 'man', 'def', 'res', 'st'] as const) b[k] = 0.65;
+        for (let k = 0; k < help; k++) { const h = m.bodies[15 + 3 + k]; h.x = at * 1.2; h.z = k ? -1 : 1; h.cd = 9; }
+        set(c, d); g.give(c); c.vx = at * m.topSpeed(c) * speed;
+        const p = m as unknown as { dodge(c: Body, side: number): void; tryTackle(d: Body, c: Body, b: number): void };
+        p.dodge(c, side); if (side) c.vz = 0;
+        p.tryTackle(d, c, 0);
+        if (m.phase === 'play' && m.ball.holder === c.i && c.anim !== 'fall') past++;
+    }
+    return past / N;
+};
+test('la finta depende de las manos y la velocidad; el choque, del físico, de ir lanzado y de que sea uno solo', () => {
+    const skilful = duel(1, (c) => { c.man = c.vel = 0.85; }), clumsy = duel(1, (c) => { c.man = c.vel = 0.45; });
+    assert.ok(skilful > clumsy + 0.3, `finta: hábil ${skilful}, torpe ${clumsy}`);
+    const strong = duel(0, (c) => { c.fue = c.res = 0.85; }), light = duel(0, (c) => { c.fue = c.res = 0.45; });
+    assert.ok(strong > light + 0.3, `choque: fuerte ${strong}, liviano ${light}`);
+    const still = duel(0, (c) => { c.fue = c.res = 0.85; }, { speed: 0.2 }), two = duel(0, (c) => { c.fue = c.res = 0.85; }, { help: 2 });
+    assert.ok(strong > still + 0.25, `parado ${still}`);
+    assert.ok(strong > two + 0.2, `contra varios ${two}`);
+    assert.ok(duel(0, (c, d) => { c.fue = c.res = 0.85; d.fue = d.def = 0.9; }) < strong - 0.15, 'contra otro fuerte cuesta más');
+});
+test('el ataque ocupa la cancha: las puntas abiertas, nadie amontonado y tres atrás de la línea', () => {
+    let wide = 0, close = 0, deep = 0, n = 0;
+    for (let s = 1; s <= 4; s++) {
+        const m = new RugbyMatch(team(`A${s}`), team(`B${s}`), { seed: s, seconds: 360, difficulty: 'normal', human: -1 }), i = emptyInput();
+        for (let k = 0; k < 9000 && !m.over; k++) {
+            if (m.phase === 'half') m.resume();
+            m.step(i);
+            if (k % 20 || m.phase !== 'ruck') continue;
+            const A = m.squad(m.poss), D = m.squad((1 - m.poss) as Side), at = m.att(m.poss), zs = A.map((b) => b.z);
+            wide += Math.max(...zs) - Math.min(...zs); close += A.filter((b) => Math.hypot(b.x - m.ball.x, b.z - m.ball.z) < 6).length; deep += D.filter((b) => (b.x - m.ball.x) * at > 5).length; n++;
+        }
+    }
+    assert.ok(wide / n > 45, `ancho ${wide / n}`);
+    assert.ok(close / n < 7, `cerca de la pelota ${close / n}`);
+    assert.ok(deep / n > 1.8, `atrás ${deep / n}`);
+});
+test('el maul termina siempre: sale, se traba, se derrumba o es try', () => {
+    const ends = new Set<string>();
+    for (let s = 0; s < 60; s++) {
+        const { m, g, at } = make(s), i = emptyInput();
+        m.bodies.forEach((b) => { b.x = at * (s % 2 ? 44 : 10) + (b.team ? at : -at) * 2; b.z = (b.slot - 7) * 2; });
+        m.poss = 0; g.toBase('lineout', at * (s % 2 ? 44 : 10), 0, 10);
+        until(m, i, () => { feed(i.c, false); if (m.phase === 'base') feed(i.c, true); m.step(i); return m.phase === 'maul'; });
+        feed(i.c, false);
+        for (let k = 0; k < 900 && m.phase === 'maul'; k++) { feed(i.a, k % 12 < 6); feed(i.b, s % 3 === 0 && k === 200); m.step(i); }
+        assert.notEqual(m.phase, 'maul'); assert.equal(m.maul, null);
+        ends.add(m.phase === 'base' ? 'sale' : m.notice!.text);
+    }
+    assert.ok(ends.size >= 3, [...ends].join(', '));
+});
+
+test('el drop y la patada al aire son dos botones distintos, y el drop pica antes de salir', () => {
+    const { m, g, at } = make(3), c = m.bodies[9], i = emptyInput();
+    clear(m, -at * 30); c.x = at * 25; c.z = 0; g.give(c); m.ctl = c.i;
+    assert.equal(m.buttons[1], 'Al aire'); assert.equal(m.buttons[3], 'Drop');
+    for (let k = 0; k < 30; k++) { feed(i.d, true); m.step(i); }
+    feed(i.d, false); m.step(i);
+    assert.equal(c.anim, 'drop'); assert.equal(m.ball.holder, c.i);
+    for (let k = 0; k < 24; k++) { feed(i.d, false); m.step(i); }
+    assert.equal(m.ball.holder, -1); assert.equal((m as unknown as { kick: { kind: string } }).kick.kind, 'drop');
+    const n = make(3), q = n.m.bodies[9], j = emptyInput();
+    clear(n.m, -n.at * 30); q.x = n.at * 25; q.z = 0; n.g.give(q); n.m.ctl = q.i;
+    for (let k = 0; k < 30; k++) { feed(j.b, true); n.m.step(j); }
+    feed(j.b, false); n.m.step(j);
+    assert.equal((n.m as unknown as { kick: { kind: string } }).kick.kind, 'punt', 'quieto y a tiro, al aire sigue siendo al aire');
+    q.x = 0;
+    const far = make(4), w = far.m.bodies[9]; clear(far.m, -far.at * 30); w.x = -far.at * 20; far.g.give(w); far.m.ctl = w.i;
+    assert.equal(far.m.buttons[3], '', 'de lejos no se ofrece');
+});
+test('el lastimado sale con el juego parado, no vuelve, y sin cambios el equipo queda con uno menos', () => {
+    const { m } = make(5), b = m.bodies[4], id = b.p.id, x = m as unknown as { hurt(b: Body): void; stop(f: () => void): void }, i = emptyInput();
+    x.hurt(b); x.stop(() => {});
+    for (let k = 0; k < 400 && b.p.id === id; k++) m.step(i);
+    assert.notEqual(b.p.id, id); assert.ok(m.injured.has(id));
+    const j = m.teams[0].players.findIndex((p) => p.id === id);
+    assert.ok(j >= 15); assert.equal(m.substitute(0, 4, j), false);
+    m.subs[0] = 8; const c = m.bodies[5]; x.hurt(c); x.stop(() => {});
+    for (let k = 0; k < 400 && c.out <= 0; k++) m.step(i);
+    assert.ok(c.out > 1e8);
+});
+test('el que sale por un cambio no puede volver a entrar', () => {
+    const { m } = make(6), out = m.teams[0].players[9].id;
+    assert.ok(m.substitute(0, 9, 17)); assert.equal(m.teams[0].players[17].id, out);
+    assert.equal(m.substitute(0, 9, 17), false);
+});
+test('si la metió en las 22 su propio equipo, patearla directo afuera no gana terreno', () => {
+    for (const back of [true, false]) {
+        const { m, at } = make(7), x = m as unknown as { kick: unknown; kickOut(k: unknown): void; line: { x: number } | null }, i = emptyInput();
+        m.ball.holder = -1; m.ball.x = at * 10; m.ball.z = 36;
+        x.kickOut({ team: 0, x0: -at * 35, z0: 0, kind: 'punt', bounced: false, lx: 0, lz: 0, t: 1, T: 1, back });
+        for (let k = 0; k < 200 && m.phase !== 'line'; k++) m.step(i);
+        assert.ok(Math.abs(x.line!.x - (back ? -at * 35 : at * 10)) < 0.01, `${back} ${x.line!.x}`);
+    }
+});
+
+test('el pase largo va más lejos que el corto y nunca cruza al otro lado', () => {
+    for (const side of [-1, 1]) {
+        const got = [false, true].map((far) => {
+            const { m, g, at } = make(8), c = m.bodies[9], i = emptyInput(); clear(m, -at * 30);
+            for (const b of m.bodies) if (b.team === 0 && b !== c) b.x = at * 20;
+            c.x = 0; c.z = 0; g.give(c); m.ctl = c.i;
+            [[14, 1.5], [11, 5], [12, 11]].forEach(([k, z], n) => { const b = m.bodies[k]; b.x = -at * (3 + n); b.z = side * z; b.vz = k === 14 ? -side * 7 : 0; b.lock = 0; });
+            i.side = side; i.far = far; i.pass = true; m.step(i);
+            const p = (m as unknown as { pass: { z1: number; to: number } }).pass; assert.ok(p.z1 * side > 1, `lado ${side} largo ${far}: ${p.z1}`); return Math.abs(p.z1);
+        });
+        assert.ok(got[1] > got[0] + 4, `${got}`);
+    }
+});
+
+/* ---------- seven ---------- */
+const sevens = (seed: number, knockout = true, seconds = 120) => { const l = CLUBS.rugby.filter((c) => c.group === 'sel' && c.gender === 'm').slice(0, 2).map((c) => toSevenTeam(c)); return new RugbyMatch(l[0], l[1], { seed, seconds, difficulty: 'normal', human: -1, knockout }); };
+const whole = (m: RugbyMatch) => { const i = emptyInput(); for (let k = 0; k < 60 * 60 * 20 && !m.over; k++) { if (m.phase === 'half') m.resume(); m.step(i); } assert.ok(m.over, `no terminó: ${m.phase}`); return m; };
+
+test('el seven es de siete, termina siempre con ganador y es determinista', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+        const m = whole(sevens(seed)), again = whole(sevens(seed));
+        assert.equal(m.bodies.length, 14); assert.ok(m.winner() === 0 || m.winner() === 1);
+        assert.deepEqual([m.score, m.scores], [again.score, again.scores]);
+        for (const b of m.bodies) assert.ok(Number.isFinite(b.x) && Number.isFinite(b.z));
+    }
+});
+
+test('en el seven saca el que anotó y en el quince el que recibió el tanto', () => {
+    for (const [m, who] of [[sevens(3), 1], [make(3).m, 0]] as [RugbyMatch, Side][]) {
+        const x = m as unknown as { kickoff(scorer: Side): void; restartInfo: { team: Side } };
+        x.kickoff(1); assert.equal(x.restartInfo.team, who);
+    }
+});
+
+test('en el scrum suma el que empuja en el verde, y tocar por tocar resta', () => {
+    const run = (green: boolean) => {
+        const { m } = make(4, 'normal'), i = emptyInput(), x = m as unknown as { setScrum(t: Side, x: number, z: number): void; scrum: { push: number } | null };
+        x.setScrum(0, 0, 0); let push = 0, was = false;
+        for (let k = 0; k < 400 && m.phase === 'scrum'; k++) { const q = m.meter; const on = !!q && q.v > q.lo! + 0.1 && q.v < q.hi!; i.a.hit = green ? on && !was : k % 6 === 0; was = on; m.step(i); push = x.scrum?.push ?? push; }
+        return push;
+    };
+    assert.ok(run(true) > run(false) + 0.4, `${run(true)} ${run(false)}`);
+});
+
+test('los primeros pasos sirven cada jugada', () => {
+    const m = new RugbyMatch(team('A'), team('B'), { seed: 2, seconds: 600, difficulty: 'facil', human: 0, practice: 'cancha' }), i = emptyInput();
+    for (const k of ['correr', 'pase', 'defensa', 'tanto', 'correr'] as const) {
+        m.lesson(k); m.step(i);
+        assert.equal(m.phase, 'play'); assert.equal(m.poss, k === 'defensa' ? 1 : 0, k); assert.ok(m.ball.holder >= 0);
+    }
+});

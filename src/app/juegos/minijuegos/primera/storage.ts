@@ -1,0 +1,63 @@
+/* El guardado de Primera Rugby y Primera Hockey: uno por juego, en este navegador. */
+import type { Club, Sport } from '@/features/primera/data/model';
+import type { Difficulty } from '@/features/primera/match/core';
+import { migrateCareer, type Career } from '@/features/primera/season/club';
+import { migrateCup, type Cup } from '@/features/primera/season/cups';
+import type { League } from '@/features/primera/season/custom';
+
+/** Subila si cambia la forma de lo que se guarda. */
+const SCHEMA = 2;
+export interface Prefs { difficulty: Difficulty; seconds: number; /** Duración del seven, que es más corto. */ seven?: number; /** Ya jugó su primer partido. */ met?: boolean }
+export interface Save {
+    v: number; sport: Sport;
+    /** Mi Club: el que fundaste. */ career: Career | null;
+    /** Modo carrera: con un club real. */ pro: Career | null;
+    /** Copas relámpago, torneos de selecciones y carreras internacionales. */ cups: Cup[];
+    leagues: League[]; teams: Club[];
+    /** Equipos del catálogo retocados a mano. */ edits: Club[];
+    prefs: Prefs;
+}
+export type Loaded = { kind: 'none' } | { kind: 'ok'; save: Save } | { kind: 'outdated' };
+
+const key = (sport: Sport) => `g22-primera-${sport}`;
+export const emptySave = (sport: Sport): Save => ({ v: SCHEMA, sport, career: null, pro: null, cups: [], leagues: [], teams: [], edits: [], prefs: { difficulty: 'normal', seconds: 360 } });
+
+export function load(sport: Sport): Loaded {
+    const l = read(sport);
+    // Lo que no se pudo abrir se aparta antes de que la partida nueva lo pise.
+    if (l.kind === 'outdated') try { const raw = localStorage.getItem(key(sport)); if (raw) localStorage.setItem(`${key(sport)}-anterior`, raw); } catch { /* Sin lugar o sin acceso: no hay dónde apartarlo. */ }
+    return l;
+}
+function read(sport: Sport): Loaded {
+    try {
+        const raw = localStorage.getItem(key(sport));
+        if (!raw) return { kind: 'none' };
+        let s = JSON.parse(raw) as Save;
+        // La versión 1 no tenía copas, modo carrera ni equipos retocados: se completa y sigue.
+        if (s?.v === 1) s = { ...s, v: SCHEMA, pro: null, cups: [], edits: [] };
+        const ok = s?.v === SCHEMA && s.sport === sport && Array.isArray(s.leagues) && Array.isArray(s.teams) && Array.isArray(s.cups) && Array.isArray(s.edits) && !!s.prefs;
+        if (!ok) return { kind: 'outdated' };
+        // La carrera tiene su propia versión: la vieja se pone al día sin perder las ligas ni los equipos.
+        const career = s.career ? migrateCareer(s.career) : null, pro = s.pro ? migrateCareer(s.pro) : null;
+        if (pro) pro.ut = null; // Los sobres son de Mi Club.
+        if ((s.career && !career) || (s.pro && !pro)) return { kind: 'outdated' };
+        return { kind: 'ok', save: { ...s, career, pro, cups: s.cups.map(migrateCup).filter((c) => c !== null) } };
+    } catch { return { kind: 'outdated' }; }
+}
+/** Devuelve si pudo guardar: sin acceso o con la cuota llena, la partida sigue en memoria. */
+export function store(s: Save): boolean {
+    try { localStorage.setItem(key(s.sport), JSON.stringify(s)); return true; } catch { return false; }
+}
+/** Le pide al navegador que no borre la partida cuando le falte lugar. Devuelve si quedó protegida; null si no se puede saber. */
+export async function protect(): Promise<boolean | null> {
+    try {
+        const s = navigator.storage;
+        if (!s?.persist) return null;
+        return (await s.persisted?.()) || (await s.persist());
+    } catch { return null; }
+}
+/** El día de hoy en este dispositivo, "AAAA-MM-DD". La lógica no lee el reloj: se lo pasa la pantalla. */
+export function today(): string {
+    const d = new Date(), p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

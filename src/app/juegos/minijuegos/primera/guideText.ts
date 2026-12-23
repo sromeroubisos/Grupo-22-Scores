@@ -1,0 +1,100 @@
+/* Lo que cuenta el tutorial, fuera de la cancha: cómo funciona el partido, el club y cada modo. Los números salen del motor. */
+import type { Sport } from '@/features/primera/data/model';
+import { DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
+import { ALBUM_STEP, CARDS, MAX_PACKS, STAR } from '@/features/primera/season/packs';
+
+export type Card = [title: string, text: string];
+export type Chapter = 'reglas' | 'motor' | 'club' | 'modos';
+
+export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
+    reglas: (sport) => (sport === 'rugby' ? [
+        ['Cuánto vale', 'Try, 5. La conversión, 2 más. Penal a los palos o drop, 3.'],
+        ['Para atrás', 'Con la mano se pasa para atrás. Con el pie, para donde quieras.'],
+        ['El ruck', 'Te tacklean y la pelota queda en el piso. La gana el que llega con más gente. Si venías ganando metros, sale más rápido.'],
+        ['El scrum', 'Se cae para adelante y empujan los ocho. Tocá Empujar cuando la marca pasa por el verde.'],
+        ['El line', 'La pelota sale por el costado. Elegís a quién saltarle: el rival trata de adivinarlo.'],
+        ['El penal', 'Elegís: al touch, scrum o jugarla rápido. Si estás a distancia, también a los palos.'],
+        ['Tarjetas', 'Amarilla, diez minutos afuera, del reloj del partido. La segunda es roja y no vuelve.'],
+        ['Punto bonus', 'En la tabla suma uno el que hace cuatro tries, y uno el que pierde por siete o menos.'],
+    ] : [
+        ['Cuándo vale', 'El gol vale solo si tirás desde adentro del área.'],
+        ['Córner corto', 'Falta en el área. Sacan desde el fondo y defienden cinco.'],
+        ['El penal', 'Una contra la arquera. Tirá cuando la marca pasa por el verde.'],
+        ['El pie', 'Si te pega en el pie, es tiro libre para las otras.'],
+        ['Tarjetas', 'Verde, dos minutos afuera. Amarilla, cinco. Son del reloj del partido. Roja, no vuelve.'],
+        ['Los cambios', 'Son libres: la que sale puede volver. Rotá a las cansadas.'],
+        ['Sin arquera', 'Sobre el final, si no vas ganando, podés sacarla y atacar con una más.'],
+        ['El empate', 'En los partidos que eliminan se define mano a mano: ocho segundos cada una.'],
+    ]),
+    motor: (sport) => [
+        ['La valoración', sport === 'rugby' ? 'Va de 12 a 99 y depende del puesto. Al wing le pesa la velocidad; al pilar, la potencia; al apertura, el pie y las manos.' : 'Va de 12 a 99 y depende del puesto. A la delantera le pesan el tiro y el control; a la defensa, el quite; a la arquera, los reflejos.'],
+        ['Fuera de puesto', 'Rinde menos. En la cancha del plantel ves cuánto vale cada uno donde lo pusiste.'],
+        ['Las habilidades', sport === 'rugby' ? 'Se notan de a una. Más manos, pases y fintas mejores. Más potencia, choques que se ganan. Más pie, patadas más largas y derechas.' : 'Se notan de a una. Más control, regates y pases mejores. Más tiro, remates fuertes y colocados. Más quite, más bochas recuperadas.'],
+        ['El aire', 'La barra al lado del nombre. Correr a fondo la gasta y trotar la devuelve. Sin aire se corre menos.'],
+        ['El cansancio', 'Jugar baja la energía de una fecha a la otra. Cuanto menos tiene, menos rinde y más se lesiona. Por debajo de 60 te avisamos.'],
+        ['La táctica', 'Ancho, ritmo, presión y juego de pie cambian dónde se paran y qué eligen tus compañeros. Se nota cuando jugás.'],
+        ['La dificultad', 'Cambia qué tan rápido corren y deciden los rivales. No toca la valoración de nadie.'],
+        ['Simular', 'El resultado sale de la diferencia de nivel, el cansancio y la suerte. La táctica no cuenta.'],
+    ],
+    club: () => [
+        ['Los créditos', `Entran por partido: más si ganás y si sos local. Fácil paga un ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos. Difícil paga un ${Math.round((DIFFICULTY_PAY.dificil - 1) * 100)}% más y Leyenda, un ${Math.round((DIFFICULTY_PAY.leyenda - 1) * 100)}%. Son del juego: no se compran con plata.`],
+        ['Los sueldos', 'Se pagan en cada partido. Un plantel mucho mejor que el de los rivales cuesta caro.'],
+        ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],
+        ['Crecer solos', 'Hasta los 28 suben al cerrar el año, más si jugaron seguido. Desde los 31 pierden velocidad y físico.'],
+        ['Los contratos', 'Los primeros duran de una a tres temporadas. Si no renovás antes de empezar la siguiente, se van gratis.'],
+        ['El mercado', `Hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división.`],
+        ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
+        ['La dirigencia', 'Pone objetivos. Si los cumplís, suma presupuesto. Si no, recorta. Si guardás demasiada plata, al cerrar el año usa una parte de lo que sobra.'],
+        ['El arraigo', 'El que hace años que está rinde un poco más: hasta tres puntos.'],
+    ],
+    modos: (sport) => [
+        ['Mi Club', 'Fundás un club desde abajo y armás el plantel con fichajes y sobres. Las valoraciones no se tocan: se entrenan.'],
+        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno. ${STAR} de cada 100 traen una figura. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
+        ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, un sobre de oro.`],
+        ['Modo carrera', 'Un club real en su liga real, con sus ascensos y descensos. Los jugadores crecen, envejecen y se retiran.'],
+        ['Después de la liga', sport === 'rugby' ? 'Arriba de todo, los primeros juegan por el título. En el Super Rugby Américas y en la MLR elegís cuántos clasifican. El que termina bien se clasifica a otro torneo para el año siguiente.' : 'Arriba de todo, las cuatro primeras juegan semifinal y final. Las mejores van a la Liga Nacional de Clubes del año siguiente.'],
+        ['Selecciones', 'Torneos, clasificación y Mundial, con un ranking que se mueve con los resultados.'],
+        ['Crear', 'Ligas propias, equipos nuevos y clubes retocados. Ahí sí se cambian las valoraciones, y siempre se puede volver a las reales.'],
+        ['Sin conexión', 'Después de la primera vez, el juego abre sin internet. La partida queda en este dispositivo.'],
+    ],
+};
+
+/** El vocabulario, en orden alfabético. */
+export const WORDS: Record<Sport, Card[]> = {
+    rugby: [
+        ['Conversión', 'La patada a los palos después de un try. Suma 2.'],
+        ['Drop', 'Patada de sobrepique: la pelota pica y se le pega. Entre los palos suma 3.'],
+        ['Forwards', 'Los ocho de adelante, del 1 al 8. Pelean el scrum, el line y el ruck.'],
+        ['Ingoal', 'La zona detrás de los palos. Apoyar ahí la pelota es try.'],
+        ['Knock-on', 'La pelota se cae de las manos hacia adelante. Scrum para el rival.'],
+        ['Las 22', 'La línea a 22 metros de cada ingoal. Desde adentro de las tuyas se puede patear directo afuera.'],
+        ['Line', 'El saque cuando la pelota sale por el costado. Saltan a buscarla.'],
+        ['Maul', 'El que lleva la pelota queda agarrado de pie y los demás empujan.'],
+        ['Offside', 'Estar adelante de la línea que toca. Desde ahí no se puede jugar.'],
+        ['Penal', 'La falta grave. Se elige: a los palos, al touch, scrum o jugarla.'],
+        ['Quiebre', 'Pasar la línea de la defensa con la pelota en la mano.'],
+        ['Ruck', 'La pelota queda en el piso después del tackle y los dos equipos la disputan de pie.'],
+        ['Scrum', 'Empujan los forwards de los dos lados y la pelota entra por el medio.'],
+        ['Tackle', 'Bajar al que lleva la pelota. Por arriba de los hombros es falta.'],
+        ['Touch', 'La línea del costado, y todo lo que queda afuera.'],
+        ['Tres cuartos', 'Los de atrás, del 9 al 15. Son los que corren y pasan.'],
+        ['Try', 'Apoyar la pelota en el ingoal rival. Suma 5.'],
+        ['Ventaja', 'Hubo falta, pero el juego sigue porque le conviene al que la recibió.'],
+    ],
+    hockey: [
+        ['Área', 'El semicírculo delante del arco. El gol vale solo si se tira desde ahí.'],
+        ['Arrastrada', 'Tiro del córner corto en el que la bocha se lleva pegada al palo y sale por arriba.'],
+        ['Bocha', 'La pelota.'],
+        ['Bocha alta', 'Pase por el aire. A la que la recibe hay que darle cinco metros.'],
+        ['Bochazo', 'Golpe fuerte, con el palo de atrás hacia adelante.'],
+        ['Córner corto', 'Lo que se cobra por una falta en el área. Sacan desde el fondo y defienden cinco.'],
+        ['Desvío', 'Tocar apenas la bocha para cambiarle el camino hacia el arco.'],
+        ['Flick', 'Levantar la bocha con la muñeca, sin golpearla.'],
+        ['Mano a mano', 'La definición de los empates: una atacante contra la arquera, ocho segundos.'],
+        ['Penal', 'Un tiro contra la arquera, sin nadie más. Se da por una falta que evita un gol.'],
+        ['Pie', 'La bocha le pega en el cuerpo a una jugadora de campo. Es falta.'],
+        ['Quite', 'Sacarle la bocha a la rival con el palo, sin tocarla a ella.'],
+        ['Regate', 'Pasar a la rival con la bocha dominada.'],
+        ['Tiro libre', 'El saque después de una falta. Las rivales, a cinco metros.'],
+    ],
+};

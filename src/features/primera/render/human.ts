@@ -1,0 +1,502 @@
+/*
+ * Los jugadores con modelo humano: carga los cuerpos (public/juegos/primera/cuerpo-*.bin), arma la pose de cada uno
+ * y vuelca los huesos en una textura, una fila por jugador. Los cuerpos salen de MakeHuman y las corridas de la
+ * Universal Animation Library, las dos CC0. Sin WebGL.
+ */
+import { lum, type Sport } from '../data/model.ts';
+import { dragTip, SPAN } from '../match/core.ts';
+import { rgb } from '../data/model.ts';
+import { beam, ease, mix, poseOf, SPRINT, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
+
+type V3 = [number, number, number];
+type Q4 = [number, number, number, number];
+/* Los huesos, en el orden del archivo. */
+const PEL = 0, SP1 = 1, SP2 = 2, SP3 = 3, NECK = 4, HEAD = 5, TAIL = 22;
+/** Primer hueso de cada brazo y de cada pierna: [derecha, izquierda]. Después siguen codo y mano, o rodilla, pie y punta. */
+const CLAV = [6, 10], THIGH = [14, 18];
+export const HBONES = 23;
+export const HROW = HBONES * 3 + 12;
+export const HMAX = 32;
+/** Bytes por vértice: posición 8, normal 4, textura 4, huesos 4, pesos 4, datos 4 (luz, borde, volumen, parte*16+pieza). */
+export const HSTRIDE = 28;
+export const PART = { skin: 0, shirt: 1, shorts: 2, sock: 3, boot: 4, lace: 5, hair: 6, brow: 7, eye: 8, cap: 9, cage: 10, pad: 11, under: 12 } as const;
+const TAG = { hair: 1, cap: 4, shorts: 5, skirt: 6, keeper: 7, hand: 8 } as const;
+/** Media pelota de rugby: con esta medida se cerraron los dedos en el modelo. */
+export const HBALL = [0.152, 0.1] as const;
+
+interface HandDef { ax: V3; f: V3; n: V3; nud: V3; pc: V3; px: V3 }
+interface Meta { v: number; n: number; t: number; bones: V3[]; parents: number[]; suelo: number; clips: Record<'idle' | 'walk' | 'jog' | 'sprint', number[][]>; mano: { r: HandDef; l: HandDef }; muslo: number[]; punta: V3[] }
+export interface HumanMesh { v: Uint8Array; i: Uint16Array }
+export interface Human { meta: Meta; mesh: Partial<Record<0 | 1 | 2, HumanMesh>>; skin: ImageBitmap | HTMLImageElement | null }
+
+export function parseHuman(buf: ArrayBuffer): { meta: Meta; mesh: HumanMesh } {
+    const len = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len))) as Meta;
+    if (meta.v !== 1 || meta.bones.length !== HBONES) throw new Error('modelo de otra versión');
+    const o = 4 + len, v = new Uint8Array(buf, o, meta.n * HSTRIDE), i = new Uint16Array(buf.slice(o + meta.n * HSTRIDE, o + meta.n * HSTRIDE + meta.t * 2));
+    return { meta, mesh: { v, i } };
+}
+export const HUMAN_DIR = '/juegos/primera/';
+/** Los archivos de cada nivel: el celular baja solo los livianos. */
+export function humanFiles(sex: 'm' | 'f', level: 0 | 1 | 2) {
+    return { bodies: ([0, 1, 2] as const).filter((l) => l <= level).map((l) => `${HUMAN_DIR}cuerpo-${sex}-${l}.bin`), skin: `${HUMAN_DIR}piel-${sex}${level === 2 ? '' : '-chica'}.webp` };
+}
+const cache = new Map<string, Promise<Human>>();
+export function loadHuman(sex: 'm' | 'f', level: 0 | 1 | 2): Promise<Human> {
+    const key = `${sex}${level}`, had = cache.get(key); if (had) return had;
+    const files = humanFiles(sex, level);
+    const get = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(`${u} ${r.status}`); return r; };
+    const p = Promise.all([...files.bodies.map(async (u) => parseHuman(await (await get(u)).arrayBuffer())), get(files.skin).then(async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]).then((l) => {
+        const skin = l.pop() as ImageBitmap, parsed = l as { meta: Meta; mesh: HumanMesh }[], mesh: Human['mesh'] = {};
+        parsed.forEach((q, i) => { mesh[i as 0 | 1 | 2] = q.mesh; });
+        return { meta: parsed[0].meta, mesh, skin };
+    });
+    // Sin señal puede faltar el más pesado: se usa el que sigue.
+    const safe: Promise<Human> = p.catch((e) => { cache.delete(key); if (level === 0) throw e; return loadHuman(sex, (level - 1) as 0 | 1); });
+    cache.set(key, safe); safe.catch(() => {});
+    return safe;
+}
+
+/* ---------- cuentas ---------- */
+const qmul = (a: Q4, b: Q4): Q4 => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const inv = (q: Q4): Q4 => [-q[0], -q[1], -q[2], q[3]];
+const norm = (q: Q4): Q4 => { const l = Math.hypot(...q) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+function lerp(a: Q4, b: Q4, t: number): Q4 { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -t : t, u = 1 - t; return norm([a[0] * u + b[0] * s, a[1] * u + b[1] * s, a[2] * u + b[2] * s, a[3] * u + b[3] * s]); }
+const Rx = (a: number): Q4 => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], Ry = (a: number): Q4 => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], Rz = (a: number): Q4 => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
+function turn(q: Q4, v: V3): V3 {
+    const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+    return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+}
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const lerpV = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+/** El giro más corto que lleva la dirección `a` a la `b`. */
+function arc(a: V3, b: V3): Q4 { const p = unit(a), q = unit(b), c = cross(p, q), d = dot(p, q); if (d < -0.9999) { const o = unit(cross(p, Math.abs(p[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); return [o[0], o[1], o[2], 0]; } return norm([c[0], c[1], c[2], 1 + d]); }
+/** El giro que lleva el par (a, b) al par (p, q): `a` cae justo sobre `p` y `b` queda lo más cerca posible de `q`. */
+function frame(a: V3, b: V3, p: V3, q: V3): Q4 {
+    const r = arc(a, p), P = unit(p), flat = (v: V3) => unit(add(v, P, -dot(v, P))), u = flat(turn(r, b)), w = flat(q), an = Math.atan2(dot(cross(u, w), P), dot(u, w)), s = Math.sin(an / 2);
+    return norm(qmul([P[0] * s, P[1] * s, P[2] * s, Math.cos(an / 2)], r));
+}
+
+const SHOES = 4, LOOKS = new Map<string, RGB>();
+const color = (hex: string) => { let c = LOOKS.get(hex); if (!c) LOOKS.set(hex, c = rgb(hex)); return c; };
+const DOWN: V3 = [0, -1, 0];
+
+/** Desde la mano hasta el hombro y desde la cadera hasta la punta: los dos brazos y las dos piernas son tramos seguidos. */
+const ARMS = 6, LEGS = 14, STEPS = 16;
+/** Una grabación preparada para pisar sin patinar: por pierna, en qué fase del archivo está el pie cuando ya recorrió `u` de la pisada. */
+interface Gait { from: [number, number]; to: [number, number]; path: [Float32Array, Float32Array]; sweep: number; /** Alto de la cadera al apoyar y al despegar. */ drop: [number, number] }
+/** Largo de una vuelta de zancada. Caminando el motor da pasos muy largos: acá son más cortos y más seguidos. */
+const strideOf = (sp: number) => (sp < 4 ? 0.62 + sp * 0.59 : Math.min(4.2, 1.3 + sp * 0.42)), engineStride = (sp: number) => Math.min(4.2, Math.max(1.5, 1.3 + sp * 0.42));
+/** Lo último que se dibujó de un jugador: de ahí sale el fundido entre poses. */
+class Memo {
+    q = new Float32Array(HBONES * 4); q0 = new Float32Array(HBONES * 4); root = new Float32Array(3); root0 = new Float32Array(3);
+    /** Tope y punta del palo. */ stick = new Float32Array(6); stick0 = new Float32Array(6); armed = false; armed0 = false;
+    /** Corrimiento del dibujo respecto del motor: x, z, giro y altura. */ off = new Float32Array(4); off0 = new Float32Array(4);
+    /** Pecho y cadera en la cancha: de ahí se agarran los demás. */ spot = new Float32Array(6);
+    grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
+    anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
+    cycle = 0; low = -1; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
+}
+
+/** Mezcla dos giros y lo deja en `o`. */
+function blend(o: Q4, x: number, y: number, z: number, w: number, X: number, Y: number, Z: number, W: number, t: number) {
+    const s = x * X + y * Y + z * Z + w * W < 0 ? -t : t, u = 1 - t, a = x * u + X * s, b = y * u + Y * s, c = z * u + Z * s, d = w * u + W * s, l = Math.sqrt(a * a + b * b + c * c + d * d) || 1;
+    o[0] = a / l; o[1] = b / l; o[2] = c / l; o[3] = d / l;
+}
+const TMP: Q4 = [0, 0, 0, 1], WAIT: V3 = [0, 0, 0];
+/** Gestos que no tocan las piernas, y golpes que las tocan solo si va despacio. */
+const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
+/** La pelota, para el que la espera. */
+export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }
+
+export class Crew {
+    data = new Float32Array(HROW * HMAX * 4); n = 0;
+    /** La pelota en las manos del que la lleva, en coordenadas de la cancha. */
+    held: M4 | null = null;
+    private M: Meta;
+    private Q: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private P: V3[] = Array.from({ length: HBONES }, () => [0, 0, 0] as V3); private root: V3 = [0, 0, 0];
+    private rest: V3[]; private down: Q4[] = []; private time = 0;
+    private base: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private kept: Q4[] = []; private gait: (Gait | null)[] = [null];
+    private memo = new Map<number, Memo>(); private frame = 0; /** De quién es el apoyo: 1 la derecha, 0 la izquierda; en el aire pasa de uno al otro. */ private foot = 1; private ball: Flight | null = null; private lastTeam = -1; private lastHolder = -1;
+    constructor(meta: Meta) {
+        this.M = meta; this.rest = meta.bones;
+        // Cada miembro, llevado de como está en el modelo a colgar derecho hacia abajo.
+        for (let j = 0; j < HBONES; j++) this.down.push([0, 0, 0, 1]);
+        for (const h of [0, 1]) {
+            const c = CLAV[h], t = THIGH[h], B = this.rest;
+            this.down[c + 1] = arc(sub(B[c + 2], B[c + 1]), DOWN); this.down[c + 2] = arc(sub(B[c + 3], B[c + 2]), DOWN); this.down[c + 3] = arc((h ? meta.mano.l : meta.mano.r).nud, DOWN);
+            this.down[t] = arc(sub(B[t + 1], B[t]), DOWN); this.down[t + 1] = arc(sub(B[t + 2], B[t + 1]), DOWN);
+        }
+        for (const c of [meta.clips.walk, meta.clips.jog, meta.clips.sprint]) this.gait.push(this.study(c));
+    }
+    /** Cadera, muslos y rodillas de los que ya se dibujaron, en la cancha: de ahí agarra el que tacklea o levanta. */
+    private seen = new Map<number, V3[]>();
+    /** `ball` hace falta para que el que va a recibir levante las manos: sin ella, no las levanta. */
+    begin(time = 0, ball: Flight | null = null) { this.n = 0; this.held = null; this.time = time; this.ball = ball; this.frame++; this.seen.clear(); }
+
+    /** Posición de cada hueso a partir de los giros. */
+    private fk(from = 0) {
+        const { P, Q, rest } = this, par = this.M.parents;
+        if (!from) P[0] = this.root;
+        for (let j = Math.max(1, from); j < HBONES; j++) { const p = par[j]; P[j] = add(P[p], turn(Q[p], sub(rest[j], rest[p]))); }
+    }
+    /** Lo más bajo de los dos botines. */
+    private low() { return Math.min(this.sole(0), this.sole(1)); }
+    private sole(h: number) {
+        const { P, Q, rest } = this, g = this.M.suelo;
+        const f = THIGH[h] + 2, b = f + 1, tip = this.M.punta[h];
+        return Math.min( add(P[f], turn(Q[f], [-0.055, g - rest[f][1], 0]))[1], add(P[b], turn(Q[b], [0, g - rest[b][1], 0]))[1], add(P[b], turn(Q[b], [tip[0] - rest[b][0], g + 0.012 - rest[b][1], tip[2] - rest[b][2]]))[1]);
+    }
+    /** Lee la articulación `j` de una grabación en la fase `t`, sin crear nada. */
+    private sample(c: number[][], t: number, j: number, o: Q4) {
+        const u = (t - Math.floor(t)) * c.length, i = Math.floor(u) % c.length, k = u - Math.floor(u), A = c[i], B = c[(i + 1) % c.length], p = 3 + j * 4;
+        blend(o, A[p], A[p + 1], A[p + 2], A[p + 3], B[p], B[p + 1], B[p + 2], B[p + 3], k);
+    }
+    /** Busca cuándo pisa cada pie en la grabación y arma la tabla para que, apoyado, retroceda siempre a la misma velocidad. */
+    private study(c: number[][]): Gait {
+        const N = 96, G: Gait = { from: [0, 0], to: [0, 0], path: [new Float32Array(STEPS + 1), new Float32Array(STEPS + 1)], sweep: 0, drop: [0, 0] }, g = this.M.suelo;
+        const X: number[][] = [[], []], Y: number[][] = [[], []], R: number[] = [];
+        for (let n = 0; n < N; n++) {
+            const u = (n / N) * c.length, i = Math.floor(u), k = u - i, y = mix(c[i][1], c[(i + 1) % c.length][1], k);
+            this.root = [0, y, 0]; for (let j = 0; j < TAIL; j++) { this.sample(c, n / N, j, this.base[j]); this.Q[j] = this.base[j]; } this.Q[TAIL] = this.Q[HEAD];
+            this.fk(); R.push(y); for (const h of [0, 1]) { X[h].push(this.P[THIGH[h] + 3][0]); Y[h].push(this.sole(h)); }
+        }
+        for (const h of [0, 1]) {
+            const x = (n: number) => X[h][((n % N) + N) % N], y = (n: number) => Y[h][((n % N) + N) % N], min = Math.min(...Y[h]);
+            // Desde lo más bajo, para los dos lados mientras siga cerca del piso y yendo para atrás.
+            let a = Y[h].indexOf(min), b = a; const near = min + 0.055;
+            while (b - a < N * 0.7 && y(a - 1) < near && x(a - 1) > x(a)) a--;
+            while (b - a < N * 0.7 && y(b + 1) < near && x(b + 1) < x(b)) b++;
+            const x0 = x(a), x1 = x(b); let n = a;
+            for (let s = 0; s <= STEPS; s++) { const want = x0 + ((x1 - x0) * s) / STEPS; while (n < b - 1 && x(n + 1) > want) n++; G.path[h][s] = (n + Math.min(1, Math.max(0, (x(n) - want) / (x(n) - x(n + 1) || 1)))) / N; }
+            G.from[h] = a / N; G.to[h] = b / N; G.sweep += (x0 - x1) / 2;
+            G.drop[0] += (R[((a % N) + N) % N] - y(a) + g) / 2; G.drop[1] += (R[((b % N) + N) % N] - y(b) + g) / 2;
+        }
+        return G;
+    }
+    /** La fase del archivo para la pierna `h` cuando su paso va por `c`, con `f` de la vuelta apoyada. */
+    private warp(G: Gait, h: number, c: number, f: number) {
+        c -= Math.floor(c);
+        if (c < f) { const u = (c / f) * STEPS, i = Math.min(STEPS - 1, Math.floor(u)); return mix(G.path[h][i], G.path[h][i + 1], u - i); }
+        return mix(G.to[h], G.from[h] + 1, (c - f) / (1 - f));
+    }
+    /** La corrida: mezcla las dos grabaciones más cercanas a la velocidad. El paso avanza los metros `far`. */
+    private run(sp: number, m: Memo, far: number, i: number, scale: number) {
+        const C = this.M.clips, k = sp < 1.3 ? 0 : sp < 3.9 ? 1 : 2, w = k === 0 ? sp / 1.3 : k === 1 ? (sp - 1.3) / 2.6 : Math.min(1, (sp - 3.9) / 3.3);
+        const A = k === 0 ? C.idle : k === 1 ? C.walk : C.jog, B = k === 0 ? C.walk : k === 1 ? C.jog : C.sprint, ga = this.gait[k], gb = this.gait[k + 1]!;
+        // Cuánto de la vuelta pasa apoyado: lo justo para que el pie cubra el terreno que avanza el cuerpo.
+        const sweep = mix(ga ? ga.sweep : 0, gb.sweep, w) * scale, stride = Math.max(0.2, Math.min(strideOf(sp), sweep / mix(0.5, 0.2, Math.min(1, Math.max(0, sp - 1.2))))), f = Math.min(0.6, Math.max(0.1, sweep / stride));
+        m.cycle += far / stride; m.cycle -= Math.floor(m.cycle);
+        const still = this.time * 0.36 + i * 0.37, c = m.cycle, Q = this.Q, S = this.base;
+        const ar = ga ? this.warp(ga, 0, c, f) : still, al = ga ? this.warp(ga, 1, c + 0.5, f) : still, br = this.warp(gb, 0, c, f), bl = this.warp(gb, 1, c + 0.5, f);
+        // El torso va con el promedio de las dos piernas.
+        const half = (p: number, q: number) => { const d = q - p; return p + (d - Math.round(d)) / 2; }, at = ga ? half(ar, al) : still, bt = half(br, bl);
+        for (let j = 0; j < TAIL; j++) {
+            const leg = j >= LEGS, left = j >= LEGS + 4, o = S[j];
+            this.sample(A, leg ? (left ? al : ar) : at, j, o); this.sample(B, leg ? (left ? bl : br) : bt, j, TMP); blend(o, o[0], o[1], o[2], o[3], TMP[0], TMP[1], TMP[2], TMP[3], w); Q[j] = o;
+        }
+        Q[TAIL] = Q[HEAD];
+        const y = (F: number[][], t: number, a: number) => { const u = (t - Math.floor(t)) * F.length, n = Math.floor(u) % F.length; return mix(F[n][a], F[(n + 1) % F.length][a], u - Math.floor(u)); };
+        this.root[0] = 0; this.root[1] = mix(y(A, at, 1), y(B, bt, 1), w); this.root[2] = mix(y(A, at, 2), y(B, bt, 2), w) * 0.6; this.fk();
+        // La altura sale del pie que pisa; en el aire, un arco corto de un apoyo al otro.
+        const cr = c, cl = (c + 0.5) % 1, g = this.M.suelo, R = cr < f, L = cl < f;
+        // Con los dos apoyados reparte el peso; en el aire también, del que salió al que llega.
+        this.foot = f > 0.5 ? (cr < f - 0.5 ? cr / (f - 0.5) : cl < f - 0.5 ? 1 - cl / (f - 0.5) : cr < 0.5 ? 1 : 0) : R ? 1 : L ? 0 : cr < cl ? 1 - (cr - f) / (0.5 - f) : (cl - f) / (0.5 - f);
+        if (R || L || !ga) this.root[1] += g - (R && L ? this.low() : R ? this.sole(0) : L ? this.sole(1) : this.low());
+        else { const t = (Math.min(cr, cl) - f) / (0.5 - f), T = ((0.5 - f) * stride) / Math.max(1, sp), a = mix(ga.drop[1], gb.drop[1], w), b = mix(ga.drop[0], gb.drop[0], w); this.root[1] = mix(a, b, t) + 4 * t * (1 - t) * Math.min(0.06, 1.23 * T * T); }
+        this.fk();
+    }
+    /** Dobla la pierna `h` para que el tobillo llegue a un punto; el pie no gira. */
+    private leg(h: number, x: number, y: number, z: number) {
+        const { P, Q } = this, t = THIGH[h], k = t + 1, a = t + 2, goal: V3 = [x, y, z], A = Math.hypot(...sub(P[k], P[t])), B = Math.hypot(...sub(P[a], P[k])), v = sub(goal, P[t]), D = Math.min((A + B) * 0.998, Math.max(0.3, Math.hypot(...v))), d = unit(v);
+        const u = (A * A - B * B + D * D) / (2 * D), w = Math.sqrt(Math.max(0, A * A - u * u)), o = unit(add([1, 0, 0], d, -d[0])), K = add(add(P[t], d, u), o, w), W = add(P[t], d, D), q1 = arc(sub(P[k], P[t]), sub(K, P[t])), q2 = arc(sub(P[a], P[k]), sub(W, K));
+        Q[t] = norm(qmul(q1, Q[t])); Q[k] = norm(qmul(q2, Q[k]));
+    }
+    /** De costado o para atrás los pies van hacia donde va el cuerpo, no hacia donde mira. `x`, `z`: hacia dónde va, visto desde el jugador. */
+    private strafe(x: number, z: number) {
+        for (const h of [0, 1]) { const a = this.P[THIGH[h] + 2], off = a[0] + 0.06; this.leg(h, -0.06 + off * x, a[1], a[2] + off * z * 0.7); }
+        this.fk();
+    }
+    /** Agacha el cuerpo sin mover los pies: baja la cadera, la lleva un poco atrás y doblan las rodillas. */
+    private squat(low: number, deep: number) {
+        const r = this.P[THIGH[0] + 2], l = this.P[THIGH[1] + 2];
+        this.root[1] -= (0.1 + 0.1 * deep) * low; this.root[0] -= 0.12 * deep * low; this.fk();
+        this.leg(0, r[0], r[1], r[2]); this.leg(1, l[0], l[1], l[2]); this.fk();
+    }
+    /** Funde los huesos [a, b) con lo que se veía antes: `k` es cuánto queda de aquello. */
+    private fade(m: Memo, a: number, b: number, k: number) {
+        for (let j = a; j < b; j++) { const q = this.Q[j], o = j * 4, F = m.q0, r: Q4 = [0, 0, 0, 1]; blend(r, q[0], q[1], q[2], q[3], F[o], F[o + 1], F[o + 2], F[o + 3], k); this.Q[j] = r; }
+    }
+    /** Inclina un tramo del cuerpo hacia adelante (positivo) sobre el eje de costado. */
+    private tilt(j: number, a: number) { this.Q[j] = qmul(Rz(-a), this.Q[j]); }
+    /** Endereza el torso si quedó más volcado que `max`. Devuelve cuánto lo corrigió. */
+    private upright(max: number) {
+        this.fk(); const d = sub(this.P[NECK], this.P[SP1]), over = Math.atan2(d[0], d[1]) - max; if (over <= 0) return;
+        const w: [number, number][] = [[SP1, 0.6], [SP2, 0.95], [SP3, 1.25], [NECK, 0.7], [HEAD, 0.35]];
+        for (const h of [0, 1]) { for (let j = 0; j < 4; j++) w.push([CLAV[h] + j, 1]); }
+        for (const [j, k] of w) this.tilt(j, -over * k);
+        this.fk();
+    }
+    /** Lleva la muñeca a un punto; el codo apunta hacia `pole`. */
+    private reach(h: number, goal: V3, pole: V3) {
+        const { P, Q } = this, u = CLAV[h] + 1, l = u + 1, w = u + 2, A = Math.hypot(...sub(P[l], P[u])), B = Math.hypot(...sub(P[w], P[l])), v = sub(goal, P[u]), D = Math.min((A + B) * 0.995, Math.max(0.14, Math.hypot(...v))), d = unit(v);
+        const x = (A * A - B * B + D * D) / (2 * D), y = Math.sqrt(Math.max(0, A * A - x * x)), o = unit(add(pole, d, -dot(pole, d))), E = add(add(P[u], d, x), o, y), W = add(P[u], d, D);
+        Q[u] = norm(qmul(arc(sub(P[l], P[u]), sub(E, P[u])), Q[u])); this.fk(l);
+        Q[l] = norm(qmul(arc(sub(P[w], P[l]), sub(W, P[l])), Q[l])); this.fk(w);
+    }
+    /** La mitad de la torsión de la mano la toma el antebrazo: si no, la muñeca se estrangula. */
+    private twist(h: number) {
+        const l = CLAV[h] + 2, w = l + 1, ax = unit(sub(this.rest[w], this.rest[l])), r = qmul(inv(this.Q[l]), this.Q[w]), s = r[0] * ax[0] + r[1] * ax[1] + r[2] * ax[2], a = Math.atan2(s, r[3]), m = Math.atan2(Math.sin(a * 2), Math.cos(a * 2)) / 4;
+        this.Q[l] = norm(qmul(this.Q[l], [ax[0] * Math.sin(m), ax[1] * Math.sin(m), ax[2] * Math.sin(m), Math.cos(m)]));
+    }
+
+    /** Suma un jugador. `stick` es dónde apoya el palo (la pelota, si la lleva). */
+    add(out: Batches, v: View, sport: Sport, d: Dress, holder: boolean, female: boolean, stick: { x: number; y: number; z: number } | null) {
+        if (this.n >= HMAX) return;
+        const { Q, P, M } = this, hk = sport === 'hockey', num = v.num ?? v.slot, fwd = !hk && num < 8, prop = !hk && num < 3, lock = !hk && (num === 3 || num === 4), sp = Math.hypot(v.vx, v.vz), an = v.anim, act = an !== 'move';
+        const tall = (lock ? 1.075 : prop ? 0.985 : num === 8 ? 0.965 : 1.01) * (1 + (((v.i * 37) % 11) - 5) * 0.004) * (female ? 1.01 : 1);
+        // Qué toma la pose: todo el cuerpo o solo del torso para arriba.
+        const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && sp > 2.5), torso = act && an !== 'grab';
+        const crouch = hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : 0;
+        const tuck = !hk && holder && (sp > SPRINT || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
+        // Lo que falta del fundido: 1 recién cambió, 0 ya está en la pose nueva.
+        const left = m.t < m.span ? 1 - ease(m.t / m.span) : 0, at0 = v; if (m.side !== v.side) v = { ...v, side: m.side }; if (left) v = { ...v, x: v.x + m.off0[0] * left, z: v.z + m.off0[1] * left, dir: v.dir + m.off0[2] * left, lift: v.lift + m.off0[3] * left };
+        const prey = v.tie >= 0 ? this.seen.get(v.tie) : undefined, lifting = v.anim === 'lift';
+        // Cuánto dura el agarre: entra con el golpe y suelta cuando están los dos en el piso.
+        const clasp = !prey ? 0 : lifting ? ease(v.at / 0.12) : ease(v.at / 0.1) * (1 - ease((v.at - 0.78) / 0.34));
+        if (prey) { const turnTo = Math.atan2(Math.sin(v.hug - v.dir), Math.cos(v.hug - v.dir)); v = { ...v, dir: v.dir + turnTo * clasp }; }
+        const p = poseOf(v, sport, holder), still = sp < 0.8, span = SPAN[an], low = m.low;
+        // Si venía de otra pose, la nueva entra entera y el fundido hace el resto: pasar por la corrida en el medio era un salto.
+        const kIn = act ? (m.hot || (an === 'flick' && v.how === 1) ? 1 : ease(v.at / (span ? 0.08 : 0.14))) * (span ? 1 - ease((v.at - span + 0.13) / 0.13) : 1) : 0;
+        this.run(m.sp, m, m.turn * engineStride(sp), v.i, tall);
+        const step = this.low(), soleR = this.sole(0), soleL = this.sole(1);
+        if (low && !legs) {
+            const k = low * 0.3; this.tilt(PEL, k);
+this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
+            [SP1, SP2, SP3].forEach((j, i) => this.tilt(j, k + 0.14 * (i + 1) * low)); this.tilt(NECK, 0.46 * low); this.tilt(HEAD, 0.2 * low);
+        } else if (!act && holder && !hk && sp < SPRINT) { this.tilt(SP2, 0.08); this.tilt(SP3, 0.12); }
+        if (!(legs && kIn === 1) && m.sx < 0.97) { this.fk(); this.strafe(m.sx, m.sz); }
+        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : sp > SPRINT ? 0.4 : 0.27);
+        let base: Q4 = Q[PEL];
+        if (act) {
+            const flat = ['ready', 'trap', 'bind', 'pass', 'lift', 'flick', 'drag', 'back', 'scoop'].includes(an), pel = qmul(p.roll ? Rx(p.roll) : [0, 0, 0, 1], Rz(-p.pitch)), put = (j: number, q: Q4) => { Q[j] = lerp(Q[j], q, kIn); };
+            if (legs) {
+                base = pel; put(PEL, pel);
+                for (const h of [0, 1]) { const l = h ? p.legL : p.legR, t = THIGH[h], o = Rx(h ? 0.07 + p.open[1] : -0.07 - p.open[0]), a = l[0], b = l[0] - l[1], f: Q4 = flat ? [0, 0, 0, 1] : qmul(pel, Rz(b + Math.max(-0.7, Math.min(0.35, -b > 0.3 ? -0.45 : -b)))); put(t, qmul(qmul(pel, qmul(o, Rz(a))), this.down[t])); put(t + 1, qmul(qmul(pel, qmul(o, Rz(b))), this.down[t + 1])); put(t + 2, f); put(t + 3, f); }
+            }
+            if (torso) {
+                const T = qmul(qmul(base, Rz(-p.lean)), Ry(p.twist)), H = qmul(T, Rz(p.lean * 0.6 - p.head + p.pitch * 0.4));
+                put(SP1, lerp(base, T, 0.35)); put(SP2, lerp(base, T, 0.7)); put(SP3, T); put(NECK, lerp(T, H, 0.5)); put(HEAD, H);
+            }
+            const T = Q[SP3];
+            for (const h of [0, 1]) {
+                const a = h ? p.armL : p.armR, s = h ? -1 : 1, c = CLAV[h], up = a[0] > 1.57, F = qmul(qmul(T, Rx(-s * (up ? -a[1] : a[1]))), Rz(a[0] + p.lean * (hk ? 0.55 : 0.2))), rise = Math.min(0.42, Math.max(0, Math.max(a[0], a[1]) - 1) * 0.28);
+                put(c, qmul(T, Rx(-s * rise))); put(c + 1, qmul(F, this.down[c + 1])); put(c + 2, qmul(qmul(F, Rz(a[2])), this.down[c + 2])); put(c + 3, qmul(qmul(F, Rz(a[2] * 1.12 + 0.12)), this.down[c + 3]));
+            }
+        }
+        // La cola del pelo queda atrás cuando corre.
+        Q[TAIL] = qmul(Q[HEAD], Rz(-0.1 - Math.min(0.8, sp * 0.09) + Math.sin(v.phase * 2) * 0.12 * Math.min(1, sp / 4)));
+        // Las piernas que venían corriendo y siguen corriendo no se tocan: congelarlas las haría patinar.
+        const whole = left > 0 && m.hot && (legs || m.legs0 > 0.15); m.whole = whole; if (left) this.fade(m, whole ? PEL : SP1, whole ? TAIL : LEGS, left);
+        // El que espera el pase gira hacia la pelota.
+        const wait = hk || holder ? 0 : this.expect(v, tall, m);
+        if (wait) { const yaw = Math.max(-1.2, Math.min(1.2, Math.atan2(WAIT[2], WAIT[0]))) * wait; for (let j = SP2; j < LEGS; j++) Q[j] = qmul(Ry(-yaw * (j === SP2 ? 0.2 : j === NECK ? 0.6 : j === HEAD ? 0.8 : 0.4)), Q[j]); }
+        this.fk();
+        // El que pisa, pisa el piso.
+        const g = M.suelo, hop = an === 'joy' && sp < 2.6 ? Math.abs(Math.sin(v.at * 5 + v.i * 1.3)) * 0.22 : 0, onRun = (soleR - this.sole(0)) * this.foot + (soleL - this.sole(1)) * (1 - this.foot), low1 = this.low();
+        // Corriendo manda el pie que pisa: si mandara el más bajo, agachado el cuerpo subiría y bajaría a cada paso.
+        const byFeet = mix(Math.max(onRun, g - 0.015 - low1), (legs ? g : step) - low1, legs ? kIn : 0);
+        this.root[1] += (legs && p.h !== null ? mix(byFeet, p.h + g - this.root[1], kIn) : byFeet) + hop; this.fk();
+        if (whole) { this.root[0] = mix(this.root[0], m.root0[0], left); this.root[1] = mix(this.root[1], m.root0[1], left); this.fk(); }
+        // Acostado no importa, pero a medida que se para los botines no pueden quedar bajo el pasto.
+        if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && under > 0) { this.root[1] += under * up; this.fk(); } }
+
+        if (prey && !lifting) {
+            // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
+            const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;
+            const spot = v.how ? prey[0] : lerpV(prey[3], prey[4], 0.5), far = v.how === 1 ? mix(0.3, 0.9, ease((v.at - 0.3) / 0.32)) : 0.34;
+            // Si el otro ya se vino abajo, el que lo abraza de atrás baja con él.
+            const oy = v.lift - g * tall, gap = spot[1] + 0.16 - (oy + ((L[1] + O[1]) / 2) * tall); if (v.how === 2 && gap < 0) { this.root[1] = Math.max(Math.min(this.root[1], g + 0.23), this.root[1] + (gap / tall) * clasp * 0.8); this.fk(); for (let k = 0; k < 7 && this.low() < g - 0.01; k++) { for (const t of THIGH) for (let j = 1; j < 4; j++) this.tilt(t + j, 0.22); this.fk(); } }
+            v = { ...v, x: v.x + (spot[0] - Math.cos(v.hug) * far - (v.x + mx * cs - mz * sn)) * clasp, z: v.z + (spot[2] - Math.sin(v.hug) * far - (v.z + mx * sn + mz * cs)) * clasp };
+        }
+        // De la cancha al cuerpo y al revés.
+        const c = Math.cos(v.dir), s = Math.sin(v.dir), oy = v.lift - g * tall;
+        const local = (x: number, y: number, z: number): V3 => { const dx = (x - v.x) / tall, dz = (z - v.z) / tall; return [dx * c + dz * s, (y - oy) / tall, dz * c - dx * s]; };
+        const world = (a: V3): V3 => [v.x + (a[0] * c - a[2] * s) * tall, oy + a[1] * tall, v.z + (a[0] * s + a[2] * c) * tall];
+        const T = Q[SP3], from = (o: V3, q: V3) => add(o, turn(T, q)); let hr = 0, hl = 0, tip: V3 | null = null, top: V3 | null = null;
+        const down = an === 'dive' || an === 'save' || an === 'fall', armed = hk && an !== 'joy' && an !== 'sad';
+        if (armed) {
+            const sw = an === 'swing', e = ease(v.at / 0.26), carry = !sw && !act && !stick && sp > 2.4, f = sw ? mix(0.76, 0.95, e) : carry ? 0.62 : 0.72, sd = sw ? mix(0.12, -0.12, e) : carry ? 0.5 : 0.32; hr = 1;
+            tip = stick ? local(stick.x, stick.y, stick.z) : [f, g + (sw ? 0.04 + 1.1 * e * e : carry ? 0.42 : 0.05), sd];
+            // El motor larga la bocha en el cuadro 0: todos los golpes arrancan en el impacto, con el palo donde estaba la bocha, y siguen de largo.
+            const stroke: V3 | null = an === 'drag' ? [dragTip(v.at)[0], g + 0.05, dragTip(v.at)[1]] : an === 'flick' ? (v.how === 1 ? [mix(1.1, 0.95, e), g + 0.05 + 1.05 * e * e, mix(0.22, -0.2, e)] : [mix(0.78, 1.1, e), g + 0.05 + 0.8 * e * e, mix(0.18, 0.02, e)]) : an === 'back' ? [mix(0.74, 0.8, e), g + 0.05 + 0.42 * e * e, mix(0, 0.62, e)] : an === 'scoop' ? [mix(0.76, 0.95, e), g + 0.04 + 1.25 * e * e, 0.12] : an === 'pass' ? [mix(0.76, 0.98, e), g + 0.05 + 0.3 * e * e, mix(0.14, -0.1, e)] : null;
+            if (stroke && !stick) tip = stroke;
+            if (stick) tip = add(tip, unit([-tip[0], 0, -tip[2]]), 0.07);
+            const from0 = left && m.armed0 ? left : 0; if (from0) tip = lerpV(tip, [m.stick0[3], m.stick0[4], m.stick0[5]], stick ? from0 * from0 : from0);
+            if (!down && !v.gk) {
+                hl = 1; const L = 1, arm = 0.52, goal = tip, grip = sw || an === 'pass' ? 0.17 : 0.4; let ax: V3 = [0, -1, 0];
+                // El palo mide siempre lo mismo. Si las manos no llegan, se agacha un poco más; si tampoco, el palo queda corto.
+                for (let k = 0; k < 6; k++) {
+                    const a0 = add(lerpV(P[7], P[11], 0.62), turn(Q[SP1], sw ? [mix(0.26, 0.34, e), -0.42 + 0.2 * e, mix(0.03, -0.02, e)] : carry ? [0.24, -0.3, -0.06] : [0.24, -0.42, 0])); ax = unit(sub(goal, a0));
+                    top = add(a0, ax, Math.min(0.1, Math.max(-0.12, Math.hypot(...sub(goal, a0)) - L))); if (from0) { top = lerpV(top, [m.stick0[0], m.stick0[1], m.stick0[2]], from0); ax = unit(sub(goal, top)); }
+                    const miss = Math.max(Math.hypot(...sub(add(top, ax, 0.07), P[11])), Math.hypot(...sub(add(top, ax, grip), P[7])), Math.hypot(...sub(goal, top)) - L + arm) - arm;
+                    if (miss < 0.01 || k === 5 || sw || carry) break;
+                    const b = Math.min(0.07, miss * 0.45); this.tilt(SP1, b * 0.6); this.tilt(SP2, b); this.tilt(SP3, b * 1.3); for (const h of [0, 1]) for (let j = 0; j < 4; j++) this.tilt(CLAV[h] + j, b); this.tilt(NECK, b * 0.7); this.tilt(HEAD, b * 0.35); this.fk();
+                }
+                tip = add(top!, ax, L); if (tip[1] < g + 0.03) { tip[1] = g + 0.03; ax = unit(sub(tip, top!)); }
+                // La mano de abajo sube por el palo lo que haga falta para llegar.
+                let low = grip; while (low > 0.16 && Math.hypot(...sub(add(top!, ax, low), P[7])) > arm + 0.03) low -= 0.02;
+                this.hold(1, add(top!, ax, 0.07), ax, [-0.1, -0.25, -1]); this.hold(0, add(top!, ax, low), ax, [-0.55, -0.3, 0.8]);
+            } else {
+                const w = CLAV[0] + 3; top = add(add(P[w], turn(Q[w], M.mano.r.nud), 0.7), turn(Q[w], M.mano.r.n), 0.026); const ax = unit(sub(tip, top)); if (!down) { this.hold(0, top, ax, [-0.6, -0.4, 0.7]); } tip = add(top, ax, 0.8); top = add(top, ax, -0.14);
+                if (tip[1] < g + 0.03) tip[1] = g + 0.03;
+            }
+        } else if (!hk && holder && !['pass', 'kick', 'jump', 'drop'].includes(an)) {
+            const X = unit(turn(T, tuck ? [0.93, 0.42, -0.12] : [0.94, 0.34, 0])), at = from(P[SP3], tuck ? [0.12, 0.05, 0.236] : [0.33, 0.04, 0]);
+            // La mano se calcula desde la pelota: queda apoyada en el cuero, nunca adentro.
+            this.cup(0, at, X, turn(T, tuck ? [-0.1, 0.8, -0.6] : [0, 0.3, -1]), turn(T, tuck ? [-1, -0.25, 0.35] : [-0.5, -0.55, 0.65])); hr = 2;
+            if (!tuck) { this.cup(1, at, X, turn(T, [0, 0.3, 1]), turn(T, [-0.5, -0.55, -0.65])); hl = 2; }
+        }
+
+        if (prey && clasp > 0.05) {
+            const fx = Math.cos(v.hug), fz = Math.sin(v.hug), th = Math.hypot(prey[3][0] - v.x, prey[3][2] - v.z) < Math.hypot(prey[4][0] - v.x, prey[4][2] - v.z) ? prey[3] : prey[4];
+            const tight = v.how === 1 && !lifting ? clasp * (1 - ease((v.at - 0.4) / 0.2)) : clasp; // de frente, suelta al caer
+            for (const h of [0, 1]) {
+                const s = h ? -1 : 1, C = lifting ? th : v.how ? prey[0] : lerpV(prey[3], prey[4], 0.5), on = lifting ? 0 : 0.17, w = lifting ? 0.11 : 0.1, now = P[CLAV[h] + 3];
+                const goal = local(C[0] + fx * on - fz * s * w, Math.max(0.1, C[1] + (lifting ? -0.05 : v.how ? 0.08 : 0)), C[2] + fz * on + fx * s * w);
+                this.reach(h, lerpV(now, goal, tight), [-0.2, lifting ? -0.2 : 0.1, s]);
+            }
+        }
+        if (wait) {
+            // Las dos manos a donde va a llegar la pelota, una de cada lado.
+            const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = Math.hypot(...d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
+            for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.12 : 0.12; this.reach(h, lerpV(now, [c0[0] + q[0] * R + side[0] * k, c0[1] + y * R, c0[2] + q[2] * R + side[2] * k], wait), [-0.3, -0.9, h ? -0.5 : 0.5]); }
+        }
+        if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); else m.gripping = false;
+        if (left && !armed) { this.fade(m, ARMS, LEGS, left); this.fk(); }
+        if (hr === 2) {
+            // La pelota va donde quedó la mano, también a mitad del fundido.
+            const w = CLAV[0] + 3, C = world(add(P[w], turn(Q[w], M.mano.r.pc))), D = turn(Q[w], M.mano.r.px), W = (q: V3): V3 => [q[0] * c - q[2] * s, q[1], q[0] * s + q[2] * c], a = W(D), b = unit(cross(Math.abs(a[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], a)), e = cross(a, b);
+            this.held = new Float32Array([a[0], a[1], a[2], 0, e[0], e[1], e[2], 0, b[0], b[1], b[2], 0, C[0], C[1], C[2], 1]);
+        }
+        this.keep(m, v, at0, tip, top, legs ? kIn : 0, world);
+        this.seen.set(v.i, [P[PEL], P[THIGH[0] + 1], P[THIGH[1] + 1], lerpV(P[THIGH[0]], P[THIGH[0] + 1], 0.6), lerpV(P[THIGH[1]], P[THIGH[1] + 1], 0.6)].map(world));
+
+        // Los huesos a la textura: giro, tamaño y lugar en la cancha.
+        const o0 = this.n * HROW * 4, D = this.data;
+        for (let j = 0; j < HBONES; j++) {
+            const [x, y, z, w] = Q[j], b = this.rest[j], q = P[j], o = o0 + j * 12;
+            const r = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+            const t = [0, 1, 2].map((k) => q[k] - r[k * 3] * b[0] - r[k * 3 + 1] * b[1] - r[k * 3 + 2] * b[2]);
+            for (let k = 0; k < 3; k++) { D[o + k] = (r[k] * c - r[6 + k] * s) * tall; D[o + 4 + k] = r[3 + k] * tall; D[o + 8 + k] = (r[k] * s + r[6 + k] * c) * tall; }
+            D[o + 3] = v.x + (t[0] * c - t[2] * s) * tall; D[o + 7] = oy + t[1] * tall; D[o + 11] = v.z + (t[0] * s + t[2] * c) * tall;
+        }
+        const tint = (k: number, q: RGB, w: number) => { const o = o0 + (HBONES * 3 + k) * 4; D[o] = q[0]; D[o + 1] = q[1]; D[o + 2] = q[2]; D[o + 3] = w; };
+        const st = v.look.style, cap = !v.gk && !hk && st === 2 && fwd, hair = female ? (st === 3 ? 2 : st === 1 ? 1 : 0) : st === 1 ? 1 : st === 2 ? ((v.i * 7 + v.slot) % 3 ? 0 : 2) : 0;
+        const mask = (v.gk ? 1 << TAG.keeper : cap ? 1 << TAG.cap : 1 << (TAG.hair + hair)) | (hk && female && !v.gk ? 1 << TAG.skirt : 1 << TAG.shorts) | (1 << (TAG.hand + hr)) | (1 << (TAG.hand + 3 + hl));
+        tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, !female && (v.i * 7 + v.slot * 3) % 5 < 2 ? 1 : 0);
+        tint(4, color(v.look.skin), v.gk ? 1 : 0); tint(5, color(v.look.hair), (v.i * 5) % SHOES);
+        // Volumen: los pilares más anchos, los tres cuartos más finos.
+        const bulk = hk ? -0.001 : (prop ? 0.02 : lock ? 0.009 : fwd ? 0.011 : 0) + (v.fue - 0.6) * 0.012;
+        tint(6, [Math.max(-0.003, bulk), v.gk ? 0.022 : 0, (v.i * 0.37) % 1], still ? 0 : 1);
+        tint(7, d.collar, d.side ? 1 : 0); tint(8, d.cuff, 0); tint(9, d.side ?? d.a, 0); tint(10, d.c, 0); tint(11, d.d, 0);
+        this.n++;
+        if (tip && top) {
+            const a = world(top), b = world(tip), dir = unit(sub(b, a)), L = Math.hypot(...sub(b, a)), ink: RGB = lum('#' + d.b.map((q) => Math.round(q * 255).toString(16).padStart(2, '0')).join('')) < 0.2 ? [0.95, 0.95, 0.93] : d.b;
+            const at = (k: number): V3 => add(a, dir, L * k), seg = (x: V3, y: V3, r: number, q: RGB) => beam(out, x[0], x[1], x[2], y[0], y[1], y[2], r, q);
+            seg(a, at(0.46), 0.0155, [0.1, 0.1, 0.12]); seg(at(0.44), b, 0.0145, ink);
+            // El gancho, hacia adelante.
+            const f: V3 = [c, 0, s], n = unit(add(f, dir, -dot(f, dir))); let was = b;
+            for (let k = 1; k <= 5; k++) { const t = (k / 5) * 2.9, q = add(add(b, n, 0.036 * (1 - Math.cos(t))), dir, 0.034 * Math.sin(t)); seg(was, q, 0.018, ink); was = q; }
+        }
+    }
+    /** Trae lo último que se dibujó del jugador y decide si hay que fundir. Si la imagen saltó (repetición, corte), empieza de cero. */
+    private recall(v: View, mode: number, crouch: number, sp: number): Memo {
+        let m = this.memo.get(v.i); if (!m) this.memo.set(v.i, m = new Memo());
+        const same = m.anim === v.anim && v.at >= m.at - 1e-6, dt = same ? v.at - m.at : v.at, turn = (v.phase - m.phase) / (Math.PI * 2);
+        if (m.mode < 0 || this.time < m.time || this.frame - m.frame > 1 || dt > 0.25 || Math.hypot(v.x - m.x, v.z - m.z) > 1.2 || turn < -1e-4 || turn > 0.5) {
+            m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0;
+        } else {
+            m.t += dt; m.turn = turn; m.low += (crouch - m.low) * Math.min(1, dt * 9); m.dt = dt;
+            // Un choque lo frena de golpe, pero el paso no puede saltar de una fase a otra.
+            m.sp += Math.max(-16 * dt, Math.min(16 * dt, sp - m.sp));
+            const to = sp > 0.25 ? Math.atan2(v.vz, v.vx) - v.dir : 0, k = Math.min(1, dt * 9); m.sx += (Math.cos(to) - m.sx) * k; m.sz += (Math.sin(to) - m.sz) * k;
+            // El costado se da vuelta cuando el que gira cruza la línea de costado: en medio de un gesto vale el del principio.
+            if (!same) m.side = v.side;
+            const d = Math.atan2(Math.sin(m.dir - v.dir), Math.cos(m.dir - v.dir)), spun = Math.abs(d) > 0.15 + dt * 11;
+            if (!same || mode !== m.mode || spun) {
+                const busy = m.t < m.span && m.whole; // si lo agarra a mitad de otro fundido, sigue siendo de cuerpo entero
+                // Del piso o del montón se sale más despacio que de un gesto.
+                const was = m.anim;
+                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? 0.28 : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
+                m.legs0 = busy ? 1 : m.legs; m.armed0 = m.armed; m.q0.set(m.q); m.root0.set(m.root); m.stick0.set(m.stick); m.off0.set(m.off);
+                if (spun) m.off0[2] = Math.atan2(Math.sin(m.off0[2] + d), Math.cos(m.off0[2] + d));
+                if (Math.abs(m.lift - v.lift) > 0.08) m.off0[3] += m.lift - v.lift;
+            }
+        }
+        m.anim = v.anim; m.at = v.at; m.mode = mode; m.phase = v.phase; m.x = v.x; m.z = v.z; m.dir = v.dir; m.lift = v.lift; m.time = this.time; m.frame = this.frame; m.team = v.team;
+        return m;
+    }
+    /** Guarda lo que se dibujó. `v` es la vista corrida y `real`, la del motor. */
+    private keep(m: Memo, v: View, real: View, tip: V3 | null, top: V3 | null, legs: number, world: (a: V3) => V3) {
+        for (let j = 0; j < HBONES; j++) { const q = this.Q[j], o = j * 4; m.q[o] = q[0]; m.q[o + 1] = q[1]; m.q[o + 2] = q[2]; m.q[o + 3] = q[3]; }
+        m.root.set(this.root); m.legs = legs; m.armed = !!tip && !!top; if (tip && top) { m.stick.set(top, 0); m.stick.set(tip, 3); }
+        m.off[0] = v.x - real.x; m.off[1] = v.z - real.z; m.off[2] = Math.atan2(Math.sin(v.dir - real.dir), Math.cos(v.dir - real.dir)); m.off[3] = v.lift - real.lift;
+        m.spot.set(world(this.P[SP3]), 0); m.spot.set(world(this.P[PEL]), 3);
+        if (this.ball?.holder === v.i) { this.lastTeam = v.team; this.lastHolder = v.i; }
+    }
+    /** Cuánto levanta las manos el que va a recibir, de 0 a 1. Deja en WAIT dónde va a llegar la pelota, visto desde el jugador. */
+    private expect(v: View, tall: number, m: Memo): number {
+        const b = this.ball; let want = 0;
+        if (b && b.holder < 0 && v.anim === 'move' && v.i !== this.lastHolder) {
+            const rx = v.x - b.x, rz = v.z - b.z, ux = b.vx - v.vx, uz = b.vz - v.vz, uu = ux * ux + uz * uz, t = (rx * ux + rz * uz) / (uu || 1), y = b.y + b.vy * t - 4.9 * t * t;
+            // Solo si viene hacia él, de un compañero o de arriba.
+            if (uu > 9 && (t > 0 || rx * rx + rz * rz < 2) && t < 0.55 && Math.hypot(rx - ux * t, rz - uz * t) < 1.7 && y > 0.3 && y < 2.9 && (v.team === this.lastTeam || this.lastTeam < 0 || b.y > 2.6)) {
+                want = ease((0.55 - t) / 0.25); const k = Math.max(0, t - 0.12), dx = b.x + ux * k - v.x, dz = b.z + uz * k - v.z, c = Math.cos(v.dir), s = Math.sin(v.dir);
+                WAIT[0] = (dx * c + dz * s) / tall; WAIT[1] = y / tall + this.M.suelo; WAIT[2] = (dz * c - dx * s) / tall; m.goal.set(WAIT, 0);
+            }
+        }
+        m.ready += (want - m.ready) * Math.min(1, m.dt * 16); if (m.ready < 0.02) { m.ready = 0; return 0; }
+        if (!want) { WAIT[0] = m.goal[0]; WAIT[1] = m.goal[1]; WAIT[2] = m.goal[2]; }
+        return m.ready;
+    }
+    /** En el scrum y el ruck cada mano agarra al que tiene más cerca: la espalda o la cadera. Si no hay nadie, queda baja y adelante. */
+    private bind(v: View, m: Memo, world: (a: V3) => V3, local: (x: number, y: number, z: number) => V3, k: number, c: number, s: number) {
+        const { P } = this;
+        for (const h of [0, 1]) {
+            const e = h ? -1 : 1, S = P[CLAV[h] + 1], sh = world(S), nx = sh[0] + c * 0.38 - s * e * 0.14, ny = sh[1] - 0.12, nz = sh[2] + s * 0.38 + c * e * 0.14; let best = 0.62, pick = -1, gx = 0, gy = 0, gz = 0;
+            for (const [i, o] of this.memo) {
+                if (i === v.i || this.frame - o.frame > 1) continue;
+                for (let a = 0; a < 2; a++) {
+                    let x = o.spot[a * 3], y = o.spot[a * 3 + 1], z = o.spot[a * 3 + 2]; if (Math.abs(x - sh[0]) > 1 || Math.abs(z - sh[2]) > 1) continue;
+                    const dx = sh[0] - x, dy = sh[1] - y, dz = sh[2] - z, d = Math.hypot(dx, dy, dz) || 1; if (d > 0.82) continue;
+                    // La mano apoya afuera del cuerpo, no en el centro.
+                    x += (dx / d) * 0.15 - s * e * 0.05; y += (dy / d) * 0.15 + 0.03; z += (dz / d) * 0.15 + c * e * 0.05;
+                    const id = i * 2 + a, cost = Math.hypot(x - nx, y - ny, z - nz) - (o.team === v.team ? 0.08 : 0) - (id === m.grip[h] ? 0.12 : 0);
+                    if (cost < best) { best = cost; pick = id; gx = x; gy = y; gz = z; }
+                }
+            }
+            const goal: V3 = pick < 0 ? [S[0] + 0.34, S[1] - 0.4, S[2] - e * 0.03] : local(gx, gy, gz), q = m.gripping ? Math.min(1, m.dt * 10) : 1, o = h * 3;
+            m.grip[h] = pick; for (let a = 0; a < 3; a++) m.goal[o + a] += (goal[a] - m.goal[o + a]) * q;
+            this.reach(h, lerpV(P[CLAV[h] + 3], [m.goal[o], m.goal[o + 1], m.goal[o + 2]], k), [-0.3, -0.5, e]);
+        }
+        m.gripping = true;
+    }
+    /** La mano `h` cerrada sobre el palo en `at`; `ax` va del tope a la pelota. */
+    private hold(h: number, at: V3, ax: V3, pole: V3) {
+        const H = h ? this.M.mano.l : this.M.mano.r, l = CLAV[h] + 2, w = l + 1, c = add([H.nud[0] * 0.7, H.nud[1] * 0.7, H.nud[2] * 0.7], H.n, 0.026); let goal = add(at, [-0.05, 0.03, 0]);
+        for (let k = 0; k < 4; k++) {
+            this.reach(h, goal, pole);
+            const a = unit(sub(this.P[w], this.P[l])), f = unit(add(add(a, ax, -dot(a, ax)), ax, h ? 0.16 : 0.25));
+            this.Q[w] = frame(H.f, H.ax, f, [-ax[0], -ax[1], -ax[2]]); goal = sub(at, turn(this.Q[w], c));
+        }
+        this.reach(h, goal, pole); this.twist(h);
+    }
+    /** La mano `h` apoyada en la pelota: `c` es el centro, `X` la punta de adelante y `N` hacia dónde empuja la palma. */
+    private cup(h: number, c: V3, X: V3, N: V3, pole: V3) {
+        const H = h ? this.M.mano.l : this.M.mano.r, w = CLAV[h] + 3, q = frame(H.px, H.n, X, N);
+        this.reach(h, sub(c, turn(q, H.pc)), pole); this.Q[w] = q; this.twist(h);
+    }
+}

@@ -1,0 +1,136 @@
+/* La portada con todos los modos, y lo propio de copas y práctica. Mira el ancho del juego, no el de la ventana. */
+
+.menu button, .drills button { display: grid; align-content: center; gap: 3px; min-height: 68px; padding: 10px 14px; text-align: left; background: var(--card); color: #14201b; border: 0; border-radius: 10px; }
+
+.menu strong, .drills strong { font-size: 19px; font-weight: 900; line-height: 1.1; }
+.menu span, .drills span { font-size: 14px; line-height: 1.3; }
+.drills { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.drills button { min-height: 96px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .menu button, .drills button { transition: transform .16s ease-out; }
+    .menu button:hover, .drills button:hover { transform: translateY(-2px); }
+}
+/* Celular acostado: el título y las camisetas dejan lugar a los modos. */
+
+/* Pantalla baja: los nueve modos entran sin deslizar. */
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.history li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; padding: 8px 12px; background: var(--card); border-radius: 7px; }
+.history b { font-variant-numeric: tabular-nums; }
+.history em { font-style: normal; font-weight: 700; }
+.rank summary { min-height: 44px; display: flex; align-items: center; font-size: 18px; font-weight: 900; cursor: pointer; }
+.rank summary::before { content: '+'; width: 22px; }
+.rank[open] summary::before { content: '−'; }
+.rank ol { margin: 0; padding: 0; display: grid; gap: 3px; list-style: none; }
+.rank li { display: flex; align-items: center; gap: 9px; padding: 6px 12px; background: var(--card); border-radius: 6px; }
+.rank u { min-width: 26px; text-decoration: none; font-variant-numeric: tabular-nums; }
+.rank li span { flex: 1; }
+.rank li b { font-variant-numeric: tabular-nums; }
+.rank li[data-me] { background: #ffe14d; color: #14201b; }
+.rank small { display: block; font-size: 13px; }
+.rank .gap { justify-content: center; background: none; padding: 0; }
+.rank i, .pos i { font-style: normal; font-size: 13px; font-weight: 700; color: #a3260f; white-space: nowrap; }
+.rank i[data-up], .pos i[data-up] { color: #0b5f36; }
+.flag { margin: 0; padding: 10px 14px; border-radius: 8px; background: #ffe14d; color: #14201b; font-weight: 700; }
+.plan { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.plan li, .news li { padding: 8px 12px; background: var(--card); border-radius: 7px; }
+.plan li[data-on] { font-weight: 800; }
+.plan li[data-on]::before { content: 'Ahora: '; }
+.news { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.news li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.filter label { flex: 1 1 150px; }
+.filter input, .filter select { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px; color: #14201b; background: #fff; border: 1px solid #7d8a83; border-radius: 8px; }
+/* El rugby suma la columna del seven. */
+
+/* Salir campeón. */
+.won { position: relative; isolation: isolate; overflow: hidden; min-height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); align-items: center; gap: 24px; padding: max(20px, var(--st)) max(32px, var(--sr)) max(20px, var(--sb)) max(32px, var(--sl)); background: #14201b; color: #fff; }
+.wonArt { display: flex; align-items: flex-end; justify-content: center; }
+.wonArt svg:first-child { width: min(100%, 62cqh); height: auto; } .wonArt svg + canvas { width: min(34%, 26cqh); height: auto; margin-left: -9%; }
+.wonText { display: grid; gap: 10px; max-width: 620px; }
+.wonText p { margin: 0; font-size: 16px; line-height: 1.4; }
+.wonText h2 { margin: 0; font: 900 clamp(44px, 11cqw, 120px)/.88 'Dharma Gothic Expanded Heavy', 'Dharma Gothic Expanded', var(--font-primary, 'Outfit'), sans-serif; color: #ffe14d; outline: none; }
+.wonText .wonCup { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.wonText .wonScore { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; } .wonScore span { font-size: 16px; font-weight: 600; }
+.wonText ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; }
+.wonText button:focus-visible { outline-color: #fff; }
+.paper { position: absolute; inset: 0; z-index: -1; pointer-events: none; } .paper i { position: absolute; top: -20px; width: 9px; height: 16px; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .paper i { animation: caer linear infinite; } }
+@keyframes caer { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: .7; transform: translateY(110cqh) rotate(560deg); } }
+@container (max-width: 560px) { .won { grid-template-columns: minmax(0, 1fr); align-content: center; } .wonArt svg:first-child { width: 34cqh; } }
+@container (max-height: 460px) { .won { gap: 16px; } .wonText { gap: 6px; } .wonText h2 { font-size: clamp(40px, 8cqw, 64px); } .wonText .wonCup { font-size: 20px; } .wonText .wonScore { font-size: 26px; } .wonText p { font-size: 14px; } .wonText .wonScore span { font-size: 14px; } }
+
+/* Historia, contratos y copia del club. */
+.shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; }
+.shelf li { display: grid; grid-template-columns: 64px auto 1fr; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border-radius: 10px; }
+.shelf strong { font-size: 34px; font-weight: 900; line-height: 1; } .shelf span { font-weight: 700; line-height: 1.2; }
+.shelf small, .people small { display: block; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.people li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; padding: 8px 14px; background: var(--card); border-radius: 8px; }
+.people span { font-weight: 700; line-height: 1.2; } .people b { font-variant-numeric: tabular-nums; }
+.deals { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deals li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px; background: var(--card); border-radius: 9px; }
+.deals li > b { font-size: 21px; font-weight: 900; } .deals span { font-weight: 700; line-height: 1.2; } .deals span small { display: block; font-size: 14px; font-weight: 500; }
+.deals button { display: grid; justify-items: center; align-content: center; line-height: 1.15; } .deals button small { font-size: 13px; font-weight: 500; }
+@container (max-width: 700px) { .deals li { grid-template-columns: 36px minmax(0, 1fr); } .deals li > div { grid-column: 2; } }
+.bye { display: grid; gap: 12px; padding: 18px; background: #14201b; color: #fff; border-radius: 12px; } .bye h3 { margin: 0; } .bye li { background: rgba(255, 255, 255, .1); }
+.bye button:focus-visible { outline-color: #fff; }
+.backup { display: grid; gap: 10px; } .backup label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; } .backup p { margin: 0; }
+.backup textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 400 16px/1.3 ui-monospace, monospace; color: #14201b; background: #fff; border: 1px solid #7d8a83; border-radius: 8px; word-break: break-all; }
+.bad { font-weight: 700; color: #a3260f; } .bad:empty { display: none; }
+
+
+.bye p, .bye small { color: #fff; }
+@container (min-width: 1100px) { .rank ol { columns: 2; column-gap: 28px; } .rank li { break-inside: avoid; } }
+
+/* ---------- tutorial ---------- */
+.guide { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.guide li { padding: 12px 14px; background: var(--card); border-radius: 10px; } .guide strong { font-size: 17px; font-weight: 800; line-height: 1.15; } .guide p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+.steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.steps button { width: 100%; min-height: 72px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 8px 14px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
+.steps + button { min-width: 260px; padding: 0 24px; }
+.steps b { grid-row: 1 / 3; font-size: 30px; font-weight: 900; } .steps strong { align-self: end; font-size: 17px; font-weight: 800; line-height: 1.1; } .steps small { align-self: start; font-size: 13px; }
+.steps button[data-done] { background: var(--turf); } .steps button[data-done] > * { color: #fff; }
+.mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mine button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 24px; align-items: center; gap: 8px; padding: 4px 8px 4px 10px; font-size: 15px; text-align: left; color: inherit; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
+.mine button[aria-pressed='true'] { border-color: var(--turf); } .mine button[data-next] { background: #fff3b8; color: #14201b; }
+.mine u { text-decoration: none; font-weight: 700; font-variant-numeric: tabular-nums; } .mine span { font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; } .mine small { display: block; font-size: 13px; font-weight: 500; } .mine b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mine em { grid-column: 3 / 5; font-style: normal; font-size: 13px; font-weight: 800; } .mine i { width: 24px; height: 24px; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 900; color: #fff; background: #5a635f; border-radius: 5px; } .mine i[data-w='G'] { background: #1f7a3c; } .mine i[data-w='P'] { background: #b3202c; }
+.chapter + .chapter { margin-top: 18px; } .chapter h3 { margin: 0 0 8px; }
+.words { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 26px; } .words div { padding: 9px 0; border-bottom: 1px solid var(--line); } .words dt { font-size: 16px; font-weight: 800; } .words dd { margin: 2px 0 0; font-size: 14px; line-height: 1.35; }
+.keys { width: 100%; max-width: 1000px; border-collapse: collapse; font-size: 14px; line-height: 1.3; } .keys th, .keys td { padding: 8px 12px 8px 0; text-align: left; border-bottom: 1px solid var(--line); } .keys th { font-weight: 700; }
+
+/* ---------- pirámide real y sobres ---------- */
+.zones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; align-content: start; }
+ul.zones li button { width: 100%; min-height: 68px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } ul.zones strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; } .zones small { font-size: 13px; line-height: 1.25; }
+.ladder { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; } .ladder li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--card); border-radius: 9px; font-size: 14px; line-height: 1.35; } .ladder li[data-me] { box-shadow: inset 5px 0 0 var(--turf); } .ladder strong { display: block; font-size: 16px; font-weight: 800; }
+.packs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.packs li { display: grid; gap: 6px; padding: 12px; background: var(--card); border-radius: 12px; } .packs i { height: 46px; border-radius: 7px; background: #b9784a; } .packs [data-p='plata'] i { background: #b8c0c6; } .packs [data-p='oro'] i { background: #ffd23f; }
+.packs strong { font-size: 19px; font-weight: 900; } .packs small { font-size: 13px; line-height: 1.3; }
+.draw { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.draw button { width: 100%; height: 100%; display: grid; align-content: start; gap: 3px; padding: 10px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .draw b { font-size: 34px; font-weight: 900; line-height: 1; } .draw strong { font-size: 15px; font-weight: 800; line-height: 1.15; } .draw small { font-size: 13px; line-height: 1.25; } .draw [data-star] { background: #ffe14d; }
+.evo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 14px; } .evo li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); font-weight: 700; } .evo small { display: block; font-size: 13px; font-weight: 500; } .evo b { font-size: 20px; font-weight: 900; } .evo em { min-width: 40px; padding: 3px 7px; text-align: center; font-style: normal; font-weight: 800; background: var(--line); border-radius: 6px; } .evo em[data-up] { background: var(--turf); color: #fff; }
+@container (max-width: 560px) { .steps, .packs { grid-template-columns: minmax(0, 1fr); } .draw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* La convocatoria: los puestos en columnas, y el botón siempre a la vista. */
+.call { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-items: start; }
+.call h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: 0; display: flex; justify-content: space-between; } .call h3 em { font-style: normal; }
+.call ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.call button { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 4px 12px; text-align: left; font: inherit; color: inherit; background: var(--card); border: 0; border-radius: 6px; cursor: pointer; }
+.call button[aria-pressed='true'] { background: #ffe14d; color: #14201b; } .call button:disabled { cursor: default; }
+.call button b { min-width: 24px; font-variant-numeric: tabular-nums; } .call button span { flex: 1; min-width: 0; font-weight: 700; } .call button small { display: block; font-size: 13px; font-weight: 500; }
+.callEnd { position: sticky; bottom: -16px; z-index: 1; display: flex; gap: 10px; margin: 10px -16px -16px; padding: 10px 16px 12px; background: var(--bg); } .callEnd button { flex: 1; }
+
+/* ---------- escudos ---------- */
+canvas.shield { flex: none; display: inline-block; vertical-align: middle; }
+button.crestBtn { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 12px; font-size: 15px; font-weight: 700; background: var(--card); border: 2px solid var(--line); border-radius: 8px; }
+.badge { height: 100%; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 20px; }
+.badge > div { display: grid; gap: 10px; } .badge > div:first-child { justify-items: center; }
+.badge > div:last-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@container (max-width: 560px) { .badge { grid-template-columns: minmax(0, 1fr); } }
+
+.past { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.past button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.past button[aria-pressed='true'] { border-color: var(--turf); }
+.past small { display: block; font-size: 13px; opacity: .8; }
+.pastTitle { margin: 12px 0 8px; font-size: 16px; }
+.format strong, .format small { display: block; line-height: 1.2; } .format small { font-size: 13px; font-weight: 500; }

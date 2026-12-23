@@ -152,6 +152,20 @@ export default function MinijuegosPage() {
                     <span className={styles.badgeOnPoster}>Nuevo</span>
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </a>
+
+                {/* Primera Rugby: tarjeta de texto hasta que tenga afiche. */}
+                <Link href="/juegos/minijuegos/primera-rugby" className={styles.card}>
+                    <div className={styles.cardTop}>
+                        <span className={styles.badge}>Nuevo</span>
+                    </div>
+                    <div className={styles.cardBody}>
+                        <h3 className={styles.cardTitle}>Primera Rugby</h3>
+                        <p className={styles.cardDesc}>
+                            Quince contra quince en 3D: jugá los partidos, llevá a tu club a Primera y armá tus propias ligas.
+                        </p>
+                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
+                    </div>
+                </Link>
             </div>
             </section>
 
@@ -176,6 +190,19 @@ export default function MinijuegosPage() {
                     </span>
                     <span className={styles.badgeOnPoster}>Nuevo</span>
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
+                </Link>
+
+                <Link href="/juegos/minijuegos/primera-hockey" className={styles.card}>
+                    <div className={styles.cardTop}>
+                        <span className={styles.badge}>Nuevo</span>
+                    </div>
+                    <div className={styles.cardBody}>
+                        <h3 className={styles.cardTitle}>Primera Hockey</h3>
+                        <p className={styles.cardDesc}>
+                            Once contra once en 3D, damas y caballeros: córners cortos, tu club, tus equipos y tus ligas.
+                        </p>
+                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
+                    </div>
                 </Link>
             </div>
             </section>

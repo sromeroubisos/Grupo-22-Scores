@@ -1,0 +1,59 @@
+/*
+ * La copia de seguridad de un club: un texto que se guarda en un archivo o se copia, y que se revisa entero antes
+ * de aceptarlo. Sin servidor. Puro: la pantalla se ocupa del archivo y del portapapeles.
+ */
+import { hashSeed } from '../../career/engine/random.ts';
+import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
+import { CAREER_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, standings, teamFor, trophies, type Career } from './club.ts';
+
+/** Cambia si cambia el formato del texto. La carrera de adentro tiene su propia versión. */
+const HEAD = 'G22CLUB1', MAX = 3_000_000;
+export type Unpacked = { ok: true; career: Career } | { ok: false; why: string };
+
+const toText = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); };
+const toBytes = (t: string) => Uint8Array.from(atob(t), (q) => q.charCodeAt(0));
+export function packCareer(c: Career): string {
+    const body = toText(new TextEncoder().encode(JSON.stringify(c)));
+    return `${HEAD}.${c.sport}.${hashSeed(body).toString(36)}.${body}`;
+}
+export function unpackCareer(text: string, sport: Sport): Unpacked {
+    const no = (why: string): Unpacked => ({ ok: false, why });
+    const t = text.replace(/\s+/g, '');
+    if (!t) return no('No hay nada para importar.');
+    if (t.length > MAX) return no('El archivo es demasiado grande para ser una copia del club.');
+    const [head, from, sum, body] = t.split('.');
+    if (!/^G22CLUB\d+$/.test(head)) return no('Eso no es una copia de Mi Club.');
+    if (head !== HEAD) return no('La copia es de una versión más nueva del juego. Actualizá la página y probá de nuevo.');
+    if (from !== sport) return no(from === 'rugby' || from === 'hockey' ? `Esa copia es de Primera ${from === 'rugby' ? 'Rugby' : 'Hockey'}. Importala desde ese juego.` : 'Eso no es una copia de Mi Club.');
+    if (!body || hashSeed(body).toString(36) !== sum) return no('La copia está incompleta o cambiada. Volvé a copiarla entera.');
+    try {
+        const raw = JSON.parse(new TextDecoder().decode(toBytes(body))) as Career;
+        if (typeof raw?.v === 'number' && raw.v > CAREER_VERSION) return no('La copia es de una versión más nueva del juego. Actualizá la página y probá de nuevo.');
+        const c = migrateCareer(raw);
+        return c && c.sport === sport && sound(c) ? { ok: true, career: c } : no('La copia no se puede abrir: le faltan datos.');
+    } catch { return no('La copia no se puede abrir: le faltan datos.'); }
+}
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const str = (v: unknown): v is string => typeof v === 'string' && v.length < 200;
+const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+/** Si la carrera está entera: lo que se dibuja y lo que usa la temporada. Lanza o devuelve false si no. */
+export function sound(c: Career): boolean {
+    const nums = [c.rng, c.season, c.credits, c.points, c.div, c.day, c.nextId, c.fans, c.trust, c.signed, c.weeks];
+    const lists = [c.squad, c.divs, c.cont, c.results, c.cal, c.market, c.history, c.news, c.offers, c.goals, c.asked, c.legends, c.byes, c.ex, c.party, c.threads, c.recent, c.cup?.pairs, c.cup?.results];
+    if (!nums.every(num) || !lists.every(Array.isArray) || !(c.gender === 'f' || c.gender === 'm')) return false;
+    const y = c.you;
+    if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
+    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p)];
+    if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= 99))) return false;
+    if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
+    if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
+    if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
+    const real = c.real;
+    if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && real.home && str(real.zone) && str(real.land))) return false;
+    if (c.ut && !(Array.isArray(c.ut.album) && c.ut.own && Object.values(c.ut.own).every(num) && num(c.ut.bought) && (!c.ut.open || Array.isArray(c.ut.open.cards)))) return false;
+    const size = leagueOf(c)?.length;
+    if (!leagueOf(c)?.includes(ME) || (real ? size < 3 || size > 40 : size !== 10)) return false;
+    // La prueba final: que arme la tabla, el próximo partido y los dos equipos.
+    standings(c); trophies(c); const n = nextMatch(c);
+    return !n || [n.h, n.a].every((id) => teamFor(c, id).players.length >= STARTERS[c.sport]);
+}

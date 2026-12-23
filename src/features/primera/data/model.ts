@@ -1,0 +1,386 @@
+/*
+ * El modelo compartido de Primera Rugby y Primera Hockey: jugadores, puestos, camisetas y equipos.
+ * Puro: sin React, sin DOM y sin azar propio (todo sale de una semilla).
+ */
+import type { Badge } from './badges.ts';
+import { PAST } from './past.ts';
+import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
+import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
+import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
+import { SRA_KITS } from './sra2027.ts';
+import { BASE_YEAR, levelFrom, squadOf, type Known } from './squads.ts';
+import { worldRows } from './world.ts';
+
+export type Sport = 'rugby' | 'hockey';
+export type Gender = 'f' | 'm';
+export type Pattern = 'liso' | 'aros' | 'bastones' | 'banda' | 'mitades' | 'franjas' | 'cuartos';
+export const PATTERNS: { id: Pattern; label: string }[] = [
+    { id: 'liso', label: 'Lisa' }, { id: 'aros', label: 'Aros' }, { id: 'bastones', label: 'Bastones' },
+    { id: 'banda', label: 'Banda' }, { id: 'mitades', label: 'Mitades' },
+    { id: 'franjas', label: 'Franjas' }, { id: 'cuartos', label: 'Cuartos' },
+];
+/**
+ * Lo opcional sale de los dos colores principales si no está: cuello y puños del detalle, medias de la camiseta.
+ * `c`: el filete de las franjas, o el cuarto de abajo a la izquierda visto de frente. `d`: el de abajo a la derecha.
+ */
+export interface Kit { a: string; b: string; shorts: string; pattern: Pattern; c?: string; d?: string; collar?: string; cuff?: string; side?: string; sock?: string; /** La alternativa de verdad. */ alt?: Kit; /** El escudo elegido a mano. Sin él, el que le toca por nombre y colores. */ badge?: Badge }
+
+/* ---------- habilidades ---------- */
+export type SkillKey = 'vel' | 'fue' | 'man' | 'pie' | 'def' | 'res';
+export type Skills = Record<SkillKey, number>;
+export const SKILL_KEYS: SkillKey[] = ['vel', 'fue', 'man', 'pie', 'def', 'res'];
+export const SKILL_LABEL: Record<Sport, Record<SkillKey, string>> = {
+    rugby: { vel: 'Velocidad', fue: 'Potencia', man: 'Manos', pie: 'Pie', def: 'Tackle', res: 'Resistencia' },
+    hockey: { vel: 'Velocidad', fue: 'Potencia', man: 'Control', pie: 'Tiro', def: 'Quite', res: 'Resistencia' },
+};
+/** En el arco, "Quite" son los reflejos. */
+export const skillLabel = (sport: Sport, pos: Pos, k: SkillKey) => (pos === 'AR' && k === 'def' ? 'Reflejos' : SKILL_LABEL[sport][k]);
+
+/* ---------- puestos ---------- */
+export type Pos = 'PI' | 'HO' | 'SL' | 'TL' | 'MS' | 'AP' | 'CE' | 'WI' | 'FB' | 'AR' | 'DF' | 'VO' | 'DL';
+export const POS_LABEL: Record<Pos, string> = {
+    PI: 'Pilar', HO: 'Hooker', SL: 'Segunda línea', TL: 'Tercera línea', MS: 'Medio scrum', AP: 'Apertura', CE: 'Centro', WI: 'Wing', FB: 'Fullback',
+    AR: 'Arco', DF: 'Defensa', VO: 'Volante', DL: 'Delantera',
+};
+/** Cuánto pesa cada habilidad en la valoración del puesto (suman 1) y hacia dónde tira el puesto. */
+const W: Record<Pos, Skills> = {
+    PI: { vel: 0.08, fue: 0.42, man: 0.1, pie: 0, def: 0.26, res: 0.14 },
+    HO: { vel: 0.12, fue: 0.32, man: 0.2, pie: 0, def: 0.24, res: 0.12 },
+    SL: { vel: 0.1, fue: 0.34, man: 0.14, pie: 0, def: 0.28, res: 0.14 },
+    TL: { vel: 0.18, fue: 0.24, man: 0.14, pie: 0, def: 0.3, res: 0.14 },
+    MS: { vel: 0.2, fue: 0.06, man: 0.36, pie: 0.18, def: 0.1, res: 0.1 },
+    AP: { vel: 0.14, fue: 0.05, man: 0.3, pie: 0.36, def: 0.08, res: 0.07 },
+    CE: { vel: 0.24, fue: 0.18, man: 0.22, pie: 0.06, def: 0.22, res: 0.08 },
+    WI: { vel: 0.46, fue: 0.12, man: 0.2, pie: 0.04, def: 0.1, res: 0.08 },
+    FB: { vel: 0.3, fue: 0.08, man: 0.24, pie: 0.2, def: 0.12, res: 0.06 },
+    AR: { vel: 0.12, fue: 0.12, man: 0.06, pie: 0.02, def: 0.64, res: 0.04 },
+    DF: { vel: 0.16, fue: 0.14, man: 0.16, pie: 0.04, def: 0.4, res: 0.1 },
+    VO: { vel: 0.2, fue: 0.08, man: 0.32, pie: 0.12, def: 0.16, res: 0.12 },
+    DL: { vel: 0.24, fue: 0.08, man: 0.26, pie: 0.34, def: 0.02, res: 0.06 },
+};
+const FORWARDS: Pos[] = ['PI', 'HO', 'SL', 'TL'];
+export const POSITIONS: Record<Sport, Pos[]> = {
+    rugby: ['PI', 'HO', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'],
+    hockey: ['AR', 'DF', 'VO', 'DL'],
+};
+export const skillWeight = (pos: Pos, k: SkillKey) => W[pos][k];
+
+export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3 }
+export interface Player {
+    id: string;
+    first: string;
+    last: string;
+    pos: Pos;
+    age: number;
+    sk: Skills;
+    /** Techo de la valoración: el entrenamiento no lo pasa. */
+    pot: number;
+    /** De qué club real llegó, si salió de un sobre. */ club?: string;
+    /** 0-100. Baja con los partidos y vuelve con el descanso. */
+    energy: number;
+    /** Fechas que le quedan afuera, por lesión o por sanción. */
+    inj: number;
+    /** Lo que lo tiene afuera es una sanción. */ ban?: boolean;
+    /** Está con su selección: la sigla. */ sel?: string;
+    /** Partidos con la selección desde que está en el club. */ caps?: number;
+    look: Look;
+    /** País, si vino de afuera. */
+    from?: string;
+    /** Temporada en curso. */
+    pj: number;
+    goals: number;
+}
+
+/** Cómo se lo nombra en todo el juego: inicial y apellido. */
+export const nameOf = (p: Pick<Player, 'first' | 'last'>) => { const i = [...p.first.trim()][0]; return i ? `${i.toUpperCase()}. ${p.last}` : p.last; };
+/** Por qué no puede jugar, en una palabra. */
+export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
+/** Para la pizarra, donde no entra un apellido doble: queda el primero, con su partícula (De Vértiz, Di Capua). */
+export const boardName = (p: Pick<Player, 'first' | 'last'>) => nameOf({ first: p.first, last: /^(?:(?:de|del|di|da|la|las|los|van|von|der|den|du|le|mac|san|santa|st\.?)\s+)*\S+/i.exec(p.last)?.[0] ?? p.last });
+
+export function ovrIn(sk: Skills, pos: Pos): number {
+    let v = 0;
+    for (const k of SKILL_KEYS) v += sk[k] * W[pos][k];
+    return v;
+}
+export const ovr = (p: Player) => Math.round(ovrIn(p.sk, p.pos));
+
+/** Lo que rinde un jugador en un puesto que puede no ser el suyo. */
+export function ovrAt(p: Player, pos: Pos): number {
+    const raw = ovrIn(p.sk, pos);
+    if (p.pos === pos) return Math.round(raw);
+    if ((p.pos === 'AR') !== (pos === 'AR')) return Math.round(Math.min(raw, 30));
+    const near = FORWARDS.includes(p.pos) === FORWARDS.includes(pos);
+    return Math.round(raw - (near ? 3 : 9));
+}
+
+/* ---------- formaciones ---------- */
+/** x: 0 = línea propia, 1 = línea rival (en posición de base). z: -1 a 1, de banda a banda. */
+export interface Slot { pos: Pos; x: number; z: number; label: string; /** Qué puesto del XV cumple (0 a 14), cuando no coincide con su lugar en la lista. */ num?: number }
+const rs = (pos: Pos, x: number, z: number, label: string): Slot => ({ pos, x, z, label });
+export const RUGBY_SLOTS: Slot[] = [
+    rs('PI', 0.86, -0.3, '1'), rs('HO', 0.88, 0, '2'), rs('PI', 0.86, 0.3, '3'),
+    rs('SL', 0.72, -0.16, '4'), rs('SL', 0.72, 0.16, '5'),
+    rs('TL', 0.62, -0.46, '6'), rs('TL', 0.62, 0.46, '7'), rs('TL', 0.58, 0, '8'),
+    rs('MS', 0.45, -0.16, '9'), rs('AP', 0.37, 0.14, '10'),
+    rs('WI', 0.24, -0.84, '11'), rs('CE', 0.29, -0.4, '12'), rs('CE', 0.27, 0.42, '13'), rs('WI', 0.24, 0.84, '14'), rs('FB', 0.1, 0, '15'),
+];
+/** El seven: tres forwards, el medio, el apertura, un centro y el que barre atrás. Va aparte: no es una formación del XV. */
+export const SEVEN = 'seven';
+const s7 = (pos: Pos, x: number, z: number, label: string, num: number): Slot => ({ pos, x, z, label, num });
+export const SEVEN_SLOTS: Slot[] = [
+    s7('TL', 0.86, -0.4, '1', 0), s7('HO', 0.88, 0, '2', 1), s7('TL', 0.86, 0.4, '3', 2),
+    s7('MS', 0.5, -0.12, '4', 8), s7('AP', 0.4, 0.2, '5', 9), s7('CE', 0.34, 0.62, '6', 11), s7('WI', 0.2, -0.6, '7', 14),
+];
+const line = (pos: Pos, x: number, n: number, w = 0.72): Slot[] =>
+    Array.from({ length: n }, (_, i) => rs(pos, x + (n > 2 && (i === 0 || i === n - 1) ? 0.03 : 0), n === 1 ? 0 : -w + (2 * w * i) / (n - 1), POS_LABEL[pos]));
+const hockeyShape = (...rows: [Pos, number, number, number?][]): Slot[] => [rs('AR', 0.02, 0, 'Arco'), ...rows.flatMap(([p, x, n, w]) => line(p, x, n, w))];
+export const FORMATIONS: Record<Sport, { id: string; label: string; hint: string; slots: Slot[] }[]> = {
+    rugby: [{ id: 'xv', label: 'XV', hint: 'Ocho forwards y siete tres cuartos.', slots: RUGBY_SLOTS }],
+    hockey: [
+        { id: '433', label: '4-3-3', hint: 'Equilibrada, con tres arriba.', slots: hockeyShape(['DF', 0.2, 4], ['VO', 0.47, 3, 0.56], ['DL', 0.74, 3, 0.64]) },
+        { id: '343', label: '3-4-3', hint: 'Más gente en el medio, menos atrás.', slots: hockeyShape(['DF', 0.18, 3, 0.56], ['VO', 0.45, 4], ['DL', 0.75, 3, 0.64]) },
+        { id: '442', label: '4-4-2', hint: 'Ordenada: dos líneas de cuatro.', slots: hockeyShape(['DF', 0.19, 4], ['VO', 0.45, 4], ['DL', 0.72, 2, 0.3]) },
+        { id: '532', label: '5-3-2', hint: 'Cerrada atrás y de contra.', slots: hockeyShape(['DF', 0.17, 5], ['VO', 0.42, 3, 0.5], ['DL', 0.75, 2, 0.3]) },
+        { id: '334', label: '3-3-4', hint: 'Todo arriba: se sufre atrás.', slots: hockeyShape(['DF', 0.2, 3, 0.56], ['VO', 0.48, 3, 0.52], ['DL', 0.77, 4, 0.76]) },
+    ],
+};
+export const slotsOf = (sport: Sport, formation: string): Slot[] => (formation === SEVEN ? SEVEN_SLOTS : (FORMATIONS[sport].find((f) => f.id === formation) ?? FORMATIONS[sport][0]).slots);
+export const STARTERS: Record<Sport, number> = { rugby: 15, hockey: 11 };
+export const BENCH: Record<Sport, number> = { rugby: 8, hockey: 5 };
+const BENCH_POS: Record<Sport, Pos[]> = {
+    rugby: ['PI', 'HO', 'PI', 'SL', 'TL', 'MS', 'AP', 'CE'],
+    hockey: ['AR', 'DF', 'DF', 'VO', 'DL'],
+};
+
+/** Las perillas de la táctica, de 0 a 1. 0,5 es lo parejo. */
+export interface Tactics { formation: string; ancho: number; ritmo: number; presion: number; pie: number }
+export const defaultTactics = (sport: Sport): Tactics => ({ formation: FORMATIONS[sport][0].id, ancho: 0.5, ritmo: 0.5, presion: 0.5, pie: 0.5 });
+
+/* ---------- gente ---------- */
+const SKIN = ['#f1c9a5', '#e5b48c', '#d39b72', '#b97f57', '#8f5d3c', '#5f3b26'];
+const DARK = ['#1b1512', '#231a1c', '#120e0d', '#2a1d16', '#1b1512', '#33231a'];
+const HAIR = ['#1b1512', '#33231a', '#5a3b22', '#8a5a2b', '#c69a52', '#231a1c'];
+
+export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+
+export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender: Gender, age?: number, from = 'ARG'): Player {
+    const folk = folkOf(from);
+    const a = age ?? rng.int(18, 33);
+    const target = clamp(level + rng.normal(0, 3.2, -7, 7), 25, 97);
+    const sk = {} as Skills;
+    // Cada puesto tira para lo suyo: lo que más pesa en su valoración sale más alto.
+    for (const k of SKILL_KEYS) sk[k] = target + (W[pos][k] - 0.167) * 58 + rng.normal(0, 5, -10, 10);
+    const shift = target - ovrIn(sk, pos);
+    for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + shift, 12, 99));
+    const now = Math.round(ovrIn(sk, pos));
+    return {
+        id, first: rng.pick(folk[gender]), last: rng.pick(lastNames(from, gender)), pos, age: a, sk,
+        pot: Math.round(clamp(now + (a <= 20 ? rng.int(6, 18) : a <= 24 ? rng.int(3, 11) : a <= 28 ? rng.int(1, 5) : 0), now, 98)),
+        energy: 100, inj: 0, pj: 0, goals: 0,
+        look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: (gender === 'f' ? 3 : rng.int(0, 2)) as Look['style'] },
+    };
+}
+
+/** La gente de verdad, si el plantel del club es conocido: en cada puesto, en el orden de la lista, con su valoración y su edad. `more`: cuánto se corre el club de su nivel real. */
+export function realNames(id: string, squad: Player[], more = 0): Player[] {
+    const l = squadOf(id);
+    if (!l) return squad;
+    const at: Partial<Record<Pos, number>> = {};
+    const home = countryOf(id, id.startsWith('nat-') ? 'sel' : 'pro');
+    return squad.map((p) => { const n = at[p.pos] ?? 0, q = l[p.pos]?.[n]; at[p.pos] = n + 1; return q ? asKnown(p, q, home, more) : p; });
+}
+/** `p` con el nombre, la edad, la cara y la valoración de `q`. La cara sale del nombre: es la misma en el club y en la selección. */
+function asKnown(p: Player, q: Known, home: string, more: number): Player {
+    const sk = { ...p.sk }, want = clamp(q.ovr + more, 20, 98), folk = folkOf(q.from ?? home), rng = createRng(hashSeed(`cara:${q.first} ${q.last}`));
+    // Lo suyo: el que pateó a los palos patea mejor, y el que apoyó muchos tries corre más.
+    if (q.tag === 'k') sk.pie += 10; if (q.tag === 't') sk.vel += 6;
+    for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
+    for (const s of SKILL_KEYS) sk[s] = Math.round(sk[s]);
+    const now = Math.round(ovrIn(sk, p.pos)), up = q.tag === 'J' ? 20 : q.tag === 'j' ? 14 : q.age <= 20 ? 10 : q.age <= 24 ? 6 : q.age <= 27 ? 2 : 0;
+    const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: rng.int(0, 2) as Look['style'] } };
+    if (q.from === 'ARG') delete out.from; else if (q.from) out.from = q.from;
+    return out;
+}
+/** Los puestos en los que al club le sobra gente después de armar el plantel, del más al menos poblado. */
+export function spare(id: string, squad: Player[]): Pos[] {
+    const l = squadOf(id), left = (p: Pos) => (l?.[p]?.length ?? 0) - squad.filter((q) => q.pos === p).length;
+    return l ? POSITIONS.rugby.filter((p) => left(p) > 0).sort((a, b) => left(b) - left(a)) : [];
+}
+
+/** Un plantel completo: primero los titulares en el orden de la formación, después el banco. */
+export function makeSquad(sport: Sport, seed: string, level: number, gender: Gender, formation: string, extra = 0, from: string | string[] = 'ARG'): Player[] {
+    const rng = createRng(hashSeed(`plantel:${sport}:${seed}`));
+    const pos = [...slotsOf(sport, formation).map((s) => s.pos), ...BENCH_POS[sport]];
+    for (let i = 0; i < extra; i++) pos.push(rng.pick(POSITIONS[sport]));
+    const used = new Set<string>(), land = (i: number) => (typeof from === 'string' ? from : from[i % from.length]);
+    return realNames(sport === 'rugby' ? seed : '', pos.map((p, i) => {
+        const pl = makePlayer(rng, `${seed}-${i}`, p, i < STARTERS[sport] ? level : level - 4, gender, undefined, land(i));
+        for (let n = 0; used.has(pl.last) && n < 12; n++) pl.last = rng.pick(lastNames(land(i), gender));
+        // Se acabaron los apellidos: el que repite, al menos, se llama distinto.
+        const pila = folkOf(land(i))[gender];
+        for (let n = 1; n < pila.length && used.has(`${pl.first} ${pl.last}`); n++) pl.first = pila[(pila.indexOf(pl.first) + 1) % pila.length];
+        used.add(pl.last); used.add(`${pl.first} ${pl.last}`);
+        return pl;
+    }), level - (levelFrom(seed) ?? level));
+}
+
+/* ---------- recambio ---------- */
+/** Los que siguen al banco en la consideración: de ahí sale una convocatoria de 30 o 33. */
+const FILL: Pos[] = ['PI', 'HO', 'SL', 'TL', 'WI', 'MS', 'CE', 'PI', 'AP', 'FB', 'PI', 'HO', 'SL', 'TL', 'TL', 'WI', 'WI', 'CE'];
+const XV_POS: Pos[] = [...RUGBY_SLOTS.map((s) => s.pos), ...BENCH_POS.rugby, ...FILL];
+/** El jugador de verdad que ocupa hoy el lugar `i` de una selección. */
+const knownAt = (id: string, i: number): Known | undefined => (id.startsWith('nat-') ? squadOf(id)?.[XV_POS[i]]?.[XV_POS.slice(0, i).filter((p) => p === XV_POS[i]).length] : undefined);
+/** En qué momento de su ciclo está el puesto `i` de una selección: cada jugador dura entre 9 y 13 años. Los de verdad (`gen` -1) siguen hasta los 33 a 36 y después dejan el lugar. */
+export function cycleOf(id: string, i: number, year: number): { gen: number; t: number; span: number } {
+    const h = hashSeed(`ciclo:${id}:${i}`), span = 9 + (h % 5), q = knownAt(id, i);
+    if (q) {
+        const end = Math.max(33 + ((h >>> 4) % 4), q.age + 1 + ((h >>> 6) % 2)), k = year - BASE_YEAR - (end - q.age);
+        return k < 0 ? { gen: -1, t: Math.max(1, year - BASE_YEAR + q.age - 19), span: end - 19 } : { gen: Math.floor(k / span), t: k % span, span };
+    }
+    const k = year - 2000 + ((h >>> 8) % span);
+    return { gen: Math.floor(k / span), t: k % span, span };
+}
+/** Cuánto le falta o le sobra a un jugador por la edad: crece hasta los 27 y afloja desde los 31. */
+const prime = (age: number) => (age < 27 ? (age - 27) * 0.9 : age > 31 ? (31 - age) * 0.8 : 0);
+/**
+ * El plantel de una selección en un año dado. No se guarda: sale del año, así que el mismo jugador debuta, crece,
+ * llega a su techo y deja el lugar a otro, con cualquier partida guardada. Con `wide`, todos los convocables.
+ */
+export function squadIn(sport: Sport, club: Club, level: number, formation: string, year: number, wide = false): Player[] {
+    const from = countryOf(club.id, club.group), names = lastNames(from, club.gender), pila = folkOf(from)[club.gender], first = hashSeed(`apellidos:${club.id}`) % names.length;
+    const base = [...slotsOf(sport, formation).map((s) => s.pos), ...BENCH_POS[sport]], out: Player[] = [], real = sport === 'rugby' && club.gender === 'm', used = new Set<string>();
+    const all = (real && Object.values(squadOf(club.id) ?? {}).flat()) || [];
+    for (const q of all) used.add(`${q.first} ${q.last}`);
+    [...base, ...(wide && sport === 'rugby' ? FILL : [])].forEach((pos, i) => {
+        const { gen, t, span } = cycleOf(club.id, i, year), rng = createRng(hashSeed(`${sport}:${club.id}:${i}:${gen}`)), q = gen < 0 ? knownAt(club.id, i) : undefined;
+        const x = t / (span - 1), curve = x < 0.6 ? -4 + x * 10 : 2 - (x - 0.6) * 7;
+        // Siempre con la misma edad al crearlo: así el azar no cambia y es la misma persona todos los años.
+        const p = makePlayer(rng, `${club.id}-${i}-${q ? 'r' : gen}`, pos, level + curve - (i < STARTERS[sport] ? 0 : i < base.length ? 4 : 6), club.gender, 20, from), now = ovr(p);
+        if (q) { const age = q.age + year - BASE_YEAR; out.push(asKnown(p, { ...q, age }, from, level - (levelFrom(club.id) ?? level) + prime(age) - prime(q.age))); return; }
+        // El nombre de pila corre a otro paso que el apellido: no se juntan dos iguales en el mismo plantel.
+        const last = names[(first + i + gen * 5) % names.length]; let k = (first + i * 3 + gen * 16) % pila.length;
+        if (all.length || i >= base.length) for (let n = 0; n < pila.length && used.has(`${pila[k]} ${last}`); n++) k = (k + 1) % pila.length;
+        used.add(`${pila[k]} ${last}`);
+        out.push({ ...p, first: pila[k], last, age: 19 + (hashSeed(p.id) % 4) + t, pot: Math.max(now, Math.round(now + (1 - x) * 6)) });
+    });
+    return out;
+}
+
+/* ---------- equipos ---------- */
+export interface Club {
+    id: string; name: string; short: string; kit: Kit; level: number; gender: Gender;
+    group: 'club' | 'pro' | 'sel' | 'propio';
+    /** Equipos armados a mano: el plantel con sus nombres. */
+    squad?: Player[];
+    tactics?: Tactics;
+}
+/** De qué país es el plantel. Los clubes profesionales tienen uno de cada cinco de afuera. */
+export function origin(club: Club): string | string[] {
+    const home = countryOf(club.id, club.group);
+    if (club.group !== 'pro' || squadOf(club.id)) return home;
+    const rng = createRng(hashSeed(`afuera:${club.id}`)), away = ABROAD.filter((q) => q !== home);
+    return Array.from({ length: 23 }, (_, i) => (i % 5 === 3 ? rng.pick(away) : home));
+}
+/** Lo que entra a la cancha. */
+export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number }
+
+const parse = (rows: string[]): Club[] => rows.map((r) => {
+    const [id, name, short, a, b, shorts, pattern, level, gender, group] = r.split('|');
+    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern }, level: levelFrom(id) ?? Number(level), gender: gender as Gender, group: group as Club['group'] };
+});
+const withWorld = (sport: Sport, rows: string[]) => [...rows, ...worldRows(sport, new Set(rows.map((r) => r.slice(0, r.indexOf('|')))))];
+const ROWS: Record<Sport, string[]> = { rugby: withWorld('rugby', RUGBY_ROWS), hockey: withWorld('hockey', HOCKEY_ROWS) };
+export const CLUBS: Record<Sport, Club[]> = { rugby: parse(ROWS.rugby), hockey: parse(ROWS.hockey) };
+const INDEX: Record<Sport, Map<string, Club>> = {
+    rugby: new Map(CLUBS.rugby.map((c) => [c.id, c])),
+    hockey: new Map(CLUBS.hockey.map((c) => [c.id, c])),
+};
+// Los que ya no juegan no salen en las listas: solo entran si se los suma al armar el torneo.
+for (const l of Object.values(PAST)) for (const c of parse(Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
+/** Los equipos retocados a mano reemplazan al del catálogo en todo el juego. Lo que no está en la lista vuelve al original. */
+export function applyEdits(sport: Sport, edits: Club[]) {
+    parse(ROWS[sport]).forEach((c, i) => {
+        const e = edits.find((q) => q.id === c.id), use = e ? { ...e, id: c.id, gender: c.gender, group: c.group } : c;
+        CLUBS[sport][i] = use; INDEX[sport].set(c.id, use);
+    });
+}
+/** El club como viene en el catálogo, aunque esté retocado. */
+export const originalClub = (sport: Sport, id: string): Club | undefined => { const r = ROWS[sport].find((q) => q.startsWith(`${id}|`)); return r && parse([r])[0]; };
+const REAL: Record<Sport, Map<string, number>> = { rugby: new Map(CLUBS.rugby.map((c) => [c.id, c.level])), hockey: new Map(CLUBS.hockey.map((c) => [c.id, c.level])) };
+/** La valoración real de un club, aunque esté retocado. */
+export const realLevel = (sport: Sport, id: string): number | undefined => REAL[sport].get(id);
+export const findClub = (sport: Sport, id: string, own: Club[] = []): Club | undefined => own.find((c) => c.id === id) ?? INDEX[sport].get(id);
+
+const STYLES = [0.3, 0.45, 0.55, 0.7];
+/** Cada club juega siempre igual: su táctica sale de su nombre. */
+export function clubTactics(sport: Sport, club: Club): Tactics {
+    if (club.tactics) return club.tactics;
+    const rng = createRng(hashSeed(`tactica:${club.id}`));
+    return { formation: rng.pick(FORMATIONS[sport]).id, ancho: rng.pick(STYLES), ritmo: rng.pick(STYLES), presion: rng.pick(STYLES), pie: rng.pick(STYLES) };
+}
+/** El mismo plantel, `by` puntos más arriba o más abajo. */
+const moved = (l: Player[], by: number): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by, 12, 99)); return { ...p, sk }; }));
+/** Los mismos jugadores en otro dibujo: cada uno va donde más rinde. */
+export function rearrange(sport: Sport, squad: Player[], formation: string): Player[] {
+    const pool = squad.slice(), slots = slotsOf(sport, formation), out: Player[] = new Array(slots.length), own = slots.map((s) => pool.filter((p) => p.pos === s.pos).length);
+    for (const i of slots.map((_, k) => k).sort((a, b) => own[a] - own[b] || a - b)) {
+        let k = 0; pool.forEach((p, j) => { if (ovrAt(p, slots[i].pos) > ovrAt(pool[k], slots[i].pos)) k = j; });
+        out[i] = pool.splice(k, 1)[0];
+    }
+    return [...out, ...pool];
+}
+export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?: number): MatchTeam {
+    const tactics = clubTactics(sport, club);
+    return {
+        id: club.id, name: club.name, short: club.short, kit: club.kit, tactics,
+        // El retocado a mano también sube y baja con su selección o su club.
+        players: club.squad ? moved(club.squad, level - club.level) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
+        stadium: club.group === 'sel' ? 5 : clamp(Math.round((level - 42) / 10), 1, 5),
+    };
+}
+const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
+/** El plantel de seven de un equipo: siete y cinco. Si el equipo se armó a mano, sale de su propia gente. */
+export function toSevenTeam(club: Club, level = club.level): MatchTeam {
+    const base = toMatchTeam('rugby', club, level), tactics = { ...base.tactics, formation: SEVEN };
+    const pos = [...SEVEN_SLOTS.map((s) => s.pos), ...SEVEN_BENCH];
+    let players: Player[];
+    if (club.squad) {
+        const pool = club.squad.slice();
+        players = pos.map((p) => pool.splice(pool.map((q, i) => ({ i, v: ovrAt(q, p) })).sort((a, b) => b.v - a.v || a.i - b.i)[0].i, 1)[0]);
+    } else {
+        const from = origin(club), rng = createRng(hashSeed(`seven:${club.id}`)), used = new Set<string>();
+        players = pos.map((p, i) => {
+            const land = typeof from === 'string' ? from : from[i % from.length], pl = makePlayer(rng, `${club.id}-7-${i}`, p, i < 7 ? level : level - 4, club.gender, undefined, land);
+            for (let n = 0; used.has(pl.last) && n < 12; n++) pl.last = rng.pick(lastNames(land, club.gender));
+            used.add(pl.last);
+            return pl;
+        });
+        players = realNames(club.id, players, level - (levelFrom(club.id) ?? level));
+    }
+    return { ...base, tactics, players };
+}
+/** Fuerza de los titulares, en la escala de la valoración. */
+export function teamLevel(sport: Sport, players: Player[], formation: string): number {
+    const slots = slotsOf(sport, formation);
+    let v = 0;
+    slots.forEach((s, i) => { v += players[i] ? ovrAt(players[i], s.pos) : 25; });
+    return v / slots.length;
+}
+
+/* ---------- colores ---------- */
+export const rgb = (hex: string): [number, number, number] => {
+    const n = parseInt(hex.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+export const lum = (hex: string) => { const [r, g, b] = rgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
+const dist = (x: string, y: string) => { const a = rgb(x), b = rgb(y); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+/** La camiseta de visitante, si las dos se confunden. */
+export function awayKit(home: Kit, away: Kit): Kit {
+    if (dist(home.a, away.a) > 0.5) return away;
+    // La alternativa de verdad, si el club tiene una y no se confunde también.
+    if (away.alt && dist(home.a, away.alt.a) > 0.5) return away.alt;
+    if (dist(home.a, away.b) > 0.5) return { ...away, a: away.b, b: away.a };
+    const plain = lum(home.a) > 0.55 ? '#1d2433' : '#f2f2ee';
+    return { a: plain, b: away.a, shorts: plain, pattern: 'banda' };
+}

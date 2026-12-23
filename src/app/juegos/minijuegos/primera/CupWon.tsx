@@ -1,0 +1,41 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import type { Kit } from '@/features/primera/data/model';
+import type { Party } from '@/features/primera/season/legacy';
+import { useBack } from './ui';
+import { Shield } from './Shield';
+import s from './game.module.css';
+import m from './modes.module.css';
+
+const NTH = ['', 'Es la primera', 'Es la segunda', 'Es la tercera', 'Es la cuarta', 'Es la quinta'];
+
+/** El trofeo, con los colores del club en las cintas. */
+export function Trophy({ kit, size }: { kit: Kit; size: number }) {
+    return <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M30 26H12c0 24 10 34 26 36M90 26h18c0 24-10 34-26 36" fill="none" stroke="#d9a514" strokeWidth="7" />
+        <path d="M28 12h64v26c0 24-14 38-32 38S28 62 28 38Z" fill="#ffd84a" /><path d="M76 12h16v26c0 20-10 33-24 37 6-10 8-22 8-37Z" fill="#d9a514" />
+        <path d="M54 74h12v16H54z" fill="#d9a514" /><path d="M36 90h48v16H36z" fill="#2b2f2d" /><path d="M36 90h48v5H36z" fill="#4a514d" />
+        <path d="M46 70 38 104l9-6 4 9 6-34Z" fill={kit.a} stroke="#fff" strokeWidth="1.5" /><path d="m74 70 8 34-9-6-4 9-6-34Z" fill={kit.b} stroke="#14201b" strokeWidth="1.5" />
+    </svg>;
+}
+
+/** Salir campeón tiene su pantalla. Queda hasta que se cierra, aunque se recargue la página. */
+export default function CupWon({ party: p, kit, club, female, onClose }: { party: Party; kit: Kit; club: string; female: boolean; onClose: () => void }) {
+    const title = useRef<HTMLHeadingElement>(null);
+    useBack(onClose);
+    useEffect(() => { title.current?.focus(); }, [p]);
+    return <section className={m.won} aria-labelledby="campeon">
+        <div className={m.paper} aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 41) % 100}%`, background: [kit.a, kit.b, '#ffd84a'][i % 3], animationDelay: `${(i * 0.37) % 3}s`, animationDuration: `${3.4 + (i % 5) * 0.5}s` }} />)}</div>
+        <div className={m.wonArt}><Trophy kit={kit} size={260} /><Shield big name={club} kit={kit} size={190} /></div>
+        <div className={m.wonText}>
+            <p>Temporada {p.n} · {club}</p>
+            <h2 id="campeon" ref={title} tabIndex={-1}>{female ? 'Campeonas' : 'Campeones'}</h2>
+            <p className={m.wonCup}>{p.title}</p>
+            {p.score && <p className={m.wonScore}>{p.score}<span>en la final contra {p.rival}</span></p>}
+            {p.names.length > 0 && <ul>{p.names.map((q) => <li key={q}>{q}</li>)}</ul>}
+            <p>{NTH[p.nth] ?? `Ya son ${p.nth}`} en la vitrina. Entraron {p.prize} créditos de premio.</p>
+            <button type="button" className={s.go} onClick={onClose}>Seguir</button>
+        </div>
+    </section>;
+}
