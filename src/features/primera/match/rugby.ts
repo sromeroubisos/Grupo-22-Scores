@@ -531,6 +531,7 @@ export class RugbyMatch extends Match {
         this.pickCtl();
     }
     private enterPlay() {
+        if (!this.base) this.flow = null;
         this.phase = 'play'; this.pt = 0; this.choices = null; this.meter = null; this.mark = null;
         this.ruck = null; this.maul = null; this.base = null; this.cam = 'tv'; this.camAt = null;
     }
@@ -615,7 +616,7 @@ export class RugbyMatch extends Match {
         }
         // Cargar una patada no lo frena: sigue corriendo a donde va el stick, que también apunta. El drop sí: hay que acomodarse.
         const v = this.topSpeed(c) * (fast ? 1 : 0.8) * Math.min(1, m);
-        if (c.lock <= 0) { if (drop) this.push(c, at * this.topSpeed(c) * 0.42, 0, 17); else this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 22 - 6 * this.swerve(c, inp.mx, inp.mz)); }
+        if (c.lock <= 0) { if (drop) this.push(c, at * this.topSpeed(c) * 0.42, 0, 17); else this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 22 - 2 * this.swerve(c, inp.mx, inp.mz)); }
         if (fast && m > 0.1 && !drop) c.st = Math.max(0.15, c.st - DT * 0.035);
         // Dos patadas, dos botones: Patear (un toque, rastrón; mantenido, al aire) y drop, a los palos.
         const lo = clamp(Math.hypot(L * at - c.x, c.z) / 52, 0.3, 0.86);
@@ -899,6 +900,8 @@ export class RugbyMatch extends Match {
                 if (kicking && !k.bounced && k.off?.includes(q.i)) { q.tx = q.x - at * 2; q.tz = q.z; this.seek(q, 0.4); return; }
                 if (q.i === this.ctl && kicking && !(!k.bounced && k.off?.includes(q.i))) { q.tx = gx; q.tz = gz; this.seek(q, 1); return; } // la persigue solo si soltás el stick
                 if (i < (kicking ? 3 : 1)) { q.tx = gx - at * (rolling ? 0 : kicking ? 1.2 : 0.3); q.tz = gz + (i ? (i === 1 ? 3 : -3) : 0); this.seek(q, 1); }
+                // El fullback del que patea no corre la patada: se queda atrás, del lado de la pelota, por si la devuelven.
+                else if (kicking && !k.grub && q === this.at(t, 14)) { q.tx = clamp(gx - at * 29, -DEAD + 3, DEAD - 3); q.tz = gz * 0.8; this.seek(q, 0.85); }
                 else if (kicking) { q.tx = clamp(gx - at * 7, -DEAD, DEAD); q.tz = clamp(-W + 5 + ((q.num * 5.1) % 62), -W + 3, W - 3); this.seek(q, i < 6 ? 0.82 : 0.6); }
                 else { q.tx = gx - at * (5 + (q.num % 4) * 2.2); q.tz = clamp(gz + (q.num % 2 ? 1 : -1) * (3 + q.num * 2.1), -W + 2, W - 2); this.seek(q, i < 4 ? 0.85 : 0.6); }
             });
@@ -1000,12 +1003,17 @@ export class RugbyMatch extends Match {
      * El ataque abierto, como se para un equipo: uno de cada lado para el pase, uno atrás para limpiar, el nueve siguiendo
      * la jugada, los forwards en grupos esperando la próxima, los backs en profundidad por detrás y las puntas pegadas a la raya.
      */
+    /** Para qué lado va la jugada. Se elige al salir y se mantiene: si se midiera a cada paso, la línea se daría vuelta al cruzar el medio. */
+    private flow: { team: Side; s: number; /** Desde dónde salió. */ z: number; /** Primera jugada desde un scrum o un line. */ set?: boolean; /** La recibió de una patada o la recuperó: todavía no hubo formación. */ back?: boolean } | null = null;
     private support(c: Body) {
         const at = this.att(c.team), T = this.teams[c.team].tactics;
         const mates = this.squad(c.team).filter((b) => b.i !== c.i && b.lock <= 0);
         const gap = (4.4 + T.ancho * 3.4) * (this.seven ? 1.45 : 1), hot = this.open(c.x, c.z, c.team) < 4.5; // con la marca encima, uno de cada lado se pega para el offload
         const near = (b: Body) => Math.hypot(b.x - c.x, b.z - c.z), room = (s: number) => (s > 0 ? W - 1.5 - c.z : c.z + W - 1.5);
-        const s = room(1) >= room(-1) ? 1 : -1, free = new Set(mates), nine = this.at(c.team, 8);
+        // Solo se da vuelta cuando de ese lado ya no queda cancha, o si el que la lleva se fue decidido para el otro.
+        if (this.flow?.team !== c.team) this.flow = { team: c.team, s: room(1) >= room(-1) ? 1 : -1, z: c.z, back: true };
+        else if (room(this.flow.s) < 7 || (c.z - this.flow.z) * this.flow.s < -14 && room(-this.flow.s) > 12) { this.flow.s = -this.flow.s; this.flow.z = c.z; }
+        const s = this.flow.s, free = new Set(mates), nine = this.at(c.team, 8);
         // El apoyo corre a la par: apunta a donde va a estar la pelota, no a donde está. Si alguien se escapó, los de atrás también pican.
         const ahead = c.x + c.vx * 0.26, away = this.pt > 0.6 && c.vx * at > 4.5 && !this.squad(other(c.team)).some((q) => q.lock <= 0 && (q.x - c.x) * at > 0 && Math.hypot(q.x - c.x, q.z - c.z) < 9);
         const go = (b: Body, back: number, z: number) => { b.tx = clamp(ahead - at * back, -DEAD + 2, DEAD - 2); b.tz = clamp(z, -W + 1.5, W - 1.5); };
@@ -1022,10 +1030,24 @@ export class RugbyMatch extends Match {
         if (clean) { go(clean, 3.4, c.z - s * 1.4); if (away) close.add(clean); }
         if (away) for (const b of [...free].filter((q) => (c.x - q.x) * at > -2).sort((p, q) => near(p) - near(q) || p.i - q.i).slice(0, 2)) close.add(b);
         const far = room(s), pods: [number, number][] = [[s * 9.5, 3.2], [s * 12.6, 3.8], [-s * 9, 3.4], [s * Math.min(24, far - 5), 6.6], [s * Math.min(27.4, far - 2), 7.4], [s * 15.7, 3.4], [-s * 13.5, 5]];
-        this.place(pack, pods.slice(0, pack.length), c, at);
+        // Desde un scrum o un line los forwards siguen la pelota por adentro: no llegan a ponerse afuera de los backs.
+        const trail: [number, number][] = [[-s * 5, 4], [-s * 8, 5], [s * 7, 5], [-s * 11, 6], [s * 10, 6], [-s * 14, 7], [-s * 17, 8]];
+        this.place(pack, (this.flow.set ? trail : pods).slice(0, pack.length), c, at);
         const backs = [...free].filter((b) => b.num > 8), blind = room(-s);
-        const lanes: [number, number][] = [[s * (far - 3), 6], [s * Math.min(far - 8, 18.5), 7.5], [-s * (blind > 9 ? blind - 3 : 4), blind > 9 ? 5.5 : 10], [s * Math.max(16, far * 0.62), 6], [-s * 2, 15], [s * Math.max(20, far * 0.8), 9]];
-        this.place(backs, lanes.slice(0, backs.length), c, at);
+        // Cada uno conserva su lugar: las puntas, sus rayas; el fullback, atrás. El que ya la pasó se queda por adentro, no da toda la vuelta.
+        const edge: [number, number] = [s * (far - 3), 6], shut: [number, number] = [-s * (blind > 9 ? Math.min(blind - 3, 13) : 4), blind > 9 ? 5.5 : 10], out: Body[] = [], inn: Body[] = [];
+        if (this.seven) {
+            const seven: [number, number][] = [[s * (far - 3), 6], [s * Math.min(far - 8, 18.5), 7.5], [-s * (blind > 9 ? blind - 3 : 4), blind > 9 ? 5.5 : 10]];
+            this.place(backs, seven.slice(0, backs.length), c, at); backs.length = 0;
+        }
+        const wings = [this.at(c.team, 10), this.at(c.team, 13)], w1 = this.seven || (wings[0].z - wings[1].z) * s >= 0 ? wings[0] : wings[1]; // en el seven ya están ubicados
+        for (const b of backs) {
+            if (wings.includes(b)) this.place([b], [b === w1 ? edge : shut], c, at);
+            else if (b.num === 14) this.place([b], [[s * far * 0.3, 14]], c, at);
+            else ((b.z - c.z) * s > -1 ? out : inn).push(b);
+        }
+        this.place(out, ([[s * Math.min(far - 8, 18.5), 7.5], [s * Math.max(16, far * 0.62), 6], [s * Math.max(20, far * 0.8), 9]] as [number, number][]).slice(0, out.length), c, at);
+        this.place(inn, ([[-s * 7, 4.5], [-s * 11, 6], [-s * 15, 7]] as [number, number][]).slice(0, inn.length), c, at);
         for (const b of mates) {
             if (b.anim === 'bind') {
                 if (this.pt < 0.7) { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); continue; }
@@ -1074,14 +1096,16 @@ export class RugbyMatch extends Match {
         const front = this.squad(t).filter((b) => b.lock <= 0 && (b.x - c.x) * at > 0.3 && Math.abs(b.z - c.z) < 16).length;
         const loose = lim === undefined && !this.pass && this.alone > 0.8 && front <= 1;
         const n = Math.max(1, (this.seven ? 1 : rush(T.presion)) + (human && inp.c.down ? 1 : 0)) + (loose ? 2 : 0);
+        // Devolviendo una patada desde su campo puede volver a patear: la punta de ese lado cuida el rincón hasta que se le acerquen.
+        const deep = clamp((L - 12 - c.x * at) / 50, 0, 1), post = !this.seven && this.flow?.back && this.flow.team === c.team && deep > 0.5 ? (far === w1 ? w2 : w1) : null;
         const cost = (b: Body) => Math.hypot(b.x - c.x, b.z - c.z) + ((b.x - c.x) * at < -0.5 ? 6 : 0) - (this.marking.includes(b.i) ? 2 : 0);
-        const hunters = new Set(free.slice().sort((a, b) => cost(a) - cost(b) || a.i - b.i).filter((b) => (b !== last && b !== sweep && b !== far) || cost(b) < (loose ? 16 : b === last ? 9 : 6)).slice(0, n));
+        const hunters = new Set(free.slice().sort((a, b) => cost(a) - cost(b) || a.i - b.i).filter((b) => (b !== last && b !== sweep && b !== far && b !== post) || cost(b) < (loose ? 16 : b === last ? 9 : 6)).slice(0, n));
         this.marking = [...hunters].map((b) => b.i);
         // Sale la pelota y la línea tarda un instante en subir: menos si el plan es presionar.
         const set = this.pt < 0.8 - T.presion * 0.4 && lim !== undefined;
         for (const b of hunters) if (set) { b.tx = b.x; b.tz = clamp(c.z, b.z - 2, b.z + 2); this.seek(b, 0.9); } else this.chase(b, c, lim, loose);
         // El resto en línea, del lado del ingoal propio, espejando el ancho del ataque.
-        const rest = free.filter((b) => !hunters.has(b) && b !== last && b !== sweep && b !== far);
+        const rest = free.filter((b) => !hunters.has(b) && b !== last && b !== sweep && b !== far && b !== post);
         // La línea ocupa la cancha según el lugar que hay de cada lado: contra la raya no se amontona nadie.
         const right = W - 2 - c.z, share = (rest.length * right) / (2 * W - 4);
         if (this.rightSide < 0 || Math.abs(share - this.rightSide) > 0.85) this.rightSide = Math.round(share);
@@ -1097,12 +1121,16 @@ export class RugbyMatch extends Match {
             b.tx = clamp(b.tx, -DEAD + 1, DEAD - 1);
             this.seek(b, 0.92);
         }
-        for (const [b, dx, z] of [[sweep, 11, c.z * 0.8], [far, 13, far ? clamp(c.z + Math.sign(far.z - c.z || 1) * 25, -W + 6, W - 6) : 0]] as [Body | null, number, number][]) {
+        for (const [b, dx, z] of [[post, 27, Math.sign(c.z) * Math.max(24, Math.min(30, Math.abs(c.z) + 8))], [sweep, 11, c.z * 0.8], [far, 13, far ? clamp(c.z + Math.sign(far.z - c.z || 1) * 25, -W + 6, W - 6) : 0]] as [Body | null, number, number][]) {
             if (!b || b.lock > 0 || hunters.has(b) || (human && b.i === this.ctl)) continue;
             b.tx = clamp(c.x + at * dx, -DEAD + 2, DEAD - 2); b.tz = z; this.seek(b, 0.88);
         }
         if (last.lock <= 0 && !hunters.has(last) && !(human && last.i === this.ctl)) {
-            last.tx = clamp(c.x + at * 17, -DEAD + 3, DEAD - 3); last.tz = c.z * 0.75; this.seek(last, 0.85);
+            // Lejos de su ingoal espera hondo, por si la patean. Y si ve que la están por patear, va para donde apunta: cuánto lee depende del nivel.
+            const aimed = c.i === this.ctl && c.team === this.human && inp.b.down && inp.b.held > TAP;
+            last.tx = c.x + at * (17 + deep * (this.seven ? 8 : 14)); last.tz = c.z * (post ? 0.6 : 0.75 + deep * 0.4 * Math.min(1, this.cpu.brain));
+            if (aimed) { const [x, z] = this.landing(c, Math.min(1, inp.b.held / FULL), this.aim), q = clamp(this.cpu.brain * 0.85, 0, 1); last.tx += (x + at * 2 - last.tx) * q; last.tz += (clamp(z, -W + 1, W - 1) - last.tz) * q; }
+            last.tx = clamp(last.tx, -DEAD + 3, DEAD - 3); this.seek(last, aimed ? 1 : 0.85);
         }
     }
     private chase(b: Body, c: Body, lim?: number, all = false) {
@@ -1508,6 +1536,7 @@ export class RugbyMatch extends Match {
 
     private stepBase(inp: Input) {
         const b = this.base!, t = this.poss, at = this.att(t);
+        this.flow = { team: t, s: this.openSide(), z: b.z, set: b.kind !== 'ruck' };
         this.align(inp);
         if (b.fall) {
             const f = b.fall, q = this.ball, k0 = f.t / FALL; f.t = Math.min(FALL, f.t + DT); const by = f.t / FALL - k0;
@@ -1985,9 +2014,10 @@ export class RugbyMatch extends Match {
         const kept = this.rng.chance(clamp(p + leap, 0.25, 0.985));
         if (!kept) { this.poss = rival; this.stats[l.team].d++; this.say('Line robado', mine && l.timed < 0 ? 'Saltaste a destiempo' : !mine && l.timed > 0 ? 'La ganaste en el aire' : this.teams[rival].name, this.toneFor(rival)); this.play('ooh'); }
         // El que la ganó la baja desde arriba; los demás se sueltan.
-        const w = kept ? A : D, own = (b: Body) => b === w || (b.anim === 'lift' && b.tie === w.i);
+        // Si el que robó había saltado en otro lado, no la tiene él: cae donde llegó y la junta el que está ahí.
+        const w = kept ? A : D, held = Math.abs(w.z - this.ball.z) < 1.4, own = (b: Body) => held && (b === w || (b.anim === 'lift' && b.tie === w.i));
         for (const b of this.bodies) if (!own(b) && (b.anim === 'ready' || b.anim === 'jump' || b.anim === 'lift')) this.pose(b, 'move');
-        this.toBase('lineout', l.x - this.att(this.poss) * 0.6, w.z, 10, w.i);
+        this.toBase('lineout', l.x - this.att(this.poss) * 0.6, held ? w.z : this.ball.z, 10, held ? w.i : undefined);
     }
 
     /* ================= scrum ================= */

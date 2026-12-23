@@ -3,8 +3,7 @@
  * etiqueta. Un puesto puede dar dos cosas a la vez (playoffs y una copa) y las dice juntas. Puro.
  */
 import type { Sport } from '../data/model.ts';
-import { leagueById } from '../data/leagues.ts';
-import { CUPS_EUROPE } from './real.ts';
+import { cupFor } from './clubcups.ts';
 
 /** `playoff` y `ascenso` van en verde; `playoff2`, en un verde más claro; `copa`, en azul; `baja`, en rojo. */
 export interface Zone { kind: 'playoff' | 'playoff2' | 'ascenso' | 'copa' | 'baja'; label: string }
@@ -15,14 +14,7 @@ export function titleZone(cut: number, i: number): Zone | null {
     return { kind: 'playoff', label: cut === 2 ? 'Playoffs: final' : cut === 4 ? 'Playoffs: semifinal' : 'Playoffs: cuartos de final' };
 }
 /** La copa del año siguiente que da ese puesto en una liga real. */
-export function cupZone(sport: Sport, league: string, i: number): string | null {
-    const l = leagueById(sport, league);
-    if (!l || l.up) return null;
-    if (sport === 'hockey') return i < 2 ? 'Liga Nacional de Clubes' : null;
-    if (CUPS_EUROPE.includes(l.id)) return i < 8 ? 'Champions Cup' : null;
-    if (l.id === 'ar-urba-top14') return null;
-    return i < l.a ? 'Torneo del Interior A' : i < l.a + l.b ? 'Torneo del Interior B' : null;
-}
+export const cupZone = (sport: Sport, league: string, i: number): string | null => cupFor(sport, league, i + 1, false);
 /** Todo lo que se juega en el puesto `i` de una liga real de `n` equipos. */
 export function leagueZone(q: { sport: Sport; league: string; n: number; cut: number; up: number; down: number; /** A dónde se sube. */ to?: string }, i: number): Zone | null {
     if (i >= q.n - q.down) return { kind: 'baja', label: 'Descenso' };

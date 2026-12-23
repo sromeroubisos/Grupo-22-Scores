@@ -19,6 +19,7 @@ const PATHS = {
     ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
     escudo: 'M5 4h14v8c0 4.6-3.6 7-7 8.6C8.6 19 5 16.6 5 12ZM12 8v7M8.6 11.4h6.8',
     camiseta: 'M8.5 4 3 7l1.8 4.5L7 10.6V20h10v-9.4l2.2.9L21 7l-5.5-3c-.6 1.6-1.9 2.4-3.5 2.4S9.1 5.6 8.5 4ZM10 14h4',
+    mundo: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c3 2.6 4 5.600 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9Z',
     ranking: 'M4 20v-7h5v7M9.5 20V5h5v15M15 20v-10h5v10M3 20h18',
 } as const;
 export type IconName = keyof typeof PATHS;

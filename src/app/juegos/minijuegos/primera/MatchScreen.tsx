@@ -176,7 +176,7 @@ const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin v
 const rumble = (pad: Gamepad | null, v: number) => { try { void pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 90 + v * 130, strongMagnitude: v, weakMagnitude: v * 0.6 }).catch(() => {}); } catch { /* sin motor */ } };
 
 /** Lo que cada deporte agrega al partido común. */
-type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void };
+type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -381,14 +381,23 @@ export default function MatchScreen(props: MatchProps) {
         };
         /** Mientras cargás una patada, el partido entero baja la velocidad si así lo elegiste. */
         let pace = 1;
-        const loading = () => m.human >= 0 && (m as Extra).poss === m.human && !!m.meter && (m.meter.kind === 'aim' || (m.meter.kind === 'power' && (m.meter.v > 0 || m.phase === 'place' || m.phase === 'set')));
+        const loading = () => m.human >= 0 && (m as Extra).poss === m.human && !!m.meter && (m.meter.kind === 'aim' || (m.meter.kind === 'power' && (sport === 'rugby' || m.meter.lo !== undefined) && (m.meter.v > 0 || m.phase === 'place' || m.phase === 'set')));
+        /** A qué velocidad va ahora. A los palos la barrita va siempre normal: lo lento es la patada y el vuelo. */
+        const speed = () => {
+            const p = (m as Extra).placeKick, slow = vid.current.slow;
+            if (m.phase === 'place') return p && p.team === m.human && (p.stage === 2 || p.go !== undefined) && slow < 1 ? Math.max(0.5, slow) : 1;
+            return loading() ? slow : 1;
+        };
+        /** Cómo estaba todo un paso atrás: en pantalla va lo que hay en el medio, y así ni la cámara lenta ni una pantalla de 120 cuadros se ven a saltos. */
+        let before: Frame | null = null, was: { v: number; label: string; kind: string } | null = null, spot: { x: number; z: number } | null = null;
         let shown: Frame | null = null, felt = 0, stun = 0, calmHit = 9, counted = false;
         /** Un golpe fuerte: todo se clava un instante, el celular vibra y el joystick también. */
         const feel = () => {
             const q = m.blow; if (q.id === felt) return; felt = q.id;
             if (m.human < 0) return;
             if (touchy) buzz(Math.round(8 + q.v * 42)); if (dev.current === 'pad') rumble(pad, q.v);
-            if (q.v > 0.5 && calmHit > 0.7) { stun = 0.035 + q.v * 0.075; calmHit = 0; }
+            // Apenas un acento, y solo en los más fuertes: más largo o más seguido parece que el juego se traba.
+            if (q.v > 0.72 && calmHit > 4) { stun = 0.045; calmHit = 0; }
         };
         const frame = (now: number) => {
             if (dead) return;
@@ -407,9 +416,10 @@ export default function MatchScreen(props: MatchProps) {
                     rp.t += dt * 30 * 0.62;
                     if (skip.current || rp.t >= rp.l.length - 1) rp = null;
                 } else {
-                    pace += ((loading() ? vid.current.slow : 1) - pace) * Math.min(1, dt * 14);
-                    calmHit += dt; acc += dt * pace * (stun > 0 ? 0.05 : 1); stun -= dt; teachNow(dt); if (!paused.current) restNow();
+                    pace += (speed() - pace) * Math.min(1, dt * 14);
+                    calmHit += dt; acc += dt * pace * (stun > 0 ? 0.3 : 1); stun -= dt; teachNow(dt); if (!paused.current) restNow();
                     for (let n = 0; acc >= DT && n < 6; n++) {
+                        if (acc < DT * 2 || n === 5) { before = snap(m); was = m.meter && { v: m.meter.v, label: m.meter.label, kind: m.meter.kind }; spot = m.mark && { x: m.mark.x, z: m.mark.z }; }
                         acc -= DT; read(); m.step(input); step++; if (guide) learn();
                         for (const x of m.sfx) { snd.play(x, x === 'hit' ? m.blow.v : undefined); if (touchy && m.human >= 0 && x === 'roar') buzz(60); }
                         feel();
@@ -425,18 +435,20 @@ export default function MatchScreen(props: MatchProps) {
             }
             scene.hype += ((m.cam === 'joy' || m.notice?.text === 'Try' || m.notice?.text === 'Gol' ? 1 : 0.18) - scene.hype) * Math.min(1, dt * 3);
             snd.crowd(scene.hype);
+            const live = snap(m), k = Math.min(1, acc / DT), mix = (a: number, b: number) => a + (b - a) * k;
+            const view = rp ? tween(rp.l[Math.floor(rp.t)], rp.l[Math.min(rp.l.length - 1, Math.floor(rp.t) + 1)], rp.t % 1) : before && !moved(before, live) ? tween(before, live, k) : live;
             const marks: { x: number; y?: number; z: number; r: number; c: string }[] = [];
             if (!rp && m.human >= 0 && !m.over && m.phase !== 'place') {
                 const u = m.bodies[m.ctl];
-                if (u && u.out <= 0) marks.push({ x: u.x, z: u.z, r: 0.75, c: '#ffe14d' });
+                const at = view.views.find((q) => q.i === m.ctl) ?? u; if (u && u.out <= 0) marks.push({ x: at.x, z: at.z, r: 0.75, c: '#ffe14d' });
                 if (m.mark) {
+                    const near = spot && Math.hypot(m.mark.x - spot.x, m.mark.z - spot.z) < 3 ? spot : m.mark, mark = { ...m.mark, x: mix(near.x, m.mark.x), z: mix(near.z, m.mark.z) };
                     // Apuntando una patada, el lugar se marca también en alto: de lejos el aro del piso no se ve.
                     const load = m.sport === 'rugby' && m.meter?.kind === 'power' && m.mark.y === undefined;
-                    marks.push({ ...m.mark, r: m.mark.r * (load ? 1.4 : 1), c: load ? '#ffe14d' : '#ffffff' }); if (load) marks.push({ ...m.mark, y: 2.4, r: 1, c: '#ffe14d' });
+                    marks.push({ ...mark, r: mark.r * (load ? 1.4 : 1), c: load ? '#ffe14d' : '#ffffff' }); if (load) marks.push({ ...mark, y: 2.4, r: 1, c: '#ffe14d' });
                 }
                 const t = (m as Extra).target; if (t) marks.push({ ...t, r: 0.36, c: '#ff2d1a' });
             }
-            const view = rp ? tween(rp.l[Math.floor(rp.t)], rp.l[Math.min(rp.l.length - 1, Math.floor(rp.t) + 1)], rp.t % 1) : snap(m);
             // Cuando se rearma el juego en otro lado, un fundido corto: si no, parece que la pelota apareció ahí.
             if (shown && moved(shown, view)) { scene.cut(); canvas.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
             shown = view;
@@ -444,11 +456,12 @@ export default function MatchScreen(props: MatchProps) {
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
-            if (meterEl.current && m.meter) { const v = `${(m.meter.v * 100).toFixed(1)}%`; if (meterEl.current.tagName === 'I') meterEl.current.style.left = v; else meterEl.current.style.width = v; }
+            const bar = m.meter && was && was.kind === m.meter.kind && was.label === m.meter.label && Math.abs(was.v - m.meter.v) < 0.3 ? mix(was.v, m.meter.v) : m.meter?.v ?? 0;
+            if (meterEl.current && m.meter) { const v = `${(bar * 100).toFixed(1)}%`; if (meterEl.current.tagName === 'I') meterEl.current.style.left = v; else meterEl.current.style.width = v; }
             // La barra del ruck, el maul y el scrum va arriba de la montonera, no en un rincón.
             const box = meterBox.current, pile = (m as Extra).ruck ?? (m as Extra).maul ?? (m.phase === 'scrum' ? m.camAt : null);
             if (box) { const at = pile && ['ruck', 'maul', 'scrum'].includes(m.phase) ? scene.project(pile.x, 2.7, pile.z) : null; if (at) { box.style.left = `${Math.min(0.72, Math.max(0.28, at[0])) * 100}%`; box.style.top = `${Math.min(0.6, Math.max(0.2, at[1])) * 100}%`; } else if (box.style.left) { box.style.left = ''; box.style.top = ''; } }
-            const load = String(m.meter?.kind === 'power' ? m.meter.v : 0);
+            const load = String(m.meter?.kind === 'power' ? bar : 0);
             const high = m.meter?.key === 'a';
             passEl.current?.style.setProperty('--p', high ? load : '0'); kickEl.current?.style.setProperty('--p', input.d.down || high ? '0' : load); altEl.current?.style.setProperty('--p', input.d.down ? load : '0');
             altEl.current?.style.setProperty('--lo', String(input.d.down ? m.meter?.lo ?? 0 : 0)); altEl.current?.style.setProperty('--hi', String(input.d.down ? m.meter?.hi ?? 0 : 0));
@@ -658,7 +671,7 @@ export default function MatchScreen(props: MatchProps) {
             {menu === 'quit' && <Panel label="Abandonar el partido"><h2>¿Abandonás el partido?</h2><p>{quitNote ?? 'Lo que jugaste en este partido se pierde.'}</p>
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={() => setMenu('pause')}>Seguir jugando</button><button type="button" className={s.quit} onClick={onQuit}>Abandonar</button></div></Panel>}
             {menu === 'video' && <Panel label="Ajustes" className={s.video}><h2>Ajustes</h2>
-                {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>Mientras cargás y apuntás, todo el partido va más despacio.</p>
+                {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>{sport === 'rugby' ? 'En juego, mientras cargás y apuntás. A los palos, cuando la pelota vuela: la barrita va siempre normal.' : 'Mientras cargás y apuntás, todo el partido va más despacio.'}</p>
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}
                 {human >= 0 && !practice && !late && !debut && <><Radio label="Dificultad que se adapta" value={video.adapt ? 'si' : 'no'} onChange={(v) => { setVideo({ adapt: v === 'si' }); m!.opt.adapt = v === 'si' ? leanOf(sport, difficulty) : undefined; }} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No, siempre igual' }]} /><p>Si vas perdiendo por mucho, afloja un poco. Si ganás fácil, aprieta.</p></>}
                 {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}

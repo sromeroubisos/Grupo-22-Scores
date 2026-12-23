@@ -4,10 +4,11 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { HOME_LEAGUE, leagueById, LEAGUES, systemOf } from '../data/leagues.ts';
+import { HOME_LEAGUE, systemOf } from '../data/leagues.ts';
 import { cuts, PAST } from '../data/past.ts';
 import { clamp, findClub, type Gender, type Sport } from '../data/model.ts';
 
+import { cupAfter, cupFor, cupRivals } from './clubcups.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
 export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number }
@@ -73,19 +74,14 @@ export function reshuffle(real: Real, divs: string[][], orders: string[][], me: 
 
 /* ---------- después de la liga ---------- */
 export interface Extra { name: string; rivals: string[] }
-export const CUPS_EUROPE = ['top14', 'prem', 'urc'];
-/** El torneo que se ganó con la temporada anterior: en qué liga, en qué puesto y si fue el campeón. */
-export function extraFor(sport: Sport, gender: Gender, league: string, pos: number, won: boolean, me: string, rng: Rng): Extra | null {
-    const l = leagueById(sport, league);
-    if (!l || l.up) return null;
-    const others = LEAGUES[sport].filter((q) => !q.up && q.gender === gender && q.id !== l.id);
-    const draw = (ids: string[], n: number) => { const pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = []; while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]); return out.sort((a, b) => findClub(sport, a)!.level - findClub(sport, b)!.level || a.localeCompare(b)); };
-    const cup = (name: string, ids: string[], n = 3) => { const rivals = draw(ids, n); return rivals.length === n ? { name, rivals } : null; };
-    if (sport === 'hockey') return won || pos <= 2 ? cup('Liga Nacional de Clubes', others.flatMap((q) => q.clubs.slice(0, 2)).sort((a, b) => findClub(sport, b)!.level - findClub(sport, a)!.level || a.localeCompare(b)).slice(0, 12)) : null;
-    if (CUPS_EUROPE.includes(l.id)) return won || pos <= 8 ? cup('Champions Cup', others.filter((q) => CUPS_EUROPE.includes(q.id)).flatMap((q) => q.clubs.slice(0, 8))) : null;
-    const inner = others.filter((q) => q.a + q.b > 0);
-    if (l.id === 'ar-urba-top14') return won ? cup('Nacional de Clubes', inner.filter((q) => q.a > 1).map((q) => q.clubs[0]), 1) : null;
-    if (won ? l.a > 0 : pos <= l.a) return cup('Torneo del Interior A', inner.flatMap((q) => q.clubs.slice(0, q.a)));
-    if (pos <= l.a + l.b) return cup('Torneo del Interior B', inner.flatMap((q) => q.clubs.slice(q.a, q.a + q.b)));
-    return null;
+/** La copa con sus rivales, uno por ronda y cada uno más fuerte. Null si no hay con quién jugarla. */
+function drawCup(sport: Sport, gender: Gender, league: string, name: string | null, me: string, rng: Rng): Extra | null {
+    if (!name) return null;
+    const { ids, n } = cupRivals(sport, gender, league, name), pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = [];
+    while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
+    return out.length === n ? { name, rivals: out.sort((a, b) => findClub(sport, a)!.level - findClub(sport, b)!.level || a.localeCompare(b)) } : null;
 }
+/** El torneo que se ganó con la temporada anterior: en qué liga, en qué puesto, si fue el campeón y qué copa ganó. */
+export const extraFor = (sport: Sport, gender: Gender, league: string, pos: number, won: boolean, me: string, rng: Rng, prize?: string) => drawCup(sport, gender, league, cupFor(sport, league, pos, won, prize), me, rng);
+/** La copa a la que se clasifica ganando otra. */
+export const extraAfter = (sport: Sport, gender: Gender, league: string, name: string, me: string, rng: Rng) => drawCup(sport, gender, league, cupAfter(sport, gender, name), me, rng);

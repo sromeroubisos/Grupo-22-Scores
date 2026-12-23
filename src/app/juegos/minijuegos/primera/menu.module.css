@@ -39,9 +39,10 @@
 .half { height: 100%; min-height: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; background: var(--card); border-radius: 14px; overflow: hidden; }
 .half[data-me] { box-shadow: inset 0 0 0 4px var(--turf); }
 .turn { height: 100%; } .step button:focus-visible, .turn:focus-visible, .who:focus-visible { outline-offset: -4px; } .step button:focus-visible { outline-color: #ffe14d; }
-.who { height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; justify-items: center; gap: 6px 10px; padding: 12px 0; text-align: center; background: none; border: 0; }
-.who > :is(svg, canvas, img), .who > span:not(:last-child) { height: min(100%, 340px); max-height: 38cqh; width: auto; max-width: 100%; object-fit: contain; } .who > span:not(:last-child) { aspect-ratio: 1; } .who > span:last-child { grid-column: 1 / -1; max-width: 100%; } .who strong { display: block; font-size: clamp(18px, 2.5cqw, 34px); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
-.who span span { display: block; margin-top: 4px; font-size: 14px; } .who u { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
+.who { position: relative; height: 100%; min-height: 0; min-width: 0; padding: 0; overflow: hidden; background: none; border: 0; }
+.card { height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; justify-items: center; gap: 6px 10px; padding: 12px 0; text-align: center; background: none; border: 0; }
+.card > :is(svg, canvas, img), .card > span:not(:last-child) { height: min(100%, 340px); max-height: 38cqh; width: auto; max-width: 100%; object-fit: contain; } .card > span:not(:last-child) { aspect-ratio: 1; } .card > span:last-child { grid-column: 1 / -1; max-width: 100%; } .who strong { display: block; font-size: clamp(18px, 2.5cqw, 34px); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
+.card span span { display: block; margin-top: 4px; font-size: 14px; } .who u { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
 .opts { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; gap: 10px; }
 .play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .play[data-pair] { grid-template-columns: auto minmax(0, 1fr); }
 .two { display: flex; gap: 4px; margin-left: auto; padding: 4px; background: var(--turf); border-radius: 10px; }
@@ -69,7 +70,7 @@
 .sub button[aria-current] { background: var(--turf); } .sub button[aria-current] > span { color: #fff; }
 .start { height: 100%; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 14px; }
 .pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .pick button { width: 100%; min-height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .pick strong { font-size: 18px; font-weight: 900; line-height: 1.15; } .pick small { display: block; font-size: 14px; font-weight: 500; }
-.start > div:first-child { align-content: stretch; }
+.start > div:first-child { align-content: stretch; } .start > div[data-foot] { grid-template-rows: minmax(0, 1fr) auto; }
 .start > div { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 10px; }
 .big { min-height: 0; overflow: auto; display: grid; grid-template-rows: auto minmax(64px, 1fr) auto auto; gap: 8px; padding: 12px 14px; background: var(--card); border-radius: 12px; }
 .big > h3 { margin: 0; } .big .fixture { width: 100%; height: 100%; }
@@ -112,7 +113,7 @@
     .home { --pb: max(8px, var(--sb)); gap: 6px; padding-top: max(4px, var(--st)); } .tiles, .foot { gap: 7px; } .tile { padding: 8px 12px; }
     .tiles { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 48px; }
     .match { gap: 6px; padding-top: max(6px, var(--st)); padding-bottom: max(8px, var(--sb)); } .match h2 { font-size: 21px; } .step > span { margin-bottom: 1px; } .step button { height: 44px; }
-    .who { gap: 2px 8px; padding: 6px 0; } .who > :is(svg, canvas, img) { max-height: 27cqh; } .who > span:not(:last-child) { max-height: 32cqh; } .who span span { margin-top: 1px; } .hubBar { padding-top: max(4px, var(--st)); padding-bottom: 4px; } .hubBar h2 { font-size: 18px; }
+    .card { gap: 2px 8px; padding: 6px 0; } .card > :is(svg, canvas, img) { max-height: 27cqh; } .card > span:not(:last-child) { max-height: 32cqh; } .card span span { margin-top: 1px; } .hubBar { padding-top: max(4px, var(--st)); padding-bottom: 4px; } .hubBar h2 { font-size: 18px; }
     .rail { grid-auto-rows: minmax(44px, 1fr); gap: 0; padding-top: 2px; padding-bottom: max(2px, var(--sb)); } .rail svg { width: 21px; height: 21px; }
     .big { gap: 6px; padding: 8px 12px; } .big .step > span { display: none; }
 }
@@ -144,7 +145,7 @@
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 28px; }
 /* Celular chico. */
 @container (max-width: 760px) { .step > div { grid-template-columns: 38px minmax(0, 1fr) 38px; } .step b { font-size: 14px; } }
-@container (max-width: 700px) { .half { grid-template-columns: 38px minmax(0, 1fr) 38px; } .who { gap: 8px; } .who strong { font-size: 16px; } .who > :is(svg, canvas, img), .who > span:not(:last-child) { max-height: 20cqh; } .rail svg { width: 19px; height: 19px; } .start { gap: 10px; } .big { padding: 8px; } }
+@container (max-width: 700px) { .half { grid-template-columns: 38px minmax(0, 1fr) 38px; } .card { gap: 8px; } .who strong { font-size: 16px; } .card > :is(svg, canvas, img), .card > span:not(:last-child) { max-height: 20cqh; } .rail svg { width: 19px; height: 19px; } .start { gap: 10px; } .big { padding: 8px; } }
 @container (max-height: 400px) { .found { grid-template-columns: minmax(0, 1fr) minmax(0, 4fr); } .found > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .found > div > div:last-child { gap: 4px; } .found > div > div:last-child label { font-size: 13px; } }
 
 /* Barra de arriba: ajustes y guardar. */
@@ -199,7 +200,7 @@
 .page > div button { min-height: 0; }
 @container (max-width: 560px) { .page > div { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); } .page > div > button:first-child { grid-row: 1; grid-column: 1 / -1; } .shirt { grid-template-columns: auto 1fr; } }
 @container (max-height: 460px) { .sub { margin-bottom: 8px; } .cards li { padding: 7px 12px; } .sheet > header { padding: 3px 4px 3px 16px; } .sheetBody { padding-bottom: 12px; } .player { gap: 16px; } .tip { margin-top: 4px; } }
-@container (min-width: 1200px) { .fixture { max-width: 900px; justify-self: center; } .pitch button { width: 120px; } .pitch b { right: 10px; font-size: 16px; } .who span span { font-size: 18px; } .dials > label { padding: 20px; background: var(--card); border-radius: 12px; } }
+@container (min-width: 1200px) { .fixture { max-width: 900px; justify-self: center; } .pitch button { width: 120px; } .pitch b { right: 10px; font-size: 16px; } .card span span { font-size: 18px; } .dials > label { padding: 20px; background: var(--card); border-radius: 12px; } }
 /* Con el resultado y algo para resolver, la tabla muestra solo lo de arriba y tu club. */
 @container (max-height: 460px) { .said ~ .todo ~ .mini > span:not([data-me]):nth-of-type(n + 3) { display: none; } }
 @container (max-height: 340px) { .todo ~ .mini > span:not([data-me]):nth-of-type(-n + 1), .said ~ .todo ~ .mini > span:not([data-me]):nth-of-type(n + 3) { display: none; } }
@@ -242,3 +243,10 @@
 /* Quién juega, en la portada, y los botones de la explicación de cada modo. */
 .homeBar > div .you { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0 4px; white-space: nowrap; }
 .ask { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 16px; } .ask > :only-child { grid-column: 1 / -1; }
+/* Al cambiar de equipo, el que estaba sale para un lado y el nuevo entra por el otro. */
+.card[data-out] { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: no-preference) { .card[data-in] { animation: llega 300ms cubic-bezier(.22, .8, .3, 1) both; } .card[data-out] { animation: seva 300ms cubic-bezier(.22, .8, .3, 1) both; } }
+@media (prefers-reduced-motion: reduce) { .card[data-in] { animation: aparece 160ms ease-out both; } .card[data-out] { display: none; } }
+@keyframes llega { from { transform: translateX(calc(var(--by) * 100%)); } }
+@keyframes seva { to { transform: translateX(calc(var(--by) * -100%)); } }
+@keyframes aparece { from { opacity: 0; } }

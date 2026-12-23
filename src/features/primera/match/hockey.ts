@@ -783,7 +783,7 @@ export class HockeyMatch extends Match {
             const goers = new Set<Body>();
             if (loose && !(mine && this.pass)) order.slice(0, 1).forEach((q) => goers.add(q));
             if (mine && this.pass) { const r = this.bodies[this.pass.to]; if (r.lock <= 0) goers.add(r); }
-            if (!mine && !loose) order.slice(0, Math.max(1 + this.covers(t), Math.round(0.8 + T.presion * 1.4) + (human ? (inp.c.down ? 1 : 0) : 0))).forEach((q) => goers.add(q));
+            if (!mine && !loose) order.slice(0, Math.max(1 + Math.round(this.covers(t)), Math.round(0.8 + T.presion * 1.4) + (human ? (inp.c.down ? 1 : 0) : 0))).forEach((q) => goers.add(q));
             const marked = new Set<Body>();
             const foes = this.field(other(t)).filter((q) => q.i !== h).sort((p, q) => (q.x - p.x) * -at || p.i - q.i);
             // Doble marca: la segunda deja sola a la que tenía, y nadie se la toma.
@@ -834,9 +834,9 @@ export class HockeyMatch extends Match {
         }
     }
     /** La máquina contra una persona: cuántas cubren a la que sale al cruce. */
-    private covers(t: Side) { return this.human < 0 || t === this.human ? 0 : COVER[this.opt.difficulty]; }
+    private covers(t: Side) { return this.human < 0 || t === this.human ? 0 : this.by(COVER); }
     /** La misma persona la lleva hace rato: la máquina manda una segunda. */
-    private hogging(t: Side) { return this.human >= 0 && t !== this.human && this.opt.difficulty !== 'facil' && !this.duel && this.ball.holder >= 0 && this.poss === this.human && this.time - this.since > HOG; }
+    private hogging(t: Side) { return this.human >= 0 && t !== this.human && this.opt.difficulty !== 'facil' && !this.duel && this.ball.holder >= 0 && this.poss === this.human && this.time - this.since > HOG + Math.max(0, -this.tilt); }
     /** Bocha en el aire: la que recibe va a donde cae; las rivales esperan afuera de los cinco metros, del lado de su arco. */
     private underAir(q: Body, a: NonNullable<HockeyMatch['air']>) {
         const dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz) || 1, at = this.att(q.team);
@@ -850,7 +850,7 @@ export class HockeyMatch extends Match {
         if (c) {
             const d = Math.hypot(q.x - c.x, q.z - c.z), t = Math.min(0.9, d / 7);
             const gx = -at * L, ux = gx - c.x, uz = -c.z, m = Math.hypot(ux, uz) || 1;
-            const pinch = i === 1 && this.hogging(q.team), gap = i === 0 ? this.contain(q, c, at) : pinch ? 0.9 : this.covers(q.team) ? 1 + i * 1.7 : 2.8;
+            const pinch = i === 1 && this.hogging(q.team), gap = i === 0 ? this.contain(q, c, at) : pinch ? 0.9 : this.covers(q.team) >= 0.5 ? 1 + i * 1.7 : 2.8;
             // La segunda cierra por el costado en el que ya está: entre las dos no hay salida.
             const wide = pinch ? 0.8 * (Math.sign((q.z - c.z) * ux - (q.x - c.x) * uz) || 1) : 0;
             q.tx = c.x + c.vx * t + (ux / m) * gap - (uz / m) * wide; q.tz = c.z + c.vz * t + (uz / m) * gap + (ux / m) * wide;
@@ -1022,7 +1022,7 @@ export class HockeyMatch extends Match {
         const at = this.att(c.team), m = Math.hypot(inp.mx, inp.mz), area = inD(c.x, c.z, at);
         const fast = inp.sprint && c.st > 0.22;
         const v = this.topSpeed(c) * (fast ? 0.94 : 0.74) * Math.min(1, m);
-        this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 15 - 2 * this.swerve(c, inp.mx, inp.mz));
+        this.push(c, m > 0.1 ? (inp.mx / m) * v : 0, m > 0.1 ? (inp.mz / m) * v : 0, 15 - this.swerve(c, inp.mx, inp.mz));
         if (fast && m > 0.1) c.st = Math.max(0.15, c.st - DT * 0.03);
         if (c.anim !== 'move' && c.at > (SPAN[c.anim] ?? 0.4)) this.pose(c, 'move');
         this.meter = inp.b.down ? { kind: 'power', v: Math.min(1, inp.b.held / 0.7), label: area ? 'Tiro' : 'Bochazo', ...(area ? { lo: 0.45, hi: 0.85 } : {}) } : null;
@@ -1137,11 +1137,11 @@ export class HockeyMatch extends Match {
     private tryTackle(q: Body, c: Body, bonus: number, at: number) {
         const behind = (c.x - q.x) * at > 0.6;
         const hard = this.cpu.tackle - 1;
-        const cpu = this.human === -1 ? 0 : q.team !== this.human ? hard * 0.5 + this.covers(q.team) * 0.045 + (this.covers(q.team) ? 0.05 : 0) : -hard * 0.3;
+        const cpu = this.human === -1 ? 0 : q.team !== this.human ? hard * 0.5 + this.covers(q.team) * 0.045 + Math.min(1, this.covers(q.team)) * 0.05 : -hard * 0.3;
         let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0);
         const two = this.hogging(q.team);
         if (two) p += 0.14 + Math.min(0.3, (this.time - this.since - HOG) * 0.15); // cuanto más la lleva, más se la leen
-        if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25, 0.05, 0.68); }
+        if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) >= 0.5 || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25, 0.05, 0.68); }
         q.cd = 1.25;
         this.pose(q, 'trap');
         if (this.rng.chance(clamp(p, 0.06, 0.9))) {

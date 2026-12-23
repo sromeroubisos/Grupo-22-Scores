@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLUBS, cycleOf, squadIn, teamLevel, toMatchTeam, type Gender, type Sport } from '../data/model.ts';
 import { continentOf, known } from '../data/names.ts';
-import { advanceCup, agenda, cupGame, cupTeam, moves, mundialOf, nations, newCup, nextCup, playCup, ranking, roadIn, roadOut, roadTeams, roadYear, type Cup } from '../season/cups.ts';
+import { advanceCup, agenda, cupGame, cupTeam, moves, mundialOf, nations, newCup, logOf, nextCup, playCup, ranking, roadPlan, roadTeams, type Cup } from '../season/cups.ts';
 import { allot, codeOf, placeOf } from '../season/world.ts';
 
 const base = { difficulty: 'normal' as const, seconds: 240 };
@@ -43,14 +43,14 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) for (const gender of ['f', '
                 if (c.comp.endsWith('mundial')) { worlds++; assert.equal(new Set(c.groups.flat()).size, mundialOf(sport, gender).size); assert.ok(c.groups.flat().includes(me.id)); }
                 c = play(c); const nx = nextCup(c)!; assert.ok(nx); c = advanceCup(c); assert.equal(c.year, nx.year);
                 const all = Object.values(c.world!.ladders).flat(2); assert.equal(new Set(all).size, all.length);
-                assert.ok(Object.values(c.world!.ladders).flat().every((d) => d.length >= 4 && d.length <= 9), JSON.stringify(Object.values(c.world!.ladders).map((d) => d.map((q) => q.length))));
+                assert.ok(Object.values(c.world!.ladders).flat().every((d) => d.length >= 4 && (d.length <= 9 || sport === 'rugby' && gender === 'm')), JSON.stringify(Object.values(c.world!.ladders).map((d) => d.map((q) => q.length))));
                 if (c.world!.slots.length) assert.equal(new Set(c.world!.slots).size, mundialOf(sport, gender).size);
             }
             const v = Object.values(c.rank);
             assert.ok(Math.max(...v) < 125 && Math.min(...v) > 5, `ranking ${Math.min(...v)} a ${Math.max(...v)}`);
             assert.equal(v.length, l.length); assert.notEqual(ranking(c).slice(0, 10).join(), first);
             if (me === l[0]) assert.ok(worlds >= 4, `${worlds} mundiales`);
-            assert.ok(JSON.stringify(c).length < 60000, `pesa ${JSON.stringify(c).length}`);
+            assert.ok(JSON.stringify(c).length < 70000, `pesa ${JSON.stringify(c).length}`);
         }
     });
     test(`${sport} ${gender}: la última del ranking llega al Mundial si gana todo, y sube`, () => {
@@ -60,21 +60,27 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) for (const gender of ['f', '
         assert.ok(went, 'jugó un Mundial'); assert.ok(c.world!.best < l.length - 30, `mejor puesto ${c.world!.best} de ${l.length}`);
         const now = placeOf(c.world!.ladders, c.me)!; assert.ok(now.region === 'Mundo' || now.div < div.div || div.div === 0);
     });
-    test(`${sport} ${gender}: el camino general clasifica o corta, sin lugares de más`, () => {
-        let went = 0, out = 0;
-        for (const me of roadTeams(sport, gender).filter((q, i) => i % 11 === 0 && roadYear(sport, gender, q.id) !== 2027)) for (const seed of [1, 2]) {
-            let c = play(newCup({ ...base, mode: 'camino', sport, gender, me, seed }));
-            for (let i = 0; nextCup(c); i++) { assert.ok(i < 5); const won = roadIn(c); c = advanceCup(c); if (won) assert.ok(c.comp.endsWith('mundial')); c = play(c); }
-            if (c.comp.endsWith('mundial')) { went++; assert.equal(new Set(c.groups.flat()).size, mundialOf(sport, gender).size); } else { out++; assert.ok(roadOut(c)); }
+    test(`${sport} ${gender}: el camino sigue hasta llegar a un Mundial`, () => {
+        for (const me of roadTeams(sport, gender).filter((q, i) => i % 23 === 0)) {
+            let c = newCup({ ...base, mode: 'camino', sport, gender, me, seed: 1 }), n = 0;
+            for (; !c.comp.endsWith('mundial'); c = advanceCup(win(c))) { assert.ok(n++ < 14, me.id); const p = roadPlan(c)!; assert.ok(p.steps.length && p.year >= c.year && p.steps.filter((q) => q.on).length <= 1, JSON.stringify(p)); }
+            assert.ok(c.groups.flat().includes(me.id)); assert.equal(new Set(c.groups.flat()).size, mundialOf(sport, gender).size); assert.ok(c.year <= 2032, `${me.id} ${c.year}`);
+            for (n = 0; n < 6; n++) { c = play(c); const e = nextCup(c)!; c = advanceCup(c); assert.equal(c.year, e.year); }
         }
-        assert.ok(out > 0 && went + out > 5);
     });
 }
+
+test('en Asia se sube ganándole a la última del Campeonato, y se ven los resultados de todos', () => {
+    const me = nations('rugby', 'm').find((q) => q.id === 'nat-ind')!; let c = win(newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me, seed: 5 }));
+    assert.equal(nextCup(c)!.label, 'Jugar por el ascenso'); c = win(advanceCup(c)); assert.ok(c.world!.duel); c = advanceCup(c);
+    assert.deepEqual(placeOf(c.world!.ladders, c.me), { region: 'Asia', div: 0 });
+    assert.ok(c.log!.length > 10); for (const l of c.log!) assert.equal(logOf(c, l).length, l.r.split(',').length);
+});
 
 test('cada fecha mueve el ranking de todos, no solo el tuyo', () => {
     const me = nations('rugby', 'm').find((c) => c.id === 'nat-arg')!, a = newCup({ ...base, mode: 'carrera', sport: 'rugby', gender: 'm', me, seed: 3 }), b = playCup(a);
     const changed = Object.keys(b.rank).filter((id) => b.rank[id] !== b.was[id]);
-    assert.ok(changed.length > 40, `${changed.length} cambiaron`); assert.ok(b.abroad.length >= 5); assert.ok(Object.values(moves(b)).some((v) => v > 0));
+    assert.ok(changed.length > 40, `${changed.length} cambiaron`); assert.ok(b.log!.length === 1 && logOf(b, b.log![0]).length >= 5); assert.ok(Object.values(moves(b)).some((v) => v > 0));
     assert.equal(agenda(a).length, 2); assert.equal(cupTeam(b, 'nat-arg').players.length, 23);
 });
 

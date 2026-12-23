@@ -3,11 +3,11 @@
 import { Fragment, useRef, useState, type MouseEvent } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { findClub, toMatchTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
-import type { Side } from '@/features/primera/match/core';
+import { DIFFICULTIES, type Side } from '@/features/primera/match/core';
 import { LEAGUE_MAX, leagueRounds, leagueTable, newLeague, nextGame, playGame, problem, skipToMine, type League } from '@/features/primera/season/custom';
 import { roundName, winnerOf } from '@/features/primera/season/league';
 import MatchScreen, { type MatchResult } from './MatchScreen';
-import { Confirm, Rail, Stepper, type IconName } from './menu';
+import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
 import Fixture from './Fixture';
@@ -17,6 +17,7 @@ import { titleZone } from '@/features/primera/season/zones';
 import { BigCrest, Crest, Flag, MatchPrefs, Table, toResult, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
+import m from './modes.module.css';
 
 export default function LeagueMode({ sport, leagues, own, prefs, onChange, onBack }: { sport: Sport; leagues: League[]; own: Club[]; prefs: Prefs; onChange: (l: League[]) => void; onBack: () => void }) {
     const [open, setOpen] = useState<string | null>(null), [creating, setCreating] = useState(false);
@@ -68,7 +69,7 @@ function NewLeague({ sport, own, prefs, onCreate, onBack }: { sport: Sport; own:
 
 type LeagueTab = 'inicio' | 'tabla' | 'goleo' | 'partidos';
 function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Club[]; onChange: (l: League) => void; onBack: () => void; onDelete: () => void }) {
-    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [team, setTeam] = useState<string | null>(null), last0 = useRef(0);
+    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tune, setTune] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [team, setTeam] = useState<string | null>(null), last0 = useRef(0);
     // Un segundo toque apurado no juega otro partido.
     const sim = (e: MouseEvent) => { if (e.timeStamp - last0.current < 700) return; last0.current = e.timeStamp; onChange(playGame(l, own)); };
     const g = nextGame(l), club = (id: string) => findClub(l.sport, id, own)!, name = (id: string) => club(id)?.name ?? 'Equipo borrado';
@@ -83,13 +84,14 @@ function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Cl
         <header className={k.hubBar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{l.name}<small>{l.teams.length} equipos</small></h2></header>
         <Rail<LeagueTab> label="Secciones de la liga" value={tab} onChange={setTab} items={items} />
         <div key={tab} className={k.pane} data-fix={tab === 'inicio' || undefined} data-board={tab === 'tabla' || undefined}>
-            {tab === 'inicio' && <div className={k.start}><div>
+            {tab === 'inicio' && <div className={k.start}><div data-foot={(g && l.humans.length > 0) || undefined}>
                 {g ? <article className={k.big}><h3>{g.label}</h3>
                     <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em>{name(id)}{l.humans.includes(id) ? ' · vos' : ''}</em></div></Fragment>)}</div>
                     <div className={k.acts} data-both={(mine[0] && mine[1]) || undefined}>{mine.map((m, i) => m && <button key={i} type="button" className={s.go} onClick={() => setSide(i as Side)}>{mine[0] && mine[1] ? `Jugar con ${club(i ? g.a : g.h).short}` : 'Jugar'}</button>)}
                         {!mine[0] && !mine[1] && <button type="button" className={s.go} onClick={() => onChange(skipToMine(l, own))}>{l.humans.length ? 'Ir a mi partido' : 'Simular todo'}</button>}
                         <button type="button" className={s.alt} onClick={sim}>Simular</button></div>
-                </article> : l.champion && <article className={k.big}><h3>Campeón</h3><div className={k.fixture} data-one><div><BigCrest id={l.champion} name={name(l.champion)} kit={club(l.champion).kit} /><em>{name(l.champion)}</em></div></div></article>}</div>
+                </article> : l.champion && <article className={k.big}><h3>Campeón</h3><div className={k.fixture} data-one><div><BigCrest id={l.champion} name={name(l.champion)} kit={club(l.champion).kit} /><em>{name(l.champion)}</em></div></div></article>}
+                {g && l.humans.length > 0 && <div className={m.quick}><button type="button" onClick={() => setTune(true)}>Dificultad: {DIFFICULTIES.find((q) => q.id === l.difficulty)?.label}</button></div>}</div>
                 <div>{last[0] && <p className={k.said}>{name(last[0].h)} {last[0].hs}-{last[0].as} {name(last[0].a)}</p>}{rows.length > 0 && !l.ko.length ? <button type="button" className={k.mini} onClick={() => setTab('tabla')}><strong>Tabla<em>Ver todo</em></strong>{rows.slice(0, 5).map((r, i) => <span key={r.id} data-me={l.humans.includes(r.id) || undefined}><u>{i + 1}</u><Crest id={r.id} name={name(r.id)} kit={club(r.id).kit} size={20} />{name(r.id)}<b>{r.pts}</b></span>)}</button> : cups}</div>
             </div>}
             {tab === 'tabla' && <Table onTeam={setTeam} sport={l.sport} rows={rows} name={name} kit={(id) => club(id).kit} mine={l.humans} zone={(_, i) => titleZone(l.playoff, i)} />}
@@ -98,6 +100,7 @@ function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Cl
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar la liga</button></div></div></div>}
         </div>
         {team && club(team) && <TeamSheet key={team} sport={l.sport} female={l.gender === 'f'} team={toMatchTeam(l.sport, club(team))} level={club(team).level} row={rows.find((r) => r.id === team)} place={rows.length ? `${rows.findIndex((r) => r.id === team) + 1}.º de ${l.name}` : undefined} onClose={() => setTeam(null)} />}
+        {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs prefs={l} onChange={({ difficulty, seconds }) => onChange({ ...l, difficulty, seconds })} /></Sheet>}
         {sure && <Confirm danger title={`Borrar ${l.name}`} text="Se pierden la tabla y los resultados. No se puede deshacer." yes="Borrar para siempre" onYes={onDelete} onClose={() => setSure(false)} />}
     </section>;
 }

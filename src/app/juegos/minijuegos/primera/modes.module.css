@@ -48,7 +48,7 @@
 .wonArt { display: flex; align-items: flex-end; justify-content: center; }
 .wonArt svg:first-child { width: min(100%, 62cqh); height: auto; } .wonArt svg + canvas { width: min(34%, 26cqh); height: auto; margin-left: -9%; }
 .wonText { display: grid; gap: 10px; max-width: 620px; }
-.wonText p { margin: 0; font-size: 16px; line-height: 1.4; }
+.wonText p { margin: 0; color: inherit; font-size: 16px; line-height: 1.4; }
 .wonText h2 { margin: 0; font: 900 clamp(44px, 11cqw, 120px)/.88 'Dharma Gothic Expanded Heavy', 'Dharma Gothic Expanded', var(--font-primary, 'Outfit'), sans-serif; color: #ffe14d; outline: none; }
 .wonText .wonCup { font-size: 24px; font-weight: 800; line-height: 1.15; }
 .wonText .wonScore { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; } .wonScore span { font-size: 16px; font-weight: 600; }
@@ -151,3 +151,12 @@ button.crestBtn { min-height: 46px; display: flex; align-items: center; justify-
 .cupState { margin: 0 0 4px; font-size: 16px; font-weight: 800; } .cupState[data-on] { color: #17652f; }
 .cupsNow { width: 100%; display: grid; gap: 4px; padding: 9px 14px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .cupsNow strong, .cupsNow span { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .cupsNow strong { font-size: 15px; font-weight: 800; } .cupsNow em { font-size: 13px; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .cupsNow b { font-weight: 800; }
 canvas.mug { width: 66px; height: 66px; flex: none; background: var(--card, #fff); border-radius: 8px; } .card canvas.mug { width: 58px; height: 58px; background: rgba(0, 0, 0, .06); }
+.quick { align-self: end; display: flex; flex-wrap: wrap; gap: 8px; }
+.quick button { flex: 1 1 auto; min-height: 44px; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 8px; cursor: pointer; }
+.way { margin: 0; padding: 0; display: grid; gap: 6px; list-style: none; }
+.way li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 10px 14px; background: var(--card); border-radius: 8px; line-height: 1.35; }
+.way b { font-variant-numeric: tabular-nums; } .way em { margin-right: 8px; font-style: normal; font-weight: 800; }
+.way li[data-on] { background: #ffe14d; color: #14201b; }
+.world li[data-me] { background: #ffe14d; color: #14201b; }
+@container (min-width: 1100px) { .world { columns: 2; column-gap: 28px; } .world li { break-inside: avoid; } }
+.filter .seek { min-height: 44px; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 8px; cursor: pointer; }

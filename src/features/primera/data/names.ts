@@ -17,6 +17,14 @@ export const PEOPLE: Record<string, People> = {
         'Muñoz Rojas Contreras Sepúlveda Araya Fuentes Espinoza Valenzuela Tapia Reyes Riquelme Vergara Cáceres Pizarro Figueroa Cifuentes Carrasco Henríquez Donoso Bravo Sandoval Orellana Jara Alarcón Poblete Garrido Salinas Maturana', SOUTH, true),
     PAR: p('Cristian Marcelo Óscar Gustavo Rodrigo Iván Fernando Matías Julio Arturo Hugo Diego Alejandro Ramón', 'Liz Fátima Rosa Paola Lorena Jessica Belén Araceli Romina Noelia Tamara Larissa Cinthia Dahiana',
         'Benítez Ayala Villalba Giménez Cañete Duarte Ortigoza Bogado Cáceres Franco Insfrán Areco Báez Colmán Galeano Ovelar Riveros Samudio Torales Vázquez Zayas Brítez Candia Escurra Mereles Notario Recalde Sanabria', SOUTH, true),
+    COL: p('Juan Andrés Camilo Santiago Julián Mateo Nicolás Jhon Daniel Esteban Felipe Óscar Brayan Wilson', 'Valentina Daniela Laura Natalia Camila Juliana Paola Sara Alejandra Manuela Luisa Yuliana Tatiana Marcela',
+        'Rodríguez Gómez Restrepo Zapata Ospina Mosquera Valencia Quintero Cárdenas Londoño Rincón Hurtado Palacios Arango Marín Bedoya Castaño Giraldo Moreno Pinzón Cuéllar Murillo Betancur Echeverri Hinestroza Salazar Tovar Urrego', SOUTH, true),
+    PER: p('Luis Carlos José Renzo Diego Alonso Gonzalo Piero Jesús Rodrigo Sebastián Ítalo Marco Joaquín', 'Milagros Fiorella Rosa Lucía Ximena Carmen Andrea Alessandra Katherine Diana Pamela Brenda Claudia Mayra',
+        'Quispe Flores Huamán Mamani Rojas Chávez Ramos Mendoza Castillo Vargas Paredes Salazar Ccori Gutiérrez Espinoza Cárdenas Zegarra Bustamante Tello Arana Velarde Cornejo Palomino Ugarte Yupanqui Chumpitaz Loayza Rengifo', SOUTH, true),
+    BOL: p('Luis Marco Rodrigo José Álvaro Diego Mauricio Fernando Jorge Sergio Boris Limbert Cristian Pablo', 'Carla Daniela Andrea Mariela Gabriela Ximena Natalia Paola Ruth Claudia Lizeth Vania Alejandra Patricia',
+        'Mamani Quispe Condori Vargas Rojas Flores Gutiérrez Choque Suárez Justiniano Vaca Cuéllar Áñez Montaño Terrazas Camacho Peredo Antelo Soliz Zeballos Aguilera Barba Roca Chávez Durán Molina Salvatierra Arce', SOUTH, true),
+    MEX: p('José Luis Alejandro Carlos Miguel Eduardo Ricardo Fernando Emilio Rodrigo Iván Héctor Raúl Diego', 'Guadalupe Fernanda Ximena Daniela Karla Mariana Alejandra Regina Paulina Jimena Brenda Itzel Andrea Montserrat',
+        'Hernández García Martínez López González Pérez Sánchez Ramírez Cruz Flores Gómez Morales Vázquez Jiménez Reyes Torres Ortega Castillo Mendoza Aguilar Salazar Guerrero Cervantes Escobedo Lozano Zamora Barrera Villarreal', SOUTH, true),
     BRA: p('Lucas Gabriel Rafael Matheus Felipe Thiago Bruno Gustavo Leonardo Caio Vinícius Danilo João Diego', 'Beatriz Larissa Camila Bianca Letícia Mariana Isabela Thalita Raquel Luiza Gabriela Amanda Júlia Fernanda',
         'Silva Santos Oliveira Souza Lima Pereira Ferreira Alves Ribeiro Carvalho Gomes Martins Araújo Rocha Barbosa Nascimento Moreira Cardoso Teixeira Batista Moura Campos Freitas Nogueira Duarte Macedo Peixoto Siqueira', [3, 4, 4, 4, 4, 3], true),
     ESP: p('Álvaro Pablo Sergio Javier Marcos Iñaki Jorge Rubén Gonzalo Asier Víctor Mario Álex Joan', 'Laura Marta Carla Lucía Beatriz Irene Alba Nerea María Clara Sara Inés Paula Leire',
@@ -234,12 +242,18 @@ const PRO: Record<string, string> = {
     ENG: 'saracens northampton-saints bath bristol-bears leicester-tigers harlequins sale-sharks exeter-chiefs gloucester newcastle-red-bulls',
     JPN: 'saitama-wild-knights toshiba-brave-lupus-tokyo kubota-spears yokohama-canon-eagles tokyo-sungoliath kobelco-kobe-steelers toyota-verblitz shizuoka-bluerevs urayasu-d-rocks blackrams-tokyo mie-honda-heat mitsubishi-sagamihara-dynaboars green-rockets-tokatsu kyuden-voltex shimizu-koto-blue-sharks toyota-industries-shuttles-aichi kamaishi-seawaves hanazono-kintetsu-liners hino-red-dolphins redhurricanes-osaka',
     SCO: 'glasgow-warriors edinburgh-rugby', RSA: 'bulls stormers sharks lions blue-bulls western-province natal-sharks golden-lions free-state-cheetahs pumas griquas boland-kavaliers', AUS: 'brumbies reds waratahs western-force', WAL: 'ospreys cardiff-rugby scarlets dragons', ITA: 'benetton-treviso zebre-parma', FIJ: 'fijian-drua', TGA: 'moana-pasifika',
+    ESP: 'iberos', POR: 'lusitanos', ROU: 'lobos-de-rumania', CZE: 'guerreros-de-bohemia', BEL: 'diablos-de-bruselas', NED: 'delta-xv', GEO: 'black-lion',
     URU: 'penarol-rugby', CHI: 'selknam', PAR: 'yacare-xv', USA: 'chicago-hounds california-legion new-england-free-jacks old-glory-dc seattle-seawolves',
 };
 const HOME = new Map([...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...Object.values(PAST).flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
+/** Los clubes de las ligas de afuera lo llevan al principio del id. */
+const NEAR: Record<string, string> = {
+    uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
+    de: 'GER', pl: 'POL', ge: 'GEO', ru: 'RUS', au: 'AUS', cz: 'CZE', ro: 'ROU', be: 'BEL', nl: 'NED',
+};
 /** El país de un equipo: las selecciones lo llevan en el id. */
 export function countryOf(id: string, group: string): string {
-    const code = group === 'sel' ? id.split('-').pop()!.toUpperCase() : HOME.get(id) ?? 'ARG';
+    const code = group === 'sel' ? id.split('-').pop()!.toUpperCase() : HOME.get(id) ?? NEAR[id.slice(0, id.indexOf('-'))] ?? 'ARG';
     return known(code) ? code : 'ARG';
 }
 /** De dónde vienen los de afuera en un club profesional. */

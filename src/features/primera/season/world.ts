@@ -25,13 +25,23 @@ export function chunk(ids: string[], first = SIZE): string[][] {
     if (out.length > 1 && out[out.length - 1].length < 4) { const l = out.pop()!; out[out.length - 1].push(...l); }
     return out;
 }
+/** El rugby masculino, como en la realidad: hasta cuatro divisiones, y la última junta a todas las demás por zonas. */
+export function tiers(l: string[], top: number, step: number): string[][] {
+    const out = [l.slice(0, top)]; let i = top;
+    while (out.length < 3 && l.length - i >= step + 4) { out.push(l.slice(i, i + step)); i += step; }
+    if (i < l.length) out.push(l.slice(i));
+    return out.filter((d) => d.length);
+}
+export const stepOf = (k: Region) => (k === 'Asia' ? 4 : 6);
+/** Una partida de antes tenía muchas divisiones chicas: a fin de año pasa a las cuatro de verdad, sin cambiar el orden. */
+export const retier = (l: Ladders): Ladders => Object.fromEntries((Object.keys(l) as Region[]).sort().map((k) => [k, tiers(l[k]!.flat(), l[k]![0].length, stepOf(k))]));
 /** `sorted`: de mejor a peor. `fixed`: las que tienen torneo propio y cerrado. `first`: la primera división de cada continente, si ya existe. */
-export function buildLadders(sport: Sport, sorted: string[], fixed: Set<string>, first: Partial<Record<Continent, string[]>>): Ladders {
+export function buildLadders(sport: Sport, sorted: string[], fixed: Set<string>, first: Partial<Record<Continent, string[]>>, tiered = false): Ladders {
     const out: Ladders = {}, rest = sorted.filter((id) => !fixed.has(id));
     if (sport === 'hockey') { out.Mundo = [rest.slice(0, 9), rest.slice(9, 17)]; rest.splice(0, 17); }
     for (const k of CONTINENTS) {
         const top = first[k] ?? [], l = rest.filter((id) => regionOf(id) === k && !top.includes(id));
-        const divs = top.length ? [top.slice(), ...(l.length ? chunk(l) : [])] : chunk(l);
+        const divs = tiered ? tiers([...top, ...l], Math.min(8, top.length || 6), stepOf(k)) : top.length ? [top.slice(), ...(l.length ? chunk(l) : [])] : chunk(l);
         if (divs.length) out[k] = divs;
     }
     return out;
@@ -40,10 +50,12 @@ export function placeOf(l: Ladders, id: string): { region: Region; div: number }
     for (const k of Object.keys(l).sort() as Region[]) { const div = l[k]!.findIndex((d) => d.includes(id)); if (div >= 0) return { region: k, div }; }
     return null;
 }
+const LOWER: Partial<Record<Region, string[]>> = { Europa: ['Rugby Europe Trophy', 'Rugby Europe Conference', 'Rugby Europe Development'], Asia: ['Asia · División 1', 'Asia · División 2', 'Asia · División 3'] };
 const FIRST: Record<string, string> = { 'rugby-m-Europa': 'Rugby Europe Championship', 'rugby-m-África': 'Copa de África', 'rugby-m-Asia': 'Campeonato de Asia', 'rugby-m-América': 'Sudamericano' };
 export function divName(sport: Sport, gender: Gender, region: Region, div: number): string {
     if (region === 'Mundo') return div ? 'Copa de Naciones' : 'Pro League';
-    return div ? `${region} · ${div + 1}.ª división` : FIRST[`${sport}-${gender}-${region}`] ?? `Liga de ${region}`;
+    const low = sport === 'rugby' && gender === 'm' && div ? LOWER[region]?.[div - 1] : undefined;
+    return low ?? (div ? `${region} · ${div + 1}.ª división` : FIRST[`${sport}-${gender}-${region}`] ?? (sport === 'rugby' && gender === 'm' ? `Copa de ${region}` : `Liga de ${region}`));
 }
 /** Cuántas cambian entre una división y la de abajo. */
 export const swaps = (up: string[], down: string[]) => (up.length && down.length ? 1 : 0);

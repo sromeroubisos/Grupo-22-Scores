@@ -8,8 +8,8 @@ export type Pace = 'rugby' | 'seven' | 'hockey';
 /** Diferencia que todavía es partido parejo, y desde cuál ya no lo es. */
 const GAP: Record<Pace, [number, number]> = { rugby: [4, 17], seven: [5, 21], hockey: [0.5, 3] };
 const ORDER: Difficulty[] = ['facil', 'normal', 'dificil', 'leyenda'];
-/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. */
-const DOWN = 0.75, UP = 0.6;
+/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. Leyenda casi no afloja: se gana jugando mejor, no perdiendo. */
+const DOWN: Record<Difficulty, number> = { facil: 0.75, normal: 0.75, dificil: 0.75, leyenda: 0.1 }, UP = 0.6;
 const cap = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** Para dónde tendría que ir la máquina, de -1 (afloja del todo) a 1 (aprieta del todo). `lead` es lo que ganás; `lean`, cómo venís. */
@@ -20,7 +20,7 @@ export function goalOf(sport: Pace, lead: number, lean: number): number {
 /** El valor de una tabla entre dos dificultades. Con `tilt` en 0 es el de la elegida, exacto. */
 export function between(table: Record<Difficulty, number>, level: Difficulty, tilt: number): number {
     if (!tilt) return table[level];
-    const x = cap(ORDER.indexOf(level) + tilt * (tilt < 0 ? DOWN : UP), -0.4, ORDER.length - 1), i = Math.min(ORDER.length - 2, Math.max(0, Math.floor(x))), a = table[ORDER[i]], b = table[ORDER[i + 1]];
+    const x = cap(ORDER.indexOf(level) + tilt * (tilt < 0 ? DOWN[level] : UP), -0.4, ORDER.length - 1), i = Math.min(ORDER.length - 2, Math.max(0, Math.floor(x))), a = table[ORDER[i]], b = table[ORDER[i + 1]];
     return a + (b - a) * (x - i);
 }
 /** Cómo venís después de un partido, de -1 a 1. `lead` es por cuánto ganaste. */

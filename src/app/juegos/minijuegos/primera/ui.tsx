@@ -158,10 +158,10 @@ export function KitFields({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => v
     </div>;
 }
 
-export function MatchPrefs({ prefs, onChange }: { prefs: Prefs; onChange: (p: Prefs) => void }) {
+export function MatchPrefs<T extends Pick<Prefs, 'difficulty' | 'seconds'>>({ prefs, onChange, times = LENGTHS }: { prefs: T; onChange: (p: T) => void; times?: { id: string; label: string }[] }) {
     return <div className={s.prefs}>
         <Stepper label="Dificultad" value={prefs.difficulty} options={DIFFICULTIES} onChange={(v) => onChange({ ...prefs, difficulty: v as Difficulty })} />
-        <Stepper label="Duración" value={String(prefs.seconds)} options={LENGTHS} onChange={(v) => onChange({ ...prefs, seconds: Number(v) })} />
+        <Stepper label="Duración" value={String(prefs.seconds)} options={times} onChange={(v) => onChange({ ...prefs, seconds: Number(v) })} />
     </div>;
 }
 

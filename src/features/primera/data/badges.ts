@@ -35,7 +35,7 @@ const apart = (x: string, y: string) => { const p = rgb(x), q = rgb(y); return M
 const DULL = /^(de|del|la|las|los|el|y|e|the|of|and|club|rugby|hockey|rc|r\.?c\.?|xv|a|b|c|d)$/i;
 /** Hasta tres letras: las iniciales de lo que distingue al club, o el comienzo si es una sola palabra. */
 export function initials(name: string): string {
-    const words = name.replace(/["“”'’.()]/g, ' ').split(/[\s-]+/).filter(Boolean), own = words.filter((w) => !DULL.test(w)), use = own.length ? own : words;
+    const words = name.replace(/["“”'’.()&]/g, ' ').split(/[\s-]+/).filter(Boolean), own = words.filter((w) => !DULL.test(w)), use = own.length ? own : words;
     if (!use.length) return '?';
     // "SIC" o "CASI" ya son la sigla.
     if (use.length === 1 || /^\p{Lu}{2,4}$/u.test(use[0])) return use[0].slice(0, /^\p{Lu}{2,4}$/u.test(use[0]) ? 4 : 3).toUpperCase();

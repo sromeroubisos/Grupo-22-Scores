@@ -102,7 +102,7 @@
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions .go { flex: 2 1 200px; }
 .page .alt, .page .danger { min-height: 44px; padding: 0 16px; font-weight: 700; background: none; border: 2px solid currentColor; border-radius: 8px; }
-.next .alt { flex: 1; min-height: 58px; }
+.next .alt { flex: 1; min-height: 58px; } .next[data-top] { align-content: start; }
 .page .alt[aria-pressed='true'] { background: var(--turf); border-color: var(--turf); color: #fff; }
 .page .alt:disabled { border-color: var(--line); cursor: default; }
 .page .danger { background: #b3202c; border-color: #b3202c; color: #fff; }

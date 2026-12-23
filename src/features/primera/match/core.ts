@@ -78,10 +78,10 @@ export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { spee
         facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
         dificil: { speed: 0.98, tackle: 0.95, brain: 1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 },
     },
-    // Medido con jugadores automáticos de tres niveles: en hockey perder la bocha cuesta más, y las puntas eran muy duras.
+    // Medido con jugadores automáticos (scripts/primera/jugador-hockey.ts): el que juega más o menos gana la mitad en Normal, pelea en Difícil y casi nunca gana en Leyenda.
     hockey: {
         facil: { speed: 0.86, tackle: 0.61, brain: 0.4 }, normal: { speed: 0.955, tackle: 0.9, brain: 0.67 },
-        dificil: { speed: 1.01, tackle: 1.08, brain: 1.1 }, leyenda: { speed: 1.045, tackle: 1.2, brain: 1.32 },
+        dificil: { speed: 1.045, tackle: 1.24, brain: 1.32 }, leyenda: { speed: 1.085, tackle: 1.44, brain: 1.6 },
     },
 };
 

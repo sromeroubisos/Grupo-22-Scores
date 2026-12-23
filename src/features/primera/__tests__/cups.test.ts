@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CLUBS, findClub, toMatchTeam, type Gender, type Sport } from '../data/model.ts';
 import { emptyInput, PRACTICES } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
-import { cupLevel, MAX_GROWN, migrateCup, prepare, advanceCup, beginCup, canPlay, compsFor, cupGame, cupRounds, cupTeam, finish, forfeitCup, nations, STOPS, tourOver, tourTable, newCup, nextCup, order, playCup, roadIn, roadOut, roadTeams, roadYear, type Cup } from '../season/cups.ts';
+import { cupLevel, MAX_GROWN, migrateCup, prepare, advanceCup, beginCup, canPlay, compsFor, cupGame, cupRounds, cupTeam, finish, forfeitCup, nations, STOPS, tourOver, tourTable, newCup, nextCup, order, playCup, roadIn, roadOut, roadTeams, roadPlan, CUP_VERSION,  type Cup } from '../season/cups.ts';
 
 const play = (c: Cup) => { let n = 0; for (let q = c; ; q = playCup(q)) { const g = cupGame(q); if (!g) return q; assert.ok(g.h === q.me || g.a === q.me, 'siempre para en un partido propio'); assert.ok(++n < 60); } };
 const base = { difficulty: 'normal' as const, seconds: 240 };
@@ -31,15 +31,23 @@ test('la copa relámpago son tres partidos si ganás, y acepta un equipo propio'
     }
 }));
 
-test('el camino real de 2027 llena un Mundial de 24 o te deja afuera', () => {
-    let went = 0, out = 0; const stages = new Set<string>();
-    for (const me of roadTeams('rugby', 'm').filter((q) => roadYear('rugby', 'm', q.id) === 2027)) for (let seed = 1; seed <= 12; seed++) {
-        let c = play(newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me, seed }));
-        for (let i = 0; nextCup(c); i++) { assert.ok(i < 4); const won = roadIn(c); stages.add(c.road!.stage); c = advanceCup(c); if (won) assert.equal(c.road!.stage, 'mundial'); c = play(c); }
-        if (c.road!.stage === 'mundial') { went++; assert.equal(new Set(c.road!.slots).size, 24); assert.equal(c.road!.slots.length, 24); assert.equal(c.groups.flat().length, 24); }
-        else { out++; assert.ok(roadOut(c)); assert.ok(!c.groups.flat().length || c.road!.stage !== 'mundial'); }
+test('el camino real de 2027 llena un Mundial de 24, y el que queda afuera sigue', () => {
+    let went = 0, out = 0; const stages = new Set<string>(), asia = nations('rugby', 'm').find((q) => q.id === 'nat-sri')!;
+    assert.deepEqual(newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me: asia, seed: 1 }).groups[0].slice().sort(), ['nat-hkg', 'nat-kor', 'nat-sri', 'nat-uae']);
+    for (const me of roadTeams('rugby', 'm').filter((q) => newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me: q, seed: 1 }).road)) for (let seed = 1; seed <= 8; seed++) {
+        let c = play(newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me, seed })), n = 0;
+        while (c.year === 2027 && !c.comp.endsWith('mundial')) { assert.ok(n++ < 5); if (c.road) stages.add(c.road.stage); const won = roadIn(c), lost = roadOut(c); if (lost) { out++; assert.ok(roadPlan(c)!.why); } c = advanceCup(c); if (won) assert.ok(c.comp.endsWith('mundial')); if (lost) assert.ok(!c.comp.endsWith('mundial')); c = play(c); }
+        if (c.comp.endsWith('mundial')) { went++; assert.equal(new Set(c.world!.slots).size, 24); assert.equal(c.groups.flat().length, 24); }
+        else assert.equal(roadPlan(c)!.year, 2031);
+        assert.ok(nextCup(c));
     }
     assert.ok(went > 0 && out > 0); assert.deepEqual([...stages].sort(), ['final', 'regional', 'repechaje']);
+});
+
+test('una partida vieja que terminó sin Mundial ahora puede seguir', () => {
+    const me = nations('rugby', 'm').find((q) => q.id === 'nat-sri')!, c = newCup({ ...base, mode: 'camino', sport: 'rugby', gender: 'm', me, seed: 3 });
+    const real = play({ ...c, v: 3, world: null, log: undefined } as Cup), gen = { ...real, road: null, comp: 'clasif', year: 2030, world: { ...c.world!, plan: [], slots: [], qual: { places: 1, slots: nations('rugby', 'm').filter((q) => !['nat-ken', 'nat-ger', 'nat-par', 'nat-hkg', 'nat-kor', 'nat-sri', 'nat-uae'].includes(q.id)).slice(0, 22).map((q) => q.id), next: ['nat-ken', 'nat-ger', 'nat-par'], seeds: [] } } } as Cup;
+    for (const old of [real, gen]) { let q = migrateCup(JSON.parse(JSON.stringify(old)))!; assert.equal(q.v, CUP_VERSION); for (let i = 0; i < 12; i++) { assert.ok(nextCup(q)); q = play(advanceCup(q)); } assert.ok(q.year > old.year + 3); }
 });
 
 test('misma semilla, misma copa; y guardar y abrir no cambia nada', () => {

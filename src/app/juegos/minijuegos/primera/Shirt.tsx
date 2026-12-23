@@ -24,6 +24,9 @@ export function Shirt({ kit, female = false, name, number, size, sport = 'rugby'
     return <span className={s.shirt} data-ok={ok || undefined} style={{ '--w': `${size}px` } as CSSProperties} aria-hidden="true"><Jersey kit={kit} size={size} number={number} /><canvas ref={box} width={px} height={px} /></span>;
 }
 
+/** Prepara la foto de una camiseta que quizás venga: así al cambiar de equipo ya está. */
+export function warmShirt(kit: Kit, female: boolean, name: string | undefined, size: number, sport: Sport) { shirtPhoto({ sport, kit, female, name, num: undefined, turn: FRONT }, Math.round(size * 2.2)).catch(() => { /* se verá la dibujada */ }); }
+
 /** La camiseta en grande: se gira arrastrando, y con un toque muestra la espalda. */
 export function ShirtTurn({ kit, female = false, name, number = 10, size, sport = 'rugby', className }: Props & { className?: string }) {
     const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), at = useRef({ turn: FRONT, to: FRONT, v: 0, raf: 0, drag: null as null | { id: number; x: number; from: number; far: boolean } });

@@ -19,10 +19,10 @@ export function cupsOf(c: Career): CupState[] {
 }
 /** El torneo que se ganó con la temporada anterior: un rival por ronda. */
 function Extra({ c, name, onTeam }: { c: Career; name: (id: string) => string; onTeam: (id: string) => void }) {
-    const q = c.champs, done = c.cal.slice(0, c.day).filter((d) => d.k === 'campeones').length;
+    const q = c.champs, done = c.cal.slice(0, c.day).filter((d) => d.k === 'campeones').length - (q?.skip ?? 0), before = q?.before ?? [];
     if (!q) return c.real ? null : <div><h3>Copa de Campeones</h3><p className={s.note}>La juega el que sale campeón de Primera, el año siguiente, contra los campeones de otros países.</p></div>;
     const R = ['Cuartos de final', 'Semifinal', 'Final'].slice(-q.rivals.length), lost = q.out && q.out !== 'Campeón' ? R.indexOf(q.out) : -1;
-    return <div><h3>{extraName(c)}</h3><p className={m.cupState}>{q.out === 'Campeón' ? 'La ganaste' : q.out ? `Quedaste afuera: ${q.out.toLowerCase()}` : `Seguís en carrera: ${R[done]?.toLowerCase()}`}</p>
+    return <div>{before.map((t) => <p key={t} className={m.cupState} data-on>{t}: campeón</p>)}<h3>{extraName(c)}</h3><p className={m.cupState}>{q.out === 'Campeón' ? 'La ganaste' : q.out ? `Quedaste afuera: ${q.out.toLowerCase()}` : `Seguís en carrera: ${R[done]?.toLowerCase()}`}</p>{q.lv && <p className={s.note}>Los rivales se acercan a tu nivel, para que se pueda ganar.</p>}
         <ul className={s.results}>{q.rivals.map((id, i) => (lost < 0 || i <= lost) && <li key={id}><span>{R[i]}</span><b>{i === lost ? 'Perdido' : i < done ? 'Ganado' : 'vs'}</b><span><Crest id={id} name={name(id)} kit={clubOf(c, id).kit} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span></li>)}</ul></div>;
 }
 export default function Cups({ c, onTeam }: { c: Career; onTeam: (id: string) => void }) {

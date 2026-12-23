@@ -23,6 +23,11 @@ const ZONE: Record<string, string> = Object.fromEntries(Object.values(LEAGUES).f
 export const zoneOf = (id: string) => ZONE[id] ?? '';
 /** Las más altas de cada zona, en el orden del catálogo. */
 export const tops = (sport: Sport, gender: Gender) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender);
+/** En qué parte del mundo se juega, para no buscar entre cuarenta ligas juntas. */
+export const PARTS = ['Argentina', 'América', 'Europa', 'Resto del mundo'] as const;
+export type Part = (typeof PARTS)[number];
+const AMERICA = ['Uruguay', 'Chile', 'Brasil', 'Paraguay', 'Colombia', 'Bogotá', 'Perú', 'Bolivia', 'México', 'Estados Unidos', 'Sudamérica'], EUROPE = ['Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Europa', 'Europa y Sudáfrica'], REST = ['Sudáfrica', 'Oceanía', 'Japón', 'Sídney', 'Queensland'];
+export const partOf = (zone: string): Part => (AMERICA.includes(zone) ? 'América' : EUROPE.includes(zone) ? 'Europa' : REST.includes(zone) ? 'Resto del mundo' : 'Argentina');
 /** La pirámide entera de una liga: primero la más alta y después las que cuelgan de ella, por escalón. */
 export function systemOf(sport: Sport, id: string): RealLeague[] {
     let top = leagueById(sport, id);

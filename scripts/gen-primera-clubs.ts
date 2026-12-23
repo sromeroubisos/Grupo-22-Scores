@@ -47,9 +47,204 @@ const NOA_C = [
     'ar-tuc-los-alisos|Los Alisos|ALI|#2f6b3a|#f4f4f4|#1c1c20|banda|39|m|club',
     'ar-tuc-cobras|Cobras|CBS|#1c1c20|#2f9a4a|#1c1c20|aros|38|m|club',
 ];
+/**
+ * Los torneos de clubes de Uruguay, Chile, Brasil y Paraguay. Participantes y orden según las tablas de 2026 en nuestra
+ * base (Uruguayo de Clubes, ARUSA y Super 12); el de Paraguay no tiene tabla cargada y es aproximado. La fuerza está
+ * puesta a ojo en la escala de los clubes argentinos. Los colores salen de cada escudo; el dibujo de la camiseta es supuesto.
+ */
+const URUGUAY = [
+    'uy-old-christians|Old Christians|OCC|#002c50|#f2c414|#002c50|liso|69|m|club',
+    'uy-old-boys|Old Boys & Old Girls|OBG|#d42d00|#143a6b|#143a6b|mitades|68|m|club',
+    'uy-carrasco-polo|Carrasco Polo|CPC|#006ab4|#141414|#141414|mitades|66|m|club',
+    'uy-los-cuervos|Los Cuervos|CUE|#141414|#f4f4f4|#141414|liso|64|m|club',
+    'uy-lobos|Lobos de Punta del Este|LPE|#2d3b6a|#f2b632|#2d3b6a|aros|63|m|club',
+    'uy-trebol|Trébol de Paysandú|TRE|#009138|#f4f4f4|#f4f4f4|aros|63|m|club',
+    'uy-montevideo-cricket|Montevideo Cricket|MVC|#e60000|#1f4f9a|#f4f4f4|aros|62|m|club',
+    'uy-champagnat|Champagnat de Montevideo|CHA|#052d4c|#f4f4f4|#f4f4f4|banda|59|m|club',
+    'uy-ceibos|Ceibos|CEI|#2a462c|#c9b04a|#2a462c|liso|58|m|club',
+    'uy-seminario|Club Seminario|SEM|#871828|#e8b93a|#871828|liso|55|m|club',
+    'uy-psg|Pucarú Stade Gaulois|PSG|#e33028|#f4f4f4|#f4f4f4|aros|54|m|club',
+    'uy-circulo-de-tenis|Círculo de Tenis|CTM|#f4f4f4|#141414|#141414|aros|52|m|club',
+], CHILE = [
+    'cl-cobs|COBS|COB|#322952|#f4f4f4|#322952|liso|68|m|club',
+    'cl-old-boys|Old Boys|OBS|#495270|#f4f4f4|#f4f4f4|aros|66|m|club',
+    'cl-old-reds|Old Reds|ORE|#ed1c24|#141414|#141414|liso|64|m|club',
+    'cl-prince-of-wales|Prince of Wales|PWC|#f4f4f4|#1f3f7a|#1f3f7a|liso|64|m|club',
+    'cl-stade-francais|Stade Français de Chile|SFC|#1f56a8|#eb2a2e|#f4f4f4|mitades|63|m|club',
+    'cl-old-johns|Old Johns|OJO|#e10019|#1d2b5c|#1d2b5c|aros|63|m|club',
+    'cl-old-mackayans|Old Mackayans|OMA|#000776|#f4f4f4|#f4f4f4|cuartos|63|m|club',
+    'cl-universidad-catolica|Universidad Católica|UCA|#f4f4f4|#1f5bab|#1f5bab|franjas|62|m|club',
+    'cl-dobs|DOBS|DOB|#8ed3f4|#0f5a86|#0f5a86|mitades|58|m|club',
+    'cl-sporting|Sporting|SPO|#141414|#f4f4f4|#f4f4f4|liso|54|m|club',
+], CHILE_2 = [
+    'cl-all-brads|All Brads|ALB|#215a3f|#16305a|#16305a|bastones|55|m|club',
+    'cl-alumni|Alumni|ALU|#16305a|#efdd1f|#16305a|aros|55|m|club',
+    'cl-old-georgians|Old Georgians|OGE|#17457a|#f9bd18|#17457a|liso|54|m|club',
+    'cl-old-gabs|Old Gabs|OGA|#801740|#f2c414|#141414|liso|48|m|club',
+    'cl-old-newlanders|Old Newlanders|ONE|#0e4b12|#1c3f7a|#1c3f7a|mitades|47|m|club',
+    'cl-gauchos|Gauchos|GAU|#e2332b|#141414|#141414|liso|46|m|club',
+    'cl-lagartos|Lagartos|LAG|#20351f|#f4f4f4|#141414|liso|46|m|club',
+    'cl-tabancura|Tabancura|TAB|#65c3f3|#1c3f8a|#1c3f8a|mitades|45|m|club',
+    'cl-old-locks|Old Locks|OLO|#ffac01|#141414|#141414|liso|45|m|club',
+], CHILE_3 = [
+    'cl-los-troncos|Los Troncos|LTR|#1f6b3f|#f4f4f4|#f4f4f4|aros|47|m|club',
+    'cl-trapiales|Trapiales|TRA|#d9dc2e|#2f6b2a|#2f6b2a|liso|45|m|club',
+    'cl-halcones|Halcones|HAL|#1f2f7a|#3aa63a|#141414|mitades|42|m|club',
+    'cl-costa-del-sol|Costa del Sol|CDS|#28b4e0|#1f2f8a|#1f2f8a|liso|41|m|club',
+    'cl-irc|IRC|IRC|#8f2433|#f0d23a|#f4f4f4|banda|40|m|club',
+    'cl-lions|Lions|LIO|#1f2a5a|#f4f4f4|#1f2a5a|liso|39|m|club',
+    'cl-mano|Mano Rugby|MAN|#141414|#f4f4f4|#141414|bastones|39|m|club',
+    'cl-old-navy|Old Navy|ONA|#17507a|#f4f4f4|#f4f4f4|liso|38|m|club',
+], BRASIL = [
+    'br-farrapos|Farrapos|FAR|#14804a|#f4f4f4|#141414|aros|59|m|club',
+    'br-poli|Poli|POL|#14285a|#f0c93a|#14285a|mitades|59|m|club',
+    'br-jacarei|Jacareí|JAC|#12935a|#f4f4f4|#f4f4f4|liso|58|m|club',
+    'br-sao-jose|São José|SJO|#1f4fa8|#f0c93a|#c8202f|liso|57|m|club',
+    'br-spac|SPAC|SPA|#6f9fdc|#f4f4f4|#f4f4f4|liso|55|m|club',
+    'br-charrua|Charrua|CHR|#f4f4f4|#141414|#141414|aros|54|m|club',
+    'br-pasteur|Pasteur|PAC|#1c2450|#8f1f2e|#f4f4f4|bastones|52|m|club',
+    'br-tornados|Tornados Indaiatuba|TOR|#ef7a1c|#f4f4f4|#141414|mitades|46|m|club',
+    'br-rio-branco|Rio Branco|RBR|#14264f|#f0a52a|#14264f|liso|46|m|club',
+    'br-desterro|Desterro|DES|#1f5a46|#f4f4f4|#f4f4f4|aros|46|m|club',
+    'br-nova-lima|Nova Lima|NLI|#e0472a|#f0b43a|#141414|liso|42|m|club',
+    'br-joaca|Joaca|JOA|#141414|#2f56a0|#141414|mitades|42|m|club',
+], BRASIL_2 = [
+    'br-brummers|Brummers|BRU|#141414|#2f9ad0|#141414|liso|47|m|club',
+    'br-niteroi|Niterói|NIT|#141414|#d2232a|#141414|aros|47|m|club',
+    'br-pe-vermelho|Pé Vermelho|PVE|#d0202a|#f4f4f4|#f4f4f4|liso|46|m|club',
+    'br-leoes|Leões de Paraisópolis|LPA|#f07a1c|#141414|#141414|liso|45|m|club',
+    'br-serra-gaucha|Serra Gaúcha|SGA|#8f2a22|#f4f4f4|#141414|liso|44|m|club',
+    'br-rio|Rio Rugby|RIO|#f4f4f4|#1f66d0|#1f66d0|cuartos|43|m|club',
+    'br-colonos|Colonos|COL|#16265a|#8a1f5a|#16265a|liso|43|m|club',
+    'br-iguanas|Iguanas|IGU|#b01f2a|#5a9a2f|#141414|liso|42|m|club',
+    'br-carioca|Carioca|CAR|#7a1f38|#1f3f5a|#f4f4f4|cuartos|40|m|club',
+    'br-urutu|Urutu|URT|#f4f4f4|#7a1f2a|#1f8a4a|liso|40|m|club',
+    'br-vitoria|Vitória|VIT|#2fb0dc|#b8323a|#f4f4f4|mitades|39|m|club',
+    'br-joinville|Joinville|JOI|#1f56a8|#f4f4f4|#f0d62a|cuartos|38|m|club',
+], PARAGUAY = [
+    'py-asuncion|Asunción|ASU|#5a3a14|#e0a52a|#141414|aros|42|m|club',
+    'py-cristo-rey|Cristo Rey|CRE|#146b34|#f4f4f4|#f4f4f4|liso|41|m|club',
+    'py-santa-clara|Santa Clara|SCL|#f4f4f4|#1f7ac0|#1f7ac0|aros|40|m|club',
+    'py-luque|Luque|LUQ|#f4d81c|#1f3f9a|#1f3f9a|aros|39|m|club',
+    'py-presidente-hayes|Presidente Hayes|PHA|#5f2a26|#f4f4f4|#f4f4f4|liso|38|m|club',
+    'py-mariano-roque-alonso|Mariano Roque Alonso|MRA|#d8232a|#141414|#141414|liso|38|m|club',
+];
+/** Perú, Colombia, Bolivia y México: los clubes son los de nuestro catálogo; el orden y los colores, aproximados. */
+const PERU = [
+    'pe-lima|Lima Rugby|LIM|#2a6f63|#f4f4f4|#141414|aros|46|m|club',
+    'pe-alumni|Alumni|ALU|#23406f|#f4f4f4|#f4f4f4|liso|45|m|club',
+    'pe-cruzados|Cruzados|CRU|#f4f4f4|#b0202c|#b0202c|banda|44|m|club',
+    'pe-old-markhamians|Old Markhamians|OMA|#7a2230|#e0b43a|#7a2230|aros|44|m|club',
+    'pe-leones-de-san-marcos|Leones de San Marcos|LSM|#7d1a2b|#f4f4f4|#f4f4f4|mitades|43|m|club',
+    'pe-blues|Blues|BLU|#1f4fa8|#f4f4f4|#1f4fa8|liso|42|m|club',
+    'pe-dragones|Dragones|DRA|#141414|#c8202f|#141414|bastones|42|m|club',
+    'pe-navy-warriors|Navy Warriors|NAV|#14264f|#e8c04a|#14264f|aros|41|m|club',
+    'pe-flaming-lions|Flaming Lions|FLI|#e8641c|#141414|#141414|liso|41|m|club',
+    'pe-toros|Toros|TOR|#8a2f1c|#f4f4f4|#141414|liso|40|m|club',
+    'pe-union|Unión|UNI|#4b2a6b|#f4f4f4|#f4f4f4|cuartos|40|m|club',
+    'pe-zuma|Zuma|ZUM|#2f7a3a|#f0d62a|#141414|liso|39|m|club',
+    'pe-mochikas|Mochikas|MOC|#c4511d|#1c2d4f|#1c2d4f|aros|39|m|club',
+    'pe-sharks|Sharks|SHA|#5b7f8f|#141414|#141414|liso|38|m|club',
+    'pe-piura|Piura|PIU|#f0c93a|#1f7a45|#1f7a45|mitades|38|m|club',
+    'pe-sea-wolf|Sea Wolf|SEA|#2fa0b8|#14264f|#14264f|bastones|38|m|club',
+    'pe-vikingos|Vikingos|VIK|#f4f4f4|#1f4fa8|#1f4fa8|aros|38|m|club',
+], COLOMBIA = [
+    'co-tucanes|Tucanes|TUC|#141414|#f0b42a|#141414|aros|48|m|club',
+    'co-bogota|Bogotá Rugby|BOG|#c8202f|#f0d62a|#1c3f8a|liso|47|m|club',
+    'co-carneros-nac|Carneros|CAR|#2f6b3a|#f4f4f4|#f4f4f4|aros|46|m|club',
+    'co-cali|Cali Rugby|CAL|#b3202c|#f4f4f4|#f4f4f4|mitades|45|m|club',
+    'co-gatos|Gatos|GAT|#1f7a70|#141414|#141414|liso|44|m|club',
+    'co-universidad-del-valle|Universidad del Valle|UVA|#c8202f|#f4f4f4|#141414|banda|43|m|club',
+    'co-barranquilla|Barranquilla|BAR|#c8202f|#f4d81c|#1f7a45|bastones|42|m|club',
+    'co-lions|Lions|LIO|#e0a52a|#141414|#141414|liso|41|m|club',
+    'co-buhos|Búhos|BUH|#5a3a22|#e0c48a|#5a3a22|aros|40|m|club',
+    'co-pasto|Pasto|PAS|#1f56a8|#c8202f|#f4f4f4|cuartos|39|m|club',
+], BOLIVIA = [
+    'bo-santa-cruz|Santa Cruz|SCR|#1f8a4a|#f4f4f4|#f4f4f4|aros|44|m|club',
+    'bo-jenecheru|Jenecherú|JEN|#c8202f|#f0b42a|#141414|liso|43|m|club',
+    'bo-la-paz|La Paz|LPZ|#7a1a2b|#2f7a3a|#f4f4f4|mitades|42|m|club',
+    'bo-universitario|Universitario|UNI|#1c3f8a|#f4f4f4|#f4f4f4|liso|41|m|club',
+    'bo-supay|Supay|SUP|#141414|#c8202f|#141414|aros|40|m|club',
+    'bo-aranjuez|Aranjuez|ARA|#5a2a6b|#f4f4f4|#f4f4f4|liso|39|m|club',
+    'bo-tigres|Tigres|TIG|#f0a51c|#141414|#141414|bastones|39|m|club',
+    'bo-yacuiba|Yacuiba|YAC|#2fa0c8|#f4f4f4|#14264f|aros|38|m|club',
+], MEXICO = [
+    'mx-pumas-unam|Pumas UNAM|PUM|#14264f|#d2ac5a|#14264f|liso|48|m|club',
+    'mx-wallabies|Wallabies|WAL|#1f3f8a|#2f8a4a|#f4f4f4|aros|47|m|club',
+    'mx-tazmania|Tazmania|TAZ|#141414|#b0202c|#141414|liso|46|m|club',
+    'mx-black-thunder|Black Thunder|BTH|#141414|#f4f4f4|#141414|aros|46|m|club',
+    'mx-koalas|Koalas|KOA|#6a7480|#141414|#141414|liso|45|m|club',
+    'mx-rhinos|Rhinos|RHI|#8f98a0|#7a1f38|#7a1f38|mitades|44|m|club',
+    'mx-cumiyais|Cumiyais|CUM|#1f4f8a|#7fb4e0|#f4f4f4|liso|43|m|club',
+    'mx-tigres-uanl|Tigres UANL|TIU|#f4b81c|#1c2f7a|#1c2f7a|bastones|43|m|club',
+    'mx-templarios|Templarios|TEM|#c8202f|#f0c93a|#141414|cuartos|42|m|club',
+    'mx-legion-de-cuervos|Legión de Cuervos|LCU|#141414|#b8bcc2|#141414|banda|41|m|club',
+    'mx-bisontes|Bisontes|BIS|#5a3a22|#f4f4f4|#f4f4f4|liso|41|m|club',
+    'mx-coyotes|Coyotes|COY|#ef7a1c|#f4f4f4|#141414|liso|40|m|club',
+    'mx-axolotl|Axolotl|AXO|#d86a9c|#2a3f7a|#2a3f7a|aros|39|m|club',
+    'mx-leones|Leones|LEO|#f0a51c|#141414|#141414|liso|39|m|club',
+    'mx-ciudad-de-mexico|Ciudad de México|CMX|#f4f4f4|#141414|#141414|aros|38|m|club',
+], CHILE_4X = [
+    'cl-santo-tomas|Santo Tomás|STO|#1f6f4a|#f4f4f4|#f4f4f4|aros|40|m|club',
+    'cl-vina|Viña RC|VRC|#c8202f|#1c3f8a|#f4f4f4|liso|39|m|club',
+];
+/** Los seis de la Supercopa Europea. */
+const SUPERCUP = [
+    'club-black-lion|Black Lion|BLA|#1c1c20|#b0202c|#1c1c20|liso|72|m|pro',
+    'club-iberos|Iberos|IBE|#c60b1e|#ffc400|#1b2a4a|banda|68|m|pro',
+    'club-lusitanos|Lusitanos|LUS|#006600|#c8102e|#c8102e|liso|67|m|pro',
+    'club-lobos-de-rumania|Lobos de Rumania|LRO|#ffd100|#002b7f|#002b7f|liso|66|m|pro',
+    'club-delta-xv|Delta|DEL|#f47920|#ffffff|#1f3fbf|liso|62|m|pro',
+    'club-diablos-de-bruselas|Diablos de Bruselas|DBR|#e30613|#111111|#111111|liso|61|m|pro',
+    'club-guerreros-de-bohemia|Guerreros de Bohemia|GBO|#c8102e|#ffffff|#11457e|aros|60|m|pro',
+];
+/**
+ * Las ligas de afuera que ya tiene Rugby Argento: mismos clubes y colores. Se cambia el nombre por el del torneo, sin
+ * patrocinador, y el nivel se lleva a la escala de este juego: el más fuerte y el más flojo de cada una.
+ * [división, nombre, zona, a cuál asciende, nivel más alto, más bajo, ¿orden aproximado?, solo estos clubes]
+ */
+const list = (pre: string, t: string) => t.split(' ').map((q) => `${pre}-${q}`);
+const ABROAD: [string, string, string, string | null, number, number, string[]?, string?][] = [
+    ['fr-nacional', 'Nationale', 'Francia', 'prod2', 67, 59], ['fr-nacional-2', 'Nationale 2', 'Francia', 'fr-nacional', 58, 51], ['fr-federal-uno', 'Fédérale 1', 'Francia', 'fr-nacional-2', 50, 43],
+    ['en-challenger-union', 'Championship', 'Inglaterra', 'prem', 74, 63], ['za-curry-ascenso', 'Currie Cup Primera', 'Sudáfrica', 'currie-premier', 62, 54],
+    ['es-dh', 'División de Honor', 'España', null, 68, 58], ['es-elite', 'División de Honor Élite', 'España', 'es-dh', 58, 50],
+    ['es-dhb', 'Honor B Norte', 'España', 'es-elite', 51, 44, list('es', 'universitario-bilbao crat-coruna belenos cormoran-santander real-oviedo-rugby gaztedi gijon-rugby-club donostia-rugby elorrio la-unica universidade-de-vigo rugby-aranda os-ingleses'), 'es-dhb-norte'],
+    ['es-dhb', 'Honor B Este', 'España', 'es-elite', 51, 44, list('es', 'buc-barcelona cau-valencia akra-barbara cn-poble-nou rc-sitges el-toro ponent-mallorca vpc-andorra'), 'es-dhb-este'],
+    ['es-dhb', 'Honor B Sur', 'España', 'es-elite', 50, 43, list('es', 'rugby-majadahonda cr-alcala car-sevilla car-caceres jaen-rugby soto-del-real'), 'es-dhb-sur'],
+    ['es-pn-norte', 'Nacional Norte', 'España', 'es-dhb-norte', 44, 39, list('es', 'zarautz bera-bera durango uribealdea ourense lugo')],
+    ['es-pn', 'Nacional Este', 'España', 'es-dhb-este', 44, 39, list('es', 'tatami murcia geieg-girona tarragona l-hospitalet gotics sant-andreu badalona'), 'es-pn-este'],
+    ['es-pn', 'Nacional Sur', 'España', 'es-dhb-sur', 44, 39, list('es', 'atletico-portuense marbella malaga granada tenerife canoe arquitectura tres-cantos'), 'es-pn-sur'],
+    ['pt-honra', 'División de Honor', 'Portugal', null, 62, 50], ['pt-primeira', 'Primera División', 'Portugal', 'pt-honra', 50, 43], ['pt-segunda', 'Segunda División', 'Portugal', 'pt-primeira', 43, 38],
+    ['it-serie-a-elite', 'Serie A Élite', 'Italia', null, 69, 59], ['it-serie-a', 'Serie A', 'Italia', 'it-serie-a-elite', 59, 49], ['it-serie-b', 'Serie B', 'Italia', 'it-serie-a', 49, 42],
+    ['ie-1a', 'División 1A', 'Irlanda', null, 70, 61], ['ie-1b', 'División 1B', 'Irlanda', 'ie-1a', 61, 53], ['ie-2a', 'División 2A', 'Irlanda', 'ie-1b', 53, 46], ['ie-2b', 'División 2B', 'Irlanda', 'ie-2a', 47, 40],
+    ['wa-premier', 'Premier de Gales', 'Gales', null, 67, 57], ['wa-campeonato', 'Championship', 'Gales', 'wa-premier', 57, 49],
+    ['wa-division1', 'División 1 Este', 'Gales', 'wa-campeonato', 49, 41, list('wa', 'cardiff-met cwmbran penallta llanharan rumney brynmawr abercarn treorchy'), 'wa-division1-este'],
+    ['wa-division1', 'División 1 Oeste', 'Gales', 'wa-campeonato', 49, 41, list('wa', 'tata-steel bridgend-athletic maesteg-quins aberavon-quins ystradgynlais tondu kenfig-hill whitland newcastle-emlyn tenby-united'), 'wa-division1-oeste'],
+    ['sc-premier', 'Premiership', 'Escocia', null, 66, 56], ['sc-nacional', 'National 1', 'Escocia', 'sc-premier', 56, 48], ['sc-nacional-2', 'National 2', 'Escocia', 'sc-nacional', 48, 40],
+    ['de-liga-federal', 'Bundesliga', 'Alemania', null, 58, 48], ['de-liga-federal-2', 'Segunda Bundesliga', 'Alemania', 'de-liga-federal', 48, 41], ['de-regionalliga', 'Regionalliga', 'Alemania', 'de-liga-federal-2', 42, 38],
+    ['pl-liga-extra', 'Ekstraliga', 'Polonia', null, 55, 46], ['pl-liga-uno', 'Primera Liga', 'Polonia', 'pl-liga-extra', 46, 39],
+    ['ge-liga-gran10', 'Didi 10', 'Georgia', null, 68, 58], ['ge-liga-primera', 'Primera Liga', 'Georgia', 'ge-liga-gran10', 57, 49],
+    ['ro-superliga', 'Liga Nacional', 'Rumania', null, 66, 56], ['ro-divizia-1', 'División Nacional', 'Rumania', 'ro-superliga', 53, 47],
+    ['be-elite', 'División Élite', 'Bélgica', null, 56, 47], ['be-nacional', 'División 1', 'Bélgica', 'be-elite', 47, 41], ['be-division-2', 'División 2', 'Bélgica', 'be-nacional', 41, 38],
+    ['nl-ereklasse', 'Ereklasse', 'Países Bajos', null, 56, 46], ['nl-primera', 'Primera Clase', 'Países Bajos', 'nl-ereklasse', 46, 40], ['nl-segunda-norte', 'Segunda Clase Norte', 'Países Bajos', 'nl-primera', 41, 38], ['nl-segunda-sur', 'Segunda Clase Sur', 'Países Bajos', 'nl-primera', 41, 38],
+    ['cz-liga-extra', 'Extraliga', 'Chequia', null, 54, 47], ['cz-liga-primera', 'Primera Liga', 'Chequia', 'cz-liga-extra', 47, 42], ['cz-liga-segunda', 'Segunda Liga', 'Chequia', 'cz-liga-primera', 42, 39], ['cz-liga-tercera', 'Tercera Liga', 'Chequia', 'cz-liga-segunda', 40, 38],
+    ['ru-liga-pro', 'Primera Liga', 'Rusia', null, 61, 52], ['ru-liga-mayor', 'Segunda Liga', 'Rusia', 'ru-liga-pro', 51, 44],
+    ['au-liga-escudo', 'Liga de Sídney', 'Sídney', null, 70, 60], ['au-liga-queensland', 'Liga de Queensland', 'Queensland', null, 69, 60],
+    ['cl-cuarta', 'Cuarta División', 'Chile', 'cl-tercera', 42, 38], ['co-liga-bogota', 'Liga de Bogotá', 'Bogotá', null, 45, 38],
+    ['fen-premier-union', 'Premiership', 'Inglaterra', null, 76, 64], ['fen-challenger', 'Championship', 'Inglaterra', 'fen-premier-union', 60, 51], ['ffr-elite14', 'Élite 1', 'Francia', null, 75, 63], ['ffr-federal', 'Fédérale 1', 'Francia', 'ffr-elite14', 60, 51],
+    ['ef-iberdrola', 'División de Honor', 'España', null, 64, 56], ['ef-dhb', 'División de Honor B', 'España', 'ef-iberdrola', 54, 46],
+];
+const AR_ID = new Map(AR_CLUBS.map((c) => [c.id, c])), WOMEN = /^(fen|ffr|ef)-/;
+/** Los de una liga de afuera, del más fuerte al más flojo, con el nivel ya puesto. */
+const abroad = ABROAD.map(([id, name, zone, up, top, low, only, as]) => {
+    const ids = AR_SEVEN_DIVISIONS.filter((d) => d.id === id || (id === 'es-pn' && d.id.startsWith('es-pn-'))).flatMap((d) => d.clubs), use = only ?? ids;
+    for (const c of use) if (!ids.includes(c)) throw new Error(`${c} no juega ${id}`);
+    const clubs = use.map((c) => AR_ID.get(c)!).sort(by), max = clubs[0].rating ?? 0, min = clubs[clubs.length - 1].rating ?? 0, g = WOMEN.test(id) ? 'f' as const : 'm' as const;
+    return { league: { id: as ?? id, name, zone, g, up, swap: 1, est: true, clubs: clubs.map((c) => c.id) } as Lg, rows: clubs.map((c) => row({ ...c, kit: { ...c.kit, pattern: c.kit.pattern ?? '' }, rating: low + ((c.rating ?? 0) - min) / Math.max(1, max - min) * (top - low) }, g, 'club')) };
+});
 const rugby = uniq([
     ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
-    ...NOA_C, ...TUC,
+    ...NOA_C, ...TUC, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
     ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
@@ -117,6 +312,16 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     }
     return [l];
 });
+const near = (id: string, name: string, zone: string, up: string | null, rows: string[], est = false): Lg => ({ id, name, zone, g: 'm', up, swap: 1, est, clubs: rows.map((r) => r.split('|')[0]) });
+rugbyLeagues.push(
+    near('uy-primera', 'Uruguayo de Clubes', 'Uruguay', null, URUGUAY),
+    near('cl-top10', 'Top 10', 'Chile', null, CHILE), near('cl-segunda', 'Segunda División', 'Chile', 'cl-top10', CHILE_2), near('cl-tercera', 'Tercera División', 'Chile', 'cl-segunda', CHILE_3),
+    near('br-super12', 'Super 12', 'Brasil', null, BRASIL), near('br-segunda', 'Super 12 Segunda', 'Brasil', 'br-super12', BRASIL_2),
+    near('py-primera', 'Primera División', 'Paraguay', null, PARAGUAY, true),
+    near('co-liga', 'Liga Nacional', 'Colombia', null, COLOMBIA, true), near('pe-liga', 'Metropolitano de Clubes', 'Perú', null, PERU, true), near('bo-liga', 'Liga Nacional', 'Bolivia', null, BOLIVIA, true), near('mx-liga', 'Liga Nacional', 'México', null, MEXICO, true),
+    near('supercopa', 'Supercopa Europea', 'Europa', null, SUPERCUP),
+    ...abroad.map(({ league: l }) => (l.id === 'cl-cuarta' ? { ...l, clubs: [...CHILE_4X.map((r) => r.split('|')[0]), ...l.clubs] } : l)),
+);
 const PRO_ZONE: Record<string, [string, string?]> = { top14: ['Francia'], prod2: ['Francia', 'top14'], prem: ['Inglaterra'], urc: ['Europa y Sudáfrica'], 'super-rugby': ['Oceanía'], 'currie-premier': ['Sudáfrica'], sra: ['Sudamérica'], 'us-mlr': ['Estados Unidos'], 'jpn-d1': ['Japón'], 'jpn-d2': ['Japón', 'jpn-d1'] };
 rugbyLeagues.push(...CLUB_LEAGUES.map((l): Lg => ({ id: l.id, name: l.name, zone: PRO_ZONE[l.id][0], g: 'm', up: PRO_ZONE[l.id][1] ?? null, swap: 1, clubs: l.teams.slice().sort(by).map((t) => t.id) })));
 /** Donde no hay tabla publicada, el orden de fuerza es aproximado. */
