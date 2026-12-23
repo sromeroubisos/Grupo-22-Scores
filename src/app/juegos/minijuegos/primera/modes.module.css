@@ -160,3 +160,15 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--card, #fff
 .world li[data-me] { background: #ffe14d; color: #14201b; }
 @container (min-width: 1100px) { .world { columns: 2; column-gap: 28px; } .world li { break-inside: avoid; } }
 .filter .seek { min-height: 44px; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 8px; cursor: pointer; }
+/* Los cupos de cada país: una columna por copa, con el color de cada una. */
+.cupos { display: grid; gap: 4px 20px; }
+.cupos table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: 16px; }
+.cupos thead th { padding: 0 6px 2px; font-size: 13px; font-weight: 700; text-align: center; } .cupos thead th:first-child { text-align: left; }
+.cupos tbody th { padding: 5px 10px; white-space: nowrap; text-align: left; font-weight: 700; background: var(--card); border-radius: 6px 0 0 6px; }
+.cupos tbody th img { display: inline-block; width: 25px; height: 18px; margin-right: 9px; vertical-align: -3px; border-radius: 2px; }
+.cupos td { width: 29%; padding: 5px 4px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: #14201b; border-left: 3px solid var(--bg); }
+.cupos td[data-side='lib'] { background: #f2c230; } .cupos td[data-side='sud'] { background: #8fcdf0; border-radius: 0 6px 6px 0; }
+.cupos td i { margin-left: 5px; font-style: normal; font-size: 12px; color: #8a1d08; } .cupos td i[data-up] { color: #0b4f2c; }
+.cupos tr[data-me] th { background: #14201b; color: #fff; }
+.cuposHow { margin: 10px 0 0; padding: 0 0 0 18px; list-style: disc; display: grid; gap: 4px; font-size: 14px; line-height: 1.35; }
+@container (min-width: 640px) { .cupos { grid-template-columns: 1fr 1fr; align-items: start; } }

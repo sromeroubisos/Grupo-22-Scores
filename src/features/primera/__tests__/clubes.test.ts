@@ -25,7 +25,7 @@ function season(c: Career, win: (kind: string, name: string) => boolean): Career
 }
 
 test('cada copa tiene sus clubes, sin repetir, y se juega entera', () => {
-    const size: Record<string, number> = { 'c-mundo': 32, 'c-champions': 24, 'c-challenge': 18, 'c-supercopa': 7, 'c-europa': 16, 'c-america': 16, 'c-sudamericano': 8, 'c-nacional': 8, 'c-tdi-a': 16, 'c-tdi-b': 16, 'cf-mundo': 16, 'cf-europa': 8, 'cf-nacional': 8, 'ch-nacional-f': 16, 'ch-nacional-m': 16 };
+    const size: Record<string, number> = { 'c-libertadores': 32, 'c-sudamericana': 32, 'c-mundo': 32, 'c-champions': 24, 'c-challenge': 18, 'c-supercopa': 7, 'c-europa': 16, 'c-america': 16, 'c-sudamericano': 8, 'c-nacional': 8, 'c-tdi-a': 16, 'c-tdi-b': 16, 'cf-mundo': 16, 'cf-europa': 8, 'cf-nacional': 8, 'ch-nacional-f': 16, 'ch-nacional-m': 16 };
     assert.deepEqual(CLUB_CUPS.map((k) => k.id).sort(), Object.keys(size).sort());
     for (const k of CLUB_CUPS) {
         assert.equal(k.teams.length, size[k.id], k.id); assert.equal(new Set(k.teams).size, k.teams.length, k.id);
@@ -34,7 +34,7 @@ test('cada copa tiene sus clubes, sin repetir, y se juega entera', () => {
             const c = newCup({ ...base, comp: k.id, sport: k.sport, gender: k.gender, me: findClub(k.sport, me)!, seed: 9 });
             assert.equal(c.title, k.name); for (const r of cupRounds(c)) assert.equal(new Set(r.flat()).size, r.flat().length);
             const e = end(c); assert.ok(finish(e)); assert.equal(order(e).length, k.teams.length); assert.deepEqual(JSON.parse(JSON.stringify(e)), e);
-            const again = advanceCup(e); assert.equal(again.comp, k.id); assert.equal(again.history.length, 1); assert.ok(cupGame(again));
+            const again = advanceCup(e); if (e.cupos) assert.ok(['c-libertadores', 'c-sudamericana'].includes(again.comp)); else assert.equal(again.comp, k.id); assert.equal(again.history.length, 1); assert.ok(cupGame(again));
         }
     }
 });
@@ -53,20 +53,22 @@ test('cada liga sabe a qué copa lleva y siempre hay rivales', () => {
         }
     }
 });
-test('de campeón de Perú al Mundial de Clubes en el mismo año, con todo en la vitrina', () => {
+test('de campeón de Perú a la Sudamericana, la Libertadores y el Mundial de Clubes, con todo en la vitrina', () => {
     let c = nextSeason(season(start('pe-liga'), () => true));
-    assert.equal(c.champs!.name, 'Sudamericano de Clubes'); assert.equal(c.champs!.rivals.length, 2);
+    assert.equal(c.champs!.name, 'Sudamericana'); assert.equal(c.champs!.rivals.length, 3);
     // Los rivales quedan a tiro: ni un paseo ni una pared.
-    const top = rivalLevel(c); c.champs!.rivals.forEach((id, i) => { const v = levelOf(c, id) - top; assert.ok(v >= -3 && v <= 24, `${id} ${i} ${v}`); });
-    c = season(c, () => true);
-    assert.equal(c.closed!.extra, 'Mundial de Clubes'); assert.equal(c.closed!.champs, 'Campeón'); assert.deepEqual(c.closed!.cups, ['Sudamericano de Clubes']);
-    const t = trophies(c).map((q) => q.label); assert.equal(t.filter((q) => q === 'Mundial de Clubes').length, 1); assert.ok(t.indexOf('Sudamericano de Clubes') >= 0 && t.indexOf('Sudamericano de Clubes') < t.indexOf('Mundial de Clubes'));
-    const n = nextSeason(c); assert.deepEqual(trophies(n).map((q) => q.label), t); assert.deepEqual(n.history.at(-1)!.cups, ['Sudamericano de Clubes']);
+    const top = rivalLevel(c); c.champs!.rivals.forEach((id, i) => { const v = levelOf(c, id) - top; assert.ok(v >= -14 && v <= 24, `${id} ${i} ${v}`); });
+    c = season(c, () => true); assert.equal(c.closed!.extra, 'Sudamericana'); assert.equal(c.closed!.champs, 'Campeón');
+    // El campeón de la Sudamericana va a la Libertadores del año siguiente, y de ahí al Mundial.
+    c = nextSeason(c); assert.equal(c.champs!.name, 'Libertadores'); c = season(c, () => true);
+    assert.equal(c.closed!.extra, 'Mundial de Clubes'); assert.equal(c.closed!.champs, 'Campeón'); assert.deepEqual(c.closed!.cups, ['Libertadores']);
+    const t = trophies(c).map((q) => q.label); assert.equal(t.filter((q) => q === 'Mundial de Clubes').length, 1); assert.ok(t.indexOf('Sudamericana') >= 0 && t.indexOf('Sudamericana') < t.indexOf('Libertadores') && t.indexOf('Libertadores') < t.indexOf('Mundial de Clubes'));
+    const n = nextSeason(c); assert.deepEqual(trophies(n).map((q) => q.label), t); assert.deepEqual(n.history.at(-1)!.cups, ['Libertadores']);
 });
 test('el Interior sube los cuatro escalones y el que pierde la primera no sigue', () => {
-    const c = nextSeason(season(start('ar-centro-top10'), () => true)), all = season(c, () => true), cut = season(c, (k, name) => k !== 'campeones' || name !== 'Nacional de Clubes');
-    assert.deepEqual([...all.closed!.cups!, all.closed!.extra], ['Torneo del Interior A', 'Nacional de Clubes', 'Sudamericano de Clubes', 'Mundial de Clubes']);
-    assert.deepEqual(cut.closed!.cups, ['Torneo del Interior A']); assert.equal(cut.closed!.extra, 'Nacional de Clubes'); assert.equal(cut.closed!.champs, 'Final');
+    const c = nextSeason(season(start('ar-centro-top10'), () => true)), all = season(c, () => true), cut = season(c, (k, name) => k !== 'campeones' || name === 'Torneo del Interior A');
+    assert.deepEqual([...all.closed!.cups!, all.closed!.extra], ['Torneo del Interior A', 'Nacional de Clubes', 'Libertadores', 'Mundial de Clubes']);
+    assert.deepEqual(cut.closed!.cups, ['Torneo del Interior A']); assert.equal(cut.closed!.extra, 'Libertadores'); assert.equal(cut.closed!.champs, 'Cuartos de final');
 });
 test('la partida guardada a mitad de una copa sigue igual, y una de antes también', () => {
     let c = nextSeason(season(start('ie-1a'), () => true)); assert.equal(c.champs!.name, 'Copa de Europa de Clubes');

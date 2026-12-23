@@ -248,7 +248,7 @@ const PRO: Record<string, string> = {
 const HOME = new Map([...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...Object.values(PAST).flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
 /** Los clubes de las ligas de afuera lo llevan al principio del id. */
 const NEAR: Record<string, string> = {
-    uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
+    uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', ec: 'ECU', ve: 'VEN', cr: 'CRC', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
     de: 'GER', pl: 'POL', ge: 'GEO', ru: 'RUS', au: 'AUS', cz: 'CZE', ro: 'ROU', be: 'BEL', nl: 'NED',
 };
 /** El país de un equipo: las selecciones lo llevan en el id. */

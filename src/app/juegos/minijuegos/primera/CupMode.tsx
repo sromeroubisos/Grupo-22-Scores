@@ -6,11 +6,13 @@ import { nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type
 import { CONTINENTS } from '@/features/primera/data/names';
 import { FORFEIT } from '@/features/primera/season/club';
 import { DIFFICULTIES, type Difficulty, type Side } from '@/features/primera/match/core';
-import { advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, logOf, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
+import { advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, landIn, logOf, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
 import { placeOf, regionOf, swaps } from '@/features/primera/season/world';
+import { openCupos, SIDE_NAME, sideOf } from '@/features/primera/season/cupos';
 import { CallSheet, NationalTeam } from './Callup';
+import CuposTable, { CuposHelp } from './Cupos';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
 import MatchScreen, { type MatchResult } from './MatchScreen';
@@ -52,7 +54,7 @@ const GENDERS = [{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }
 interface NewProps { sport: Sport; prefs: Prefs; full: boolean; onPrefs: (p: Prefs) => void; onCreate: (c: Cup) => void; onBack: () => void }
 
 function NewQuickCup({ sport, own, prefs, full, onPrefs, onCreate, onBack }: NewProps & { own: Club[] }) {
-    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [me, setMe] = useState<Club | null>(null), [comp, setComp] = useState('relampago');
+    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [me, setMe] = useState<Club | null>(null), [comp, setComp] = useState('relampago'), [places, setPlaces] = useState(false);
     const list = clubCups(sport, gender), k = list.find((q) => q.id === comp), pick = (id: string) => { setComp(id); setMe(null); };
     return <section className={s.quick}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Copas</h2></header>
@@ -60,10 +62,12 @@ function NewQuickCup({ sport, own, prefs, full, onPrefs, onCreate, onBack }: New
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); pick('relampago'); }} options={GENDERS} />
             <Stepper label="Torneo" value={comp} onChange={pick} options={[{ id: 'relampago', label: 'Copa relámpago' }, ...list.map((q) => ({ id: q.id, label: q.name }))]} />
             <MatchPrefs prefs={prefs} onChange={onPrefs} />
-            <p className={s.note}>{k ? `${k.hint} Si elegís otro club, entra en lugar del más flojo.` : 'Ocho equipos de tu nivel. Si perdés, se terminó.'}</p>
+            {k && sideOf(k.id) && <button type="button" className={s.alt} onClick={() => setPlaces(true)}>Ver los cupos de cada país</button>}
+            <p className={s.note}>{k ? `${k.hint} Si elegís otro club, entra en lugar del más flojo${sideOf(k.id) ? ' de su país' : ''}.` : 'Ocho equipos de tu nivel. Si perdés, se terminó.'}</p>
         </div>
         <TeamPicker key={`${gender}-${comp}`} among={k?.teams} skip={k ? 'sel' : undefined} sport={sport} gender={gender} own={own} value={me?.id} onPick={setMe} tall />
         <div className={s.dock}><button type="button" className={s.go} disabled={!me || full} onClick={() => me && onCreate(newCup({ mode: 'relampago', comp: k?.id, sport, gender, me, difficulty: prefs.difficulty, seconds: prefs.seconds, seed: seedNow() }))}>{full ? 'Borrá una copa guardada para empezar otra' : me ? `Jugar con ${me.name}` : 'Elegí tu equipo'}</button></div>
+        {places && <Sheet wide title="Cómo se reparten los cupos" onClose={() => setPlaces(false)}><CuposTable q={openCupos()} /><CuposHelp /></Sheet>}
     </section>;
 }
 
@@ -112,7 +116,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
 
 /** El ranking, entero o de un continente. */
 const where = (zone: string, l: string[]) => (zone === 'todas' ? l : l.filter((id) => regionOf(id) === zone));
-type CupTab = 'inicio' | 'tabla' | 'ranking' | 'mundo' | 'plantel' | 'historia';
+type CupTab = 'inicio' | 'tabla' | 'ranking' | 'cupos' | 'mundo' | 'plantel' | 'historia';
 function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup) => void; onBack: () => void; onDelete: () => void }) {
     const [playing, setPlaying] = useState(false), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [day, setDay] = useState(0), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
     /** Cómo salió el último partido, en una línea. */
@@ -125,7 +129,9 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     };
     // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
     useEffect(() => { if (c.live && !playing) onChange(forfeitCup(c)); }, [c, playing, onChange]);
-    const g = cupGame(c), club = (id: string) => cupClub(c, id), name = (id: string) => club(id).name;
+    /** En las copas de América, cada club va con su país. */
+    const g = cupGame(c), club = (id: string) => cupClub(c, id), name = (id: string) => { const land = c.cupos && id !== c.me ? landIn(c, id) : null; return land ? `${club(id).name} (${land})` : club(id).name; };
+    const closed = copasEnd(c), cupos = closed?.cupos ?? c.cupos;
     if (playing && g) {
         const side: Side = g.h === c.me ? 0 : 1;
         const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(false); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
@@ -149,7 +155,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     const bracket = c.ko.slice().reverse().map((k) => <div key={`r-${k.pairs.length}`}><h3>{c.comp === 'repechaje' ? 'Partido único' : roundName(k.pairs.length * 2)}</h3><ul className={s.results}>{k.pairs.map(([h, a], i) => { const r = k.results[i], w = r && winnerOf(r); return <li key={h}><span data-win={w === h || undefined}><Flag id={h} /> {name(h)}</span><b>{r ? `${r.hs}-${r.as}` : 'vs'}</b><span data-win={w === a || undefined}><Flag id={a} /> {name(a)}</span></li>; })}</ul></div>);
     const games = cupRounds(c); let date = 0; for (let n = c.results.length; date < games.length && n >= games[date].length; date++) n -= games[date].length;
     const main = T[at], here = main ? main.findIndex((r) => r.id === c.me) : -1, from5 = main ? Math.max(0, Math.min(here - 2, main.length - 5)) : 0;
-    const items: { id: CupTab; label: string; icon: IconName }[] = ([['inicio', 'Inicio', 'inicio'], ['tabla', T.length ? 'Tabla' : 'Cuadro', 'tabla'], ...(world || c.tour ? [['ranking', c.tour ? 'Circuito' : 'Ranking', 'ranking'] as const] : []), ...(c.log?.length ? [['mundo', 'Mundo', 'mundo'] as const] : []), ...(c.mode !== 'relampago' ? [['plantel', 'Plantel', 'plantel'] as const] : []), ['historia', 'Historia', 'historia']] as [CupTab, string, IconName][]).map(([id, label, icon]) => ({ id, label, icon }));
+    const items: { id: CupTab; label: string; icon: IconName }[] = ([['inicio', 'Inicio', 'inicio'], ['tabla', T.length ? 'Tabla' : 'Cuadro', 'tabla'], ...(world || c.tour ? [['ranking', c.tour ? 'Circuito' : 'Ranking', 'ranking'] as const] : []), ...(cupos ? [['cupos', 'Cupos', 'ranking'] as const] : []), ...(c.log?.length ? [['mundo', 'Mundo', 'mundo'] as const] : []), ...(c.mode !== 'relampago' ? [['plantel', 'Plantel', 'plantel'] as const] : []), ['historia', 'Historia', 'historia']] as [CupTab, string, IconName][]).map(([id, label, icon]) => ({ id, label, icon }));
     /** Lleva a tu fila moviendo solo la lista: `scrollIntoView` corre también la pantalla y corta el encabezado. */
     const seek = () => {
         const li = list.current?.querySelector<HTMLElement>('[data-me]'); let box = li?.parentElement ?? null;
@@ -166,7 +172,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     return <section className={k.hub}>
         <header className={k.hubBar}>
             <button type="button" className={s.back} onClick={onBack}>Volver</button>
-            <Crest id={c.me} name={name(c.me)} kit={club(c.me).kit} size={42} /><h2>{name(c.me)}<small>{c.title}{c.mode === 'relampago' ? '' : ` ${c.year}`}</small></h2>
+            <Crest id={c.me} name={name(c.me)} kit={club(c.me).kit} size={42} /><h2>{name(c.me)}<small>{c.title}{c.mode === 'relampago' && !c.cupos ? '' : ` ${c.year}`}</small></h2>
             <dl className={s.purse}><div><dt>Valoración</dt><dd>{cupLevel(c, c.me)}</dd></div>{world && <div><dt>Ranking</dt><dd className={m.pos}>{rankOf(c, c.me)}.º {arrow(c.me)}</dd></div>}</dl>
         </header>
         <Rail<CupTab> label="Secciones" value={tab} onChange={setTab} items={items} />
@@ -179,6 +185,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 </article> : <article className={s.next} data-top>
                     <h3>Terminó: {c.title}</h3>
                     <p className={s.lead}>{road?.why ? '' : `${finish(c)}. `}{verdict}</p>
+                    {closed && <p className={s.note}>{closed.why}</p>}
                     {out && <p className={s.note}>Tu selección sigue: ahora empieza el camino a {(road?.year ?? c.year) + 4}.</p>}
                     {next && <button type="button" className={s.go} onClick={() => onChange(advanceCup(c))}>{next.label}</button>}
                 </article>}
@@ -186,6 +193,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 </div>
                 <div>
                 {c.world?.note && <p className={m.flag} role="status">{c.world.note}</p>}
+                    {closed && <button type="button" className={k.mini} onClick={() => setTab('cupos')}><strong>Cupos {c.year + 1}<em>Ver todo</em></strong>{closed.cupos.news.map((q) => <span key={q} data-text>{q}</span>)}</button>}
                     {said && <p className={k.said} role="status">{[said, ...(c.call?.news ?? [])].join(' ')}</p>}
                     {g && (prep || call) && <ul className={k.todo} aria-label="Para resolver">{call && <li><button type="button" onClick={() => setCalling(true)}><strong>Convocatoria<small>Si no la tocás, la arma el cuerpo técnico</small></strong><Arrow /></button></li>}{prep && <li><button type="button" onClick={() => setPlan(true)}><strong>Prepará {c.year}<small>Una vez por año</small></strong><Arrow /></button></li>}</ul>}
                     {main && <button type="button" className={k.mini} onClick={() => setTab('tabla')}><strong>{groupName(at)}<em>Ver todo</em></strong>
@@ -200,12 +208,14 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 {c.tour && <div className={m.rank}><h3>Tabla del circuito</h3><ol>{tourTable(c).map((q, i) => <li key={q.id} value={i + 1} data-me={q.id === c.me || undefined}><u>{i + 1}</u><Crest id={q.id} name={name(q.id)} kit={club(q.id).kit} size={22} /><span>{name(q.id)}</span><b>{q.points}</b></li>)}</ol></div>}
                 {world && <div className={m.rank}><h3>Ranking mundial</h3>{pick}<ol ref={list}>{shown.map(row)}</ol></div>}
             </div>}
+            {tab === 'cupos' && cupos && <div className={s.stack}><h3>Cupos {closed ? c.year + 1 : c.year}</h3><CuposTable q={cupos} land={landIn(c, c.me)} year={closed ? c.year + 1 : c.year} />{cupos.news.length > 0 && <p className={m.flag}>{cupos.news.join(' ')}</p>}<CuposHelp /></div>}
             {tab === 'mundo' && play && <div className={s.stack}><div className={m.filter}><label><span className={s.sr}>Qué se jugó</span><select value={log.indexOf(play)} onChange={(e) => setDay(Number(e.target.value))}>{log.map((q, i) => <option key={`${q.t}-${log.length - i}`} value={i}>{q.t} · {q.y}</option>)}</select></label></div>
                 <ul className={`${s.results} ${m.world}`}>{logOf(c, play).map((r, i) => <li key={i} data-me={r.h === c.me || r.a === c.me || undefined}><span data-win={r.hs > r.as || undefined}><Flag id={r.h} /> {name(r.h)}</span><b>{r.hs}-{r.as}</b><span data-win={r.as > r.hs || undefined}><Flag id={r.a} /> {name(r.a)}</span></li>)}</ul></div>}
             {tab === 'plantel' && (canCall(c) ? <NationalTeam c={c} onChange={onChange} onCall={() => setCalling(true)} /> : <div className={s.narrow}><Squad c={c} /></div>)}
             {tab === 'historia' && <div className={s.narrow}>
                 {c.world && (c.mode === 'carrera' || c.mode === 'camino') && <div><h3>Tu {c.year}</h3><ol className={m.plan}>{agenda(c).map((q, i) => <li key={q} data-on={!i || undefined}>{q}</li>)}</ol>{c.world.focus && <p className={s.note}>Preparación: {FOCUS[c.world.focus].label.toLowerCase()}.{c.world.grown > 0 && ` La selección creció ${String(c.world.grown).replace('.', ',')} puntos con tu trabajo.`}</p>}<p className={s.note}>Mejor puesto en el ranking: {c.world.best}.º{c.world.slots.length ? (c.world.slots.includes(c.me) ? '. Tenés lugar en el próximo Mundial.' : '. No estás en el próximo Mundial.') : c.world.direct.includes(c.me) ? '. Ya tenés lugar en el próximo Mundial.' : '. Al próximo Mundial hay que clasificar.'}</p></div>}
                 {c.history.length > 0 && <div><h3>Palmarés</h3><ul className={m.history}>{c.history.map((h, i) => <li key={c.history.length - i}><b>{h.year}</b><span>{h.title}{h.pos ? ` · ${h.pos}.º del ranking` : ''}</span><em>{h.finish}</em></li>)}</ul></div>}
+                {!!cupos?.champs.length && <div><h3>Campeones</h3><ul className={m.news}>{cupos.champs.map((q) => <li key={q.y}><span>{q.y}</span><b>{SIDE_NAME.lib}: {q.lib}</b><b>{SIDE_NAME.sud}: {q.sud}</b></li>)}</ul></div>}
                 {!!c.world?.news.length && <div><h3>Campeones de {c.year - 1}</h3><ul className={m.news}>{c.world.news.map((q) => <li key={q.title}><span>{q.title}</span><b>{name(q.champion)}</b></li>)}</ul></div>}
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar la partida</button></div>
             </div>}

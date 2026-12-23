@@ -51,7 +51,7 @@ test('el que gana todo sube escalón por escalón hasta el Top 14, y abajo se de
     c = season(c, true); assert.equal(c.closed!.cup, 'Campeón'); assert.equal(trophies(c).filter((t) => t.label === 'Top 14').length, 1); assert.equal(c.closed!.move, 0);
     // Campeón del Top 14: juega el Nacional de Clubes contra uno del interior.
     c = nextSeason(c); assert.equal(c.champs?.name, 'Nacional de Clubes'); assert.equal(c.champs!.rivals.length, 1);
-    c = season(c, false); assert.equal(c.closed!.move, 1); assert.equal(c.closed!.cup, 'No jugó'); assert.equal(c.closed!.champs, 'Final'); assert.equal(c.closed!.extra, 'Nacional de Clubes');
+    c = season(c, false); assert.equal(c.closed!.move, 1); assert.equal(c.closed!.cup, 'No jugó'); assert.equal(c.closed!.champs, 'Cuartos de final'); assert.equal(c.closed!.extra, 'Libertadores');
     c = nextSeason(c); assert.equal(divisionName(c.div, c), 'Primera A');
 });
 

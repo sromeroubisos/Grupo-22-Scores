@@ -125,7 +125,7 @@
 .table .logo { width: calc(var(--row) * 1.3); padding: 0; background: var(--card); }
 .logo > span { height: calc(var(--row) - 1px); display: grid; place-items: center; overflow: hidden; } .logo canvas { width: calc(var(--row) * 1.12) !important; height: calc(var(--row) * 1.12) !important; margin: calc(var(--row) * -.06) 0; } .logo img { width: 100% !important; height: 100% !important; border-radius: 0; box-shadow: none; }
 .table .pts { width: 46px; background: #14201b; color: #fff; font-size: 1.12em; font-weight: 900; }
-.table .zone { width: 150px; padding: 0 8px; font-size: clamp(11.5px, calc(var(--row) * .5), 14px); font-weight: 800; line-height: 1.15; white-space: normal; text-align: left; } .zone span { display: block; } .zone span + span { margin-top: 2px; font-weight: 600; }
+.table .zone { width: 158px; padding: 0 8px; font-size: clamp(11.5px, calc(var(--row) * .5), 14px); font-weight: 800; line-height: 1.15; white-space: normal; text-align: left; } .zone span { display: block; } .zone span + span { margin-top: 2px; font-weight: 600; }
 .table tbody[data-zone] { color: #fff; } .table tbody[data-zone] tr > :not(.zone) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
 .table tbody[data-zone='playoff'], .table tbody[data-zone='ascenso'] { background: #17652f; } .table tbody[data-zone='playoff2'] { background: #2b7f45; } .table tbody[data-zone='copa'] { background: #1d4f91; } .table tbody[data-zone='baja'] { background: #a81d29; }
 .table tbody + tbody { border-top: 4px solid var(--bg); }

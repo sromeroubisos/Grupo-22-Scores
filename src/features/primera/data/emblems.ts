@@ -37,6 +37,9 @@ const ZONES: [RegExp, Look][] = [
     [/^Chequia$/, ['hexagono', 'corona', '#1a3f7a', '#ffffff', '#d2232a']],
     [/^Sídney$/, ['escudo', 'olas', '#0f4c81', '#ffffff', '#5ec0e8']],
     [/^Queensland$/, ['ovalo', 'sol', '#6b1230', '#ffffff', '#f2b632']],
+    [/Ecuador/, ['redondo', 'picos', '#1f4f8f', '#f8e9a8', '#d8352f']],
+    [/Venezuela/, ['hexagono', 'estrella', '#7a1f2e', '#fbf3dc', '#f0c13a']],
+    [/Costa Rica/, ['ovalo', 'hoja', '#0f5f8a', '#ffffff', '#d2323a']],
     [/^Europa$/, ['redondo', 'estrella', '#1a3f8f', '#ffffff', '#f4c93c']],
     [/Mar del Plata/, ['escudo', 'faro', '#7c1f2f', '#f1e4c3', '#d9a441']],
     [/Bahía Blanca/, ['banderin', 'faro', '#123a6b', '#e9f1f7', '#e2b13c']],
@@ -78,6 +81,8 @@ const BA_HOCKEY: Look = ['escudo', 'obelisco', '#14568f', '#ffffff', '#9fdcf2'];
 /** Las de selecciones y las copas, por el nombre con que figuran en el juego. */
 const NAMES: [RegExp, Look][] = [
     [/^Seven/, ['banderin', 'siete', '#1a1f4d', '#ffffff', '#f2b632']],
+    [/^Libertadores/, ['escudo', 'copa', '#f2c230', '#14181c', '#ffffff']],
+    [/^Sudamericana/, ['escudo', 'copa', '#7cc4ea', '#14181c', '#ffffff']],
     [/^Mundial/, ['redondo', 'globo', '#14225a', '#ffffff', '#e6b53c']],
     [/Seis Naciones/, ['hexagono', 'seis', '#12315c', '#ffffff', '#d8b04a']],
     [/Nations|Pro League/, ['redondo', 'globo', '#0c3b46', '#f3fbf7', '#b8d53a']],

@@ -7,7 +7,7 @@ import { findClub } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { newCareer, others } from '../season/club.ts';
 
-const PLACES = [['uy-primera', 'URU', 12, 1], ['cl-top10', 'CHI', 10, 4], ['br-super12', 'BRA', 12, 2], ['py-primera', 'PAR', 6, 1], ['co-liga', 'COL', 10, 1], ['pe-liga', 'PER', 17, 1], ['bo-liga', 'BOL', 8, 1], ['mx-liga', 'MEX', 15, 1]] as const;
+const PLACES = [['uy-primera', 'URU', 12, 1], ['cl-top10', 'CHI', 10, 4], ['br-super12', 'BRA', 12, 2], ['py-primera', 'PAR', 6, 1], ['co-liga', 'COL', 10, 1], ['pe-liga', 'PER', 17, 1], ['bo-liga', 'BOL', 8, 1], ['mx-liga', 'MEX', 15, 1], ['ec-liga', 'ECU', 6, 1], ['ve-liga', 'VEN', 7, 1], ['cr-liga', 'CRC', 4, 1]] as const;
 const start = (league: string, seed = 3) => { const l = leagueById('rugby', league)!, id = l.clubs[0]; return newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', id)! }, from: id, league, seed }); };
 
 test('cada país tiene su liga, su pirámide y su emblema', () => {
@@ -22,7 +22,7 @@ test('cada país tiene su liga, su pirámide y su emblema', () => {
 test('la carrera arranca con gente del país y con el calendario completo', () => {
     for (const [id, land, n] of PLACES) {
         const c = start(id); assert.equal(c.real!.land, land); assert.ok(c.squad.every((p) => p.from === land));
-        assert.equal(c.cal.filter((d) => d.k === 'liga').length, (n - 1 + n % 2) * 2);
+        assert.equal(c.cal.filter((d) => d.k === 'liga').length, (n - 1 + n % 2) * (n <= 4 ? 4 : 2));
         assert.ok(others(c).some((t) => t.group === 'pais')); assert.ok(!others(c).some((t) => t.id === id));
     }
     const c = start('cl-tercera'); assert.equal(c.real!.tiers[c.div].name, 'Tercera División');

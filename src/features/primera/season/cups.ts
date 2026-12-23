@@ -6,7 +6,8 @@
  * Puro, determinista y serializable: el azar sale de `rng`.
  */
 import { clubCup } from './clubcups.ts';
-import { createRng, rngFromState, type Rng } from '../../career/engine/random.ts';
+import { closeYear as closeCopas, drawLands, field as copaField, landOf, lift, openCupos, playCopa, SIDE_CUP, SIDE_NAME, sideOf, type Cupos, type Side } from './cupos.ts';
+import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
 import { clamp, CLUBS, findClub, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
 import type { Difficulty } from '../match/core.ts';
 import { afterGame, calledUp, callSize, MATCH_DAY, NEW_CALL, poolOf, type Call } from './callup.ts';
@@ -80,6 +81,8 @@ export interface Cup {
     tour?: { stop: number; points: Record<string, number> };
     /** La convocatoria. Sin tocarla no está: la arma el cuerpo técnico. */
     call?: Call;
+    /** Los lugares de cada país, en la Libertadores y la Sudamericana. */
+    cupos?: Cupos;
 }
 
 /* ---------- torneos ---------- */
@@ -165,9 +168,11 @@ export const roadYear = (sport: Sport, gender: Gender) => (tiered({ sport, gende
 
 /* ---------- niveles y ranking ---------- */
 export const cupClub = (c: Cup, id: string): Club => (id === c.me && c.own ? c.own : findClub(c.sport, id)!);
+/** El país por el que juega un club: los armados a mano van por Argentina. */
+export const landIn = (c: Cup, id: string) => (id === c.me && c.own ? 'ARG' : landOf(id));
 /** El nivel del año, con un empujón del ranking: el que viene ganando juega un poco mejor. */
 export function cupLevel(c: Cup, id: string): number {
-    const base = c.world?.power[id] ?? cupClub(c, id)?.level ?? 50, r = c.rank[id];
+    const base = (c.world?.power[id] ?? cupClub(c, id)?.level ?? 50) + (c.cupos ? lift(c.cupos, id, landIn(c, id)) : 0), r = c.rank[id];
     const prep = id !== c.me ? 0 : c.world?.focus === 'juntos' ? 2 : c.world?.focus === 'juveniles' ? -1 : 0;
     return Math.round(clamp(prep + (r === undefined ? base : base + clamp((r - base) * 0.3, -5, 5)), 25, 97));
 }
@@ -247,7 +252,7 @@ function draw(c: Cup, ids: string[], n: number, rng: Rng): string[][] {
 }
 function setup(c: Cup, k: Comp, ids: string[], rng: Rng) {
     c.comp = k.id; c.title = k.name; c.legs = k.legs; c.cross = !!k.cross; c.advance = k.advance; c.thirds = k.thirds ?? 0;
-    c.groups = k.cross ? [ids.slice(0, ids.length / 2), ids.slice(ids.length / 2)] : k.groups ? draw(c, ids, k.groups, rng) : [];
+    c.groups = k.cross ? [ids.slice(0, ids.length / 2), ids.slice(ids.length / 2)] : !k.groups ? [] : c.cupos ? drawLands(ids, k.groups, (id) => cupLevel(c, id), rng, (id) => landIn(c, id)) : draw(c, ids, k.groups, rng);
     c.results = []; c.ko = []; c.champion = null; c.live = false;
 }
 function field(c: Cup, k: Comp): string[] {
@@ -319,7 +324,7 @@ function startWorld(c: Cup) {
     };
 }
 
-export interface CupOptions { mode: CupMode; sport: Sport; gender: Gender; me: Club; comp?: string; difficulty: Difficulty; seconds: number; seed: number }
+export interface CupOptions { mode: CupMode; sport: Sport; gender: Gender; me: Club; comp?: string; difficulty: Difficulty; seconds: number; seed: number; /** Otro año de las copas de América: los lugares como quedaron, y de qué partida viene. */ next?: { cupos: Cupos; id: string; year: number } }
 export function newCup(o: CupOptions): Cup {
     const rng = createRng(o.seed), { sport, gender } = o;
     const c: Cup = {
@@ -331,7 +336,8 @@ export function newCup(o: CupOptions): Cup {
     const k = o.mode === 'relampago' && o.comp ? clubCup(o.comp) : undefined;
     if (k) {
         // Entra cualquiera: el que no está clasificado juega en lugar del más flojo.
-        const ids = k.teams.slice().sort(byLevel(c)); if (!ids.includes(o.me.id)) ids[ids.length - 1] = o.me.id;
+        const side = sideOf(k.id); if (side) c.cupos = o.next?.cupos ?? openCupos();
+        const ids = (side ? copaField(c.cupos!, side, o.next ? `${o.next.id}:${o.next.year}` : '', { id: c.me, land: landIn(c, c.me), side }) : k.teams.slice()).sort(byLevel(c)); if (!ids.includes(o.me.id)) ids[ids.length - 1] = o.me.id;
         setup(c, { ...k, size: ids.length, legs: 1 }, ids, rng);
         if (!k.groups) c.ko = [{ pairs: seeded(ids.sort(byLevel(c))), results: [] }];
     } else if (o.mode === 'relampago') {
@@ -777,11 +783,31 @@ function closeYear(c: Cup, rng: Rng) {
     }
 }
 
+/* ---------- la Libertadores y la Sudamericana ---------- */
+export interface CopasEnd { cupos: Cupos; /** Qué te toca el año que viene, y por qué. */ side: Side; why: string }
+const ENDED = new WeakMap<Cup, CopasEnd>();
+/** Cuánto crece tu club según hasta dónde llegó: grupos, octavos, cuartos, semifinal, final y campeón. */
+const UP: Record<Side, number[]> = { lib: [-0.5, 0.5, 1, 1.5, 2, 3], sud: [-0.5, 0, 0.5, 1, 1.5, 2] };
+/** Terminó el año: se juega la otra copa, se mueven los lugares y se sabe a dónde vas. Null si todavía no terminó. */
+export function copasEnd(c: Cup): CopasEnd | null {
+    const side = sideOf(c.comp); if (!c.cupos || !c.champion || !side) return null;
+    const had = ENDED.get(c); if (had) return had;
+    const key = c.history.length ? `${c.id}:${c.year}` : '', land = landIn(c, c.me), other: Side = side === 'lib' ? 'sud' : 'lib', last = c.ko[c.ko.length - 1].results[0];
+    const mine = { results: [...c.results, ...c.ko.flatMap((k) => k.results)], champion: c.champion, runner: last.h === c.champion ? last.a : last.h };
+    const rest = playCopa(copaField(c.cupos, other, key, { id: c.me, land, side }), (id) => cupLevel(c, id), createRng(hashSeed(`${c.id}:${c.year}:otra`)));
+    // Cuántas rondas del cuadro jugó, y una más si salió campeón.
+    const far = c.ko.filter((k) => k.pairs.flat().includes(c.me)).length + Number(c.champion === c.me), won = c.champion === c.me;
+    let to: Side = side === 'lib' ? (far ? 'lib' : 'sud') : far >= 4 ? 'lib' : 'sud';
+    const cupos = closeCopas(c.cupos, { year: c.year, seed: c.id, lib: side === 'lib' ? mine : rest, sud: side === 'sud' ? mine : rest, me: { id: c.me, land, side: to, up: UP[side][far] }, level: (id) => cupClub(c, id)?.level ?? 50, land: (id) => landIn(c, id), name: (id) => cupClub(c, id)?.name ?? id });
+    const shut = to === 'lib' && !won && !!land && !cupos.now.lib[land]; if (shut) to = 'sud';
+    const why = shut ? 'Tu país se quedó sin lugares en la Libertadores: vas a la Sudamericana.' : won ? 'El campeón tiene su lugar en la Libertadores.' : side === 'lib' ? (far ? 'Pasaste el grupo: seguís en la Libertadores.' : 'No pasaste el grupo: vas a la Sudamericana.') : far >= 4 ? 'Los finalistas van a la Libertadores.' : 'Seguís en la Sudamericana. A la Libertadores van los dos finalistas.';
+    const out = { cupos, side: to, why }; ENDED.set(c, out); return out;
+}
 /** Qué viene después, o null si se terminó: el camino se corta si quedaste afuera. */
 export function nextCup(c: Cup): { label: string; year: number } | null {
     if (!c.champion) return null;
     if (c.tour) return tourOver(c) ? { label: `Empezar el circuito ${c.year + 1}`, year: c.year + 1 } : { label: `Ir a ${STOPS[c.tour.stop + 1]}`, year: c.year };
-    if (c.mode === 'torneo' || c.mode === 'relampago') return { label: 'Jugar otra edición', year: c.year + (c.comp.endsWith('mundial') ? 4 : 1) };
+    if (c.mode === 'torneo' || c.mode === 'relampago') return c.cupos ? { label: `Jugar la ${SIDE_NAME[copasEnd(c)!.side]} ${c.year + 1}`, year: c.year + 1 } : { label: 'Jugar otra edición', year: c.year + (c.comp.endsWith('mundial') ? 4 : 1) };
     const w = c.world!;
     if (qualEnd(c) === 'sigue') return { label: 'Seguir la clasificación', year: c.year };
     const r = roadNext(c), wc = c.year % 4 === CYCLE[c.sport][c.gender].mod;
@@ -803,6 +829,10 @@ export function advanceCup(prev: Cup): Cup {
     c.was = { ...c.rank }; c.abroad = [];
     // Torneo nuevo, lista abierta: quedan los mismos hasta que alguien la cambie.
     if (c.call) c.call = { ...NEW_CALL(), list: c.call.list };
+    if (c.mode === 'relampago' && c.cupos) {
+        const e = copasEnd(prev)!, q = newCup({ mode: 'relampago', comp: SIDE_CUP[e.side], sport: c.sport, gender: c.gender, me: cupClub(c, c.me), difficulty: c.difficulty, seconds: c.seconds, seed: rng.int(1, 2 ** 31 - 1), next: { cupos: e.cupos, id: c.id, year: n.year } });
+        return { ...q, id: c.id, history: c.history, year: n.year };
+    }
     if (c.mode === 'relampago') {
         const again = newCup({ mode: 'relampago', comp: clubCup(c.comp)?.id, sport: c.sport, gender: c.gender, me: cupClub(c, c.me), difficulty: c.difficulty, seconds: c.seconds, seed: rng.int(1, 2 ** 31 - 1) });
         return { ...again, id: c.id, history: c.history, year: n.year };

@@ -7,7 +7,7 @@ import { known } from '@/features/primera/data/names';
 import type { Side } from '@/features/primera/match/core';
 import {
     cruising, advance, askText, autoLineup, begin, buy, canChoose, canTrain, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, MAX_SQUAD, ME, moves, hasPlayoffs, titleCut, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, salePrice, sell, sellBlock, setTactics,
-    decide, hire, purse, sign, simulateMine, standings, startWork, swap, teamFor, train, trainCost, upgrade, upgradeCost, upkeep, wages, workBlock, type Career, type Played,
+    decide, hire, purse, sign, simulateMine, standings, startWork, swap, teamFor, train, trainCost, upgrade, upgradeCost, upkeep, wages, workBlock, type Career, type Played, cuposOf
 } from '@/features/primera/season/club';
 import { budgetText, chances, DILEMMAS, effectText, fansWord, goalAt, goalDone, goalText, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffCost, staffPay, trustWord, type Role } from '@/features/primera/season/office';
 import { weekOf } from '@/features/primera/season/weekly';
@@ -111,8 +111,8 @@ export default function ClubMode({ real = false, sport, career, prefs, onChange,
             {tab === 'tactica' && <TacticsTab c={c} onChange={onChange} />}
             {(tab === 'liga' || tab === 'objetivos' || tab === 'partidos' || tab === 'torneo') && <League c={c} part={tab} onTeam={setTeam} />}
             {tab === 'goleo' && <Scorers sport={sport} female={c.gender === 'f'} results={c.results} squad={(id) => teamFor(c, id)} seed={c.open?.seed ?? 0} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} />}
-            {tab === 'copas' && <Cups c={c} onTeam={setTeam} />}
-            {tab === 'otros' && (inTour ? <AroundView sport={sport} t={inTour} part={view} female={c.gender === 'f'} seed={c.open?.seed ?? 0} squad={(id) => teamFor(c, id)} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={setTeam} /> : <AroundList sport={sport} list={around} name={(id) => clubOf(c, id).name} onPick={(id) => { setTour(id); setView('tabla'); }} />)}
+            {tab === 'copas' && <Cups c={c} onTeam={setTeam} onChange={onChange} />}
+            {tab === 'otros' && (inTour ? <AroundView cupos={cuposOf(c)} sport={sport} t={inTour} part={view} female={c.gender === 'f'} seed={c.open?.seed ?? 0} squad={(id) => teamFor(c, id)} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={setTeam} /> : <AroundList sport={sport} list={around} name={(id) => clubOf(c, id).name} onPick={(id) => { setTour(id); setView('tabla'); }} />)}
             {tab === 'mercado' && <Market c={c} onChange={onChange} />}
             {tab === 'sobres' && <ClubPacks c={c} onChange={onChange} />}
             {tab === 'contratos' && <ClubContracts c={c} onChange={onChange} />}
@@ -241,7 +241,7 @@ function League({ c, part, onTeam }: { onTeam: (id: string) => void; c: Career; 
 /** La tabla del Modo carrera, con lo que se juega en cada punta y la pirámide entera. */
 function RealLeague({ c, part, onTeam }: { onTeam: (id: string) => void; c: Career; part: 'liga' | 'torneo' }) {
     const r = c.real!, rows = standings(c), { up, down } = moves(c), top = titleCut(c), to = r.tiers[c.div].up, many = below(r.tiers, c.div).length > 1;
-    if (part === 'liga') return <Table onTeam={onTeam} sport={c.sport} rows={rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={(_, i) => r.noa ? noaZones(r.noa, c.div, rows.length)[i] ?? null : leagueZone({ sport: c.sport, league: r.tiers[c.div].id, n: rows.length, cut: top, up, down, to: up > 0 ? divisionName(to, c) : undefined }, i)} />;
+    if (part === 'liga') return <Table onTeam={onTeam} sport={c.sport} rows={rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={(_, i) => r.noa ? noaZones(r.noa, c.div, rows.length, cuposOf(c), r.path)[i] ?? null : leagueZone({ sport: c.sport, league: r.tiers[c.div].id, n: rows.length, cut: top, up, down, to: up > 0 ? divisionName(to, c) : undefined, cupos: cuposOf(c), path: r.path }, i)} />;
     if (r.noa) { const n = r.noa, row = (i: number, q: number, size: number) => <li key={r.tiers[i].id} data-me={i === c.div || undefined}><EmblemMark emblem={divisionEmblem(c, i)} size={46} /><span><strong>{r.tiers[i].name}</strong>{noaNote(n, i)}{n.first?.div === i && ` Terminaste ${n.first.pos}º.`}{q === 0 && !size && ' Se arma cuando terminan los anteriores.'}</span></li>;
         return <div className={k.wide}><h3>Primero</h3><ol className={m.ladder}>{[4, 5, 6, 7].map((i) => row(i, 1, 1))}</ol><h3>Después</h3><ol className={m.ladder}>{[0, 1, 2, 3].map((i) => row(i, 0, c.divs[i].length))}</ol><p className={s.note}>El formato sale de los reglamentos 2026. El del Desarrollo y el de Jujuy y Santiago no están publicados: son aproximados.</p></div>; }
     return <div className={k.wide}><p className={s.note}>{rounds(c).length} fechas.{top > 0 && ` Los ${HOW_MANY[top]} primeros pelean el título${top === 6 ? ': el primero y el segundo van directo a la semifinal' : ''}.`}{up > 0 && ` ${up === 1 ? 'El primero sube' : `Los ${up} primeros suben`} a ${divisionName(to, c)}.`}{down > 0 && ` ${down === 1 ? 'Baja el último' : `Bajan los ${down} últimos`}${many ? ', cada uno a la liga de su zona' : ''}.`}{r.est && ' El orden de fuerza inicial es aproximado: esta liga no publica tablas completas.'}</p>

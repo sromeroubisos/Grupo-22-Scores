@@ -168,6 +168,26 @@ const PERU = [
     'bo-aranjuez|Aranjuez|ARA|#5a2a6b|#f4f4f4|#f4f4f4|liso|39|m|club',
     'bo-tigres|Tigres|TIG|#f0a51c|#141414|#141414|bastones|39|m|club',
     'bo-yacuiba|Yacuiba|YAC|#2fa0c8|#f4f4f4|#14264f|aros|38|m|club',
+], ECUADOR = [
+    'ec-jibaros|Jíbaros|JIB|#1f6b3a|#f0c93a|#141414|aros|42|m|club',
+    'ec-tiburones|Tiburones|TIB|#1f5fa8|#f4f4f4|#14264f|liso|41|m|club',
+    'ec-carneros|Carneros de Cuenca|CDC|#8a1f2c|#f4f4f4|#141414|mitades|40|m|club',
+    'ec-nomadas|Nómadas|NOM|#c8782a|#141414|#141414|aros|39|m|club',
+    'ec-gladiadores|Gladiadores|GLA|#141414|#c8202f|#141414|banda|38|m|club',
+    'ec-cerberos|Cerberos|CER|#4b2a6b|#f4f4f4|#141414|liso|37|m|club',
+], VENEZUELA = [
+    've-alcatraz|Alcatraz|ALC|#141414|#f0a51c|#141414|aros|46|m|club',
+    've-ucab|UCAB|UCB|#1f7a45|#f0d62a|#f4f4f4|mitades|44|m|club',
+    've-ucv|UCV|UCV|#f4f4f4|#1f4fa8|#1f4fa8|aros|43|m|club',
+    've-caracas|Rugby Club Caracas|RCC|#a81f2c|#f0c93a|#141414|liso|42|m|club',
+    've-crum|CRUM|CRU|#ef7a1c|#14264f|#14264f|liso|41|m|club',
+    've-guerreros|Guerreros|GUE|#5a3a22|#f4f4f4|#141414|bastones|39|m|club',
+    've-tigres-cabimas|Tigres de Cabimas|TCA|#f0a51c|#141414|#141414|cuartos|38|m|club',
+], COSTA_RICA = [
+    'cr-cadejos|Cadejos|CAD|#141414|#f4f4f4|#141414|liso|42|m|club',
+    'cr-universitarios|Universitarios|UNV|#2f9fd0|#f4f4f4|#14264f|aros|41|m|club',
+    'cr-stag|Stag|STA|#1f5a3a|#f0c93a|#f4f4f4|liso|39|m|club',
+    'cr-wak|Wák|WAK|#8a2f1c|#f0d62a|#141414|mitades|38|m|club',
 ], MEXICO = [
     'mx-pumas-unam|Pumas UNAM|PUM|#14264f|#d2ac5a|#14264f|liso|48|m|club',
     'mx-wallabies|Wallabies|WAL|#1f3f8a|#2f8a4a|#f4f4f4|aros|47|m|club',
@@ -244,7 +264,7 @@ const abroad = ABROAD.map(([id, name, zone, up, top, low, only, as]) => {
 });
 const rugby = uniq([
     ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
-    ...NOA_C, ...TUC, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
+    ...NOA_C, ...TUC, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
     ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
@@ -319,6 +339,7 @@ rugbyLeagues.push(
     near('br-super12', 'Super 12', 'Brasil', null, BRASIL), near('br-segunda', 'Super 12 Segunda', 'Brasil', 'br-super12', BRASIL_2),
     near('py-primera', 'Primera División', 'Paraguay', null, PARAGUAY, true),
     near('co-liga', 'Liga Nacional', 'Colombia', null, COLOMBIA, true), near('pe-liga', 'Metropolitano de Clubes', 'Perú', null, PERU, true), near('bo-liga', 'Liga Nacional', 'Bolivia', null, BOLIVIA, true), near('mx-liga', 'Liga Nacional', 'México', null, MEXICO, true),
+    near('ec-liga', 'Torneo Nacional', 'Ecuador', null, ECUADOR, true), near('ve-liga', 'Nacional de Clubes', 'Venezuela', null, VENEZUELA, true), near('cr-liga', 'Campeonato Nacional', 'Costa Rica', null, COSTA_RICA, true),
     near('supercopa', 'Supercopa Europea', 'Europa', null, SUPERCUP),
     ...abroad.map(({ league: l }) => (l.id === 'cl-cuarta' ? { ...l, clubs: [...CHILE_4X.map((r) => r.split('|')[0]), ...l.clubs] } : l)),
 );

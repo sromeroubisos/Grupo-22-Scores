@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import { findClub, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
 import { leagueById, partOf, PARTS, systemOf, tops } from '@/features/primera/data/leagues';
-import { newCareer, type Career } from '@/features/primera/season/club';
+import type { Path } from '@/features/primera/season/clubcups';
+import { newCareer, setPath, type Career } from '@/features/primera/season/club';
+import { copaLand } from '@/features/primera/season/cupos';
 import { emblemOf } from '@/features/primera/data/emblems';
 import ClubBackup from './ClubBackup';
+import { PATH_HINT, PATHS } from './Cups';
 import { EmblemMark } from './emblem';
 import { NewClub } from './ClubMode';
 import { cutOf, FormatButton, teamsIn, usual, type Format } from './Format';
@@ -21,17 +24,17 @@ const OWN: Kit = { a: '#0f4c5c', b: '#f2a541', shorts: '#0b2f3a', pattern: 'band
 const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** Empezar el Modo carrera: rama, zona, liga y club. Las ligas y sus ascensos son los de verdad. */
 export default function RealStart({ sport, onCreate, onBack }: { sport: Sport; onCreate: (c: Career) => void; onBack: () => void }) {
-    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [league, setLeague] = useState<string | null>(null), [club, setClub] = useState<Club | null>(null), [short, setShort] = useState(false), [importing, setImporting] = useState(false), [mine, setMine] = useState<string | null>(null), [format, setFormat] = useState<Format>(usual('sra')), open = !!league && !!PAST[league], [asked, setAsked] = useState<string>('Argentina');
+    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [league, setLeague] = useState<string | null>(null), [club, setClub] = useState<Club | null>(null), [short, setShort] = useState(false), [importing, setImporting] = useState(false), [mine, setMine] = useState<string | null>(null), [format, setFormat] = useState<Format>(usual('sra')), open = !!league && !!PAST[league], [asked, setAsked] = useState<string>('Argentina'), [path, choose] = useState('todas');
     const all = tops(sport, gender), parts = PARTS.filter((p) => all.some((q) => partOf(q.zone) === p)), part = parts.find((p) => p === asked) ?? parts[0];
     // Afuera, la liga más fuerte va primero. Las argentinas conservan su orden.
     const force = (q: { clubs: string[] }) => q.clubs.reduce((v, id) => v + (findClub(sport, id)?.level ?? 0), 0) / q.clubs.length, shown = all.filter((q) => partOf(q.zone) === part);
     if (part !== 'Argentina') shown.sort((a, b) => force(b) - force(a));
-    const l = league ? leagueById(sport, league)! : null, sys = l ? systemOf(sport, l.id) : [], up = l?.up ? leagueById(sport, l.up) : null, long = !!l && l.clubs.length > 10;
+    const l = league ? leagueById(sport, league)! : null, sys = l ? systemOf(sport, l.id) : [], up = l?.up ? leagueById(sport, l.up) : null, long = !!l && l.clubs.length > 10, paths = sport === 'rugby' && gender === 'm' && sys.some((q) => copaLand(q.id) === 'ARG');
     const list = l ? [...l.clubs, ...(open ? format.past : [])].map((id) => findClub(sport, id)).filter((c): c is Club => !!c).sort((a, b) => b.level - a.level || a.name.localeCompare(b.name)) : [];
     const go = (id: string | null) => { setLeague(id); setClub(null); if (id) setFormat(usual(id)); };
     const create = () => {
         void protect();
-        onCreate(newCareer({ sport, gender, club: club!, from: club!.id, league: l!.id, short: long && short, ...(open ? { past: format.past, cut: cutOf(format, teamsIn(l!.id, format, false)) } : {}), seed: freshSeed() }));
+        onCreate(setPath(newCareer({ sport, gender, club: club!, from: club!.id, league: l!.id, short: long && short, ...(open ? { past: format.past, cut: cutOf(format, teamsIn(l!.id, format, false)) } : {}), seed: freshSeed() }), path === 'todas' ? undefined : path as Path));
     };
     if (mine) return <NewClub franchise={mine} sport={sport} onCreate={onCreate} onBack={() => setMine(null)} />;
     return <section className={s.quick}>
@@ -42,6 +45,7 @@ export default function RealStart({ sport, onCreate, onBack }: { sport: Sport; o
                 <p className={s.note}>Un club real en su liga real. Subís y bajás por la pirámide de verdad, y tus jugadores crecen, envejecen y se retiran.</p></>
                 : <>{sys.length > 1 && (sys.length < 5 ? <Radio label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} /> : <Stepper label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} />)}
                     {long && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa' }, { id: 'corta', label: 'Corta' }]} />}
+                    {paths && <><Stepper label="Copas que jugás" value={path} onChange={choose} options={PATHS} /><p className={s.note}>{PATH_HINT[path]}</p></>}
                     <p className={s.note}>{l.zone}, {list.length} clubes.{up && ` Asciende a ${up.name}.`}{l.id.startsWith('ar-noa-') && l.id !== 'ar-noa-andina' && ' El año empieza con el Anual Tucumano, la Liga Norte Grande o el Desarrollo, según el club. De ahí se clasifica al Regional.'}{long && ` ${short ? 'Se juega una rueda.' : 'Se juega ida y vuelta.'}`}{l.est && ' Esta liga no publica tablas completas: el orden de fuerza es aproximado.'}</p>
                     {open && <><FormatButton league={l.id} extra={false} value={format} onChange={(f) => { setFormat(f); if (club && PAST[l.id][club.id] && !f.past.includes(club.id)) setClub(null); }} /><button type="button" className={s.alt} onClick={() => setMine(l.id)}>Crear tu franquicia</button></>}
                     {club?.squad && <p className={s.note}>Retocaste este club: arranca con tus cambios.</p>}</>}

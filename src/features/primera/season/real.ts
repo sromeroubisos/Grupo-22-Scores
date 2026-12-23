@@ -8,7 +8,8 @@ import { HOME_LEAGUE, systemOf } from '../data/leagues.ts';
 import { cuts, PAST } from '../data/past.ts';
 import { clamp, findClub, type Gender, type Sport } from '../data/model.ts';
 
-import { cupAfter, cupFor, cupRivals } from './clubcups.ts';
+import { allowed, cupAfter, cupFor, cupRivals, type Path } from './clubcups.ts';
+import { openCupos, placeFor, SIDE_NAME, type Cupos } from './cupos.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
 export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number }
@@ -20,6 +21,8 @@ export interface Real {
     /** Orden de fuerza aproximado. */ est: boolean;
     /** Cuántos clasifican a los playoffs, si se eligió al armar el torneo. */ cut?: number;
     /** El año en dos etapas del NOA. */ noa?: Noa;
+    /** Los lugares de cada país en la Libertadores y la Sudamericana, y los partidos propios de este año en esas copas. */ cupos?: Cupos; copas?: { won: number; lost: number };
+    /** Qué copas se eligió jugar, y con qué elección arrancó este año. Sin elegir, las dos. */ path?: Path; on?: Path;
 }
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number } = {}): { real: Real; divs: string[][] } {
     if (sport === 'rugby' && isNoa({ tiers: systemOf(sport, league) as unknown as Tier[] })) return openNoa(land);
@@ -73,15 +76,22 @@ export function reshuffle(real: Real, divs: string[][], orders: string[][], me: 
 }
 
 /* ---------- después de la liga ---------- */
-export interface Extra { name: string; rivals: string[] }
+export interface Extra { name: string; rivals: string[]; /** La copa que se juega después de esta, pase lo que pase. */ then?: string }
 /** La copa con sus rivales, uno por ronda y cada uno más fuerte. Null si no hay con quién jugarla. */
-function drawCup(sport: Sport, gender: Gender, league: string, name: string | null, me: string, rng: Rng): Extra | null {
+export function drawCup(sport: Sport, gender: Gender, league: string, name: string | null, me: string, rng: Rng, cupos: Cupos = openCupos()): Extra | null {
     if (!name) return null;
-    const { ids, n } = cupRivals(sport, gender, league, name), pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = [];
+    const { ids, n } = cupRivals(sport, gender, league, name, cupos), pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = [];
     while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
     return out.length === n ? { name, rivals: out.sort((a, b) => findClub(sport, a)!.level - findClub(sport, b)!.level || a.localeCompare(b)) } : null;
 }
-/** El torneo que se ganó con la temporada anterior: en qué liga, en qué puesto, si fue el campeón y qué copa ganó. */
-export const extraFor = (sport: Sport, gender: Gender, league: string, pos: number, won: boolean, me: string, rng: Rng, prize?: string) => drawCup(sport, gender, league, cupFor(sport, league, pos, won, prize), me, rng);
+/**
+ * Lo que se ganó con la temporada anterior: en qué liga, en qué puesto, si fue el campeón y qué copa ganó. Puede dar dos
+ * cosas: la copa del país (el Torneo del Interior, el Nacional) y un lugar en la Libertadores o la Sudamericana.
+ */
+export function extraFor(sport: Sport, gender: Gender, league: string, pos: number, won: boolean, me: string, rng: Rng, prize?: string, cupos: Cupos = openCupos(), path?: Path): Extra | null {
+    const main = allowed(cupFor(sport, league, pos, won, prize), path), place = allowed(sport === 'rugby' && gender === 'm' ? placeFor(cupos, league, pos, won, prize === SIDE_NAME.lib || prize === SIDE_NAME.sud) : null, path);
+    const x = drawCup(sport, gender, league, main ?? place, me, rng, cupos);
+    return x && main && place ? { ...x, then: place } : x;
+}
 /** La copa a la que se clasifica ganando otra. */
-export const extraAfter = (sport: Sport, gender: Gender, league: string, name: string, me: string, rng: Rng) => drawCup(sport, gender, league, cupAfter(sport, gender, name), me, rng);
+export const extraAfter = (sport: Sport, gender: Gender, league: string, name: string, me: string, rng: Rng, cupos?: Cupos, path?: Path) => drawCup(sport, gender, league, allowed(cupAfter(sport, gender, name), path), me, rng, cupos);
