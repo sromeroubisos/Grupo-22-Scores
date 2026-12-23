@@ -49,11 +49,12 @@ function Paginas({ title, n, of, side, children, foot }: { title: string; n: num
 }
 
 /** Para qué sirve cada botón, de a una situación. Termina en la cancha. */
-export function Intro({ sport, onDone }: { sport: Sport; onDone: () => void }) {
+export function Intro({ sport, onDone, onSkip }: { sport: Sport; onDone: () => void; onSkip: () => void }) {
     const l = INTRO[sport].map((id) => AYUDAS[sport].find((a) => a.id === id)!), [i, setI] = useState(0), [device] = useState(aparato), a = l[i], last = i === l.length - 1;
     const [full] = useState(() => device === 'touch' && document.fullscreenEnabled && !document.fullscreenElement);
     const go = (turn: boolean | null) => { marcarIntro(sport); arrancar(sport, turn); onDone(); };
     return <Paginas title="Cómo se juega" n={i} of={l.length} side={<><h3>{a.title}</h3><p>{a.what}</p></>} foot={<>
+        <button type="button" className={s.alt} onClick={onSkip}>Saltear el tutorial</button>
         {i > 0 && <button type="button" className={s.alt} onClick={() => setI(i - 1)}>Anterior</button>}
         {!last ? <button type="button" className={s.go} onClick={() => setI(i + 1)}>Siguiente</button>
             : full ? <><button type="button" className={s.alt} onClick={() => go(false)}>Seguir sin agrandar</button><button type="button" className={s.go} onClick={() => go(true)}>Jugar en pantalla completa</button></>
@@ -62,14 +63,14 @@ export function Intro({ sport, onDone }: { sport: Sport; onDone: () => void }) {
 }
 
 /** El partido tutorial: las lecciones y tres minutos en serio, Argentina contra Nueva Zelanda. */
-export function PartidoTutorial({ sport, lecciones, otra, onPartido, onDone, onQuit }: { sport: Sport; /** Lo está repitiendo porque quiere. */ otra: boolean; /** Todavía no pasó por las lecciones. */ lecciones: boolean; onPartido: () => void; onDone: () => void; onQuit: () => void }) {
+export function PartidoTutorial({ sport, lecciones, otra, onPartido, onDone, onQuit, onSkip }: { sport: Sport; /** Lo está repitiendo porque quiere. */ otra: boolean; /** Todavía no pasó por las lecciones. */ lecciones: boolean; onPartido: () => void; onDone: () => void; onQuit: () => void; onSkip: () => void }) {
     const [home, away] = useMemo(() => {
         const [arg, nzl] = (sport === 'hockey' ? ['nd-arg', 'nd-nzl'] : ['nat-arg', 'nat-nzl']).map((id) => CLUBS[sport].find((c) => c.id === id)!);
         // Para aprender, el rival va un poco por debajo.
         return [toMatchTeam(sport, arg), toMatchTeam(sport, nzl, Math.min(nzl.level, arg.level - 6))];
     }, [sport]);
     const [from] = useState(() => Math.max(0, STEPS[sport].findIndex((q) => !doneSteps(sport).includes(q[0]))));
-    const base = { sport, home, away, human: 0 as const, difficulty: 'facil' as const, female: sport === 'hockey', debut: true, quitNote: otra ? 'Lo podés volver a jugar cuando quieras.' : 'Tenés que terminarlo antes de jugar los otros modos. Seguís desde esta parte.' };
+    const base = { sport, home, away, human: 0 as const, difficulty: 'facil' as const, female: sport === 'hockey', debut: true, onSkip: otra ? undefined : onSkip, quitNote: otra ? 'Lo podés volver a jugar cuando quieras.' : 'Podés seguir después desde esta parte, o saltearlo.' };
     return lecciones ? <MatchScreen key="lecciones" {...base} guide first={from} seconds={600} seed={22} practice="Tutorial" drill="cancha" onEnd={() => { olvidarVistas(sport); onPartido(); }} onQuit={onQuit} />
         : <MatchScreen key="partido" {...base} seconds={180} seed={1987} title="Partido tutorial" onEnd={onDone} onQuit={onQuit} />;
 }
