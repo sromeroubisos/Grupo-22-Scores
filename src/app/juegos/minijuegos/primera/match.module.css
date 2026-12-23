@@ -1,4 +1,4 @@
-.stage { position: absolute; inset: 0; overflow: hidden; background: #0b1210; color: #fff; font-family: var(--font-primary, 'Outfit'), system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #0b1210; color: #fff; font-family: var(--font-primary, 'Outfit'), system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
 /* Lo que va encima de la cancha: una sola caja para dejarla inerte cuando hay un panel. */
 .hud { display: contents; }
 .stage:focus { outline: 0; }
@@ -188,7 +188,7 @@
 .row { display: flex; gap: 10px; margin-top: 18px; } .col { display: grid; gap: 9px; }
 .row button, .col button { flex: 1; min-height: 48px; padding: 0 18px; font-weight: 700; background: #243038; border: 0; border-radius: 7px; }
 .row button:hover, .col button:hover { background: #30404a; }
-.panel .main { background: #ffe14d; color: #14181a; } .panel .main:hover { background: #fff08a; }
+.panel :is(.main, [data-main]) { background: #ffe14d; color: #14181a; } .panel :is(.main, [data-main]):hover { background: #fff08a; }
 .panel .quit { background: none; color: #ff9b8a; }
 .other { display: none; }
 .stage .panel button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -257,3 +257,8 @@
 @container (max-width: 860px) { .stage .adv span { display: none; } }
 /* Pateando al touch manda la instrucción de la patada. */
 .stage[data-phase='touch'] .asking { display: none; }
+
+/* La explicación dentro del partido. */
+.tip :global(strong) { color: #fff; } .tip :global(li span) { color: #c9d3d8; }
+.slow { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 16px; font-weight: 700; cursor: pointer; } .slow input { width: 24px; height: 24px; accent-color: #ffe14d; }
+.stage .tip kbd { font-size: 15px; padding: 7px 8px; color: #14201b; background: #fff; }

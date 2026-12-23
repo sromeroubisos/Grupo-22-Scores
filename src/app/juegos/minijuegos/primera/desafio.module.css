@@ -1,0 +1,23 @@
+/* El desafío del día: un partido, un marcador y un botón. */
+.day .board { margin-left: auto; }
+.card { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px 16px; background: var(--card); border-radius: 14px; }
+.what { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: clamp(14px, 1.5cqw, 19px); text-align: center; }
+.face { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.face > div { min-height: 0; max-height: 100%; display: grid; grid-template-rows: minmax(0, auto) auto 27px; justify-items: center; align-content: center; gap: 4px; text-align: center; }
+.face > div:first-child { grid-column: 1; } .face > div:nth-child(2) { grid-column: 3; } .face > div, .score { grid-row: 1; }
+.face > div > :is(svg, canvas, img) { min-height: 0; height: 100%; height: min(34cqh, 17cqw); width: auto; max-width: 100%; }
+.face strong { font-size: clamp(17px, 2.3cqw, 32px); font-weight: 900; line-height: 1.05; }
+.face small { padding: 2px 10px; font-size: 13px; font-weight: 700; background: #ffe14d; color: #14201b; border-radius: 6px; }
+.score { grid-column: 2; margin: 0; display: grid; justify-items: center; gap: 4px; }
+.score b { font-size: clamp(34px, 6.4cqw, 86px); font-weight: 900; line-height: .95; white-space: nowrap; font-variant-numeric: tabular-nums; } .score span { font-size: clamp(14px, 1.4cqw, 18px); font-weight: 700; }
+.goal { margin: 0; font-size: clamp(16px, 1.8cqw, 24px); font-weight: 800; line-height: 1.15; text-align: center; }
+.days { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; background: var(--card); border-radius: 10px; overflow: hidden; }
+.days button { height: 48px; display: grid; place-items: center; background: var(--turf); border: 0; } .days button svg { color: #fff; } .days button:disabled { background: none; cursor: default; } .days button:disabled svg { color: var(--line); } .days button:focus-visible { outline-color: #ffe14d; outline-offset: -4px; }
+.days p { margin: 0; padding: 0 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 10px; font-size: 15px; line-height: 1.2; text-align: center; }
+.won { margin: 0; font-size: 18px; } .won b { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.world { display: grid; gap: 10px; align-content: start; } .world > p { margin: 0; }
+.join { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; font-size: 15px; } .join a, .join button:not([type='submit']) { min-height: 44px; display: inline-flex; align-items: center; padding: 0 6px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 4px; background: none; border: 0; } p.join { align-items: center; }
+.join label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; } .join input { min-height: 46px; width: 220px; padding: 0 12px; font-size: 16px; font-weight: 600; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 8px; } .join [role='alert'] { align-self: center; font-weight: 700; }
+.table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; } .table :is(td, th) { height: 38px; padding: 0 10px; text-align: right; } .table th:nth-child(2), .table th[scope='row'] { width: 100%; text-align: left; } .table thead { font-size: 13px; }
+.table tbody tr { box-shadow: inset 0 1px 0 var(--line); } .table tr[data-me] { background: #ffe14d; color: #14201b; }

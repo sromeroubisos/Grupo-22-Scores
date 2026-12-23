@@ -1,0 +1,59 @@
+/* Para qué sirve cada botón, situación por situación. Es la misma explicación al abrir el juego, en el tutorial y dentro del partido. */
+import type { Sport } from '@/features/primera/data/model';
+
+/** `stick` y `run` son el movimiento; `lados`, los dos botones de pase; `opciones`, lo que se elige en pantalla. El resto, como en el partido. */
+export type Boton = 'stick' | 'run' | 'lados' | 'a' | 'b' | 'c' | 'x2' | 'opciones';
+export interface Ayuda { id: string; title: string; /** Una frase: qué está pasando. */ what: string; rows: [Boton, name: string, text: string][]; /** Acá conviene ofrecer la cámara lenta. */ kick?: boolean }
+export interface Momento { phase: string; labels: string[]; mine: boolean; choices: boolean; own: boolean }
+
+export const AYUDAS: Record<Sport, Ayuda[]> = {
+    rugby: [
+        { id: 'ataque', title: 'Con la pelota', what: 'Corré hacia los palos rivales. Con la mano se pasa siempre para atrás.', rows: [['stick', 'Moverte', 'Con el movimiento al máximo, corrés a fondo.'], ['lados', 'Pase', 'Un toque, pase corto. Si lo mantenés, largo.'], ['c', 'Finta o Choque', 'Con la marca cerca. Con el stick a un costado la esquivás; derecho, la chocás.'], ['b', 'Patear', 'Ganás metros, pero podés perder la pelota.']] },
+        { id: 'patada', title: 'Patear en juego', what: 'La carga se ve en el botón. El círculo en el pasto marca dónde cae.', kick: true, rows: [['b', 'Un toque', 'Rastrón corto por el piso. Al alcanzarla, tocá de nuevo y la volvés a patear.'], ['b', 'Mantener y soltar', 'Patada al aire. Cuanto más la cargás, más lejos va.'], ['stick', 'Mientras cargás', 'Elegís hacia dónde sale.'], ['x2', 'Drop', 'Cerca de los palos. Soltá en el verde y son tres puntos.']] },
+        { id: 'defensa', title: 'Sin la pelota', what: 'Manejás al que tiene el aro amarillo.', rows: [['b', 'Tackle', 'Acercate y tocá. De lejos, pasás de largo.'], ['a', 'Cambiar', 'Pasás a manejar a otro, más cerca de la pelota.'], ['c', 'Presionar', 'Mandás uno más a buscar al que la lleva. Deja un hueco.']] },
+        { id: 'ruck', title: 'Ruck', what: 'Te tacklearon y se disputa la pelota en el piso. Sale para el que pone más gente.', rows: [['a', 'Sumar gente', 'Entra uno más. El que entra no está para la jugada siguiente.']] },
+        { id: 'salida', title: 'La pelota está lista', what: 'Ganaste la pelota y el medio scrum espera que elijas.', rows: [['lados', 'Pase', 'La abrís para ese lado.'], ['c', 'Entrar con ella', 'Un forward la levanta y choca. Pocos metros, seguros.'], ['b', 'Patear', 'La sacás de tu campo.']] },
+        { id: 'pesca', title: 'Ruck del rival', what: 'La tienen ellos en el piso. Se la podés robar.', rows: [['b', 'Pescar', 'Tocá con la marca en el verde. Si le errás, es penal.'], ['a', 'Sumar gente', 'Empujás para ganarlo.']] },
+        { id: 'scrum', title: 'Scrum', what: 'Los ocho forwards empujan. La marca va y viene.', rows: [['a', 'Empujar', 'Tocá cuando la marca pasa por el verde.']] },
+        { id: 'line', title: 'Line', what: 'Se saca desde el costado y salta uno de cada lado.', rows: [['opciones', 'Adelante, al medio o al fondo', 'Con saque tuyo, elegís a quién va. Con saque de ellos, adivinás a quién marcar.']] },
+        { id: 'penal', title: 'Penal a favor', what: 'Elegís cómo seguir.', rows: [['opciones', 'Al touch', 'Ganás metros y sacás vos el line.'], ['opciones', 'A los palos', 'Si entra, son tres puntos.'], ['opciones', 'Jugar rápido', 'Salís corriendo antes de que se acomoden.'], ['opciones', 'Scrum', 'Conviene si empujás más.']] },
+        { id: 'palos', title: 'A los palos', what: 'Son dos toques: primero la dirección y después la fuerza.', kick: true, rows: [['b', 'Primer toque', 'Fija la dirección. Mirá el viento y tocá cuando la marca pasa por el verde.'], ['b', 'Segundo toque', 'Fija la fuerza. También en el verde.']] },
+        { id: 'saque', title: 'Patada de salida', what: 'La pelota tiene que pasar los diez metros.', kick: true, rows: [['b', 'Patear', 'Mantené para cargar y soltá.'], ['stick', 'Mientras cargás', 'Apuntás. El círculo marca dónde cae.']] },
+        { id: 'maul', title: 'Maul', what: 'Avanzan todos agarrados, con la pelota adentro.', rows: [['a', 'Empujar', 'Tocá seguido.'], ['b', 'Sacarla', 'Antes de que se frene, o la perdés.']] },
+    ],
+    hockey: [
+        { id: 'ataque', title: 'Con la bocha', what: 'Llevala hasta el área rival. El gol vale solo si tirás desde adentro.', rows: [['stick', 'Moverte', 'Con el movimiento al máximo, corrés a fondo.'], ['a', 'Pase', 'Sale hacia donde apuntás. Si lo mantenés, va por arriba.'], ['c', 'Regate', 'Con la marca cerca, te la sacás de encima.'], ['b', 'Bochazo', 'Fuera del área. Mantené y soltá para mandarla lejos.']] },
+        { id: 'area', title: 'En el área', what: 'Desde acá el gol vale.', kick: true, rows: [['b', 'Tirar', 'Mantené para cargar, apuntá y soltá.'], ['x2', 'Arrastrada', 'Sale alta y colocada, pero tarda más. Soltá en el verde.'], ['a', 'Pase', 'Buscá a la que está sola. Si tocás Tirar con el pase en viaje, define de primera.']] },
+        { id: 'defensa', title: 'Sin la bocha', what: 'Manejás a la que tiene el aro amarillo.', rows: [['b', 'Quite', 'Acercate y tocá. A destiempo es falta.'], ['a', 'Cambiar', 'Pasás a manejar a otra, más cerca de la bocha.'], ['c', 'Presión', 'Mandás una más a buscarla. Deja un hueco.']] },
+        { id: 'corto', title: 'Córner corto', what: 'Un tiro armado contra cinco defensoras. Son dos toques.', kick: true, rows: [['b', 'Primer toque', 'Elegís el lugar del arco.'], ['b', 'Segundo toque', 'Fijás la fuerza. Tocá cuando la marca pasa por el verde.']] },
+        { id: 'atajar', title: 'Atajar', what: 'Sos la arquera.', rows: [['opciones', 'Izquierda, centro o derecha', 'Elegí el lado que vas a tapar antes de que tire.']] },
+        { id: 'duelo', title: 'Mano a mano', what: 'Ocho segundos, una contra la arquera.', rows: [['b', 'Tirar o Barrer', 'Con la bocha, tirás. En el arco, te tirás a sacarla.'], ['c', 'Regate', 'Para dejar en el camino a la arquera.']] },
+    ],
+};
+/** Las que se muestran al abrir el juego, en orden. */
+export const INTRO: Record<Sport, string[]> = { rugby: ['ataque', 'defensa', 'patada', 'salida', 'scrum', 'palos'], hockey: ['ataque', 'area', 'defensa', 'corto'] };
+
+/** Qué explicación corresponde ahora, o null. */
+export function situacion(sport: Sport, q: Momento): string | null {
+    const [, b, , d] = q.labels;
+    if (sport === 'rugby') switch (q.phase) {
+        case 'play': return q.mine ? (q.own ? (d === 'Drop' ? 'patada' : 'ataque') : null) : b === 'Tackle' ? 'defensa' : null;
+        case 'ruck': return q.mine ? 'ruck' : b === 'Pescar' ? 'pesca' : null;
+        case 'base': return q.mine && b === 'Patear' ? 'salida' : null;
+        case 'scrum': return 'scrum'; case 'maul': return 'maul';
+        case 'line': return q.choices ? 'line' : null; case 'penalty': return q.choices ? 'penal' : null;
+        case 'place': return b === 'Patear' ? 'palos' : null; case 'restart': case 'touch': return b === 'Patear' ? 'saque' : null;
+        default: return null;
+    }
+    if (q.phase === 'set') return q.choices ? 'atajar' : b === 'Tirar' ? 'corto' : null;
+    if (q.phase !== 'play') return null;
+    if (b === 'Barrer') return 'duelo';
+    return q.mine ? (b === 'Tirar' ? 'area' : b === 'Bochazo' && q.own ? 'ataque' : null) : b === 'Quite' ? 'defensa' : null;
+}
+
+const vistas = (sport: Sport) => `g22-primera-ayudas-${sport}`, intro = (sport: Sport) => `g22-primera-intro-${sport}`;
+export function yaVistas(sport: Sport): string[] { try { const l = JSON.parse(localStorage.getItem(vistas(sport)) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+export function marcarVista(sport: Sport, id: string) { try { localStorage.setItem(vistas(sport), JSON.stringify([...new Set([...yaVistas(sport), id])])); } catch { /* sin guardado: se muestra de nuevo otro día */ } }
+export function olvidarVistas(sport: Sport) { try { localStorage.removeItem(vistas(sport)); } catch { /* nada que borrar */ } }
+export function introVista(sport: Sport): boolean { try { return !!localStorage.getItem(intro(sport)); } catch { return true; } }
+export function marcarIntro(sport: Sport) { try { localStorage.setItem(intro(sport), '1'); } catch { /* se vuelve a mostrar */ } }

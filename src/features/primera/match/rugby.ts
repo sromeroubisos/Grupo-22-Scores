@@ -6,7 +6,7 @@
  * palos y las salidas son fases con la pelota muerta.
  */
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { assignByZ, CPU, DROP, dropBall, DT, Match, other, type Body, type Difficulty, type Input, type MatchOptions, type Side } from './core.ts';
+import { assignByZ, CPU, DROP, dropBall, DT, Match, other, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
 
 export const L = 50; // línea de try
 export const DEAD = 60; // línea de pelota muerta
@@ -152,10 +152,29 @@ export class RugbyMatch extends Match {
         super(home, away, opt);
         this.build();
         this.firstKick = this.rng.chance(0.5) ? 0 : 1;
-        if (opt.practice && opt.practice !== 'cancha') this.drill(); else {
+        if (opt.start) { this.setRestart(this.firstKick, 0, false); this.enter(opt.start); } else if (opt.practice && opt.practice !== 'cancha') this.drill(); else {
             this.setRestart(this.firstKick, 0, false);
             if (opt.practice && this.human >= 0) { this.poss = this.human as Side; this.toBase('ruck', 0, 0, 5); }
         }
+    }
+    /** Segundos de juego en vivo desde que se entró, y si ya se consiguió lo que se pedía. */
+    live = 0; made = false; private madeT = 0;
+    /** Entra con el partido empezado: marcador, reloj y pelota donde diga `s`. */
+    private enter(s: LateStart) {
+        this.period = 2; this.flip = true; this.clock = s.minute * 60; this.score = [...s.score]; this.subsDone = 2; this.poss = s.poss;
+        const at = this.att(s.poss), x = s.x * at;
+        for (const b of this.bodies) {
+            const own = b.team === s.poss, q = this.slots(b.team)[b.slot];
+            b.x = clamp(x + at * (own ? -3 - (1 - q.x) * 14 : 7 + (1 - q.x) * 12), -DEAD + 2, DEAD - 2); b.z = clamp(q.z * 26, -W + 2, W - 2);
+            b.vx = b.vz = 0; b.dir = this.att(b.team) > 0 ? 0 : Math.PI;
+        }
+        if (s.from === 'scrum') this.setScrum(s.poss, x, s.z); else if (s.from === 'line') this.setLine(s.poss, x, s.z < 0 ? -1 : 1); else this.toBase('ruck', x, s.z, 5);
+    }
+    /** Cumplió lo que se pedía: se festeja un momento y se termina ahí. */
+    private reach(s: LateStart) {
+        if (!this.made) { this.made = this.score[s.poss] - this.score[other(s.poss)] >= s.need; return; }
+        if ((this.madeT += DT) < 2.6) return;
+        this.meter = null; this.choices = null; this.go('end'); this.over = true;
     }
     /** La jugada que se practica, otra vez desde el principio. */
     private get drilling() { return !!this.opt.practice && this.opt.practice !== 'cancha'; }
@@ -221,6 +240,7 @@ export class RugbyMatch extends Match {
         if (this.drilling && ['play', 'ruck', 'base'].includes(this.phase) && (this.drillT += DT) > 9) { this.play('whistle'); this.dead(0.8, () => this.drill()); }
         if (!this.opt.practice && ['play', 'ruck', 'base', 'scrum', 'line'].includes(this.phase)) {
             const g = (DT * this.half * 2) / this.opt.seconds;
+            if (!this.made) this.live += DT;
             this.clock = Math.min(this.half * this.period, this.clock + g); // sonó la bocina: se juega la última, pero el reloj queda quieto
             this.stats[this.poss].poss += DT;
             this.stats[this.ball.x * this.att(0) > 0 ? 0 : 1].terr += DT;
@@ -259,6 +279,7 @@ export class RugbyMatch extends Match {
             case 'place': this.stepPlace(input); break;
             case 'dead': this.stepDead(); break;
         }
+        if (this.opt.start) this.reach(this.opt.start);
         this.integrate(DEAD + 1.5, W + 2.5);
         const h = this.ball.holder;
         if (h >= 0) {

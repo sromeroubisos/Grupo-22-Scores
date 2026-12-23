@@ -18,14 +18,28 @@ const MAX_CACHEABLE_RESPONSE_BYTES = 150_000;
  */
 const GAME_CACHE = 'g22-game-cache-rugby-seven';
 const GAME_PATH = '/juegos/minijuegos/rugby-seven';
-const GAME_ASSET_PREFIXES = ['/_next/static/', '/juegos/rugby-seven/', '/juegos/primera/', '/flags/', '/fonts/'];
+const GAME_ASSET_PREFIXES = ['/_next/static/', '/juegos/rugby-seven/', '/juegos/primera/', '/juegos/portadas/', '/flags/', '/fonts/'];
 /** Un juego, una caché. El nombre es el que manda la página; sin nombre es Rugby Seven, el primero que hubo. */
 const GAMES = {
-  'rugby-seven': { cache: GAME_CACHE, path: GAME_PATH, title: 'Rugby Seven' },
+  'rugby-seven': { cache: GAME_CACHE, path: GAME_PATH, title: 'Rugby Argento' },
   'primera-rugby': { cache: 'g22-game-cache-primera-rugby', path: '/juegos/minijuegos/primera-rugby', title: 'Primera Rugby' },
   'primera-hockey': { cache: 'g22-game-cache-primera-hockey', path: '/juegos/minijuegos/primera-hockey', title: 'Primera Hockey' },
   'hockey-argento': { cache: 'g22-game-cache-hockey-argento', path: '/juegos/minijuegos/hockey-argento', title: 'Hockey Argento' },
 };
+
+/** La portada de cada juego, para reconocerlo en la página sin conexión. Va en la caché del propio juego. */
+function coverOf(game) {
+  return `/juegos/portadas/${game.path.split('/').pop()}.webp`;
+}
+
+/** Guarda la portada de un juego ya guardado que todavía no la tiene. */
+async function saveCover(game) {
+  if (!(await caches.has(game.cache))) return;
+  const cache = await caches.open(game.cache);
+  if (!(await cache.match(game.path)) || await cache.match(coverOf(game))) return;
+  const response = await fetch(coverOf(game));
+  if (response.ok) await cache.put(coverOf(game), response);
+}
 
 function gameAt(pathname) {
   return Object.values(GAMES).find((game) => pathname === game.path || pathname === `${game.path}/`) || null;
@@ -59,6 +73,8 @@ async function gameNavigation(request, game) {
   } catch (error) {
     const cached = await cache.match(game.path);
     if (cached) return cached;
+    // Sin red y sin guardar: el cartel muestra los juegos que sí están.
+    if (error && error.message !== 'timeout') return offlinePage();
     throw error;
   }
 }
@@ -70,13 +86,16 @@ async function offlinePage() {
     if (await caches.has(game.cache) && await (await caches.open(game.cache)).match(game.path)) saved.push(game);
   }
   const action = saved.length
-    ? `${saved.map((game) => `<a href="${game.path}">Jugar ${game.title}</a>`).join(' ')}<p class="hint">${saved.length === 1 ? 'El juego quedó guardado' : 'Los juegos quedaron guardados'} en este dispositivo: se juega sin señal.</p>`
-    : '<p class="hint">Cuando vuelva la señal, el sitio carga solo.</p>';
+    ? `<p>${saved.length === 1 ? 'Este juego quedó guardado y anda' : 'Elegí uno de tus juegos guardados: andan'} sin señal.</p><ul>${saved.map((game) => `<li><a href="${game.path}"><span>${game.title}</span><img src="${coverOf(game)}" alt="" width="720" height="405" onerror="this.remove()"></a></li>`).join('')}</ul>`
+    : '<p>No hay internet para cargar esta página.</p><p class="hint">Cuando vuelva la señal, el sitio carga solo.</p>';
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sin conexión · G22 Scores</title><style>
 :root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#f2f4f8;font:16px/1.4 system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-h1{font-size:1.3rem;margin:0 0 8px}p{margin:0;color:#a7adb8}.hint{margin-top:14px;font-size:.85rem}
-a{display:inline-block;margin-top:22px;padding:14px 24px;border-radius:999px;background:#8fff00;color:#0b0d12;font-weight:800;text-decoration:none}
-</style></head><body><main><h1>Sin conexión</h1><p>No hay internet para cargar esta página.</p>${action}</main></body></html>`;
+main{width:100%;max-width:860px}h1{font-size:1.3rem;margin:0 0 8px}p{margin:0;color:#a7adb8}.hint{margin-top:14px;font-size:.85rem}
+ul{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:14px}li{flex:1 1 300px;max-width:420px}
+a{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#0a5a30;color:#fff;font-weight:800;text-decoration:none}a>span{font-size:1.2rem}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+a:focus-visible{outline:3px solid #8fff00;outline-offset:3px}a:active{transform:scale(.98)}
+</style></head><body><main><h1>Sin conexión</h1>${action}</main></body></html>`;
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
@@ -109,6 +128,7 @@ async function syncGameCache(urls, game) {
   );
   const pageUrl = new URL(game.path, self.location.origin).href;
   wanted.add(pageUrl);
+  wanted.add(new URL(coverOf(game), self.location.origin).href);
 
   const existing = await cache.keys();
   const have = new Set(existing.map((request) => request.url));
@@ -239,6 +259,8 @@ self.addEventListener('activate', (event) => {
     );
 
     await self.clients.claim();
+    // Quien ya tenía juegos guardados recibe la portada sin volver a abrirlos.
+    await Promise.all(Object.values(GAMES).map((game) => saveCover(game).catch(() => undefined)));
   })());
 });
 

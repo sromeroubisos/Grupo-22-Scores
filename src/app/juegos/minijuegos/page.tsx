@@ -11,6 +11,10 @@ import argentoIdle from '@/img/15.png';
 import argentoActive from '@/img/16.png';
 import hockeyIdle from '@/img/17.png';
 import hockeyActive from '@/img/18.png';
+import primeraRugbyIdle from '@/img/primera-rugby.webp';
+import primeraRugbyActive from '@/img/primera-rugby-activa.webp';
+import primeraHockeyIdle from '@/img/primera-hockey.webp';
+import primeraHockeyActive from '@/img/primera-hockey-activa.webp';
 import soonIdle from '@/img/9.png';
 import soonActive from '@/img/10.png';
 import styles from '../juegos.module.css';
@@ -153,19 +157,26 @@ export default function MinijuegosPage() {
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </a>
 
-                {/* Primera Rugby: tarjeta de texto hasta que tenga afiche. */}
-                <Link href="/juegos/minijuegos/primera-rugby" className={styles.card}>
-                    <div className={styles.cardTop}>
-                        <span className={styles.badge}>Nuevo</span>
-                    </div>
-                    <div className={styles.cardBody}>
-                        <h3 className={styles.cardTitle}>Primera Rugby</h3>
-                        <p className={styles.cardDesc}>
-                            Quince contra quince en 3D: jugá los partidos, llevá a tu club a Primera y armá tus propias ligas.
-                        </p>
-                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
-                    </div>
+                <Link href="/juegos/minijuegos/primera-rugby" className={`${styles.card} ${styles.cardPoster}`}>
+                    <h3 className={styles.srOnly}>Primera Rugby: quince contra quince en 3D: jugá los partidos, llevá a tu club a Primera y armá tus propias ligas</h3>
+                    <span className={styles.cover}>
+                        <Image
+                            src={primeraRugbyIdle}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverIdle}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                        <Image
+                            src={primeraRugbyActive}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverActive}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                    </span>
+                    <span className={styles.badgeOnPoster}>Nuevo</span>
+                    <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </Link>
+
             </div>
             </section>
 
@@ -192,17 +203,24 @@ export default function MinijuegosPage() {
                     <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </Link>
 
-                <Link href="/juegos/minijuegos/primera-hockey" className={styles.card}>
-                    <div className={styles.cardTop}>
-                        <span className={styles.badge}>Nuevo</span>
-                    </div>
-                    <div className={styles.cardBody}>
-                        <h3 className={styles.cardTitle}>Primera Hockey</h3>
-                        <p className={styles.cardDesc}>
-                            Once contra once en 3D, damas y caballeros: córners cortos, tu club, tus equipos y tus ligas.
-                        </p>
-                        <span className={styles.cardCta}>Jugar <ChevronRight /></span>
-                    </div>
+                <Link href="/juegos/minijuegos/primera-hockey" className={`${styles.card} ${styles.cardPoster}`}>
+                    <h3 className={styles.srOnly}>Primera Hockey: once contra once en 3D, damas y caballeros: córners cortos, tu club, tus equipos y tus ligas</h3>
+                    <span className={styles.cover}>
+                        <Image
+                            src={primeraHockeyIdle}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverIdle}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                        <Image
+                            src={primeraHockeyActive}
+                            alt=""
+                            className={`${styles.coverImg} ${styles.coverActive}`}
+                            sizes="(max-width: 640px) 100vw, 520px"
+                        />
+                    </span>
+                    <span className={styles.badgeOnPoster}>Nuevo</span>
+                    <span className={styles.playBtn}>Jugar <ChevronRight /></span>
                 </Link>
             </div>
             </section>

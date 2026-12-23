@@ -26,8 +26,30 @@ const uniq = (rows: string[]) => { const seen = new Set<string>(); return rows.f
 /** Además de las más fuertes, las que hacen falta para el camino al Mundial y para el Mundial femenino. */
 const ROAD = ['ZIM', 'NAM', 'KEN', 'ALG', 'UGA', 'CIV', 'SEN', 'ZAM', 'HKG', 'KOR', 'UAE', 'MAS', 'PAR', 'BRA', 'BEL', 'NED', 'GER', 'SUI'], FEM = ['SAM', 'NED', 'KAZ', 'HKG', 'KEN', 'ARG'];
 
+/**
+ * Lo que se juega en el NOA debajo del Regional B (temporada 2026 en nuestra base): el Regional C y el Desarrollo tucumano.
+ * La Querencia no va: ya está en el B. No hay tabla publicada, así que la fuerza es aproximada.
+ * Colores según la lista de clubes de la unión tucumana o el escudo; los de Cobras, Los Alisos y Monteros no figuran y son supuestos.
+ */
+const NOA_C = [
+    'ar-noa-suri|Suri|SUR|#e0282c|#18234f|#18234f|liso|47|m|club',
+    'ar-tuc-bajo-hondo|Bajo Hondo|BHO|#fe7c11|#141414|#141414|aros|46|m|club',
+    'ar-noa-gimnasia-de-jujuy|Gimnasia de Jujuy|GEJ|#f4f4f4|#6aa8dc|#20222e|franjas|45|m|club',
+    'ar-tuc-san-martin|San Martín de Tucumán|SMT|#d0202a|#f4f4f4|#f4f4f4|bastones|44|m|club',
+    'ar-tuc-tafi-viejo|Tafí Viejo|TVI|#0f7a3c|#f4cf1c|#f4f4f4|aros|43|m|club',
+    'ar-noa-anatuya|Añatuya|ANA|#1f9ad6|#141414|#141414|mitades|43|m|club',
+], TUC = [
+    'ar-tuc-corsarios|Corsarios|CRS|#141414|#f4f4f4|#141414|liso|43|m|club',
+    'ar-tuc-coipu|Coipú|COI|#17a7dc|#2d1a78|#f4f4f4|aros|42|m|club',
+    'ar-tuc-san-isidro-de-lules|San Isidro de Lules|LUL|#f4f4f4|#1f4fa3|#1f4fa3|aros|42|m|club',
+    'ar-tuc-liceo|Liceo de Tucumán|LIT|#1f4fa3|#f4f4f4|#f4f4f4|liso|41|m|club',
+    'ar-tuc-monteros|Monteros|MNT|#f07a1c|#f4f4f4|#f4f4f4|liso|40|m|club',
+    'ar-tuc-los-alisos|Los Alisos|ALI|#2f6b3a|#f4f4f4|#1c1c20|banda|39|m|club',
+    'ar-tuc-cobras|Cobras|CBS|#1c1c20|#2f9a4a|#1c1c20|aros|38|m|club',
+];
 const rugby = uniq([
     ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
+    ...NOA_C, ...TUC,
     ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
@@ -78,7 +100,7 @@ export const HOCKEY_ROWS: string[] = ${JSON.stringify(hockey, null, 1)};
 // id|nombre|zona|género|a cuál asciende|cuántos suben|orden estimado|lugares en el Torneo del Interior A|y en el B|clubes
 type Lg = { id: string; name: string; zone: string; g: 'f' | 'm'; up: string | null; swap: number; est?: boolean; a?: number; b?: number; clubs: string[] };
 const lrow = (l: Lg) => [l.id, l.name, l.zone, l.g, l.up ?? '', l.up ? l.swap : 0, l.est ? 1 : 0, l.a ?? 0, l.b ?? 0, l.clubs.join(',')].join('|');
-const ZONA: Record<string, string> = { urba: 'Buenos Aires', centro: 'Córdoba', litoral: 'Litoral', oeste: 'Cuyo', noa: 'Noroeste', nea: 'Nordeste', pampeana: 'Pampeana', patagonia: 'Patagonia' };
+const ZONA: Record<string, string> = { urba: 'Buenos Aires', centro: 'Córdoba', litoral: 'Litoral', oeste: 'Cuyo', noa: 'Tucumán, Salta, Santiago y Jujuy', nea: 'Nordeste', pampeana: 'Pampeana', patagonia: 'Patagonia' };
 const plain = (t: string) => t.replace(/ (de|del) (la URBA|Córdoba|Litoral|Oeste)$/, '').replace(/ femenin[ao] de la URBA$/, '').replace(/ \(Valle del Chubut y Austral\)$/, '');
 const divs = AR_SEVEN_DIVISIONS.filter((d) => ['urba', 'interior', 'fem'].includes(d.branch)), bronce = divs.find((d) => d.id === 'ar-oeste-bronce')!;
 const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
@@ -89,6 +111,10 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     if (d.id === 'ar-oeste-plata') return [{ ...l, clubs: [...d.clubs, ...bronce.clubs] }];
     // El Desarrollo de Córdoba son dos ligas.
     if (d.id === 'ar-centro-desarrollo') return CBA_DESARROLLO_ZONES.map((clubs, i) => ({ ...l, id: `${d.id}-${i + 1}`, name: `Desarrollo ${i ? 'Sur y Centro' : 'Capital y Este'}`, clubs }));
+    if (d.id === 'ar-noa-b') {
+        const low = (id: string, name: string, up: string, rows: string[]): Lg => ({ id, name, zone: l.zone, g: 'm', up, swap: 1, est: true, clubs: rows.map((r) => r.split('|')[0]) });
+        return [l, low('ar-noa-c', 'Regional del NOA C', d.id, NOA_C), low('ar-noa-desarrollo', 'Desarrollo de Tucumán', 'ar-noa-c', TUC)];
+    }
     return [l];
 });
 const PRO_ZONE: Record<string, [string, string?]> = { top14: ['Francia'], prod2: ['Francia', 'top14'], prem: ['Inglaterra'], urc: ['Europa y Sudáfrica'], 'super-rugby': ['Oceanía'], 'currie-premier': ['Sudáfrica'], sra: ['Sudamérica'], 'us-mlr': ['Estados Unidos'], 'jpn-d1': ['Japón'], 'jpn-d2': ['Japón', 'jpn-d1'] };

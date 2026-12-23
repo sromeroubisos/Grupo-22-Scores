@@ -238,3 +238,7 @@
 /* la ficha de un equipo: la cancha usa todo el alto */
 .sheet:has(.hush) { height: 100%; } .sheet:has(.hush) .sheetBody { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; overflow: hidden; padding-bottom: 8px; } .hush { margin: 0; font-size: 13px; }
 .fixture > div[data-tap] { cursor: pointer; }
+
+/* Quién juega, en la portada, y los botones de la explicación de cada modo. */
+.homeBar > div .you { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0 4px; white-space: nowrap; }
+.ask { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: 16px; } .ask > :only-child { grid-column: 1 / -1; }

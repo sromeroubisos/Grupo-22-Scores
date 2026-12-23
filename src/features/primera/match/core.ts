@@ -108,7 +108,13 @@ export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: strin
         { id: 'atajar', label: 'Atajar', hint: 'Vos sos la arquera: salí a achicar.' },
     ],
 };
-export interface MatchOptions { seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice }
+/** Un partido que ya viene jugado: se entra en el segundo tiempo, con la pelota y con algo por conseguir. Solo rugby. */
+export interface LateStart {
+    minute: number; score: [number, number]; poss: Side; from: 'ruck' | 'scrum' | 'line';
+    /** Metros pasando la mitad de la cancha, para el lado que ataca `poss`. */ x: number; z: number;
+    /** Diferencia de puntos con la que `poss` cumple y se corta el partido. */ need: number;
+}
+export interface MatchOptions { seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
 
 export type Card = 'verde' | 'amarilla' | 'roja';
 export abstract class Match {

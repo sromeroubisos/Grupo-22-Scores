@@ -18,6 +18,9 @@ const parse = (rows: string[]): RealLeague[] => rows.map((r) => {
 });
 export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES), hockey: parse(HOCKEY_LEAGUES) };
 export const leagueById = (sport: Sport, id: string) => LEAGUES[sport].find((l) => l.id === id);
+const ZONE: Record<string, string> = Object.fromEntries(Object.values(LEAGUES).flat().flatMap((l) => l.clubs.map((c) => [c, l.zone])));
+/** De qué zona es un club, o vacío si no juega ninguna liga del catálogo. */
+export const zoneOf = (id: string) => ZONE[id] ?? '';
 /** Las más altas de cada zona, en el orden del catálogo. */
 export const tops = (sport: Sport, gender: Gender) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender);
 /** La pirámide entera de una liga: primero la más alta y después las que cuelgan de ella, por escalón. */
