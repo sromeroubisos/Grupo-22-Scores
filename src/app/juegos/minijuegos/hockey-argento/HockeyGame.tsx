@@ -16,6 +16,8 @@ import {
 import { KEY, loadSaved, saveRuns, SLOTS } from './storage';
 import { NATIONS, teamOf } from './teams';
 import { useOfflineReady, type OfflineState } from '../rugby-seven/offline';
+import { Cuenta, type CuentaStatus } from './cuenta';
+import { useAuth } from '@/context/AuthContext';
 import styles from './hockey.module.css';
 
 const pixel = Silkscreen({ subsets: ['latin'], weight: ['400', '700'] });
@@ -42,6 +44,7 @@ const OFFLINE_TEXT: Record<OfflineState, string> = {
     offline: 'Sin conexión: se juega igual',
 };
 
+const clock = () => performance.now();
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 export default function HockeyGame() {
@@ -56,6 +59,10 @@ export default function HockeyGame() {
     const [guide, setGuide] = useState<'controles' | 'temporada'>('controles');
     const [more, setMore] = useState(false);
     const [erasing, setErasing] = useState<number | null>(null);
+    const [cloud, setCloud] = useState<{ status: CuentaStatus; blocked: number[] }>({ status: 'off', blocked: [] });
+    const cuenta = useRef<Cuenta | null>(null);
+    const { user } = useAuth();
+    const userId = user?.id ?? null;
     const mainRef = useRef<HTMLElement>(null);
     const first = useRef(true);
     const moved = useRef(0);
@@ -66,7 +73,30 @@ export default function HockeyGame() {
         setOutdated(s.outdated);
         setReady(true);
         setTouch(window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+        const sync = new Cuenta((status, blocked) => setCloud({ status, blocked }), (next) => {
+            setRuns(next);
+            setUnsaved(!saveRuns(next));
+        });
+        sync.seen(s.runs);
+        cuenta.current = sync;
+        // Al irse sale lo pendiente; al volver, o con señal de nuevo, se trae lo que se jugó en otro lado.
+        const look = () => void (document.visibilityState === 'hidden' ? sync.flush(true) : sync.sync());
+        const out = () => void sync.flush(true);
+        const online = () => void sync.sync();
+        document.addEventListener('visibilitychange', look);
+        window.addEventListener('pagehide', out);
+        window.addEventListener('online', online);
+        return () => {
+            document.removeEventListener('visibilitychange', look);
+            window.removeEventListener('pagehide', out);
+            window.removeEventListener('online', online);
+            sync.close();
+        };
     }, []);
+
+    useEffect(() => {
+        void cuenta.current?.open(userId);
+    }, [userId]);
 
     // La página de atrás queda quieta: en iPhone, si se mueve al deslizar, el juego girado se dibuja partido.
     useEffect(() => {
@@ -118,15 +148,32 @@ export default function HockeyGame() {
     const playing = (screen.id === 'partido' || screen.id === 'final') ? screen.slot : null;
     useEffect(() => {
         const sync = (e: StorageEvent) => {
-            if (e.key === KEY || e.key === null) setRuns((now) => loadSaved().runs.map((r, i) => (i === playing ? now[i] : r)));
+            if (e.key !== KEY && e.key !== null) return;
+            setRuns((now) => {
+                const next = loadSaved().runs.map((r, i) => (i === playing ? now[i] : r));
+                cuenta.current?.seen(next);
+                return next;
+            });
         };
         window.addEventListener('storage', sync);
         return () => window.removeEventListener('storage', sync);
     }, [playing]);
 
+    useEffect(() => {
+        if (cuenta.current) cuenta.current.busy = playing;
+    }, [playing]);
+
+    // La partida abierta puede cambiar o borrarse desde otro dispositivo: ahí se vuelve a las ranuras.
+    const openSeed = screen.id === 'hub' ? runs[screen.slot]?.seed ?? null : undefined;
+    const wasOpen = useRef<number | null | undefined>(undefined);
+    useEffect(() => {
+        if (openSeed === null || (wasOpen.current != null && openSeed != null && openSeed !== wasOpen.current)) setScreen((s) => (s.id === 'hub' ? { id: 'partidas' } : s));
+        wasOpen.current = openSeed;
+    }, [openSeed]);
+
     /** El botón que avanza queda en el mismo lugar: un doble toque no puede jugar dos fechas. */
     const once = (fn: () => void) => {
-        const now = performance.now();
+        const now = clock();
         if (now - moved.current < 500) return;
         moved.current = now;
         fn();
@@ -136,6 +183,7 @@ export default function HockeyGame() {
         const next = runs.map((r, i) => (i === slot ? run : r));
         setRuns(next);
         setUnsaved(!saveRuns(next));
+        cuenta.current?.changed(slot, next);
     };
     const free = runs.findIndex((r) => !r);
     const full = ready && free < 0;
@@ -330,6 +378,12 @@ export default function HockeyGame() {
                             </section>
                         ))}
                     </div>
+                    <p className={`${styles.note} ${styles.slotsNote}`} role="status">
+                        {cloud.blocked.length > 0
+                            ? `La partida ${cloud.blocked.map((i) => i + 1).join(' y la ')} queda solo en este dispositivo: tu cuenta tiene otra en esa ranura. Borrá una partida para hacerle lugar.`
+                            : !userId ? 'Iniciá sesión en G22 para guardarlas también en tu cuenta y seguir en otro dispositivo.'
+                                : { off: '', syncing: 'Guardando en tu cuenta.', saved: 'Guardadas también en tu cuenta.', error: 'No se pudo guardar en tu cuenta: quedan en este dispositivo y se reintenta solo.' }[cloud.status]}
+                    </p>
                 </>
             )}
 

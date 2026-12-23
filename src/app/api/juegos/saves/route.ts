@@ -73,7 +73,7 @@ export async function PUT(request: NextRequest) {
         console.error('[api/juegos/saves] PUT', error.message);
         return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500, headers: noStore });
     }
-    return NextResponse.json({ ok: true }, { headers: noStore });
+    return NextResponse.json({ ok: true, savedAt: Date.parse(at) }, { headers: noStore });
 }
 
 export async function DELETE(request: NextRequest) {
