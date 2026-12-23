@@ -1,9 +1,11 @@
 'use client'
 
-import { FormEvent, useRef, useState } from 'react'
+import { FormEvent, Suspense, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { getAuthErrorMessage } from '@/lib/auth/errors'
+import { passwordRecoveryRedirect } from '@/lib/auth/passwordRecovery'
 import styles from '../../login/login.module.css'
 import AuthErrorBanner from '../../login/components/AuthErrorBanner'
 import AuthSuccessBanner from '../../login/components/AuthSuccessBanner'
@@ -12,17 +14,23 @@ function normalizeEmail(value: string): string {
     return value.trim().toLowerCase()
 }
 
-function getResetPasswordRedirect(): string | undefined {
-    if (typeof window === 'undefined') return undefined
-
-    const next = encodeURIComponent('/auth/update-password')
-    return `${window.location.origin}/auth/callback?next=${next}`
+export default function ForgotPasswordPage() {
+    return (
+        <Suspense fallback={null}>
+            <ForgotPasswordContent />
+        </Suspense>
+    )
 }
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordContent() {
+    const enlaceFallido = useSearchParams().get('error') === 'enlace'
     const [email, setEmail] = useState('')
     const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(
+        enlaceFallido
+            ? 'El enlace vencio, ya se uso o se abrio en otro navegador. Pedi uno nuevo y abrilo en este mismo dispositivo.'
+            : null,
+    )
     const [success, setSuccess] = useState<string | null>(null)
     const submittingRef = useRef(false)
 
@@ -43,12 +51,14 @@ export default function ForgotPasswordPage() {
         try {
             const supabase = createClient()
             const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-                redirectTo: getResetPasswordRedirect(),
+                redirectTo: passwordRecoveryRedirect(window.location.origin),
             })
 
             if (resetError) throw resetError
 
-            setSuccess('Te enviamos un email para cambiar tu contrasena. Revisa tu bandeja y sigue el enlace.')
+            // Supabase contesta OK tambien cuando el email no tiene cuenta. No se
+            // confirma cual de las dos paso, pero tampoco se promete un mail.
+            setSuccess('Si hay una cuenta con ese email, te va a llegar un enlace para cambiar la contrasena. Si no llega, revisa el correo no deseado y que sea el mismo email con el que te registraste.')
         } catch (err: unknown) {
             setError(getAuthErrorMessage(err, 'No pudimos enviar el email de recuperacion'))
         } finally {

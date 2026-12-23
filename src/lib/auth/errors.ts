@@ -37,6 +37,12 @@ export function getAuthErrorMessage(
 ): string {
     const message = getAuthErrorText(error);
 
+    // Cupo de mails del proyecto entero, no de esta persona: esperar un minuto no
+    // alcanza. (El limite por persona usa el mismo `code` pero dice los segundos.)
+    if (message.toLowerCase().includes('email rate limit exceeded')) {
+        return 'Ahora no podemos enviar mas emails. Proba de nuevo en una hora o, si tu cuenta es de Gmail, entra con el boton de Google.';
+    }
+
     if (isAuthRateLimitError(error)) {
         return 'Demasiados intentos seguidos. Espera un minuto y volve a intentar.';
     }
