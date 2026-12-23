@@ -75,6 +75,8 @@ export interface Player {
     sk: Skills;
     /** Techo de la valoración: el entrenamiento no lo pasa. */
     pot: number;
+    /** Lo que jugó en la temporada, en partidos enteros: la mitad de uno cuenta 0,5. */
+    min?: number;
     /** De qué club real llegó, si salió de un sobre. */ club?: string;
     /** 0-100. Baja con los partidos y vuelve con el descanso. */
     energy: number;

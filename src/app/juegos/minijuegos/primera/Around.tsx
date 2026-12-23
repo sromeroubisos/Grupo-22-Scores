@@ -1,12 +1,13 @@
 'use client';
 
 import { emblemOf } from '@/features/primera/data/emblems';
-import type { Kit, Sport } from '@/features/primera/data/model';
+import type { Kit, MatchTeam, Sport } from '@/features/primera/data/model';
 import type { Around } from '@/features/primera/season/around';
 import { winnerOf } from '@/features/primera/season/league';
 import { leagueZone } from '@/features/primera/season/zones';
 import { EmblemMark } from './emblem';
 import Fixture from './Fixture';
+import Scorers from './Scorers';
 import { Crest, Table, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
@@ -24,8 +25,9 @@ export function AroundList({ sport, list, name, onPick }: { sport: Sport; list: 
 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : 'Cuartos de final');
 /** Un torneo por dentro. */
-export function AroundView({ sport, t, part, name, kit, onTeam }: Teams & { sport: Sport; t: Around; part: 'tabla' | 'partidos' }) {
-    if (part === 'tabla' && !t.knockout) return <Table sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} zone={(_, i) => leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.cut, up: t.up, down: t.down, to: t.to }, i)} />;
+export function AroundView({ sport, t, part, name, kit, onTeam, female, seed, squad }: Teams & { sport: Sport; t: Around; part: 'tabla' | 'partidos' | 'goleo'; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
+    if (part === 'goleo') return <Scorers sport={sport} female={female} results={t.results} squad={squad} seed={seed} name={name} kit={kit} />;
+    if (part === 'tabla' && !t.knockout) return <Table sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} zone={(_, i) => t.zones ? t.zones[i] ?? null : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.cut, up: t.up, down: t.down, to: t.to }, i)} />;
     const side = (id: string, won: boolean) => <span data-win={won || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>;
     // Terminado, lo primero que se ve es el título; mientras se juega, la última fecha.
     return <div className={s.cols} data-one={!t.ko.length || undefined}>

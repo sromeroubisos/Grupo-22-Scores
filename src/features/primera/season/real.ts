@@ -8,6 +8,8 @@ import { HOME_LEAGUE, leagueById, LEAGUES, systemOf } from '../data/leagues.ts';
 import { cuts, PAST } from '../data/past.ts';
 import { clamp, findClub, type Gender, type Sport } from '../data/model.ts';
 
+import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
+
 export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number }
 export interface Real {
     zone: string; tiers: Tier[];
@@ -16,8 +18,10 @@ export interface Real {
     /** A qué división vuelve cada club, donde de una cuelgan varias. */ home: Record<string, string>;
     /** Orden de fuerza aproximado. */ est: boolean;
     /** Cuántos clasifican a los playoffs, si se eligió al armar el torneo. */ cut?: number;
+    /** El año en dos etapas del NOA. */ noa?: Noa;
 }
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number } = {}): { real: Real; divs: string[][] } {
+    if (sport === 'rugby' && isNoa({ tiers: systemOf(sport, league) as unknown as Tier[] })) return openNoa(land);
     const sys = systemOf(sport, league), divs = sys.map((l) => [...l.clubs, ...(l.id === league ? (format.past ?? []).filter((id) => PAST[l.id]?.[id]).sort() : [])].filter((id) => findClub(sport, id)));
     const mean = (d: string[]) => d.reduce((v, id) => v + findClub(sport, id)!.level, 0) / Math.max(1, d.length);
     const tiers = sys.map((l, i): Tier => ({ id: l.id, name: l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6) }));
@@ -43,7 +47,7 @@ export function climbs(tiers: Tier[], divs: string[][], i: number): number {
     return below(tiers, up).length > 1 ? 1 : drops(tiers, divs, up);
 }
 /** Cuántos de la división más alta juegan por el título: los que se eligieron, o cuatro. Cero, si define la tabla. */
-export const playoffs = (real: Real, divs: string[][], i: number): number => { const n = divs[i].length; return real.tiers[i].up >= 0 ? 0 : real.cut ? Math.min(real.cut, ...cuts(n).slice(-1)) : n >= 6 ? 4 : 0; };
+export const playoffs = (real: Real, divs: string[][], i: number): number => { const n = divs[i].length; if (real.noa) return n ? FORMAT[i].cut : 0; return real.tiers[i].up >= 0 ? 0 : real.cut ? Math.min(real.cut, ...cuts(n).slice(-1)) : n >= 6 ? 4 : 0; };
 /** Cuántas veces se enfrentan todos: ida y vuelta, el doble en las ligas muy chicas, una sola si se eligió la corta. */
 export const laps = (real: Real, n: number) => (n <= 5 ? 4 : n > 10 && real.short ? 1 : 2);
 

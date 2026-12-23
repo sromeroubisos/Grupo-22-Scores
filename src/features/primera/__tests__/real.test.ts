@@ -35,9 +35,9 @@ test('las ligas reales están enteras: clubes del catálogo, sin repetir y con a
 test('se puede arrancar y cerrar una temporada en cualquier liga real', () => {
     for (const s of SPORTS) for (const l of LEAGUES[s]) {
         const c = start(s, l.id, l.clubs.length - 1), ids = c.divs.flat();
-        assert.equal(divisionName(c.div, c), l.name); assert.equal(leagueOf(c).length, l.clubs.length); assert.equal(c.cont.length, 0); assert.equal(c.ut, null); assert.ok(sound(c), l.id);
+        if (!c.real!.noa) { assert.equal(divisionName(c.div, c), l.name); assert.equal(leagueOf(c).length, l.clubs.length); } // el NOA arranca por los torneos de clasificación assert.equal(c.cont.length, 0); assert.equal(c.ut, null); assert.ok(sound(c), l.id);
         const e = nextSeason(season(c)), now = e.divs.flat();
-        assert.deepEqual(now.slice().sort(), ids.slice().sort(), l.id); assert.ok(leagueOf(e).includes(ME)); assert.ok(sound(e), l.id); assert.ok(e.divs.every((d) => d.length >= 3), l.id);
+        assert.deepEqual(now.slice().sort(), ids.slice().sort(), l.id); assert.ok(leagueOf(e).includes(ME)); assert.ok(sound(e), l.id); assert.ok(e.divs.every((d) => d.length >= 3 || (e.real!.noa && !d.length)), l.id);
         // Las de arriba no cambian de tamaño.
         assert.equal(e.divs[0].length, c.divs[0].length, l.id);
     }

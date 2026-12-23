@@ -1,5 +1,6 @@
 'use client';
 
+import { sheetOf } from '@/features/primera/season/scorers';
 import type { Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
 import { PATTERNS, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
@@ -169,6 +170,7 @@ export function toResult(sport: Sport, h: string, a: string, r: MatchResult, kno
     const tries = (t: number) => (sport === 'rugby' ? r.scores.filter((q) => q.team === t && q.kind.startsWith('Try')).length : 0);
     const out: Result = { h, a, hs: r.score[0], as: r.score[1], ht: tries(0), at: tries(1) };
     if (knockout) out.w = r.winner === 1 ? 1 : 0;
+    out.sc = [sheetOf(sport, r.scores, 0), sheetOf(sport, r.scores, 1)];
     return out;
 }
 

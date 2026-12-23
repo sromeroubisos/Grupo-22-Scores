@@ -21,6 +21,6 @@ export function EmblemMark({ emblem, size }: { emblem: Emblem; size: number }) {
 /** El de una división de la carrera: la liga real, o la de Mi Club. */
 export function divisionEmblem(c: Career, i: number): Emblem {
     const l = c.real?.tiers[i] ? leagueById(c.sport, c.real.tiers[i].id) : undefined;
-    return emblemOf({ sport: c.sport, name: divisionName(i, c), zone: l?.zone, tier: Math.max(0, i) });
+    return emblemOf({ sport: c.sport, name: divisionName(i, c), zone: l?.zone ?? (c.real?.noa && i > 3 ? c.real.zone : undefined), tier: Math.max(0, i > 3 && c.real?.noa ? i - 4 : i) });
 }
 export const nextEmblem = (c: Career, n: Next): Emblem => (n.kind === 'campeones' ? emblemOf({ sport: c.sport, name: extraName(c) }) : n.kind === 'local' ? emblemOf({ sport: c.sport, name: localName(c, c.div) }) : n.kind === 'copa' && !c.real ? emblemOf({ sport: c.sport, name: 'Copa Nacional' }) : divisionEmblem(c, c.div));

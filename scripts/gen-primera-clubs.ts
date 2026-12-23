@@ -28,7 +28,7 @@ const ROAD = ['ZIM', 'NAM', 'KEN', 'ALG', 'UGA', 'CIV', 'SEN', 'ZAM', 'HKG', 'KO
 
 /**
  * Lo que se juega en el NOA debajo del Regional B (temporada 2026 en nuestra base): el Regional C y el Desarrollo tucumano.
- * La Querencia no va: ya está en el B. No hay tabla publicada, así que la fuerza es aproximada.
+ * La Querencia ya tiene su fila en el catálogo: juega el C. No hay tabla publicada, así que la fuerza es aproximada.
  * Colores según la lista de clubes de la unión tucumana o el escudo; los de Cobras, Los Alisos y Monteros no figuran y son supuestos.
  */
 const NOA_C = [
@@ -113,7 +113,7 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     if (d.id === 'ar-centro-desarrollo') return CBA_DESARROLLO_ZONES.map((clubs, i) => ({ ...l, id: `${d.id}-${i + 1}`, name: `Desarrollo ${i ? 'Sur y Centro' : 'Capital y Este'}`, clubs }));
     if (d.id === 'ar-noa-b') {
         const low = (id: string, name: string, up: string, rows: string[]): Lg => ({ id, name, zone: l.zone, g: 'm', up, swap: 1, est: true, clubs: rows.map((r) => r.split('|')[0]) });
-        return [l, low('ar-noa-c', 'Regional del NOA C', d.id, NOA_C), low('ar-noa-desarrollo', 'Desarrollo de Tucumán', 'ar-noa-c', TUC)];
+        return [{ ...l, clubs: l.clubs.filter((id) => id !== 'ar-la-querencia') }, low('ar-noa-c', 'Regional del NOA C', d.id, [...NOA_C, 'ar-la-querencia']), low('ar-noa-desarrollo', 'Desarrollo de Tucumán', 'ar-noa-c', TUC)];
     }
     return [l];
 });

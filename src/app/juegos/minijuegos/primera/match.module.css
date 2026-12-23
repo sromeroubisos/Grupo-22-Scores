@@ -201,7 +201,8 @@
 .subs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .subs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; align-content: start; }
 .subs button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 4px; padding: 5px 10px; text-align: left; background: #1c262c; border: 2px solid transparent; border-radius: 6px; font-weight: 600; }
 .subs button[aria-pressed='true'] { border-color: #ffe14d; } .subs button:disabled { opacity: .5; cursor: default; } .subs small { font-size: 12px; opacity: .8; }
-.subs i { grid-column: 1 / -1; height: 3px; background: #0a0f11; } .subs i u { display: block; height: 100%; background: #b6ff5c; }
+.subs i { grid-column: 1 / -1; height: 3px; background: #0a0f11; } .subs i u { display: block; height: 100%; background: #b6ff5c; } .subs i[data-low] u { background: #ff8a3c; }
+.relief ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .relief li { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; padding: 8px 12px; background: #1c262c; border-radius: 6px; font-weight: 600; } .relief small { grid-column: 1 / -1; font-size: 12px; opacity: .8; } .relief li span { display: flex; justify-content: space-between; gap: 8px; } .relief b { color: #ff8a3c; } .relief b[data-ok] { color: #b6ff5c; }
 
 /* Pantallas grandes: todo un punto más grande y las ayudas de teclado a la vista. */
 @container (min-width: 1400px) and (min-height: 760px) {

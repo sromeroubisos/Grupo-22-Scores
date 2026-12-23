@@ -38,6 +38,8 @@ const str = (v: unknown): v is string => typeof v === 'string' && v.length < 200
 const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /** Si la carrera está entera: lo que se dibuja y lo que usa la temporada. Lanza o devuelve false si no. */
 export function sound(c: Career): boolean {
+    const q = c.real?.noa, f = q?.first, grid = (l: unknown) => Array.isArray(l) && l.every(Array.isArray);
+    if (q && !((q.stage === 1 || q.stage === 2) && num(q.q) && num(q.b) && c.divs.length === 8 && (q.stage === 1 || (f && grid(f.divs) && f.divs.length === 4 && num(f.div) && Array.isArray(f.results) && grid(f.ko))) && (!q.re || (Array.isArray(q.re.ids) && Array.isArray(q.re.results))))) return false;
     const nums = [c.rng, c.season, c.credits, c.points, c.div, c.day, c.nextId, c.fans, c.trust, c.signed, c.weeks];
     const lists = [c.squad, c.divs, c.cont, c.results, c.cal, c.market, c.history, c.news, c.offers, c.goals, c.asked, c.legends, c.byes, c.ex, c.party, c.threads, c.recent, c.cup?.pairs, c.cup?.results];
     if (!nums.every(num) || !lists.every(Array.isArray) || !(c.gender === 'f' || c.gender === 'm')) return false;

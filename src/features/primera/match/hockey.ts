@@ -157,6 +157,7 @@ export class HockeyMatch extends Match {
     }
     private drillT = 0;
     get minute() { return this.clock / 60; }
+    get whole() { return QUARTER * 4; }
     private keeper(t: Side) { return this.bodies[t === 0 ? 0 : this.bodies.length / 2]; }
     /** Se puede con la bocha en juego o parada, no con un córner corto o un penal ya cobrado. */
     canSwapKeeper(t: Side) { return !this.opt.practice && !this.shootout && !this.over && this.phase !== 'set' && !this.set && this.ball.holder !== this.keeper(t).i; }
@@ -207,7 +208,7 @@ export class HockeyMatch extends Match {
             this.clock = Math.min(QUARTER * this.period, this.clock + g); // con la bocina sonada, el reloj queda quieto
             this.stats[this.poss].poss += DT;
             this.stats[this.ball.x * this.att(0) > 0 ? 0 : 1].terr += DT;
-            this.benchTime(g); this.bench();
+            this.benchTime(g); this.tire(g); this.bench();
             if (this.subsDone === 0 && this.clock > 2000) { this.subsDone = 1; this.cpuSubs(2); }
             if (this.subsDone === 1 && this.clock > 2900) { this.subsDone = 2; this.cpuSubs(2); }
             // El córner corto y el penal se juegan hasta que terminan, aunque suene la bocina. Un tiro que todavía no entró, no vale.

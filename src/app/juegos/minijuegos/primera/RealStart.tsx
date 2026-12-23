@@ -37,7 +37,7 @@ export default function RealStart({ sport, onCreate, onBack }: { sport: Sport; o
                 <p className={s.note}>Un club real en su liga real. Subís y bajás por la pirámide de verdad, y tus jugadores crecen, envejecen y se retiran.</p></>
                 : <>{sys.length > 1 && <Stepper label="Liga" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} />}
                     {long && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa' }, { id: 'corta', label: 'Corta' }]} />}
-                    <p className={s.note}>{l.zone}, {list.length} clubes.{up && ` Asciende a ${up.name}.`}{long && ` ${short ? 'Se juega una rueda.' : 'Se juega ida y vuelta.'}`}{l.est && ' Esta liga no publica tablas completas: el orden de fuerza es aproximado.'}</p>
+                    <p className={s.note}>{l.zone}, {list.length} clubes.{up && ` Asciende a ${up.name}.`}{l.id.startsWith('ar-noa-') && l.id !== 'ar-noa-andina' && ' El año empieza con el Anual Tucumano, la Liga Norte Grande o el Desarrollo, según el club. De ahí se clasifica al Regional.'}{long && ` ${short ? 'Se juega una rueda.' : 'Se juega ida y vuelta.'}`}{l.est && ' Esta liga no publica tablas completas: el orden de fuerza es aproximado.'}</p>
                     {open && <><FormatButton league={l.id} extra={false} value={format} onChange={(f) => { setFormat(f); if (club && PAST[l.id][club.id] && !f.past.includes(club.id)) setClub(null); }} /><button type="button" className={s.alt} onClick={() => setMine(l.id)}>Crear tu franquicia</button></>}
                     {club?.squad && <p className={s.note}>Retocaste este club: arranca con tus cambios.</p>}</>}
         </div>

@@ -5,13 +5,15 @@
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { LEAGUES } from '../data/leagues.ts';
 import type { Gender, Sport } from '../data/model.ts';
-import { quick, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+import type { Zone } from './zones.ts';
+import { quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
 
 /** Una liga antes de jugarse. */
 export interface Tour {
     id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string;
+    /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
 }
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
@@ -41,7 +43,10 @@ export const koDays = (n: number) => Math.ceil(Math.log2(n));
 export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string) => number, done: number): Around {
     const now = done >= 1 ? t.rounds.length : Math.floor(t.rounds.length * done), lv = new Map(t.ids.map((id) => [id, level(id)]));
     const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
-    const results = t.rounds.slice(0, now).flatMap((l, r) => l.map(([h, a]) => game(String(r), h, a))), rows = table(sport, t.ids, results), ko: Result[][] = [];
+    const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
+    let results = play(t.rounds, 0);
+    if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap) }; results = [...results, ...play(t.rounds, t.rounds.length - t.top + 1)]; }
+    const rows = table(sport, t.ids, results, false, t.gap), ko: Result[][] = [];
     let champion: string | null = null;
     if (t.knockout) {
         let next = openKo(t.ids);

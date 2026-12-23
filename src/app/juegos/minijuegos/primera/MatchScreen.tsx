@@ -13,12 +13,12 @@ import { useQuietMusic } from './music';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
 import Lineup from './Lineup';
-import { SLOWS, BODY, guess, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
+import { SLOWS, SUBS, type SubsPref, BODY, guess, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
 import { AYUDAS, marcarVista, olvidarVistas, situacion, yaVistas, type Ayuda } from './ayudas';
 import { Filas } from './Botones';
 import s from './match.module.css';
 
-export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number> }
+export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number> }
 /** Cómo terminó un partido empezado: si se consiguió y cuántos segundos de juego llevó. */
 export interface Late { made: boolean; live: number; score: [number, number] }
 export interface MatchProps {
@@ -43,7 +43,7 @@ interface Hud {
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
 type Device = 'keys' | 'pad' | 'touch';
-type Menu = 'none' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup';
+type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup';
 
 const KEYS: Record<string, string> = {
     ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
@@ -362,6 +362,18 @@ export default function MatchScreen(props: MatchProps) {
             if (calm < 10 && known.length || m.pt < 0.35 || known.includes(id) || input.b.down || input.d.down || input.a.down) return;
             known = [...known, id]; marcarVista(sport, id); calm = 0; setTip(AYUDAS[sport].find((q) => q.id === id)!); setMenu('tip'); paused.current = true;
         };
+        // Con la pelota quieta, desde la mitad del partido y tres veces como mucho: a quiénes conviene cambiar.
+        let relief = 0;
+        const restNow = () => {
+            const at = [0.52, 0.66, 0.8][relief];
+            if (at === undefined || m.human < 0 || practice || guide || late || debut || m.over || !m.stopped || m.clock / m.whole < at) return;
+            relief++; if (vid.current.subs === 'no') return;
+            const side = m.human as Side, l = m.advice(side);
+            if (!l.length) return;
+            if (vid.current.subs === 'avisa') { setMenu('relevos'); paused.current = true; return; }
+            const into = l.map((q) => nameOf(m.teams[side].players[q.bench])); l.forEach((q) => m.substitute(side, q.slot, q.bench));
+            m.say(l.length === 1 ? 'Cambio' : 'Cambios', `${into.length === 1 ? 'Entra' : 'Entran'} ${into.join(', ')}`);
+        };
         /** Mientras cargás una patada, el partido entero baja la velocidad si así lo elegiste. */
         let pace = 1;
         const loading = () => m.human >= 0 && (m as Extra).poss === m.human && !!m.meter && (m.meter.kind === 'aim' || (m.meter.kind === 'power' && (m.meter.v > 0 || m.phase === 'place' || m.phase === 'set')));
@@ -384,7 +396,7 @@ export default function MatchScreen(props: MatchProps) {
                     if (skip.current || rp.t >= rp.l.length - 1) rp = null;
                 } else {
                     pace += ((loading() ? vid.current.slow : 1) - pace) * Math.min(1, dt * 14);
-                    acc += dt * pace; teachNow(dt);
+                    acc += dt * pace; teachNow(dt); if (!paused.current) restNow();
                     for (let n = 0; acc >= DT && n < 6; n++) {
                         acc -= DT; read(); m.step(input); step++; if (guide) learn();
                         for (const x of m.sfx) { snd.play(x); if (touchy && m.human >= 0 && (x === 'hit' || x === 'roar')) buzz(x === 'hit' ? 18 : 60); }
@@ -541,7 +553,7 @@ export default function MatchScreen(props: MatchProps) {
 
     const finish = useCallback(() => {
         const m = match.current!;
-        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans) });
+        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes() });
     }, [onEnd]);
 
     const closeHelp = () => { try { localStorage.setItem(helpKey(sport), '1'); } catch { /* se vuelve a mostrar */ } sound.current?.start(); setMenu(first ? 'none' : 'pause'); setFirst(false); setTable(false); };
@@ -562,7 +574,7 @@ export default function MatchScreen(props: MatchProps) {
     const lateOf = (q: Match): Late => ({ made: !!(q as Extra).made, live: (q as Extra).live ?? 0, score: [...q.score] });
     useEffect(() => { if (over && match.current) lateRef.current?.(lateOf(match.current)); }, [over]);
     const closeTip = () => { setTip(null); setMenu('none'); sound.current?.start(); };
-    const goBack = () => { if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
+    const goBack = () => { if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
     const kickoff = () => setMenu(first ? 'help' : 'none');
     useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over) goBack(); }; });
     useBack(() => { if (error) onQuit(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
@@ -632,6 +644,7 @@ export default function MatchScreen(props: MatchProps) {
             {menu === 'video' && <Panel label="Ajustes" className={s.video}><h2>Ajustes</h2>
                 {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>Mientras cargás y apuntás, todo el partido va más despacio.</p>
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}
+                {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}
                 {coarse && human >= 0 && <><Radio label="Stick" value={video.stick} onChange={(v) => setVideo({ stick: v as StickId })} options={STICKS} /><Radio label="Botones" value={String(video.pad)} onChange={(v) => setVideo({ pad: Number(v) })} options={PADS} /></>}
                 <Radio label="Mapa chico" value={video.radar ? 'si' : 'no'} onChange={(v) => setVideo({ radar: v === 'si' })} options={[{ id: 'si', label: 'A la vista' }, { id: 'no', label: 'Escondido' }]} />
                 <Radio label="Cámara" value={video.cam} onChange={(v) => setVideo({ cam: v as CamId })} options={CAMERAS} /><p>{CAMERAS.find((c) => c.id === video.cam)?.hint} {!coarse && 'Con la V la cambiás mientras jugás.'}</p>
@@ -643,6 +656,7 @@ export default function MatchScreen(props: MatchProps) {
             {menu === 'tip' && tip && <Panel label={tip.title} className={s.tip}><h2>{tip.title}</h2><p>{tip.what}</p><Filas ayuda={tip} device={device} />
                 {tip.kick && <label className={s.slow}><input type="checkbox" checked={video.slow < 1} onChange={(e) => setVideo({ slow: e.target.checked ? 0.3 : 1 })} />Cámara lenta mientras {sport === 'rugby' ? 'pateo' : 'tiro'}</label>}
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={closeTip}>Entendido</button>{!debut && <button type="button" onClick={() => { setVideo({ tips: false }); closeTip(); }}>No explicar más</button>}</div></Panel>}
+            {menu === 'relevos' && m && human >= 0 && <Relief m={m} side={human as Side} onDone={() => setMenu('none')} onAuto={() => setVideo({ subs: 'auto' })} />}
             {menu === 'help' && !coarse && !table && <Panel label="Cómo se juega"><h2>Cómo se juega</h2><p>{GOAL[sport]}</p>
                 <ul className={s.basics}>{BASICS[sport].map(([k, g, what, why]) => <li key={k}><kbd>{device === 'pad' ? g : k}</kbd><div><strong>{what}</strong><span>{why}</span></div></li>)}</ul>
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={closeHelp}>{first ? 'A la cancha' : 'Listo'}</button><button type="button" onClick={() => setTable(true)}>Ver todos los controles</button></div></Panel>}
@@ -690,6 +704,16 @@ function Final({ home, away, m }: { home: MatchTeam; away: MatchTeam; m: Match }
         <table className={s.stats}><tbody>{rows.map(([k, p, q]) => <tr key={`dato-${k}`}><td>{p}</td><th scope="row">{k}</th><td>{q}</td></tr>)}</tbody></table></div></>;
 }
 
+/** Cuánto le queda a un jugador, en porcentaje. */
+const left100 = (m: Match, p: MatchTeam['players'][number]) => Math.round(m.fuelOf(p) * 100);
+/** Los cambios recomendados, con la pelota quieta: un toque y seguís jugando. */
+function Relief({ m, side, onDone, onAuto }: { m: Match; side: Side; onDone: () => void; onAuto: () => void }) {
+    const [list] = useState(() => m.advice(side).map((q) => ({ ...q, out: m.teams[side].players[q.slot], into: m.teams[side].players[q.bench], pos: m.slots(side)[q.slot].pos })));
+    const make = () => { for (const q of list) m.substitute(side, q.slot, q.bench); onDone(); };
+    return <Panel label="Cambios recomendados" className={s.relief}><h2>Hay jugadores cansados</h2>
+        <ul>{list.map((q) => <li key={q.out.id}><small>{POS_LABEL[q.pos]}</small><span>Sale {nameOf(q.out)}<b>{left100(m, q.out)}%</b></span><span>Entra {nameOf(q.into)}<b data-ok>{left100(m, q.into)}%</b></span></li>)}</ul>
+        <div className={s.row}><button type="button" className={s.main} data-first onClick={make}>{list.length === 1 ? 'Hacer el cambio' : `Hacer los ${list.length} cambios`}</button><button type="button" onClick={onDone}>Ahora no</button><button type="button" onClick={() => { onAuto(); make(); }}>Siempre automáticos</button></div></Panel>;
+}
 function Subs({ m, side, sport, onDone, onChange }: { m: Match; side: Side; sport: Sport; onDone: () => void; onChange: () => void }) {
     const [out, setOut] = useState(-1);
     const slots = m.slots(side), S = slots.length, pl = m.teams[side].players, bench = pl.slice(S, S + (sport === 'rugby' && S > 7 ? 8 : 5));
@@ -700,8 +724,8 @@ function Subs({ m, side, sport, onDone, onChange }: { m: Match; side: Side; spor
     return <Panel label="Cambios"><h2>Cambios</h2>
         <p role="status">{out < 0 ? 'Elegí quién sale.' : `Sale ${nameOf(pl[out])}. Elegí quién entra.`}{left !== null && ` Te quedan ${left}.`}</p>
         <div ref={list} className={s.subs} data-step={out < 0 ? 'sale' : 'entra'}>
-            <ul>{slots.map((q, i) => <li key={`sale-${i}`}><button type="button" disabled={m.serving(side, i)} aria-pressed={out === i} onClick={() => pick(out === i ? -1 : i)}><b>{i + 1}</b>{nameOf(pl[i])}<small>{m.serving(side, i) ? gone(i) : `${POS_LABEL[q.pos]} · ${ovrAt(pl[i], q.pos)}`}</small><i><u style={{ width: `${(m.bodies.find((b) => b.team === side && b.slot === i)?.st ?? 1) * 100}%` }} /></i></button></li>)}</ul>
-            <ul>{bench.map((p, i) => <li key={`entra-${p.id}`}><button type="button" disabled={out < 0 || !m.canEnter(p) || left === 0} onClick={() => { if (m.substitute(side, out, S + i)) { pick(-1); onChange(); } }}><b>{S + i + 1}</b>{nameOf(p)}<small>{m.injured.has(p.id) ? 'Lesión' : p.inj ? `${awayWord(p)}: ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'}` : !m.canEnter(p) ? 'Ya salió' : `${POS_LABEL[p.pos]} · ${out >= 0 ? ovrAt(p, slots[out].pos) : ovrAt(p, p.pos)}`}</small></button></li>)}</ul>
+            <ul>{slots.map((q, i) => <li key={`sale-${i}`}><button type="button" disabled={m.serving(side, i)} aria-pressed={out === i} onClick={() => pick(out === i ? -1 : i)}><b>{i + 1}</b>{nameOf(pl[i])}<small>{m.serving(side, i) ? gone(i) : `${POS_LABEL[q.pos]} · ${ovrAt(pl[i], q.pos)}`}</small><i data-low={left100(m, pl[i]) < 60 || undefined}><u style={{ width: `${left100(m, pl[i])}%` }} /></i></button></li>)}</ul>
+            <ul>{bench.map((p, i) => <li key={`entra-${p.id}`}><button type="button" disabled={out < 0 || !m.canEnter(p) || left === 0} onClick={() => { if (m.substitute(side, out, S + i)) { pick(-1); onChange(); } }}><b>{S + i + 1}</b>{nameOf(p)}<small>{m.injured.has(p.id) ? 'Lesión' : p.inj ? `${awayWord(p)}: ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'}` : !m.canEnter(p) ? 'Ya salió' : `${POS_LABEL[p.pos]} · ${out >= 0 ? ovrAt(p, slots[out].pos) : ovrAt(p, p.pos)}`}</small><i data-low={left100(m, p) < 60 || undefined}><u style={{ width: `${left100(m, p)}%` }} /></i></button></li>)}</ul>
         </div>
         <div className={s.row}><button type="button" className={s.main} onClick={onDone}>Listo</button>{out >= 0 && <button type="button" className={s.other} onClick={() => pick(-1)}>Elegir otro</button>}</div></Panel>;
 }

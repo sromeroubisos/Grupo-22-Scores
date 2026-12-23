@@ -4,9 +4,10 @@
  */
 import type { Rng } from '../../career/engine/random.ts';
 import { clamp, type Sport } from '../data/model.ts';
+import type { Sheet } from './scorers.ts';
 
 /** Un partido. `ht` y `at` son los tries (rugby), para el bonus. `w` es quién pasa si fue mata-mata. */
-export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1 }
+export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1; /** Quién anotó, de cada lado. Solo de los partidos propios. */ sc?: [Sheet | null, Sheet | null] }
 export interface Row { id: string; pj: number; g: number; e: number; p: number; pf: number; pc: number; bonus: number; pts: number; form: ('G' | 'E' | 'P')[] }
 
 /** Todos contra todos por el método del círculo. Con número impar, alguien queda libre. */
@@ -26,17 +27,25 @@ export function fixture(ids: string[], double: boolean): [string, string][][] {
     return double ? [...out, ...out.map((r) => r.map(([a, b]) => [b, a] as [string, string]))] : out;
 }
 
-/** `duel`: entre dos empatados en puntos manda el partido que jugaron. */
-export function table(sport: Sport, ids: string[], results: Result[], duel = false): Row[] {
+/** Una rueda y después otra entre los `top` primeros, con la localía al revés. La segunda recién se conoce cuando termina la primera. */
+export function splitRounds(sport: Sport, ids: string[], results: Result[], top: number, gap = false): [string, string][][] {
+    const base = fixture(ids, false), n = base.flat().length, blank = top - 1 + (top % 2);
+    if (results.length < n) return [...base, ...Array.from({ length: blank }, () => [])];
+    const at = new Set(base.flat().map(([h, a]) => `${h}|${a}`)), l = table(sport, ids, results.slice(0, n), false, gap).slice(0, top).map((r) => r.id);
+    return [...base, ...fixture(l, false).map((d) => d.map(([h, a]): [string, string] => (at.has(`${h}|${a}`) ? [a, h] : [h, a])))];
+}
+
+/** `duel`: entre dos empatados en puntos manda el partido que jugaron. `gap`: el bonus ofensivo es para el que gana por tres tries o más. */
+export function table(sport: Sport, ids: string[], results: Result[], duel = false, gap = false): Row[] {
     const rows = new Map<string, Row>(ids.map((id) => [id, { id, pj: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, bonus: 0, pts: 0, form: [] }]));
     const [W, D] = sport === 'rugby' ? [4, 2] : [3, 1];
     for (const r of results) {
-        for (const [me, pf, pc, tries] of [[r.h, r.hs, r.as, r.ht], [r.a, r.as, r.hs, r.at]] as [string, number, number, number][]) {
+        for (const [me, pf, pc, tries, theirs] of [[r.h, r.hs, r.as, r.ht, r.at], [r.a, r.as, r.hs, r.at, r.ht]] as [string, number, number, number, number][]) {
             const q = rows.get(me);
             if (!q) continue;
             q.pj++; q.pf += pf; q.pc += pc;
             if (pf > pc) { q.g++; q.pts += W; q.form.push('G'); } else if (pf === pc) { q.e++; q.pts += D; q.form.push('E'); } else { q.p++; q.form.push('P'); }
-            if (sport === 'rugby') { const b = (tries >= 4 ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
+            if (sport === 'rugby') { const b = ((gap ? pf > pc && tries - theirs >= 3 : tries >= 4) ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
         }
     }
     const out = [...rows.values()].sort((a, b) => b.pts - a.pts || b.g - a.g || (b.pf - b.pc) - (a.pf - a.pc) || b.pf - a.pf || a.id.localeCompare(b.id));

@@ -220,10 +220,13 @@ export class RugbyMatch extends Match {
     }
     /** Después de sumar: en el XV saca el que recibió los puntos; en el seven, el que los hizo. En el tiempo extra ya ganó. */
     private kickoff(scorer: Side) { if (this.period > 2) this.endHalf(); else this.setRestart(this.seven ? scorer : other(scorer), 0, false); }
-    /** Última jugada del partido y va ganando: le conviene sacarla de la cancha. */
-    private closing(t: Side) { return this.endPending && this.period === 2 && this.score[t] > this.score[other(t)]; }
+    /** Cuánto se lleva jugando después de la bocina. */
+    private extra = 0;
+    /** Última jugada: el que gana el partido la saca enseguida. En el primer tiempo la saca cualquiera si a los pocos segundos no llegó al try. */
+    private closing(t: Side) { if (!this.endPending || this.period > 2) return false; const d = this.score[t] - this.score[other(t)]; return this.period === 2 ? d > 0 : this.extra > 14; }
     private chasing(t: Side) { return this.score[t] < this.score[other(t)] && this.done > 0.87; }
     get minute() { return this.clock / 60; }
+    get whole() { return this.half * 2; }
     /** En rugby la diferencia entre un pilar y una punta se tiene que ver: más distancia entre lentos y rápidos que en hockey. */
     override topSpeed(b: Body): number {
         const cpu = this.human !== -1 && b.team !== this.human ? this.cpu.speed : 1;
@@ -242,9 +245,10 @@ export class RugbyMatch extends Match {
             const g = (DT * this.half * 2) / this.opt.seconds;
             if (!this.made) this.live += DT;
             this.clock = Math.min(this.half * this.period, this.clock + g); // sonó la bocina: se juega la última, pero el reloj queda quieto
+            if (this.endPending) this.extra += DT;
             this.stats[this.poss].poss += DT;
             this.stats[this.ball.x * this.att(0) > 0 ? 0 : 1].terr += DT;
-            this.benchTime(g);
+            this.benchTime(g); this.tire(g);
             if (this.subsDone === 0 && this.done > 0.65) { this.subsDone = 1; this.cpuSubs(this.seven ? 2 : 3); }
             if (this.subsDone === 1 && this.done > 0.79) { this.subsDone = 2; this.cpuSubs(this.seven ? 2 : 3); }
         }
@@ -403,7 +407,7 @@ export class RugbyMatch extends Match {
         else this.dead(wait, next);
     }
     private endHalf() {
-        this.endPending = false;
+        this.endPending = false; this.extra = 0;
         this.meter = null; this.choices = null;
         if (this.period === 1) {
             this.period = 2; this.flip = true; this.clock = this.half;

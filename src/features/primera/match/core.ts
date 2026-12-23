@@ -34,7 +34,7 @@ export interface Body {
     cd: number;
     /** Segundos de reloj real afuera por tarjeta. */
     out: number;
-    st: number; lift: number;
+    st: number; /** Hasta dónde puede recuperar el aire: baja con el partido. */ cap: number; lift: number;
     vel: number; fue: number; man: number; pie: number; def: number; res: number;
     side: number; // hacia qué lado se tira o esquiva
     /** Solo para el dibujo: a quién tiene agarrado (-1, a nadie), de qué manera y hacia dónde lo mira. En el que cae, `hug` 1 es que todavía tiene la pelota. */
@@ -116,6 +116,8 @@ export interface LateStart {
 }
 export interface MatchOptions { seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
 
+/** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
+export interface Change { slot: number; bench: number }
 export type Card = 'verde' | 'amarilla' | 'roja';
 export abstract class Match {
     abstract readonly sport: Sport;
@@ -164,7 +166,7 @@ export abstract class Match {
                 const b: Body = {
                     i: this.bodies.length, team: t, slot, num: s.num ?? slot, pos: s.pos, p: this.teams[t].players[slot],
                     x: 0, z: 0, vx: 0, vz: 0, dir: 0, tx: 0, tz: 0, run: 0.6, anim: 'move', at: 0, phase: slot * 0.7, lock: 0, cd: 0, out: 0,
-                    st: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0,
+                    st: 1, cap: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0,
                 };
                 this.dress(b);
                 this.bodies.push(b);
@@ -177,8 +179,48 @@ export abstract class Match {
         const pen = clamp((ovrAt(p, p.pos) - ovrAt(p, b.pos)) * (p.pos === b.pos ? 0 : 0.5), 0, 30);
         const tired = 1 - (100 - p.energy) * 0.0016;
         for (const k of ['vel', 'fue', 'man', 'pie', 'def', 'res'] as const) b[k] = clamp((p.sk[k] - pen) * tired, 8, 99) / 100;
-        b.st = 0.55 + 0.45 * (p.energy / 100);
+        b.cap = 0.4 + 0.6 * this.fuelOf(p); b.st = Math.min(0.55 + 0.45 * (p.energy / 100), b.cap);
     }
+    /** Cuánto le queda a cada uno para el resto del partido, de 0 a 1, por id. Arranca en su energía y no vuelve en la cancha. */
+    private readonly fuel = new Map<string, number>();
+    fuelOf(p: Player) { return this.fuel.get(p.id) ?? p.energy / 100; }
+    /** Segundos de reloj que jugó cada uno, por id. */
+    private readonly onField = new Map<string, number>();
+    /** Lo que dura el partido entero, en segundos de reloj. */
+    abstract get whole(): number;
+    /** Qué parte del partido jugó cada uno: 1 son todos los minutos. */
+    minutes(): Record<string, number> { return Object.fromEntries([...this.onField].sort(([a], [b]) => a.localeCompare(b)).map(([id, s]) => [id, Math.round((s / Math.max(this.whole, this.clocked)) * 100) / 100])); }
+    /** El desgaste de un rato de juego. La primera línea se gasta antes, y en hockey el que está en el banco se recupera. */
+    private clocked = 0;
+    protected tire(game: number) {
+        this.clocked += game;
+        const k = game / this.whole, field = new Set<string>();
+        for (const b of this.bodies) {
+            field.add(b.p.id); if (b.out > 0) continue;
+            this.onField.set(b.p.id, (this.onField.get(b.p.id) ?? 0) + game);
+            if (this.opt.start) continue; // el que entra a un partido ya jugado no trae la cuenta
+            const hard = b.pos === 'AR' ? 0.2 : this.bodies.length > 22 && (b.pos === 'PI' || b.pos === 'HO') ? 1.35 : 1;
+            this.fuel.set(b.p.id, Math.max(0.15, this.fuelOf(b.p) - (0.62 - b.p.sk.res * 0.004) * hard * k)); b.cap = 0.4 + 0.6 * this.fuelOf(b.p);
+        }
+        if (this.sport === 'hockey') for (const [id, v] of this.fuel) if (!field.has(id)) this.fuel.set(id, Math.min(1, v + 0.6 * k));
+    }
+    /** Los que pueden entrar: los primeros del banco, no todo el plantel. */
+    benchOf(t: Side): Player[] { const S = this.bodies.length / 2; return this.teams[t].players.slice(S, S + (this.sport === 'rugby' && S > 7 ? 8 : 5)); }
+    subsLeft(t: Side) { return this.sport === 'rugby' ? (this.bodies.length < 20 ? 5 : 8) - this.subs[t] : 99; }
+    /** Los cambios que convienen ahora: sale el más gastado y entra uno de su puesto, más fresco y no mucho peor. En rugby, primero la primera línea. */
+    advice(t: Side, max = 3): Change[] {
+        const S = this.bodies.length / 2, bench = this.benchOf(t), used = new Set<number>(), out: Change[] = [], front = (b: Body) => Number(S > 11 && (b.pos === 'PI' || b.pos === 'HO'));
+        const l = this.squad(t).filter((b) => b.pos !== 'AR' && this.fuelOf(b.p) < 0.74).sort((a, b) => front(b) - front(a) || this.fuelOf(a.p) - this.fuelOf(b.p) || a.i - b.i);
+        for (const b of l) {
+            if (out.length >= Math.min(max, this.subsLeft(t))) break;
+            let k = -1;
+            bench.forEach((p, i) => { if (!used.has(i) && p.pos === b.pos && this.canEnter(p) && this.fuelOf(p) >= this.fuelOf(b.p) + 0.15 && ovrAt(p, b.pos) >= ovrAt(b.p, b.pos) - 9 && (k < 0 || ovrAt(p, b.pos) > ovrAt(bench[k], b.pos))) k = i; });
+            if (k >= 0) { used.add(k); out.push({ slot: b.slot, bench: S + k }); }
+        }
+        return out;
+    }
+    /** La pelota está quieta y nadie espera nada: se puede cambiar sin cortar una jugada. */
+    get stopped() { return this.phase === 'dead' || this.phase === 'touch' || this.phase === 'restart' || this.phase === 'break'; }
     slots(t: Side): Slot[] { return slotsOf(this.sport, this.teams[t].tactics.formation); }
 
     /** Los que se lastimaron en este partido, por id. */
@@ -311,7 +353,7 @@ export abstract class Match {
                 b.dir = turn(b.dir, to, Math.min(off * 9, b.i === this.ctl ? 10 : 7.5 - Math.min(2, sp * 0.22)) * DT);
             }
             const hard = sp / 9;
-            b.st = clamp(b.st + (hard > 0.72 ? -(0.03 - b.res * 0.018) : 0.018 + b.res * 0.012) * DT, 0.15, 1);
+            b.st = clamp(b.st + (hard > 0.72 ? -(0.03 - b.res * 0.018) : 0.018 + b.res * 0.012) * DT, 0.15, b.cap);
         }
         // Que no se pisen: los cuerpos se empujan apenas.
         const L = this.bodies;
@@ -337,7 +379,7 @@ export abstract class Match {
         const S = this.bodies.length / 2;
         for (const t of [0, 1] as Side[]) {
             if (t === this.human) continue;
-            const tired = this.squad(t).slice().sort((a, b) => a.st - b.st || a.i - b.i);
+            const tired = this.squad(t).slice().sort((a, b) => this.fuelOf(a.p) - this.fuelOf(b.p) || a.i - b.i);
             let done = 0;
             for (const b of tired) {
                 if (done >= n) break;
