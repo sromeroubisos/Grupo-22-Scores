@@ -11,10 +11,17 @@ import { Crest } from './ui';
 import s from './lineup.module.css';
 
 const HOLD = 2300, BACK = 420, OPEN = 1500, CLOSE = 2600;
+interface Show { sport: Sport; female: boolean; team: MatchTeam; rival: MatchTeam; title: string; onDone: () => void }
+type Side = Show & { /** Pasa a la formación del otro equipo sin ver el resto de esta. */ onRival?: () => void };
+/** Los dos equipos, uno después del otro: primero el tuyo y después el rival. */
+export default function Lineup(p: Show) {
+    const [second, setSecond] = useState(false), go = () => setSecond(true);
+    return second ? <One key="rival" {...p} team={p.rival} rival={p.team} /> : <One key="tuyo" {...p} onRival={go} />;
+}
 /** La presentación de la formación: cada línea pasa al frente, se da vuelta y vuelve a su lugar. */
-export default function Lineup({ sport, female, team, rival, title, onDone }: { sport: Sport; female: boolean; team: MatchTeam; rival: MatchTeam; title: string; onDone: () => void }) {
-    const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), end = useRef(onDone), go = useRef<HTMLButtonElement>(null);
-    useEffect(() => { end.current = onDone; });
+function One({ sport, female, team, rival, title, onDone, onRival }: Side) {
+    const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), after = onRival ?? onDone, end = useRef(after), go = useRef<HTMLButtonElement>(null);
+    useEffect(() => { end.current = after; });
     useEffect(() => { go.current?.focus({ preventScroll: true }); }, []);
     // -1: las fichas entran boca abajo. Después una línea por vez y, al final, el equipo entero.
     useEffect(() => {
@@ -23,7 +30,9 @@ export default function Lineup({ sport, female, team, rival, title, onDone }: { 
         return () => clearTimeout(t);
     }, [at, out, lines.length]);
     const ask = useRef(() => {});
-    useEffect(() => { ask.current = () => ready(lines.flatMap((l) => l.slots.flatMap((j, i) => (team.players[j] ? [{ sport, female, kit: team.kit, p: team.players[j], num: l.nums[i] - 1 }] : [])))); });
+    const shots = (t: MatchTeam) => linesOf(sport, t.tactics.formation).flatMap((l) => l.slots.flatMap((j, i) => (t.players[j] ? [{ sport, female, kit: t.kit, p: t.players[j], num: l.nums[i] - 1 }] : [])));
+    // Las del rival se van sacando mientras se presenta el tuyo.
+    useEffect(() => { ask.current = () => ready([...shots(team), ...(onRival ? shots(rival) : [])]); });
     useEffect(() => { ask.current(); }, []);
     const next = () => { if (at >= lines.length) end.current(); else { setOut(false); setAt(at + 1); } };
     const home = countryOf(team.id, /^n(at|atf|d|c)-/.test(team.id) ? 'sel' : 'pro'), flag = (p: Player) => flagOf(p.from ?? home), line = lines[at];
@@ -33,17 +42,18 @@ export default function Lineup({ sport, female, team, rival, title, onDone }: { 
         <div className={s.field} data-sport={sport}>
             <header className={s.head}><b>{team.name}</b><i>{shape}</i><span>vs. {rival.name}</span></header>
             <div className={s.board} data-dim={(!!line && !out) || undefined}>{lines.map((l, r) => l.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(r, i, l.slots.length); return p && <div key={j} className={s.mini} data-up={r < at || at >= lines.length || undefined} data-away={(r === at && !out) || undefined} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${r * 90 + i * 40}ms` }}>
-                <Face shot="cara" {...who(p, l.nums[i] - 1)} /><b>{l.nums[i]}</b><span>{p.last}</span></div>; }))}</div>
+                <Face shot="cara" {...who(p, l.nums[i] - 1)} /><b>{l.nums[i]}</b><span data-long={p.last.length > 9 || undefined}>{p.last}</span></div>; }))}</div>
             {line && <div className={s.front} key={at} data-out={out || undefined} data-n={line.slots.length}>{line.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(at, i, line.slots.length), f = p && flag(p); return p && <article key={j} className={s.card} style={{ '--x': `${x - 50 - (i - (line.slots.length - 1) / 2) * 23}`, '--y': `${y - 50}`, animationDelay: `${i * 90}ms` } as CSSProperties}>
                 <div className={s.turn} style={{ animationDelay: `${i * 90}ms` }}>
                     <div className={s.back} aria-hidden="true">{line.nums[i]}</div>
                     <div className={s.face}><i className={s.num}>{line.nums[i]}</i><Face shot="busto" {...who(p, line.nums[i] - 1)} />
                         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
                         {f && <img src={f} alt="" width={34} height={24} loading="lazy" decoding="async" />}
-                        <p><small>{p.first}</small><strong>{p.last}</strong></p></div>
+                        <p><small>{p.first}</small><strong data-long={p.last.length > 9 || undefined}>{p.last}</strong></p></div>
                 </div></article>; })}</div>}
         </div>
         <aside className={s.band}><small>{title}</small><Crest id={team.id} name={team.name} kit={team.kit} size={64} /><strong key={at} role="status">{line?.name ?? (at < 0 ? 'Formación' : 'El equipo')}</strong></aside>
+        {onRival && <button type="button" className={s.toRival} onClick={(e) => { e.stopPropagation(); onRival(); }}>Ver rival</button>}
         <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); onDone(); }}>Saltar</button>
     </section>;
 }

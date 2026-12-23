@@ -47,3 +47,10 @@ test('Los de antes existen, con su país, y se puede arrancar en uno', () => {
     const c = newCareer({ sport: 'rugby', gender: 'm', seed: 3, club: { ...findClub('rugby', 'club-cobras-brasil')! }, from: 'club-cobras-brasil', league: 'sra', past: ['club-cobras-brasil'], cut: 6 });
     assert.equal(c.divs[0].length, 8); assert.equal(c.real!.land, 'BRA'); season(c);
 });
+test('Al Super Rugby Américas se pueden sumar todos los que lo jugaron', () => {
+    const now = leagueById('rugby', 'sra')!.clubs, all = Object.keys(PAST.sra);
+    for (const id of ['ceibos', 'corinthians', 'olimpia-lions', 'jaguares-xv', 'cafeteros-pro', 'cobras-brasil', 'american-raptors']) assert.ok(all.includes(`club-${id}`), id);
+    assert.ok(all.every((id) => !now.includes(id)));
+    const c = born('sra', 'ARG', all, 8), names = c.divs[0].map((id) => findClub('rugby', id)?.short ?? 'HAL');
+    assert.equal(names.length, 15); assert.equal(new Set(names).size, 15); season(c);
+});

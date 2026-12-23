@@ -1,7 +1,8 @@
 /*
  * El formato del Super Rugby Américas y de la MLR: los equipos que jugaron antes y se pueden volver a sumar, y
- * cuántos pueden clasificar a los playoffs. No están los que hoy siguen con otro nombre (Ceibos es Dogos, Olimpia
- * Lions es Yacaré, San Diego se fusionó en California Legion). Los colores y las valoraciones son aproximados. Puro.
+ * cuántos pueden clasificar a los playoffs. En el Super Rugby Américas están todos los que pasaron,
+ * también los que después siguieron con otro nombre (Ceibos es hoy Dogos y Olimpia Lions, Yacaré). En la MLR falta San
+ * Diego, que se fusionó en California Legion. Los colores y las valoraciones son aproximados. Puro.
  */
 export interface Past { row: string; land: string; /** Las temporadas que jugó. */ years: string }
 const p = (id: string, name: string, short: string, a: string, b: string, shorts: string, pattern: string, level: number, land: string, years: string): [string, Past] => [`club-${id}`, { row: `club-${id}|${name}|${short}|${a}|${b}|${shorts}|${pattern}|${level}|m|pro`, land, years }];
@@ -12,6 +13,9 @@ export const PAST: Record<string, Record<string, Past>> = {
         p('american-raptors', 'American Raptors', 'RAP', '#14264f', '#c8202f', '#14264f', 'banda', 62, 'USA', '2023 y 2024'),
         p('cafeteros-pro', 'Cafeteros Pro', 'CAF', '#f7c600', '#6b2a1a', '#6b2a1a', 'aros', 60, 'COL', '2021 y 2022'),
         p('jaguares-xv', 'Jaguares XV', 'JAG', '#15181c', '#f28c1e', '#15181c', 'liso', 67, 'ARG', '2021 y 2022'),
+        p('olimpia-lions', 'Olimpia Lions', 'OLI', '#ffffff', '#15181c', '#15181c', 'banda', 62, 'PAR', '2020 a 2022'),
+        p('ceibos', 'Ceibos', 'CEI', '#c8202f', '#ffffff', '#15181c', 'liso', 65, 'ARG', '2020'),
+        p('corinthians', 'Corinthians', 'COR', '#ffffff', '#15181c', '#15181c', 'liso', 60, 'BRA', '2020'),
     ]),
     'us-mlr': Object.fromEntries([
         p('utah-warriors', 'Utah Warriors', 'UTA', '#15181c', '#c9a14a', '#15181c', 'liso', 70, 'USA', '2018 a 2025'),

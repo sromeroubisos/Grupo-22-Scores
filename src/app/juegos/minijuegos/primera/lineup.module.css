@@ -33,5 +33,10 @@
 .band small { font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .band strong { align-self: center; writing-mode: vertical-rl; rotate: 180deg; font-size: clamp(20px, min(4.3cqw, 7.4cqh), 54px); font-weight: 900; line-height: 1; letter-spacing: -.01em; white-space: nowrap; animation: sube .45s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes sube { from { opacity: 0; transform: translateY(-22px); } }
-.show .skip { position: absolute; z-index: 4; right: max(12px, var(--sr, 0px)); bottom: max(12px, var(--sb, 0px)); min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 800; color: #14181a; background: #ffe14d; border: 0; border-radius: 8px; }
+.show .skip, .show .toRival { position: absolute; z-index: 4; right: max(12px, var(--sr, 0px)); bottom: max(12px, var(--sb, 0px)); min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 800; color: #14181a; background: #ffe14d; border: 0; border-radius: 8px; }
+.show .toRival { right: auto; left: max(14px, var(--sl, 0px)); color: #14181a; background: #fff; box-shadow: inset 0 0 0 2px #14181a; }
+.show .face strong[data-long] { font-size: max(12px, calc(var(--w) * .092)); letter-spacing: -.02em; }
+.mini > span[data-long] { font-size: clamp(8px, calc(8cqh / var(--rows)), 12px); letter-spacing: -.03em; }
+/* Un borde fino: con camisetas blancas o amarillas la ficha y el botón se pierden contra el fondo. */
+.mini, .face { box-shadow: 0 0 0 1px rgba(20, 24, 26, .22); } .show .skip { box-shadow: inset 0 0 0 2px #14181a; }
 @media (prefers-reduced-motion: reduce) { .mini, .card, .turn, .band strong, .front[data-out] .card { animation: none; } }

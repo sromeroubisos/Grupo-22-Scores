@@ -489,3 +489,38 @@ test('si se le cae para adelante y la juega uno que estaba adelantado, es penal'
     }
     assert.ok(called);
 });
+/** Uno solo, corriendo a fondo hacia el ingoal rival, con los demás lejos y quietos. */
+const runner = (seed = 3) => {
+    const s = make(seed), { m, g, at } = s, c = m.bodies[9], i = emptyInput();
+    clear(m, -at * 48); m.bodies.forEach((b) => { if (b !== c) b.lock = 99; });
+    c.x = -at * 25; c.z = 0; g.give(c); m.ctl = c.i; i.mx = at; i.sprint = true;
+    for (let k = 0; k < 90; k++) m.step(i);
+    return { ...s, c, i };
+};
+const boot = (m: RugbyMatch, i: Input, frames: number) => { for (let k = 0; k < frames; k++) { feed(i.b, true); m.step(i); } feed(i.b, false); m.step(i); feed(i.b, false); };
+test('el rastrón rueda corto: más apretado, más lejos, y nunca se va', () => {
+    const roll = (frames: number) => { const { m, i, at } = runner(), z = () => m.ball.x * at; boot(m, i, frames); const from = z(); i.mx = -at; for (let k = 0; k < 300 && m.phase === 'play'; k++) m.step(i); return z() - from; };
+    const short = roll(3), long = roll(14);
+    assert.ok(short > 7 && short < 13, `${short}`); assert.ok(long > short + 2 && long < 19, `${long}`);
+});
+test('patear no frena al que patea ni le saca el control', () => {
+    for (const frames of [3, 14, 45]) {
+        const { m, i, c } = runner(), before = Math.hypot(c.vx, c.vz); let low = before;
+        for (let k = 0; k < frames; k++) { feed(i.b, true); m.step(i); low = Math.min(low, Math.hypot(c.vx, c.vz)); }
+        feed(i.b, false); m.step(i); feed(i.b, false);
+        for (let k = 0; k < 40 && m.ball.holder < 0; k++) { assert.equal(m.ctl, c.i); m.step(i); low = Math.min(low, Math.hypot(c.vx, c.vz)); }
+        assert.ok(low > before * 0.93, `${frames}: de ${before} a ${low}`);
+    }
+});
+test('el rastrón se puede volver a patear en carrera, y si no se pide la levanta', () => {
+    const { m, i, c, at } = runner(); boot(m, i, 6); let again = 0;
+    for (let n = 0; n < 2; n++) {
+        for (let k = 0; k < 20; k++) m.step(i);
+        assert.equal(m.buttons[1], 'Patear'); const kick = () => (m as unknown as { kick: { x0: number } | null }).kick, was = kick();
+        for (let k = 0; k < 150 && kick() === was && m.ball.holder < 0; k++) { feed(i.b, k % 12 < 3); m.step(i); }
+        feed(i.b, false); m.step(i); feed(i.b, false); if (m.ball.holder < 0 && kick() !== was) again++;
+    }
+    assert.equal(again, 2); assert.equal(m.ctl, c.i); assert.ok((m.ball.x - c.x) * at > 0, 'le quedó adelante');
+    for (let k = 0; k < 240 && m.ball.holder < 0; k++) { i.mz = Math.max(-1, Math.min(1, (m.ball.z - c.z) / 2)); m.step(i); }
+    assert.equal(m.ball.holder, c.i);
+});
