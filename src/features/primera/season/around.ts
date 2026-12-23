@@ -1,0 +1,66 @@
+/*
+ * Los otros torneos: lo que pasa en las demás ligas mientras se juega la propia. No se guarda ningún resultado: salen
+ * de la semilla de la temporada, partido por partido, así que la misma fecha da siempre lo mismo. Puro.
+ */
+import { createRng, hashSeed } from '../../career/engine/random.ts';
+import { LEAGUES } from '../data/leagues.ts';
+import type { Gender, Sport } from '../data/model.ts';
+import { quick, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+
+/** Una liga antes de jugarse. */
+export interface Tour {
+    id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
+    ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
+    /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string;
+}
+export interface Around extends Tour {
+    /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
+    /** Los cruces por el título, de la primera ronda a la final. */ ko: Result[][];
+    /** Recién cuando termina. */ champion: string | null;
+}
+/** Un cuadro en marcha: los cruces que siguen y los que esperan en la ronda de después. */
+export interface Ko { pairs: [string, string][]; byes: string[] }
+/** Arma un mata-mata. Si no son 8, 16 o 32, los más flojos juegan una ronda antes. */
+export function openKo(ids: string[]): Ko {
+    let size = 2; while (size * 2 <= ids.length) size *= 2;
+    const extra = ids.length - size;
+    if (!extra) return { pairs: seeded(ids), byes: [] };
+    const low = ids.slice(size - extra);
+    return { pairs: low.slice(0, extra).map((h, i) => [h, low[low.length - 1 - i]]), byes: ids.slice(0, size - extra) };
+}
+/** La ronda siguiente. Con un solo equipo, terminó: queda en `byes`. */
+export function stepKo(k: Ko, day: Result[]): Ko {
+    const won = day.map(winnerOf);
+    if (k.byes.length) return { pairs: seeded([...k.byes, ...won]), byes: [] };
+    if (won.length === 1) return { pairs: [], byes: won };
+    return { pairs: won.flatMap((_, i) => (i % 2 ? [] : [[won[i], won[i + 1]] as [string, string]])), byes: [] };
+}
+/** Cuántas fechas lleva un mata-mata de `n`. */
+export const koDays = (n: number) => Math.ceil(Math.log2(n));
+/** Una liga jugada hasta donde va el año. `done`: de 0 a 1. */
+export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string) => number, done: number): Around {
+    const now = done >= 1 ? t.rounds.length : Math.floor(t.rounds.length * done), lv = new Map(t.ids.map((id) => [id, level(id)]));
+    const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
+    const results = t.rounds.slice(0, now).flatMap((l, r) => l.map(([h, a]) => game(String(r), h, a))), rows = table(sport, t.ids, results), ko: Result[][] = [];
+    let champion: string | null = null;
+    if (t.knockout) {
+        let next = openKo(t.ids);
+        for (let left = done >= 1 ? 9 : Math.floor(koDays(t.ids.length) * done + 0.2); left > 0 && next.pairs.length; left--) { const day = next.pairs.map(([h, a]) => game(`copa${next.pairs.length}${next.byes.length}`, h, a, true)); ko.push(day); next = stepKo(next, day); }
+        if (!next.pairs.length) champion = next.byes[0];
+        return { ...t, now: ko.length, results, rows: [], ko, champion };
+    }
+    if (now === t.rounds.length && rows.length) {
+        const n = t.cut === 6 ? 4 : t.cut;
+        let left = rows.slice(0, t.cut).map((r) => r.id);
+        // Con seis, los dos primeros esperan en la semifinal.
+        if (t.cut === 6) { const first = [[left[3], left[4]], [left[2], left[5]]].map(([h, a]) => game('ko6', h, a, true)); ko.push(first); left = [left[0], winnerOf(first[0]), left[1], winnerOf(first[1])]; }
+        else if (n >= 2) left = seeded(left).flat();
+        while (left.length > 1) { const day: Result[] = []; for (let i = 0; i < left.length; i += 2) day.push(game(`ko${left.length}`, left[i], left[i + 1], true)); ko.push(day); left = day.map(winnerOf); }
+        champion = left[0] ?? rows[0].id;
+    }
+    return { ...t, now, results, rows, ko, champion };
+}
+/** Las ligas más altas de las otras zonas, sin las que ya están en la pirámide propia. */
+export const elsewhere = (sport: Sport, gender: Gender, mine: string[]) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender && !mine.includes(l.id));
+/** Cuántos bajan de una liga que no es de la pirámide propia. */
+export const relegated = (sport: Sport, id: string, n: number) => Math.min(Math.max(1, Math.floor(n / 4)), LEAGUES[sport].filter((l) => l.up === id).reduce((v, l) => v + l.swap, 0));

@@ -1,7 +1,7 @@
 'use client';
 
 import { nameOf, ovr, POS_LABEL } from '@/features/primera/data/model';
-import { careerOf, clubOf, derbyOf, divisionName, trophies, type Career } from '@/features/primera/season/club';
+import { careerOf, clubOf, derbyOf, divisionName, localName, trophies, type Career } from '@/features/primera/season/club';
 import { isIdol, loyalty, type Cup, type Legend } from '@/features/primera/season/legacy';
 import { Trophy } from './CupWon';
 import s from './game.module.css';
@@ -27,7 +27,7 @@ export default function ClubHistory({ c }: { c: Career }) {
             {top.length > 0 && <div><h3>{c.sport === 'rugby' ? 'Tryman histórico' : 'Goleo histórico'}</h3><ol className={m.people}>{top.map((p) => <li key={p.id}><span>{p.name}<small>{POS_LABEL[p.pos]}{p.here ? '' : ' · ya no está'}</small></span><b>{plural(p.g, what[0], what[1])}</b></li>)}</ol></div>}
             {most.length > 0 && <div><h3>Más partidos</h3><ol className={m.people}>{most.map((p) => <li key={p.id}><span>{p.name}<small>{POS_LABEL[p.pos]}{p.here ? '' : ' · ya no está'}</small></span><b>{p.pj}</b></li>)}</ol></div>}
             {c.ex.length > 0 && <div><h3>Juegan en otro club</h3><ul className={m.people}>{[...c.ex].reverse().map((q) => <li key={q.p.id}><span>{nameOf(q.p)}<small>{clubOf(c, q.club).name} · se fue en la temporada {q.season}</small></span><b>{ovr(q.p)}</b></li>)}</ul></div>}
-            {c.history.length > 0 && <div><h3>Temporadas</h3><ul className={m.people}>{[...c.history].reverse().map((q) => <li key={q.n}><span>Temporada {q.n}: {q.pos}º en {divisionName(q.div, c)}<small>{c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `Copa: ${q.cup.toLowerCase()}`}{q.champs && ` · ${q.extra ?? 'Copa de Campeones'}: ${q.champs.toLowerCase()}`}{q.goals !== undefined && ` · Objetivos: ${q.goals} de 3`}{q.top && ` · Más ${what[1]}: ${q.top.name}, ${q.top.g}`}{q.star && ` · Figura: ${q.star}`}</small></span></li>)}</ul></div>}
+            {c.history.length > 0 && <div><h3>Temporadas</h3><ul className={m.people}>{[...c.history].reverse().map((q) => <li key={q.n}><span>Temporada {q.n}: {q.pos}º en {divisionName(q.div, c)}<small>{c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `Copa Nacional: ${q.cup.toLowerCase()}`}{q.local && ` · ${localName(c, q.div)}: ${q.local.toLowerCase()}`}{q.champs && ` · ${q.extra ?? 'Copa de Campeones'}: ${q.champs.toLowerCase()}`}{q.goals !== undefined && ` · Objetivos: ${q.goals} de 3`}{q.top && ` · Más ${what[1]}: ${q.top.name}, ${q.top.g}`}{q.star && ` · Figura: ${q.star}`}</small></span></li>)}</ul></div>}
         </div>
     </div>;
 }

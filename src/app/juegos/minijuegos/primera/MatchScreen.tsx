@@ -12,6 +12,7 @@ import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type 
 import { useQuietMusic } from './music';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
+import Lineup from './Lineup';
 import { BODY, guess, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
 import s from './match.module.css';
 
@@ -36,7 +37,7 @@ interface Hud {
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
 type Device = 'keys' | 'pad' | 'touch';
-type Menu = 'none' | 'pause' | 'subs' | 'video' | 'help' | 'quit';
+type Menu = 'none' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup';
 
 const KEYS: Record<string, string> = {
     ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
@@ -198,7 +199,7 @@ export default function MatchScreen(props: MatchProps) {
     const clockEl = useRef<HTMLSpanElement>(null), stEl = useRef<HTMLElement>(null), meterEl = useRef<HTMLElement>(null), kickEl = useRef<HTMLButtonElement>(null), altEl = useRef<HTMLButtonElement>(null), passEl = useRef<HTMLButtonElement>(null), btnsEl = useRef<HTMLDivElement>(null), swipe = useRef<{ id: number; x: number; y: number; k: string; t: number } | null>(null), baseEl = useRef<HTMLSpanElement>(null), knobEl = useRef<HTMLElement>(null);
     const [hud, setHud] = useState<Hud | null>(null);
     const [first, setFirst] = useState(() => human >= 0 && !seenHelp(sport));
-    const [menu, setMenu] = useState<Menu>(first ? 'help' : 'none');
+    const [menu, setMenu] = useState<Menu>(() => (!practice && !guide && loadVideo().lineup ? 'lineup' : first ? 'help' : 'none'));
     const [device, setDevice] = useState<Device>(() => (matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys')), dev = useRef<Device>(device);
     const using = useCallback((d: Device) => { if (dev.current !== d) { dev.current = d; setDevice(d); } }, []);
     const [lesson, setLesson] = useState(opening), lessonAt = useRef(opening), skipLesson = useRef(false), missed = useRef(0);
@@ -534,8 +535,9 @@ export default function MatchScreen(props: MatchProps) {
     /** Escape, Start y Atrás: vuelven un paso, o pausan. */
     const over = !!hud?.over;
     const goBack = () => { if (menu === 'help') closeHelp(); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
-    useEffect(() => { escape.current = () => { if (!over) goBack(); }; });
-    useBack(() => { if (error) onQuit(); else if (over) finish(); else goBack(); });
+    const kickoff = () => setMenu(first ? 'help' : 'none');
+    useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over) goBack(); }; });
+    useBack(() => { if (error) onQuit(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
 
     /** Cierra la pausa y deja que lo que queda lo juegue la computadora. */
     const rest = () => { sim.current = true; setSimming(true); setMenu('none'); };
@@ -593,7 +595,8 @@ export default function MatchScreen(props: MatchProps) {
             {guide && lesson >= STEPS[sport].length && menu === 'none' && <Learned all={opening === 0 && missed.current >= STEPS[sport].length}><p>{GOAL[sport]}</p><div className={s.row}><button type="button" className={s.main} data-first onClick={finish}>Jugar un partido</button><button type="button" onClick={onQuit}>Volver al menú</button></div></Learned>}
             {menu === 'pause' && <Panel label="Pausa"><h2>Pausa</h2>
                 <div className={s.col}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}>Seguir jugando</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}>{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}{human >= 0 && <button type="button" onClick={() => setMenu('help')}>Controles</button>}{human >= 0 && !practice && <button type="button" onClick={() => { rest(); }}>Simular lo que falta</button>}<button type="button" onClick={() => setMenu('video')}>Controles en pantalla y cámara</button>{canFull && <button type="button" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}<button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}>{mute ? 'Activar el sonido' : 'Silenciar'}</button><button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}>{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
-            {!practice && !guide && <div className={s.intro} aria-hidden="true"><span><Crest id={home.id} name={home.name} kit={home.kit} size={84} /><b>{home.name}</b></span><span><Crest id={away.id} name={away.name} kit={away.kit} size={84} /><b>{away.name}</b></span></div>}
+            {menu === 'lineup' && <Lineup sport={sport} female={female} team={human === 1 ? away : home} rival={human === 1 ? home : away} title={props.title ?? 'Amistoso'} onDone={kickoff} />}
+            {!practice && !guide && menu !== 'lineup' && <div className={s.intro} aria-hidden="true"><span><Crest id={home.id} name={home.name} kit={home.kit} size={84} /><b>{home.name}</b></span><span><Crest id={away.id} name={away.name} kit={away.kit} size={84} /><b>{away.name}</b></span></div>}
             {simming && <p className={s.simming} role="status">Simulando lo que falta</p>}
             {menu === 'quit' && <Panel label="Abandonar el partido"><h2>¿Abandonás el partido?</h2><p>{quitNote ?? 'Lo que jugaste en este partido se pierde.'}</p>
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={() => setMenu('pause')}>Seguir jugando</button><button type="button" className={s.quit} onClick={onQuit}>Abandonar</button></div></Panel>}
@@ -604,6 +607,7 @@ export default function MatchScreen(props: MatchProps) {
                 <Radio label="Distancia" value={String(video.zoom)} onChange={(v) => setVideo({ zoom: Number(v) })} options={ZOOMS} />
                 <Radio label="Calidad" value={video.quality} onChange={(v) => setVideo({ quality: v as QualityPref })} options={QUALITIES} /><p>{QUALITIES.find((q) => q.id === video.quality)?.hint}</p>
                 {coarse && human >= 0 && sport === 'rugby' && <><Radio label="Pases" value={video.pass} onChange={(v) => setVideo({ pass: v as PassId })} options={PASSES} /><p>{PASSES.find((q) => q.id === video.pass)?.hint}</p></>}
+                <Radio label="Presentación del equipo" value={video.lineup ? 'si' : 'no'} onChange={(v) => setVideo({ lineup: v === 'si' })} options={[{ id: 'si', label: 'Antes de cada partido' }, { id: 'no', label: 'No mostrarla' }]} />
                 <div className={s.row}><button type="button" className={s.main} onClick={() => setMenu(m?.phase === 'half' ? 'none' : 'pause')}>Listo</button></div></Panel>}
             {menu === 'help' && !coarse && !table && <Panel label="Cómo se juega"><h2>Cómo se juega</h2><p>{GOAL[sport]}</p>
                 <ul className={s.basics}>{BASICS[sport].map(([k, g, what, why]) => <li key={k}><kbd>{device === 'pad' ? g : k}</kbd><div><strong>{what}</strong><span>{why}</span></div></li>)}</ul>

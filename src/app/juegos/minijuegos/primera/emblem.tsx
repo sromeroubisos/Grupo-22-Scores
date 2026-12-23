@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { leagueById } from '@/features/primera/data/leagues';
 import { drawEmblem } from '@/features/primera/render/emblem';
-import { divisionName, extraName, type Career, type Next } from '@/features/primera/season/club';
+import { divisionName, extraName, localName, type Career, type Next } from '@/features/primera/season/club';
 
 /** El emblema de una competencia. Siempre va al lado de su nombre, así que no se lee dos veces. */
 export function EmblemMark({ emblem, size }: { emblem: Emblem; size: number }) {
@@ -23,4 +23,4 @@ export function divisionEmblem(c: Career, i: number): Emblem {
     const l = c.real?.tiers[i] ? leagueById(c.sport, c.real.tiers[i].id) : undefined;
     return emblemOf({ sport: c.sport, name: divisionName(i, c), zone: l?.zone, tier: Math.max(0, i) });
 }
-export const nextEmblem = (c: Career, n: Next): Emblem => (n.kind === 'campeones' ? emblemOf({ sport: c.sport, name: extraName(c) }) : n.kind === 'copa' && !c.real ? emblemOf({ sport: c.sport, name: 'Copa' }) : divisionEmblem(c, c.div));
+export const nextEmblem = (c: Career, n: Next): Emblem => (n.kind === 'campeones' ? emblemOf({ sport: c.sport, name: extraName(c) }) : n.kind === 'local' ? emblemOf({ sport: c.sport, name: localName(c, c.div) }) : n.kind === 'copa' && !c.real ? emblemOf({ sport: c.sport, name: 'Copa Nacional' }) : divisionEmblem(c, c.div));

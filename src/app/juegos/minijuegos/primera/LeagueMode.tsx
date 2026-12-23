@@ -11,6 +11,7 @@ import { Confirm, Rail, Stepper, type IconName } from './menu';
 import { TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
 import Fixture from './Fixture';
+import TeamSheet from './TeamSheet';
 import { titleZone } from '@/features/primera/season/zones';
 import { BigCrest, Crest, Flag, MatchPrefs, Table, toResult, useBack } from './ui';
 import s from './game.module.css';
@@ -66,7 +67,7 @@ function NewLeague({ sport, own, prefs, onCreate, onBack }: { sport: Sport; own:
 
 type LeagueTab = 'inicio' | 'tabla' | 'partidos';
 function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Club[]; onChange: (l: League) => void; onBack: () => void; onDelete: () => void }) {
-    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), last0 = useRef(0);
+    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [team, setTeam] = useState<string | null>(null), last0 = useRef(0);
     // Un segundo toque apurado no juega otro partido.
     const sim = (e: MouseEvent) => { if (e.timeStamp - last0.current < 700) return; last0.current = e.timeStamp; onChange(playGame(l, own)); };
     const g = nextGame(l), club = (id: string) => findClub(l.sport, id, own)!, name = (id: string) => club(id)?.name ?? 'Equipo borrado';
@@ -90,10 +91,11 @@ function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Cl
                 </article> : l.champion && <article className={k.big}><h3>Campeón</h3><div className={k.fixture} data-one><div><BigCrest id={l.champion} name={name(l.champion)} kit={club(l.champion).kit} /><em>{name(l.champion)}</em></div></div></article>}</div>
                 <div>{last[0] && <p className={k.said}>{name(last[0].h)} {last[0].hs}-{last[0].as} {name(last[0].a)}</p>}{rows.length > 0 && !l.ko.length ? <button type="button" className={k.mini} onClick={() => setTab('tabla')}><strong>Tabla<em>Ver todo</em></strong>{rows.slice(0, 5).map((r, i) => <span key={r.id} data-me={l.humans.includes(r.id) || undefined}><u>{i + 1}</u><Crest id={r.id} name={name(r.id)} kit={club(r.id).kit} size={20} />{name(r.id)}<b>{r.pts}</b></span>)}</button> : cups}</div>
             </div>}
-            {tab === 'tabla' && <Table sport={l.sport} rows={rows} name={name} kit={(id) => club(id).kit} mine={l.humans} zone={(_, i) => titleZone(l.playoff, i)} />}
-            {tab === 'partidos' && <div className={s.cols}>{cups.length > 0 && <div className={s.stack}>{cups}</div>}{l.legs > 0 && <Fixture key={round} rounds={R} results={l.results} now={round} mine={l.humans.length === 1 ? l.humans[0] : undefined} name={name} kit={(id) => club(id).kit} />}<div className={s.stack}>
+            {tab === 'tabla' && <Table onTeam={setTeam} sport={l.sport} rows={rows} name={name} kit={(id) => club(id).kit} mine={l.humans} zone={(_, i) => titleZone(l.playoff, i)} />}
+            {tab === 'partidos' && <div className={s.cols}>{cups.length > 0 && <div className={s.stack}>{cups}</div>}{l.legs > 0 && <Fixture onTeam={setTeam} key={round} rounds={R} results={l.results} now={round} mine={l.humans.length === 1 ? l.humans[0] : undefined} name={name} kit={(id) => club(id).kit} />}<div className={s.stack}>
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar la liga</button></div></div></div>}
         </div>
+        {team && club(team) && <TeamSheet key={team} sport={l.sport} female={l.gender === 'f'} team={toMatchTeam(l.sport, club(team))} level={club(team).level} row={rows.find((r) => r.id === team)} place={rows.length ? `${rows.findIndex((r) => r.id === team) + 1}.º de ${l.name}` : undefined} onClose={() => setTeam(null)} />}
         {sure && <Confirm danger title={`Borrar ${l.name}`} text="Se pierden la tabla y los resultados. No se puede deshacer." yes="Borrar para siempre" onYes={onDelete} onClose={() => setSure(false)} />}
     </section>;
 }

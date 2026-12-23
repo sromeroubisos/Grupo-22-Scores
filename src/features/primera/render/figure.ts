@@ -42,7 +42,7 @@ export type Batches = Record<MeshId, Batch>;
 export const batches = (): Batches => ({ limb: new Batch(1024), ball: new Batch(512), fan: new Batch(64), box: new Batch(256), ring: new Batch(8) });
 
 /** Lo que hace falta de un cuerpo para dibujarlo (y para guardarlo en la repetición). */
-export interface View { i: number; team: 0 | 1; slot: number; x: number; z: number; dir: number; vx: number; vz: number; anim: Anim; at: number; phase: number; lift: number; side: number; tie: number; how: number; hug: number; fue: number; out: number; look: Look; gk: boolean; /** El puesto como en el XV (0 pilar, 8 medio scrum): manda en la contextura. Sin él, vale `slot`. */ num?: number }
+export interface View { i: number; team: 0 | 1; slot: number; x: number; z: number; dir: number; vx: number; vz: number; anim: Anim; at: number; phase: number; lift: number; side: number; tie: number; how: number; hug: number; fue: number; out: number; look: Look; gk: boolean; /** El puesto como en el XV (0 pilar, 8 medio scrum): manda en la contextura. Sin él, vale `slot`. */ num?: number; /** Posa para la foto: sin casquito. */ photo?: boolean; /** El apellido, para la espalda, y en qué celda de la textura quedó pintado (desde 1). */ name?: string; tag?: number }
 
 const DARK: RGB = [0.07, 0.07, 0.08];
 export interface Dress { a: RGB; b: RGB; shorts: RGB; sock: RGB; mat: number; /** Cuello, puños, costado (si lleva) y los otros dos colores. */ collar: RGB; cuff: RGB; side: RGB | null; c: RGB; d: RGB }

@@ -1,0 +1,49 @@
+'use client';
+
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { FORMATIONS, SEVEN, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
+import { flagOf } from '@/features/primera/data/flags';
+import { contrast } from '@/features/primera/render/figure';
+import { linesOf } from '@/features/primera/data/lines';
+import { countryOf } from '@/features/primera/data/names';
+import Face, { ready } from './Face';
+import { Crest } from './ui';
+import s from './lineup.module.css';
+
+const HOLD = 2300, BACK = 420, OPEN = 1500, CLOSE = 2600;
+/** La presentación de la formación: cada línea pasa al frente, se da vuelta y vuelve a su lugar. */
+export default function Lineup({ sport, female, team, rival, title, onDone }: { sport: Sport; female: boolean; team: MatchTeam; rival: MatchTeam; title: string; onDone: () => void }) {
+    const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), end = useRef(onDone), go = useRef<HTMLButtonElement>(null);
+    useEffect(() => { end.current = onDone; });
+    useEffect(() => { go.current?.focus({ preventScroll: true }); }, []);
+    // -1: las fichas entran boca abajo. Después una línea por vez y, al final, el equipo entero.
+    useEffect(() => {
+        const wait = out ? BACK : at < 0 ? OPEN : at >= lines.length ? CLOSE : HOLD;
+        const t = setTimeout(() => { if (at >= lines.length) end.current(); else if (at < 0 || out) { setOut(false); setAt(at + 1); } else setOut(true); }, wait);
+        return () => clearTimeout(t);
+    }, [at, out, lines.length]);
+    const ask = useRef(() => {});
+    useEffect(() => { ask.current = () => ready(lines.flatMap((l) => l.slots.flatMap((j, i) => (team.players[j] ? [{ sport, female, kit: team.kit, p: team.players[j], num: l.nums[i] - 1 }] : [])))); });
+    useEffect(() => { ask.current(); }, []);
+    const next = () => { if (at >= lines.length) end.current(); else { setOut(false); setAt(at + 1); } };
+    const home = countryOf(team.id, /^n(at|atf|d|c)-/.test(team.id) ? 'sel' : 'pro'), flag = (p: Player) => flagOf(p.from ?? home), line = lines[at];
+    const spot = (r: number, i: number, n: number): [number, number] => [50 + (i - (n - 1) / 2) * (lines.length > 5 ? 16 : 17.5), 50 + (r - (lines.length - 1) / 2) * (92 / lines.length)];
+    const who = (p: Player, num: number) => ({ sport, female, kit: team.kit, p, num });
+    return <section className={s.show} aria-label={`Formación de ${team.name}`} style={{ '--k': team.kit.a, '--ink': contrast(team.kit.a), '--k2': team.kit.b, '--ink2': contrast(team.kit.b), '--rows': lines.length } as CSSProperties} onClick={next}>
+        <div className={s.field} data-sport={sport}>
+            <header className={s.head}><b>{team.name}</b><i>{shape}</i><span>vs. {rival.name}</span></header>
+            <div className={s.board} data-dim={(!!line && !out) || undefined}>{lines.map((l, r) => l.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(r, i, l.slots.length); return p && <div key={j} className={s.mini} data-up={r < at || at >= lines.length || undefined} data-away={(r === at && !out) || undefined} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${r * 90 + i * 40}ms` }}>
+                <Face shot="cara" {...who(p, l.nums[i] - 1)} /><b>{l.nums[i]}</b><span>{p.last}</span></div>; }))}</div>
+            {line && <div className={s.front} key={at} data-out={out || undefined} data-n={line.slots.length}>{line.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(at, i, line.slots.length), f = p && flag(p); return p && <article key={j} className={s.card} style={{ '--x': `${x - 50 - (i - (line.slots.length - 1) / 2) * 23}`, '--y': `${y - 50}`, animationDelay: `${i * 90}ms` } as CSSProperties}>
+                <div className={s.turn} style={{ animationDelay: `${i * 90}ms` }}>
+                    <div className={s.back} aria-hidden="true">{line.nums[i]}</div>
+                    <div className={s.face}><i className={s.num}>{line.nums[i]}</i><Face shot="busto" {...who(p, line.nums[i] - 1)} />
+                        {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
+                        {f && <img src={f} alt="" width={34} height={24} loading="lazy" decoding="async" />}
+                        <p><small>{p.first}</small><strong>{p.last}</strong></p></div>
+                </div></article>; })}</div>}
+        </div>
+        <aside className={s.band}><small>{title}</small><Crest id={team.id} name={team.name} kit={team.kit} size={64} /><strong key={at} role="status">{line?.name ?? (at < 0 ? 'Formación' : 'El equipo')}</strong></aside>
+        <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); onDone(); }}>Saltar</button>
+    </section>;
+}

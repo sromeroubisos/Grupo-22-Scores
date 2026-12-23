@@ -65,7 +65,7 @@ export const POSITIONS: Record<Sport, Pos[]> = {
 };
 export const skillWeight = (pos: Pos, k: SkillKey) => W[pos][k];
 
-export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3 }
+export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3; /** El número de la cara (faces.ts). */ f?: number }
 export interface Player {
     id: string;
     first: string;
@@ -174,11 +174,12 @@ export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender
     const shift = target - ovrIn(sk, pos);
     for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + shift, 12, 99));
     const now = Math.round(ovrIn(sk, pos));
+    const first = rng.pick(folk[gender]), last = rng.pick(lastNames(from, gender));
     return {
-        id, first: rng.pick(folk[gender]), last: rng.pick(lastNames(from, gender)), pos, age: a, sk,
+        id, first, last, pos, age: a, sk,
         pot: Math.round(clamp(now + (a <= 20 ? rng.int(6, 18) : a <= 24 ? rng.int(3, 11) : a <= 28 ? rng.int(1, 5) : 0), now, 98)),
         energy: 100, inj: 0, pj: 0, goals: 0,
-        look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: (gender === 'f' ? 3 : rng.int(0, 2)) as Look['style'] },
+        look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: (gender === 'f' ? 3 : rng.int(0, 2)) as Look['style'], f: hashSeed(`cara:${id}:${first} ${last}`) },
     };
 }
 
@@ -198,7 +199,7 @@ function asKnown(p: Player, q: Known, home: string, more: number): Player {
     for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
     for (const s of SKILL_KEYS) sk[s] = Math.round(sk[s]);
     const now = Math.round(ovrIn(sk, p.pos)), up = q.tag === 'J' ? 20 : q.tag === 'j' ? 14 : q.age <= 20 ? 10 : q.age <= 24 ? 6 : q.age <= 27 ? 2 : 0;
-    const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: rng.int(0, 2) as Look['style'] } };
+    const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: rng.int(0, 2) as Look['style'], f: hashSeed(`cara:${q.first} ${q.last}`) } };
     if (q.from === 'ARG') delete out.from; else if (q.from) out.from = q.from;
     return out;
 }

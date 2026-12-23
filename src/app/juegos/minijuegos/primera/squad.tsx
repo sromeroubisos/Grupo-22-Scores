@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { awayWord, boardName, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, STARTERS, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import { awayWord, boardName, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
 import { Jersey } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -11,9 +11,9 @@ export function Energy({ p }: { p: Player }) { return p.inj ? <em className={s.h
 
 /** El equipo: los titulares sobre la cancha y los suplentes al costado. Lo usan Mi Club y el editor de equipos. */
 export function TeamBoard({ sport, formation, squad, kit, sel, onTap, onClear, blocked, live, day, children }: { sport: Sport; formation: string; squad: Player[]; kit: Kit; /** El lugar elegido, o -1. */ sel: number; onTap: (i: number) => void; onClear?: () => void; blocked?: (i: number) => boolean; /** Muestra cansancio, lesiones y suspensiones. */ live?: boolean; /** Cuántos entran en la planilla del partido, si hay más gente. */ day?: number; /** Lo que va arriba del banco. */ children?: ReactNode }) {
-    const S = STARTERS[sport];
+    const slots = slotsOf(sport, formation), S = slots.length;
     return <div className={k.team}>
-        <div className={k.pitch} role="group" aria-label="Titulares" onClick={(e) => { if (e.target === e.currentTarget) onClear?.(); }}>{slotsOf(sport, formation).map((q, j) => {
+        <div className={k.pitch} data-seven={S === 7 || undefined} role="group" aria-label="Titulares" onClick={(e) => { if (e.target === e.currentTarget) onClear?.(); }}>{slots.map((q, j) => {
             const p = squad[j], v = ovrAt(p, q.pos), off = p.pos !== q.pos, low = !!live && !p.inj && p.energy < 60, hurt = !!live && !!p.inj;
             return <button key={j} type="button" aria-pressed={sel === j} disabled={blocked?.(j)} style={{ left: `${7 + q.x * 88}%`, top: `${50 + q.z * 44}%` }} onClick={() => onTap(j)} aria-label={`${nameOf(p)}, ${POS_LABEL[q.pos]}, ${v}${off ? ', fuera de puesto' : ''}${low ? ', cansado' : ''}${hurt ? `, ${p.sel ? 'con su selección' : p.ban ? 'con suspensión' : 'con lesión'}, ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'} afuera` : ''}`}>
                 <Jersey kit={kit} size={38} number={sport === 'rugby' ? j + 1 : undefined} /><b data-off={off || undefined}>{v}</b><span>{boardName(p)}</span>{low && <Energy p={p} />}{hurt && <em>{p.sel ? 'Selec.' : p.ban ? 'Susp.' : 'Lesión'} {p.inj}</em>}</button>;

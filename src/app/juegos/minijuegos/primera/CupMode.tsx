@@ -11,11 +11,12 @@ import { roundName, winnerOf, type Result } from '@/features/primera/season/leag
 import { placeOf, regionOf, swaps } from '@/features/primera/season/world';
 import { CallSheet, NationalTeam } from './Callup';
 import Fixture from './Fixture';
+import TeamSheet from './TeamSheet';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { Arrow, Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { SEVEN_TIME, TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
-import { BigCrest, Crest, Flag, MatchPrefs, Table, toResult, useBack } from './ui';
+import { BigCrest, Crest, Flag, MatchPrefs, Table, TeamName, toResult, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -108,7 +109,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
 
 type CupTab = 'inicio' | 'tabla' | 'ranking' | 'plantel' | 'historia';
 function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup) => void; onBack: () => void; onDelete: () => void }) {
-    const [playing, setPlaying] = useState(false), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [said, setSaid] = useState<string | null>(null), last = useRef(0);
+    const [playing, setPlaying] = useState(false), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [said, setSaid] = useState<string | null>(null), last = useRef(0);
     /** Cómo salió el último partido, en una línea. */
     const tell = (q: Result) => { const home = q.h === c.me, my = home ? q.hs : q.as, his = home ? q.as : q.hs; setSaid(`${my > his ? 'Ganaste' : my < his ? 'Perdiste' : 'Empataste'} ${my}-${his} con ${cupClub(c, home ? q.a : q.h).name}.`); };
     const sim = (e: MouseEvent) => {
@@ -156,7 +157,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
             {tab === 'inicio' && <div className={k.start}>
                 <div>{g ? <article className={k.big}>
                     <h3>{g.label}</h3>
-                    <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em>{name(id)} · {cupLevel(c, id)}</em></div></Fragment>)}</div>
+                    <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div data-tap onClick={() => setTeam(id)}><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em><TeamName onClick={() => setTeam(id)}>{name(id)} · {cupLevel(c, id)}</TeamName></em></div></Fragment>)}</div>
                     <div className={k.acts}><button type="button" className={s.go} onClick={() => { onChange(beginCup(c)); setPlaying(true); }}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
                 </article> : <article className={s.next}>
                     <h3>Terminó: {c.title}</h3>
@@ -175,7 +176,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 </div>
             </div>}
             {tab === 'tabla' && <><nav className={k.sub} aria-label="Grupos y cruces" data-many={views.length > 5 || undefined}>{views.map((q) => <button key={q.id} type="button" aria-current={view === q.id ? 'page' : undefined} onClick={() => setView(q.id)}><span>{q.label}</span></button>)}</nav>
-                {onGroup ? groups.filter((i) => `g${i}` === view).map((i) => <Table key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? { kind: 'playoff2', label: 'Clasifica' } : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'cuadro' ? <div className={s.cols}>{bracket}</div> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
+                {onGroup ? groups.filter((i) => `g${i}` === view).map((i) => <Table onTeam={setTeam} key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? { kind: 'playoff2', label: 'Clasifica' } : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'cuadro' ? <div className={s.cols}>{bracket}</div> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture onTeam={setTeam} key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
             {tab === 'ranking' && <div className={s.narrow}>
                 {c.tour && <div className={m.rank}><h3>Tabla del circuito</h3><ol>{tourTable(c).map((q, i) => <li key={q.id} value={i + 1} data-me={q.id === c.me || undefined}><u>{i + 1}</u><Crest id={q.id} name={name(q.id)} kit={club(q.id).kit} size={22} /><span>{name(q.id)}</span><b>{q.points}</b></li>)}</ol></div>}
                 {world && <div className={m.rank}><h3>Ranking mundial</h3><ol>{pos.slice(0, 20).map(row)}{from > 20 && <li className={m.gap} aria-hidden="true">···</li>}{at0 >= 16 && pos.slice(from, from + 9).map(row)}</ol></div>}
@@ -189,6 +190,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar la partida</button></div>
             </div>}
         </div>
+        {team && <TeamSheet key={team} sport={c.sport} female={c.gender === 'f'} team={cupTeam(c, team)} level={cupLevel(c, team)} row={T.flat().find((r) => r.id === team)} place={world ? `${rankOf(c, team)}.º del ranking mundial` : undefined} onClose={() => setTeam(null)} />}
         {calling && <CallSheet c={c} onChange={onChange} onClose={() => setCalling(false)} />}
         {plan && <Sheet title={`Cómo preparás ${c.year}`} onClose={() => setPlan(false)}><ul className={k.pick}>{(Object.keys(FOCUS) as Focus[]).map((f) => <li key={f}><button type="button" onClick={() => { onChange(prepare(c, f)); setPlan(false); }}><strong>{FOCUS[f].label}<small>{FOCUS[f].hint}</small></strong><Arrow /></button></li>)}</ul></Sheet>}
         {sure && <Confirm danger title="Borrar la partida" text={`Se pierde todo lo jugado con ${name(c.me)}. No se puede deshacer.`} yes="Borrar para siempre" onYes={onDelete} onClose={() => setSure(false)} />}

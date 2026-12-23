@@ -29,7 +29,7 @@ export interface Trophy { n: number; kind: Cup; label: string }
 export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string }[], division: (i: number) => string): Trophy[] {
     return seasons.flatMap((h): Trophy[] => [
         ...(h.pos === 1 ? [{ n: h.n, kind: h.div < 0 ? 'continental' as const : 'liga' as const, label: division(h.div) }] : []),
-        ...(h.cup === 'Campeón' ? [{ n: h.n, kind: 'copa' as const, label: 'Copa' }] : []),
+        ...(h.cup === 'Campeón' ? [{ n: h.n, kind: 'copa' as const, label: 'Copa Nacional' }] : []),
         ...(h.champs === 'Campeón' ? [{ n: h.n, kind: 'campeones' as const, label: 'Copa de Campeones' }] : []),
     ]);
 }

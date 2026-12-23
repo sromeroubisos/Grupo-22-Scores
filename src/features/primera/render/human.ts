@@ -6,6 +6,7 @@
 import { lum, type Sport } from '../data/model.ts';
 import { dragTip, SPAN } from '../match/core.ts';
 import { rgb } from '../data/model.ts';
+import { faceOf } from '../data/faces.ts';
 import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
 type V3 = [number, number, number];
@@ -15,7 +16,7 @@ const PEL = 0, SP1 = 1, SP2 = 2, SP3 = 3, NECK = 4, HEAD = 5, TAIL = 22;
 /** Primer hueso de cada brazo y de cada pierna: [derecha, izquierda]. Después siguen codo y mano, o rodilla, pie y punta. */
 const CLAV = [6, 10], THIGH = [14, 18];
 export const HBONES = 23;
-export const HROW = HBONES * 3 + 12;
+export const HROW = HBONES * 3 + 14;
 export const HMAX = 32;
 /** Bytes por vértice: posición 8, normal 4, textura 4, huesos 4, pesos 4, datos 4 (luz, borde, volumen, parte*16+pieza). */
 export const HSTRIDE = 28;
@@ -394,14 +395,15 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             D[o + 3] = v.x + (t[0] * c - t[2] * s) * tall; D[o + 7] = oy + t[1] * tall; D[o + 11] = v.z + (t[0] * s + t[2] * c) * tall;
         }
         const tint = (k: number, q: RGB, w: number) => { const o = o0 + (HBONES * 3 + k) * 4; D[o] = q[0]; D[o + 1] = q[1]; D[o + 2] = q[2]; D[o + 3] = w; };
-        const st = v.look.style, cap = !v.gk && !hk && st === 2 && fwd, hair = female ? (st === 3 ? 2 : st === 1 ? 1 : 0) : st === 1 ? 1 : st === 2 ? ((v.i * 7 + v.slot) % 3 ? 0 : 2) : 0;
-        const mask = (v.gk ? 1 << TAG.keeper : cap ? 1 << TAG.cap : 1 << (TAG.hair + hair)) | (hk && female && !v.gk ? 1 << TAG.skirt : 1 << TAG.shorts) | (1 << (TAG.hand + hr)) | (1 << (TAG.hand + 3 + hl));
-        tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, !female && (v.i * 7 + v.slot * 3) % 5 < 2 ? 1 : 0);
+        const st = v.look.style, cap = !v.gk && !hk && st === 2 && fwd && !v.photo, face = faceOf(v.look, female), hair = face.hair;
+        const mask = (v.gk ? 1 << TAG.keeper : cap ? 1 << TAG.cap : hair < 3 ? 1 << (TAG.hair + hair) : 0) | (hk && female && !v.gk ? 1 << TAG.skirt : 1 << TAG.shorts) | (1 << (TAG.hand + hr)) | (1 << (TAG.hand + 3 + hl));
+        tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, face.beard + (hair === 3 || cap ? 8 : 0));
         tint(4, color(v.look.skin), v.gk ? 1 : 0); tint(5, color(v.look.hair), (v.i * 5) % SHOES);
         // Volumen: los pilares más anchos, los tres cuartos más finos.
         const bulk = hk ? -0.001 : (prop ? 0.02 : lock ? 0.009 : fwd ? 0.011 : 0) + (v.fue - 0.6) * 0.012;
         tint(6, [Math.max(-0.003, bulk), v.gk ? 0.022 : 0, (v.i * 0.37) % 1], still ? 0 : 1);
-        tint(7, d.collar, d.side ? 1 : 0); tint(8, d.cuff, 0); tint(9, d.side ?? d.a, 0); tint(10, d.c, 0); tint(11, d.d, 0);
+        tint(7, d.collar, d.side ? 1 : 0); tint(8, d.cuff, v.tag ?? 0); tint(9, d.side ?? d.a, 0); tint(10, d.c, 0); tint(11, d.d, 0);
+        tint(12, [face.wide, face.long, face.jaw], face.chin); tint(13, [face.nose, face.brow, face.eyes], face.lips);
         this.n++;
         if (tip && top) {
             const a = world(top), b = world(tip), dir = unit(sub(b, a)), L = Math.hypot(...sub(b, a)), ink: RGB = lum('#' + d.b.map((q) => Math.round(q * 255).toString(16).padStart(2, '0')).join('')) < 0.2 ? [0.95, 0.95, 0.93] : d.b;

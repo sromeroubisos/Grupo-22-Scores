@@ -75,7 +75,7 @@
 .outs { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; font-weight: 700; line-height: 1; pointer-events: none; }
 .outs li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; white-space: nowrap; background: rgba(10, 16, 18, .78); border-left: 4px solid var(--k); border-radius: 4px; }
 .outs i { width: 9px; height: 13px; border-radius: 1.5px; background: #ffd21f; } .outs i[data-card='verde'] { background: #35b85a; } .outs i[data-card='roja'] { background: #ef3b2d; } .outs b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.who { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-weight: 700; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.who { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-weight: 700; text-shadow: 0 1px 6px #000; pointer-events: none; padding: 1px 12px 1px 1px; background: rgba(10, 16, 18, .62); border-radius: 22px; }
 .who b { width: 36px; height: 36px; display: grid; place-items: center; background: #ffe14d; color: #14181a; border-radius: 50%; text-shadow: none; }
 .who i { display: block; width: 104px; height: 5px; margin-top: 4px; background: rgba(0, 0, 0, .55); border-radius: 3px; overflow: hidden; }
 .who u { display: block; height: 100%; background: #b6ff5c; transform-origin: left; }

@@ -1,0 +1,55 @@
+/*
+ * El estudio de fotos: retrata a un jugador con el mismo modelo que juega el partido, de la cintura para arriba
+ * y sin fondo. Un solo lienzo de WebGL para todos; cada foto se copia a su propio lienzo.
+ */
+import type { Kit, Look, Sport } from '../data/model.ts';
+import { batches, dressOf, keeperDress, mul, type View } from './figure.ts';
+import { Crew, HMAX, HROW, HSTRIDE, type Human } from './human.ts';
+import { HFS, HVS, lookAt, paintNumbers, perspective, program } from './scene.ts';
+
+export interface Pose { sport: Sport; female: boolean; kit: Kit; look: Look; gk: boolean; /** El lugar en la formación, como en el XV. */ num: number; fue: number }
+/** Cuerpo entero hasta la cintura, o la cara sola. */
+export type Shot = 'busto' | 'cara';
+export class Studio {
+    private gl: WebGL2RenderingContext; private cv: HTMLCanvasElement; private P: ReturnType<typeof program>; private human: Human; private vao: WebGLVertexArrayObject; private count: number; private bones: WebGLTexture;
+    constructor(h: Human) {
+        const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+        if (!gl) throw new Error('webgl2');
+        this.cv = cv; this.gl = gl; this.human = h; this.P = program(gl, HVS, HFS);
+        const g = (h.mesh[2] ?? h.mesh[1] ?? h.mesh[0])!, F = HSTRIDE; this.vao = gl.createVertexArray()!; this.count = g.i.length;
+        gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
+        for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, F, 8); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
+        gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, F, 16); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, F, 20); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, F, 24);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW);
+        const tex = (src: TexImageSource, unit: number) => {
+            gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        };
+        tex(paintNumbers(), 0); if (h.skin) tex(h.skin, 2);
+        gl.activeTexture(gl.TEXTURE1); this.bones = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.bones); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, HROW, HMAX);
+        for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+        for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    }
+    get lost() { return this.gl.isContextLost(); }
+    /** La foto, de `w` por `h`. */
+    take(p: Pose, w: number, h: number, shot: Shot): HTMLCanvasElement {
+        const { gl, P } = this, S = 2, H = this.human.meta, q = H.bones, crew = new Crew(H), out = batches(), turnBy = (((p.look.f ?? 0) % 7) - 3) * 0.05 - 0.2;
+        const v: View = { i: 9, team: 0, slot: p.num, num: p.num, x: 0, z: 0, dir: turnBy, vx: 0, vz: 0, anim: 'move', at: 0, phase: 0, lift: 0, side: 1, tie: -1, how: 0, hug: 0, fue: p.fue, out: 0, look: p.look, gk: p.gk, photo: true };
+        // Sin pelota ni palo: brazos sueltos.
+        crew.begin(0, { x: 40, y: 0, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); crew.add(out, v, 'rugby', p.gk ? keeperDress([p.kit]) : dressOf(p.kit), false, p.female, null);
+        if (this.cv.width !== w * S || this.cv.height !== h * S) { this.cv.width = w * S; this.cv.height = h * S; }
+        gl.viewport(0, 0, w * S, h * S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+        const top = this.headTop(crew), face = shot === 'cara', mid = top - (face ? 0.155 : 0.35), half = face ? 0.2 : 0.39, fov = 0.24, eye = [half / Math.tan(fov / 2), mid + (face ? -0.06 : 0.02), 0];
+        const VP = mul(perspective(fov, w / h, 0.5, 30), lookAt(eye, [0, mid, 0])), n = Math.hypot(0.62, 0.62, 0.48);
+        gl.useProgram(P.p); gl.uniformMatrix4fv(P.u('VP'), false, VP); gl.uniform3f(P.u('L'), 0.62 / n, 0.62 / n, 0.48 / n); gl.uniform3f(P.u('sun'), 0.74, 0.71, 0.67); gl.uniform3f(P.u('amb'), 0.6, 0.62, 0.66);
+        gl.uniform3fv(P.u('eye'), eye); gl.uniform3f(P.u('fog'), 1, 1, 1); gl.uniform1f(P.u('shadow'), 0); gl.uniform1f(P.u('fine'), 1); gl.uniform1i(P.u('nums'), 0); gl.uniform1i(P.u('bones'), 1); gl.uniform1i(P.u('skin'), 2); gl.uniform1i(P.u('base'), 0);
+        gl.uniform3fv(P.u('rest'), [...q[14], ...q[15], ...q[18], ...q[19]]); gl.uniform1fv(P.u('leg'), H.muslo); gl.uniform3fv(P.u('eyes'), [q[22][0] + 0.19, q[22][1] - 0.06, 0]);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, HROW, 1, gl.RGBA, gl.FLOAT, crew.data.subarray(0, HROW * 4));
+        gl.bindVertexArray(this.vao); gl.drawElementsInstanced(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0, 1);
+        const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(this.cv, 0, 0, w, h);
+        return o;
+    }
+    /** La altura de la coronilla con la pose puesta: el hueso de la cabeza más lo que mide. */
+    private headTop(c: Crew) { const b = this.human.meta.bones[5], o = 5 * 12, D = c.data; return D[o + 4] * b[0] + D[o + 5] * (b[1] + 0.23) + D[o + 6] * b[2] + D[o + 7]; }
+}

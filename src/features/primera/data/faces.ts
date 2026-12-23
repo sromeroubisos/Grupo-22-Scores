@@ -1,0 +1,34 @@
+/*
+ * La cara de cada jugador. Sale entera de un número que se le pone al crearlo, así que no cambia nunca:
+ * es la misma en la cancha, en la ficha y en la presentación. Puro y determinista.
+ */
+import { createRng, hashSeed } from '../../career/engine/random.ts';
+import { lum, type Look } from './model.ts';
+
+export interface Face {
+    /** De -1 a 1, sobre la cara base: ancho, largo, mandíbula, mentón, nariz, cejas, ojos y boca. */
+    wide: number; long: number; jaw: number; chin: number; nose: number; brow: number; eyes: number; lips: number;
+    /** 0 a 2, los peinados del modelo (en el varón: con flequillo, peinado para atrás y enrulado); 3, rapado; 4, pelado. */ hair: 0 | 1 | 2 | 3 | 4;
+    /** 0 nada, 1 de unos días, 2 completa, 3 bigote, 4 chivita. */ beard: 0 | 1 | 2 | 3 | 4;
+}
+/** El número de la cara. A los guardados viejos les falta: sale de quién es. */
+export const faceSeed = (p: { id: string; look: Look }) => p.look.f ?? hashSeed(`cara:${p.id}`);
+/** El aspecto con el número puesto: lo que necesita el dibujo. */
+export function lookOf(p: { id: string; look: Look }): Look {
+    const f = faceSeed(p), dark = lum(p.look.skin) < 0.45 && lum(p.look.hair) > 0.2;
+    return p.look.f === f && !dark ? p.look : { ...p.look, f, ...(dark ? { hair: '#1b1512' } : {}) };
+}
+
+const had = new Map<string, Face>();
+export function faceOf(look: Look, female: boolean): Face {
+    const key = `${look.f ?? 0}${look.hair}${look.skin}${female ? 'f' : 'm'}`, was = had.get(key); if (was) return was;
+    const r = createRng(hashSeed(`rasgos:${look.f ?? 0}`)), n = () => r.normal(0, 0.5, -1, 1);
+    const light = lum(look.hair) > 0.3, tan = lum(look.skin);
+    const f: Face = {
+        wide: n(), long: n(), jaw: n(), chin: n(), nose: n(), brow: n(), eyes: n(), lips: n(),
+        hair: r.weighted([0, 1, 2, 3, 4] as const, (h) => (female ? [2, 1, 9, 0, 0] : [5, 3, light ? 0 : tan < 0.45 ? 6 : 1.5, 3, 0.5])[h]),
+        beard: r.weighted([0, 1, 2, 3, 4] as const, (b) => (female ? [1, 0, 0, 0, 0] : [6, 4, 3, 0.6, 0.8])[b]),
+    };
+    if (had.size > 3000) had.clear();
+    had.set(key, f); return f;
+}

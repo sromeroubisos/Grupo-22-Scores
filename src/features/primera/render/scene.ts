@@ -5,9 +5,10 @@
 import { DROP, dropBall, type Match, type Side } from '../match/core.ts';
 import type { Sport } from '../data/model.ts';
 import { rgb } from '../data/model.ts';
+import { lookOf } from '../data/faces.ts';
 import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
 import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, type Human } from './human.ts';
-import { batches, beam, dressOf, ident, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
+import { batches, beam, contrast, dressOf, ident, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
 
 /** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
 export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }; }
@@ -16,7 +17,7 @@ const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
 export function snap(m: Match): Frame {
     const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
     return {
-        views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: b.p.look, gk: b.pos === 'AR' })),
+        views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: lookOf(b.p), name: b.p.last, gk: b.pos === 'AR' })),
         ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z, vx: m.ball.vx, vy: m.ball.vy, vz: m.ball.vz, holder: loose ? -1 : m.ball.holder, ...loose },
     };
 }
@@ -163,17 +164,28 @@ void main(){
   C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), 1.);
 }`;
 /** Los cuerpos con modelo: cuatro huesos por vértice y la ropa pintada según el lugar de la prenda. */
-const HVS = `#version 300 es
+export const HVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 uv; layout(location=3) in uvec4 j; layout(location=4) in vec4 w; layout(location=5) in uvec4 k;
-uniform mat4 VP; uniform vec3 L; uniform float shadow; uniform int base; uniform sampler2D bones; uniform vec3 rest[4]; uniform float leg[10];
+uniform mat4 VP; uniform vec3 L; uniform float shadow; uniform int base; uniform sampler2D bones; uniform vec3 rest[4], eyes; uniform float leg[10];
 out vec3 N, O, P; out vec4 U; flat out float R; flat out int I;
 vec4 q(int c){ return texelFetch(bones, ivec2(c, base+gl_InstanceID), 0); }
 vec3 at(int b, vec3 v){ vec4 h = vec4(v,1.); return vec3(dot(q(b*3),h), dot(q(b*3+1),h), dot(q(b*3+2),h)); }
 void main(){
   int part = int(k.w>>4u), tag = int(k.w&15u);
   if (tag > 0 && ((int(q(${HBONES * 3 + 2}).w+.5) >> tag) & 1) == 0) { gl_Position = vec4(0.,0.,-9.,1.); return; }
-  vec4 T = q(${HBONES * 3 + 6}); vec3 r = p*1.25, a = r + n*(T.x + (part == ${PART.shirt} ? T.y + (((int(q(${HBONES * 3 + 2}).w+.5) >> 6) & 1) == 1 ? .017*(1.-smoothstep(.0,.25,uv.y*2.)) : 0.) : tag == 6 ? -.013*smoothstep(.78,.95,uv.y*2.) : 0.))*float(k.z)/255.;
+  vec4 T = q(${HBONES * 3 + 6}); vec3 r = p*1.25, a = r, f = r-eyes;
+  // La cara de cada uno, sobre la base: se deforma solo de la mandíbula para arriba.
+  if (f.y > -.17) {
+    vec4 A = q(${HBONES * 3 + 12}), B = q(${HBONES * 3 + 13}); float m = smoothstep(-.17,-.11,f.y), front = smoothstep(-.075,-.02,f.x)*m, low = (1.-smoothstep(-.085,-.02,f.y))*smoothstep(-.16,-.115,f.y);
+    a.z *= 1. + m*.055*A.x + low*.12*A.z; a.y += m*(f.y+.12)*.055*A.y;
+    a.x += low*front*(.004*A.z + .008*A.w); a.y -= low*front*.006*A.w;
+    float ns = exp(-pow(f.z/.017,2.) - pow((f.y+.034)/.024,2.))*front; a.x += ns*.0085*B.x; a.z *= 1. + ns*.3*B.x; a.y -= ns*.004*B.x;
+    float bw = exp(-pow((f.y-.022)/.014,2.))*front; a.x += bw*.0045*B.y; a.y -= bw*.004*B.y;
+    float ey = exp(-pow(f.y/.022,2.))*front; a.z += sign(f.z)*min(abs(f.z)/.03,1.)*ey*.0035*B.z;
+    float lp = exp(-pow(f.z/.026,2.) - pow((f.y+.074)/.013,2.))*front; a.x += lp*.004*B.w; a.y += lp*(f.y+.074)*.25*B.w;
+  }
+  a += n*(T.x + (part == ${PART.shirt} ? T.y + (((int(q(${HBONES * 3 + 2}).w+.5) >> 6) & 1) == 1 ? .017*(1.-smoothstep(.0,.25,uv.y*2.)) : 0.) : tag == 6 ? -.013*smoothstep(.78,.95,uv.y*2.) : 0.))*float(k.z)/255.;
   vec4 X = vec4(0.), Y = vec4(0.), Z = vec4(0.);
   for (int i=0;i<4;i++) if (w[i] > 0.) { int b = int(j[i])*3; X += q(b)*w[i]; Y += q(b+1)*w[i]; Z += q(b+2)*w[i]; }
   vec4 h = vec4(a,1.); vec3 v = vec3(dot(X,h), dot(Y,h), dot(Z,h)); N = vec3(dot(X.xyz,n), dot(Y.xyz,n), dot(Z.xyz,n));
@@ -190,10 +202,10 @@ void main(){
   if (shadow > .5) { v.xz -= L.xz/L.y * v.y; v.y = .018; }
   P = v; gl_Position = VP * vec4(v,1.);
 }`;
-const HFS = `#version 300 es
+export const HFS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec3 N, O, P; in vec4 U; flat in float R; flat in int I; out vec4 C;
-uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine; uniform sampler2D bones, nums, skin;
+uniform vec3 L, sun, amb, eye, fog, eyes; uniform float shadow, dark, fine; uniform sampler2D bones, nums, skin, names;
 vec4 t(int k){ return texelFetch(bones, ivec2(${HBONES * 3}+k, I), 0); }
 float h3(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 float ns(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -209,7 +221,15 @@ void main(){
   if (r == ${PART.skin}) {
     c = pow(S.rgb, vec3(1.25)) * X.rgb * 1.72; warm = 1.; gloss = .07; vec3 f = O - eyes;
     // Barba corta: mandíbula, mentón y bigote.
-    if (t(3).w > .5 && f.y < -.035 && f.y > -.17 && f.x > -.085) { float m = smoothstep(-.035,-.06,f.y)*smoothstep(-.085,-.05,f.x); m *= 1.-smoothstep(1.25,.8, length(vec2(f.z/.027,(f.y+.074)/.0115))); c = mix(c, H.rgb*.9, m*.62); }
+    int look = int(t(3).w+.5), beard = look & 7;
+    if (beard > 0 && f.y < -.03 && f.y > -.17 && f.x > -.085) {
+      float m = smoothstep(-.035,-.062,f.y)*smoothstep(-.085,-.05,f.x)*smoothstep(-.17,-.14,f.y), mouth = smoothstep(1.25,.8, length(vec2(f.z/.027,(f.y+.074)/.0115)));
+      float lip = smoothstep(.034,.026,abs(f.z))*smoothstep(-.071,-.066,f.y)*smoothstep(-.05,-.056,f.y), goat = smoothstep(.034,.024,abs(f.z))*smoothstep(-.05,-.056,f.y);
+      m = beard == 3 ? lip : beard == 4 ? goat*m : m; m *= 1.-mouth;
+      float grain = .82+.36*ns(O*vec3(420.,300.,420.)); c = mix(c, H.rgb*.8*grain, m*(beard == 1 ? .34 : beard == 2 ? .8 : .74));
+    }
+    // Rapado: la sombra del pelo sobre el cuero cabelludo.
+    if (look >= 8 && f.y > -.03) { float s = max(smoothstep(.058,.074,f.y+3.2*f.z*f.z), smoothstep(-.055,-.075,f.x)*smoothstep(-.02,.0,f.y)); c = mix(c, H.rgb*(.8+.4*ns(O*500.)), s*.72); }
   } else if (r == ${PART.shirt}) { // los límites salen de medir el molde: el torso no pasa de z = .8
     float m = A.w, y = U.y, z = (U.x-.5)/.4, k = 0.; bool arm = abs(z) > .74 && y > .5; cloth = 1.; c = A.rgb;
     if (m > 1.5 && m < 2.5) k = step(.5, fract(y*3.5+.1));
@@ -223,8 +243,12 @@ void main(){
     if (U.w < .16) c = t(7).rgb; else if (U.w > .905) c = t(8).rgb;
     bool back = O.x < .0;
     if (!back) { float e = length(vec2((z+.42)/.13, (y-.70)/.066)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.16) c *= .4; }
-    else if (abs(z) < .56 && y > .36 && y < .82) {
-      vec2 uv = vec2(z/1.12+.5, (y-.36)/.46), cell = vec2(mod(B.w,8.), floor(B.w/8.));
+    else if (t(8).w > .5 && abs(z) < .54 && y > .74 && y < .86) {
+      float n = t(8).w-.5; vec2 uv = vec2(z/1.08+.5, 1.-(y-.74)/.12), cell = vec2(mod(floor(n),4.), floor(floor(n)/4.));
+      vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.); vec4 q = texture(names, (cell+uv)/vec2(4.,32.)); c = mix(c, 1.-ink, q.g*.85); c = mix(c, ink, q.r);
+    }
+    else if (abs(z) < .56 && y > .29 && y < .735) {
+      vec2 uv = vec2(z/1.12+.5, (y-.29)/.445), cell = vec2(mod(B.w,8.), floor(B.w/8.));
       vec4 q = texture(nums, (cell + vec2(uv.x, 1.-uv.y)) / vec2(8.,4.)); vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.);
       c = mix(c, 1.-ink, q.g*.9); c = mix(c, ink, q.r);
     }
@@ -254,7 +278,7 @@ layout(location=0) in vec2 p; uniform mat4 VP; uniform vec2 size; out vec2 w;
 void main(){ w = p*size; gl_Position = VP*vec4(w.x,0.,w.y,1.); }`;
 const GFS = `#version 300 es
 precision highp float; in vec2 w; out vec4 C;
-uniform sampler2D lines, badge; uniform vec2 field, tex, face; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grain;
+uniform sampler2D lines, badge; uniform vec2 field, tex, face; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grain, wet, near; uniform vec3 L;
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){
@@ -270,16 +294,30 @@ void main(){
   vec2 uv = w/tex*.5+.5; vec4 t = texture(lines, vec2(uv.x,uv.y));
   c = mix(c, t.rgb, t.a*.93*(1.-m.a*.8));
   float d = length(vec3(w.x,0.,w.y)-eye);
+  // De cerca, el pasto tiene hebras: finas a lo ancho y largas hacia el fondo.
+  if (near > .5 && wet < .01 && d < 42.) { vec2 g = mat2(.83,.56,-.56,.83)*w, k = mat2(.45,-.89,.89,.45)*w; float b = ns(g*17.+2.*ns(k*5.))*.45 + ns(k*31.)*.35 + ns(g*57.)*.2; c *= 1. + (b-.5)*.5*(1.-smoothstep(14.,42.,d)); }
   c *= amb*.62 + sun*.5;
-  C = vec4(mix(c,fog,smoothstep(90.,280.,d)*.8),1.);
+  float a = 1.;
+  if (wet > .01) {
+    // Cancha de agua: refleja más cuanto más de costado se la mira, y brilla hacia la luz.
+    vec3 V = normalize(eye-vec3(w.x,0.,w.y)), nn = normalize(vec3((ns(w*5.)-.5)*.09, 1., (ns(w*5.+31.)-.5)*.09));
+    float puddle = .72 + .56*ns(w*.22), k = wet*(.07 + .5*pow(1.-V.y,3.))*puddle; c += sun*pow(max(dot(normalize(L+V),nn),0.),180.)*.5*wet; a = 1.-min(k,.45);
+  }
+  C = vec4(mix(c,fog,smoothstep(90.,280.,d)*.8),a);
 }`;
 const SVS = `#version 300 es
 layout(location=0) in vec2 p; out vec2 u; void main(){ u=p; gl_Position=vec4(p,.9999,1.); }`;
 const SFS = `#version 300 es
-precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog; uniform float horizon;
-void main(){ float k = clamp((u.y-horizon)*.9,0.,1.); vec3 c = mix(fog,top,pow(k,.7)); C = vec4(mix(c, vec3(.13,.17,.18), clamp((horizon-u.y)*3.,0.,1.)),1.); }`;
+precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog; uniform float horizon, wet;
+void main(){ float k = clamp((wet > .5 ? abs(u.y-horizon) : u.y-horizon)*.9,0.,1.); vec3 c = mix(fog,top,pow(k,.7)); C = vec4(mix(c, vec3(.13,.17,.18), wet > .5 ? 0. : clamp((horizon-u.y)*3.,0.,1.)),1.); }`;
+/** Los carteles: una sola textura con cuatro leyendas. */
+const AVS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec2 uv; uniform mat4 VP; out vec2 u; out vec3 P; void main(){ u=uv; P=p; gl_Position=VP*vec4(p,1.); }`;
+const AFS = `#version 300 es
+precision highp float; in vec2 u; in vec3 P; out vec4 C; uniform sampler2D ads; uniform vec3 lit, fog, eye;
+void main(){ C = vec4(mix(texture(ads,u).rgb*lit, fog, smoothstep(70.,260.,length(eye-P))*.75),1.); }`;
 
-function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
+export function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
     const p = gl.createProgram()!;
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) {
         const sh = gl.createShader(t)!; gl.shaderSource(sh, s); gl.compileShader(sh);
@@ -343,10 +381,10 @@ const NIGHT: Light = { L: [0.3, 0.9, 0.3], sun: [1, 1.02, 1.06], amb: [0.6, 0.66
 
 export type Quality = 'alta' | 'media' | 'baja';
 /** Qué se dibuja en cada nivel. `scale` es el tope de píxeles por punto de pantalla. */
-export const TIER: Record<Quality, { body: 0 | 1 | 2; /** Cuántos van en el mejor detalle; el resto usa el siguiente. */ near: number; shadows: number; crowd: number; scale: number; lines: number; fine: number }> = {
-    alta: { body: 2, near: 8, shadows: 4, crowd: 0.95, scale: 2, lines: 4096, fine: 2 },
-    media: { body: 1, near: 8, shadows: 2, crowd: 1.3, scale: 1.5, lines: 2048, fine: 1 },
-    baja: { body: 0, near: 0, shadows: 1, crowd: 2, scale: 1, lines: 2048, fine: 0 },
+export const TIER: Record<Quality, { body: 0 | 1 | 2; /** Cuántos van en el mejor detalle; el resto usa el siguiente. */ near: number; shadows: number; crowd: number; scale: number; lines: number; fine: number; /** Reflejo en la cancha mojada: 0 no, 1 gente y carteles, 2 también los arcos. */ mirror: 0 | 1 | 2 }> = {
+    alta: { body: 2, near: 8, shadows: 4, crowd: 0.95, scale: 2, lines: 4096, fine: 2, mirror: 2 },
+    media: { body: 1, near: 8, shadows: 2, crowd: 1.3, scale: 1.5, lines: 2048, fine: 1, mirror: 1 },
+    baja: { body: 0, near: 0, shadows: 1, crowd: 2, scale: 1, lines: 2048, fine: 0, mirror: 0 },
 };
 export type CamId = 'tv' | 'baja' | 'opuesta' | 'esquina' | 'detras' | 'frente' | 'hombro' | 'aerea';
 /** `dir` es hacia dónde mira: fijo, o según para dónde ataca tu equipo ('ataque' y 'contra'). */
@@ -387,12 +425,15 @@ export class Scene {
     /** Hacia dónde mira la cámara sobre el piso: los controles se mueven según esto. */
     fwd: [number, number] = [0, -1];
     hype = 0;
+    private signs: Prog; private signsTex: WebGLTexture; private signsMesh: { g: Group; vao: WebGLVertexArrayObject; n: number }[]; private bright: boolean;
+    private names: WebGLTexture; private namesCv = document.createElement('canvas'); private cells = new Map<string, number>();
+    private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }[] = []; private spat = 0;
 
     constructor(canvas: HTMLCanvasElement, m: Match, opt: { female: boolean; quality: Quality; human?: Human | null }) {
         const gl = canvas.getContext('webgl2', { antialias: opt.quality !== 'baja', stencil: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) throw new Error('webgl2');
         this.gl = gl; this.canvas = canvas; this.sport = m.sport; this.female = opt.female; this.quality = opt.quality;
-        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, GFS); this.sky = program(gl, SVS, SFS); this.human = null;
+        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, GFS); this.sky = program(gl, SVS, SFS); this.signs = program(gl, AVS, AFS); this.human = null;
         for (const id of Object.keys(GEO) as MeshId[]) this.meshes[id] = this.mesh(id);
         this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -411,6 +452,14 @@ export class Scene {
         this.lines = this.texture(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)), true);
         this.badge = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.generateMipmap(gl.TEXTURE_2D);
         this.nums = this.texture(paintNumbers(), true);
+        this.namesCv.width = 1024; this.namesCv.height = 1024; this.names = this.texture(this.namesCv, true);
+        this.bright = st >= 4; const [A, B] = m.teams;
+        this.signsTex = this.texture(paintSigns([[A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [B.name, B.kit.a]]), true);
+        this.signsMesh = signGeo(m.sport).map(({ g, v }) => {
+            const vao = gl.createVertexArray()!; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+            for (const [l, n, o] of [[0, 3, 0], [1, 2, 12]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 20, o); }
+            gl.bindVertexArray(null); return { g, vao, n: v.length / 5 };
+        });
         const all = stadium(m.sport, st, [m.teams[0].kit.a, m.teams[0].kit.b], [m.teams[1].kit.a, m.teams[1].kit.b], TIER[opt.quality].crowd);
         for (const g of Object.keys(all) as Group[]) for (const id of Object.keys(all[g]) as MeshId[]) { const b = all[g][id]; if (b.n) { const k = this.mesh(id, b.data.subarray(0, b.n * STRIDE)); this.statics.push({ id, vao: k.vao, n: k.n, count: b.n, g }); } }
     }
@@ -473,6 +522,29 @@ export class Scene {
         for (const p of this.people.values()) gl.deleteVertexArray(p.vao);
         this.people.clear(); if (this.skin) gl.deleteTexture(this.skin);
         this.skin = h.skin ? this.texture(h.skin, true) : null; this.crew = new Crew(h.meta); this.human = h;
+    }
+    /** En qué celda está el apellido. Se pinta la primera vez que aparece: un cambio trae uno nuevo. */
+    private nameCell(name: string, fresh: { on: boolean }) {
+        const had = this.cells.get(name); if (had) return had;
+        if (this.cells.size >= 128) return 0;
+        const n = this.cells.size, g = this.namesCv.getContext('2d')!, t = name.toUpperCase(); let px = 28;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
+        do g.font = `900 ${px}px Outfit, Arial, sans-serif`; while (g.measureText(t).width > 238 && --px > 12);
+        const x = (n % 4) * 256 + 128, y = Math.floor(n / 4) * 32 + 17; g.strokeStyle = '#0f0'; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = '#f00'; g.fillText(t, x, y);
+        this.cells.set(name, n + 1); fresh.on = true; return n + 1;
+    }
+    /** Gotas de la cancha mojada y pasto que salta: poca cosa y chica, para que se note el golpe. */
+    private spray(f: Frame, dt: number, out: Batches) {
+        const rugby = this.sport === 'rugby', b = f.ball, sp = Math.hypot(b.vx, b.vz); this.spat += dt;
+        const put = (x: number, z: number, vx: number, vz: number, n: number) => { for (let i = 0; i < n && this.bits.length < 60; i++) { const a = Math.random() * 6.28, q = 0.4 + Math.random(); this.bits.push({ x, y: 0.05, z, vx: vx + Math.cos(a) * q, vy: 1 + Math.random() * 1.6, vz: vz + Math.sin(a) * q, t: 0 }); } };
+        if (this.spat > 0.03 && dt > 0) {
+            this.spat = 0;
+            if (!rugby && b.y < 0.2 && sp > 9) put(b.x, b.z, b.vx * 0.22, b.vz * 0.22, 2);
+            if (rugby) for (const v of f.views) if (v.anim === 'fall' && v.at < 0.16) put(v.x, v.z, v.vx * 0.3, v.vz * 0.3, 1);
+        }
+        for (const q of this.bits) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= 9 * dt; }
+        this.bits = this.bits.filter((q) => q.y > 0 && q.t < 0.8);
+        for (const q of this.bits) { const m = ident(); move(m, q.x, q.y, q.z); const r = (rugby ? 0.02 : 0.011) * (1 - q.t); out.ball.add(scale(m, r, r, r), rugby ? [0.16, 0.34, 0.12] : [0.82, 0.92, 1], rugby ? 0 : 8); }
     }
     dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 
@@ -567,10 +639,14 @@ export class Scene {
         // El que agarra a otro se dibuja después: las manos necesitan saber dónde quedó el cuerpo.
         const shown = new Set(order.map((v) => v.i)), tied = (v: View) => v.tie >= 0 && shown.has(v.tie), line: View[] = [];
         for (const v of order) if (!tied(v)) { line.push(v); for (const w of order) if (w.tie === v.i) line.push(w); }
+        const fresh = { on: false };
         for (const v of line) {
+            v.tag = v.name && !v.gk && this.crew ? this.nameCell(v.name, fresh) : 0;
             const own = b.holder === v.i || (rugby && b.holder < 0 && v.anim === 'fall' && v.hug === 1 && v.at < 0.6);
             rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
         }
+        if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
+        if (tier.mirror) this.spray(f, replay ? 0 : dt, out);
         // Pelota
         const bm = ident(); const hold = rugby ? rig.held : null; if (hold) bm.set(hold); else move(bm, b.x, Math.max(b.y, rugby ? BALL[1] : 0.06), b.z);
         if (rugby) {
@@ -592,20 +668,10 @@ export class Scene {
         // Cielo
         gl.disable(gl.DEPTH_TEST); gl.useProgram(this.sky.p); gl.uniform3fv(this.sky.u('top'), li.top); gl.uniform3fv(this.sky.u('fog'), li.fog);
         const dy = this.look[1] - this.eye[1], dh = Math.hypot(this.look[0] - this.eye[0], this.look[2] - this.eye[2]);
+        const wet = !rugby && tier.mirror ? 1 : 0; gl.uniform1f(this.sky.u('wet'), wet);
         gl.uniform1f(this.sky.u('horizon'), -Math.tan(Math.atan2(dy, dh)) / Math.tan(this.fov / 2));
         gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        // Cancha
-        gl.enable(gl.DEPTH_TEST); gl.useProgram(this.ground.p);
-        const G = this.ground;
-        gl.uniformMatrix4fv(G.u('VP'), false, VP); gl.uniform2f(G.u('size'), 260, 260); gl.uniform2fv(G.u('field'), rugby ? [62, 38] : [50, 31]); gl.uniform2fv(G.u('tex'), this.lines2);
-        const col = rugby ? [[0.2, 0.47, 0.17], [0.25, 0.54, 0.2], [0.17, 0.38, 0.16]] : [[0.08, 0.36, 0.68], [0.085, 0.375, 0.7], [0.13, 0.48, 0.4]];
-        gl.uniform3fv(G.u('g1'), col[0]); gl.uniform3fv(G.u('g2'), col[1]); gl.uniform3fv(G.u('outer'), col[2]);
-        gl.uniform3fv(G.u('sun'), li.sun); gl.uniform3fv(G.u('amb'), li.amb); gl.uniform3fv(G.u('fog'), li.fog); gl.uniform3fv(G.u('eye'), ey);
-        gl.uniform1f(G.u('stripe'), rugby ? 10 : 11.4); gl.uniform1f(G.u('grain'), rugby ? 0.34 : 0.12);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lines); gl.uniform1i(G.u('lines'), 0);
-        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.uniform1i(G.u('badge'), 3); gl.uniform2fv(G.u('face'), this.face); gl.uniform1f(G.u('logo'), rugby ? 4.16 : 3.68); gl.activeTexture(gl.TEXTURE0);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
+        gl.enable(gl.DEPTH_TEST);
         // Huesos: una fila por jugador.
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones);
         if (rig.n) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.crew ? HROW : ROW, rig.n, gl.RGBA, gl.FLOAT, rig.data);
@@ -630,6 +696,39 @@ export class Scene {
             const k = Math.min(rig.n, tier.near); group(this.personMesh(tier.body), 0, k); group(this.personMesh(tier.body - 1), k, rig.n - k);
         };
         for (const id of Object.keys(out) as MeshId[]) this.upload(id, out);
+        const X = rugby ? 64 : 51, Z = rugby ? 39 : 31, vx = this.look[0] - this.eye[0], vz = this.look[2] - this.eye[2], vl = Math.hypot(vx, vz) || 1;
+        // La tribuna desde donde se filma no se dibuja, y la que queda a la espalda tampoco.
+        const hidden = (g: Group) => { const [ox, oz] = OUT[g]; return !!(ox || oz) && (this.eye[0] * ox + this.eye[2] * oz > (ox ? X : Z) || (vx * ox + vz * oz) / vl < -0.7); };
+        const signs = (M: M4) => {
+            const Q = this.signs, k = this.bright ? [1, 1, 1] : [0, 1, 2].map((i) => Math.min(1, li.amb[i] * 0.62 + li.sun[i] * 0.45));
+            gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u('VP'), false, M); gl.uniform3fv(Q.u('lit'), k); gl.uniform3fv(Q.u('fog'), li.fog); gl.uniform3fv(Q.u('eye'), ey); gl.uniform1i(Q.u('ads'), 0);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.signsTex);
+            for (const q of this.signsMesh) if (!hidden(q.g)) { gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); }
+            gl.bindTexture(gl.TEXTURE_2D, this.nums);
+        };
+        gl.uniform1i((gl.useProgram(D.p), D).u('names'), 4); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.names); gl.activeTexture(gl.TEXTURE0);
+        if (wet) {
+            // El reflejo: lo mismo, dado vuelta y debajo del piso, que se pinta encima apenas transparente.
+            const M = mul(VP, scale(ident(), 1, -1, 1)); gl.frontFace(gl.CW);
+            gl.useProgram(D.p); gl.uniformMatrix4fv(D.u('VP'), false, M); people(true); gl.uniformMatrix4fv(D.u('VP'), false, VP);
+            gl.useProgram(P.p); gl.uniformMatrix4fv(P.u('VP'), false, M); gl.uniform1f(P.u('time'), time); gl.uniform1f(P.u('hype'), this.hype); for (const id of parts) this.run(id, out);
+            if (tier.mirror > 1) for (const s of this.statics) if (s.g === 'c') { gl.bindVertexArray(s.vao); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, s.count); }
+            gl.uniformMatrix4fv(P.u('VP'), false, VP); signs(M); gl.frontFace(gl.CCW);
+        }
+        // Cancha
+        gl.useProgram(this.ground.p);
+        const G = this.ground;
+        gl.uniformMatrix4fv(G.u('VP'), false, VP); gl.uniform2f(G.u('size'), 260, 260); gl.uniform2fv(G.u('field'), rugby ? [62, 38] : [50, 31]); gl.uniform2fv(G.u('tex'), this.lines2);
+        const col = rugby ? [[0.2, 0.47, 0.17], [0.25, 0.54, 0.2], [0.17, 0.38, 0.16]] : [[0.08, 0.36, 0.68], [0.085, 0.375, 0.7], [0.13, 0.48, 0.4]];
+        gl.uniform3fv(G.u('g1'), col[0]); gl.uniform3fv(G.u('g2'), col[1]); gl.uniform3fv(G.u('outer'), col[2]);
+        gl.uniform3fv(G.u('sun'), li.sun); gl.uniform3fv(G.u('amb'), li.amb); gl.uniform3fv(G.u('fog'), li.fog); gl.uniform3fv(G.u('eye'), ey);
+        gl.uniform1f(G.u('stripe'), rugby ? 10 : 11.4); gl.uniform1f(G.u('grain'), rugby ? 0.34 : 0.12);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lines); gl.uniform1i(G.u('lines'), 0);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.uniform1i(G.u('badge'), 3); gl.uniform2fv(G.u('face'), this.face); gl.uniform1f(G.u('logo'), rugby ? 4.16 : 3.68); gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1f(G.u('wet'), wet); gl.uniform1f(G.u('near'), tier.fine); gl.uniform3fv(G.u('L'), li.L); gl.bindVertexArray(this.quad);
+        if (wet) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, this.nums);
+
         // Sombras: se aplastan contra el piso, una pasada por luz. Cada luz usa su bit para no sumarse consigo misma.
         const lamps = this.lamps.slice(0, tier.shadows), dark = lamps.length > 1 ? 0.62 / (lamps.length + 0.6) : 0.42;
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
@@ -644,11 +743,9 @@ export class Scene {
         gl.depthMask(true); gl.disable(gl.BLEND);
         gl.useProgram(D.p); people(); gl.useProgram(P.p);
         for (const id of parts) this.run(id, out);
-        const X = rugby ? 64 : 51, Z = rugby ? 39 : 31, vx = this.look[0] - this.eye[0], vz = this.look[2] - this.eye[2], vl = Math.hypot(vx, vz) || 1;
+        signs(VP); gl.useProgram(P.p);
         for (const s of this.statics) {
-            const [ox, oz] = OUT[s.g];
-            // La tribuna desde donde se filma no se dibuja, y la que queda a la espalda tampoco.
-            if ((ox || oz) && (this.eye[0] * ox + this.eye[2] * oz > (ox ? X : Z) || (vx * ox + vz * oz) / vl < -0.7)) continue;
+            if (hidden(s.g)) continue;
             const side = s.g === 'pw' ? -1 : s.g === 'pe' ? 1 : 0, ghost = side !== 0 && this.eye[0] * side > 50 && this.look[0] * side < 50;
             if (ghost) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.16); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); }
             gl.bindVertexArray(s.vao); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, s.count);
@@ -675,12 +772,12 @@ export class Scene {
     }
 }
 
-function perspective(fov: number, asp: number, n: number, f: number): M4 {
+export function perspective(fov: number, asp: number, n: number, f: number): M4 {
     const t = 1 / Math.tan(fov / 2), m = new Float32Array(16);
     m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = (2 * f * n) / (n - f);
     return m;
 }
-function lookAt(e: number[], c: number[]): M4 {
+export function lookAt(e: number[], c: number[]): M4 {
     let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let q = Math.hypot(zx, zy, zz) || 1; zx /= q; zy /= q; zz /= q;
     let xx = zz, xz = -zx; q = Math.hypot(xx, xz) || 1; xx /= q; xz /= q;
     const yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;
@@ -688,7 +785,7 @@ function lookAt(e: number[], c: number[]): M4 {
 }
 
 /* ---------- texturas ---------- */
-function paintNumbers() {
+export function paintNumbers() {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
     const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Outfit, Arial, sans-serif'; g.lineJoin = 'round';
     g.globalCompositeOperation = 'lighter';
@@ -731,6 +828,24 @@ function paintLines(sport: Sport, half: [number, number], w: number) {
     return c;
 }
 
+/** Las cuatro leyendas de los carteles, una por renglón, con el color de cada club. */
+function paintSigns(rows: [string, string][]) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
+    rows.forEach(([t, bg], i) => {
+        g.fillStyle = bg; g.fillRect(0, i * 128, 1024, 128); g.fillStyle = contrast(bg); let px = 92; const s = t.toUpperCase();
+        do g.font = `900 ${px}px Outfit, Arial, sans-serif`; while (g.measureText(s).width > 940 && --px > 30);
+        g.fillText(s, 512, i * 128 + 69);
+    });
+    return c;
+}
+/** Los frentes de los carteles, apoyados sobre las cajas de la tribuna: mismos lugares y mismo orden. */
+function signGeo(sport: Sport): { g: Group; v: number[] }[] {
+    const X = sport === 'rugby' ? 66 : 53, Z = sport === 'rugby' ? 42 : 34, l: Record<string, number[]> = { n: [], s: [], w: [], e: [] };
+    const quad = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, y: number) => v.push(x + dx * s * 3.6, y, z + dz * s * 3.6, (s + 1) / 2, (row + (y > 0.5 ? 0.02 : 0.98)) / 4); p(-1, 0); p(1, 0); p(1, 0.9); p(-1, 0); p(1, 0.9); p(-1, 0.9); };
+    for (const s of [-1, 1]) { for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) quad(s < 0 ? l.n : l.s, x, s * (Z - 1.7), -s, 0, i % 4); for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) quad(s < 0 ? l.w : l.e, s * (X - 1.3), z, 0, s, (i + 1) % 4); }
+    return Object.entries(l).map(([g, v]) => ({ g: g as Group, v }));
+}
+
 /* ---------- estadio ---------- */
 function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: number): Record<Group, Batches> {
     const all: Record<Group, Batches> = { c: batches(), n: batches(), s: batches(), e: batches(), w: batches(), pw: batches(), pe: batches() };
@@ -758,7 +873,7 @@ function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: numbe
         // Banderines
         for (const x of rugby ? [-50, -28, 0, 28, 50] : [-45.7, 45.7]) for (const s of [-1, 1]) { const z = s * (rugby ? 35.6 : 27.8); beam(o, x, 1.3, z, x, 0, z, 0.025, wh); box(x + 0.2, 1.15, z, 0.4, 0.28, 0.02, H[0]); }
         // Carteles
-        const ads: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], H[1]];
+        const ads: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], A[0]];
         for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), 7.2, 0.9, 0.14, ads[i % 4], lv >= 4 ? 8 : 0); }
         for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, 0.9, 7.2, ads[(i + 1) % 4], lv >= 4 ? 8 : 0); }
     }
@@ -787,7 +902,7 @@ function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st: numbe
     if (lv >= 3) for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; stand(Z * 2 - 4, Math.round(rows * 0.75), (u, v) => [s * (X + v), u], Math.PI / 2, fill * 0.9, lv >= 4, 0); }
     o = all.c;
     // Torres de luz
-    if (lv >= 2) for (const x of [-X - 6, X + 6]) for (const z of [-Z - 5, Z + 9]) { beam(o, x, 27, z, x, 0, z, 0.32, [0.6, 0.62, 0.66]); box(x, 28, z, 5.5, 3, 0.5, [1, 0.99, 0.9], lv >= 3 ? 8 : 0, x * z > 0 ? 0.6 : -0.6); }
+    if (lv >= 2) for (const x of [-X - 6, X + 6]) for (const z of [-Z - 5, Z + 9]) { o = x < 0 ? all.w : all.e; beam(o, x, 27, z, x, 0, z, 0.32, [0.6, 0.62, 0.66]); box(x, 28, z, 5.5, 3, 0.5, [1, 0.99, 0.9], lv >= 3 ? 8 : 0, x * z > 0 ? 0.6 : -0.6); }
     // Árboles en las canchas chicas
     if (lv <= 3) for (let i = 0; i < 116; i++) {
         const along = i < 88, s = i % 2 ? 1 : -1, x = along ? -120 + (i / 88) * 240 : s * (X + 14 + rnd() * 26), z = along ? s * (Z + (lv >= 2 ? 22 : 12) + rnd() * 16) : -50 + rnd() * 100, h = 5 + rnd() * 6, g = 0.75 + rnd() * 0.4;

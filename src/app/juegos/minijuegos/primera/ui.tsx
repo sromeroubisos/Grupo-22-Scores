@@ -1,7 +1,7 @@
 'use client';
 
 import type { Zone } from '@/features/primera/season/zones';
-import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
 import { PATTERNS, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
 import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
@@ -174,15 +174,17 @@ export function toResult(sport: Sport, h: string, a: string, r: MatchResult, kno
 
 const LONG: Record<string, string> = { PJ: 'Partidos jugados', G: 'Ganados', E: 'Empatados', P: 'Perdidos', PF: 'Puntos a favor', PC: 'Puntos en contra', GF: 'Goles a favor', GC: 'Goles en contra', Dif: 'Diferencia', Bon: 'Puntos bonus', Pts: 'Puntos' };
 /** La tabla, siempre entera: las filas se achican para entrar en el alto que haya. Cada zona va pintada y con su etiqueta al costado. */
-export function Table({ sport, rows, name, kit, mine, zone }: { sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
+/** El nombre de un equipo que se puede tocar para verlo por dentro. */
+export function TeamName({ onClick, children }: { onClick?: () => void; children: ReactNode }) { return onClick ? <button type="button" className={s.name} onClick={(e) => { e.stopPropagation(); onClick(); }}>{children}</button> : <>{children}</>; }
+export function Table({ sport, rows, name, kit, mine, zone, onTeam }: { /** Abre la ficha de un equipo. */ onTeam?: (id: string) => void; sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
     const cols = ['PJ', 'G', 'E', 'P', ...(sport === 'rugby' ? ['PF', 'PC'] : ['GF', 'GC']), 'Dif', ...(sport === 'rugby' ? ['Bon'] : []), 'Pts'], groups: { z: Zone | null; list: { r: Row; i: number }[] }[] = [];
     rows.forEach((r, i) => { const z = zone(r, i), last = groups.at(-1); if (last && last.z?.label === z?.label) last.list.push({ r, i }); else groups.push({ z, list: [{ r, i }] }); });
     const tags = groups.some((g) => g.z);
     return <div className={s.fit} style={{ '--n': rows.length + 1, '--z': groups.length } as CSSProperties}><table className={s.table}>
         <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}>{q}</abbr></th>)}{tags && <th scope="col"><span className={s.sr}>Qué se juega</span></th>}</tr></thead>
         {groups.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z?.kind}>
-            {list.map(({ r, i }, at) => <tr key={r.id} data-me={mine.includes(r.id) || undefined}>
-                <td>{i + 1}</td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row">{name(r.id)}</th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{tags && !at && <td className={s.zone} rowSpan={list.length} title={z?.label}>{z?.label.split(' · ').map((q) => <span key={q}>{q}</span>)}</td>}</tr>)}
+            {list.map(({ r, i }, at) => <tr key={r.id} data-me={mine.includes(r.id) || undefined} data-tap={onTeam ? true : undefined} onClick={onTeam && (() => onTeam(r.id))}>
+                <td>{i + 1}</td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName></th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{tags && !at && <td className={s.zone} rowSpan={list.length} title={z?.label}>{z?.label.split(' · ').map((q) => <span key={q}>{q}</span>)}</td>}</tr>)}
         </tbody>)}
     </table></div>;
 }

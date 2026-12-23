@@ -134,3 +134,16 @@ button.crestBtn { min-height: 46px; display: flex; align-items: center; justify-
 .past small { display: block; font-size: 13px; opacity: .8; }
 .pastTitle { margin: 12px 0 8px; font-size: 16px; }
 .format strong, .format small { display: block; line-height: 1.2; } .format small { font-size: 13px; font-weight: 500; }
+
+/* los otros torneos y la ficha de un equipo */
+.tours { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.tours button { width: 100%; min-height: 62px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 14px 7px 10px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
+.tours strong { display: block; font-size: 16px; font-weight: 800; line-height: 1.15; } .tours small { display: block; font-size: 13px; line-height: 1.25; } .tours b { font-weight: 800; } .tours em { font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; }
+.rival { min-height: 0; }
+.card { display: grid; gap: 5px; } .card > strong { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; line-height: 1.1; } .card > strong b { margin-left: auto; font-size: 26px; font-weight: 900; line-height: 1; } .card small { font-size: 13px; line-height: 1.25; }
+.card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; font-size: 13px; } .card dl div { display: flex; justify-content: space-between; gap: 6px; } .card dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .card dd { margin: 0; font-weight: 800; }
+.form { display: flex; gap: 4px; } .form i { width: 24px; height: 24px; display: grid; place-items: center; font-size: 13px; font-style: normal; font-weight: 900; color: #fff; background: #5b6670; border-radius: 5px; } .form i[data-w='G'] { background: #17652f; } .form i[data-w='P'] { background: #a5202b; }
+.tourBar { flex: 1; min-width: 0; align-self: center; margin: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; }
+.cupState { margin: 0 0 4px; font-size: 16px; font-weight: 800; } .cupState[data-on] { color: #17652f; }
+.cupsNow { width: 100%; display: grid; gap: 4px; padding: 9px 14px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .cupsNow strong, .cupsNow span { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .cupsNow strong { font-size: 15px; font-weight: 800; } .cupsNow em { font-size: 13px; font-style: normal; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } .cupsNow b { font-weight: 800; }
+canvas.mug { width: 66px; height: 66px; flex: none; background: var(--card, #fff); border-radius: 8px; } .card canvas.mug { width: 58px; height: 58px; background: rgba(0, 0, 0, .06); }
