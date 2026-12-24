@@ -277,6 +277,9 @@ export async function GET(req: NextRequest) {
                         points_override_reason
                     `)
                     .eq('tournament_id', tournamentId)
+                    // Un organizador logueado sí lee los ocultos: la tabla es la
+                    // misma para todos.
+                    .not('is_visible', 'is', false)
                     .in('status', [...FINAL_STANDINGS_STATUSES]);
 
                 if (fallbackPhaseId) query = query.eq('phase_id', fallbackPhaseId);
@@ -292,6 +295,7 @@ export async function GET(req: NextRequest) {
                         points_override_reason
                     `)
                     .eq('tournament_id', tournamentId)
+                    .not('is_visible', 'is', false)
                     .in('status', [...FINAL_STANDINGS_STATUSES]);
 
                 if (fallbackPhaseId) query = query.eq('phase_id', fallbackPhaseId);

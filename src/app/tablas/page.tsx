@@ -1,212 +1,297 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import ExportImage from '@/components/ExportImage';
+import TeamLogo from '@/components/TeamLogo';
+import { useSport } from '@/context/SportContext';
+import {
+    groupTournaments,
+    pickDefaultTournament,
+    pickPhase,
+    type PublicPhase,
+    type PublicTableRow,
+    type PublicTableTournament,
+} from '@/lib/standings/publicTables';
 import styles from './page.module.css';
 
-// TODO: datos mock — conectar a standings reales
-// Mock data
-const tournaments = [
-    { id: 'apertura-2026', name: 'Torneo Apertura 2026', categories: ['Primera División', 'Reserva', 'M21'] },
-    { id: 'liga-nacional-2026', name: 'Liga Nacional 2026', categories: ['Primera División'] },
-];
+type TournamentTables = { id: string; season: string; phases: PublicPhase[] };
+type Loaded<T> = { key: string; data: T | null };
 
-const standingsData = {
-    'apertura-2026': {
-        'Primera División': [
-            { pos: 1, team: 'Club Atlético', logo: '🔵', played: 8, won: 7, drawn: 0, lost: 1, pf: 245, pa: 120, diff: 125, bonus: 4, points: 32, trend: 'up' },
-            { pos: 2, team: 'Racing Club', logo: '🟢', played: 8, won: 6, drawn: 1, lost: 1, pf: 210, pa: 135, diff: 75, bonus: 3, points: 28, trend: 'up' },
-            { pos: 3, team: 'San Lorenzo', logo: '🟡', played: 8, won: 5, drawn: 1, lost: 2, pf: 195, pa: 148, diff: 47, bonus: 3, points: 24, trend: 'same' },
-            { pos: 4, team: 'CASI', logo: '⚪', played: 8, won: 5, drawn: 0, lost: 3, pf: 180, pa: 155, diff: 25, bonus: 2, points: 22, trend: 'down' },
-            { pos: 5, team: 'Deportivo FC', logo: '🔴', played: 8, won: 4, drawn: 1, lost: 3, pf: 165, pa: 160, diff: 5, bonus: 2, points: 19, trend: 'up' },
-            { pos: 6, team: 'Hindu Club', logo: '🟠', played: 8, won: 4, drawn: 0, lost: 4, pf: 155, pa: 165, diff: -10, bonus: 1, points: 17, trend: 'down' },
-            { pos: 7, team: 'Newman', logo: '🔴', played: 8, won: 3, drawn: 1, lost: 4, pf: 140, pa: 170, diff: -30, bonus: 2, points: 15, trend: 'up' },
-            { pos: 8, team: 'Belgrano AC', logo: '🔵', played: 8, won: 3, drawn: 0, lost: 5, pf: 135, pa: 178, diff: -43, bonus: 1, points: 13, trend: 'same' },
-            { pos: 9, team: 'Pucará', logo: '🟣', played: 8, won: 2, drawn: 1, lost: 5, pf: 120, pa: 185, diff: -65, bonus: 1, points: 10, trend: 'down' },
-            { pos: 10, team: 'La Plata RC', logo: '⚫', played: 8, won: 2, drawn: 0, lost: 6, pf: 110, pa: 190, diff: -80, bonus: 0, points: 8, trend: 'down' },
-            { pos: 11, team: 'Los Tilos', logo: '🟤', played: 8, won: 1, drawn: 1, lost: 6, pf: 95, pa: 200, diff: -105, bonus: 1, points: 6, trend: 'same' },
-            { pos: 12, team: 'Universitario', logo: '🔵', played: 8, won: 0, drawn: 0, lost: 8, pf: 70, pa: 214, diff: -144, bonus: 0, points: 0, trend: 'down' },
-        ],
-        'Reserva': [
-            { pos: 1, team: 'Racing Club', logo: '🟢', played: 8, won: 7, drawn: 1, lost: 0, pf: 220, pa: 95, diff: 125, bonus: 5, points: 35, trend: 'up' },
-            { pos: 2, team: 'Club Atlético', logo: '🔵', played: 8, won: 6, drawn: 0, lost: 2, pf: 195, pa: 110, diff: 85, bonus: 3, points: 27, trend: 'same' },
-            { pos: 3, team: 'CASI', logo: '⚪', played: 8, won: 5, drawn: 1, lost: 2, pf: 180, pa: 125, diff: 55, bonus: 3, points: 24, trend: 'up' },
-        ],
-    }
-};
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+
+async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`${url} respondió ${response.status}`);
+    return response.json() as Promise<T>;
+}
+
+/** `data: null` con la misma `key` quiere decir que el pedido falló. */
+function useJson<T>(url: string | null, attempt: number) {
+    const key = `${url}#${attempt}`;
+    const [loaded, setLoaded] = useState<Loaded<T> | null>(null);
+
+    useEffect(() => {
+        if (!url) return;
+        const controller = new AbortController();
+        readJson<T>(url, controller.signal)
+            .then((data) => setLoaded({ key, data }))
+            .catch((error) => {
+                if (controller.signal.aborted) return;
+                console.warn('[tablas]', error);
+                setLoaded({ key, data: null });
+            });
+        return () => controller.abort();
+    }, [url, key]);
+
+    const current = loaded?.key === key ? loaded : null;
+    return { data: current?.data ?? null, failed: current !== null && current.data === null };
+}
+
+function StandingsTable({ rows, sport }: { rows: PublicTableRow[]; sport: string }) {
+    const rugby = sport.startsWith('rugby');
+    const showBonus = rows.some((row) => row.bonus !== 0);
+    return (
+        <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+                <thead>
+                    <tr>
+                        <th className={styles.thPos}>Pos</th>
+                        <th className={styles.thTeam}>Equipo</th>
+                        <th className={styles.thPoints}>Pts</th>
+                        <th>PJ</th>
+                        <th>G</th>
+                        <th>E</th>
+                        <th>P</th>
+                        <th>{rugby ? 'PF' : 'GF'}</th>
+                        <th>{rugby ? 'PC' : 'GC'}</th>
+                        <th>Dif</th>
+                        {showBonus && <th>Bonus</th>}
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map((row) => (
+                        <tr key={row.clubId} className={styles.tableRow}>
+                            <td><span className={styles.position}>{row.position}</span></td>
+                            <td>
+                                <Link href={`/clubs/${row.clubId}`} className={styles.teamCell} prefetch={false}>
+                                    <TeamLogo name={row.team} logoUrl={row.logo} teamId={row.clubId} size={26} />
+                                    <span className={styles.teamName}>{row.team}</span>
+                                </Link>
+                            </td>
+                            <td className={styles.points}>{row.points}</td>
+                            <td>{row.played}</td>
+                            <td>{row.won}</td>
+                            <td>{row.drawn}</td>
+                            <td>{row.lost}</td>
+                            <td>{row.scored}</td>
+                            <td>{row.conceded}</td>
+                            <td className={row.difference > 0 ? styles.positive : row.difference < 0 ? styles.negative : undefined}>
+                                {signed(row.difference)}
+                            </td>
+                            {showBonus && <td>{row.bonus}</td>}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function TableSkeleton() {
+    return (
+        <div className={styles.skeleton} role="status" aria-label="Cargando posiciones">
+            {Array.from({ length: 12 }, (_, index) => <span key={index} className={styles.skeletonRow} />)}
+        </div>
+    );
+}
+
+function Retry({ text, onRetry }: { text: string; onRetry: () => void }) {
+    return (
+        <div className={styles.message} role="alert">
+            <p>{text}</p>
+            <button type="button" className={styles.retry} onClick={onRetry}>Reintentar</button>
+        </div>
+    );
+}
 
 export default function TablasPage() {
-    const [selectedTournament, setSelectedTournament] = useState('apertura-2026');
-    const [selectedCategory, setSelectedCategory] = useState('Primera División');
-    const tableRef = useRef<HTMLDivElement>(null);
+    const { activeSports, selectedSport, setSelectedSport } = useSport();
+    const [attempt, setAttempt] = useState(0);
+    const [chosenId, setChosenId] = useState<string | null>(null);
+    const [chosenPhase, setChosenPhase] = useState<string | null>(null);
 
-    const currentTournament = tournaments.find(t => t.id === selectedTournament);
-    const standings = standingsData[selectedTournament as keyof typeof standingsData]?.[selectedCategory as keyof typeof standingsData['apertura-2026']] || [];
+    // Un enlace compartido (`/tablas?torneo=…`) abre ese torneo. Se lee después de
+    // montar: el servidor no conoce la dirección y tiene que pintar lo mismo.
+    useEffect(() => {
+        const fromUrl = new URLSearchParams(window.location.search).get('torneo');
+        if (fromUrl) setChosenId(fromUrl);
+    }, []);
+
+    const index = useJson<{ tournaments: PublicTableTournament[] }>('/api/public/tablas', attempt);
+    const list = useMemo(() => {
+        const visible = new Set<string>(activeSports.map((sport) => sport.id));
+        return (index.data?.tournaments ?? []).filter((item) => visible.has(item.sport));
+    }, [index.data, activeSports]);
+    const sports = useMemo(() => activeSports.filter((sport) => list.some((item) => item.sport === sport.id)), [activeSports, list]);
+
+    const chosen = list.find((item) => item.id === chosenId) ?? null;
+    const sportId = chosen?.sport ?? sports.find((sport) => sport.id === selectedSport.id)?.id ?? sports[0]?.id ?? '';
+    const tournament = useMemo(() => chosen ?? pickDefaultTournament(list, sportId), [chosen, list, sportId]);
+    const groups = useMemo(() => groupTournaments(list, sportId), [list, sportId]);
+    const group = groups.find((item) => item.name === tournament?.group) ?? null;
+
+    const tables = useJson<TournamentTables>(tournament ? `/api/public/tablas?torneo=${tournament.id}` : null, attempt);
+    const phases = tables.data?.phases ?? [];
+    const phase = phases.find((item) => item.id === chosenPhase) ?? pickPhase(phases);
+
+    const choose = (next: PublicTableTournament | null | undefined) => {
+        if (!next) return;
+        setChosenId(next.id);
+        setChosenPhase(null);
+        window.history.replaceState(window.history.state, '', `/tablas?torneo=${next.id}`);
+    };
+
+    const retry = () => setAttempt((value) => value + 1);
+    const empty = index.data !== null && !tournament;
+    const missing = index.data !== null && chosenId !== null && !chosen && tournament !== null;
+    const subtitle = [phases.length > 1 ? phase?.name : null, tables.data?.season && `Temporada ${tables.data.season}`]
+        .filter(Boolean)
+        .join(' · ');
+    const exportRows = (rows: PublicTableRow[]) => rows.map((row) => ({
+        pos: row.position,
+        team: row.team,
+        teamLogo: row.logo ?? undefined,
+        played: row.played,
+        won: row.won,
+        lost: row.lost,
+        diff: signed(row.difference),
+        points: row.points,
+    }));
 
     return (
         <div className={styles.page}>
-            {/* Header */}
             <section className={styles.header}>
                 <div className="container">
                     <div className={styles.headerContent}>
                         <div>
                             <h1 className={styles.title}>Tablas de Posiciones</h1>
                             <p className={styles.subtitle}>
-                                Posiciones actualizadas de todos los torneos
+                                Las posiciones de cada torneo, con los resultados cargados hasta hoy.
                             </p>
                         </div>
 
                         <div className={styles.headerActions}>
-                            <ExportImage
-                                template="standings"
-                                data={{
-                                    title: currentTournament?.name || 'Tabla',
-                                    subtitle: selectedCategory,
-                                    rows: standings.map(s => ({
-                                        pos: s.pos,
-                                        team: s.team,
-                                        teamLogo: s.logo,
-                                        played: s.played,
-                                        won: s.won,
-                                        lost: s.lost,
-                                        diff: s.diff > 0 ? `+${s.diff}` : String(s.diff),
-                                        points: s.points,
-                                    })),
-                                }}
-                                filename={`tabla-${selectedTournament}`}
-                            />
+                            {tournament && phase ? (
+                                <ExportImage
+                                    template="standings"
+                                    tournamentId={tournament.id}
+                                    data={{
+                                        title: tournament.name,
+                                        subtitle: subtitle || 'Clasificación',
+                                        sport: tournament.sport,
+                                        rows: exportRows(phase.tables.flatMap((table) => table.rows)),
+                                        groups: phase.tables.length > 1
+                                            ? phase.tables.map((table) => ({ name: table.name ?? 'Zona', rows: exportRows(table.rows) }))
+                                            : undefined,
+                                    }}
+                                    filename={`tabla-${tournament.name}`}
+                                />
+                            ) : null}
                         </div>
                     </div>
 
-                    {/* Filters */}
                     <div className={styles.filters}>
                         <select
                             className={styles.select}
-                            value={selectedTournament}
-                            onChange={(e) => {
-                                setSelectedTournament(e.target.value);
-                                const t = tournaments.find(t => t.id === e.target.value);
-                                if (t) setSelectedCategory(t.categories[0]);
+                            aria-label="Deporte"
+                            value={sportId}
+                            disabled={sports.length === 0}
+                            onChange={(event) => {
+                                const next = sports.find((sport) => sport.id === event.target.value);
+                                if (!next) return;
+                                setSelectedSport(next);
+                                choose(pickDefaultTournament(list, next.id));
                             }}
                         >
-                            {tournaments.map(t => (
-                                <option key={t.id} value={t.id}>{t.name}</option>
-                            ))}
+                            {sports.length === 0 && <option value="">Deporte</option>}
+                            {sports.map((sport) => <option key={sport.id} value={sport.id}>{sport.nameEs}</option>)}
                         </select>
 
-                        <div className={styles.categoryTabs}>
-                            {currentTournament?.categories.map(cat => (
-                                <button
-                                    key={cat}
-                                    className={`${styles.categoryTab} ${selectedCategory === cat ? styles.active : ''}`}
-                                    onClick={() => setSelectedCategory(cat)}
-                                >
-                                    {cat}
-                                </button>
-                            ))}
-                        </div>
+                        <select
+                            className={styles.select}
+                            aria-label="Unión o federación"
+                            value={group?.name ?? ''}
+                            disabled={groups.length === 0}
+                            onChange={(event) => choose(groups.find((item) => item.name === event.target.value)?.tournaments[0])}
+                        >
+                            {groups.length === 0 && <option value="">Unión</option>}
+                            {groups.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                        </select>
+
+                        <select
+                            className={styles.select}
+                            aria-label="Torneo"
+                            value={tournament?.id ?? ''}
+                            disabled={!group}
+                            onChange={(event) => choose(list.find((item) => item.id === event.target.value))}
+                        >
+                            {!group && <option value="">Torneo</option>}
+                            {group?.tournaments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
                     </div>
                 </div>
             </section>
 
-            {/* Standings Table */}
             <section className={styles.content}>
                 <div className="container">
-                    <div className={styles.tableCard} ref={tableRef}>
+                    {missing && (
+                        <p className={styles.notice} role="status">
+                            El torneo del enlace no tiene posiciones publicadas. Te mostramos otro.
+                        </p>
+                    )}
+                    <div className={styles.tableCard}>
                         <div className={styles.tableHeader}>
-                            <h2 className={styles.tableTournament}>{currentTournament?.name}</h2>
-                            <span className={styles.tableCategory}>{selectedCategory}</span>
+                            <div>
+                                <h2 className={styles.tableTournament}>{tournament?.name ?? 'Posiciones'}</h2>
+                                <p className={styles.tableMeta}>{subtitle}</p>
+                            </div>
+                            <div className={styles.tableTools}>
+                                {phases.length > 1 && (
+                                    <select
+                                        className={styles.select}
+                                        aria-label="Fase"
+                                        value={phase?.id ?? ''}
+                                        onChange={(event) => setChosenPhase(event.target.value)}
+                                    >
+                                        {phases.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                    </select>
+                                )}
+                                {tournament && (
+                                    <Link href={`/tournaments/${tournament.id}`} className={styles.tournamentLink}>Ver torneo</Link>
+                                )}
+                            </div>
                         </div>
 
-                        {standings.length === 0 ? (
-                            <div style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                                Todavía no hay tabla de posiciones para este torneo
+                        {index.failed || tables.failed ? (
+                            <Retry text="No pudimos traer las posiciones. Probá de nuevo en un rato." onRetry={retry} />
+                        ) : empty ? (
+                            <div className={styles.message}>
+                                <p>Todavía no hay tablas cargadas.</p>
+                                <Link href="/tournaments" className={styles.tournamentLink}>Ver los torneos</Link>
                             </div>
+                        ) : !tables.data ? (
+                            <TableSkeleton />
+                        ) : !phase ? (
+                            <div className={styles.message}><p>Este torneo todavía no tiene posiciones.</p></div>
                         ) : (
-                        <div className={styles.tableWrapper}>
-                            <table className={styles.table}>
-                                <thead>
-                                    <tr>
-                                        <th className={styles.thPos}>Pos</th>
-                                        <th className={styles.thTeam}>Equipo</th>
-                                        <th>PJ</th>
-                                        <th>G</th>
-                                        <th>E</th>
-                                        <th>P</th>
-                                        <th>PF</th>
-                                        <th>PC</th>
-                                        <th>Dif</th>
-                                        <th>Bonus</th>
-                                        <th className={styles.thPoints}>Pts</th>
-                                        <th className={styles.thTrend}>Tend</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {standings.map((row) => (
-                                        <tr key={row.pos} className={styles.tableRow}>
-                                            <td>
-                                                <span className={`${styles.position} ${styles[`pos${row.pos}`]}`}>
-                                                    {row.pos}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <Link href={`/clubs/${row.team.toLowerCase().replace(/\s+/g, '-')}`} className={styles.teamCell}>
-                                                    <span className={styles.teamLogo}>{row.logo}</span>
-                                                    <span className={styles.teamName}>{row.team}</span>
-                                                </Link>
-                                            </td>
-                                            <td>{row.played}</td>
-                                            <td className={styles.won}>{row.won}</td>
-                                            <td>{row.drawn}</td>
-                                            <td className={styles.lost}>{row.lost}</td>
-                                            <td>{row.pf}</td>
-                                            <td>{row.pa}</td>
-                                            <td className={row.diff > 0 ? styles.positive : row.diff < 0 ? styles.negative : ''}>
-                                                {row.diff > 0 ? '+' : ''}{row.diff}
-                                            </td>
-                                            <td>{row.bonus}</td>
-                                            <td className={styles.points}>{row.points}</td>
-                                            <td>
-                                                <span className={`${styles.trend} ${styles[row.trend]}`}>
-                                                    {row.trend === 'up' && (
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                                                            <path d="M18 15l-6-6-6 6" />
-                                                        </svg>
-                                                    )}
-                                                    {row.trend === 'down' && (
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                                                            <path d="M6 9l6 6 6-6" />
-                                                        </svg>
-                                                    )}
-                                                    {row.trend === 'same' && (
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                                                            <path d="M5 12h14" />
-                                                        </svg>
-                                                    )}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                            phase.tables.map((table) => (
+                                <div key={table.id}>
+                                    {table.name && <h3 className={styles.zone}>{table.name}</h3>}
+                                    <StandingsTable rows={table.rows} sport={tournament?.sport ?? ''} />
+                                </div>
+                            ))
                         )}
-
-                        <div className={styles.tableLegend}>
-                            <div className={styles.legendItem}>
-                                <span className={`${styles.legendDot} ${styles.legendClassification}`}></span>
-                                <span>Clasificación directa</span>
-                            </div>
-                            <div className={styles.legendItem}>
-                                <span className={`${styles.legendDot} ${styles.legendPlayoff}`}></span>
-                                <span>Zona de playoffs</span>
-                            </div>
-                            <div className={styles.legendItem}>
-                                <span className={`${styles.legendDot} ${styles.legendRelegation}`}></span>
-                                <span>Zona de descenso</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </section>

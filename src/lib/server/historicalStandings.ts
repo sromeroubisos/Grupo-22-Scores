@@ -268,6 +268,8 @@ export async function buildTournamentHistoricalStandings(
                         points_autocalculated
                     `)
                     .in('phase_id', ids)
+                    // Un partido oculto no suma: ver recalculateStandings.
+                    .not('is_visible', 'is', false)
                     .in('status', FINAL_STATUSES)
                     .order('id', { ascending: true })
                     .range(from, to),

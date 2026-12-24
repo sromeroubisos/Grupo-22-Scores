@@ -163,6 +163,7 @@ type TournamentMatchRow = Record<string, unknown> & {
     id: string | null;
     date_time: string | null;
     status: string | null;
+    is_visible: boolean | null;
     score: unknown;
     events: unknown[] | null;
     lineups: unknown;
@@ -723,7 +724,7 @@ export async function fetchTournamentData(id: string, options: FetchTournamentDa
         let matchesQueryWithEvents = supabase
             .from('matches')
             .select(`
-                id, date_time, status, score, events, lineups, venue, round_label, notes,
+                id, date_time, status, is_visible, score, events, lineups, venue, round_label, notes,
                 bracket_match_code, home_source_label, away_source_label,
                 home_club_id, away_club_id,
                 phase_id, group_id, round_uuid,
@@ -737,7 +738,7 @@ export async function fetchTournamentData(id: string, options: FetchTournamentDa
         let matchesQueryWithoutEvents = supabase
             .from('matches')
             .select(`
-                id, date_time, status, score, lineups, venue, round_label, notes,
+                id, date_time, status, is_visible, score, lineups, venue, round_label, notes,
                 bracket_match_code, home_source_label, away_source_label,
                 home_club_id, away_club_id,
                 phase_id, group_id, round_uuid,

@@ -236,6 +236,8 @@ async function calculateSourceRows(
         : 'id, home_club_id, away_club_id, score, status, date_time, phase_id, group_id, home_base_points, away_base_points, home_bonus_points, away_bonus_points, points_autocalculated, points_override_reason')
       .eq('tournament_id', tournamentId)
       .eq('phase_id', sourcePhase.id)
+      // Un partido oculto no suma: ver recalculateStandings.
+      .not('is_visible', 'is', false)
       .in('status', [...FINAL_STANDINGS_STATUSES]);
 
     if (seasonId) {

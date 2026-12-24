@@ -221,6 +221,9 @@ export async function recalculateAndPersistStandings(
                 : 'id, home_club_id, away_club_id, score, status, date_time, phase_id, group_id, home_base_points, away_base_points, home_bonus_points, away_bonus_points, points_autocalculated, points_override_reason')
             .eq('tournament_id', tournamentId)
             .eq('phase_id', phaseId)
+            // La clave de servicio también lee los ocultos: un partido repetido
+            // que alguien ocultó no puede seguir sumando en la tabla.
+            .not('is_visible', 'is', false)
             .in('status', [...FINAL_STANDINGS_STATUSES]);
 
         if (scopedSeasonId) {

@@ -1444,7 +1444,8 @@ function buildCalculatedStandings(dbData: TournamentInitialData, preferredPhaseI
         clubs: participant.clubs || participant.club,
     }));
     const finalMatches = matches
-        .filter((match: any) => isDbFinalStatus(match?.status))
+        // Un partido oculto (casi siempre uno repetido) no suma en la tabla.
+        .filter((match: any) => isDbFinalStatus(match?.status) && match?.is_visible !== false)
         .filter((match: any) => !activePhaseId || !match?.phase_id || match.phase_id === activePhaseId)
         .map((match: any) => ({
             ...match,
