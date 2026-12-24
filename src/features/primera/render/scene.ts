@@ -458,7 +458,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
 ];
-export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number } | null; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number }
+export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean } | null; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number }
 
 type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe';
 /** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
@@ -656,7 +656,7 @@ export class Scene {
             const c = cam.at ?? { x: 0, z: 0 }, a = time * 0.22 + 1.2, r = cam.at ? 7.5 : 17; e = [c.x + Math.cos(a) * r, cam.at ? 2.3 : 5, c.z + Math.sin(a) * r]; l = [c.x, 1.2, c.z]; fov = 0.62;
         } else if (cam.mode === 'set' && cam.at) {
             // Scrum y line: la cámara elegida, pero encima de la jugada.
-            const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : 18.5, h = up ? 23 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
+            const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : c.near ? 14 : 18.5, h = up ? (c.near ? 18 : 23) : c.near ? 5.6 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
         } else {
             // En hockey, detrás y defendiendo, hace falta ver a las que vienen: más lejos y centrada en la bocha.
             const wide = !rugby && cam.defend && def.id === 'detras', near = cam.zoom * tall * (rugby ? 1 : 0.9) * (cam.tight ? 0.76 : 1) * (wide ? 1.3 : 1), lead = Math.max(-3.5, Math.min(3.5, b.vx * 0.25)), mx = rugby ? 57 : 45;

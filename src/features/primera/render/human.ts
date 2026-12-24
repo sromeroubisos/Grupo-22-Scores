@@ -97,7 +97,7 @@ class Memo {
     /** Pecho y cadera en la cancha: de ahí se agarran los demás. */ spot = new Float32Array(6);
     grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
-    cycle = 0; low = -1; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
 
@@ -310,6 +310,13 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         // El que espera el pase gira hacia la pelota.
         const wait = hk || holder ? 0 : this.expect(v, tall, m);
         if (wait) { const yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(WAIT[2], WAIT[0]))) * wait; for (let j = SP2; j < LEGS; j++) Q[j] = qmul(Ry(-yaw * (j === SP2 ? 0.2 : j === NECK ? 0.6 : j === HEAD ? 0.8 : 0.4)), Q[j]); }
+        // Los demás siguen la pelota con la cabeza, hasta donde da el cuello. Si quedó atrás, miran para adelante.
+        {
+            const b = this.ball, a = b && !wait && an === 'move' && !holder ? Math.atan2(Math.sin(Math.atan2(b.z - v.z, b.x - v.x) - v.dir), Math.cos(Math.atan2(b.z - v.z, b.x - v.x) - v.dir)) : 0;
+            const to = Math.abs(a) > (m.gaze ? 2.5 : 2.2) ? 0 : Math.max(-1.05, Math.min(1.05, a)); m.gaze += (to - m.gaze) * Math.min(1, m.dt * 5); if (Math.abs(m.gaze) < 0.01) m.gaze = 0;
+            // Lo que se está fundiendo ya viene con la cabeza girada: no se gira dos veces.
+            const yaw = m.gaze * (1 - left); if (yaw) for (const [j, w] of [[NECK, 0.5], [HEAD, 1], [TAIL, 1]]) Q[j] = qmul(Ry(-yaw * w), Q[j]);
+        }
         this.fk();
         // El que pisa, pisa el piso.
         const g = M.suelo, hop = an === 'joy' && sp < 2.6 ? Math.abs(Math.sin(v.at * 5 + v.i * 1.3)) * 0.22 : 0, onRun = (soleR - this.sole(0)) * this.foot + (soleL - this.sole(1)) * (1 - this.foot), low1 = this.low();
@@ -320,6 +327,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         // Acostado no importa, pero a medida que se para los botines no pueden quedar bajo el pasto.
         if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && under > 0) { this.root[1] += under * up; this.fk(); } }
 
+        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall);
         if (prey && !lifting) {
             // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
             const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;
@@ -381,7 +389,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = Math.hypot(...d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
             for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.12 : 0.12; this.reach(h, lerpV(now, [c0[0] + q[0] * R + side[0] * k, c0[1] + y * R, c0[2] + q[2] * R + side[2] * k], wait), [-0.3, -0.9, h ? -0.5 : 0.5]); }
         }
-        if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); else m.gripping = false;
+        if (an === 'bind' && v.how > 0) this.pack(v.how - 1, v.hug, kIn); else if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); if (an !== 'bind' || v.how > 0) m.gripping = false;
         if (left && !armed) { this.fade(m, ARMS, LEGS, left); this.fk(); }
         if (hr === 2) {
             // La pelota va donde quedó la mano, también a mitad del fundido.
@@ -442,13 +450,13 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 const busy = m.t < m.span && m.whole; // si lo agarra a mitad de otro fundido, sigue siendo de cuerpo entero
                 // Del piso o del montón se sale más despacio que de un gesto.
                 const was = m.anim;
-                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? 0.28 : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
+                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? (was === 'bind' ? (m.how ? 0.62 : 0.42) : 0.28) : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
                 m.legs0 = busy ? 1 : m.legs; m.armed0 = m.armed; m.q0.set(m.q); m.root0.set(m.root); m.stick0.set(m.stick); m.off0.set(m.off);
                 if (spun) m.off0[2] = Math.atan2(Math.sin(m.off0[2] + d), Math.cos(m.off0[2] + d));
                 if (Math.abs(m.lift - v.lift) > 0.08) m.off0[3] += m.lift - v.lift;
             }
         }
-        m.anim = v.anim; m.at = v.at; m.mode = mode; m.phase = v.phase; m.vx = v.vx; m.vz = v.vz; m.x = v.x; m.z = v.z; m.dir = v.dir; m.lift = v.lift; m.time = this.time; m.frame = this.frame; m.team = v.team;
+        m.how = v.how; m.anim = v.anim; m.at = v.at; m.mode = mode; m.phase = v.phase; m.vx = v.vx; m.vz = v.vz; m.x = v.x; m.z = v.z; m.dir = v.dir; m.lift = v.lift; m.time = this.time; m.frame = this.frame; m.team = v.team;
         return m;
     }
     /** Guarda lo que se dibujó. `v` es la vista corrida y `real`, la del motor. */
@@ -474,7 +482,33 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         if (!want) { WAIT[0] = m.goal[0]; WAIT[1] = m.goal[1]; WAIT[2] = m.goal[2]; }
         return m.ready;
     }
-    /** En el scrum y el ruck cada mano agarra al que tiene más cerca: la espalda o la cadera. Si no hay nadie, queda baja y adelante. */
+    /** Las piernas del que empuja trabado: los pies atrás de la cadera, en puntas, con pasos cortos que acompañan lo que avanza o retrocede. */
+    private drive(m: Memo, v: View, k: number, far: number) {
+        const { P, Q, rest } = this, deep = v.how ? v.hug : 0.62, S = 0.44, F = 0.62, go = Math.min(1, m.sp / 0.25);
+        m.tread += ((m.sx < 0 ? -1 : 1) * far) / S; m.tread -= Math.floor(m.tread);
+        for (const h of [0, 1]) {
+            const e = h ? -1 : 1, c = (m.tread + h * 0.5) % 1, air = c < F ? 0 : (c - F) / (1 - F), u = c < F ? 0.5 - c / F : air - 0.5, a = THIGH[h] + 2, b = a + 1;
+            const heel = (0.25 + 0.5 * deep) * Math.min(1, deep * 1.6), q = Rz(-heel), y = rest[b][1] - turn(q, sub(rest[b], rest[a]))[1] + Math.sin(air * Math.PI) * 0.06 * go;
+            // El pilar y el hooker van con los pies casi parejos; los de atrás, uno bien adelante del otro.
+            const apart = (v.how > 0 && v.how < 4 ? 0.05 : 0.1) * e * (v.i % 2 ? 1 : -1) * (1 - go);
+            const x = this.root[0] - (0.02 + 0.44 * deep) + apart + u * S * F * (0.35 + 0.65 * go), z = P[THIGH[h]][2] + e * 0.05;
+            const from = P[a]; this.leg(h, mix(from[0], x, k), mix(from[1], y, k), mix(from[2], z, k)); this.fk();
+            Q[a] = lerp(Q[a], q, k); Q[b] = lerp(Q[b], Rz(-heel * 0.25), k);
+        }
+        this.fk();
+    }
+    /** De dónde se toma cada uno en el scrum. Los lugares son fijos: cada compañero está siempre en el mismo hueco. */
+    private pack(r: number, down: number, k: number) {
+        const y = this.root[1], on = ease((down - 0.58) / 0.14);
+        for (const h of [0, 1]) {
+            const e = h ? -1 : 1, front = r < 3, inner = r === 1 || r === 7 || (r === 0 || r === 3 || r === 5 ? h === 0 : h === 1), now = this.P[CLAV[h] + 3];
+            // Por arriba de la espalda del de al lado, o por afuera: al rival los pilares, a la cadera de adelante los demás.
+            const goal: V3 = r === 7 ? [0.62, y + 0.06, e * 0.44] : inner ? [0.3, y + 0.16, e * 0.52]
+                : front ? lerpV([0.34, y - 0.12, e * 0.24], [0.94, y + 0.13, r === 0 ? 0.02 : 0.5], on) : r > 4 ? [0.7, y + 0.12, e * -0.02] : [0.64, y + 0.02, e * 0.34];
+            this.reach(h, lerpV(now, goal, k), inner && r !== 7 ? [-0.75, 0.22, e * 0.6] : [-0.25, -0.1, e]);
+        }
+    }
+    /** En el ruck y el maul cada mano agarra al que tiene más cerca: la espalda o la cadera. Si no hay nadie, queda baja y adelante. */
     private bind(v: View, m: Memo, world: (a: V3) => V3, local: (x: number, y: number, z: number) => V3, k: number, c: number, s: number) {
         const { P } = this;
         for (const h of [0, 1]) {

@@ -6,7 +6,7 @@
  * palos y las salidas son fases con la pelota muerta.
  */
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { assignByZ, DROP, dropBall, DT, Match, other, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
+import { assignByZ, DROP, dropBall, DT, Match, other, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
 
 export const L = 50; // línea de try
 export const DEAD = 60; // línea de pelota muerta
@@ -66,6 +66,17 @@ const rush = (p: number) => Math.max(2, Math.round(1 + p * 1.6));
 /** Una copia que no cambia: los botones son siempre los mismos objetos y se pisan en el cuadro siguiente. */
 const hold = (i: Input): Input => ({ ...i, a: { ...i.a }, b: { ...i.b }, c: { ...i.c } });
 
+/** El armado del scrum, antes de que se pueda empujar: se agachan, se toman y entran. En segundos. */
+const FORM = 1.7;
+/**
+ * Dónde va la cadera de cada forward, en metros: para atrás desde el túnel, al costado, y cuánto cierra hacia adentro.
+ * Los hombros de cada fila van contra la cola de la de adelante: por eso no hay lugar entre una y otra.
+ */
+const PACK: [number, number, number][] = [[0.66, -0.56, 0], [0.7, 0, 0], [0.66, 0.56, 0], [1.34, -0.28, 0], [1.34, 0.28, 0], [1.3, -0.86, 0.2], [1.3, 0.86, -0.2], [2, 0, 0]];
+/** Cada pack se corre un poco a su izquierda: las cabezas entran en los huecos del otro, no chocan de frente. */
+const EAR = 0.14;
+/** El que sale primero del scrum es el que tiene la cabeza afuera; los pilares son los últimos en pararse. */
+const PEEL = [0.95, 1.05, 0.95, 0.75, 0.75, 0.3, 0.3, 0.4];
 /** Lo que tarda la pelota del line en llegar al medio scrum. */
 const FALL = 0.32;
 /**
@@ -237,6 +248,8 @@ export class RugbyMatch extends Match {
         const cpu = this.human !== -1 && b.team !== this.human ? this.cpu.speed : 1;
         return (4.7 + b.vel * 4.9) * (0.82 + 0.18 * b.st) * cpu;
     }
+    /** El que defiende cerca de la pelota está en puntas de pie, listo para salir. */
+    protected override spring(b: Body): number { return this.poss !== b.team && Math.hypot(b.x - this.ball.x, b.z - this.ball.z) < 14 ? 9 : super.spring(b); }
     private open(x: number, z: number, t: Side) { return this.pressure(t, x, z); }
 
     /* ================= paso ================= */
@@ -246,7 +259,7 @@ export class RugbyMatch extends Match {
         if (this.over) { this.idleAll(); this.integrate(DEAD + 2, W + 3); return; }
         this.pt += DT;
         if (this.drilling && ['play', 'ruck', 'base'].includes(this.phase) && (this.drillT += DT) > 9) { this.play('whistle'); this.dead(0.8, () => this.drill()); }
-        if (!this.opt.practice && ['play', 'ruck', 'base', 'scrum', 'line'].includes(this.phase)) {
+        if (!this.opt.practice && ['play', 'ruck', 'base', 'scrum', 'line'].includes(this.phase) && !(this.phase === 'scrum' && this.pt < 0)) { // mientras el scrum se arma, el reloj espera
             const g = (DT * this.half * 2) / this.opt.seconds;
             if (!this.made) this.live += DT;
             this.clock = Math.min(this.half * this.period, this.clock + g); // sonó la bocina: se juega la última, pero el reloj queda quieto
@@ -1050,7 +1063,7 @@ export class RugbyMatch extends Match {
         this.place(inn, ([[-s * 7, 4.5], [-s * 11, 6], [-s * 15, 7]] as [number, number][]).slice(0, inn.length), c, at);
         for (const b of mates) {
             if (b.anim === 'bind') {
-                if (this.pt < 0.7) { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); continue; }
+                if (this.pt < (b.how ? PEEL[b.how - 1] : 0.7)) { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); continue; }
                 this.pose(b, 'move');
             }
             this.seek(b, close.has(b) ? 1 : 0.94);
@@ -1066,7 +1079,7 @@ export class RugbyMatch extends Match {
     private defend(c: Body, inp: Input) {
         const t = other(c.team), at = this.att(c.team), T = this.teams[t].tactics, human = t === this.human;
         const lim = this.keepOff ? this.keepOff.x : undefined;
-        const fit = this.squad(t).filter((b) => b.lock <= 0);
+        const fit = this.squad(t).filter((b) => b.lock <= 0 && !(b.anim === 'bind' && b.how && this.pt < PEEL[b.how - 1] * 0.8));
         for (const b of fit) if (b.anim === 'bind') this.pose(b, 'move');
         if (human) {
             if (inp.a.hit || !fit.some((b) => b.i === this.ctl)) { this.pickCtl(true); this.swapT = 1.5; }
@@ -1328,7 +1341,7 @@ export class RugbyMatch extends Match {
             const b = this.bodies[i];
             if (b.lock > 0) continue;
             this.seek(b, 1);
-            if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.5) { if (b.anim !== 'bind') this.pose(b, 'bind'); b.dir = this.att(b.team) > 0 ? 0 : Math.PI; }
+            if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.5) { if (b.anim !== 'bind') this.pose(b, 'bind'); b.dir = turn(b.dir, this.att(b.team) > 0 ? 0 : Math.PI, 8 * DT); }
         }
         if (this.human >= 0) {
             if (inp.a.hit && this.pt >= r.next && this.commit(this.human as Side)) r.next = this.pt + 0.22; // de a uno: apretar rápido no suma más
@@ -1395,10 +1408,11 @@ export class RugbyMatch extends Match {
             b.tx = m.x - a * f[0]; b.tz = m.z + f[1] * a;
             if (b.anim !== 'bind') {
                 this.seek(b, 1);
-                if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.45) this.pose(b, 'bind');
+                // Nadie se agacha contra el aire: hace falta uno del otro lado, o que el maul ya esté armado.
+                if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.45 && (this.pt > 1.2 || m.in.some((j) => this.bodies[j].team !== b.team && Math.hypot(this.bodies[j].x - b.x, this.bodies[j].z - b.z) < 1.8))) this.pose(b, 'bind');
                 continue;
             }
-            b.dir = a > 0 ? 0 : Math.PI; b.vx = at * m.v; b.vz = 0;
+            b.dir = turn(b.dir, a > 0 ? 0 : Math.PI, 8 * DT); b.vx = at * m.v; b.vz = 0;
             b.x += (b.tx - b.x) * 0.15; b.z += (b.tz - b.z) * 0.15;
             pw[b.team] += 0.4 + b.fue * 0.6;
         }
@@ -1468,7 +1482,7 @@ export class RugbyMatch extends Match {
         this.ball = { x: x - this.att(this.poss) * 0.7, y: 0.2, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
         // Del line baja de las manos del saltador: no aparece de golpe en el piso.
         if (top !== undefined) { this.base.top = top; Object.assign(this.ball, { x: fx, y: fy, z: fz }); }
-        else if (kind === 'lineout') { const b = this.ball; this.base.fall = { x: fx - b.x, y: fy - b.y, z: fz - b.z, t: 0 }; b.x = fx; b.y = fy; b.z = fz; }
+        else if (kind !== 'ruck') { const b = this.ball; this.base.fall = { x: fx - b.x, y: fy - b.y, z: fz - b.z, t: 0 }; b.x = fx; b.y = fy; b.z = fz; }
         this.pickCtl();
         if (this.poss === this.human) this.ctl = this.half9().i;
     }
@@ -1539,8 +1553,9 @@ export class RugbyMatch extends Match {
         this.flow = { team: t, s: this.openSide(), z: b.z, set: b.kind !== 'ruck' };
         this.align(inp);
         if (b.fall) {
-            const f = b.fall, q = this.ball, k0 = f.t / FALL; f.t = Math.min(FALL, f.t + DT); const by = f.t / FALL - k0;
-            q.x -= f.x * by; q.y -= f.y * by; q.z -= f.z * by; if (f.t >= FALL) delete b.fall;
+            // La del scrum va pasando entre los pies hasta el ocho; la del line baja de las manos.
+            const f = b.fall, q = this.ball, T = b.kind === 'scrum' ? 0.6 : FALL, k0 = f.t / T; f.t = Math.min(T, f.t + DT); const by = f.t / T - k0;
+            q.x -= f.x * by; q.y -= f.y * by; q.z -= f.z * by; if (f.t >= T) delete b.fall;
         }
         const nine = this.half9();
         if (b.top !== undefined) { this.stepTop(inp, nine); return; }
@@ -2026,16 +2041,16 @@ export class RugbyMatch extends Match {
         this.go('scrum');
         this.poss = team; this.phases = 0; this.gain = x; this.kick = null; this.pass = null;
         this.scrum = { team, x, z, push: 0, beat: -1 };
-        this.cam = 'set'; this.camAt = { x, z, dx: 0, dz: -1 };
-        const F: [number, number][] = [[0.6, -0.75], [0.6, 0], [0.6, 0.75], [1.6, -0.4], [1.6, 0.4], [1.7, -1.3], [1.7, 1.3], [2.6, 0]];
+        this.cam = 'set'; this.camAt = { x, z, dx: 0, dz: -1, near: true };
+        this.pt = -FORM;
         const open = z > 0 ? -1 : 1, S = open > 0 ? W - z : z + W;
         for (const b of this.bodies) {
             if (b.out > 0) continue;
             const at = this.att(b.team), own = b.team === team;
             b.vx = b.vz = 0; b.lock = 0; b.lift = 0; b.dir = at > 0 ? 0 : Math.PI;
-            if (b.num < 8) { const f = F[b.num]; b.x = x - at * f[0]; b.z = z + f[1] * at; this.pose(b, 'bind'); continue; }
+            if (b.num < 8) { this.pose(b, 'bind'); b.how = b.num + 1; this.packed(b, this.scrum, -FORM); b.x = b.tx; b.z = b.tz; continue; }
             this.pose(b, 'move');
-            if (b.num === 8) { b.x = x - at * (own ? 0.2 : 1.6); b.z = z + open * 1.9; continue; }
+            if (b.num === 8) { b.x = x - at * (own ? 0.25 : 1.5); b.z = z + open * (own ? 1.75 : 2.1); b.dir = own ? -open * Math.PI / 2 : b.dir; continue; }
             if (this.seven) {
                 const [w, d] = b.num === 9 ? [0.32, own ? 6 : 5.6] : b.num === 11 ? [0.62, own ? 8 : 6.5] : own ? [0.88, 10] : [0.6, 15];
                 b.x = clamp(x - at * d, -DEAD + 2, DEAD - 2); b.z = clamp(z + open * S * w, -W + 2, W - 2); continue;
@@ -2043,8 +2058,20 @@ export class RugbyMatch extends Match {
             const w = [0.24, 0.92, 0.45, 0.66, -0.5, 0.4][b.num - 9], d = [7, 11, 9, 10, 9, 19][b.num - 9];
             b.x = clamp(x - at * (own ? d : Math.max(5.6, d - 3)), -DEAD + 2, DEAD - 2); b.z = clamp(z + open * S * w, -W + 2, W - 2);
         }
-        this.ball = { x, y: 0.2, z: z + open * 1.2, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
+        // El medio scrum la tiene en la mano hasta que los packs se traban.
+        this.ball = { x, y: 0.9, z: z + open * 1.3, vx: 0, vy: 0, vz: 0, holder: this.at(team, 8).i, spin: 0 };
+        for (const b of this.bodies) if (b.out <= 0 && b.num > 8) b.dir = Math.atan2(z - b.z, x - b.x);
         this.ctl = this.human >= 0 ? this.at(this.human as Side, 1).i : -1;
+    }
+    /** El lugar de un forward en el scrum en el momento `t`: parados, agachados, tomados y adentro. */
+    private packed(b: Body, s: { x: number; z: number }, t: number) {
+        const at = this.att(b.team), f = PACK[b.num], step = (a: number, c: number) => { const k = clamp((t - a) / (c - a), 0, 1); return k * k * (3 - 2 * k); };
+        // Se agachan con lugar en el medio, se acercan para tomarse y entran de un golpe, los dos packs a la vez.
+        const down = step(-FORM + 0.25, -1), near = step(-0.95, -0.55), hit = step(-0.3, -0.08);
+        const back = f[0] + 0.62 - near * 0.17 - hit * 0.45 + (1 - down) * Math.max(0, f[0] - 0.7) * 0.3;
+        b.tx = s.x - at * back; b.tz = s.z + (f[1] * (1 + (1 - down) * 0.12) - EAR) * at;
+        b.hug = down * 0.55 + near * 0.15 + hit * 0.3;
+        b.dir = (at > 0 ? 0 : Math.PI) + f[2] * down;
     }
     private stepScrum(inp: Input) {
         const s = this.scrum!;
@@ -2061,18 +2088,27 @@ export class RugbyMatch extends Match {
             }
         }
         s.push = clamp(s.push, -1.2, 1.2);
-        const v = s.push * this.att(0) * 0.7;
+        const v = s.push * this.att(0) * 0.7, own = this.att(s.team), nine = this.at(s.team, 8), side = Math.sign(nine.z - s.z) || 1;
+        s.x += v * DT;
         for (const b of this.bodies) {
             if (b.out > 0) continue;
-            if (b.num < 8) { b.vx = v; b.vz = 0; } else { b.vx *= 0.8; b.vz *= 0.8; }
+            if (b.num < 8 && b.anim === 'bind') { this.packed(b, s, this.pt); b.vx = clamp((b.tx - b.x) / DT, -4, 4); b.vz = clamp((b.tz - b.z) / DT, -4, 4); continue; }
+            // La metió: da la vuelta por atrás para esperarla a los pies del ocho. El otro medio scrum lo sigue desde su lado.
+            if (b === nine && this.pt > 0.55) { const far = this.seven ? 1.9 : 3; b.tx = s.x - own * far; b.tz = s.z + side * 0.75; if ((b.x - s.x) * own > 0.8 - far) b.tz = s.z + side * 1.75; this.seek(b, 0.5); }
+            else { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); }
         }
-        s.x += v * DT; this.ball.x = s.x; this.ball.z += (s.z - this.ball.z) * Math.min(1, DT * 2.5);
+        if (this.pt - DT < -0.08 && this.pt >= -0.08) { this.play('hit'); this.shake = Math.max(this.shake, 0.16); }
+        // Espera en las manos, entra rodando por el túnel y queda en el medio.
+        const q = this.ball, was = clamp((this.pt - DT - 0.05) / 0.45, 0, 1), feed = clamp((this.pt - 0.05) / 0.45, 0, 1);
+        if (feed <= 0) q.holder = nine.i;
+        else { const k = was < 1 ? (feed - was) / (1 - was) : 1, low = (1 - feed) ** 2; q.holder = -1; q.x += (s.x - q.x) * k; q.z += (s.z - q.z) * k; q.y = 0.2 + 0.8 * low; }
         if (this.pt < (this.seven ? 2.2 : 2.9) + (this.human < 0 ? 0 : 1)) return;
         const dom: Side = s.push > 0 ? 0 : 1, how = Math.abs(s.push);
         if (how > 0.55 && this.rng.chance((how - 0.45) * 0.55)) { this.penalty(dom, s.x, s.z, 'Se derrumba el scrum'); return; }
         // El que empuja bien con la entrada del otro se la lleva: se gana con los toques en el verde.
         if (dom !== s.team && this.rng.chance(dom === this.human ? clamp((how - 0.15) * 0.95, 0, 0.85) : how * 0.22)) { this.stats[s.team].d++; this.poss = dom; this.say('Scrum robado', this.teams[dom].name, this.toneFor(dom)); this.play('ooh'); }
         // Cinco metros desde el último pie: la base queda en los pies del ocho.
+        for (const b of this.bodies) if (b.anim === 'bind') b.vx = b.vz = 0;
         this.toBase('scrum', s.x - this.att(this.poss) * (this.seven ? 0.8 : 2.2), s.z, 6.4);
     }
 }

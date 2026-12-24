@@ -571,3 +571,43 @@ test('a los palos corre un reloj de quince segundos', () => {
     const { m } = make(2), i = emptyInput(); (m as unknown as { setPlace(k: string, t: Side, x: number, z: number): void }).setPlace('conv', 0, 20 * m.att(0), 5);
     m.step(i); assert.equal(m.meter?.left, 15); for (let k = 0; k < 120; k++) m.step(i); assert.equal(m.meter?.left, 13);
 });
+
+test('el scrum se arma en orden, queda trabado y se desarma de a poco, sin saltos', () => {
+    for (const seed of [3, 8]) {
+        const { m } = make(seed, 'normal', -1), i = emptyInput(), x = m as unknown as { setScrum(t: Side, x: number, z: number): void };
+        x.setScrum(0, 5, 4);
+        const pack = m.bodies.filter((b) => b.num < 8), clock = m.clock, level: number[] = [];
+        assert.ok(pack.every((b) => b.anim === 'bind' && b.how === b.num + 1));
+        let ball = { ...m.ball }, was = pack.map((b) => ({ x: b.x, z: b.z })), locked = false;
+        for (let k = 0; k < 60 * 6 && (m.phase === 'scrum' || (m.phase === 'base' && pack.some((b) => b.anim === 'bind'))); k++) {
+            m.step(i); level.push(pack[0].hug);
+            // Nadie se teletransporta y la pelota tampoco.
+            pack.forEach((b, n) => assert.ok(Math.hypot(b.x - was[n].x, b.z - was[n].z) < 0.2, `salta el ${b.num + 1}`));
+            if (m.phase === 'scrum') assert.ok(Math.hypot(m.ball.x - ball.x, m.ball.z - ball.z) < 0.4, 'salta la pelota');
+            if (m.phase === 'scrum' && k === 90) assert.equal(m.clock, clock, 'el reloj espera a que se arme');
+            if (m.phase === 'scrum' && k === 130) {
+                locked = true;
+                // Trabados: abajo del todo, y cada uno mirando al rival.
+                for (const b of pack) { assert.ok(b.hug > 0.99); assert.ok(Math.cos(b.dir) * m.att(b.team) > 0.9); }
+                const front = (t: Side) => pack.filter((b) => b.team === t && b.num < 3), gap = Math.abs(front(0)[0].x - front(1)[0].x);
+                assert.ok(gap > 1.1 && gap < 1.6, `entre primeras líneas ${gap}`);
+            }
+            ball = { ...m.ball }; was = pack.map((b) => ({ x: b.x, z: b.z }));
+        }
+        assert.ok(locked); assert.ok(level.slice(0, 95).every((v, n, l) => !n || v >= l[n - 1] - 1e-9), 'baja, no sube y baja');
+    }
+});
+
+test('despacio se mueve mirando la pelota, y corriendo mira para donde va', () => {
+    const { m } = make(5, 'normal', -1), i = emptyInput(); let slow = 0, back = 0, fast = 0, ahead = 0;
+    for (let k = 0; k < 60 * 120 && !m.over; k++) {
+        if (m.phase === 'half') m.resume(); m.step(i); if (m.phase !== 'play') continue;
+        for (const b of m.bodies) {
+            const sp = Math.hypot(b.vx, b.vz), dx = m.ball.x - b.x, dz = m.ball.z - b.z, d = Math.hypot(dx, dz);
+            if (b.anim !== 'move' || b.out > 0 || b.lock > 0 || b.i === m.ball.holder) continue;
+            if (sp < 2 && d > 2 && d < 25) { slow++; if ((Math.cos(b.dir) * dx + Math.sin(b.dir) * dz) / d < -0.2) back++; }
+            if (sp > 6) { fast++; if ((Math.cos(b.dir) * b.vx + Math.sin(b.dir) * b.vz) / sp > 0.7) ahead++; }
+        }
+    }
+    assert.ok(slow > 1000 && back / slow < 0.12, `de espaldas ${back / slow}`); assert.ok(fast > 1000 && ahead / fast > 0.9, `corriendo derecho ${ahead / fast}`);
+});

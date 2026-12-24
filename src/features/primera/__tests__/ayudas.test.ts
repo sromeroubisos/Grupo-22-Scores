@@ -11,7 +11,7 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) test(`${sport}: cada situaci
     for (const id of INTRO[sport]) assert.ok(ids.includes(id), id);
     for (const a of AYUDAS[sport]) assert.doesNotMatch(JSON.stringify(a), /[!¡]/);
     const l = CLUBS[sport].filter((c) => c.group === 'sel').slice(0, 2).map((c) => toMatchTeam(sport, c));
-    for (let seed = 1; seed < 4; seed++) {
+    for (let seed = 1; seed < 8; seed++) {
         const m = createMatch(sport, l[0], l[1], { seed, seconds: 240, difficulty: 'normal', human: 0 }), inp = emptyInput(), x = m as unknown as { buttons: string[]; poss: number };
         for (let n = 0; n < 60 * 500 && !m.over; n++) {
             if (m.phase === 'half') m.resume();

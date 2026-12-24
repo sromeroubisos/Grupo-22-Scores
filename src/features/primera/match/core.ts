@@ -40,6 +40,8 @@ export interface Body {
     side: number; // hacia qué lado se tira o esquiva
     /** Solo para el dibujo: a quién tiene agarrado (-1, a nadie), de qué manera y hacia dónde lo mira. En el que cae, `hug` 1 es que todavía tiene la pelota. */
     tie: number; how: number; hug: number;
+    /** Va mirando la pelota: de costado o para atrás, sin darle la espalda a la jugada. */
+    watch: boolean;
 }
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; spin: number }
 export interface Button { down: boolean; hit: boolean; up: boolean; held: number }
@@ -150,7 +152,7 @@ export abstract class Match {
     mark: { x: number; /** Con altura es un lugar entre los palos, no del piso. */ y?: number; z: number; r: number } | null = null;
     /** Pedido de cámara de la fase. */
     cam: 'tv' | 'kick' | 'set' | 'joy' = 'tv';
-    camAt: { x: number; z: number; dx: number; dz: number } | null = null;
+    camAt: { x: number; z: number; dx: number; dz: number; near?: boolean } | null = null;
     /** Sube uno cuando hay algo para repetir. */
     replay = 0;
     shake = 0;
@@ -175,7 +177,7 @@ export abstract class Match {
                 const b: Body = {
                     i: this.bodies.length, team: t, slot, num: s.num ?? slot, pos: s.pos, p: this.teams[t].players[slot],
                     x: 0, z: 0, vx: 0, vz: 0, dir: 0, tx: 0, tz: 0, run: 0.6, anim: 'move', at: 0, phase: slot * 0.7, lock: 0, cd: 0, out: 0,
-                    st: 1, cap: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0,
+                    st: 1, cap: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0, watch: false,
                 };
                 this.dress(b);
                 this.bodies.push(b);
@@ -345,9 +347,12 @@ export abstract class Match {
     protected seek(b: Body, frac = b.run) {
         const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
         // El que ya está parado no sale por un ajuste de medio metro: espera a que valga la pena. Lejos de la pelota, más todavía.
-        const idle = b.anim === 'move' && b.i !== this.ctl && b.i !== this.ball.holder && Math.hypot(b.vx, b.vz) < 0.6 && d < (Math.hypot(b.x - this.ball.x, b.z - this.ball.z) > 12 ? 1.9 : 0.9);
-        const v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.6);
-        this.push(b, d > 0.05 ? (dx / d) * v : 0, d > 0.05 ? (dz / d) * v : 0, b.i === this.ctl || b.i === this.ball.holder ? 13 : 10.5);
+        const sp = Math.hypot(b.vx, b.vz), mine = b.i === this.ctl || b.i === this.ball.holder, least = this.spring(b);
+        const idle = b.anim === 'move' && !mine && sp < 0.6 && d < 0.9 + clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 8) / 12, 0, 1) * 1.5;
+        const v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.4, Math.sqrt(11 * d));
+        // Nadie sale disparado: el primer paso es corto, y cuanto más rápido va, menos le queda para acelerar. Frenar cuesta menos.
+        const up = v > sp ? (4.6 + Math.min(sp, 1.6) * 1.9) * (1 - clamp((sp - 4) / 10, 0, 0.45)) : 8.5;
+        this.push(b, d > 0.05 ? (dx / d) * v : 0, d > 0.05 ? (dz / d) * v : 0, mine ? 13 : Math.max(least, frac >= 1 ? 8.5 : 0, up));
     }
     /** Cuánto le pide el stick en contra de lo que trae: 0 sigue derecho, 1 quiere volver a toda carrera. A más velocidad, más cuesta. */
     protected swerve(b: Body, mx: number, mz: number) { const v = Math.hypot(b.vx, b.vz), m = Math.hypot(mx, mz); return m < 0.1 ? 0 : clamp((0.7 - (b.vx * mx + b.vz * mz) / ((v || 1) * m)) / 1.4, 0, 1) * clamp((v - 4) / 4, 0, 1); }
@@ -373,11 +378,7 @@ export abstract class Match {
             const sp = Math.hypot(b.vx, b.vz);
             // Una vuelta de la fase son dos pasos: cuanto más rápido corre, más larga la zancada.
             b.phase += (sp * DT * Math.PI * 2) / clamp(1.3 + sp * 0.42, 1.5, 4.2);
-            if (sp > 0.6 && b.lock <= 0) {
-                // Gira de a poco y frena el giro al llegar: a toda velocidad cuesta más que caminando.
-                const to = Math.atan2(b.vz, b.vx), off = Math.abs(Math.atan2(Math.sin(to - b.dir), Math.cos(to - b.dir)));
-                b.dir = turn(b.dir, to, Math.min(off * 9, b.i === this.ctl ? 10 : 7.5 - Math.min(2, sp * 0.22)) * DT);
-            }
+            if (b.lock <= 0 && b.anim !== 'bind') this.gaze(b, sp);
             const hard = sp / 9;
             b.st = clamp(b.st + (hard > 0.72 ? -(0.03 - b.res * 0.018) : 0.018 + b.res * 0.012) * DT, 0.15, b.cap);
         }
@@ -391,12 +392,31 @@ export abstract class Match {
                 if (b.out > 0 || b.anim === 'bind' || b.anim === 'fall') continue;
                 const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
                 if (d2 > 0.42 || d2 < 1e-6) continue;
-                const d = Math.sqrt(d2), p = (0.65 - d) * 0.25;
+                const d = Math.sqrt(d2), p = Math.min(0.014, (0.65 - d) * 0.14);
                 a.x -= (dx / d) * p; a.z -= (dz / d) * p; b.x += (dx / d) * p; b.z += (dz / d) * p;
             }
         }
         this.blow.t += DT;
         if (this.shake > 0) this.shake = Math.max(0, this.shake - DT * 2);
+    }
+    /** Con cuánto arranca como mínimo el que ya está en puntas de pie, esperando para salir. */
+    protected spring(b: Body): number { return b.anim === 'ready' ? 8.5 : 0; }
+    /** Cuándo se juega mirando la pelota: con todo en movimiento. En un saque o a los palos cada uno está ubicado a mano. */
+    protected get watching() { return this.phase === 'play' || this.phase === 'ruck' || this.phase === 'base' || this.phase === 'maul' || this.phase === 'scrum' || this.phase === 'dead'; }
+    /**
+     * Para dónde mira. Corriendo, hacia donde va. Despacio nadie le da la espalda a la jugada: retrocede de frente y se
+     * acomoda de costado, y recién se da vuelta si tiene que correr de verdad.
+     */
+    private gaze(b: Body, sp: number) {
+        const go = sp > 0.6 ? Math.atan2(b.vz, b.vx) : b.dir, off = (a: number, c: number) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))), dx = this.ball.x - b.x, dz = this.ball.z - b.z;
+        let to = go, k = 9, max = b.i === this.ctl ? 10 : 7.5 - Math.min(2.5, sp * 0.35);
+        if (b.anim === 'move' && b.i !== this.ball.holder && b.i !== this.ctl && this.watching && dx * dx + dz * dz > 1) {
+            const ball = Math.atan2(dz, dx), a = off(go, ball), far = Math.hypot(b.tx - b.x, b.tz - b.z) > 8 ? 0.55 : 1;
+            b.watch = sp < (a > 2 ? 3.4 : a > 0.9 ? 2.6 : 1.6) * far + (b.watch ? 1.4 : 0);
+            // Al trote y más o menos para el lado de la pelota no hace falta girar todo: alcanza con abrir el cuerpo.
+            if (b.watch) { to = ball; k = 5; max = 4.2; } else if (a > 0.5 && a < 1.9 && sp < 5) to = turn(go, ball, 0.35 * (1 - (sp - 1.6) / 3.4));
+        } else { b.watch = false; if (sp <= 0.6) return; }
+        b.dir = turn(b.dir, to, Math.min(off(to, b.dir) * k, max) * DT);
     }
     faceBall(b: Body) { if (Math.hypot(b.vx, b.vz) < 0.8) b.dir = turn(b.dir, Math.atan2(this.ball.z - b.z, this.ball.x - b.x), 6 * DT); }
     /** Tarjetas: corre el tiempo de los que están afuera. */

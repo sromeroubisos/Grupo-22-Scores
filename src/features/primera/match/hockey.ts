@@ -160,6 +160,8 @@ export class HockeyMatch extends Match {
     get whole() { return QUARTER * 4; }
     private keeper(t: Side) { return this.bodies[t === 0 ? 0 : this.bodies.length / 2]; }
     /** Se puede con la bocha en juego o parada, no con un córner corto o un penal ya cobrado. */
+    /** La arquera vive de los pasos cortos y explosivos, y la que marca cerca de la bocha está agazapada para salir. */
+    protected override spring(b: Body): number { return this.keeper(b.team).i === b.i ? 10.5 : this.ball.holder >= 0 && this.bodies[this.ball.holder].team !== b.team && Math.hypot(b.x - this.ball.x, b.z - this.ball.z) < 14 ? 9 : 0; }
     canSwapKeeper(t: Side) { return !this.opt.practice && !this.shootout && !this.over && this.phase !== 'set' && !this.set && this.ball.holder !== this.keeper(t).i; }
     /** Saca a la arquera y suma una jugadora de campo, o la hace volver. */
     swapKeeper(t: Side): boolean {

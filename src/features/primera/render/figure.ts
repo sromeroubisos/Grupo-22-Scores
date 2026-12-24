@@ -127,9 +127,13 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
             break;
         }
         case 'bind': {
-            const push = Math.sin(t * 7 + v.i) * 0.05;
-            p.lean = 1.22 + push; p.twist = 0; p.head = -0.5; p.legR = [0.75 + push, 1.05]; p.legL = [0.15 - push, 0.75];
-            p.armR = [1.9, 0.5, 0.35]; p.armL = [1.9, 0.5, 0.35];
+            // La espalda va derecha y casi acostada, con la cadera a la altura de los hombros: se dobla en la cadera, no en la cintura.
+            // En el scrum `how` es el puesto (desde uno) y `hug` cuánto bajó, de parado a trabado. En el ruck se entra a media altura.
+            const r = v.how - 1, k = v.how ? v.hug : 0.62 + (v.i % 3) * 0.07, low = v.how ? [0.8, 0.79, 0.8, 0.74, 0.74, 0.7, 0.7, 0.78][r] ?? 0.78 : 0.8;
+            p.pitch = mix(0.12, 1.14, k); p.lean = mix(0.22, 0.32, k); p.twist = 0; p.h = mix(0.93, low, k);
+            p.head = mix(0.1, r < 0 ? 0.1 : r < 3 ? 0.22 : r === 5 || r === 6 ? 0.12 : 0.5, k);
+            p.legR = [p.pitch + 0.45 * k, 0.15 + 1.05 * k]; p.legL = [p.pitch + 0.1 * k, 0.15 + 0.75 * k];
+            p.armR = [1.5, 0.3, 0.5]; p.armL = [1.5, 0.3, 0.5];
             break;
         }
         case 'jump': p.lean = -0.05; p.armR = [2.95, 0.1, 0.15]; p.armL = [2.95, 0.1, 0.15]; p.legR = [0.15, 0.25]; p.legL = [0.05, 0.35]; p.twist = 0; p.head = -0.35; break;
