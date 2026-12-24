@@ -503,7 +503,26 @@ const boot = (m: RugbyMatch, i: Input, frames: number) => { for (let k = 0; k < 
 test('el rastrón rueda corto: más apretado, más lejos, y nunca se va', () => {
     const roll = (frames: number) => { const { m, i, at } = runner(), z = () => m.ball.x * at; boot(m, i, frames); const from = z(); i.mx = -at; for (let k = 0; k < 300 && m.phase === 'play'; k++) m.step(i); return z() - from; };
     const short = roll(3), long = roll(14);
-    assert.ok(short > 7 && short < 13, `${short}`); assert.ok(long > short + 2 && long < 19, `${long}`);
+    assert.ok(short > 13 && short < 19, `${short}`); assert.ok(long > short + 2 && long < 25, `${long}`);
+});
+test('el rastrón se adelanta, parado y en carrera: no le queda en los pies al que patea', () => {
+    const ahead = (frames: number, still = false) => { const { m, i, c, at } = runner(); if (still) { i.mx = 0; for (let k = 0; k < 60; k++) m.step(i); } boot(m, i, frames); i.mx = at; let far = 0; for (let k = 0; k < 300 && m.ball.holder < 0 && m.phase === 'play'; k++) { far = Math.max(far, (m.ball.x - c.x) * at); m.step(i); } assert.equal(m.ball.holder, c.i, 'la vuelve a tener'); return far; };
+    for (const still of [false, true]) { const short = ahead(3, still), long = ahead(14, still); assert.ok(short > 3.5 && short < 6, `${short}`); assert.ok(long > short + 1.5 && long < 9, `${long}`); }
+});
+test('apretar Patear sin parar no deja afuera al rival: la pelota se la puede quedar', () => {
+    let tries = 0, theirs = 0; const N = 60;
+    for (let s = 0; s < N; s++) {
+        const { m } = ruck(s, 0), i = emptyInput(), at = m.att(0), had = m.score[0];
+        for (let k = 0; k < 1500; k++) {
+            const c = m.bodies[m.ctl], loose = m.phase === 'play' && m.ball.holder < 0, hold = m.ball.holder >= 0 ? m.bodies[m.ball.holder].team : -1;
+            if (m.score[0] > had) { tries++; break; } if (hold === 1) { theirs++; break; }
+            if (!['play', 'ruck', 'base'].includes(m.phase)) break;
+            const d = Math.hypot(m.ball.x - c.x, m.ball.z - c.z) || 1; i.sprint = true;
+            i.mx = loose ? (m.ball.x - c.x) / d : at; i.mz = loose ? (m.ball.z - c.z) / d : 0;
+            feed(i.b, m.phase === 'play' && m.ball.x * at < 44 && k % 6 < 3); feed(i.a, hold === 0 && c.x * at > 50 && k % 8 < 2); feed(i.c, m.phase === 'base' && k % 20 < 3); m.step(i);
+        }
+    }
+    assert.ok(tries < N * 0.2, `${tries} tries de ${N}`); assert.ok(theirs > N * 0.5, `${theirs} de ${N} la levanta el rival`);
 });
 test('patear no frena al que patea ni le saca el control', () => {
     for (const frames of [3, 14, 45]) {

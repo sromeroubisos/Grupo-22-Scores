@@ -77,7 +77,7 @@ export const WORDS: Record<Sport, Card[]> = {
         ['Offside', 'Estar adelante de la línea que toca: el último pie en un ruck, diez metros en un penal, o el pateador en una patada. Hasta que no volvés no podés jugar. Si tackleás o la agarrás igual, es penal.'],
         ['Penal', 'La falta grave. Se elige: a los palos, al touch, scrum o jugarla.'],
         ['Quiebre', 'Pasar la línea de la defensa con la pelota en la mano.'],
-        ['Rastrón', 'Patada al ras del piso. Sale con un toque corto de Patear: cuanto más corto, menos rueda. Mientras la perseguís, otro toque la vuelve a patear.'],
+        ['Rastrón', 'Patada al ras del piso. Sale con un toque corto de Patear: cuanto más corto, menos rueda, y lanzado se te adelanta más. Al alcanzarla, otro toque la vuelve a patear, cada vez con menos precisión. Si el rival llega antes, es de él.'],
         ['Ruck', 'La pelota queda en el piso después del tackle y los dos equipos la disputan de pie.'],
         ['Scrum', 'Empujan los forwards de los dos lados y la pelota entra por el medio.'],
         ['Tackle', 'Bajar al que lleva la pelota. Por arriba de los hombros es falta.'],

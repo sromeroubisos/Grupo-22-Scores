@@ -43,12 +43,13 @@ function played(g: number): RugbyMatch {
 }
 
 test('parejos y en Normal, los dos equipos marcan varias veces: nada de 3 a 0', () => {
-    const G = Array.from({ length: 12 }, (_, g) => played(g)), teams = G.flatMap((m) => ([0, 1] as const).map((t) => ({ t, pts: m.score[t], n: m.scores.filter((k) => k.team === t && k.kind !== 'Conversión').length })));
+    // Con doce partidos el promedio se mueve dos puntos para cada lado por pura suerte: hacen falta más.
+    const G = Array.from({ length: 24 }, (_, g) => played(g)), teams = G.flatMap((m) => ([0, 1] as const).map((t) => ({ t, pts: m.score[t], n: m.scores.filter((k) => k.team === t && k.kind !== 'Conversión').length })));
     const mean = (t: number) => teams.filter((k) => k.t === t).reduce((v, k) => v + k.pts, 0) / G.length, all = G.map((m) => m.score.join('-')).join(' ');
     assert.ok(G.every((m) => m.over), all);
     for (const t of [0, 1]) assert.ok(mean(t) >= 11 && mean(t) <= 30, `${mean(t).toFixed(1)} puntos de promedio: ${all}`);
-    assert.ok(teams.filter((k) => !k.pts).length <= 2, `se quedan en cero: ${all}`);
-    assert.ok(teams.filter((k) => k.n < 2).length <= 7, `marcan una vez o ninguna: ${all}`);
+    assert.ok(teams.filter((k) => !k.pts).length <= 4, `se quedan en cero: ${all}`);
+    assert.ok(teams.filter((k) => k.n < 2).length <= 14, `marcan una vez o ninguna: ${all}`);
 });
 test('lo que se simula es del mismo mundo que lo que se juega', () => {
     const rng = createRng(9), N = 4000; let pts = 0, zero = 0, tries = 0;
