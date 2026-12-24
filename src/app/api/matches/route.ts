@@ -37,6 +37,7 @@ import {
     applyExternalTournamentOverride,
     getStoredExternalTournamentOverrides,
 } from '@/lib/server/externalTournamentOverrides';
+import { findInternationalFriendlyHome } from '@/lib/server/internationalFriendlyHome';
 import { isMissingColumnError, isMissingTableError } from '@/lib/utils/supabaseSchema';
 import { isBlockedTournamentId } from '@/lib/utils/blockedTournaments';
 import { isWorldRugbyCopyLeague } from '@/lib/services/worldRugbyEventParser';
@@ -2527,11 +2528,17 @@ export async function POST(request: Request) {
             typeof requestedVisibility === 'boolean' ? supportsMatchesColumn(supabase, 'is_visible') : Promise.resolve(false),
         ]);
 
+        // Un amistoso entre clubes de distinto país no queda suelto: se guarda en
+        // el torneo "Amistoso Internacional" de su deporte.
+        const friendlyHome = !finalTournamentId && normalizedSportId
+            ? await findInternationalFriendlyHome(supabase, { sportId: normalizedSportId, homeClubId, awayClubId })
+            : null;
+
         // Insert match
         // Only include columns that are confirmed in the database schema
         const matchPayload: any = {
-            tournament_id: finalTournamentId || null,
-            phase_id: phaseId || null,
+            tournament_id: finalTournamentId || friendlyHome?.tournamentId || null,
+            phase_id: phaseId || friendlyHome?.phaseId || null,
             home_club_id: homeClubId,
             away_club_id: awayClubId,
             date_time: dateTime,
@@ -2540,6 +2547,10 @@ export async function POST(request: Request) {
             score: { home: 0, away: 0 },
             notes: notes || null,
         };
+
+        if (friendlyHome?.seasonId) {
+            matchPayload.season_id = friendlyHome.seasonId;
+        }
 
         if (normalizedRoundId) {
             if (supportsRoundUuid) {

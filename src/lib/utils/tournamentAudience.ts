@@ -217,6 +217,10 @@ const BOTH_AUDIENCES_PATTERNS = [
     // en la portada igual que el Juvenil. Va con la forma exacta "amistoso de
     // seleccionados" para que el amistoso de la M19 de un club no se cuele.
     /\bamistosos?\s+(?:internacional(?:es)?\s+)?de\s+seleccionad[oa]s\b/i,
+    // El torneo que junta los amistosos internacionales: hay selecciones mayores y
+    // juveniles (Argentina M19 vs. Italia M19), y el nombre no dice el grado. Va
+    // anclado para que el rótulo "Amistoso internacional · 2026" de un club no entre.
+    /^amistosos?\s+internacional(?:es)?$/i,
     // El Select 12 de la UAR: la Zona Desarrollo del Argentino Juvenil M17, con
     // los seleccionados de las uniones. Medido contra los 1.199 nombres de
     // `tournaments`: es el único que lo dice.

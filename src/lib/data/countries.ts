@@ -754,9 +754,12 @@ const normalizeCountryLookupValue = (value: string | null | undefined): string =
 const COUNTRY_ALIASES: Record<string, string> = {
     arg: 'argentina',
     uru: 'uruguay',
+    ury: 'uruguay',
     chi: 'chile',
+    chl: 'chile',
     bra: 'brazil',
     par: 'paraguay',
+    pry: 'paraguay',
     col: 'colombia',
     per: 'peru',
     ven: 'venezuela',

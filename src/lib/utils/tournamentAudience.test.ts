@@ -198,6 +198,7 @@ test('el amistoso de seleccionados entra en las dos pestañas y el de un club no
     for (const nombre of [
         'Amistoso de seleccionados M19 · Academia Italiana 2026',
         'Amistosos internacionales de seleccionados M20',
+        'Amistoso Internacional',
     ]) {
         assert.equal(isDualAudienceTournament({ name: nombre }), true, nombre);
         assert.equal(matchesTournamentAudience({ name: nombre }, 'mayores'), true, nombre);
@@ -206,6 +207,7 @@ test('el amistoso de seleccionados entra en las dos pestañas y el de un club no
 
     // El de pretemporada de un club sigue en mayores; el de una M19 de club, en
     // juveniles. Ninguno de los dos va a las dos.
+    assert.equal(isDualAudienceTournament({ name: 'Amistoso internacional · 2026' }), false);
     assert.equal(isDualAudienceTournament({ name: 'Amistoso de pretemporada · 2026/27' }), false);
     assert.equal(matchesTournamentAudience({ name: 'Amistoso de pretemporada · 2026/27' }, 'mayores'), true);
     assert.equal(isDualAudienceTournament({ name: 'Amistoso M19 · Hindú vs CASI' }), false);

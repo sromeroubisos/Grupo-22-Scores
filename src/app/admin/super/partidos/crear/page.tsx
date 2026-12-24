@@ -635,7 +635,7 @@ export default function CreateMatchPage() {
             <ChevronLeft size={16} /> Volver a partidos
           </button>
           <h1>Crear partido</h1>
-          <p>Un partido de torneo entra al fixture de su fase. Un amistoso va suelto, con su deporte.</p>
+          <p>Un partido de torneo entra al fixture de su fase. Un amistoso va suelto, con su deporte; si los clubes son de distinto país, entra en Amistoso Internacional.</p>
         </header>
 
         {catalogError && (
