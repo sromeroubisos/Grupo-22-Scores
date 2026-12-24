@@ -109,7 +109,7 @@ test('cambiar de copas vale desde el año que viene, y no toca lo que se está j
 });
 test('la tabla muestra solo las copas que se eligieron', () => {
     const q = openCupos(), z = (path?: 'pais' | 'america') => leagueZone({ sport: 'rugby', league: 'ar-centro-top10', n: 10, cut: 4, up: 0, down: 1, cupos: q, path }, 0)!.label;
-    assert.equal(z(), 'Playoffs: semifinal · Torneo del Interior A · Libertadores'); assert.equal(z('pais'), 'Playoffs: semifinal · Torneo del Interior A'); assert.equal(z('america'), 'Playoffs: semifinal · Libertadores');
+    assert.equal(z(), 'Playoffs: semifinal · Torneo del Interior A · Campeón: Libertadores · Finalista y 3.º: Sudamericana'); assert.equal(z('pais'), 'Playoffs: semifinal · Torneo del Interior A'); assert.equal(z('america'), 'Playoffs: semifinal · Campeón: Libertadores · Finalista y 3.º: Sudamericana');
     const n = (path?: 'pais' | 'america') => noaZones({ q: 6, b: 2 }, 0, 10, q, path).map((y) => y?.label ?? '');
-    assert.ok(n('pais').every((y) => !/Libertadores|Sudamericana/.test(y))); assert.ok(n('america').every((y) => !/Interior/.test(y))); assert.equal(n('america')[0], 'Semifinal · Libertadores'); assert.equal(n('america')[9], 'Reclasificación');
+    assert.ok(n('pais').every((y) => !/Libertadores|Sudamericana/.test(y))); assert.ok(n('america').every((y) => !/Interior/.test(y))); assert.equal(n('america')[0], 'Semifinal · Campeón: Libertadores · Finalista: Sudamericana'); assert.equal(n('america')[9], 'Reclasificación');
 });

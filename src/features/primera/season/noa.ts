@@ -9,7 +9,7 @@ import { table, type Result } from './league.ts';
 import type { Real, Tier } from './real.ts';
 import type { Path } from './clubcups.ts';
 import { placeFor, type Cupos } from './cupos.ts';
-import type { Zone } from './zones.ts';
+import { titlePrizes, type Zone } from './zones.ts';
 
 export interface Noa {
     /** 1: los torneos de clasificación. 2: el Regional. */ stage: 1 | 2;
@@ -74,13 +74,15 @@ export function following(n: Noa, o: string[][], champ: string | undefined): { f
 /** Qué da cada puesto del torneo `i`. */
 export function noaZones(n: Pick<Noa, 'q' | 'b'>, i: number, size: number, cupos?: Cupos, path?: Path): (Zone | null)[] {
     const plus = (z: Zone, k: number): Zone | null => {
-        const p = cupos && path !== 'pais' ? placeFor(cupos, 'ar-noa-a', k + 1, false) : null, own = path === 'america' ? (k < 4 ? 'Semifinal' : '') : z.label, label = [own, p].filter(Boolean).join(' · ');
+        const p = cupos && path !== 'pais' ? placeFor(cupos, 'ar-noa-a', k + 1, false) : null, own = path === 'america' ? '' : z.label, label = [own, p].filter(Boolean).join(' · ');
         return label ? { ...z, label } : null;
     };
     const A: Zone = { kind: 'ascenso', label: 'Regional A' }, B: Zone = { kind: 'copa', label: 'Regional B' }, C: Zone = { kind: 'playoff2', label: 'Regional C' };
+    // Los cuatro que juegan el título clasifican por cómo terminan: el campeón va al Interior A.
+    const prizes = [...(path === 'america' ? [] : ['Campeón: Torneo del Interior A', 'Los otros tres: Torneo del Interior B']), ...titlePrizes(4, (p) => (cupos && path !== 'pais' ? placeFor(cupos, 'ar-noa-a', p, p === 1) : null))];
     const semi = (k: number, z: Zone): Zone => (k < 4 ? { kind: 'playoff', label: `Semifinal · ${z.label}` } : z);
     return Array.from({ length: size }, (_, k): Zone | null => {
-        if (i === 0) return k >= size - 2 ? { kind: 'baja', label: 'Reclasificación' } : plus(k < 4 ? { kind: 'playoff', label: `Semifinal · Torneo del Interior ${k ? 'B' : 'A'}` } : { kind: 'copa', label: k === 4 ? 'Torneo del Interior B' : 'Reválida del Interior B' }, k);
+        if (i === 0) return k >= size - 2 ? { kind: 'baja', label: 'Reclasificación' } : k < 4 ? { kind: 'playoff', label: ['Semifinal', ...prizes].join(' · ') } : plus({ kind: 'copa', label: k === 4 ? 'Torneo del Interior B' : 'Reválida del Interior B' }, k);
         if (i === 1) return k < 2 ? { kind: 'playoff', label: 'Semifinal y reclasificación' } : k < 6 ? { kind: 'playoff2', label: 'Cuartos de final' } : null;
         if (i === 2) return k < 4 ? { kind: 'playoff', label: 'Semifinal' } : null;
         if (i === 4) return semi(k, k < n.q ? A : B);

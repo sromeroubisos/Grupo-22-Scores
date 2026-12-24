@@ -1,6 +1,7 @@
 /*
- * La Liga Continental, arriba de Primera: diez clubes, cuatro argentinos y seis de afuera. Los de afuera son
- * inventados. Cada país maneja sus lugares: los dos peores argentinos bajan y suben los dos mejores de Primera.
+ * La liga internacional, arriba de Primera: diez clubes, cuatro de la región y seis de afuera. En la Argentina se llama
+ * Liga Continental y los de afuera son inventados; en las demás regiones es la Intercontinental y son clubes reales.
+ * Cada región maneja sus lugares: los dos peores de los cuatro bajan y suben los dos mejores de Primera.
  */
 import type { Gender, Kit, Sport } from '../data/model.ts';
 
@@ -17,6 +18,6 @@ export const FOREIGN: Foreign[] = [
 ];
 const INDEX = new Map(FOREIGN.map((q) => [q.id, q]));
 export const foreignOf = (id: string) => INDEX.get(id);
-/** Un escalón arriba de Primera en cada rama. */
+/** Un escalón arriba de Primera en cada rama, en la Argentina. Donde Primera es otra, la partida guarda el suyo. */
 const BASE: Record<Sport, Record<Gender, number>> = { rugby: { m: 88, f: 72 }, hockey: { f: 87, m: 86 } };
 export const contBase = (sport: Sport, gender: Gender) => BASE[sport][gender];

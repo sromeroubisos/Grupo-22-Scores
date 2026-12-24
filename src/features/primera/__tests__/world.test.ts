@@ -64,7 +64,9 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) for (const gender of ['f', '
         for (const me of roadTeams(sport, gender).filter((q, i) => i % 23 === 0)) {
             let c = newCup({ ...base, mode: 'camino', sport, gender, me, seed: 1 }), n = 0;
             for (; !c.comp.endsWith('mundial'); c = advanceCup(win(c))) { assert.ok(n++ < 14, me.id); const p = roadPlan(c)!; assert.ok(p.steps.length && p.year >= c.year && p.steps.filter((q) => q.on).length <= 1, JSON.stringify(p)); }
-            assert.ok(c.groups.flat().includes(me.id)); assert.equal(new Set(c.groups.flat()).size, mundialOf(sport, gender).size); assert.ok(c.year <= 2032, `${me.id} ${c.year}`);
+            assert.ok(c.groups.flat().includes(me.id)); assert.equal(new Set(c.groups.flat()).size, mundialOf(sport, gender).size);
+            // Ganando todo se llega al primero o, si otra invicta suma más, al que sigue: pasa una de cada seis veces.
+            assert.ok(c.year <= 2036, `${me.id} ${c.year}`);
             for (n = 0; n < 6; n++) { c = play(c); const e = nextCup(c)!; c = advanceCup(c); assert.equal(c.year, e.year); }
         }
     });

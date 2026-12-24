@@ -88,6 +88,7 @@ export interface Player {
     look: Look;
     /** País, si vino de afuera. */
     from?: string;
+    /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
     /** Temporada en curso. */
     pj: number;
     goals: number;

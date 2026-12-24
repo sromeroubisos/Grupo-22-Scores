@@ -70,6 +70,14 @@ interface Pose {
 
 /** Desde esta velocidad la pelota va bajo un brazo y el otro corre libre. */
 export const SPRINT = 5.2;
+/** A mitad de camino entre el piso y estar parado: boca abajo, manos al piso y una rodilla adelante; de espaldas, primero se sienta. */
+function rise(p: Pose, w: number, back: boolean) {
+    if (w <= 0) return;
+    const to = (a: number[], b: number[]) => { for (let k = 0; k < b.length; k++) a[k] = mix(a[k], b[k], w); };
+    p.pitch = mix(p.pitch, back ? 0.05 : 0.72, w); p.roll = mix(p.roll, 0, w); p.lean = mix(p.lean, back ? 0.95 : 0.62, w); p.head = mix(p.head, back ? 0 : -0.45, w); p.h = mix(p.h ?? 0.9, back ? 0.3 : 0.54, w);
+    to(p.armR, back ? [-0.5, 0.5, 0.2] : [1.35, 0.15, 0.2]); to(p.armL, back ? [0.9, 0.2, 0.8] : [1.35, 0.15, 0.2]); to(p.legR, back ? [1.75, 2.3] : [1.95, 1.6]); to(p.legL, back ? [1.45, 2.35] : [0.6, 1.75]);
+}
+
 export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
     const sp = Math.hypot(v.vx, v.vz), s = Math.min(1, sp / 7.5), ph = v.phase, t = v.at;
     const hk = sport === 'hockey';
@@ -102,7 +110,8 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
             break;
         }
         case 'dive': case 'save': {
-            const k = ease(t / 0.22), up = ease((t - 0.8) / 0.4);
+            // El que falló se levanta antes; el que tackleó espera a soltar.
+            const k = ease(t / 0.22), t0 = v.tie >= 0 ? 0.78 : 0.6, up = ease((t - t0 - 0.2) / 0.27);
             if (v.tie >= 0 && v.how) {
                 // De frente: clava el hombro, lo aguanta y cae para atrás. De atrás: lo abraza y se le cuelga.
                 const front = v.how === 1, d = ease((t - (front ? 0.3 : 0)) / (front ? 0.32 : 0.24)) * (1 - up);
@@ -115,15 +124,17 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
                 p.pitch = 1.42 * k * (1 - up); p.h = mix(0.88, 0.24, k * (1 - up)); p.lean = 0.12 * up; p.head = -0.5 * (1 - up);
                 p.armR = p.armL = [mix(2.5, 0.7, up), 0.35, mix(0.3, 0.7, up)]; p.legR = [mix(-0.1, 0.25, up), 0.35]; p.legL = [mix(0.15, 0, up), mix(0.6, 0.15, up)]; p.twist = 0;
             }
+            if (v.anim === 'dive') rise(p, ease((t - t0) / 0.22) * (1 - up), v.tie >= 0 && v.how === 1);
             break;
         }
         case 'fall': {
-            const k = ease(t / 0.3), up = ease((t - 1.2) / 0.4);
+            const k = ease(t / 0.3), up = ease((t - 1.3) / 0.3);
             p.pitch = 1.35 * k * (1 - up); p.roll = v.side * 0.5 * k; p.h = mix(0.88, 0.26, k * (1 - up));
             if (v.how === 1) { const d = ease((t - 0.26) / 0.32) * (1 - up); p.pitch = 1.2 * d; p.h = mix(0.84, 0.27, d); p.roll *= 1.6; } // primero se dobla sobre el hombro
             if (v.how === 3) { p.pitch = -1.35 * k * (1 - up); p.roll = 0; } // lo llevaron puesto: cae de espaldas
             p.lean = (v.how === 3 ? -0.25 : v.how === 1 ? mix(0.8, 0.35, ease((t - 0.26) / 0.32)) : 0.35) * k; p.legR = [mix(0.9, 0.35, up), mix(1.3, 0.5, up)]; p.legL = [mix(0.4, 0, up), mix(0.8, 0.15, up)]; p.armR = [mix(1.1, 0.6, up), 0.2, 0.9]; p.armL = [mix(1.2, 0.6, up), 0.1, mix(1.2, 0.9, up)]; p.twist = 0;
             if (v.how === 3) { const d = ease((t - 0.2) / 0.35); p.armR = [mix(1.2, 0.25, d), mix(0.4, 1.1, d), 0.5]; p.armL = [mix(1.3, 0.1, d), mix(0.4, 0.9, d), 0.7]; } // manotea y abre los brazos en el piso
+            rise(p, ease((t - 1.05) / 0.25) * (1 - up), v.how === 3);
             break;
         }
         case 'bind': {

@@ -4,6 +4,7 @@
  */
 import { HOCKEY_LEAGUES, RUGBY_LEAGUES } from './leagues.generated.ts';
 import type { Gender, Sport } from './model.ts';
+import type { Region } from './regions.ts';
 
 export interface RealLeague {
     id: string; name: string; zone: string; gender: Gender;
@@ -28,6 +29,11 @@ export const PARTS = ['Argentina', 'América', 'Europa', 'Resto del mundo'] as c
 export type Part = (typeof PARTS)[number];
 const AMERICA = ['Uruguay', 'Chile', 'Brasil', 'Paraguay', 'Colombia', 'Bogotá', 'Perú', 'Bolivia', 'Ecuador', 'Venezuela', 'Costa Rica', 'México', 'Estados Unidos', 'Sudamérica'], EUROPE = ['Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Europa', 'Europa y Sudáfrica'], REST = ['Sudáfrica', 'Oceanía', 'Japón', 'Sídney', 'Queensland'];
 export const partOf = (zone: string): Part => (AMERICA.includes(zone) ? 'América' : EUROPE.includes(zone) ? 'Europa' : REST.includes(zone) ? 'Resto del mundo' : 'Argentina');
+/** La región de una liga, con las mismas que Mi Club. */
+const AREAS: [Region, string[]][] = [
+    ['na', ['Norteamérica', 'Costa Rica', 'México', 'Estados Unidos']], ['sa', AMERICA], ['eu', EUROPE], ['as', ['Asia', 'Japón']], ['af', ['África', 'Sudáfrica']], ['oc', ['Oceanía', 'Sídney', 'Queensland']],
+];
+export const areaOf = (zone: string): Region => AREAS.find(([, l]) => l.includes(zone))?.[0] ?? 'ar';
 /** La pirámide entera de una liga: primero la más alta y después las que cuelgan de ella, por escalón. */
 export function systemOf(sport: Sport, id: string): RealLeague[] {
     let top = leagueById(sport, id);

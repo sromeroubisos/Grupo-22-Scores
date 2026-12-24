@@ -76,6 +76,48 @@ test('de una pose a otra no hay saltos, y una repetición empieza limpia', () =>
     }
 });
 
+test('el pase termina con las manos hacia donde salió la pelota', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
+    // Mirando a cada lado de la cancha, y girando mientras la suelta.
+    for (const dir of [0, Math.PI, 0.6]) for (const to of [1.2, -1.2, 1.7, -1.7]) for (const spin of [0, 1.5]) {
+        const c = new Crew(meta), a = dir + to; let chest = [0, 0, 0], hands = [0, 0, 0];
+        for (let k = 0; k <= 16; k++) { c.begin(1 + k / 60, { x: Math.cos(a) * k * 0.25, y: 1.2, z: Math.sin(a) * k * 0.25, vx: Math.cos(a) * 15, vy: 0, vz: Math.sin(a) * 15, holder: -1 }); c.add(out, view({ ...still, dir: dir + (spin * k) / 60, anim: 'pass', at: k / 60, side: Math.sign(to), vx: 3 }), 'rugby', dress, false, false, null); }
+        chest = joint(c, meta, 3); const r = joint(c, meta, HAND), l = joint(c, meta, HAND + 4); hands = [(r[0] + l[0]) / 2, 0, (r[2] + l[2]) / 2];
+        const off = Math.atan2(hands[2] - chest[2], hands[0] - chest[0]) - a, d = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+        assert.ok(d < 0.45, `mirando a ${dir.toFixed(1)} y pasando a ${to}: ${(d * 57.3).toFixed(0)} grados`);
+    }
+});
+
+test('el medio scrum se agacha a buscar la pelota del ruck', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), low = (num: number, y: number) => {
+        const c = new Crew(meta);
+        for (let k = 0; k < 40; k++) { c.begin(k / 60, { x: 0.9, y, z: 0.3, vx: 0, vy: 0, vz: 0, holder: -1 }); c.add(out, view({ ...still, slot: num, num, at: k / 60 }), 'rugby', dress, false, false, null); }
+        return joint(c, meta, HAND)[1];
+    };
+    assert.ok(low(8, 0.2) < 0.62, `la mano queda a ${low(8, 0.2).toFixed(2)} m`); assert.ok(low(12, 0.2) > 0.7); assert.ok(low(8, 1.2) > 0.7);
+});
+
+test('se levanta apoyando los pies, sin quedar sentado en el aire', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
+    for (const [anim, how, from, to] of [['fall', 3, 1.3, 1.6], ['fall', 0, 1.3, 1.6], ['dive', 0, 0.85, 1.05]] as [View['anim'], number, number, number][]) {
+        const c = new Crew(meta);
+        for (let k = 0; k < to * 60; k++) {
+            c.begin(k / 60); c.add(out, view({ ...still, anim, how, at: k / 60, tie: -1 }), 'rugby', dress, false, false, null);
+            const sole = Math.min(joint(c, meta, TOE)[1], joint(c, meta, TOE + 4)[1], joint(c, meta, TOE - 1)[1], joint(c, meta, TOE + 3)[1]);
+            if (k / 60 >= from) assert.ok(sole < 0.16 && sole > -0.05, `${anim} ${how} a los ${(k / 60).toFixed(2)} s: el pie a ${sole.toFixed(2)} m`);
+        }
+    }
+});
+
+test('corriendo, el brazo va al revés que la pierna del mismo lado', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
+    for (const sp of [3, 5.5, 8.4]) {
+        const c = new Crew(meta); let sum = 0; const turns = (sp * Math.PI * 2) / Math.min(4.2, Math.max(1.5, 1.3 + sp * 0.42));
+        for (let k = 0; k < 180; k++) { c.begin(k / 60); const x = (sp * k) / 60; c.add(out, view({ ...still, x, vx: sp, at: k / 60, phase: (turns * k) / 60 }), 'rugby', dress, false, false, null); if (k > 40) sum += (joint(c, meta, HAND)[0] - joint(c, meta, HAND + 4)[0]) * (joint(c, meta, TOE)[0] - joint(c, meta, TOE + 4)[0]); }
+        assert.ok(sum < 0, `a ${sp} m/s`);
+    }
+});
+
 test('el que va a recibir levanta las manos antes de que llegue la pelota', () => {
     const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), reach = (ball: boolean) => {
         const c = new Crew(meta);

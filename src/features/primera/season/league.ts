@@ -2,7 +2,7 @@
  * Lo que comparten la temporada del club y las ligas propias: fixture, tabla y resultados de los partidos que
  * no se juegan. Puro y determinista: el azar entra por parámetro.
  */
-import type { Rng } from '../../career/engine/random.ts';
+import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { clamp, type Sport } from '../data/model.ts';
 import type { Sheet } from './scorers.ts';
 
@@ -64,6 +64,8 @@ function poisson(rng: Rng, mean: number): number {
     while (p > l && k < 30) { k++; p *= rng.next(); }
     return k;
 }
+/** Tries que el ritmo del partido le suma a cada lado, en rugby: parejos, unos 19 puntos y entre dos y tres tries por equipo, como en la cancha. */
+const PACE = 0.85;
 /** Resultado por diferencia de nivel, calibrado con los partidos simulados de verdad (scripts/primera/medir.ts). */
 export function quick(sport: Sport, h: string, a: string, lh: number, la: number, rng: Rng, knockout = false): Result {
     const d = clamp(lh - la + 1.5, -30, 30);
@@ -77,6 +79,12 @@ export function quick(sport: Sport, h: string, a: string, lh: number, la: number
     const x = side(d), y = side(-d);
     const r: Result = { h, a, hs: x.v, as: y.v, ht: x.t, at: y.t };
     if (knockout) r.w = x.v > y.v ? 0 : x.v < y.v ? 1 : rng.chance(0.5 + d * 0.01) ? 0 : 1;
+    if (sport === 'rugby') {
+        // Un partido suelto es suelto para los dos: no cambia quién gana ni por cuánto. Sale de otra cuenta, para no mover la suerte del resto de la temporada.
+        const own = createRng(hashSeed(`${h}:${a}:${rng.state}`)), more = poisson(own, PACE);
+        for (let i = 0; i < more; i++) { const v = own.chance(0.74) ? 7 : 5; r.hs += v; r.as += v; }
+        r.ht += more; r.at += more;
+    }
     return r;
 }
 export const winnerOf = (r: Result) => (r.w === 1 || (r.w === undefined && r.as > r.hs) ? r.a : r.h);

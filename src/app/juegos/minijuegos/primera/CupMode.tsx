@@ -6,13 +6,14 @@ import { nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type
 import { CONTINENTS } from '@/features/primera/data/names';
 import { FORFEIT } from '@/features/primera/season/club';
 import { DIFFICULTIES, type Difficulty, type Side } from '@/features/primera/match/core';
-import { advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, landIn, logOf, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
+import { cupWin, advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, landIn, logOf, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
 import { placeOf, regionOf, swaps } from '@/features/primera/season/world';
 import { openCupos, SIDE_NAME, sideOf } from '@/features/primera/season/cupos';
 import { CallSheet, NationalTeam } from './Callup';
 import CuposTable, { CuposHelp } from './Cupos';
+import CupWon from './CupWon';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
 import MatchScreen, { type MatchResult } from './MatchScreen';
@@ -138,6 +139,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         return <MatchScreen sport={c.sport} home={cupTeam(c, g.h)} away={cupTeam(c, g.a)} human={side} difficulty={c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
             quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={end} onQuit={() => setPlaying(false)} />;
     }
+    const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
     const next = nextCup(c), T = cupTables(c), at = c.groups.findIndex((q) => q.includes(c.me)), world = Object.keys(c.rank).length > 0;
     const up = moves(c), pos = ranking(c), ladder = c.world && (c.mode === 'carrera' || c.mode === 'camino') ? placeOf(c.world.ladders, c.me) : null;

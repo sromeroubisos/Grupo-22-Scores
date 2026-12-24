@@ -119,6 +119,8 @@ export function playCopa(ids: string[], level: (id: string) => number, rng: Rng)
         left = won.flatMap((_, i) => (i % 2 ? [] : [[won[i], won[i + 1]] as [string, string]]));
     }
 }
+/** Dos decimales. El `+ 0` borra el cero negativo, que no sobrevive al guardado. */
+const round2 = (v: number) => Math.round(v * 100) / 100 + 0;
 /** Lo que se esperaba: con trece puntos de diferencia, el mejor gana nueve de cada diez. */
 const odds = (d: number) => 1 / (1 + 10 ** (-d / 13));
 const WEIGHT = [1, 0.75, 0.5, 0.25];
@@ -139,11 +141,11 @@ export function closeYear(q: Cupos, e: YearEnd): Cupos {
     const o: Cupos = { now: { lib: { ...q.now.lib }, sud: { ...q.now.sud } }, was: q.now, perf: {}, grow: {}, seen: {}, form: {}, keep: [], news: [], champs: [{ y: e.year, lib: e.name(e.lib.champion), sud: e.name(e.sud.champion) }, ...q.champs].slice(0, 40) };
     for (const l of LANDS) {
         // Con pocos clubes, un buen año cuenta pero no alcanza para dar vuelta todo.
-        const p = Math.round(((sum[l] ?? 0) + (e.extra?.[l] ?? 0)) / (n[l] + 3) * 1000) / 1000, g = q.grow[l] ?? 0, arg = l === 'ARG';
+        const p = Math.round(((sum[l] ?? 0) + (e.extra?.[l] ?? 0)) / (n[l] + 3) * 1000) / 1000 + 0, g = q.grow[l] ?? 0, arg = l === 'ARG';
         o.perf[l] = [p, ...(q.perf[l] ?? [])].slice(0, 4);
         // Jugar estas copas hace crecer a los de atrás, de a poco. Argentina va y viene.
-        o.grow[l] = Math.round(clamp(g + (arg ? rng.normal(0, 0.4) : rng.normal(0.35, 0.9) + clamp(p * 1.5, -0.5, 0.5)), arg ? -2 : -4, arg ? 3 : 16) * 100) / 100;
-        o.seen[l] = Math.round(((q.seen[l] ?? 0) + (g - (q.seen[l] ?? 0)) * 0.2) * 100) / 100;
+        o.grow[l] = round2(clamp(g + (arg ? rng.normal(0, 0.4) : rng.normal(0.35, 0.9) + clamp(p * 1.5, -0.5, 0.5)), arg ? -2 : -4, arg ? 3 : 16));
+        o.seen[l] = round2(((q.seen[l] ?? 0) + (g - (q.seen[l] ?? 0)) * 0.2));
     }
     // Los lugares: en cada copa se mueve uno por año como mucho, del que menos rindió al que más.
     const val = Object.fromEntries(LANDS.map((l) => [l, formOf(o, l)])), clubs = (l: string) => SLOTS[l].length, all = (l: string) => o.now.lib[l] + o.now.sud[l];
@@ -167,7 +169,7 @@ export function closeYear(q: Cupos, e: YearEnd): Cupos {
         const v = (q.form[id] ?? 0) * 0.7 + (id === e.lib.champion ? 3 : id === e.lib.runner ? 1.5 : id === e.sud.champion ? 2 : id === e.sud.runner ? 1 : 0);
         if (v >= 0.3 && findClub('rugby', id)) o.form[id] = Math.round(v * 100) / 100;
     }
-    if (e.me) o.form[e.me.id] = Math.round(clamp((q.form[e.me.id] ?? 0) + e.me.up, -3, 18) * 100) / 100;
+    if (e.me) o.form[e.me.id] = round2(clamp((q.form[e.me.id] ?? 0) + e.me.up, -3, 18));
     // Los dos campeones defienden su lugar.
     o.keep = [e.lib.champion, e.sud.champion].filter((id, i, l) => l.indexOf(id) === i && id !== e.me?.id && !!land(id) && o.now.lib[land(id)!] > 0);
     return o;

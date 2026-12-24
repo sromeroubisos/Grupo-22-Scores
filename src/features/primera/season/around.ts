@@ -5,6 +5,7 @@
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { LEAGUES } from '../data/leagues.ts';
 import type { Gender, Sport } from '../data/model.ts';
+import type { Region } from '../data/regions.ts';
 import type { Zone } from './zones.ts';
 import { quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
 
@@ -14,6 +15,7 @@ export interface Tour {
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string;
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
+    /** De qué región es, en Mi Club. */ region?: Region; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
 }
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
@@ -39,9 +41,11 @@ export function stepKo(k: Ko, day: Result[]): Ko {
 }
 /** Cuántas fechas lleva un mata-mata de `n`. */
 export const koDays = (n: number) => Math.ceil(Math.log2(n));
-/** Una liga jugada hasta donde va el año. `done`: de 0 a 1. */
+/** Cuántas fechas tienen los playoffs de una liga en la que clasifican `cut`. */
+export const cutDays = (cut: number) => (cut < 2 ? 0 : koDays(cut));
+/** Una liga jugada hasta donde va el año. `done`: de 0 a 1. Los playoffs también llevan su tiempo: nadie es campeón antes de que `done` llegue a 1. */
 export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string) => number, done: number): Around {
-    const now = done >= 1 ? t.rounds.length : Math.floor(t.rounds.length * done), lv = new Map(t.ids.map((id) => [id, level(id)]));
+    const all = t.rounds.length + (t.knockout ? 0 : cutDays(t.cut)), at = done >= 1 ? all : Math.min(all - 1, Math.round(all * done)), now = Math.min(t.rounds.length, at), lv = new Map(t.ids.map((id) => [id, level(id)]));
     const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
     const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
     let results = play(t.rounds, 0);
@@ -50,18 +54,19 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
     let champion: string | null = null;
     if (t.knockout) {
         let next = openKo(t.ids);
-        for (let left = done >= 1 ? 9 : Math.floor(koDays(t.ids.length) * done + 0.2); left > 0 && next.pairs.length; left--) { const day = next.pairs.map(([h, a]) => game(`copa${next.pairs.length}${next.byes.length}`, h, a, true)); ko.push(day); next = stepKo(next, day); }
+        for (let left = done >= 1 ? 9 : Math.min(koDays(t.ids.length) - 1, Math.floor(koDays(t.ids.length) * done + 0.2)); left > 0 && next.pairs.length; left--) { const day = next.pairs.map(([h, a]) => game(`copa${next.pairs.length}${next.byes.length}`, h, a, true)); ko.push(day); next = stepKo(next, day); }
         if (!next.pairs.length) champion = next.byes[0];
         return { ...t, now: ko.length, results, rows: [], ko, champion };
     }
     if (now === t.rounds.length && rows.length) {
         const n = t.cut === 6 ? 4 : t.cut;
-        let left = rows.slice(0, t.cut).map((r) => r.id);
+        let left = rows.slice(0, t.cut).map((r) => r.id), days = at - now;
         // Con seis, los dos primeros esperan en la semifinal.
-        if (t.cut === 6) { const first = [[left[3], left[4]], [left[2], left[5]]].map(([h, a]) => game('ko6', h, a, true)); ko.push(first); left = [left[0], winnerOf(first[0]), left[1], winnerOf(first[1])]; }
-        else if (n >= 2) left = seeded(left).flat();
-        while (left.length > 1) { const day: Result[] = []; for (let i = 0; i < left.length; i += 2) day.push(game(`ko${left.length}`, left[i], left[i + 1], true)); ko.push(day); left = day.map(winnerOf); }
-        champion = left[0] ?? rows[0].id;
+        if (t.cut === 6 && days > 0) { days--; const first = [[left[3], left[4]], [left[2], left[5]]].map(([h, a]) => game('ko6', h, a, true)); ko.push(first); left = [left[0], winnerOf(first[0]), left[1], winnerOf(first[1])]; }
+        else if (n >= 2 && t.cut !== 6) left = seeded(left).flat();
+        while (left.length > 1 && days-- > 0) { const day: Result[] = []; for (let i = 0; i < left.length; i += 2) day.push(game(`ko${left.length}`, left[i], left[i + 1], true)); ko.push(day); left = day.map(winnerOf); }
+        // Hasta la final no hay campeón. Sin playoffs, es el primero de la tabla.
+        if (left.length < 2) champion = left[0] ?? rows[0].id;
     }
     return { ...t, now, results, rows, ko, champion };
 }

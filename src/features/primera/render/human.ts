@@ -1,12 +1,13 @@
 /*
- * Los jugadores con modelo humano: carga los cuerpos (public/juegos/primera/cuerpo-*.bin), arma la pose de cada uno
- * y vuelca los huesos en una textura, una fila por jugador. Los cuerpos salen de MakeHuman y las corridas de la
- * Universal Animation Library, las dos CC0. Sin WebGL.
+ * Los jugadores con modelo humano: carga los cuerpos (public/juegos/primera/cuerpo2-*.bin), arma la pose de cada uno
+ * y vuelca los huesos en una textura, una fila por jugador. Los cuerpos salen de MakeHuman y la espera de la
+ * Universal Animation Library, las dos CC0. Las corridas son de personas reales: ver gaits.ts. Sin WebGL.
  */
 import { lum, type Sport } from '../data/model.ts';
-import { dragTip, SPAN } from '../match/core.ts';
+import { dragTip, DROP, SPAN } from '../match/core.ts';
 import { rgb } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
+import { GAITS, KICK } from './gaits.ts';
 import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
 type V3 = [number, number, number];
@@ -15,6 +16,8 @@ type Q4 = [number, number, number, number];
 const PEL = 0, SP1 = 1, SP2 = 2, SP3 = 3, NECK = 4, HEAD = 5, TAIL = 22;
 /** Primer hueso de cada brazo y de cada pierna: [derecha, izquierda]. Después siguen codo y mano, o rodilla, pie y punta. */
 const CLAV = [6, 10], THIGH = [14, 18];
+/** El hueso del otro lado. */
+const TWIN = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9, 18, 19, 20, 21, 14, 15, 16, 17];
 export const HBONES = 23;
 export const HROW = HBONES * 3 + 14;
 export const HMAX = 32;
@@ -26,7 +29,7 @@ const TAG = { hair: 1, cap: 4, shorts: 5, skirt: 6, keeper: 7, hand: 8 } as cons
 export const HBALL = [0.152, 0.1] as const;
 
 interface HandDef { ax: V3; f: V3; n: V3; nud: V3; pc: V3; px: V3 }
-interface Meta { v: number; n: number; t: number; bones: V3[]; parents: number[]; suelo: number; clips: Record<'idle' | 'walk' | 'jog' | 'sprint', number[][]>; mano: { r: HandDef; l: HandDef }; muslo: number[]; punta: V3[] }
+interface Meta { v: number; n: number; t: number; bones: V3[]; parents: number[]; suelo: number; clips: { idle: number[][] }; mano: { r: HandDef; l: HandDef }; muslo: number[]; punta: V3[] }
 export interface HumanMesh { v: Uint8Array; i: Uint16Array }
 export interface Human { meta: Meta; mesh: Partial<Record<0 | 1 | 2, HumanMesh>>; skin: ImageBitmap | HTMLImageElement | null }
 
@@ -39,7 +42,7 @@ export function parseHuman(buf: ArrayBuffer): { meta: Meta; mesh: HumanMesh } {
 export const HUMAN_DIR = '/juegos/primera/';
 /** Los archivos de cada nivel: el celular baja solo los livianos. */
 export function humanFiles(sex: 'm' | 'f', level: 0 | 1 | 2) {
-    return { bodies: ([0, 1, 2] as const).filter((l) => l <= level).map((l) => `${HUMAN_DIR}cuerpo-${sex}-${l}.bin`), skin: `${HUMAN_DIR}piel-${sex}${level === 2 ? '' : '-chica'}.webp` };
+    return { bodies: ([0, 1, 2] as const).filter((l) => l <= level).map((l) => `${HUMAN_DIR}cuerpo2-${sex}-${l}.bin`), skin: `${HUMAN_DIR}piel-${sex}${level === 2 ? '' : '-chica'}.webp` };
 }
 const cache = new Map<string, Promise<Human>>();
 export function loadHuman(sex: 'm' | 'f', level: 0 | 1 | 2): Promise<Human> {
@@ -97,7 +100,7 @@ class Memo {
     /** Pecho y cadera en la cancha: de ahí se agarran los demás. */ spot = new Float32Array(6);
     grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
-    cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
 
@@ -112,6 +115,8 @@ const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge']), 
 /** La pelota, para el que la espera. */
 export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }
 
+const unpack = (d: string) => new Int16Array(Uint8Array.from(atob(d), (c) => c.charCodeAt(0)).buffer);
+
 export class Crew {
     data = new Float32Array(HROW * HMAX * 4); n = 0;
     /** La pelota en las manos del que la lleva, en coordenadas de la cancha. */
@@ -120,6 +125,7 @@ export class Crew {
     private Q: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private P: V3[] = Array.from({ length: HBONES }, () => [0, 0, 0] as V3); private root: V3 = [0, 0, 0];
     private rest: V3[]; private down: Q4[] = []; private time = 0;
     private base: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private kept: Q4[] = []; private gait: (Gait | null)[] = [null];
+    /** De parado a fondo: cada grabación y la velocidad a la que manda sola. */ private clips: number[][][] = []; private pace = [0, ...GAITS.map((g) => g.v)]; /** La patada, cuadro por cuadro. */ private kick: Q4[][] = [];
     private memo = new Map<number, Memo>(); private frame = 0; /** De quién es el apoyo: 1 la derecha, 0 la izquierda; en el aire pasa de uno al otro. */ private foot = 1; private ball: Flight | null = null; private lastTeam = -1; private lastHolder = -1;
     constructor(meta: Meta) {
         this.M = meta; this.rest = meta.bones;
@@ -130,7 +136,23 @@ export class Crew {
             this.down[c + 1] = arc(sub(B[c + 2], B[c + 1]), DOWN); this.down[c + 2] = arc(sub(B[c + 3], B[c + 2]), DOWN); this.down[c + 3] = arc((h ? meta.mano.l : meta.mano.r).nud, DOWN);
             this.down[t] = arc(sub(B[t + 1], B[t]), DOWN); this.down[t + 1] = arc(sub(B[t + 2], B[t + 1]), DOWN);
         }
-        for (const c of [meta.clips.walk, meta.clips.jog, meta.clips.sprint]) this.gait.push(this.study(c));
+        this.clips = [meta.clips.idle, ...GAITS.map((g) => this.load(g))];
+        for (const c of this.clips.slice(1)) this.gait.push(this.study(c));
+        const n = unpack(KICK.d);
+        for (let f = 0; f < n.length / 3 / TAIL; f++) this.kick.push(this.down.slice(0, TAIL).map((d, j) => { const [x, y, z] = [0, 1, 2].map((k) => n[(f * TAIL + j) * 3 + k] / 32767); return norm(qmul([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))], d)); }));
+    }
+    /** Abre una corrida: los giros vienen contados desde el miembro colgando derecho, así sirven para cualquier cuerpo. */
+    private load(g: (typeof GAITS)[number]): number[][] {
+        const n = unpack(g.d), half = g.y.length, out: number[][] = [];
+        for (let f = 0; f < half * 2; f++) {
+            const far = f >= half, row = [0, g.y[f % half], 0];
+            for (let j = 0; j < TAIL; j++) {
+                const o = ((f % half) * TAIL + (far ? TWIN[j] : j)) * 3, s = far ? -1 : 1, x = (n[o] / 32767) * s, y = (n[o + 1] / 32767) * s, z = n[o + 2] / 32767;
+                row.push(...qmul([x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))], this.down[j]));
+            }
+            out.push(row);
+        }
+        return out;
     }
     /** Cadera, muslos y rodillas de los que ya se dibujaron, en la cancha: de ahí agarra el que tacklea o levanta. */
     private seen = new Map<number, V3[]>();
@@ -185,8 +207,8 @@ export class Crew {
     }
     /** La corrida: mezcla las dos grabaciones más cercanas a la velocidad. El paso avanza los metros `far`. */
     private run(sp: number, m: Memo, far: number, i: number, scale: number) {
-        const C = this.M.clips, k = sp < 1.3 ? 0 : sp < 3.9 ? 1 : 2, w = k === 0 ? sp / 1.3 : k === 1 ? (sp - 1.3) / 2.6 : Math.min(1, (sp - 3.9) / 3.3);
-        const A = k === 0 ? C.idle : k === 1 ? C.walk : C.jog, B = k === 0 ? C.walk : k === 1 ? C.jog : C.sprint, ga = this.gait[k], gb = this.gait[k + 1]!;
+        const V = this.pace; let k = 0; while (k < V.length - 2 && sp >= V[k + 1]) k++;
+        const w = Math.min(1, (sp - V[k]) / (V[k + 1] - V[k])), A = this.clips[k], B = this.clips[k + 1], ga = this.gait[k], gb = this.gait[k + 1]!;
         // Cuánto de la vuelta pasa apoyado: lo justo para que el pie cubra el terreno que avanza el cuerpo.
         const sweep = mix(ga ? ga.sweep : 0, gb.sweep, w) * scale, stride = Math.max(0.2, Math.min(strideOf(sp), sweep / mix(0.5, 0.2, Math.min(1, Math.max(0, sp - 1.2))))), f = Math.min(0.6, Math.max(0.1, sweep / stride));
         m.cycle += far / stride; m.cycle -= Math.floor(m.cycle);
@@ -260,7 +282,9 @@ export class Crew {
         const tall = (lock ? 1.075 : prop ? 0.985 : num === 8 ? 0.965 : 1.01) * (1 + (((v.i * 37) % 11) - 5) * 0.004) * (female ? 1.01 : 1);
         // Qué toma la pose: todo el cuerpo o solo del torso para arriba.
         const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && sp > 2.5), torso = act && an !== 'grab';
-        const crouch = hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : 0;
+        // El medio scrum se agacha a buscarla: la pelota del ruck está en el piso, no en el aire.
+        const bl = this.ball, stoop = !hk && num === 8 && !holder && !!bl && bl.holder < 0 && ((an === 'move' && bl.y < 0.5 && sp < 2.4 && Math.hypot(bl.vx, bl.vz) < 1.5 && Math.hypot(bl.x - v.x, bl.z - v.z) < 2.1) || (an === 'pass' && v.at < 0.1 && bl.y < 0.9));
+        const crouch = hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : stoop ? 1.25 : 0;
         const tuck = !hk && holder && (sp > 2.6 || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
         // Lo que falta del fundido: 1 recién cambió, 0 ya está en la pose nueva.
         const left = m.t < m.span ? 1 - ease(m.t / m.span) : 0, at0 = v; if (m.side !== v.side) v = { ...v, side: m.side }; if (left) v = { ...v, x: v.x + m.off0[0] * left, z: v.z + m.off0[1] * left, dir: v.dir + m.off0[2] * left, lift: v.lift + m.off0[3] * left };
@@ -268,7 +292,11 @@ export class Crew {
         // Cuánto dura el agarre: entra con el golpe y suelta cuando están los dos en el piso.
         const clasp = !prey ? 0 : lifting ? ease(v.at / 0.12) : ease(v.at / 0.1) * (1 - ease((v.at - 0.78) / 0.34));
         if (prey) { const turnTo = Math.atan2(Math.sin(v.hug - v.dir), Math.cos(v.hug - v.dir)); v = { ...v, dir: v.dir + turnTo * clasp }; }
-        const p = poseOf(v, sport, holder), still = sp < 0.8, span = SPAN[an], low = m.low;
+        // El pase termina donde fue la pelota: se guarda para dónde salió y el torso y los brazos la siguen.
+        if (hk || an !== 'pass') m.aim = NaN; else if (v.at < 0.12 && bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3) m.aim = Math.atan2(bl.vz, bl.vx);
+        const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
+        const p = poseOf(v, sport, holder); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
+        const still = sp < 0.8, span = SPAN[an], low = m.low;
         // Si venía de otra pose, la nueva entra entera y el fundido hace el resto: pasar por la corrida en el medio era un salto.
         const kIn = act ? (m.hot || (an === 'flick' && v.how === 1) ? 1 : ease(v.at / (span ? 0.08 : 0.14))) * (span ? 1 - ease((v.at - span + 0.13) / 0.13) : 1) : 0;
         this.run(m.sp, m, m.turn * engineStride(sp), v.i, tall);
@@ -279,7 +307,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             [SP1, SP2, SP3].forEach((j, i) => this.tilt(j, k + 0.14 * (i + 1) * low)); this.tilt(NECK, 0.46 * low); this.tilt(HEAD, 0.2 * low);
         } else if (!act && holder && !hk && !tuck) { this.tilt(SP2, 0.05); this.tilt(SP3, 0.06); }
         if (!(legs && kIn === 1) && m.sx < 0.97) { this.fk(); this.strafe(m.sx, m.sz); }
-        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 8) * 0.1);
+        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 7) * 0.38 + (hk ? 0 : Math.min(1, low) * 0.95));
         // El peso del cuerpo: se tira hacia adentro en la curva, para atrás al frenar y para adelante al salir.
         if (!legs && (Math.abs(m.ax) > 0.4 || Math.abs(m.az) > 0.4)) {
             const R = qmul([Math.sin(m.az * 0.0085), 0, 0, Math.cos(m.az * 0.0085)], Rz(-m.ax * (m.ax < 0 ? 0.021 : 0.012)));
@@ -303,6 +331,11 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 put(c, qmul(T, Rx(-s * rise))); put(c + 1, qmul(F, this.down[c + 1])); put(c + 2, qmul(qmul(F, Rz(a[2])), this.down[c + 2])); put(c + 3, qmul(qmul(F, Rz(a[2] * 1.12 + 0.12)), this.down[c + 3]));
             }
         }
+        // La patada es la de una persona: pisa, descarga la pierna y sigue de largo. En el drop entra cuando la pelota ya va cayendo.
+        if (!hk && (an === 'kick' || an === 'drop')) {
+            const t = an === 'kick' ? v.at - 0.03 : v.at - DROP, u = Math.min(this.kick.length - 1.001, Math.max(0, (KICK.hit + t) * 30)), n = Math.floor(u), k = an === 'kick' ? 1 : ease((t + 0.24) / 0.12);
+            if (k) for (let j = 0; j < TAIL; j++) Q[j] = lerp(Q[j], lerp(this.kick[n][j], this.kick[n + 1][j], u - n), kIn * k);
+        }
         // La cola del pelo queda atrás cuando corre.
         Q[TAIL] = qmul(Q[HEAD], Rz(-0.1 - Math.min(0.8, sp * 0.09) + Math.sin(v.phase * 2) * 0.12 * Math.min(1, sp / 4)));
         // Las piernas que venían corriendo y siguen corriendo no se tocan: congelarlas las haría patinar.
@@ -325,7 +358,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         this.root[1] += (legs && p.h !== null ? mix(byFeet, p.h + g - this.root[1], kIn) : byFeet) + hop; this.fk();
         if (whole) { this.root[0] = mix(this.root[0], m.root0[0], left); this.root[1] = mix(this.root[1], m.root0[1], left); this.fk(); }
         // Acostado no importa, pero a medida que se para los botines no pueden quedar bajo el pasto.
-        if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && under > 0) { this.root[1] += under * up; this.fk(); } }
+        if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && (under > 0 || (v.at > 0.6 && (an === 'fall' || an === 'dive')))) { this.root[1] += under * up; this.fk(); } }
 
         if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall);
         if (prey && !lifting) {
@@ -389,6 +422,15 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = Math.hypot(...d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
             for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.12 : 0.12; this.reach(h, lerpV(now, [c0[0] + q[0] * R + side[0] * k, c0[1] + y * R, c0[2] + q[2] * R + side[2] * k], wait), [-0.3, -0.9, h ? -0.5 : 0.5]); }
         }
+        if (!hk && an === 'pass') {
+            // Manos juntas y dedos apuntando al compañero, con los brazos ya estirados.
+            const o = lerpV(P[CLAV[0] + 1], P[CLAV[1] + 1], 0.5), w = ease((v.at - 0.03) / 0.16) * (1 - ease((v.at - 0.36) / 0.14)), x = Math.cos(aim), z = Math.sin(aim), y = 0.02 - 0.3 * Math.min(1, m.low) - 0.1 * (1 - ease(v.at / 0.24));
+            for (const h of [0, 1]) { const k = h ? -0.09 : 0.09; this.reach(h, lerpV(P[CLAV[h] + 3], [o[0] + x * 0.52 - z * k, o[1] + y, o[2] + z * 0.52 + x * k], w), [-0.2, -0.8, h ? -0.5 : 0.5]); }
+        }
+        if (stoop && an === 'move') {
+            const g0 = local(this.ball!.x, 0.25, this.ball!.z), n = Math.hypot(g0[0], g0[2]) || 1, r = Math.min(n, 0.62), w = Math.min(1, m.low);
+            for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.1 : 0.1; this.reach(h, lerpV(now, [(g0[0] / n) * r - (g0[2] / n) * k, g + 0.34, (g0[2] / n) * r + (g0[0] / n) * k], w), [-0.5, 0.2, h ? -0.6 : 0.6]); }
+        }
         if (an === 'bind' && v.how > 0) this.pack(v.how - 1, v.hug, kIn); else if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); if (an !== 'bind' || v.how > 0) m.gripping = false;
         if (left && !armed) { this.fade(m, ARMS, LEGS, left); this.fk(); }
         if (hr === 2) {
@@ -414,8 +456,8 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, face.beard + (hair === 3 || cap ? 8 : 0));
         tint(4, color(v.look.skin), v.gk ? 1 : 0); tint(5, color(v.look.hair), (v.i * 5) % SHOES);
         // Volumen: los pilares más anchos, los tres cuartos más finos.
-        const bulk = hk ? -0.001 : (prop ? 0.02 : lock ? 0.009 : fwd ? 0.011 : 0) + (v.fue - 0.6) * 0.012;
-        tint(6, [Math.max(-0.003, bulk), v.gk ? 0.022 : 0, (v.i * 0.37) % 1], still ? 0 : 1);
+        const bulk = hk ? (female ? -0.001 : -0.009) : (prop ? 0.012 : lock ? 0.003 : fwd ? 0.005 : -0.002) + (v.fue - 0.6) * 0.012;
+        tint(6, [Math.max(-0.01, bulk), v.gk ? 0.022 : 0, (v.i * 0.37) % 1], still ? 0 : 1);
         tint(7, d.collar, d.side ? 1 : 0); tint(8, d.cuff, v.tag ?? 0); tint(9, d.side ?? d.a, 0); tint(10, d.c, 0); tint(11, d.d, 0);
         tint(12, [face.wide, face.long, face.jaw], face.chin); tint(13, [face.nose, face.brow, face.eyes], face.lips);
         this.n++;

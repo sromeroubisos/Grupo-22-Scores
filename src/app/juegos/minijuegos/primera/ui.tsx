@@ -178,10 +178,10 @@ const LONG: Record<string, string> = { PJ: 'Partidos jugados', G: 'Ganados', E: 
 /** La tabla, siempre entera: las filas se achican para entrar en el alto que haya. Cada zona va pintada y con su etiqueta al costado. */
 /** El nombre de un equipo que se puede tocar para verlo por dentro. */
 export function TeamName({ onClick, children }: { onClick?: () => void; children: ReactNode }) { return onClick ? <button type="button" className={s.name} onClick={(e) => { e.stopPropagation(); onClick(); }}>{children}</button> : <>{children}</>; }
-/** Los renglones de una etiqueta. Con la copa del país y la de América juntas, van las dos en uno, para que la tabla entre entera. */
+/** Los renglones de una etiqueta. Con la copa del país y la de América juntas, van las dos en uno, para que la tabla entre entera. Si cada una es de alguien ("Campeón: …"), va una por renglón. */
 const zoneLines = (label: string) => {
-    const l = label.split(' · '), i = l.findIndex((q) => q.startsWith('Torneo del Interior'));
-    return i >= 0 && l[i + 1] ? [...l.slice(0, i), `${l[i].replace('Torneo del Interior', 'TDI')} · ${l[i + 1]}`] : l;
+    const l = label.split(' · '), i = l.findIndex((q) => q.startsWith('Torneo del Interior')), one = i >= 0 && !!l[i + 1] && !l[i + 1].includes(':');
+    return (one ? [...l.slice(0, i), `${l[i]} · ${l[i + 1]}`, ...l.slice(i + 2)] : l).map((q) => (l.length > 2 || one ? q.replace('Torneo del Interior', 'TDI') : q));
 };
 export function Table({ sport, rows, name, kit, mine, zone, onTeam }: { /** Abre la ficha de un equipo. */ onTeam?: (id: string) => void; sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
     const cols = ['PJ', 'G', 'E', 'P', ...(sport === 'rugby' ? ['PF', 'PC'] : ['GF', 'GC']), 'Dif', ...(sport === 'rugby' ? ['Bon'] : []), 'Pts'], groups: { z: Zone | null; list: { r: Row; i: number }[] }[] = [];

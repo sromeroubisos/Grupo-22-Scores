@@ -176,7 +176,9 @@ const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* sin v
 const rumble = (pad: Gamepad | null, v: number) => { try { void pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 90 + v * 130, strongMagnitude: v, weakMagnitude: v * 0.6 }).catch(() => {}); } catch { /* sin motor */ } };
 
 /** Lo que cada deporte agrega al partido común. */
-type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; go?: number } | null };
+/** Lo que dura el golpe a los palos en cámara lenta, en segundos de partido. */
+const STRIKE = 0.22;
+type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -367,11 +369,13 @@ export default function MatchScreen(props: MatchProps) {
             if (calm < 10 && known.length || m.pt < 0.35 || known.includes(id) || input.b.down || input.d.down || input.a.down) return;
             known = [...known, id]; marcarVista(sport, id); calm = 0; setTip(AYUDAS[sport].find((q) => q.id === id)!); setMenu('tip'); paused.current = true;
         };
-        // Con la pelota quieta, desde la mitad del partido y tres veces como mucho: a quiénes conviene cambiar.
+        // Con la jugada terminada, desde la mitad del partido y tres veces como mucho: a quiénes conviene cambiar.
+        // Se espera a la salida, con el festejo y la conversión ya hechos. Si pasa mucho sin que nadie sume, sirve un scrum o un line que recién se arma.
         let relief = 0;
+        const settled = (at: number) => m.pt > 0.45 && m.pt < 1.6 && !m.meter && (m.phase === 'restart' || m.phase === 'break' || (sport === 'hockey' && m.phase === 'start') || ((m.phase === 'scrum' || m.phase === 'line') && m.clock / m.whole > at + 0.08));
         const restNow = () => {
             const at = [0.52, 0.66, 0.8][relief];
-            if (at === undefined || m.human < 0 || practice || guide || late || debut || m.over || !m.stopped || m.clock / m.whole < at) return;
+            if (at === undefined || m.human < 0 || practice || guide || late || debut || rp || m.over || m.clock / m.whole < at || !settled(at)) return;
             relief++; if (vid.current.subs === 'no') return;
             const side = m.human as Side, l = m.advice(side);
             if (!l.length) return;
@@ -382,10 +386,10 @@ export default function MatchScreen(props: MatchProps) {
         /** Mientras cargás una patada, el partido entero baja la velocidad si así lo elegiste. */
         let pace = 1;
         const loading = () => m.human >= 0 && (m as Extra).poss === m.human && !!m.meter && (m.meter.kind === 'aim' || (m.meter.kind === 'power' && (sport === 'rugby' || m.meter.lo !== undefined) && (m.meter.v > 0 || m.phase === 'place' || m.phase === 'set')));
-        /** A qué velocidad va ahora. A los palos la barrita va siempre normal: lo lento es la patada y el vuelo. */
+        /** A qué velocidad va ahora. A los palos lo lento es el golpe y nada más: la barrita y el vuelo van normales. */
         const speed = () => {
             const p = (m as Extra).placeKick, slow = vid.current.slow;
-            if (m.phase === 'place') return p && p.team === m.human && (p.stage === 2 || p.go !== undefined) && slow < 1 ? Math.max(0.5, slow) : 1;
+            if (m.phase === 'place') return p && p.team === m.human && ((p.stage === 2 && p.t < STRIKE) || (p.stage < 2 && p.go !== undefined)) && slow < 1 ? Math.max(0.5, slow) : 1;
             return loading() ? slow : 1;
         };
         /** Cómo estaba todo un paso atrás: en pantalla va lo que hay en el medio, y así ni la cámara lenta ni una pantalla de 120 cuadros se ven a saltos. */
@@ -671,7 +675,7 @@ export default function MatchScreen(props: MatchProps) {
             {menu === 'quit' && <Panel label="Abandonar el partido"><h2>¿Abandonás el partido?</h2><p>{quitNote ?? 'Lo que jugaste en este partido se pierde.'}</p>
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={() => setMenu('pause')}>Seguir jugando</button><button type="button" className={s.quit} onClick={onQuit}>Abandonar</button></div></Panel>}
             {menu === 'video' && <Panel label="Ajustes" className={s.video}><h2>Ajustes</h2>
-                {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>{sport === 'rugby' ? 'En juego, mientras cargás y apuntás. A los palos, cuando la pelota vuela: la barrita va siempre normal.' : 'Mientras cargás y apuntás, todo el partido va más despacio.'}</p>
+                {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>{sport === 'rugby' ? 'En juego, mientras cargás y apuntás. A los palos, solo en el golpe: después la pelota vuela a velocidad normal.' : 'Mientras cargás y apuntás, todo el partido va más despacio.'}</p>
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}
                 {human >= 0 && !practice && !late && !debut && <><Radio label="Dificultad que se adapta" value={video.adapt ? 'si' : 'no'} onChange={(v) => { setVideo({ adapt: v === 'si' }); m!.opt.adapt = v === 'si' ? leanOf(sport, difficulty) : undefined; }} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No, siempre igual' }]} /><p>Si vas perdiendo por mucho, afloja un poco. Si ganás fácil, aprieta.</p></>}
                 {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}
@@ -739,10 +743,14 @@ const left100 = (m: Match, p: MatchTeam['players'][number]) => Math.round(m.fuel
 /** Los cambios recomendados, con la pelota quieta: un toque y seguís jugando. */
 function Relief({ m, side, onDone, onAuto }: { m: Match; side: Side; onDone: () => void; onAuto: () => void }) {
     const [list] = useState(() => m.advice(side).map((q) => ({ ...q, out: m.teams[side].players[q.slot], into: m.teams[side].players[q.bench], pos: m.slots(side)[q.slot].pos })));
-    const make = () => { for (const q of list) m.substitute(side, q.slot, q.bench); onDone(); };
-    return <Panel label="Cambios recomendados" className={s.relief}><h2>Hay jugadores cansados</h2>
+    const [out, setOut] = useState(false), left = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(left.current), []);
+    // Se va por donde vino, y recién ahí sigue el partido.
+    const close = (then?: () => void) => { if (out) return; setOut(true); left.current = setTimeout(() => { then?.(); onDone(); }, 170); };
+    const make = () => { for (const q of list) m.substitute(side, q.slot, q.bench); };
+    return <Panel label="Cambios recomendados" className={`${s.relief} ${out ? s.leaving : ''}`}><h2>Hay jugadores cansados</h2>
         <ul>{list.map((q) => <li key={q.out.id}><small>{POS_LABEL[q.pos]}</small><span>Sale {nameOf(q.out)}<b>{left100(m, q.out)}%</b></span><span>Entra {nameOf(q.into)}<b data-ok>{left100(m, q.into)}%</b></span></li>)}</ul>
-        <div className={s.row}><button type="button" className={s.main} data-first onClick={make}>{list.length === 1 ? 'Hacer el cambio' : `Hacer los ${list.length} cambios`}</button><button type="button" onClick={onDone}>Ahora no</button><button type="button" onClick={() => { onAuto(); make(); }}>Siempre automáticos</button></div></Panel>;
+        <div className={s.row}><button type="button" className={s.main} data-first onClick={() => close(make)}>{list.length === 1 ? 'Hacer el cambio' : `Hacer los ${list.length} cambios`}</button><button type="button" onClick={() => close()}>Ahora no</button><button type="button" onClick={() => close(() => { onAuto(); make(); })}>Siempre automáticos</button></div></Panel>;
 }
 function Subs({ m, side, sport, onDone, onChange }: { m: Match; side: Side; sport: Sport; onDone: () => void; onChange: () => void }) {
     const [out, setOut] = useState(-1);

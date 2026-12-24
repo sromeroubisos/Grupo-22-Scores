@@ -73,7 +73,7 @@ export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
 export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
-        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.95, tackle: 0.9, brain: 0.75 },
+        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.96, tackle: 0.9, brain: 0.85 },
         dificil: { speed: 0.99, tackle: 1.05, brain: 0.95 }, leyenda: { speed: 1.03, tackle: 1.17, brain: 1.21 },
     },
     seven: {

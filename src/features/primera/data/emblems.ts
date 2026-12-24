@@ -89,7 +89,7 @@ const NAMES: [RegExp, Look][] = [
     [/Rugby Championship/, ['escudo', 'rosa', '#0f3d2e', '#fbf4df', '#dba83a']],
     [/Pacific|Pacífico/, ['redondo', 'olas', '#0b5d86', '#ffffff', '#f3a63b']],
     [/Europ/, ['redondo', 'estrella', '#1a3f8f', '#ffffff', '#f4c93c']],
-    [/Sudam|América|Continental/, ['redondo', 'sol', '#17407c', '#ffffff', '#f2bd36']],
+    [/Sudam|[Aa]mérica|[Cc]ontinental/, ['redondo', 'sol', '#17407c', '#ffffff', '#f2bd36']],
     [/África/, ['hexagono', 'sol', '#1f5b34', '#fdf5dc', '#e7a52e']],
     [/Asia/, ['redondo', 'sol', '#8f1d2c', '#fff6e4', '#f0b93b']],
     [/Oceanía/, ['redondo', 'rosa', '#0c5a78', '#ffffff', '#f0b440']],

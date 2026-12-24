@@ -4,6 +4,8 @@
  */
 import { hashSeed } from '../../career/engine/random.ts';
 import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
+import { shapeOf } from '../data/regions.ts';
+import { soundCups, soundYear } from './memory.ts';
 import { CAREER_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, standings, teamFor, trophies, type Career } from './club.ts';
 
 /** Cambia si cambia el formato del texto. La carrera de adentro tiene su propia versión. */
@@ -46,15 +48,18 @@ export function sound(c: Career): boolean {
     const y = c.you;
     if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
     const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p)];
-    if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= 99))) return false;
+    if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= 99))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
+    if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
+    if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
     const real = c.real;
     if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && real.home && str(real.zone) && str(real.land))) return false;
     if (c.ut && !(Array.isArray(c.ut.album) && c.ut.own && Object.values(c.ut.own).every(num) && num(c.ut.bought) && (!c.ut.open || Array.isArray(c.ut.open.cards)))) return false;
     const size = leagueOf(c)?.length;
-    if (!leagueOf(c)?.includes(ME) || (real ? size < 3 || size > 40 : size !== 10)) return false;
+    if (!leagueOf(c)?.includes(ME) || (real ? size < 3 || size > 40 : size !== 10 && size !== shapeOf(c.sport, c.gender, c.region ?? 'ar')?.size)) return false;
+    if ((c.region !== undefined && !shapeOf(c.sport, c.gender, c.region)) || (c.top !== undefined && !num(c.top))) return false;
     // La prueba final: que arme la tabla, el próximo partido y los dos equipos.
     standings(c); trophies(c); const n = nextMatch(c);
     return !n || [n.h, n.a].every((id) => teamFor(c, id).players.length >= STARTERS[c.sport]);

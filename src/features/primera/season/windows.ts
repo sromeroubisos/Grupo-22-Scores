@@ -15,7 +15,7 @@ export const windowsOf = (league: string, rounds: number): Window[] => (NORTH.in
 export function calledAway(squad: Player[], land: string, formation: string, w: Window): { p: Player; land: string }[] {
     const slots = slotsOf('rugby', formation), out: { p: Player; land: string }[] = [];
     const l = squad.map((p) => ({ p, land: p.from ?? land })).filter((q) => !q.p.inj && (!w.only || w.only.includes(q.land))).map((q) => {
-        const id = `nat-${q.land.toLowerCase()}`, nat = findClub('rugby', id), listed = (squadOf(id)?.[q.p.pos] ?? []).some((k) => k.first === q.p.first && k.last === q.p.last);
+        const id = `nat-${q.land.toLowerCase()}`, nat = findClub('rugby', id), listed = (squadOf(id)?.[q.p.pos] ?? []).some((k) => k.first === (q.p.aka?.[0] ?? q.p.first) && k.last === (q.p.aka?.[1] ?? q.p.last));
         return { ...q, by: nat ? ovr(q.p) - nat.level + (listed ? 6 : 0) : -99 };
     }).filter((q) => q.by >= 0).sort((a, b) => b.by - a.by || a.p.id.localeCompare(b.p.id));
     for (const q of l) {

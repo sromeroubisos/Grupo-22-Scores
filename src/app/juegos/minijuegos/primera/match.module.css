@@ -271,3 +271,8 @@
 .tip :global(strong) { color: #fff; } .tip :global(li span) { color: #c9d3d8; }
 .slow { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 16px; font-weight: 700; cursor: pointer; } .slow input { width: 24px; height: 24px; accent-color: #ffe14d; }
 .stage .tip kbd { font-size: 15px; padding: 7px 8px; color: #14201b; background: #fff; }
+/* Los cambios recomendados suben desde abajo, y se van por el mismo lado. */
+.relief { animation: sube .34s cubic-bezier(.22, 1, .36, 1) both; } .relief li { animation: sube .34s cubic-bezier(.22, 1, .36, 1) both; } .relief li:nth-child(1) { animation-delay: .07s; } .relief li:nth-child(2) { animation-delay: .12s; } .relief li:nth-child(n+3) { animation-delay: .17s; }
+.relief.leaving { animation: baja .17s ease-in both; pointer-events: none; }
+@keyframes sube { from { opacity: 0; transform: translateY(28px); } } @keyframes baja { to { opacity: 0; transform: translateY(28px); } }
+@media (prefers-reduced-motion: reduce) { .relief { animation-name: fundido; } .relief li { animation: none; } .relief.leaving { animation-name: funde; } @keyframes fundido { from { opacity: 0; } } @keyframes funde { to { opacity: 0; } } }

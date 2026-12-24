@@ -2,6 +2,7 @@
  * Ligas propias: elegís los equipos (reales o armados por vos), cuáles manejás, si es a una o dos ruedas y
  * cuántos van a los playoffs. Con cero ruedas es una copa de eliminación directa.
  */
+import { bracketOf, emptyBracket, type Stage } from './bracket.ts';
 import { rngFromState, hashSeed } from '../../career/engine/random.ts';
 import { findClub, teamLevel, type Club, type Gender, type Sport } from '../data/model.ts';
 import type { Difficulty } from '../match/core.ts';
@@ -15,6 +16,7 @@ export interface League {
     legs: 0 | 1 | 2; playoff: 0 | 2 | 4 | 8;
     difficulty: Difficulty; seconds: number; rng: number;
     results: Result[]; ko: { pairs: [string, string][]; results: Result[] }[]; champion: string | null;
+    /** Ya se festejó el título. */ cheered?: boolean;
 }
 export const LEAGUE_MIN = 4, LEAGUE_MAX = 16;
 
@@ -76,6 +78,11 @@ export function playGame(prev: League, own: Club[], result?: Result): League {
         if (l.playoff) l.ko.push({ pairs: seeded(order.slice(0, l.playoff)), results: [] }); else l.champion = order[0];
     }
     return l;
+}
+/** El cuadro de los playoffs o de la copa directa; vacío si la liga la gana la tabla. */
+export function leagueBracket(l: League): Stage[] {
+    const ko = l.ko.map((q) => q.results); if (!l.legs) return bracketOf(l.teams, ko);
+    return !l.playoff ? [] : l.results.length ? bracketOf(leagueTable(l).slice(0, l.playoff).map((r) => r.id), ko) : emptyBracket(l.playoff);
 }
 /** Simula hasta el próximo partido de un equipo propio, o hasta el final. */
 export function skipToMine(prev: League, own: Club[]): League {

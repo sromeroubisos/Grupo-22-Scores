@@ -13,6 +13,7 @@ import type { Difficulty } from '../match/core.ts';
 import { afterGame, calledUp, callSize, MATCH_DAY, NEW_CALL, poolOf, type Call } from './callup.ts';
 import { FORFEIT } from './club.ts';
 import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+import { scoreOf } from './memory.ts';
 import { CONTINENTS, type Continent } from '../data/names.ts';
 import { allot, buildLadders, codeOf, CYCLE, divName, placeOf, previa, promote, regionOf, retier, type Ladders, type Region } from './world.ts';
 
@@ -83,6 +84,7 @@ export interface Cup {
     call?: Call;
     /** Los lugares de cada país, en la Libertadores y la Sudamericana. */
     cupos?: Cupos;
+    /** El último título que se festejó. */ cheered?: string;
 }
 
 /* ---------- torneos ---------- */
@@ -127,6 +129,13 @@ export function tourTable(c: Cup): { id: string; points: number }[] {
     return c.groups.flat().map((id) => ({ id, points: p[id] ?? 0 })).sort((a, b) => b.points - a.points || a.id.localeCompare(b.id));
 }
 /** Se jugó la última etapa: el circuito ya tiene campeón. */
+/** El título que falta festejar, o null. Un repechaje o una clasificación se ganan, pero no son un título. */
+export function cupWin(c: Cup): { key: string; title: string; rival?: string; score?: string } | null {
+    const all = tourOver(c) && tourTable(c)[0].id === c.me, key = `${c.year}:${c.comp}:${c.tour?.stop ?? ''}`;
+    if (!c.champion || (c.champion !== c.me && !all) || c.cheered === key || c.world?.duel || ['repechaje', 'previa', 'repesca', 'clasif'].includes(c.comp)) return null;
+    const last = c.ko.at(-1), end = last?.pairs.length === 1 && c.champion === c.me ? last.results[0] : undefined;
+    return { key, title: all ? 'Circuito de seven' : c.title, ...(end ? { rival: cupClub(c, end.h === c.me ? end.a : end.h).name, score: scoreOf(end, c.me) } : {}) };
+}
 export const tourOver = (c: Cup) => !!c.tour && !!c.champion && c.tour.stop === STOPS.length - 1;
 
 /* ---------- camino al Mundial ---------- */

@@ -3,8 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { Kit } from '@/features/primera/data/model';
 import type { Party } from '@/features/primera/season/legacy';
-import { useBack } from './ui';
-import { Shield } from './Shield';
+import { BigCrest, useBack } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -20,21 +19,23 @@ export function Trophy({ kit, size }: { kit: Kit; size: number }) {
     </svg>;
 }
 
+/** Un título de la carrera o de Mi Club. */
+export const PartyWon = ({ party: p, ...q }: { party: Party; id: string; kit: Kit; club: string; female: boolean; onClose: () => void }) => <CupWon {...q} where={`Temporada ${p.n} · ${q.club}`} title={p.title} score={p.score} rival={p.rival} names={p.names} note={`${NTH[p.nth] ?? `Ya son ${p.nth}`} en la vitrina. Entraron ${p.prize} créditos de premio.`} />;
 /** Salir campeón tiene su pantalla. Queda hasta que se cierra, aunque se recargue la página. */
-export default function CupWon({ party: p, kit, club, female, onClose }: { party: Party; kit: Kit; club: string; female: boolean; onClose: () => void }) {
+export default function CupWon({ id, kit, club, female, where, title: cup, score, rival, names = [], note, onClose }: { id: string; kit: Kit; club: string; female: boolean; /** El primer renglón. */ where: string; title: string; score?: string; rival?: string; names?: string[]; note?: string; onClose: () => void }) {
     const title = useRef<HTMLHeadingElement>(null);
     useBack(onClose);
-    useEffect(() => { title.current?.focus(); }, [p]);
+    useEffect(() => { title.current?.focus(); }, [cup]);
     return <section className={m.won} aria-labelledby="campeon">
         <div className={m.paper} aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 41) % 100}%`, background: [kit.a, kit.b, '#ffd84a'][i % 3], animationDelay: `${(i * 0.37) % 3}s`, animationDuration: `${3.4 + (i % 5) * 0.5}s` }} />)}</div>
-        <div className={m.wonArt}><Trophy kit={kit} size={260} /><Shield big name={club} kit={kit} size={190} /></div>
+        <div className={m.wonArt}><Trophy kit={kit} size={260} /><BigCrest id={id} name={club} kit={kit} /></div>
         <div className={m.wonText}>
-            <p>Temporada {p.n} · {club}</p>
+            <p>{where}</p>
             <h2 id="campeon" ref={title} tabIndex={-1}>{female ? 'Campeonas' : 'Campeones'}</h2>
-            <p className={m.wonCup}>{p.title}</p>
-            {p.score && <p className={m.wonScore}>{p.score}<span>en la final contra {p.rival}</span></p>}
-            {p.names.length > 0 && <ul>{p.names.map((q) => <li key={q}>{q}</li>)}</ul>}
-            <p>{NTH[p.nth] ?? `Ya son ${p.nth}`} en la vitrina. Entraron {p.prize} créditos de premio.</p>
+            <p className={m.wonCup}>{cup}</p>
+            {score && <p className={m.wonScore}>{score}<span>en la final contra {rival}</span></p>}
+            {names.length > 0 && <ul>{names.map((q) => <li key={q}>{q}</li>)}</ul>}
+            {note && <p>{note}</p>}
             <button type="button" className={s.go} onClick={onClose}>Seguir</button>
         </div>
     </section>;
