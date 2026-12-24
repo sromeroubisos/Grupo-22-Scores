@@ -2,7 +2,7 @@
  * Las regiones de Mi Club: cada una tiene su pirámide, su copa y su gente, y no comparte clubes con las demás.
  * Solo están las que tienen clubes para armar al menos dos divisiones y dejar cuatro para la liga internacional.
  */
-import { CLUBS, realLevel, type Club, type Gender, type Sport } from './model.ts';
+import { CLUBS, rawFor, rawLevel, type Club, type Gender, type Sport } from './model.ts';
 import { countryOf } from './names.ts';
 
 export type Region = 'ar' | 'sa' | 'eu' | 'na' | 'as' | 'oc' | 'af';
@@ -24,10 +24,13 @@ const MOVED: Record<string, string> = { 'ar-san-jose-de-paraguay': 'PAR' };
 export const landOf = (id: string) => MOVED[id] ?? countryOf(id, 'club');
 export const regionOf = (id: string): Region => BY_LAND.get(landOf(id)) ?? 'ar';
 
-/** Los clubes de una región, del más fuerte al más flojo. En la Argentina no entran las franquicias: juegan su propio torneo. */
+/** Donde los clubes son amateurs, las franquicias no entran en la pirámide: juegan su propio torneo. */
+const APART: Region[] = ['ar', 'sa'];
+export const isApart = (c: Club, region: Region) => c.group === 'pro' && APART.includes(region);
+/** Los clubes de una región, del más fuerte al más flojo. */
 export function clubsOf(sport: Sport, gender: Gender, region: Region): Club[] {
-    const at = (c: Club) => realLevel(sport, c.id) ?? c.level;
-    return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && region !== 'ar')) && c.gender === gender && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
+    const at = (c: Club) => rawLevel(sport, c.id) ?? c.level;
+    return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && !isApart(c, region))) && c.gender === gender && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
 }
 
 /** Cuántos clubes por división y desde qué puesto del orden de la región arranca cada una. Donde el orden empieza en 2
@@ -47,3 +50,7 @@ const SHAPES: Record<Sport, Record<Gender, Partial<Record<Region, Shape>>>> = {
 export const shapeOf = (sport: Sport, gender: Gender, region: Region) => SHAPES[sport][gender][region];
 /** Las que se pueden elegir al fundar un club. */
 export const regionsFor = (sport: Sport, gender: Gender) => REGIONS.filter((r) => shapeOf(sport, gender, r.id));
+/** El orden de las listas de equipos: del más fuerte al más flojo. En rugby los argentinos van primero: en la escala mundial quedarían atrás de cientos de clubes de afuera. */
+export const listed = (sport: Sport) => { const far = (c: Club) => Number(sport === 'rugby' && c.group === 'club' && regionOf(c.id) !== 'ar'); return (a: Club, b: Club) => far(a) - far(b) || b.level - a.level || rawFor(sport, b) - rawFor(sport, a) || a.name.localeCompare(b.name); };
+/** El rival más parejo: para un club, de su misma región. */
+export const evenRival = (sport: Sport, c: Club): Club => { const far = (q: Club) => Number(c.group === 'club' && regionOf(q.id) !== regionOf(c.id)), gap = (q: Club) => Math.abs(rawFor(sport, q) - rawFor(sport, c)); return CLUBS[sport].filter((q) => q.gender === c.gender && q.group === c.group && q.id !== c.id).sort((a, b) => far(a) - far(b) || gap(a) - gap(b) || a.name.localeCompare(b.name))[0]; };

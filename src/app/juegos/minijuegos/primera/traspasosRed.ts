@@ -1,12 +1,12 @@
 /* La parte en línea de Mi Club: los pedidos al mercado de traspasos y su paso a la partida. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cardOf, type Card } from '@/features/primera/season/carta';
+import { MARKET, type Card } from '@/features/primera/season/carta';
 import type { Career } from '@/features/primera/season/club';
-import { endBuy, liveOf, publish, published, settleSales, startBuy, trOf, type Offer, type State } from '@/features/primera/season/traspasos';
+import { cardIn, endBuy, fromMarket, liveOf, publish, published, settleSales, startBuy, toMarket, trOf, type Offer, type State } from '@/features/primera/season/traspasos';
 import type { Tier } from '@/features/primera/season/packs';
 
 const API = '/api/juegos/traspasos';
-/** Uno en venta, de otro usuario. `quedan`: segundos. */
+/** Uno en venta, de otro usuario. `precio`: en los créditos de esta partida. `quedan`: segundos. */
 export interface Venta { id: string; precio: number; quedan: number; carta: Card; apodo: string | null }
 export interface Filtro { pos: string; nivel: Tier | ''; orden: 'mejor' | 'barato' | 'cierra' }
 interface Dio<T> { ok: boolean; /** Solo si `ok`. */ data: T; /** 0: sin señal. */ code: number; error: string }
@@ -16,7 +16,10 @@ async function pedir<T>(url: string, body?: object): Promise<Dio<T>> {
         return { ok: r.ok && !!q, data: q as T, code: r.status, error: q?.error ?? 'El mercado no está disponible ahora.' };
     } catch { return { ok: false, data: null as T, code: 0, error: 'Estás sin conexión. El resto de Mi Club sigue andando.' }; }
 }
-export const enVenta = (c: Career, f: Filtro) => pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: f.orden, ...(f.pos ? { pos: f.pos } : {}), ...(f.nivel ? { nivel: f.nivel } : {}) })}`);
+export async function enVenta(c: Career, f: Filtro) {
+    const r = await pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: f.orden, ...(f.pos ? { pos: f.pos } : {}), ...(f.nivel ? { nivel: f.nivel } : {}) })}`);
+    return r.ok ? { ...r, data: { lista: r.data.lista.map((v) => ({ ...v, precio: fromMarket(c, v.carta, v.precio) })) } } : r;
+}
 /** El servidor contestó que no: lo que se pidió no pasó ni va a pasar. */
 const nunca = (code: number) => code === 400 || code === 409;
 
@@ -39,9 +42,9 @@ export function useMercado(career: Career | null, onChange: (c: Career) => void,
     const turno = useCallback(async <T,>(f: () => Promise<T>, no: T): Promise<T> => { if (busy.current) return no; busy.current = true; setOcupado(true); try { return await f(); } finally { busy.current = false; if (alive.current) setOcupado(false); } }, []);
 
     const mandar = useCallback(async (q: Offer): Promise<string | null> => {
-        const c = now.current, carta = cardOf(q.p), n = q.net; if (!c || !n) return null;
+        const c = now.current, n = q.net; if (!c || !n) return null; const carta = cardIn(c, q.p);
         if (!carta) { put((x) => published(x, n.id, false)); return 'Ese nombre lo escribiste vos: en el mercado van solo jugadores del juego.'; }
-        const r = await pedir(API, { hacer: 'publicar', id: n.id, sport: c.sport, gender: c.gender, precio: n.price, horas: n.hours, carta });
+        const r = await pedir(API, { hacer: 'publicar', v: MARKET, id: n.id, sport: c.sport, gender: c.gender, precio: toMarket(c, q.p, n.price), horas: n.hours, carta });
         if (r.ok) { put((x) => published(x, n.id, true)); setFin((f) => ({ ...f, [n.id]: Date.now() + n.hours * 3600_000 })); return null; }
         if (nunca(r.code)) { put((x) => published(x, n.id, false)); return r.error; }
         return r.code === 401 ? 'Entrá a tu cuenta para publicarlo.' : `${r.error} Se publica solo cuando vuelvas a entrar.`;
@@ -54,7 +57,7 @@ export function useMercado(career: Career | null, onChange: (c: Career) => void,
         if (said.length && alive.current) { setDicho(said.join(' ')); out.current.aviso(said.join(' ')); }
     }, [put]);
     const cerrarCompra = useCallback(async (id: string, first: boolean): Promise<string | null> => {
-        const r = await pedir<{ carta: Card }>(API, { hacer: 'comprar', id });
+        const r = await pedir<{ carta: Card }>(API, { hacer: 'comprar', v: MARKET, id });
         if (r.ok) { put((x) => endBuy(x, id, r.data.carta)); return null; }
         if (nunca(r.code) || (first && r.code === 401)) { put((x) => endBuy(x, id, null)); return r.error; }
         return `${r.error} Los créditos quedan apartados y la compra se termina sola cuando vuelvas a entrar.`;

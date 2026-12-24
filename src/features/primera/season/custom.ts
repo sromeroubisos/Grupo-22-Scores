@@ -5,6 +5,7 @@
 import { bracketOf, emptyBracket, type Stage } from './bracket.ts';
 import { rngFromState, hashSeed } from '../../career/engine/random.ts';
 import { findClub, teamLevel, type Club, type Gender, type Sport } from '../data/model.ts';
+import { duel } from '../data/scale.ts';
 import type { Difficulty } from '../match/core.ts';
 import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 
@@ -60,7 +61,7 @@ export function playGame(prev: League, own: Club[], result?: Result): League {
     const g = nextGame(prev);
     if (!g) return prev;
     const l: League = JSON.parse(JSON.stringify(prev)), rng = rngFromState(l.rng), k = l.ko[l.ko.length - 1];
-    const r = result ?? quick(l.sport, g.h, g.a, lvl(l, g.h, own), lvl(l, g.a, own), rng, g.knockout);
+    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own), lvl(l, g.a, own)), rng, g.knockout);
     l.rng = rng.state;
     if (g.knockout) {
         k.results.push(r);

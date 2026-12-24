@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyEdits, CLUBS, findClub, makeSquad, ovr, realLevel, rearrange, teamLevel, toMatchTeam, type Sport } from '../data/model.ts';
+import { applyEdits, CLUBS, findClub, makeSquad, ovr, rawLevel, rearrange, teamLevel, toMatchTeam, type Sport } from '../data/model.ts';
 import { emblemOf, split } from '../data/emblems.ts';
 import { advance, answer, autoLineup, clubOf, hire, levelOf, ME, minSquad, newCareer, nextMatch, nextSeason, pyramid, renewAll, RESERVE, purse, sell, sellBlock, simulateMine, SPONSOR_DAYS, type Career } from '../season/club.ts';
 import { emptyInput, feed } from '../match/core.ts';
@@ -22,11 +22,11 @@ for (const sport of SPORTS) {
         assert.ok(n < 20, `${n} ventas`); assert.ok(c.squad.length >= minSquad(sport));
     });
     test(`${sport}: Mi Club usa las valoraciones reales aunque el club esté retocado`, () => {
-        const id = pyramid(sport, sport === 'hockey' ? 'f' : 'm')[1][0], was = findClub(sport, id)!, before = pyramid(sport, was.gender), c = club(sport);
+        const id = pyramid(sport, sport === 'hockey' ? 'f' : 'm')[1][0], was = findClub(sport, id)!, before = pyramid(sport, was.gender), c = club(sport), raw = rawLevel(sport, id), at = levelOf(c, id);
         try {
             applyEdits(sport, [{ ...was, name: 'Retocado', level: 97, squad: makeSquad(sport, 'x', 97, was.gender, toMatchTeam(sport, was).tactics.formation) }]);
-            assert.equal(findClub(sport, id)!.level, 97); assert.equal(realLevel(sport, id), was.level);
-            assert.deepEqual(pyramid(sport, was.gender), before); assert.ok(levelOf(c, id) < 90);
+            assert.equal(findClub(sport, id)!.level, 97); assert.equal(rawLevel(sport, id), raw);
+            assert.deepEqual(pyramid(sport, was.gender), before); assert.equal(levelOf(c, id), at);
             assert.equal(clubOf(c, id).name, 'Retocado'); assert.equal(clubOf(c, id).squad, undefined);
         } finally { applyEdits(sport, []); }
     });

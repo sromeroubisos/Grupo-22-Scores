@@ -8,7 +8,8 @@
 import { clubCup } from './clubcups.ts';
 import { closeYear as closeCopas, drawLands, field as copaField, landOf, lift, openCupos, playCopa, SIDE_CUP, SIDE_NAME, sideOf, type Cupos, type Side } from './cupos.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
-import { clamp, CLUBS, findClub, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
+import { isAmateur, LOCAL_STEP, toLocal, toWorld } from '../data/scale.ts';
+import { clamp, CLUBS, findClub, rawFor, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
 import type { Difficulty } from '../match/core.ts';
 import { afterGame, calledUp, callSize, MATCH_DAY, NEW_CALL, poolOf, type Call } from './callup.ts';
 import { FORFEIT } from './club.ts';
@@ -192,10 +193,18 @@ export const cupClub = (c: Cup, id: string): Club => (id === c.me && c.own ? c.o
 /** El país por el que juega un club: los armados a mano van por Argentina. */
 export const landIn = (c: Cup, id: string) => (id === c.me && c.own ? 'ARG' : landOf(id));
 /** El nivel del año, con un empujón del ranking: el que viene ganando juega un poco mejor. */
-export function cupLevel(c: Cup, id: string): number {
-    const base = (c.world?.power[id] ?? cupClub(c, id)?.level ?? 50) + (c.cupos ? lift(c.cupos, id, landIn(c, id)) : 0), r = c.rank[id];
+export const cupLevel = (c: Cup, id: string): number => Math.round(levelIn(c, id));
+/** Lo mismo para ordenar y simular: entre los amateurs de América, sin redondear, que en la escala mundial quedan muy juntos. */
+const sharp = (c: Cup, id: string) => (isAmateur(c.sport, id) ? levelIn(c, id) : cupLevel(c, id));
+/** Los niveles con los que se simula un partido: entre dos amateurs, en la escala local. */
+const versus = (c: Cup, h: string, a: string, at = cupLevel): [number, number] => (isAmateur(c.sport, h) && isAmateur(c.sport, a) ? [toLocal(levelIn(c, h)), toLocal(levelIn(c, a))] : [at(c, h), at(c, a)]);
+/** En la Libertadores y la Sudamericana son todos amateurs: se juegan en la escala local. */
+const copaLevel = (c: Cup) => (id: string) => toLocal(levelIn(c, id));
+function levelIn(c: Cup, id: string): number {
+    const q = cupClub(c, id), own = !q ? 50 : isAmateur(c.sport, id) ? toWorld(rawFor(c.sport, q)) : q.level;
+    const base = (c.world?.power[id] ?? own) + (c.cupos ? lift(c.cupos, id, landIn(c, id)) * LOCAL_STEP : 0), r = c.rank[id];
     const prep = id !== c.me ? 0 : c.world?.focus === 'juntos' ? 2 : c.world?.focus === 'juveniles' ? -1 : 0;
-    return Math.round(clamp(prep + (r === undefined ? base : base + clamp((r - base) * 0.3, -5, 5)), 25, 97));
+    return clamp(prep + (r === undefined ? base : base + clamp((r - base) * 0.3, -5, 5)), isAmateur(c.sport, id) ? 10 : 25, 97);
 }
 /** Si en esta copa se convoca: selecciones de rugby de quince, sin plantel armado a mano. */
 export const canCall = (c: Cup) => c.sport === 'rugby' && c.mode !== 'siete' && c.mode !== 'relampago' && cupClub(c, c.me).group === 'sel' && !cupClub(c, c.me).squad;
@@ -300,7 +309,7 @@ function abroad(c: Cup, rng: Rng) {
     for (let i = 0; i + 1 < l.length; i++) {
         if (!rng.chance(0.3)) continue;
         const j = Math.min(l.length - 1, i + rng.int(1, 4)), [h, a] = rng.chance(0.5) ? [l[i], l[j]] : [l[j], l[i]];
-        const r = quick(c.sport, h, a, cupLevel(c, h), cupLevel(c, a), rng); exchange(c, r); out.push(r); i = j;
+        const r = quick(c.sport, h, a, ...versus(c, h, a), rng); exchange(c, r); out.push(r); i = j;
     }
     note(c, { y: c.year, t: FRIENDLY, r: packed(c, out) });
 }
@@ -338,7 +347,7 @@ function startAround(c: Cup, rng: Rng) {
 
 /* ---------- armado ---------- */
 const mix = <T,>(l: T[], rng: Rng): T[] => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const j = rng.int(0, i); [o[i], o[j]] = [o[j], o[i]]; } return o; };
-const byLevel = (c: Cup) => (a: string, b: string) => cupLevel(c, b) - cupLevel(c, a) || a.localeCompare(b);
+const byLevel = (c: Cup) => (a: string, b: string) => sharp(c, b) - sharp(c, a) || a.localeCompare(b);
 /** Bombos por nivel: uno de cada bombo por grupo. */
 function draw(c: Cup, ids: string[], n: number, rng: Rng): string[][] {
     const l = ids.slice().sort(byLevel(c)), out: string[][] = Array.from({ length: n }, () => []);
@@ -347,7 +356,7 @@ function draw(c: Cup, ids: string[], n: number, rng: Rng): string[][] {
 }
 function setup(c: Cup, k: Comp, ids: string[], rng: Rng) {
     c.comp = k.id; c.title = k.name; c.legs = k.legs; c.cross = !!k.cross; c.advance = k.advance; c.thirds = k.thirds ?? 0;
-    c.groups = k.cross ? [ids.slice(0, ids.length / 2), ids.slice(ids.length / 2)] : !k.groups ? [] : c.cupos ? drawLands(ids, k.groups, (id) => cupLevel(c, id), rng, (id) => landIn(c, id)) : draw(c, ids, k.groups, rng);
+    c.groups = k.cross ? [ids.slice(0, ids.length / 2), ids.slice(ids.length / 2)] : !k.groups ? [] : c.cupos ? drawLands(ids, k.groups, (id) => sharp(c, id), rng, (id) => landIn(c, id)) : draw(c, ids, k.groups, rng);
     c.results = []; c.ko = []; c.champion = null; c.live = false;
 }
 function field(c: Cup, k: Comp): string[] {
@@ -502,7 +511,7 @@ function qualify(c: Cup): [string, string][] {
 }
 /** Anota el partido que sigue. Modifica `c`: la usan solo las funciones de abajo, sobre una copia. */
 function put(c: Cup, rng: Rng, result?: Result) {
-    const g = cupGame(c)!, r = result ?? quick(c.sport, g.h, g.a, fieldLevel(c, g.h), fieldLevel(c, g.a), rng, g.knockout);
+    const g = cupGame(c)!, r = result ?? quick(c.sport, g.h, g.a, ...versus(c, g.h, g.a, fieldLevel), rng, g.knockout);
     exchange(c, r);
     if (g.knockout) {
         const k = c.ko[c.ko.length - 1];
@@ -895,11 +904,11 @@ export function copasEnd(c: Cup): CopasEnd | null {
     const had = ENDED.get(c); if (had) return had;
     const key = c.history.length ? `${c.id}:${c.year}` : '', land = landIn(c, c.me), other: Side = side === 'lib' ? 'sud' : 'lib', last = c.ko[c.ko.length - 1].results[0];
     const mine = { results: [...c.results, ...c.ko.flatMap((k) => k.results)], champion: c.champion, runner: last.h === c.champion ? last.a : last.h };
-    const rest = playCopa(copaField(c.cupos, other, key, { id: c.me, land, side }), (id) => cupLevel(c, id), createRng(hashSeed(`${c.id}:${c.year}:otra`)));
+    const rest = playCopa(copaField(c.cupos, other, key, { id: c.me, land, side }), copaLevel(c), createRng(hashSeed(`${c.id}:${c.year}:otra`)));
     // Cuántas rondas del cuadro jugó, y una más si salió campeón.
     const far = c.ko.filter((k) => k.pairs.flat().includes(c.me)).length + Number(c.champion === c.me), won = c.champion === c.me;
     let to: Side = side === 'lib' ? (far ? 'lib' : 'sud') : far >= 4 ? 'lib' : 'sud';
-    const cupos = closeCopas(c.cupos, { year: c.year, seed: c.id, lib: side === 'lib' ? mine : rest, sud: side === 'sud' ? mine : rest, me: { id: c.me, land, side: to, up: UP[side][far] }, level: (id) => cupClub(c, id)?.level ?? 50, land: (id) => landIn(c, id), name: (id) => cupClub(c, id)?.name ?? id });
+    const cupos = closeCopas(c.cupos, { year: c.year, seed: c.id, lib: side === 'lib' ? mine : rest, sud: side === 'sud' ? mine : rest, me: { id: c.me, land, side: to, up: UP[side][far] }, level: (id) => { const q = cupClub(c, id); return !q ? 50 : isAmateur('rugby', id) ? rawFor('rugby', q) : toLocal(q.level); }, land: (id) => landIn(c, id), name: (id) => cupClub(c, id)?.name ?? id });
     const shut = to === 'lib' && !won && !!land && !cupos.now.lib[land]; if (shut) to = 'sud';
     const why = shut ? 'Tu país se quedó sin lugares en la Libertadores: vas a la Sudamericana.' : won ? 'El campeón tiene su lugar en la Libertadores.' : side === 'lib' ? (far ? 'Pasaste el grupo: seguís en la Libertadores.' : 'No pasaste el grupo: vas a la Sudamericana.') : far >= 4 ? 'Los finalistas van a la Libertadores.' : 'Seguís en la Sudamericana. A la Libertadores van los dos finalistas.';
     const out = { cupos, side: to, why }; ENDED.set(c, out); return out;

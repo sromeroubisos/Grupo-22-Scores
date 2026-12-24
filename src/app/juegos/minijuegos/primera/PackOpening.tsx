@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
 import { saleOf, type Career } from '@/features/primera/season/club';
-import { tierOf, type Pack } from '@/features/primera/season/packs';
+import { tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
+import { useEscala } from './escala';
 import Face from './Face';
 import { Shield } from './Shield';
 import { useBack } from './ui';
@@ -20,20 +21,20 @@ export function PackArt({ pack, sport }: { pack: Pack; sport: string }) {
         <path d="M0 10h200v30H0zM0 253h200v30H0z" fill="var(--k)" opacity=".16" />{[17, 24, 31, 260, 267, 274].map((y) => <path key={y} d={`M0 ${y}h200`} stroke="var(--k)" strokeOpacity=".28" />)}
         <path d="M40 74h120v84c0 26-34 34-60 50-26-16-60-24-60-50Z" fill="var(--k)" />
         <text x="100" y="132" textAnchor="middle" fontSize="44" fontWeight="900" fill="var(--c)">G22</text><text x="100" y="155" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--c)">{sport === 'rugby' ? 'RUGBY' : 'HOCKEY'}</text>
-        <text x="100" y="242" textAnchor="middle" fontSize="25" fontWeight="900" fill="var(--k)">{pack.toUpperCase()}</text>
+        <text x="100" y="242" textAnchor="middle" fontSize="25" fontWeight="900" fill="var(--k)">{pack === 'basico' ? 'BÁSICO' : pack.toUpperCase()}</text>
     </svg>;
 }
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
 /** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. */
 export function PlayerCard({ c, p, rep }: { c: Career; p: Player; rep?: boolean }) {
-    const id = useId(), v = ovr(p), club = p.club ? findClub(c.sport, p.club) : undefined, t = tierOf(v), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
+    const see = useEscala(), id = useId(), v = ovr(p), club = p.club ? findClub(c.sport, p.club) : undefined, t = tierOf(see(v), c.sport), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
     return <span className={g.front} data-tier={t.id}>
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
             {[-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={kit} p={p} /></span>
         <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--k)" /><path d="M0 192h200v5H0z" fill="var(--e)" /></g></svg>
-        <span className={g.rate}><b>{v}</b></span>
+        <span className={g.rate}><b>{see(v)}</b></span>
         {club && <span className={g.crest}><Shield name={club.name} kit={club.kit} size={64} big /></span>}
         {club && <span className={g.from}><span data-long={club.name.length > 15 || undefined}>{club.name}</span></span>}
         <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : POS_LABEL[p.pos]}</small></span>
@@ -46,10 +47,11 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v)), out = (v: number) =>
 const T = { rise: 250, spin: 3300, front: 3900, flip: 4550, rest: 5900, end: 7100 };
 const SMALL = 0.72, SEAT = [0, -1, 1, -2, 2];
 type Step = 'sobre' | 'abre' | 'elegir';
+const better = (by: number) => (by > 0 ? `Mejora ${by} en su puesto.` : 'Mejora apenas en su puesto.');
 
 /** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Después se elige una. */
 export default function PackOpening({ c, fresh, onPick, onSell, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; onPick: (id: string) => void; onSell: () => void; onLater: () => void }) {
-    const open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
+    const see = useEscala(), open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
     const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState(false), pay = saleOf(c), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null);
     useBack(onLater);
     useEffect(() => { if (step !== 'abre') go.current?.focus({ preventScroll: true }); }, [step]);
@@ -84,18 +86,18 @@ export default function PackOpening({ c, fresh, onPick, onSell, onLater }: { c: 
     const tear = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
     const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir';
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
-    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" aria-label={`Sobre de ${open.pack}`} onKeyDown={key} onClick={step === 'abre' ? skip : undefined}>
+    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : undefined}>
         <div ref={stage} className={g.stage}>
-            {best && <i className={g.halo} data-tier={tierOf(ovr(l[0])).id} data-live={!done || undefined} aria-hidden="true" />}
-            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${ovr(q)}, ${tierOf(ovr(q)).label}`} onClick={() => { setSure(false); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
+            {best && <i className={g.halo} data-tier={tierOf(see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
+            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { setSure(false); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
         {done && <button type="button" className={`${s.alt} ${g.later}`} onClick={onLater}>Después</button>}
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltar</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {p.pot}. {rep(p.id) ? 'Ya lo tenés: pasó a tu lista de traspasos.' : v > was ? `Mejora ${v - was} en su puesto.` : 'No mejora a tu titular.'}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{Math.round(p.sk[q])}</b></li>)}</ul></div>
-                <button type="button" className={sure ? s.danger : s.alt} onClick={() => (sure ? onSell() : setSure(true))}>{sure ? `Sí, vender por ${pay}` : `Vender el sobre: ${pay}`}</button><button ref={go} type="button" className={s.go} disabled={rep(p.id)} onClick={() => onPick(p.id)}>{rep(p.id) ? 'Elegí otro' : `Quedarme con ${nameOf(p)}`}</button></>}
+            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? 'Ya lo tenés: pasó a tu lista de traspasos.' : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+                <button type="button" className={sure ? s.danger : s.alt} onClick={() => (sure ? onSell() : setSure(true))}>{sure ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Vender el sobre: ${pay.toLocaleString('es-AR')}`}</button><button ref={go} type="button" className={s.go} disabled={rep(p.id)} onClick={() => onPick(p.id)}>{rep(p.id) ? 'Elegí otro' : `Quedarme con ${nameOf(p)}`}</button></>}
         </div>
     </div>;
 }

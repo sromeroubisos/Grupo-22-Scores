@@ -4,7 +4,7 @@
  * Los formatos salen de los reglamentos 2026. No están publicados el del Desarrollo ni el de los clubes de Jujuy y
  * Santiago, ni quién sube al Anual: eso es una versión razonable, no el reglamento. Puro.
  */
-import { clamp, findClub } from '../data/model.ts';
+import { clamp, findClub, rawFor } from '../data/model.ts';
 import { table, type Result } from './league.ts';
 import type { Real, Tier } from './real.ts';
 import type { Path } from './clubcups.ts';
@@ -37,7 +37,7 @@ const NONE = (): string[][] => [[], [], [], []];
 /** Las divisiones de la carrera en la primera etapa: el Regional todavía está vacío. */
 export const opening = (first: string[][]): string[][] => [...NONE(), ...first.map((d) => d.slice())];
 export function openNoa(land: string): { real: Real; divs: string[][] } {
-    const mean = (d: string[]) => d.reduce((v, id) => v + (findClub('rugby', id)?.level ?? 45), 0) / d.length, rank = (v: number) => clamp(Math.round((v - 36) / 4) / 2, 1, 6);
+    const mean = (d: string[]) => d.reduce((v, id) => { const q = findClub('rugby', id); return v + (q ? rawFor('rugby', q) : 45); }, 0) / d.length, rank = (v: number) => clamp(Math.round((v - 36) / 4) / 2, 1, 6);
     const g = FIRST.map(mean), top = rank(Math.max(g[0], g[1])) + 0.5, by = [top, Math.max(1.5, top - 1), 1.5, 1, top - 0.5, top - 0.5, 1, 1];
     const tiers = NAMES.map(([id, name], i): Tier => ({ id, name, up: -1, swap: 0, rank: by[i] }));
     return { real: { zone: 'Tucumán, Salta, Santiago y Jujuy', tiers, short: false, land, home: {}, est: true, noa: { stage: 1, q: 8, b: 1 } }, divs: opening(FIRST) };

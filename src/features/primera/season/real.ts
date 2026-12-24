@@ -6,7 +6,7 @@
 import type { Rng } from '../../career/engine/random.ts';
 import { HOME_LEAGUE, systemOf } from '../data/leagues.ts';
 import { cuts, PAST } from '../data/past.ts';
-import { clamp, findClub, type Gender, type Sport } from '../data/model.ts';
+import { clamp, findClub, rawFor, type Gender, type Sport } from '../data/model.ts';
 
 import { allowed, cupAfter, cupFor, cupRivals, type Path } from './clubcups.ts';
 import { openCupos, placeFor, SIDE_NAME, type Cupos } from './cupos.ts';
@@ -27,7 +27,7 @@ export interface Real {
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number } = {}): { real: Real; divs: string[][] } {
     if (sport === 'rugby' && isNoa({ tiers: systemOf(sport, league) as unknown as Tier[] })) return openNoa(land);
     const sys = systemOf(sport, league), divs = sys.map((l) => [...l.clubs, ...(l.id === league ? (format.past ?? []).filter((id) => PAST[l.id]?.[id]).sort() : [])].filter((id) => findClub(sport, id)));
-    const mean = (d: string[]) => d.reduce((v, id) => v + findClub(sport, id)!.level, 0) / Math.max(1, d.length);
+    const mean = (d: string[]) => d.reduce((v, id) => v + rawFor(sport, findClub(sport, id)!), 0) / Math.max(1, d.length);
     const tiers = sys.map((l, i): Tier => ({ id: l.id, name: l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6) }));
     // Subir siempre paga más: cada división mueve al menos medio escalón más que las que ascienden a ella.
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
@@ -82,7 +82,7 @@ export function drawCup(sport: Sport, gender: Gender, league: string, name: stri
     if (!name) return null;
     const { ids, n } = cupRivals(sport, gender, league, name, cupos), pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = [];
     while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
-    return out.length === n ? { name, rivals: out.sort((a, b) => findClub(sport, a)!.level - findClub(sport, b)!.level || a.localeCompare(b)) } : null;
+    return out.length === n ? { name, rivals: out.sort((a, b) => rawFor(sport, findClub(sport, a)!) - rawFor(sport, findClub(sport, b)!) || a.localeCompare(b)) } : null;
 }
 /**
  * Lo que se ganó con la temporada anterior: en qué liga, en qué puesto, si fue el campeón y qué copa ganó. Puede dar dos

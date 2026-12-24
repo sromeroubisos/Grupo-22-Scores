@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RUGBY_ROWS } from '../data/clubs.generated.ts';
-import { findClub, nameOf, ovr, teamLevel, toMatchTeam, toSevenTeam } from '../data/model.ts';
+import { findClub, nameOf, ovr, rawLevel, teamLevel, toMatchTeam, toSevenTeam } from '../data/model.ts';
+import { isAmateur, shownLocal } from '../data/scale.ts';
 import { CLUB_SQUADS } from '../data/squads.clubs.generated.ts';
 import { WORLD_SQUADS } from '../data/squads.generated.ts';
 import { SRA_SQUADS } from '../data/sra2027.ts';
@@ -15,7 +16,9 @@ test('los clubes con formaciones en la base salen con su gente, al nivel de siem
     assert.ok(ids.length >= 290);
     for (const id of ids) {
         const c = at(id), t = toMatchTeam('rugby', c), all = t.players.map((p) => `${p.first} ${p.last}`), known = new Set(Object.values(squadOf(id)!).flat().map((p) => `${p.first} ${p.last}`));
-        assert.equal(c.level, level.get(id), id); assert.equal(new Set(all).size, all.length, id);
+        // Tala va a la par de Newman, puesto a mano.
+        const raw = id === 'ar-tala-rugby-club' ? level.get('ar-club-newman')! : level.get(id)!;
+        assert.equal(rawLevel('rugby', id), raw, id); assert.equal(c.level, isAmateur('rugby', id) ? shownLocal(raw) : raw, id); assert.equal(new Set(all).size, all.length, id);
         assert.ok(Math.abs(teamLevel('rugby', t.players, 'xv') - c.level) <= 2, `${id} ${teamLevel('rugby', t.players, 'xv')} ${c.level}`);
         assert.ok(all.filter((n) => known.has(n)).length >= 13, `${id} ${all.filter((n) => known.has(n)).length}`);
         for (const p of Object.values(squadOf(id)!).flat()) assert.ok(p.last && !/[\d[\]{}|:]/.test(p.last) && p.age >= 18 && p.age <= 41, `${id} ${p.first} ${p.last} ${p.age}`);

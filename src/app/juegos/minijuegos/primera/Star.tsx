@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Kit, type Player, type Sport, type Tactics } from '@/features/primera/data/model';
 import type { Result } from '@/features/primera/season/league';
+import { useEscala } from './escala';
 import Face from './Face';
 import { Crest } from './ui';
 import g from './star.module.css';
@@ -15,13 +16,13 @@ export const useWide = () => useSyncExternalStore((on) => { const q = matchMedia
 
 /** Un jugador en grande, con los colores del club atrás. `title` va arriba del nombre; sin él no se repite el nombre. */
 export function StarCard({ sport, female, kit, p, title, children }: { sport: Sport; female: boolean; kit: Kit; p: Player; title?: string; children?: ReactNode }) {
-    const best = SKILL_KEYS.slice().sort((a, b) => p.sk[b] - p.sk[a]).slice(0, 3);
+    const see = useEscala(), v = see(ovr(p)), best = SKILL_KEYS.slice().sort((a, b) => p.sk[b] - p.sk[a]).slice(0, 3);
     return <article className={g.star} data-title={title ? true : undefined}>
         <svg viewBox="0 0 400 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M262 0H400V200H196Z" fill={kit.b} /><path d="M244 0H262L196 200H178Z" fill={kit.a} /></svg>
         <span className={g.photo}><Face shot="busto" sport={sport} female={female} kit={kit} p={p} /></span>
         <div className={g.who}>{title && <><small>{title}</small><strong>{nameOf(p)}</strong></>}<span>{POS_LABEL[p.pos]} · {p.age} años</span>{children}</div>
-        <b className={g.rate} aria-label={`Valoración ${ovr(p)}`}>{ovr(p)}</b>
-        {title && <dl>{best.map((q) => <div key={q}><dt>{skillLabel(sport, p.pos, q)}</dt><dd>{p.sk[q]}</dd></div>)}</dl>}
+        <b className={g.rate} aria-label={`Valoración ${v}`}>{v}</b>
+        {title && <dl>{best.map((q) => <div key={q}><dt>{skillLabel(sport, p.pos, q)}</dt><dd>{see(p.sk[q])}</dd></div>)}</dl>}
     </article>;
 }
 

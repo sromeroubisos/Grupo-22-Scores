@@ -2,12 +2,13 @@
 
 import { Fragment, useRef, useState, type MouseEvent } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
-import { findClub, toMatchTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
+import { findClub, faceOff, toMatchTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { DIFFICULTIES, type Side } from '@/features/primera/match/core';
 import { LEAGUE_MAX, leagueBracket, leagueRounds, leagueTable, newLeague, nextGame, playGame, problem, skipToMine, type League } from '@/features/primera/season/custom';
 import { roundName, winnerOf } from '@/features/primera/season/league';
 import Bracket from './Bracket';
 import CupWon from './CupWon';
+import { Escala } from './escala';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { pasar } from './paso';
 import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
@@ -77,8 +78,8 @@ function LeagueView({ l, own, onChange, onBack, onDelete }: { l: League; own: Cl
     // Un segundo toque apurado no juega otro partido.
     const sim = (e: MouseEvent) => { if (e.timeStamp - last0.current < 700) return; last0.current = e.timeStamp; onChange(playGame(l, own)); };
     const g = nextGame(l), club = (id: string) => findClub(l.sport, id, own)!, name = (id: string) => club(id)?.name ?? 'Equipo borrado';
-    if (side !== null && g) return <MatchScreen sport={l.sport} home={toMatchTeam(l.sport, club(g.h))} away={toMatchTeam(l.sport, club(g.a))} human={side} difficulty={l.difficulty} seconds={l.seconds} seed={(l.rng ^ (l.results.length * 7919)) >>> 0} knockout={g.knockout} female={l.gender === 'f'} title={`${l.name} · ${g.label}`} emblem={emblemOf({ sport: l.sport, name: l.name })}
-        onEnd={(r: MatchResult) => pasar(() => { setSide(null); onChange(playGame(l, own, toResult(l.sport, g.h, g.a, r, g.knockout))); }, true)} onQuit={() => pasar(() => setSide(null), true)} />;
+    if (side !== null && g) { const f = faceOff(l.sport, toMatchTeam(l.sport, club(g.h)), toMatchTeam(l.sport, club(g.a))); return <Escala local={f.local}><MatchScreen sport={l.sport} home={f.home} away={f.away} human={side} difficulty={l.difficulty} seconds={l.seconds} seed={(l.rng ^ (l.results.length * 7919)) >>> 0} knockout={g.knockout} female={l.gender === 'f'} title={`${l.name} · ${g.label}`} emblem={emblemOf({ sport: l.sport, name: l.name })}
+        onEnd={(r: MatchResult) => pasar(() => { setSide(null); onChange(playGame(l, own, toResult(l.sport, g.h, g.a, r, g.knockout))); }, true)} onQuit={() => pasar(() => setSide(null), true)} /></Escala>; }
     if (l.champion && l.humans.includes(l.champion) && !l.cheered && club(l.champion)) { const end = l.ko.at(-1)?.results[0], home = end?.h === l.champion; return <CupWon id={l.champion} kit={club(l.champion).kit} club={name(l.champion)} female={l.gender === 'f'} where={name(l.champion)} title={l.name} score={end && (home ? `${end.hs}-${end.as}` : `${end.as}-${end.hs}`)} rival={end && name(home ? end.a : end.h)} onClose={() => onChange({ ...l, cheered: true })} />; }
     const stages = leagueBracket(l);
     const mine = g ? ([g.h, g.a] as const).map((id) => l.humans.includes(id)) : [false, false];

@@ -2,6 +2,7 @@
  * Todas las selecciones que no salen de los otros juegos: el resto de las uniones del mundo.
  * código|nombre|camiseta|segundo color|short|dibujo|rugby m|rugby f|hockey m|hockey f  (nivel; vacío = no compite)
  * Los niveles son una estimación propia para el juego, no un dato oficial. Datos puros.
+ * En rugby masculino, las que están en el ranking de World Rugby toman su nivel de `WORLD_LEVELS` (scripts/primera/ranking-selecciones.mjs) y no de acá.
  */
 const B = '#1c1c20', W = '#f4f4f4', R = '#c8102e', N = '#1b2848', G = '#0b6b3a', Y = '#f4c430', S = '#6fb7e6', O = '#ef7d1a';
 const T = (s: string) => s.replace(/@([BWRNGYSO])/g, (_, k: string) => ({ B, W, R, N, G, Y, S, O } as Record<string, string>)[k]);
@@ -9,7 +10,7 @@ export const WORLD: string[] = T(`
 RUS|Rusia|@R|@W|@N|liso|56|58|64|62
 UKR|Ucrania|#2f6fc4|@Y|#2f6fc4|mitades|48|44|60|56
 POL|Polonia|@W|@R|@R|liso|52|50||
-CZE|Chequia|#1f4fa3|@R|@W|mitades|50|52|57|
+CZE|Chequia|#1f4fa3|@R|@W|mitades|61|52|57|
 SWE|Suecia|@Y|#1f5fa8|#1f5fa8|liso|48|64|52|42
 DEN|Dinamarca|@R|@W|@W|liso|42|44|46|40
 NOR|Noruega|@R|@N|@N|banda|38|38|34|

@@ -2,10 +2,18 @@
 .art, .full [data-p] { --c: #cd8147; --c2: #bd7038; --k: #351a08; } .art { display: block; width: 100%; height: auto; font-family: var(--font-primary, 'Outfit'), sans-serif; }
 .art[data-p='plata'], .full [data-p='plata'] { --c: #cbd4da; --c2: #b7c2c9; --k: #1a262e; }
 .art[data-p='oro'], .full [data-p='oro'] { --c: #ffce35; --c2: #f3b91a; --k: #2c2000; }
+/* En rugby hay un sobre por nivel; en hockey, tres. */
+.art[data-p='basico'], .full [data-p='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; }
+.art[data-p='platino'], .full [data-p='platino'] { --c: #7fe3f0; --c2: #64d2e2; --k: #06262c; }
+.art[data-p='esmeralda'], .full [data-p='esmeralda'] { --c: #19c980; --c2: #0db06c; --k: #03261a; }
+.art[data-p='leyenda'], .full [data-p='leyenda'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; }
+:is(.front, .halo)[data-tier='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; --e: #c4cec8; --t: #dbe3de; }
 :is(.front, .halo)[data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }
 :is(.front, .halo)[data-tier='plata'] { --c: #c6d0d7; --c2: #b0bcc4; --k: #1a262e; --e: #fff; --t: #e4ebef; }
 :is(.front, .halo)[data-tier='oro'] { --c: #ffce35; --c2: #f2b714; --k: #2c2000; --e: #fff0b3; --t: #ffe48a; }
-:is(.front, .halo)[data-tier='platino'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
+:is(.front, .halo)[data-tier='platino'] { --c: #7fe3f0; --c2: #64d2e2; --k: #06262c; --e: #e2fbff; --t: #c9f6fd; }
+:is(.front, .halo)[data-tier='esmeralda'] { --c: #19c980; --c2: #0db06c; --k: #03261a; --e: #b4ffdc; --t: #9af5cc; }
+:is(.front, .halo)[data-tier='leyenda'], :global([data-sport='hockey']) :is(.front, .halo)[data-tier='platino'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
 
 .full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
     background: #0d2416 repeating-linear-gradient(118deg, #0d2416 0 90px, #112c1b 90px 180px); animation: entra .25s ease-out; }
@@ -52,7 +60,8 @@
 /* En la tienda. */
 .shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .shop li { display: grid; grid-template-columns: clamp(76px, 34%, 150px) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; background: var(--card); border-radius: 12px; } .shop li > div { display: grid; gap: 7px; }
-.shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; }
+.shop[data-n='todos'] { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; } .shop small b { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; }
 @container (max-width: 900px) { .shop li { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 10px; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .shop svg { transition: transform .18s ease-out; } .shop li:hover svg { transform: translateY(-3px) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .pack, .halo, .full { animation: none; } }

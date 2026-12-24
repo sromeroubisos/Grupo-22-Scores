@@ -17,11 +17,11 @@ test('las franquicias argentinas salen con su plantel 2027, cada uno en su puest
 });
 
 test('los equipos quedan parejos, con el campeón arriba, y cada jugador con su valoración', () => {
-    const lv = Object.values(SRA_LEVELS); assert.equal(lv.length, 7); assert.ok(Math.max(...lv) - Math.min(...lv) <= 5); assert.equal(club('club-pampas').level, Math.max(...lv)); assert.ok(SRA_LEVELS['club-selknam'] > SRA_LEVELS['club-penarol-rugby']);
+    const lv = Object.values(SRA_LEVELS); assert.equal(lv.length, 7); assert.ok(Math.max(...lv) === 75 && Math.min(...lv) > 66); assert.equal(club('club-pampas').level, Math.max(...lv)); assert.ok(SRA_LEVELS['club-selknam'] > SRA_LEVELS['club-penarol-rugby']);
     for (const id of Object.keys(SRA_SQUADS)) for (const t of [toMatchTeam('rugby', club(id)), toSevenTeam(club(id))]) for (const p of t.players) {
         const q = SRA_SQUADS[id][p.pos]!.find((k) => k.last === p.last && k.first === p.first)!; assert.ok(Math.abs(ovr(p) - q.ovr) <= 1, `${id} ${p.last} ${ovr(p)} ${q.ovr}`); assert.equal(p.age, q.age); assert.ok(p.pot >= ovr(p)); if (q.tag === 'j') assert.ok(p.pot - ovr(p) >= 12);
     }
-    const up = toMatchTeam('rugby', club('club-pampas'), 77), at = toMatchTeam('rugby', club('club-pampas')); assert.ok(Math.abs(teamLevel('rugby', up.players, 'xv') - teamLevel('rugby', at.players, 'xv') - 10) < 1.5);
+    const up = toMatchTeam('rugby', club('club-pampas'), 85), at = toMatchTeam('rugby', club('club-pampas')); assert.ok(Math.abs(teamLevel('rugby', up.players, 'xv') - teamLevel('rugby', at.players, 'xv') - 10) < 1.5);
 });
 
 test('los nombres no mueven la fuerza del equipo', () => {

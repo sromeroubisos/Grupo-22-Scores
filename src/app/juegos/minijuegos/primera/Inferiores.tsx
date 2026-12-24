@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel } from '@/features/primera/data/model';
 import { bet, betsLeft, clubOf, ME, raise, renamePlayer, riseBlock, youthNames, youthOf, youthTours, type Career } from '@/features/primera/season/club';
 import { BETS, divisionOf, reportOf, type Kid } from '@/features/primera/season/inferiores';
+import { useEscala } from './escala';
 import { Sheet } from './menu';
 import { PlayerName } from './squad';
 import { StarCard } from './Star';
@@ -33,15 +34,15 @@ export function Chip({ on, size = 30 }: { on: boolean; size?: number }) {
 
 /** El informe: quiénes vienen, hasta dónde pueden llegar y a quiénes se les pone una ficha. */
 export function Prospects({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const y = youthOf(c), left = betsLeft(c), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null), kid = y.kids.find((p) => p.id === open), label = (p: Kid) => { const id = divisionOf(c.sport, p, y.base); return youthNames(c).find((d) => d.id === id)!.label; };
+    const see = useEscala(), y = youthOf(c), left = betsLeft(c), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null), kid = y.kids.find((p) => p.id === open), label = (p: Kid) => { const id = divisionOf(c.sport, p, y.base); return youthNames(c).find((d) => d.id === id)!.label; };
     const list = y.kids.slice().sort((a, b) => b.pot - a.pot || ovr(b) - ovr(a) || a.id.localeCompare(b.id)), block = kid && riseBlock(c, kid);
     const flip = (p: Kid) => { setSaid(null); onChange(bet(c, p.id)); }, stuck = (p: Kid) => !y.bets.includes(p.id) && left < 1;
     const chipText = (p: Kid) => (y.bets.includes(p.id) ? 'Sacarle la ficha' : c.closed ? 'Las fichas vuelven el año que viene' : left < 1 ? 'No te quedan fichas' : 'Ponerle una ficha');
     return <>
         <div className={n.head}><span aria-hidden="true">{Array.from({ length: BETS }, (_, i) => <Chip key={i} on={i < BETS - left} />)}</span>
             <p role="status">{said ? <b>{said}</b> : <><b>{c.closed ? 'Las fichas vuelven con la próxima temporada.' : left ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${BETS} fichas.` : 'Ya pusiste todas tus fichas.'}</b> Con una ficha crecen más rápido y, desde los 18, los subís a Primera cuando quieras.</>}</p></div>
-        <ul className={n.kids} aria-label="Prospectos">{list.map((p) => { const r = reportOf(c.sport, p, y.base), on = y.bets.includes(p.id), up = ovr(p) - p.was; return <li key={p.id} data-on={on || undefined}>
-            <button type="button" className={n.kid} onClick={() => setOpen(p.id)}><b>{ovr(p)}{up > 0 && <i>+{up}</i>}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años</small><small>{label(p)}</small></span><em className={n.grade} data-grade={r.grade}><span>Techo {p.pot}</span>{r.verdict}</em></button>
+        <ul className={n.kids} aria-label="Prospectos">{list.map((p) => { const r = reportOf(c.sport, p, y.base), on = y.bets.includes(p.id), up = see(ovr(p)) - see(p.was); return <li key={p.id} data-on={on || undefined}>
+            <button type="button" className={n.kid} onClick={() => setOpen(p.id)}><b>{see(ovr(p))}{up > 0 && <i>+{up}</i>}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años</small><small>{label(p)}</small></span><em className={n.grade} data-grade={r.grade}><span>Techo {see(p.pot)}</span>{r.verdict}</em></button>
             <button type="button" className={n.put} aria-pressed={on} disabled={stuck(p)} aria-label={`${chipText(p)}: ${nameOf(p)}`} onClick={() => flip(p)}><Chip on={on} size={34} /></button></li>; })}</ul>
         {kid && <Sheet wide title={nameOf(kid)} onClose={() => setOpen(null)}><KidFile c={c} p={kid} label={label(kid)} onChange={onChange}>
             <button type="button" className={y.bets.includes(kid.id) ? s.alt : s.go} disabled={stuck(kid)} onClick={() => flip(kid)}>{chipText(kid)}</button>
@@ -51,13 +52,13 @@ export function Prospects({ c, onChange }: { c: Career; onChange: (c: Career) =>
 }
 /** La ficha de un juvenil: lo que tiene, lo que le falta y qué se puede hacer. */
 function KidFile({ c, p, label, onChange, children }: { c: Career; p: Kid; label: string; onChange: (c: Career) => void; children: ReactNode }) {
-    const r = reportOf(c.sport, p, youthOf(c).base), up = ovr(p) - p.was;
+    const see = useEscala(), r = reportOf(c.sport, p, youthOf(c).base), up = see(ovr(p)) - see(p.was);
     return <div className={k.player}>
         <div><StarCard sport={c.sport} female={c.gender === 'f'} kit={c.you.kit} p={p}><span>{label}</span></StarCard>
-            <div className={s.facts}><span><b>{p.pot}</b>puede llegar</span>{up > 0 && <span><b>+{up}</b>este año</span>}</div>
+            <div className={s.facts}><span><b>{see(p.pot)}</b>puede llegar</span>{up > 0 && <span><b>+{up}</b>este año</span>}</div>
             <PlayerName key={p.id} p={p} onSave={(a, b) => onChange(renamePlayer(c, p.id, a, b))} /></div>
         <div><p className={`${n.verdict} ${n.grade}`} data-grade={r.grade}><strong>{r.verdict}</strong><span>{r.ready}. {r.text}</span></p>
-            <ul className={n.skills}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{p.sk[q]}</b><i><u style={{ width: `${p.sk[q]}%` }} /></i></li>)}</ul>
+            <ul className={n.skills}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i></li>)}</ul>
             <div className={n.acts}>{children}</div></div>
     </div>;
 }

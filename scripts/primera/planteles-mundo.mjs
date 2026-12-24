@@ -3,6 +3,7 @@
  *   node scripts/primera/planteles-mundo.mjs <carpeta con squads.json y people.json>
  * Los nombres, puestos, nacimientos y partidos salen de las páginas de Wikipedia de cada equipo (diciembre de 2026).
  * La valoración es una estimación: el nivel de la selección o del club, movido por los partidos con su selección y la edad.
+ * Después van `iniciales.mjs` y `ranking-selecciones.mjs`, que pone el nivel de las selecciones según World Rugby.
  */
 import fs from 'node:fs'; import path from 'node:path';
 import { CLUBS } from '../../src/features/primera/data/model.ts'; import { known } from '../../src/features/primera/data/names.ts'; import { SRA_SQUADS } from '../../src/features/primera/data/sra2027.ts';
@@ -52,7 +53,7 @@ for (const [title, l] of Object.entries(nats)) {
     for (const p of l) {
         const two = /^(\S+) (Rodríguez|Arcos|Álvarez|Sánchez|Bonnard)$/.exec(p.first); if (two) { p.first = two[1]; p.last = `${two[2]} ${p.last}`; }
         const de = /^(.+?) ((?:de|del)(?: la| los)?)$/i.exec(p.first); if (de) { p.first = de[1]; p.last = `${de[2]} ${p.last}`; }
-        const sra = SRA.get(plain(p.first + p.last)); if (sra) { p.first = sra.first; p.last = sra.last; p.age = sra.age; /* Paraguay vale menos que Yacaré, su franquicia: ahí manda el nivel de la selección. */ if (land !== 'Paraguay') p.fix = sra.ovr; } p.age = ageOf(p.born ?? '') ?? sra?.age ?? between(p.first + p.last, 20, 28); const cl = OLD[`club-${ID[p.club] ?? ID[Object.keys(ID).find((k) => p.club && k.startsWith(p.club.replace(/ \(.*/, '')))]}`];
+        const sra = SRA.get(plain(p.first + p.last)); if (sra) { p.first = sra.first; p.last = sra.last; p.age = sra.age; p.fix = sra.ovr; } p.age = ageOf(p.born ?? '') ?? sra?.age ?? between(p.first + p.last, 20, 28); const cl = OLD[`club-${ID[p.club] ?? ID[Object.keys(ID).find((k) => p.club && k.startsWith(p.club.replace(/ \(.*/, '')))]}`];
         p.star = STARS.has(tidy(`${p.first} ${p.last}`)); p.r = 4 * Math.sqrt(Math.min(1, p.caps / 60)) + (p.star ? 2.5 : 0) + (cl ? Math.min(2, Math.max(-1, (cl - 80) / 6)) : 0) - Math.max(0, p.age - 34);
         const b = bio(`en:${p.art}`); p.tag = kicks(p.pos, b) ? 'k' : p.age <= 21 ? 'j' : p.pos === 'WI' && p.star ? 't' : '';
     }

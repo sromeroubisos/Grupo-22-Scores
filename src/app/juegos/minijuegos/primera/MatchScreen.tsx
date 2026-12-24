@@ -9,6 +9,7 @@ import { loadHuman } from '@/features/primera/render/human';
 import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { drawEmblem } from '@/features/primera/render/emblem';
 import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
+import { useEscala } from './escala';
 import { useQuietMusic } from './music';
 import { keepLean, leanOf } from './ritmo';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
@@ -757,7 +758,7 @@ function Relief({ m, side, onDone, onAuto }: { m: Match; side: Side; onDone: () 
         <div className={s.row}><button type="button" className={s.main} data-first onClick={() => close(make)}>{list.length === 1 ? 'Hacer el cambio' : `Hacer los ${list.length} cambios`}</button><button type="button" onClick={() => close()}>Ahora no</button><button type="button" onClick={() => close(() => { onAuto(); make(); })}>Siempre automáticos</button></div></Panel>;
 }
 function Subs({ m, side, sport, onDone, onChange }: { m: Match; side: Side; sport: Sport; onDone: () => void; onChange: () => void }) {
-    const [out, setOut] = useState(-1);
+    const [out, setOut] = useState(-1), see = useEscala();
     const slots = m.slots(side), S = slots.length, pl = m.teams[side].players, bench = pl.slice(S, S + (sport === 'rugby' && S > 7 ? 8 : 5));
     const left = sport === 'rugby' ? (S > 7 ? 8 : 5) - m.subs[side] : null, list = useRef<HTMLDivElement>(null);
     const gone = (i: number) => { const b = m.bodies.find((q) => q.team === side && q.slot === i)!; return m.cards.has(b.p.id) ? `${{ verde: 'Verde', amarilla: 'Amarilla', roja: 'Roja' }[m.cards.get(b.p.id)!]}: ${b.out > 1e6 ? 'no vuelve' : `${Math.ceil(b.out / 60)} min`}` : 'Lesión. No vuelve'; };
@@ -766,8 +767,8 @@ function Subs({ m, side, sport, onDone, onChange }: { m: Match; side: Side; spor
     return <Panel label="Cambios"><h2>Cambios</h2>
         <p role="status">{out < 0 ? 'Elegí quién sale.' : `Sale ${nameOf(pl[out])}. Elegí quién entra.`}{left !== null && ` Te quedan ${left}.`}</p>
         <div ref={list} className={s.subs} data-step={out < 0 ? 'sale' : 'entra'}>
-            <ul>{slots.map((q, i) => <li key={`sale-${i}`}><button type="button" disabled={m.serving(side, i)} aria-pressed={out === i} onClick={() => pick(out === i ? -1 : i)}><b>{i + 1}</b>{nameOf(pl[i])}<small>{m.serving(side, i) ? gone(i) : `${POS_LABEL[q.pos]} · ${ovrAt(pl[i], q.pos)}`}</small><i data-low={left100(m, pl[i]) < 60 || undefined}><u style={{ width: `${left100(m, pl[i])}%` }} /></i></button></li>)}</ul>
-            <ul>{bench.map((p, i) => <li key={`entra-${p.id}`}><button type="button" disabled={out < 0 || !m.canEnter(p) || left === 0} onClick={() => { if (m.substitute(side, out, S + i)) { pick(-1); onChange(); } }}><b>{S + i + 1}</b>{nameOf(p)}<small>{m.injured.has(p.id) ? 'Lesión' : p.inj ? `${awayWord(p)}: ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'}` : !m.canEnter(p) ? 'Ya salió' : `${POS_LABEL[p.pos]} · ${out >= 0 ? ovrAt(p, slots[out].pos) : ovrAt(p, p.pos)}`}</small><i data-low={left100(m, p) < 60 || undefined}><u style={{ width: `${left100(m, p)}%` }} /></i></button></li>)}</ul>
+            <ul>{slots.map((q, i) => <li key={`sale-${i}`}><button type="button" disabled={m.serving(side, i)} aria-pressed={out === i} onClick={() => pick(out === i ? -1 : i)}><b>{i + 1}</b>{nameOf(pl[i])}<small>{m.serving(side, i) ? gone(i) : `${POS_LABEL[q.pos]} · ${see(ovrAt(pl[i], q.pos))}`}</small><i data-low={left100(m, pl[i]) < 60 || undefined}><u style={{ width: `${left100(m, pl[i])}%` }} /></i></button></li>)}</ul>
+            <ul>{bench.map((p, i) => <li key={`entra-${p.id}`}><button type="button" disabled={out < 0 || !m.canEnter(p) || left === 0} onClick={() => { if (m.substitute(side, out, S + i)) { pick(-1); onChange(); } }}><b>{S + i + 1}</b>{nameOf(p)}<small>{m.injured.has(p.id) ? 'Lesión' : p.inj ? `${awayWord(p)}: ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'}` : !m.canEnter(p) ? 'Ya salió' : `${POS_LABEL[p.pos]} · ${see(ovrAt(p, out >= 0 ? slots[out].pos : p.pos))}`}</small><i data-low={left100(m, p) < 60 || undefined}><u style={{ width: `${left100(m, p)}%` }} /></i></button></li>)}</ul>
         </div>
         <div className={s.row}><button type="button" className={s.main} onClick={onDone}>Listo</button>{out >= 0 && <button type="button" className={s.other} onClick={() => pick(-1)}>Elegir otro</button>}</div></Panel>;
 }

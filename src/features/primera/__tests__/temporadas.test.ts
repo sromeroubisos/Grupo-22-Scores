@@ -64,7 +64,7 @@ test('Mi Club mira ligas continentales, con ascensos, y no las nacionales', () =
     const n = nextSeason(c), busy = new Set([...n.divs.flat(), ...n.cont]), now = others(json(n)).find((t) => t.id === top.id)!; for (const r of second.rows.slice(0, 2)) if (!busy.has(r.id)) assert.ok(now.ids.includes(r.id)); for (const r of top.rows.slice(-2)) assert.ok(!now.ids.includes(r.id));
 });
 test('la selección y la liga propia también festejan, una sola vez', () => {
-    const me = nations('rugby', 'm').find((q) => /Argentina/.test(q.name))!; let won = 0;
+    const me = nations('rugby', 'm')[0]; let won = 0; // La mejor del mundo: gana seguido, y acá se prueba el festejo.
     for (let seed = 1; seed < 40 && !won; seed++) { let c = newCup({ mode: 'torneo', sport: 'rugby', gender: 'm', me, comp: 'r-mundial', difficulty: 'normal', seconds: 240, seed }); while (cupGame(c)) { assert.equal(cupWin(c), null); c = playCup(c); } const w = cupWin(c); assert.equal(!!w, c.champion === c.me); if (w) { won++; assert.ok(w.rival && w.score); assert.equal(cupWin({ ...c, cheered: w.key }), null); } }
     assert.ok(won);
     let l = newLeague({ id: 'x', name: 'Liga', sport: 'rugby', gender: 'm', teams: LEAGUES.rugby[0].clubs.slice(0, 6), humans: [], legs: 1, playoff: 4, difficulty: 'normal', seconds: 240 }, 3); while (nextGame(l)) { l = playGame(l, []); for (const [i, k] of l.ko.entries()) assert.deepEqual(leagueBracket(l)[i].games.map((g) => [g.h, g.a]), k.pairs); } assert.equal(winnerOf(leagueBracket(l).at(-1)!.games[0].r!), l.champion);

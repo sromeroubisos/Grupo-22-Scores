@@ -4,8 +4,8 @@ import { CLUBS, findClub, nameOf, ovr, STARTERS, type Gender, type Sport } from 
 import { allSquads } from '../data/squads.ts';
 import { askRange, cardOf, MAX_LIVE, net, playerOf, price, readCard, salePrice } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
-import { advance, answer, cheer, MAX_SQUAD, migrateCareer, newCareer, nextMatch, nextSeason, simulateMine, type Career } from '../season/club.ts';
-import { backBlock, buyBlock, endBuy, fromList, liveOf, listBlock, publish, published, quick, settleSales, startBuy, toList, trOf } from '../season/traspasos.ts';
+import { advance, answer, cheer, amateurs, MAX_SQUAD, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
+import { backBlock, buyBlock, cardIn, endBuy, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
 
 const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
 const spare = (c: Career) => c.squad.slice(STARTERS[c.sport]).find((p) => !listBlock(c, p.id))!;
@@ -45,7 +45,7 @@ test('sin señal la publicación queda anotada; si la rechazan, vuelve a la list
     assert.equal(liveOf(published(l, 'a', false)).length, 0); assert.equal(published(l, 'zz', true), l);
 });
 test('el precio tiene límites y hay un tope de publicaciones', () => {
-    const c = go(), p = spare(c), l = toList(c, p.id), r = askRange(p); assert.ok(r.min < price(p) && r.max > price(p));
+    const c = go(), p = spare(c), l = toList(c, p.id), r = rangeOf(l, p); assert.ok(r.min < price(p) && r.max > price(p));
     for (const bad of [r.min - 1, r.max + 1, NaN, Infinity]) assert.equal(publish(l, p.id, 'a', bad, 24), l);
     assert.equal(publish(l, p.id, 'a', price(p), 5), l);
     const many: Career = { ...l, tr: { buy: null, list: Array.from({ length: MAX_LIVE + 1 }, (_, i) => ({ p: { ...p, id: `r${i}` }, rep: true, ...(i < MAX_LIVE ? { net: { id: `n${i}`, price: price(p), hours: 1, live: true } } : {}) })) } };
@@ -92,4 +92,29 @@ test('al pasar de temporada los de la lista cumplen años y siguen en venta', ()
     for (let n = 0; n < 120 && !c.closed; n++) { if (c.party.length) c = cheer(c); if (c.bid) c = answer(c, 'rechazar'); const m = nextMatch(c); if (m) { const r = simulateMine(c); c = advance({ ...c, rng: r.rng }, r.played); } else c = advance(c, null); }
     while (c.party.length) c = cheer(c); assert.ok(c.closed); const n = nextSeason(c), q = trOf(n).list.find((x) => x.p.id === s.p.id);
     if (q) { assert.equal(q.p.age, age + 1); assert.equal(q.net?.id, 'a'); assert.ok(sound(n)); }
+});
+test('un jugador vale lo mismo en cualquier liga: la carta viaja con la valoración que se ve y vuelve igual', () => {
+    const ar = go(4), eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 50000 }, ho = go(4, 'hockey', 'f');
+    assert.ok(amateurs(ar) && !amateurs(eu) && !amateurs(ho));
+    for (const from of [ar, eu]) for (const p of from.squad) {
+        const v = shownIn(from)(ovr(p)), k = cardIn(from, p)!; assert.equal(ovr(playerOf(k, 'x')), v); assert.deepEqual(readCard('rugby', 'm', JSON.parse(JSON.stringify(k))), k);
+        for (const to of [ar, eu]) { const got = endBuy(startBuy(to, 'v', 10), 'v', k), q = got.squad.length > to.squad.length ? got.squad.at(-1)! : trOf(got).list.at(-1)!.p; assert.equal(shownIn(to)(ovr(q)), v, `${v}`); assert.ok(sound(got)); }
+    }
+});
+test('el precio del mercado entra en los límites del servidor, y cada uno lo lee en los créditos de su liga', () => {
+    const ar = go(4), eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 50000 }, ho = go(4, 'hockey', 'f');
+    for (const c of [ar, eu, ho]) for (const p of c.squad) {
+        const k = cardIn(c, p)!, server = askRange(c.sport, playerOf(k, 'x')), mine = rangeOf(c, p); assert.ok(mine.min < mine.max);
+        for (const ask of [mine.min, mine.max, Math.min(mine.max, Math.max(mine.min, price(p)))]) { const sent = toMarket(c, p, ask); assert.ok(Number.isInteger(sent) && sent >= server.min && sent <= server.max && sent <= 100_000); assert.ok(Math.abs(fromMarket(c, k, sent) - ask) <= Math.max(2, ask * 0.03) || ask <= 20, `${ask} ${sent} ${fromMarket(c, k, sent)}`); }
+        // Lo que vale en esta partida cae cómodo entre los límites, en cualquier liga.
+        if (price(p) > 20) assert.ok(mine.min < price(p) && mine.max > price(p) * 3, `${price(p)} ${JSON.stringify(mine)}`);
+    }
+});
+test('comprar lo más barato que se puede y revenderlo rápido no da ganancia, en ninguna liga', () => {
+    const ar = { ...go(4), credits: 1e6 }, eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 1e6 }; let paid = 0, back = 0;
+    for (const from of [ar, eu]) for (const to of [ar, eu]) for (const p of from.squad) {
+        const k = cardIn(from, p)!, ask = fromMarket(to, k, askRange('rugby', playerOf(k, 'x')).min), got = endBuy(startBuy(to, 'v', ask), 'v', k), q = got.squad.length > to.squad.length ? got.squad.at(-1)! : trOf(got).list.at(-1)!.p;
+        paid += ask; back += salePrice(q); assert.ok(salePrice(q) <= ask * 1.06 + 5, `${salePrice(q)} de ${ask}`);
+    }
+    assert.ok(back <= paid * 1.02, `${back} de ${paid}`);
 });

@@ -3,17 +3,27 @@
  * pantalla y el servidor, que no confía en lo que le mandan: arma la carta de nuevo con lo que reconoce. Puro.
  */
 import { CODES, known, lastNames } from '../data/names.ts';
-import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
+import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
+import { toLocal } from '../data/scale.ts';
 import { allSquads } from '../data/squads.ts';
 
+/** Las cartas van siempre en la valoración que se ve, venga de la liga que venga (`data/scale.ts`). Es la segunda forma: la primera las mandaba como estaban guardadas. */
+export const MARKET = 2;
 /** Con nombres cortos: es lo único que se baja por cada jugador en venta. `f`: la inicial. */
 export interface Card { f: string; l: string; pos: Pos; age: number; /** En el orden de SKILL_KEYS. */ sk: number[]; pot: number; club?: string; from?: string; /** Piel, pelo, peinado y cara. */ look: [string, string, number, number] }
 
+type Priced = Pick<Player, 'age' | 'pot' | 'sk' | 'pos'>;
+const five = (v: number) => Math.round(v / 5) * 5;
+const cost = (v: number, pot: number, age: number) => 40 * 1.068 ** (v - 35) * (age <= 23 ? 1.25 : age >= 30 ? 0.65 : 1) * (1 + (pot - v) * 0.02);
 /** Lo que vale uno en el juego. */
-export const price = (p: Pick<Player, 'age' | 'pot' | 'sk' | 'pos'>) => { const v = ovr(p as Player); return Math.round((40 * 1.068 ** (v - 35) * (p.age <= 23 ? 1.25 : p.age >= 30 ? 0.65 : 1) * (1 + (p.pot - v) * 0.02)) / 5) * 5; };
+export const price = (p: Priced) => five(cost(ovr(p as Player), p.pot, p.age));
 export const salePrice = (p: Player) => Math.round((price(p) * 0.6) / 5) * 5;
-/** Lo menos y lo más que se puede pedir en un traspaso. */
-export const askRange = (p: Pick<Player, 'age' | 'pot' | 'sk' | 'pos'>) => ({ min: Math.max(10, Math.round((price(p) * 0.6) / 5) * 5), max: Math.max(100, Math.round((price(p) * 5) / 5) * 5) });
+/** Lo que vale en el mercado, sin redondear. En rugby, lo mismo que en una liga amateur de América, que es donde empieza casi todo el mundo. */
+const fair = (sport: Sport, p: Priced) => { const v = ovr(p as Player); return sport === 'rugby' ? cost(toLocal(v), toLocal(p.pot), p.age) : cost(v, p.pot, p.age); };
+/** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. */
+export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.6)), max: Math.min(100_000, Math.max(100, v * 5)) }; };
+/** En una liga profesional de rugby el mismo jugador vale menos créditos: cuántos de esos son uno del mercado. */
+export const proRate = (p: Priced) => cost(ovr(p as Player), p.pot, p.age) / fair('rugby', p);
 /** De cada cien créditos de una venta, cinco quedan en el mercado. */
 export const FEE = 5;
 export const net = (ask: number) => ask - Math.ceil((ask * FEE) / 100);
@@ -26,9 +36,9 @@ function isLast(l: string): boolean {
     if (!lasts) { lasts = new Set(); for (const code of CODES) for (const g of ['f', 'm'] as const) for (const q of lastNames(code, g)) lasts.add(q); for (const q of allSquads()) lasts.add(q.last); }
     return lasts.has(l);
 }
-/** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. */
-export function cardOf(p: Player): Card | null {
-    const [first, last] = p.aka ?? [p.first, p.last];
+/** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */
+export function cardOf(was: Player, local = false): Card | null {
+    const p = local ? worldly(was) : was, [first, last] = p.aka ?? [p.first, p.last];
     if (!isLast(last)) return null;
     const f = initialOf({ first });
     return { f: /^\p{L}$/u.test(f) ? f : '', l: last, pos: p.pos, age: p.age, sk: SKILL_KEYS.map((k) => p.sk[k]), pot: p.pot, ...(p.club ? { club: p.club } : {}), ...(p.from ? { from: p.from } : {}), look: [p.look.skin, p.look.hair, p.look.style, p.look.f ?? 0] };

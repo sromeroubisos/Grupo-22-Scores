@@ -7,6 +7,7 @@ import { PAST } from './past.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
 import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
+import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal } from './scale.ts';
 import { SRA_KITS } from './sra2027.ts';
 import { BASE_YEAR, levelFrom, squadOf, type Known } from './squads.ts';
 import { worldRows } from './world.ts';
@@ -275,7 +276,7 @@ export function squadIn(sport: Sport, club: Club, level: number, formation: stri
 
 /* ---------- equipos ---------- */
 export interface Club {
-    id: string; name: string; short: string; kit: Kit; level: number; gender: Gender;
+    id: string; name: string; short: string; kit: Kit; /** En la escala mundial (`scale.ts`), igual que el plantel si tiene uno propio. */ level: number; gender: Gender;
     group: 'club' | 'pro' | 'sel' | 'propio';
     /** Equipos armados a mano: el plantel con sus nombres. */
     squad?: Player[];
@@ -299,31 +300,42 @@ export const rgb = (hex: string): [number, number, number] => {
 export const lum = (hex: string) => { const [r, g, b] = rgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
 /** Una selección de camiseta oscura cambia por una blanca, como en la cancha. Si su segundo color ya es claro, alcanza con darla vuelta. */
 const whiteAway = (a: string, b: string) => lum(a) < 0.5 && lum(b) < 0.85;
-const parse = (rows: string[]): Club[] => rows.map((r) => {
-    const [id, name, short, a, b, shorts, pattern, level, gender, group] = r.split('|');
-    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: levelFrom(id) ?? Number(level), gender: gender as Gender, group: group as Club['group'] };
+/** Puestos a mano, en la escala de los datos: mandan sobre lo que sale de los planteles. Tala va a la par de Newman: son los dos mejores del país. */
+const FIXED: Record<string, number> = { 'ar-tala-rugby-club': 89 };
+/** El nivel como está en los datos. */
+const rawIn = (sport: Sport, r: string) => { const id = r.slice(0, r.indexOf('|')); return (sport === 'rugby' ? FIXED[id] ?? levelFrom(id) : undefined) ?? Number(r.split('|')[7]); };
+const parse = (sport: Sport, rows: string[]): Club[] => rows.map((r) => {
+    const [id, name, short, a, b, shorts, pattern, , gender, group] = r.split('|'), raw = rawIn(sport, r);
+    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
 });
 const withWorld = (sport: Sport, rows: string[]) => [...rows, ...worldRows(sport, new Set(rows.map((r) => r.slice(0, r.indexOf('|')))))];
 const ROWS: Record<Sport, string[]> = { rugby: withWorld('rugby', RUGBY_ROWS), hockey: withWorld('hockey', HOCKEY_ROWS) };
-export const CLUBS: Record<Sport, Club[]> = { rugby: parse(ROWS.rugby), hockey: parse(ROWS.hockey) };
+export const CLUBS: Record<Sport, Club[]> = { rugby: parse('rugby', ROWS.rugby), hockey: parse('hockey', ROWS.hockey) };
 const INDEX: Record<Sport, Map<string, Club>> = {
     rugby: new Map(CLUBS.rugby.map((c) => [c.id, c])),
     hockey: new Map(CLUBS.hockey.map((c) => [c.id, c])),
 };
 // Los que ya no juegan no salen en las listas: solo entran si se los suma al armar el torneo.
-for (const l of Object.values(PAST)) for (const c of parse(Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
+for (const l of Object.values(PAST)) for (const c of parse('rugby', Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
 /** Los equipos retocados a mano reemplazan al del catálogo en todo el juego. Lo que no está en la lista vuelve al original. */
 export function applyEdits(sport: Sport, edits: Club[]) {
-    parse(ROWS[sport]).forEach((c, i) => {
+    parse(sport, ROWS[sport]).forEach((c, i) => {
         const e = edits.find((q) => q.id === c.id), use = e ? { ...e, id: c.id, gender: c.gender, group: c.group } : c;
         CLUBS[sport][i] = use; INDEX[sport].set(c.id, use);
     });
 }
 /** El club como viene en el catálogo, aunque esté retocado. */
-export const originalClub = (sport: Sport, id: string): Club | undefined => { const r = ROWS[sport].find((q) => q.startsWith(`${id}|`)); return r && parse([r])[0]; };
-const REAL: Record<Sport, Map<string, number>> = { rugby: new Map(CLUBS.rugby.map((c) => [c.id, c.level])), hockey: new Map(CLUBS.hockey.map((c) => [c.id, c.level])) };
-/** La valoración real de un club, aunque esté retocado. */
-export const realLevel = (sport: Sport, id: string): number | undefined => REAL[sport].get(id);
+export const originalClub = (sport: Sport, id: string): Club | undefined => { const r = ROWS[sport].find((q) => q.startsWith(`${id}|`)); return r && parse(sport, [r])[0]; };
+const rawOf = (sport: Sport): [string, number][] => ROWS[sport].map((r) => [r.slice(0, r.indexOf('|')), rawIn(sport, r)]);
+const RAW: Record<Sport, Map<string, number>> = { rugby: new Map(rawOf('rugby')), hockey: new Map(rawOf('hockey')) };
+/** El nivel de un club como está en los datos, aunque esté retocado: el de los amateurs de América, en la escala local. Es el que usan las carreras. */
+export const rawLevel = (sport: Sport, id: string): number | undefined => RAW[sport].get(id);
+/** Lo mismo, para un nivel cualquiera de ese club: un retocado, o el de un año que viene mejor. */
+export function rawFor(sport: Sport, club: Club, level = club.level): number {
+    if (!isAmateur(sport, club.id)) return level;
+    const raw = rawLevel(sport, club.id);
+    return raw === undefined ? toLocal(level) : raw + (level - shownLocal(raw)) / LOCAL_STEP;
+}
 export const findClub = (sport: Sport, id: string, own: Club[] = []): Club | undefined => own.find((c) => c.id === id) ?? INDEX[sport].get(id);
 
 const STYLES = [0.3, 0.45, 0.55, 0.7];
@@ -334,7 +346,24 @@ export function clubTactics(sport: Sport, club: Club): Tactics {
     return { formation: rng.pick(FORMATIONS[sport]).id, ancho: rng.pick(STYLES), ritmo: rng.pick(STYLES), presion: rng.pick(STYLES), pie: rng.pick(STYLES) };
 }
 /** El mismo plantel, `by` puntos más arriba o más abajo. */
-const moved = (l: Player[], by: number): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by, 12, 99)); return { ...p, sk }; }));
+const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by, Math.min(12, sk[k]), top)); return { ...p, sk }; }));
+/** Un jugador de la escala local, en la mundial: con la valoración justa que se ve en una carrera. */
+export function worldly(p: Player): Player {
+    const sk = { ...p.sk }, want = shownLocal(ovr(p)), main = SKILL_KEYS.reduce((a, b) => (W[p.pos][b] > W[p.pos][a] ? b : a));
+    for (const k of SKILL_KEYS) sk[k] = clamp(shownLocal(sk[k]), 1, 99);
+    // El redondeo de cada habilidad puede correrlo un punto: lo corrige la que más pesa en su puesto.
+    for (let n = 0; n < 6; n++) { const by = want - ovr({ ...p, sk }); if (!by) break; sk[main] = clamp(sk[main] + Math.sign(by), 1, 99); }
+    return { ...p, sk, pot: Math.max(want, shownLocal(p.pot)) };
+}
+/** Al revés: un jugador de la escala mundial, en la local. A la cancha entra con 99 como mucho; en una carrera, hasta `LOCAL_TOP`. */
+export function locally(p: Player, top = 99): Player {
+    const sk = { ...p.sk }, want = ovr(p), main = SKILL_KEYS.reduce((a, b) => (W[p.pos][b] > W[p.pos][a] ? b : a));
+    for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(toLocal(sk[k]), 1, top));
+    for (let n = 0; n < 6; n++) { const by = want - shownLocal(ovr({ ...p, sk })); if (!by) break; sk[main] = clamp(sk[main] + Math.sign(by), 1, top); }
+    return { ...p, sk, pot: Math.round(clamp(toLocal(p.pot), ovr({ ...p, sk }), top)) };
+}
+/** Un club amateur retocado cuando los retoques se guardaban en la escala local. */
+export const editToWorld = (sport: Sport, q: Club): Club => (isAmateur(sport, q.id) ? { ...q, level: clamp(shownLocal(q.level), 1, 99), ...(q.squad ? { squad: q.squad.map(worldly) } : {}) } : q);
 /** Los mismos jugadores en otro dibujo: cada uno va donde más rinde. */
 export function rearrange(sport: Sport, squad: Player[], formation: string): Player[] {
     const pool = squad.slice(), slots = slotsOf(sport, formation), out: Player[] = new Array(slots.length), own = slots.map((s) => pool.filter((p) => p.pos === s.pos).length);
@@ -345,11 +374,18 @@ export function rearrange(sport: Sport, squad: Player[], formation: string): Pla
     return [...out, ...pool];
 }
 export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?: number): MatchTeam {
+    if (!isAmateur(sport, club.id)) return rawTeam(sport, club, level, year);
+    // Es la misma gente que juega en las carreras: se arma en su escala y se muestra en la mundial.
+    const t = rawTeam(sport, club, rawFor(sport, club, level), year);
+    return { ...t, players: club.squad ? moved(club.squad, level - club.level) : t.players.map(worldly) };
+}
+/** El mismo equipo en la escala de los datos: el de los amateurs de América, en la local. Es el de las carreras. */
+export function rawTeam(sport: Sport, club: Club, level = rawFor(sport, club), year?: number): MatchTeam {
     const tactics = clubTactics(sport, club);
     return {
         id: club.id, name: club.name, short: club.short, kit: club.kit, tactics,
         // El retocado a mano también sube y baja con su selección o su club.
-        players: club.squad ? moved(club.squad, level - club.level) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
+        players: club.squad ? (isAmateur(sport, club.id) ? moved(club.squad.map((p) => locally(p, LOCAL_TOP)), level - rawFor(sport, club), LOCAL_TOP) : moved(club.squad, level - rawFor(sport, club))) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
         stadium: club.group === 'sel' ? 5 : clamp(Math.round((level - 42) / 10), 1, 5),
     };
 }
@@ -358,7 +394,12 @@ const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
 const PUMAS7 = ['M/Osadczuk', 'A/Fraga', 'M/Graziano', 'S/Vera Feld', 'J/Pellandini', 'S/Mare', 'M/Moneta', 'P/De Haro', 'G/Pérez Pardo', 'T/Elizalde', 'L/González', 'T/Wade'];
 /** El plantel de seven de un equipo: siete y cinco. Si el equipo se armó a mano, sale de su propia gente. */
 export function toSevenTeam(club: Club, level = club.level): MatchTeam {
-    const base = toMatchTeam('rugby', club, level), tactics = { ...base.tactics, formation: SEVEN };
+    if (!isAmateur('rugby', club.id)) return rawSeven(club, level);
+    const t = rawSeven(club, club.squad ? level : rawFor('rugby', club, level));
+    return club.squad ? t : { ...t, players: t.players.map(worldly) };
+}
+function rawSeven(club: Club, level: number): MatchTeam {
+    const base = rawTeam('rugby', club, club.squad ? undefined : level), tactics = { ...base.tactics, formation: SEVEN };
     const pos = [...SEVEN_SLOTS.map((s) => s.pos), ...SEVEN_BENCH];
     let players: Player[];
     if (club.squad) {
@@ -377,6 +418,12 @@ export function toSevenTeam(club: Club, level = club.level): MatchTeam {
         else if (club.group !== 'sel') players = realNames(club.id, players, level - (levelFrom(club.id) ?? level));
     }
     return { ...base, tactics, players };
+}
+/** Los dos equipos como entran a la cancha. Entre dos amateurs se juega en la escala local, la que separa bien a sus clubes: `local` avisa que lo que se muestra hay que traducirlo. */
+export function faceOff(sport: Sport, home: MatchTeam, away: MatchTeam): { home: MatchTeam; away: MatchTeam; local: boolean } {
+    if (!isAmateur(sport, home.id) || !isAmateur(sport, away.id)) return { home, away, local: false };
+    const to = (t: MatchTeam): MatchTeam => ({ ...t, players: t.players.map((p) => locally(p)) });
+    return { home: to(home), away: to(away), local: true };
 }
 /** Fuerza de los titulares, en la escala de la valoración. */
 export function teamLevel(sport: Sport, players: Player[], formation: string): number {

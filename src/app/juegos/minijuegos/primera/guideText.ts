@@ -29,7 +29,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['El empate', 'En los partidos que eliminan se define mano a mano: ocho segundos cada una.'],
     ]),
     motor: (sport) => [
-        ['La valoración', sport === 'rugby' ? 'Va de 12 a 99 y depende del puesto. Al wing le pesa la velocidad; al pilar, la potencia; al apertura, el pie y las manos.' : 'Va de 12 a 99 y depende del puesto. A la delantera le pesan el tiro y el control; a la defensa, el quite; a la arquera, los reflejos.'],
+        ['La valoración', sport === 'rugby' ? 'Llega hasta 99 y depende del puesto. Al wing le pesa la velocidad; al pilar, la potencia; al apertura, el pie y las manos.' : 'Va de 12 a 99 y depende del puesto. A la delantera le pesan el tiro y el control; a la defensa, el quite; a la arquera, los reflejos.'],
         ['Fuera de puesto', 'Rinde menos. En la cancha del plantel ves cuánto vale cada uno donde lo pusiste.'],
         ['Las habilidades', sport === 'rugby' ? 'Se notan de a una. Más manos, pases y fintas mejores. Más potencia, choques que se ganan. Más pie, patadas más largas y derechas.' : 'Se notan de a una. Más control, regates y pases mejores. Más tiro, remates fuertes y colocados. Más quite, más bochas recuperadas.'],
         ['El aire', 'La barra al lado del nombre. Correr a fondo la gasta y trotar la devuelve. Sin aire se corre menos.'],
@@ -52,9 +52,10 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     ],
     modos: (sport) => [
         ['Mi Club', 'Fundás un club desde abajo y armás el plantel con fichajes y sobres. Las valoraciones no se tocan: se entrenan.'],
-        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno, o vendés el sobre entero. El que elegís deja su club, que pone a otro de la misma valoración. Bronce llega a 60, plata a 75, oro a 90 y de ahí para arriba es platino. Cuanto mejor es el jugador, menos sale. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
+        ...(sport === 'rugby' ? [['El handicap', 'En Mi Club, los clubes de tu división te juegan a mitad de camino entre su valoración y la tuya: si armás un equipo muy fuerte, igual tenés partido. Cuando llegás a Primera lo podés sacar desde los ajustes del club, y volver a poner.'] as Card] : []),
+        ['Los sobres', `${sport === 'rugby' ? 'Hay uno por valoración, del básico al leyenda: cuanto mejores los jugadores, más cuesta. ' : 'Bronce llega a 60, plata a 75, oro a 90 y de ahí para arriba es platino. '}Traen ${CARDS} jugadores de clubes reales y te quedás con uno, o vendés el sobre entero. El que elegís deja su club, que pone a otro de la misma valoración. Cuanto mejor es el jugador, menos sale. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
         ['Los traspasos', `Es la única parte de Mi Club que usa internet. Le comprás jugadores a otros usuarios y les vendés los que te sobran, con precio y tiempo límite. De cada venta, ${FEE} de cada 100 créditos quedan en el mercado. Los repetidos de los sobres pasan solos a tu lista.`],
-        ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, un sobre de oro.`],
+        ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, ${sport === 'rugby' ? 'otro sobre' : 'un sobre de oro'}.`],
         ['Modo carrera', 'Un club real en su liga real, con sus ascensos y descensos. Los jugadores crecen, envejecen y se retiran.'],
         ['Después de la liga', sport === 'rugby' ? 'Arriba de todo, los primeros juegan por el título. En el Super Rugby Américas y en la MLR elegís cuántos clasifican. El campeón es el que gana la final, y clasifica primero a las copas del año siguiente. Después entran el otro finalista y el resto, por la tabla. El cuadro está en Liga, en Playoffs.' : 'Arriba de todo, las cuatro primeras juegan semifinal y final. Las mejores van a la Liga Nacional de Clubes del año siguiente.'],
         ['Selecciones', 'Torneos, clasificación y Mundial, con un ranking que se mueve con los resultados.'],

@@ -2,14 +2,15 @@
  * Las valoraciones del Super Rugby Américas, a partir de lo que hizo cada uno en la temporada 2026.
  *   node scripts/primera/sra-valoraciones.mjs
  * Lee `scripts/super-rugby-americas-2026/fuente/sra-datos.json` y los planteles de `sra2027.ts`, y reescribe los planteles
- * con valoración y edad. No toca la base. Si cambia un plantel, se edita ahí (Nombre/Apellido alcanza) y se corre de nuevo.
+ * con valoración y edad. No toca la base. Ojo: los nombres del archivo ya pasaron por `iniciales.mjs`, y este busca por el nombre
+ * entero: antes de correrlo hay que volver a ponerlos. Si cambia un plantel, se edita ahí (Nombre/Apellido alcanza) y se corre de nuevo.
  */
 import fs from 'node:fs';
 const FILE = 'src/features/primera/data/sra2027.ts', src = fs.readFileSync(FILE, 'utf8'), d = JSON.parse(fs.readFileSync('scripts/super-rugby-americas-2026/fuente/sra-datos.json', 'utf8'));
 const f = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
 const set = (t) => new Set(t.split(',').map((q) => f(q).join(' ')));
-/** Parejos, con una ventaja corta según hasta dónde llegó cada uno en 2026: campeón, finalista, semifinalistas y el resto. Selknam sube por su base de la selección. */
-const LEVEL = { 'club-pampas': 67, 'club-dogos-xv': 66, 'club-tarucas': 65, 'club-capibaras-xv': 65, 'club-selknam': 65, 'club-penarol-rugby': 63, 'club-yacare-xv': 62 };
+/** Entre 67 y 75: por encima del mejor club argentino (66). El orden sale de hasta dónde llegó cada uno en 2026: campeón, finalista, semifinalistas y el resto. Selknam sube por su base de la selección. */
+const LEVEL = { 'club-pampas': 75, 'club-dogos-xv': 73, 'club-tarucas': 72, 'club-capibaras-xv': 72, 'club-selknam': 72, 'club-penarol-rugby': 69, 'club-yacare-xv': 67 };
 /** De la selección mayor, o de los seleccionados XV de agosto de 2026. */
 const SEL = set('Augusto Böhme,Iñaki Gurruchaga,Salvador Lues,Javier Carrasco,Santiago Pedrero,Clemente Saavedra,Domingo Saavedra,Alfonso Escobar,Martín Sigren,Marcelo Torrealba,Lucas Berti,Rodrigo Fernández,Matías Garafulic,Cristóbal Game,Luca Strabucchi,Norman Aguayo,Emilio Shea,Bruno Sáez,Ernesto Tchimino,Raimundo Martínez,Tomás Salas,Manuel Ardao,Manuel Diana,Lucas Bianchi,Felipe Aliaga,Mateo Perillo,Alfonso Perillo,Justo Ferrario,Joaquín Myszka,Ignacio Facciolo,Juan Manuel Alonso,Mateo Sanguinetti,Reinaldo Piussi,Joaquín Suárez Soto,Manuel Ponte,Pedro Suárez,Matías Benítez,Jordi Chávez,Luis Quinteros,Francisco Bareiro,Ariel Núñez,Juan Daniel González,Ramiro Amarilla,Arturo López,Diego Correa,Enzo Avaca,Francisco Sluga,Ignacio Gandini,Juan Pedro Bernasconi,Alejo Sugasti,Ignacio Dogliani,Franco Rossetto,Pedro Coll,Simón Pfister,Juan Greising Revol,Nicolás Revol Pitt,Rodrigo Fernández Criado,Thiago Sbrocco,Nicolás Viola,Luciano Avaca,Joaquín Domínguez');
 /** Con recorrido en Los Pumas o afuera: no se los puede medir solo por los minutos de 2026. */
@@ -17,7 +18,7 @@ const KNOWN = { 'Santiago Cordero': [7.5, 33], 'Matías Orlando': [7.5, 35], 'La
 /** Con ficha en el M20 argentino: nacimiento de la base. La edad es al empezar el torneo 2027. */
 const YOUNG = { 'Bautista Benavides': 19, 'Federico Torre': 18, 'Bautista Quiroga Miguens': 20, 'Benjamín Ledesma Arocena': 21, 'Jerónimo Sorondo': 20, 'Laureano Valle': 20, 'Federico Serpa': 20 };
 /** Puestos a mano: valoración y, si es una joya, la marca `J`. Mandan sobre la cuenta. */
-const FIXED = { 'Matías Osadczuk': [74], 'Enzo Avaca': [69, 'J'], 'Giuliano Avaca': [68, 'J'], 'Luciano Avaca': [66, 'J'], /* En la lista de Los Pumas de octubre de 2026. */ 'Mateo Soler': [73], 'Faustino Sánchez Valarolo': [73] };
+const FIXED = { 'Matías Osadczuk': [81], 'Enzo Avaca': [76, 'J'], 'Giuliano Avaca': [75, 'J'], 'Luciano Avaca': [73, 'J'], /* En la lista de Los Pumas de octubre de 2026. */ 'Mateo Soler': [80], 'Faustino Sánchez Valarolo': [80] };
 const NEED = { PI: 2, HO: 1, SL: 2, TL: 3, MS: 1, AP: 1, CE: 2, WI: 2, FB: 1 };
 const all = d.jugadores.map((j) => ({ ...j, t: f(j.jugador) }));
 const find = (club, first, last) => { // la fuente escribe «Ehtan»

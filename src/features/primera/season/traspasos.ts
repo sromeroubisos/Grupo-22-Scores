@@ -2,10 +2,14 @@
  * La lista de traspasos de Mi Club y las compras a otros usuarios. Es la única parte en línea, y la partida nunca
  * depende de la respuesta: antes de cada pedido queda anotado qué se estaba haciendo, así un corte de señal no duplica
  * ni pierde a nadie. Al volver, se le pregunta al servidor cómo terminó. Acá no se llama a nadie: puro.
+ *
+ * Cada partida guarda a sus jugadores en la escala de su liga; en el mercado van siempre como se ven. Y el que juega en
+ * una liga profesional de rugby lee los precios en sus créditos, que rinden más.
  */
-import { clamp, nameOf, type Player } from '../data/model.ts';
-import { askRange, HOURS, MAX_LIVE, net, playerOf, salePrice, type Card } from './carta.ts';
-import { copy, drop, join, legendOf, MAX_SQUAD, sellBlock, type Career } from './club.ts';
+import { clamp, locally, nameOf, worldly, type Player } from '../data/model.ts';
+import { LOCAL_TOP } from '../data/scale.ts';
+import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, salePrice, type Card } from './carta.ts';
+import { amateurs, copy, drop, join, legendOf, MAX_SQUAD, sellBlock, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
@@ -53,11 +57,26 @@ export function quick(prev: Career, pid: string): Career {
     return c;
 }
 
+/* ---------- de la partida al mercado y al revés ---------- */
+const shown = (c: Career, p: Player) => (amateurs(c) ? worldly(p) : p);
+/** Cuántos créditos de esta partida son uno del mercado, para ese jugador como se ve. */
+const rate = (c: Career, p: Player) => (c.sport === 'rugby' && !amateurs(c) ? proRate(p) : 1);
+export const cardIn = (c: Career, p: Player): Card | null => cardOf(p, amateurs(c));
+/** Lo menos y lo más que se puede pedir por uno tuyo, en los créditos de esta partida. */
+export function rangeOf(c: Career, p: Player): { min: number; max: number } {
+    const q = shown(c, p), r = askRange(c.sport, q), k = rate(c, q);
+    return k === 1 ? r : { min: Math.max(5, Math.ceil((r.min * k) / 5) * 5), max: Math.max(10, Math.floor((r.max * k) / 5) * 5) };
+}
+/** Un precio tuyo, en créditos del mercado. */
+export function toMarket(c: Career, p: Player, ask: number): number { const q = shown(c, p), r = askRange(c.sport, q); return Math.min(r.max, Math.max(r.min, Math.round(ask / rate(c, q)))); }
+/** Un precio del mercado, en los créditos de esta partida. */
+export const fromMarket = (c: Career, card: Card, ask: number) => Math.max(1, Math.round(ask * rate(c, playerOf(card, 'x'))));
+
 /* ---------- vender a otro usuario ---------- */
 /** Anota la publicación antes de pedirla. `id` es nuevo cada vez: con ese número el servidor no la carga dos veces. */
 export function publish(prev: Career, pid: string, id: string, ask: number, hours: number): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net || liveOf(prev).length >= MAX_LIVE) return prev;
-    const r = askRange(q.p); if (!(ask >= r.min && ask <= r.max) || !(HOURS as readonly number[]).includes(hours)) return prev;
+    const r = rangeOf(prev, q.p); if (!(ask >= r.min && ask <= r.max) || !(HOURS as readonly number[]).includes(hours)) return prev;
     const { c, tr } = open(prev); tr.list[find(c, pid)].net = { id, price: Math.round(ask), hours };
     return c;
 }
@@ -95,7 +114,7 @@ export function endBuy(prev: Career, id: string, card: Card | null): Career {
     if (trOf(prev).buy?.id !== id) return prev;
     const { c, tr } = open(prev), ask = tr.buy!.price; tr.buy = null;
     if (!card) { c.credits += ask; return c; }
-    const p = playerOf(card, `yo-${c.nextId++}`), have = c.squad.some((q) => nameOf(q) === nameOf(p) && q.club === p.club);
+    const got = playerOf(card, `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => nameOf(q) === nameOf(p) && q.club === p.club);
     if (have || c.squad.length >= MAX_SQUAD) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
     c.news.push(`Compraste a ${nameOf(p)} por ${ask} créditos.`);
     return c;

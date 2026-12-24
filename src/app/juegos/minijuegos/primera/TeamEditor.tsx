@@ -11,12 +11,14 @@ import { Dial, KitColors, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 
+/** Lo menos que puede tener una habilidad: en la escala mundial, el de la última división de un torneo local anda por ahí. */
+const LOW = 5;
 const shift = (p: Player, by: number): Player => {
-    const sk = {} as Skills; for (const q of SKILL_KEYS) sk[q] = clamp(p.sk[q] + by, 12, 99);
+    const sk = {} as Skills; for (const q of SKILL_KEYS) sk[q] = clamp(p.sk[q] + by, LOW, 99);
     const n = { ...p, sk }; return { ...n, pot: Math.max(p.pot, ovr(n)) };
 };
 /** Una habilidad sola. El techo sube si hace falta. */
-const skill = (p: Player, q: SkillKey, v: number): Player => { const n = { ...p, sk: { ...p.sk, [q]: clamp(v, 12, 99) } }; return { ...n, pot: Math.max(p.pot, ovr(n)) }; };
+const skill = (p: Player, q: SkillKey, v: number): Player => { const n = { ...p, sk: { ...p.sk, [q]: clamp(v, LOW, 99) } }; return { ...n, pot: Math.max(p.pot, ovr(n)) }; };
 const alike = (a: Player, b: Player) => SKILL_KEYS.every((q) => a.sk[q] === b.sk[q]);
 const blank = (sport: Sport): Club => {
     const id = `propio-${Math.floor(Math.random() * 2 ** 31).toString(36)}`, tactics = defaultTactics(sport), gender: Gender = sport === 'hockey' ? 'f' : 'm';
@@ -67,7 +69,7 @@ export default function TeamEditor({ start, real, sport, teams, leagues, onChang
                 <label>Sigla, para el marcador<input value={t.short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setT({ ...t, short: e.target.value.replace(/[^\p{L}\d]/gu, '') })} /></label>
                 {!used && !start && <Stepper label="Rama (rearma el plantel)" value={t.gender} onChange={(g) => remake(g as Gender)} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />}
                 {FORMATIONS[sport].length > 1 && <Stepper label="Formación" value={t.tactics!.formation} onChange={redraw} options={FORMATIONS[sport]} />}
-                <Dial label={`Valoración: ${t.level}`} min={35} max={95} step={1} value={t.level} lo="Barrio" hi="Mundial" onChange={reach} />
+                <Dial label={`Valoración: ${t.level}`} min={15} max={95} step={1} value={t.level} lo="Barrio" hi="Mundial" onChange={reach} />
                 {ref && <div className={k.revert}><p className={s.note}>{real ? 'Valoración real' : 'Última guardada'}: {ref.level}.</p><button type="button" className={s.alt} disabled={!moved} onClick={restore}>{moved ? `Volver a la valoración ${word}` : `Es la valoración ${word}`}</button></div>}
                 {saved && (used ? <p className={s.note}>No se puede borrar: juega en {used.name}.</p> : <button type="button" className={s.alt} onClick={() => setAsk('borrar')}>{start ? 'Deshacer todos los cambios' : 'Borrar el equipo'}</button>)}
             </div>}
@@ -75,7 +77,7 @@ export default function TeamEditor({ start, real, sport, teams, leagues, onChang
         {p && <Sheet wide title={`${on! < STARTERS[sport] ? 'Titular' : 'Suplente'} · ${POS_LABEL[p.pos]}`} onClose={() => setOn(null)}><div className={k.data}>
             <label>Inicial<input value={initialOf(p)} maxLength={1} onChange={(e) => player(on!, { ...p, first: e.target.value })} /></label><label>Apellido<input value={p.last} maxLength={18} onChange={(e) => player(on!, { ...p, last: e.target.value })} /></label>
             <div className={k.level}><button type="button" className={s.alt} aria-label="Bajar la valoración" onClick={() => player(on!, shift(p, -1))}>−</button><b aria-live="polite">{ovr(p)}<small>valoración</small></b><button type="button" className={s.alt} aria-label="Subir la valoración" onClick={() => player(on!, shift(p, 1))}>+</button></div>
-            <ul className={k.six}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(sport, p.pos, q)}</span><button type="button" aria-label={`Bajar ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] <= 12} onClick={() => player(on!, skill(p, q, p.sk[q] - 1))}>−</button><b aria-live="polite">{p.sk[q]}</b><button type="button" aria-label={`Subir ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] >= 99} onClick={() => player(on!, skill(p, q, p.sk[q] + 1))}>+</button></li>)}</ul>
+            <ul className={k.six}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(sport, p.pos, q)}</span><button type="button" aria-label={`Bajar ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] <= LOW} onClick={() => player(on!, skill(p, q, p.sk[q] - 1))}>−</button><b aria-live="polite">{p.sk[q]}</b><button type="button" aria-label={`Subir ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] >= 99} onClick={() => player(on!, skill(p, q, p.sk[q] + 1))}>+</button></li>)}</ul>
             {own(p) && !alike(own(p)!, p) && <button type="button" className={s.alt} onClick={() => player(on!, back(p))}>Volver a la {word}: {ovr(own(p)!)}</button>}
             <button type="button" className={s.go} onClick={() => setOn(null)}>Listo</button></div></Sheet>}
         {ask === 'salir' && <Confirm title="Hay cambios sin guardar" yes={why ?? 'Guardar'} off={!!why} no="Descartar los cambios" onYes={save} onNo={close} onClose={() => setAsk(null)} />}

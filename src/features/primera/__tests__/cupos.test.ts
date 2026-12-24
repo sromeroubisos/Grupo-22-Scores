@@ -46,8 +46,8 @@ test('en veinticinco años los lugares cambian, siempre suman 32 y nadie pasa el
     }
 });
 test('ganar partidos en la carrera le da lugares a tu país', () => {
-    const total = (won: number) => { let v = 0; for (let s = 0; s < 8; s++) { let q = openCupos(); for (let y = 1; y <= 6; y++) q = rollYear(q, y, `m${s}`, 'PAR', { won, lost: 0 }); v += q.now.lib.PAR + q.now.sud.PAR; } return v; };
-    assert.ok(total(3) > total(0) + 8, `${total(3)} ${total(0)}`);
+    const total = (won: number) => { let v = 0; for (let s = 0; s < 24; s++) { let q = openCupos(); for (let y = 1; y <= 6; y++) q = rollYear(q, y, `m${s}`, 'PAR', { won, lost: 0 }); v += q.now.lib.PAR + q.now.sud.PAR; } return v; };
+    assert.ok(total(3) > total(0) + 24, `${total(3)} ${total(0)}`);
 });
 test('en cada grupo hay dos argentinos como mucho, y el club propio entra en lugar de uno de su país', () => {
     for (let s = 1; s < 8; s++) {

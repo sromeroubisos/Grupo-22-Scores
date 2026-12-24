@@ -1,9 +1,11 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { awayKit, CLUBS, toMatchTeam, toSevenTeam, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
+import { awayKit, CLUBS, faceOff, toMatchTeam, toSevenTeam, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
 import { zoneOf } from '@/features/primera/data/leagues';
+import { evenRival, listed } from '@/features/primera/data/regions';
 import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
+import { Escala } from './escala';
 import MatchScreen from './MatchScreen';
 import { Arrow, Sheet, Stepper } from './menu';
 import { pasar } from './paso';
@@ -22,7 +24,7 @@ export function TeamPicker({ among, sport, gender, value, onPick, own, only, ski
     const [group, setGroup] = useState<Club['group'] | 'torneo'>(among ? 'torneo' : only ?? (skip === 'sel' ? 'club' : 'sel')), [q, setQ] = useState(''), [more, setMore] = useState(false);
     const all = useMemo(() => [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip), [sport, gender, own, only, skip]);
     const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
-    const found = all.filter((c) => (q ? norm(`${c.name} ${zoneOf(c.id)}`).includes(norm(q)) : group === 'torneo' ? among?.includes(c.id) : c.group === (groups.some(([g]) => g === group) ? group : groups[0]?.[0]))).sort((a, b) => b.level - a.level || a.name.localeCompare(b.name)), list = more ? found : found.slice(0, 120);
+    const found = all.filter((c) => (q ? norm(`${c.name} ${zoneOf(c.id)}`).includes(norm(q)) : group === 'torneo' ? among?.includes(c.id) : c.group === (groups.some(([g]) => g === group) ? group : groups[0]?.[0]))).sort(listed(sport)), list = more ? found : found.slice(0, 120);
     const on = (id: string) => (Array.isArray(value) ? value.includes(id) : value === id);
     return <div className={s.picker} data-tall={tall || undefined}>
         <div className={s.pickHead}>
@@ -44,7 +46,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     const [gender, setGender] = useState<Gender>(!seven && fav ? fav.gender : first);
     /** El primer partido va en Fácil, corto y contra un rival más flojo. Se puede cambiar. */
     const [fresh, setFresh] = useState(!prefs.met && !seven);
-    const [teams, setTeams] = useState<[Club, Club]>(() => !seven && fav ? [fav, CLUBS[sport].filter((c) => c.gender === fav.gender && c.group === fav.group && c.id !== fav.id).sort((a, b) => Math.abs(a.level - fav.level) - Math.abs(b.level - fav.level) || a.name.localeCompare(b.name))[0]] : [CLUBS[sport].find((c) => c.name === 'Argentina' && c.gender === first && c.group === 'sel') ?? pick(first, 0), pick(first, !prefs.met && !seven ? 16 : 2)]);
+    const [teams, setTeams] = useState<[Club, Club]>(() => !seven && fav ? [fav, evenRival(sport, fav)] : [CLUBS[sport].find((c) => c.name === 'Argentina' && c.gender === first && c.group === 'sel') ?? pick(first, 0), pick(first, !prefs.met && !seven ? 16 : 2)]);
     const [side, setSide] = useState<0 | 1>(0);
     /** El equipo que se está yendo de cada lado y para dónde se mueve la fila. */
     const [gone, setGone] = useState<[Gone | null, Gone | null]>([null, null]);
@@ -52,12 +54,12 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     const [open, setOpen] = useState<0 | 1 | null>(null);
     const [seed, setSeed] = useState<number | null>(null);
     /** Los de al lado, por nivel, adentro del mismo grupo: a esos llevan las flechas. */
-    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && c.group === teams[i].group).sort((a, b) => b.level - a.level || a.name.localeCompare(b.name)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
+    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && c.group === teams[i].group).sort(listed(sport)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
     const near = seed === null ? ([0, 1] as const).flatMap((i) => [-1, 1].map((by) => ({ i, c: beside(i, by) }))).filter((q) => q.c) : [];
     useEffect(() => { for (const { i, c } of near) warmShirt(i ? awayKit(teams[0].kit, c.kit) : c.kit, gender === 'f', teamFlag(c.id) ? undefined : c.name, SHIRT, sport); // eslint-disable-next-line react-hooks/exhaustive-deps -- alcanza con los equipos: los vecinos salen de ellos
     }, [teams, gender, sport]);
     const again = () => pasar(() => setSeed(Math.floor(Math.random() * 2 ** 31))), team = (c: Club) => (seven ? toSevenTeam(c) : toMatchTeam(sport, c)), seconds = seven ? prefs.seven ?? 180 : prefs.seconds;
-    if (seed !== null) return <MatchScreen key={seed} sport={sport} home={team(teams[0])} away={team(teams[1])} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : undefined} seed={seed} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} />;
+    if (seed !== null) { const f = faceOff(sport, team(teams[0]), team(teams[1])); return <Escala local={f.local}><MatchScreen key={seed} sport={sport} home={f.home} away={f.away} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : undefined} seed={seed} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} /></Escala>; }
     const same = teams[0].id === teams[1].id;
     const diff = fresh ? 'facil' : prefs.difficulty, secs = fresh ? 240 : seconds;
     const set = (p: Partial<Prefs>) => { onPrefs({ ...prefs, ...(fresh ? { difficulty: 'facil' as const, seconds: 240 } : {}), ...p }); setFresh(false); };

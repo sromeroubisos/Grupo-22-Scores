@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
-import { answer, clubOf, expiring, farewell, matchCost, maxYears, renew, renewAll, renewAllCost, renewCost, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
+import { answer, clubOf, expiring, farewell, matchCost, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
 import { isIdol } from '@/features/primera/season/legacy';
 import { weeklyOf, weekOf } from '@/features/primera/season/weekly';
 import { Sheet } from './menu';
@@ -26,7 +26,7 @@ export default function ClubContracts({ c, onChange }: { c: Career; onChange: Ch
     return <>
         <p className={k.top} role="status">{said || (due.length ? `${due.length === 1 ? 'Vence un contrato' : `Vencen ${due.length} contratos`} este año. El que no renueva se va gratis.` : 'No vence ningún contrato este año.')}</p>
         <RenewAll c={c} onChange={onChange} />
-        {due.length > 0 && <ul className={k.shop}>{due.map((q) => <li key={q.id}><button type="button" aria-label={`Renovar a ${nameOf(q)}`} onClick={() => setOn(q.id)}><b>{ovr(q)}</b>{row(q)}<em data-ok>Renovar</em></button></li>)}</ul>}
+        {due.length > 0 && <ul className={k.shop}>{due.map((q) => <li key={q.id}><button type="button" aria-label={`Renovar a ${nameOf(q)}`} onClick={() => setOn(q.id)}><b>{shownIn(c)(ovr(q))}</b>{row(q)}<em data-ok>Renovar</em></button></li>)}</ul>}
         <details className={k.more}><summary>Con contrato: {rest.length}</summary><ul className={m.people}>{rest.map((q) => <li key={q.id}>{row(q)}<b>Hasta la {c.files[q.id].end}</b></li>)}</ul></details>
         {p && <Sheet title={`Renovar a ${nameOf(p)}`} onClose={() => setOn(null)}><div className={k.years}>{[1, 2, 3].filter((y) => y <= maxYears(p)).map((y) => { const cost = renewCost(c, p, y); return <button key={y} type="button" className={s.go} disabled={cost > c.credits} aria-label={`Renovar a ${nameOf(p)} por ${years(y)}: ${cost} créditos`} onClick={() => { onChange(renew(c, p.id, y)); setSaid(`${nameOf(p)} firmó por ${years(y)}.`); setOn(null); }}>{y} {y === 1 ? 'año' : 'años'}<small>{cost > c.credits ? `faltan ${cost - c.credits}` : `${cost} créditos`}</small></button>; })}</div></Sheet>}
     </>;
@@ -37,7 +37,7 @@ export function BidCard({ c, onChange }: { c: Career; onChange: Change }) {
     const p = c.squad.find((q) => q.id === c.bid?.pid);
     if (!c.bid || !p || c.closed) return null;
     const cost = matchCost(p), club = clubOf(c, c.bid.club).name;
-    return <article className={s.ask}><h3>{club} quiere a {nameOf(p)}</h3><p className={s.lead}>Ofrece {c.bid.pay} créditos por {nameOf(p)}: {POS_LABEL[p.pos].toLowerCase()}, {ovr(p)} de valoración, {p.age} años.</p>
+    return <article className={s.ask}><h3>{club} quiere a {nameOf(p)}</h3><p className={s.lead}>Ofrece {c.bid.pay} créditos por {nameOf(p)}: {POS_LABEL[p.pos].toLowerCase()}, {shownIn(c)(ovr(p))} de valoración, {p.age} años.</p>
         <div className={s.actions}>
             <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'vender'))}><strong>Vender</strong><small>+{c.bid.pay} créditos y −4 de hinchada. Lo vas a tener enfrente.</small></button>
             <button type="button" className={s.alt} disabled={cost > c.credits} onClick={() => onChange(answer(c, 'igualar'))}><strong>Mejorarle el contrato</strong><small>{cost > c.credits ? `Faltan ${cost - c.credits} créditos.` : `−${cost} créditos. Firma dos temporadas más.`}</small></button>

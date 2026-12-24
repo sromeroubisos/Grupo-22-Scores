@@ -7,7 +7,7 @@
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { leagueById } from '../data/leagues.ts';
-import { clamp, findClub } from '../data/model.ts';
+import { clamp, findClub, rawFor } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { fixture, quick, seeded, table, winnerOf, type Result } from './league.ts';
 
@@ -61,7 +61,8 @@ export const openCupos = (): Cupos => ({
 });
 /** Lo que un club suma a su nivel de siempre. */
 export const lift = (q: Cupos, id: string, land = landOf(id)) => (land ? q.grow[land] ?? 0 : 0) + (q.form[id] ?? 0);
-const lv = (id: string) => findClub('rugby', id)?.level ?? 50;
+/** El nivel en la escala local: son todos clubes amateurs de América. */
+const lv = (id: string) => { const q = findClub('rugby', id); return q ? rawFor('rugby', q) : 50; };
 
 /* ---------- quiénes la juegan ---------- */
 /** Los clubes de un país, en el orden en que ocupan los lugares. `seed` mueve un poco el orden de cada año. */
