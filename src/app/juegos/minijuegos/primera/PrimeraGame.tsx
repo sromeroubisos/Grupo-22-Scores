@@ -5,6 +5,8 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { applyEdits, CLUBS, findClub, type Sport } from '@/features/primera/data/model';
 import { clubOf, divisionName, nextMatch, type Career } from '@/features/primera/season/club';
 import { introVista } from './ayudas';
+import Bienvenida from './Bienvenida';
+import { marcarSaludo, saludado } from './cartel';
 import { juegoListo } from './entrada';
 import { Intro, PartidoTutorial, Pasos, PerfilForm, Recorrido } from './Debut';
 import { MODOS, type ModoId } from './modos';
@@ -30,7 +32,7 @@ import { Shield } from './Shield';
 import s from './game.module.css';
 import k from './menu.module.css';
 
-type Screen = 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'nations' | 'leagues' | 'teams' | 'edits' | 'daily' | 'intro' | 'perfil' | 'debut' | 'recorrido';
+type Screen = 'hola' | 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'nations' | 'leagues' | 'teams' | 'edits' | 'daily' | 'intro' | 'perfil' | 'debut' | 'recorrido';
 /** Lo único que se puede abrir sin haber jugado el partido tutorial. */
 const LIBRES: Screen[] = ['practice', 'teams', 'edits'];
 /** El que nunca jugó nada. */
@@ -57,7 +59,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
         return () => { off = true; };
     }, [uid, nombre, de]);
     const saveYou = (p: Perfil) => { guardarPerfil(p); setPerfil(p); };
-    useEffect(() => { const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) put('perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
+    useEffect(() => { const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) put(sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
     const up = useCallback((patch: Partial<Save>) => setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }), []);
     const setPro = useCallback((i: number, c: Career | null) => setSave((p) => { const pros = p!.pros.slice(); if (c) pros[Math.min(i, pros.length)] = c; else pros.splice(i, 1); const n = { ...p!, pros }; setLost(!store(n)); return n; }), []), setCups = useCallback((cups: Save['cups']) => up({ cups }), [up]);
     const page = useRef<HTMLElement>(null), ready = !!save;
@@ -70,7 +72,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
     }, []);
     // Lo que se abre desde Crear vuelve a Crear.
     const home = () => setScreen('home'), made = () => { setScreen('home'); setMaking(true); }, leave = () => (['leagues', 'teams', 'edits'].includes(screen) ? made() : home());
-    useNoPull(page); useBackRoot(); useBack(screen === 'home' || (screen === 'perfil' && !perfil?.club[sport]) ? null : leave);
+    useNoPull(page); useBackRoot(); useBack(screen === 'home' || screen === 'hola' || (screen === 'perfil' && !perfil?.club[sport]) ? null : leave);
     const offline = useOffline(sport), [music, toggleMusic] = useMusic();
     const c = save?.career, best = CLUBS[sport].filter((q) => q.group === 'sel' && q.gender === (sport === 'hockey' ? 'f' : 'm')).sort((a, b) => b.level - a.level).slice(0, 7), clubs = CLUBS[sport].filter((q) => q.group === (sport === 'rugby' ? 'pro' : 'club') && q.gender === best[0].gender).sort((a, b) => b.level - a.level).slice(0, 3);
     const count = (n: number | undefined, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : null), at = (q: NonNullable<Save['career']>) => `${q.you.name}: ${divisionName(q.div, q)}, temporada ${q.season}`;
@@ -83,7 +85,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
     /** Dijo que no quiere el tutorial: no se le pide más. Queda en el menú por si cambia de idea. */
     const saltear = (id: Screen) => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setAsk(null); setScreen(id); };
     const modo = ask && ask !== 'debut' ? MODOS[sport].find((q) => q.id === ask)! : null;
-    const LABEL: Partial<Record<Screen, string>> = { quick: 'Partido rápido', cup: 'Copas', practice: 'Tutorial', seven: 'Seven', tour: 'Circuito de seven', club: 'Mi Club', pro: 'Modo carrera', nations: 'Selecciones', leagues: 'Ligas propias', teams: 'Mis equipos', edits: 'Editar clubes', daily: 'Desafío del día', intro: 'Cómo se juega', perfil: 'Tu perfil', debut: 'Partido tutorial', recorrido: 'Qué tiene el juego' };
+    const LABEL: Partial<Record<Screen, string>> = { hola: 'Bienvenida', quick: 'Partido rápido', cup: 'Copas', practice: 'Tutorial', seven: 'Seven', tour: 'Circuito de seven', club: 'Mi Club', pro: 'Modo carrera', nations: 'Selecciones', leagues: 'Ligas propias', teams: 'Mis equipos', edits: 'Editar clubes', daily: 'Desafío del día', intro: 'Cómo se juega', perfil: 'Tu perfil', debut: 'Partido tutorial', recorrido: 'Qué tiene el juego' };
     const tile = (id: Screen, sub: string, art?: ReactNode, main?: boolean) => <button type="button" className={k.tile} data-main={main || undefined} data-side={art ? true : undefined} disabled={!save} onClick={() => enter(id)}>{art && <span className={k.art} aria-hidden="true">{art}</span>}<strong>{LABEL[id]}</strong>{sub && <span>{sub}</span>}</button>;
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
     return <main ref={page} className={s.page} data-sport={sport} data-toques>
@@ -105,6 +107,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
             </div>
             {making && <Sheet title="Crear" onClose={() => setMaking(false)}><ul className={k.pick}>{([['leagues', count(save?.leagues.length, 'guardada', 'guardadas') ?? 'Con los equipos que quieras'], ['teams', count(save?.teams.length, 'armado', 'armados') ?? 'Camiseta, formación y plantel'], ['edits', count(save?.edits.length, 'retocado', 'retocados') ?? 'Nombre, camiseta y jugadores']] as [Screen, string][]).map(([id, sub]) => <li key={id}><button type="button" onClick={() => { setMaking(false); enter(id); }}><strong>{LABEL[id]}<small>{sub}</small></strong><Arrow /></button></li>)}</ul></Sheet>}
         </div>}
+        {screen === 'hola' && <Bienvenida onSeguir={() => { marcarSaludo(); setScreen('perfil'); }} />}
         {lost && <p className={s.lost} role="alert">No se pudo guardar en este navegador. Podés seguir, pero al cerrar se pierde.</p>}
         {save && screen === 'seven' && <QuickMatch key="seven" seven extra={sevens('seven')} sport={sport} own={save.teams} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onBack={home} />}
         {save && screen === 'daily' && <DesafioMode onBack={home} />}
