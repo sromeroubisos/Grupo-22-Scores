@@ -1233,7 +1233,7 @@ export default function SuperCreateTournament({ navigationMode = 'admin' }: Supe
     const [formData, setFormData] = useState({
         name: '',
         sport: 'rugby',
-        visibility: 'private',                  // por defecto borrador
+        visibility: 'public',                   // un torneo nace activo; borrador se elige
         season: '2026',
         format: 'league',
         circuitChampionMode: 'accumulation' as CircuitChampionMode,

@@ -826,7 +826,7 @@ export async function POST(request: NextRequest) {
     const logoUrl = readNullableText(body.logo_url);
     const primaryColor = readNullableText(body.primary_color);
     const secondaryColor = readNullableText(body.secondary_color);
-    const status = readText(body.status) || 'draft';
+    const status = readText(body.status) || 'published';
     const explicitVisible = typeof body.is_visible === 'boolean' ? body.is_visible : null;
     const isVisible = explicitVisible ?? isPublicTournamentStatus(status);
     const isPopular = readBoolean(body.is_popular, false);
