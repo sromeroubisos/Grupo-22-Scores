@@ -358,5 +358,10 @@ function Settings({ c, onChange, onClose }: { c: Career; onChange: (c: Career | 
         <button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar el club</button>
     </div></Sheet>
         {crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={c.you.name} kit={kit} onChange={put} /></Sheet>}
-        {sure && <Confirm danger title={`Borrar a ${c.you.name}`} text={`Se pierden ${c.season === 1 ? 'la temporada' : `las ${c.season} temporadas`}, el plantel y los títulos. No se puede deshacer.`} yes="Borrar para siempre" onClose={() => setSure(false)} onYes={() => onChange(null)} />}</>;
+        {sure && <DeleteClub c={c} onClose={() => setSure(false)} onYes={() => onChange(null)} />}</>;
+}
+
+/** Preguntar antes de borrar una partida: desde los ajustes del club o desde la lista de ranuras. */
+export function DeleteClub({ c, onYes, onClose }: { c: Career; onYes: () => void; onClose: () => void }) {
+    return <Confirm danger title={`Borrar a ${c.you.name}`} text={`Se pierden ${c.season === 1 ? 'la temporada' : `las ${c.season} temporadas`}, el plantel y los títulos. No se puede deshacer.`} yes="Borrar para siempre" onYes={onYes} onClose={onClose} />;
 }

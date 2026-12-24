@@ -78,7 +78,10 @@
 .colors input { width: 44px; height: 44px; padding: 2px; background: var(--card); border: 2px solid var(--line); border-radius: 7px; cursor: pointer; }
 .saves { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .saves button { width: 100%; min-height: 62px; display: flex; align-items: center; gap: 14px; padding: 8px 16px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
+.saves li:has(.erase) { display: flex; gap: 8px; } .saves li > button:first-child { flex: 1; min-width: 0; } .saves .erase { width: auto; flex: none; justify-content: center; font-weight: 700; color: #b3202c; }
 .saves strong { min-width: 0; overflow-wrap: anywhere; font-size: 18px; } .saves small { flex: none; margin-left: auto; font-size: 14px; }
+/* Acostado entran las cinco ranuras sin deslizar. */
+@container (max-height: 480px) { .saves:has(.erase) { gap: 6px; } .saves:has(.erase) button { min-height: 50px; padding-block: 5px; } }
 .chosen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; }
 .chosen li { display: flex; background: var(--card); border-radius: 7px; }
 .chosen label { min-width: 0; overflow-wrap: anywhere; flex: 1; min-height: 44px; display: flex; align-items: center; gap: 8px; padding-left: 10px; font-weight: 600; line-height: 1.1; }
