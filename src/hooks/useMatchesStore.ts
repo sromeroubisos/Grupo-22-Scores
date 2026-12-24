@@ -74,7 +74,10 @@ export function useMatchesStore(
   options: UseMatchesStoreOptions = {}
 ): MatchesStoreResult {
   const [matches, setMatches] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca cargando: el primer pintado (también el del servidor) todavía no sabe
+  // si hay partidos, y con `false` la portada afirmaba "No hay partidos" hasta que
+  // corría el efecto.
+  const [loading, setLoading] = useState(true);
   const [sourceError, setSourceError] = useState<SourceError | null>(null);
   const [isPageVisible, setIsPageVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible'

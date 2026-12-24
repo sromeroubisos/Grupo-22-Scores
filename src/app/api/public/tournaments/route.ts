@@ -1880,11 +1880,20 @@ async function computePublicTournamentsPayload(
             const { dbTournaments, error } = await queryPublicDbTournamentsForRequest(params, trace);
             dbItemsCount = dbTournaments.length;
             const externalFetchStartedAt = Date.now();
-            const catalog = await getExternalTournamentCatalog({
-                sportKey: params.flashScoreSportKey,
-                shouldAggregateRugby: params.shouldAggregateRugby,
-                audience: params.audience,
-            }) || [];
+            // Si la fuente externa no contesta salen los torneos propios, igual que en
+            // `summary` y `country`: antes esto era un 500 con la base sana.
+            let catalog: PublicExternalTournament[] = [];
+            let externalUnavailable = false;
+            try {
+                catalog = await getExternalTournamentCatalog({
+                    sportKey: params.flashScoreSportKey,
+                    shouldAggregateRugby: params.shouldAggregateRugby,
+                    audience: params.audience,
+                }) || [];
+            } catch (externalError) {
+                console.error('[GET /api/public/tournaments] catalog failed, using DB fallback:', externalError);
+                externalUnavailable = true;
+            }
             externalItemsCount = catalog.length;
             if (trace) {
                 trackDuration(trace.metrics, 'external_tournaments_fetch_ms', externalFetchStartedAt);
@@ -1901,6 +1910,7 @@ async function computePublicTournamentsPayload(
                     db_items_count: dbItemsCount,
                     external_items_count: externalItemsCount,
                     final_items_count: finalItemsCount,
+                    external_unavailable: externalUnavailable,
                 });
             }
 
@@ -1908,7 +1918,9 @@ async function computePublicTournamentsPayload(
                 throw error;
             }
 
-            return { data: tournaments };
+            return externalUnavailable
+                ? { data: tournaments, meta: { externalUnavailable: true } }
+                : { data: tournaments };
         }
 
         const { dbTournaments, error } = await queryPublicDbTournamentsForRequest(params, trace);

@@ -735,9 +735,12 @@ function RankingsPageContent({ initialSportId, initialRankings, initialDetail }:
                     {/* El afiche se arma con la tabla que se esta mirando: mientras
                         llega la nueva, el boton espera. El medallero no tiene
                         afiche: la plantilla rotula "Puntos" y ahi diria el total
-                        de medallas, que no es lo mismo. */}
-                    {hasEntries && canExportPublicRanking && !refrescando && !esMedallero ? (
+                        de medallas, que no es lo mismo.
+                        El hueco esta siempre: si el boton llega despues que el
+                        titulo, lo parte en dos renglones y empuja toda la tabla. */}
+                    {!esMedallero ? (
                         <div className={styles.headerActions}>
+                            {hasEntries && canExportPublicRanking && !refrescando ? (
                             <ExportImage
                                 className={styles.exportAction}
                                 template="standings"
@@ -754,6 +757,7 @@ function RankingsPageContent({ initialSportId, initialRankings, initialDetail }:
                                     variant: 'rankingPoster',
                                 }}
                             />
+                            ) : null}
                         </div>
                     ) : null}
                 </header>

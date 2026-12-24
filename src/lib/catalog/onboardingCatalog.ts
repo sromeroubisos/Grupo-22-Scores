@@ -228,7 +228,8 @@ async function loadRugbyCatalog(signal?: AbortSignal): Promise<Tournament[]> {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !Array.isArray(payload.data)) throw new Error(payload.error || `HTTP ${response.status}`);
         items = payload.data as RugbyCatalogItem[];
-        writeCachedLeagueCatalog('rugby', 'all', items);
+        // Una respuesta sin la fuente externa no se guarda: quedaría pegada al volver.
+        if (payload.meta?.externalUnavailable !== true) writeCachedLeagueCatalog('rugby', 'all', items);
     }
     return items.map((item) => ({
         id: item.id,

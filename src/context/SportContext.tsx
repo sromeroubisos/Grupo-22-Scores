@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useMemo, useRef } from 'react';
 import type { Sport, SportId } from '@/lib/types';
 import { SPORTS, getSportById } from '@/lib/data/sports';
+import { defaultSports, mergeSportsConfig, selectableSports, type SportConfigRow } from '@/lib/data/sportsConfig';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/context/AuthContext';
 import { getFavoriteSports } from '@/lib/services/preferencesService';
@@ -18,22 +19,11 @@ interface SportContextType {
 
 const SportContext = createContext<SportContextType | undefined>(undefined);
 
-type SportConfigRow = {
-    id: string;
-    is_visible: boolean | null;
-    display_order: number | null;
-};
-
 // Static defaults so the sport selector renders on first paint, even if the
 // Supabase `sports` config endpoint is slow or unreachable. Supabase config
 // only refines visibility/order; it must never block the UI.
-const DEFAULT_SPORTS: Sport[] = (Object.values(SPORTS) as Sport[])
-    .map((sport) => ({
-        ...sport,
-        isVisible: sport.isActive !== false,
-        displayOrder: sport.priority,
-    }))
-    .sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+const CATALOG = Object.values(SPORTS) as Sport[];
+const DEFAULT_SPORTS: Sport[] = defaultSports(CATALOG);
 
 export function SportProvider({ children }: { children: ReactNode }) {
     const supabase = useMemo(() => createClient(), []);
@@ -41,8 +31,7 @@ export function SportProvider({ children }: { children: ReactNode }) {
     const [isLoading, setIsLoading] = useState(false);
     const [allSports, setAllSports] = useState<Sport[]>(DEFAULT_SPORTS);
     const [selectedSport, setSelectedSport] = useState<Sport>(
-        DEFAULT_SPORTS.find((sport) => sport.isVisible !== false && !sport.groupKey)
-            ?? (Object.values(SPORTS)[0] as Sport)
+        selectableSports(DEFAULT_SPORTS)[0] ?? CATALOG[0]
     );
     const hasAutoSelectedRef = useRef<string | null>(null);
     // Deporte pedido por URL (?sport=field-hockey). Es la puerta por la que un
@@ -78,7 +67,7 @@ export function SportProvider({ children }: { children: ReactNode }) {
     // Filter visible sports and sort by display order.
     // Sports with a groupKey (e.g. rugby-union, rugby-league) are managed
     // under their parent (e.g. rugby) and must not appear as separate entries.
-    const activeSports = allSports.filter(s => s.isVisible !== false && !s.groupKey);
+    const activeSports = useMemo(() => selectableSports(allSports), [allSports]);
 
     useEffect(() => {
         let cancelled = false;
@@ -96,30 +85,16 @@ export function SportProvider({ children }: { children: ReactNode }) {
                     return;
                 }
 
-                const staticList = Object.values(SPORTS) as Sport[];
-                const merged = staticList.map(sport => {
-                    const config = (configs as SportConfigRow[] | null)?.find((c) => c.id === sport.id);
-                    return {
-                        ...sport,
-                        isVisible: config?.is_visible ?? sport.isActive,
-                        displayOrder: config?.display_order ?? sport.priority,
-                    };
-                }).sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
-
-                // Safety net: if Supabase reports every sport as hidden (likely a
-                // misconfiguration), keep showing the static defaults so the UI
-                // never goes blank.
-                const anyVisible = merged.some((s) => s.isVisible !== false && !s.groupKey);
-                setAllSports(anyVisible ? merged : DEFAULT_SPORTS);
+                const merged = mergeSportsConfig(CATALOG, configs as SportConfigRow[] | null);
+                setAllSports(merged);
 
                 setSelectedSport((currentSelected) => {
-                    const source = anyVisible ? merged : DEFAULT_SPORTS;
-                    const mergedSelected = source.find((sport) => sport.id === currentSelected.id);
+                    const mergedSelected = merged.find((sport) => sport.id === currentSelected.id);
                     if (mergedSelected?.isVisible !== false) {
                         return mergedSelected ?? currentSelected;
                     }
 
-                    return source.find((sport) => sport.isVisible !== false) ?? currentSelected;
+                    return selectableSports(merged)[0] ?? currentSelected;
                 });
             } catch (err) {
                 if (cancelled) return;

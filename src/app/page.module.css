@@ -731,7 +731,8 @@
         transition: none;
     }
 
-    .accordionSkeletonRow {
+    .accordionSkeletonRow,
+    .fantasma {
         animation: none;
     }
 }
@@ -1498,11 +1499,46 @@
     margin-bottom: var(--spacing-md);
 }
 
+/* Lugar fijo para el botón del próximo día con partidos, esté o no todavía. */
+.nextMatchDaySlot {
+    margin-top: var(--spacing-lg);
+    min-height: 44px;
+}
+
+/* Lista cargando: la tarjeta y la fila son las reales, adentro va una barra. */
+.fantasma {
+    display: block;
+    height: 12px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--color-bg-tertiary) 25%, var(--color-bg-elevated) 50%, var(--color-bg-tertiary) 75%);
+    background-size: 200% 100%;
+    animation: sidebarShimmer 1.4s ease-in-out infinite;
+}
+
+.matchRowFantasma {
+    cursor: default;
+    pointer-events: none;
+}
+
+.matchRow.matchRowFantasma > .fantasma {
+    grid-column: 1 / -1;
+    flex: 1;
+    margin: 0 12%;
+}
+
+.soloLector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .nextMatchDayBtn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: var(--spacing-lg);
     min-height: 44px;
     padding: 0 20px;
     border: 1px solid var(--color-accent);

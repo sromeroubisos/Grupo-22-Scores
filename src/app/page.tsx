@@ -1064,12 +1064,40 @@ MotorsportMatchRow.displayName = 'MotorsportMatchRow';
 // Update the display name for dev tools
 MatchRow.displayName = 'MatchRow';
 
+/** El lugar de la lista mientras carga: dos tarjetas de torneo con las mismas clases
+ *  que las reales, así miden lo mismo en cada ancho y la página no salta al llegar. */
+function FeedSkeleton() {
+  return (
+    <>
+      <span className={styles.soloLector} role="status">Cargando partidos</span>
+      {[3, 2].map((filas, tarjeta) => (
+        <div key={tarjeta} className={styles.leagueSection} aria-hidden="true">
+          <div className={styles.leagueSectionHeader}>
+            <span className={styles.fantasma} style={{ width: tarjeta === 0 ? '46%' : '34%' }} />
+          </div>
+          <div className={styles.matchesList}>
+            {Array.from({ length: filas }, (_, fila) => (
+              <div key={fila} className={`${styles.matchRow} ${styles.matchRowFantasma}`}>
+                <span className={styles.fantasma} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function HomePage() {
 
   const [selectedDate, setSelectedDate] = useState('');
   const [dates, setDates] = useState<ReturnType<typeof generateDates>>([]);
   const [news, setNews] = useState<any[]>([]);
   const [manualTournamentsList, setManualTournamentsList] = useState<Tournament[]>([]);
+  // Contestaron (bien o mal) las dos fuentes del selector de ligas. Hasta entonces
+  // la lista sería parcial y se reordenaría sola al llegar la segunda.
+  const [manualesListos, setManualesListos] = useState(false);
+  const [resumenListo, setResumenListo] = useState(false);
   // Las uniones con región: de ahí sale el orden territorial de cada país.
   const [leagueUnions, setLeagueUnions] = useState<UnionConRegion[]>([]);
   useEffect(() => {
@@ -1206,6 +1234,7 @@ export default function HomePage() {
     [rugbyCountryGroups],
   );
   const hasRugbyPublicCatalog = selectedSport.id === 'rugby' && rugbyPublicCatalogReady;
+  const ligasCargando = !manualesListos || (selectedSport.id === 'rugby' && !resumenListo);
 
   // Group local tournaments by country
   const localTournaments = useMemo(() => {
@@ -2056,7 +2085,10 @@ export default function HomePage() {
     }
 
     setRugbyPublicCatalogReady(false);
-    fetchRugbyCountrySummaries();
+    setResumenListo(false);
+    void fetchRugbyCountrySummaries().finally(() => {
+      if (!controller.signal.aborted) setResumenListo(true);
+    });
 
     return () => controller.abort();
   }, [selectedSport.id]);
@@ -2125,6 +2157,10 @@ export default function HomePage() {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !Array.isArray(payload.data)) return;
 
+        // Sin la fuente externa el catálogo viene incompleto. No se dan por cargados
+        // los países con él: al abrir uno se pide solo, y ese pedido trae más.
+        if (payload.meta?.externalUnavailable === true) return;
+
         const items = payload.data as PublicTournamentListItem[];
         writeCachedLeagueCatalog('rugby', audience, items);
         applyCatalog(items);
@@ -2166,7 +2202,8 @@ export default function HomePage() {
     // Torneos del gestor: pedido compartido con el onboarding (lib/catalog).
     loadManualTournaments()
       .then(setManualTournamentsList)
-      .catch((error) => console.error('Error fetching manual tournaments:', error instanceof Error ? error.message : 'Unknown error'));
+      .catch((error) => console.error('Error fetching manual tournaments:', error instanceof Error ? error.message : 'Unknown error'))
+      .finally(() => setManualesListos(true));
   }, [userTimeZone]);
 
   // Precise scroll centering logic
@@ -2381,9 +2418,10 @@ export default function HomePage() {
                 onOpenCountry={(countryId) => { if (!expandedCountries.has(countryId)) toggleCountry(countryId); }}
                 rootLabel={selectedSport.nameEs}
                 emptyMessage={null}
+                loading={ligasCargando}
               />
 
-              {filteredInternational.length === 0 && sortedCountryIds.length === 0 && (
+              {!ligasCargando && filteredInternational.length === 0 && sortedCountryIds.length === 0 && (
                 <div className={styles.audienceEmptyState}>
                   No hay torneos disponibles para este deporte.
                 </div>
@@ -2605,68 +2643,6 @@ export default function HomePage() {
                 <TennisMatchList dateKey={selectedDate} liveOnly={showLiveOnly} />
               )}
 
-              {!esTenis && loading && (
-                <div className={styles.noMatches}>
-                  <div
-                    style={{
-                      width: '24px',
-                      height: '24px',
-                      border: '3px solid rgba(255,255,255,0.1)',
-                      borderTopColor: 'var(--color-accent)',
-                      borderRadius: '50%',
-                      animation: 'spin 1s linear infinite',
-                      marginBottom: '16px'
-                    }}
-                  />
-                  <style jsx>{`
-                    @keyframes spin {
-                      to { transform: rotate(360deg); }
-                    }
-                  `}</style>
-                  <p>Cargando partidos...</p>
-                </div>
-              )}
-
-              {!esTenis && !loading && displayedMatchesByLeague.length === 0 && displayedFavoriteClubMatches.length === 0 && !sourceError && (
-                <div className={styles.noMatches}>
-                  <div className={styles.noMatchesIcon}></div>
-                  <h2>
-                    {showLiveOnly
-                      ? 'No hay partidos en vivo'
-                      : selectedAudience === 'juveniles'
-                        ? 'No hay partidos de juveniles ni de reserva programados'
-                        : 'No hay partidos programados'}
-                  </h2>
-                  <p>
-                    {showLiveOnly
-                      ? `No se encontraron encuentros en vivo para ${AUDIENCE_LABELS[selectedAudience].toLowerCase()}.`
-                      : selectedAudience === 'juveniles'
-                        ? 'No se encontraron encuentros de juveniles ni de reserva para esta fecha.'
-                        : 'No se encontraron encuentros para esta fecha.'}
-                  </p>
-                  {/* Un día vacío no es un callejón: se ofrece el próximo con partidos. */}
-                  {!showLiveOnly && nextMatchDay && (
-                    <button
-                      type="button"
-                      className={styles.nextMatchDayBtn}
-                      onClick={() => setSelectedDate(nextMatchDay.date)}
-                    >
-                      Ver {nextMatchDay.label.toLowerCase()} · {nextMatchDay.count} {nextMatchDay.count === 1 ? 'partido' : 'partidos'}
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {!esTenis && !loading && displayedMatchesByLeague.length === 0 && displayedFavoriteClubMatches.length === 0 && sourceError && (
-                <div className={styles.noMatches}>
-                  <div className={styles.noMatchesIcon}></div>
-                  <h2>No se pudieron cargar los partidos</h2>
-                  {sourceError.message ? <p>{sourceError.message}</p> : null}
-                  <p>Hay un problema de conexión con una o más fuentes de datos.</p>
-                </div>
-              )}
-
               {!esTenis && !loading && displayedFavoriteClubMatches.length > 0 && (
                 <div className={styles.leagueSection} style={getLeagueColorStyle(0)}>
                   <div
@@ -2726,6 +2702,56 @@ export default function HomePage() {
                 <AwardsAcceso variant="feed" />
                 <XvIdealAcceso variant="feed" />
               </div>
+
+              {/* Cargando, vacío y error van DESPUÉS de los accesos: así los accesos no
+                  cambian de lugar cuando la lista pasa de un estado al otro. */}
+              {!esTenis && loading && <FeedSkeleton />}
+
+              {!esTenis && !loading && displayedMatchesByLeague.length === 0 && displayedFavoriteClubMatches.length === 0 && !sourceError && (
+                <div className={styles.noMatches}>
+                  <div className={styles.noMatchesIcon}></div>
+                  <h2>
+                    {showLiveOnly
+                      ? 'No hay partidos en vivo'
+                      : selectedAudience === 'juveniles'
+                        ? 'No hay partidos de juveniles ni de reserva programados'
+                        : 'No hay partidos programados'}
+                  </h2>
+                  <p>
+                    {showLiveOnly
+                      ? `No se encontraron encuentros en vivo para ${AUDIENCE_LABELS[selectedAudience].toLowerCase()}.`
+                      : selectedAudience === 'juveniles'
+                        ? 'No se encontraron encuentros de juveniles ni de reserva para esta fecha.'
+                        : 'No se encontraron encuentros para esta fecha.'}
+                  </p>
+                  {/* Un día vacío no es un callejón: se ofrece el próximo con partidos. */}
+                  {/* El lugar está reservado desde el arranque: la búsqueda tarda y el
+                      botón empujaba todo lo de abajo al aparecer. */}
+                  {!showLiveOnly && (
+                    <div className={styles.nextMatchDaySlot}>
+                      {nextMatchDay && (
+                        <button
+                          type="button"
+                          className={styles.nextMatchDayBtn}
+                          onClick={() => setSelectedDate(nextMatchDay.date)}
+                        >
+                          Ver {nextMatchDay.label.toLowerCase()} · {nextMatchDay.count} {nextMatchDay.count === 1 ? 'partido' : 'partidos'}
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!esTenis && !loading && displayedMatchesByLeague.length === 0 && displayedFavoriteClubMatches.length === 0 && sourceError && (
+                <div className={styles.noMatches}>
+                  <div className={styles.noMatchesIcon}></div>
+                  <h2>No se pudieron cargar los partidos</h2>
+                  {sourceError.message ? <p>{sourceError.message}</p> : null}
+                  <p>Hay un problema de conexión con una o más fuentes de datos.</p>
+                </div>
+              )}
 
               {!esTenis && !loading && (() => {
               const renderLeague = (league: LeagueMatches, leagueIndex: number): ReactNode => {

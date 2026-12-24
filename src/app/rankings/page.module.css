@@ -96,7 +96,11 @@
 }
 
 .headerActions {
+    display: flex;
+    justify-content: flex-end;
     flex-shrink: 0;
+    /* El ancho del boton de exportar, para que el titulo no se reacomode al llegar. */
+    min-width: 112px;
     padding-top: var(--spacing-xs);
 }
 

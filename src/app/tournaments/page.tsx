@@ -361,6 +361,10 @@ export default function TorneosPage() {
     const [rugbyCountrySummaries, setRugbyCountrySummaries] = useState<RugbyPublicCountrySummary[]>([]);
     const [rugbyCountryGroups, setRugbyCountryGroups] = useState<Record<string, RugbyCountryGroupState>>({});
     const [rugbyPublicCatalogReady, setRugbyPublicCatalogReady] = useState(false);
+    // De qué deporte contestaron (bien o mal) las dos fuentes de la lista. Hasta que
+    // coincidan con el elegido la lista sería parcial y se reordenaría sola.
+    const [manualesListosDe, setManualesListosDe] = useState<string | null>(null);
+    const [resumenListo, setResumenListo] = useState(false);
     // Sin pestañas Mayores / Juveniles: se pide todo y cada unión lo separa por dentro.
     const selectedAudience = 'all' as const;
     const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set(['international']));
@@ -857,7 +861,9 @@ export default function TorneosPage() {
             }
         }
 
-        void fetchManualTournaments();
+        void fetchManualTournaments().finally(() => {
+            if (!controller.signal.aborted) setManualesListosDe(selectedSport.id);
+        });
 
         return () => controller.abort();
     }, [selectedSport.id]);
@@ -918,7 +924,10 @@ export default function TorneosPage() {
         }
 
         setCatalogUnavailable(false);
-        void fetchRugbyCountrySummaries();
+        setResumenListo(false);
+        void fetchRugbyCountrySummaries().finally(() => {
+            if (!controller.signal.aborted) setResumenListo(true);
+        });
 
         return () => controller.abort();
     }, [selectedAudience, selectedSport.id]);
@@ -1042,6 +1051,10 @@ export default function TorneosPage() {
                 const response = await fetch(`/api/public/tournaments?${searchParams.toString()}`, { signal: controller.signal });
                 const payload = await response.json().catch(() => ({}));
                 if (!response.ok || !Array.isArray(payload.data)) return;
+
+                // Sin la fuente externa el catálogo viene incompleto. No se dan por cargados
+                // los países con él: al abrir uno se pide solo, y ese pedido trae más.
+                if (payload.meta?.externalUnavailable === true) return;
 
                 const items = payload.data as PublicTournamentListItem[];
                 writeCachedLeagueCatalog('rugby', audience, items);
@@ -1193,6 +1206,7 @@ export default function TorneosPage() {
                                     ? `Buscando "${searchQuery}"...`
                                     : `No encontramos nada con "${searchQuery}".`)
                                 : "No hay torneos disponibles para este deporte."}
+                            loading={manualesListosDe !== selectedSport.id || (selectedSport.id === 'rugby' && !resumenListo)}
                         />
                     </div>
                 </div>

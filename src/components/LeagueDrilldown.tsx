@@ -77,7 +77,16 @@ interface LeagueDrilldownProps<T extends Navegable> {
   /** Cómo se llama el nivel de países en el botón de volver ("Rugby"). */
   rootLabel: string;
   emptyMessage: ReactNode;
+  /** Las fuentes de la lista todavía no contestaron: se muestran bloques fantasma
+      en vez de una lista a medias que después se reordena sola. */
+  loading?: boolean;
 }
+
+/** Tope de espera: si una fuente se cuelga, se muestra lo que haya. */
+const ESPERA_MAXIMA_MS = 4000;
+/** Los que llenan una pantalla de escritorio: con menos, el pie de página asomaba y
+ *  saltaba al llegar la lista. */
+const BLOQUES_FANTASMA = 20;
 
 type Step = { kind: 'country' | 'section' | 'family'; id: string };
 
@@ -246,7 +255,14 @@ export default function LeagueDrilldown<T extends Navegable>({
   onDepthChange,
   rootLabel,
   emptyMessage,
+  loading = false,
 }: LeagueDrilldownProps<T>) {
+  const [esperaVencida, setEsperaVencida] = useState(false);
+  useEffect(() => {
+    if (!loading) { setEsperaVencida(false); return; }
+    const timer = setTimeout(() => setEsperaVencida(true), ESPERA_MAXIMA_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
   const [path, setPath] = useState<Step[]>([]);
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -334,6 +350,14 @@ export default function LeagueDrilldown<T extends Navegable>({
 
   if (searchResults) {
     body = searchResults.length > 0 ? renderList(searchResults) : <div className={styles.note}>{emptyMessage}</div>;
+  } else if (path.length === 0 && loading && !esperaVencida) {
+    body = (
+      <div role="status" aria-label="Cargando ligas">
+        {Array.from({ length: BLOQUES_FANTASMA }, (_, i) => (
+          <span key={i} className={`${styles.block} ${styles.blockCompact} ${styles.blockFantasma}`} aria-hidden="true" />
+        ))}
+      </div>
+    );
   } else if (path.length === 0 || !valid) {
     body = countries.length > 0
       ? countries.map((c) => <Block key={c.id} compact look={lookDePais(c)} onOpen={() => openCountry(c.id)} />)

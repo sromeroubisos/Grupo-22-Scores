@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ChangeEvent } from 'react';
 import { JetBrains_Mono, Outfit } from 'next/font/google';
 import { Plus, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -1138,13 +1138,19 @@ function isPalmaresData(template: ExportTemplate, data: ExportData): boolean {
     return template === 'standings' && (data as StandingsData).variant === 'palmares';
 }
 
+const sinSuscripcion = () => () => {};
+
 export default function ExportImage(props: ExportImageProps) {
     const { isLoading } = useAuth();
+    // false en el servidor y mientras se hidrata. La sesion puede resolver ANTES de
+    // que se hidrate esta parte de la pagina: ahi el navegador dibujaba el boton
+    // donde el servidor no habia puesto nada, y React descartaba la pantalla entera.
+    const hidratado = useSyncExternalStore(sinSuscripcion, () => true, () => false);
 
     // Exportar dejo de ser una herramienta de gestion: lo usa cualquiera, el
     // invitado incluido. Lo unico que se espera es a que resuelva la sesion, para
     // no dibujar el boton y cambiarle la familia abajo de los pies un tick despues.
-    if (isLoading) {
+    if (!hidratado || isLoading) {
         return null;
     }
 
