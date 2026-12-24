@@ -1,6 +1,7 @@
 /* Lo que cuenta el tutorial, fuera de la cancha: cómo funciona el partido, el club y cada modo. Los números salen del motor. */
 import type { Sport } from '@/features/primera/data/model';
 import { DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
+import { BETS, RISE_AGE } from '@/features/primera/season/inferiores';
 import { ALBUM_STEP, CARDS, MAX_PACKS, STAR } from '@/features/primera/season/packs';
 
 export type Card = [title: string, text: string];
@@ -42,6 +43,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],
         ['Crecer solos', 'Hasta los 28 suben al cerrar el año, más si jugaron seguido. Desde los 31 pierden velocidad y físico.'],
         ['Los contratos', 'Los primeros duran de una a tres temporadas. Si no renovás antes de empezar la siguiente, se van gratis.'],
+        ['Las inferiores', `Cada división juega su torneo. En Prospectos ves quiénes vienen y hasta dónde pueden llegar. Tenés ${BETS} fichas por temporada: el que tiene una crece más rápido y, desde los ${RISE_AGE}, sube a Primera cuando quieras. Los demás suben de a dos al cerrar el año. Son todos inventados.`],
         ['El mercado', `Hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división.`],
         ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
         ['La dirigencia', 'Pone objetivos. Si los cumplís, suma presupuesto. Si no, recorta. Si guardás demasiada plata, al cerrar el año usa una parte de lo que sobra.'],
@@ -49,7 +51,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     ],
     modos: (sport) => [
         ['Mi Club', 'Fundás un club desde abajo y armás el plantel con fichajes y sobres. Las valoraciones no se tocan: se entrenan.'],
-        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno. ${STAR} de cada 100 traen una figura. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
+        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno. Ese deja su club, que pone a otro de la misma valoración. ${STAR} de cada 100 traen una figura. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
         ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, un sobre de oro.`],
         ['Modo carrera', 'Un club real en su liga real, con sus ascensos y descensos. Los jugadores crecen, envejecen y se retiran.'],
         ['Después de la liga', sport === 'rugby' ? 'Arriba de todo, los primeros juegan por el título. En el Super Rugby Américas y en la MLR elegís cuántos clasifican. El campeón es el que gana la final, y clasifica primero a las copas del año siguiente. Después entran el otro finalista y el resto, por la tabla. El cuadro está en Liga, en Playoffs.' : 'Arriba de todo, las cuatro primeras juegan semifinal y final. Las mejores van a la Liga Nacional de Clubes del año siguiente.'],

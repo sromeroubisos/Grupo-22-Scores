@@ -5,6 +5,7 @@ import { lookOf } from '@/features/primera/data/faces';
 import type { Kit, Player, Sport } from '@/features/primera/data/model';
 import { loadHuman } from '@/features/primera/render/human';
 import { Studio, type Shirt, type Shot } from '@/features/primera/render/studio';
+import { quieto } from './paso';
 import { bodyLevel } from './video';
 import s from './lineup.module.css';
 
@@ -14,14 +15,14 @@ const waiting: { shot: Shot | 'ropa'; run: () => Promise<void> }[] = []; let bus
 /** De a una, y primero las grandes: son las que están al frente. */
 async function work() {
     if (busy) return; busy = true;
-    while (waiting.length) { const i = waiting.findIndex((q) => q.shot === 'busto'); await waiting.splice(Math.max(0, i), 1)[0].run(); }
+    while (waiting.length) { await quieto(); const i = waiting.findIndex((q) => q.shot === 'busto'); await waiting.splice(Math.max(0, i), 1)[0].run(); }
     busy = false;
 }
 const MAX = 160;
 async function studio(female: boolean): Promise<Studio> {
     const key = female ? 'f' : 'm', had = studios.get(key), was = had && await had.catch(() => null);
     if (was && !was.lost) return was;
-    const p = loadHuman(key, bodyLevel()).then((h) => new Studio(h)); studios.set(key, p); p.catch(() => studios.delete(key)); return p;
+    const p = loadHuman(key, bodyLevel()).then(async (h) => { await quieto(); return new Studio(h); }); studios.set(key, p); p.catch(() => studios.delete(key)); return p;
 }
 /** Saca las fotos antes de que hagan falta. */
 export const ready = (l: Who[]) => { for (const w of l) photo(w, 'busto').catch(() => { /* se vuelve a pedir al mostrarla */ }); };

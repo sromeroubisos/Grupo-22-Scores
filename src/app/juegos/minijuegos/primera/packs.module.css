@@ -1,0 +1,55 @@
+/* Los sobres de Mi Club y las cartas de jugador. Colores planos: el metal es el color, no un degradé. */
+.art, .full [data-p] { --c: #cd8147; --c2: #bd7038; --k: #351a08; } .art { display: block; width: 100%; height: auto; font-family: var(--font-primary, 'Outfit'), sans-serif; }
+.art[data-p='plata'], .full [data-p='plata'] { --c: #cbd4da; --c2: #b7c2c9; --k: #1a262e; }
+.art[data-p='oro'], .full [data-p='oro'] { --c: #ffce35; --c2: #f3b91a; --k: #2c2000; }
+.full [data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }
+.full [data-tier='plata'] { --c: #c6d0d7; --c2: #b0bcc4; --k: #1a262e; --e: #fff; --t: #e4ebef; }
+.full [data-tier='oro'] { --c: #ffce35; --c2: #f2b714; --k: #2c2000; --e: #fff0b3; --t: #ffe48a; }
+.full [data-tier='esmeralda'] { --c: #19c980; --c2: #0db06c; --k: #03261a; --e: #b4ffdc; --t: #9af5cc; }
+.full [data-tier='leyenda'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
+
+.full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
+    background: #0d2416 repeating-linear-gradient(118deg, #0d2416 0 90px, #112c1b 90px 180px); animation: entra .25s ease-out; }
+:global([data-sport='hockey']) .full { background: #0b2036 repeating-linear-gradient(118deg, #0b2036 0 90px, #0f2843 90px 180px); }
+@keyframes entra { from { opacity: 0; } }
+.stage { position: relative; min-height: 0; }
+.card { position: absolute; top: 53%; left: 50%; width: var(--w); aspect-ratio: 200 / 280; padding: 0; background: none; border: 0; will-change: transform; }
+.full .card { color: #fff; cursor: pointer; } .full .card:disabled { cursor: default; } .full .card:focus-visible { outline: 3px solid #fff; outline-offset: 5px; border-radius: 12px; }
+.front, .rear { position: absolute; inset: 0; display: block; font-size: var(--w); line-height: 1; text-align: left; }
+.front > svg, .rear > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: var(--font-primary, 'Outfit'), sans-serif; }
+.rear { transform: scaleX(-1); } .card[data-up='1'] .rear, .card[data-up='0'] .front { visibility: hidden; }
+/* La foto pasa el borde de arriba: la cabeza asoma. */
+.shot { position: absolute; left: -2%; right: -6%; bottom: 29.5%; clip-path: inset(-12% 6.5% 0 2.8%); } .shot canvas { display: block; width: 100%; }
+.rate { position: absolute; top: 10.5%; left: 5%; display: grid; color: var(--k); } .rate b { font-size: .22em; font-weight: 900; letter-spacing: -.05em; }
+.crest { position: absolute; top: 29%; left: 6%; width: .18em; } .crest canvas { display: block; width: 100%; height: auto; }
+/* De qué club viene: un rótulo blanco sobre la foto, arriba del nombre. */
+.from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
+.name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: #fff; } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
+.full[data-step='elegir'] .card:not([aria-pressed='true']) .front { filter: brightness(.82); } .full[data-step='elegir'] .card[aria-pressed='true'] .front > svg:first-of-type { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #fff); }
+.card .front { transition: filter .18s ease-out; }
+
+/* El sobre cerrado, y cómo se rompe. */
+.pack { position: absolute; z-index: 40; top: 50%; left: 50%; width: min(26cqw, calc(62cqh / 1.45)); aspect-ratio: 200 / 290; translate: -50% -50%; pointer-events: none; animation: flota 2.4s ease-in-out infinite alternate; }
+.top, .body { position: absolute; inset: 0; } .top { clip-path: inset(0 0 83.5% 0); } .body { clip-path: inset(16.5% 0 0 0); }
+@keyframes flota { from { transform: translateY(5px) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(1.5deg); } }
+.pack[data-out] { animation: tiembla .25s linear; } .pack[data-out] .top { animation: arranca .6s .2s cubic-bezier(.3, .1, .6, 1) both; } .pack[data-out] .body { animation: cae .75s .45s cubic-bezier(.5, 0, .8, .4) both; }
+@keyframes tiembla { 20% { transform: translateX(-7px) rotate(-2deg); } 50% { transform: translateX(7px) rotate(2deg); } 80% { transform: translateX(-4px); } }
+@keyframes arranca { to { transform: translate(70%, -75%) rotate(48deg); opacity: 0; } }
+@keyframes cae { to { transform: translateY(130%) rotate(-6deg); opacity: 0; } }
+/* Detrás de la mejor, rayos del color de su carta. */
+.halo { position: absolute; top: 53%; left: 50%; width: 125cqw; aspect-ratio: 1; translate: -50% -50%; opacity: .2; border-radius: 50%; background: repeating-conic-gradient(var(--c) 0 9deg, transparent 9deg 24deg); animation: rayos .5s ease-out; } .halo[data-live] { opacity: .34; } .halo { transition: opacity .6s ease-out; }
+@keyframes rayos { from { opacity: 0; scale: .3; rotate: -40deg; } }
+
+.bar { position: relative; z-index: 45; min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.bar > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .bar strong { font-size: 18px; font-weight: 900; line-height: 1.15; } .bar span { font-size: 14px; line-height: 1.25; }
+.bar ul { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; list-style: none; font-size: 14px; } .bar li b { font-weight: 900; }
+.full .bar button { min-height: 52px; padding: 0 22px; } .full .bar button:first-child:last-child { min-width: 240px; } .full .bar button:focus-visible { outline-color: #fff; }
+@container (max-height: 460px) { .bar { min-height: 54px; } .bar strong { font-size: 15px; } .bar span, .bar ul { font-size: 13px; } .bar ul { gap: 0 10px; } .full .bar button { min-height: 46px; padding: 0 14px; font-size: 16px; } }
+
+/* En la tienda. */
+.shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shop li { display: grid; grid-template-columns: clamp(76px, 34%, 150px) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; background: var(--card); border-radius: 12px; } .shop li > div { display: grid; gap: 7px; }
+.shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; }
+@container (max-width: 900px) { .shop li { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 10px; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .shop svg { transition: transform .18s ease-out; } .shop li:hover svg { transform: translateY(-3px) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .pack, .halo, .full { animation: none; } }

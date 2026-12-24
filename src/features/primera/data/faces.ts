@@ -29,6 +29,8 @@ export function faceOf(look: Look, female: boolean): Face {
         hair: r.weighted([0, 1, 2, 3, 4] as const, (h) => (female ? [2, 1, 9, 0, 0] : [5, 3, light ? 0 : tan < 0.45 ? 6 : 1.5, 3, 0.5])[h]),
         beard: r.weighted([0, 1, 2, 3, 4] as const, (b) => (female ? [1, 0, 0, 0, 0] : [6, 4, 3, 0.6, 0.8])[b]),
     };
+    // El 1 de las mujeres les tapa media cara: el recogido.
+    if (female && f.hair === 1) f.hair = 2;
     if (had.size > 3000) had.clear();
     had.set(key, f); return f;
 }

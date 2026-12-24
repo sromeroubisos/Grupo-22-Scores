@@ -17,7 +17,8 @@ import CupWon from './CupWon';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
 import MatchScreen, { type MatchResult } from './MatchScreen';
-import { Arrow, Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
+import { pasar } from './paso';
+import { Arrow, Confirm, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
 import { SEVEN_TIME, TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
 import { BigCrest, Crest, Flag, MatchPrefs, Table, TeamName, toResult, useBack } from './ui';
@@ -38,13 +39,13 @@ export default function CupMode({ extra, kind, sport, cups, own, prefs, onPrefs,
     const [open, setOpen] = useState<string | null>(null), [creating, setCreating] = useState(!mine.length);
     const c = mine.find((q) => q.id === open), full = cups.length >= MAX_CUPS;
     const back = creating && mine.length ? () => setCreating(false) : onBack;
-    useBack(c ? () => setOpen(null) : creating && mine.length ? () => setCreating(false) : null);
-    const create = (q: Cup) => { onChange([q, ...cups]); setCreating(false); setOpen(q.id); };
-    if (c) return <CupView key={c.id} c={c} onBack={() => setOpen(null)} onChange={(q) => onChange(cups.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(cups.filter((x) => x.id !== c.id)); setOpen(null); setCreating(mine.length === 1); }} />;
+    useBack(c ? () => pasar(() => setOpen(null), true) : creating && mine.length ? () => setCreating(false) : null);
+    const create = (q: Cup) => pasar(() => { onChange([q, ...cups]); setCreating(false); setOpen(q.id); }), shut = () => pasar(() => setOpen(null), true);
+    if (c) return <CupView key={c.id} c={c} onBack={shut} onChange={(q) => onChange(cups.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(cups.filter((x) => x.id !== c.id)); setOpen(null); setCreating(mine.length === 1); }} />;
     if (creating) return kind === 'siete' ? <NewTour extra={extra} sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : kind === 'relampago' ? <NewQuickCup sport={sport} own={own} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : <NewNations sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} />;
     return <section className={s.form}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{TITLE[kind]}</h2>{extra}</header>
-        <ul className={s.saves}>{mine.map((q) => <li key={q.id}><button type="button" onClick={() => setOpen(q.id)}><Crest id={q.me} name={cupClub(q, q.me).name} kit={cupClub(q, q.me).kit} size={40} /><strong>{cupClub(q, q.me).name}</strong><small>{q.mode === 'relampago' ? `${q.title} · ` : `${LABEL[q.mode]} · ${q.title} ${q.year} · `}{q.champion ? finish(q) : cupGame(q)?.label}</small></button></li>)}</ul>
+        <ul className={s.saves}>{mine.map((q) => <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}><Crest id={q.me} name={cupClub(q, q.me).name} kit={cupClub(q, q.me).kit} size={40} /><strong>{cupClub(q, q.me).name}</strong><small>{q.mode === 'relampago' ? `${q.title} · ` : `${LABEL[q.mode]} · ${q.title} ${q.year} · `}{q.champion ? finish(q) : cupGame(q)?.label}</small></button></li>)}</ul>
         <button type="button" className={s.go} disabled={full} onClick={() => setCreating(true)}>{full ? `Tenés ${MAX_CUPS} copas guardadas. Borrá una para empezar otra` : 'Empezar otra'}</button>
     </section>;
 }
@@ -137,7 +138,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         const side: Side = g.h === c.me ? 0 : 1;
         const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(false); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
         return <MatchScreen sport={c.sport} home={cupTeam(c, g.h)} away={cupTeam(c, g.a)} human={side} difficulty={c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
-            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={end} onQuit={() => setPlaying(false)} />;
+            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(false), true)} />;
     }
     const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
@@ -178,12 +179,12 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
             <dl className={s.purse}><div><dt>Valoración</dt><dd>{cupLevel(c, c.me)}</dd></div>{world && <div><dt>Ranking</dt><dd className={m.pos}>{rankOf(c, c.me)}.º {arrow(c.me)}</dd></div>}</dl>
         </header>
         <Rail<CupTab> label="Secciones" value={tab} onChange={setTab} items={items} />
-        <div key={tab} className={k.pane} data-fix={tab === 'inicio' || undefined} data-board={(tab === 'tabla' && onGroup) || undefined}>
+        <Pane key={tab} at={tab === 'tabla' ? views.findIndex((q) => q.id === view) : 0} data-fix={tab === 'inicio' || undefined} data-board={(tab === 'tabla' && onGroup) || undefined}>
             {tab === 'inicio' && <div className={k.start}>
                 <div data-foot={!!g || undefined}>{g ? <article className={k.big}>
                     <h3>{g.label}</h3>
                     <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div data-tap onClick={() => setTeam(id)}><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em><TeamName onClick={() => setTeam(id)}>{name(id)} · {cupLevel(c, id)}</TeamName></em></div></Fragment>)}</div>
-                    <div className={k.acts}><button type="button" className={s.go} onClick={() => { onChange(beginCup(c)); setPlaying(true); }}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
+                    <div className={k.acts}><button type="button" className={s.go} onClick={() => pasar(() => { onChange(beginCup(c)); setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
                 </article> : <article className={s.next} data-top>
                     <h3>Terminó: {c.title}</h3>
                     <p className={s.lead}>{road?.why ? '' : `${finish(c)}. `}{verdict}</p>
@@ -221,7 +222,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 {!!c.world?.news.length && <div><h3>Campeones de {c.year - 1}</h3><ul className={m.news}>{c.world.news.map((q) => <li key={q.title}><span>{q.title}</span><b>{name(q.champion)}</b></li>)}</ul></div>}
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar la partida</button></div>
             </div>}
-        </div>
+        </Pane>
         {team && <TeamSheet key={team} sport={c.sport} female={c.gender === 'f'} team={cupTeam(c, team)} level={cupLevel(c, team)} row={T.flat().find((r) => r.id === team)} place={world ? `${rankOf(c, team)}.º del ranking mundial` : undefined} onClose={() => setTeam(null)} />}
         {calling && <CallSheet c={c} onChange={onChange} onClose={() => setCalling(false)} />}
         {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} /></Sheet>}

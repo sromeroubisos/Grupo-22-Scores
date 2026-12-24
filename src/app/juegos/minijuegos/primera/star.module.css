@@ -1,0 +1,20 @@
+/* La figura del club: panel oscuro, los colores de la camiseta en diagonal y el jugador recortado encima. */
+.star { position: relative; isolation: isolate; overflow: hidden; min-height: 210px; display: grid; grid-template-rows: 1fr auto; align-content: space-between; gap: 10px; padding: 14px 16px; background: var(--up); border-radius: 14px; }
+.star > svg { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
+.photo { position: absolute; z-index: -1; right: 4%; bottom: 0; height: 100%; } .photo canvas { display: block; width: auto; height: 100%; }
+.who { max-width: 56%; display: grid; align-content: start; gap: 2px; } .who small { font-size: 13px; font-weight: 600; color: var(--dim); } .who strong { font-size: clamp(22px, 2.1cqw, 34px); font-weight: 900; line-height: 1.05; letter-spacing: -.02em; } .who span { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.rate { position: absolute; top: 12px; right: 12px; min-width: 44px; padding: 5px 8px; text-align: center; font-size: 24px; font-weight: 900; line-height: 1; color: var(--gold); background: var(--bg); border-radius: 9px; font-variant-numeric: tabular-nums; }
+.star dl { justify-self: start; margin: 0; display: flex; gap: 6px; } .star dl div { min-width: 78px; padding: 7px 11px; background: var(--bg); border-radius: 9px; } .star dt { font-size: 13px; color: var(--dim); } .star dd { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.1; }
+/* En la ficha va más baja: el nombre ya está en el título de la ventana. */
+.star:not([data-title]) { min-height: 128px; padding: 12px 14px; }
+@container (min-width: 1100px) and (min-height: 600px) { .star:not([data-title]) { min-height: 230px; } .star:not([data-title]) .who span { font-size: 18px; } }
+
+.last { width: 100%; display: grid; gap: 4px; padding: 10px 12px 12px; text-align: left; background: var(--card); border: 0; border-radius: 12px; }
+.last > strong { display: flex; justify-content: space-between; margin-bottom: 2px; font-size: 16px; font-weight: 800; } .last > strong em { font-size: 14px; font-style: normal; font-weight: 600; color: var(--dim); }
+.game { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 38px; padding: 0 10px 0 8px; font-size: 15px; background: var(--bg); border-radius: 9px; }
+.game > i { width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-style: normal; font-weight: 900; color: #14201b; background: var(--mid); border-radius: 50%; } .game > i[data-w='G'] { background: var(--ok); } .game > i[data-w='P'] { background: var(--bad); }
+.game > span { min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--dim); } .game > span:nth-child(2) { flex-direction: row-reverse; } .game > span[data-me] { color: inherit; font-weight: 700; } .game em { min-width: 0; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.game b { min-width: 56px; padding: 4px 6px; text-align: center; font-size: 16px; font-weight: 900; line-height: 1.1; background: var(--up); border-radius: 7px; font-variant-numeric: tabular-nums; }
+
+.tactic { display: grid; gap: 10px; } .tactic figure { position: relative; margin: 0; } .tactic svg { display: block; width: 100%; height: auto; border-radius: 12px; } .tactic svg * { transition: d .2s ease-out, cx .2s ease-out, cy .2s ease-out; } .tactic figcaption { position: absolute; top: 8px; right: 8px; padding: 3px 9px; font-size: 13px; font-weight: 700; background: var(--bg); border-radius: 7px; }
+@media (prefers-reduced-motion: reduce) { .tactic svg * { transition: none; } }

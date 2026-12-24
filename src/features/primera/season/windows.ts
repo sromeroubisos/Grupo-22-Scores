@@ -3,7 +3,7 @@
  * selecciones: el club está obligado a ceder a los convocados y se arregla con el resto. En noviembre van todas; en
  * febrero, las del Seis Naciones. El Super Rugby Américas y el del Pacífico se juegan fuera de esas fechas. Puro.
  */
-import { findClub, ovr, slotsOf, type Player } from '../data/model.ts';
+import { findClub, initialOf, ovr, slotsOf, type Player } from '../data/model.ts';
 import { squadOf } from '../data/squads.ts';
 
 export interface Window { /** En qué fecha de la liga empieza. */ at: number; name: string; only?: string[] }
@@ -15,7 +15,7 @@ export const windowsOf = (league: string, rounds: number): Window[] => (NORTH.in
 export function calledAway(squad: Player[], land: string, formation: string, w: Window): { p: Player; land: string }[] {
     const slots = slotsOf('rugby', formation), out: { p: Player; land: string }[] = [];
     const l = squad.map((p) => ({ p, land: p.from ?? land })).filter((q) => !q.p.inj && (!w.only || w.only.includes(q.land))).map((q) => {
-        const id = `nat-${q.land.toLowerCase()}`, nat = findClub('rugby', id), listed = (squadOf(id)?.[q.p.pos] ?? []).some((k) => k.first === (q.p.aka?.[0] ?? q.p.first) && k.last === (q.p.aka?.[1] ?? q.p.last));
+        const id = `nat-${q.land.toLowerCase()}`, nat = findClub('rugby', id), listed = (squadOf(id)?.[q.p.pos] ?? []).some((k) => initialOf(k) === initialOf({ first: q.p.aka?.[0] ?? q.p.first }) && k.last === (q.p.aka?.[1] ?? q.p.last));
         return { ...q, by: nat ? ovr(q.p) - nat.level + (listed ? 6 : 0) : -99 };
     }).filter((q) => q.by >= 0).sort((a, b) => b.by - a.by || a.p.id.localeCompare(b.p.id));
     for (const q of l) {

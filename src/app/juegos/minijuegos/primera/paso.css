@@ -1,0 +1,16 @@
+/* El paso de una pantalla a otra. La que entra barre en diagonal a la que estaba; al volver, barre para el otro lado.
+   Es global porque los ::view-transition cuelgan de <html>. Solo rige mientras dura el paso. */
+html[data-paso] { view-transition-name: none; }
+html[data-paso] main[data-sport] { view-transition-name: primera; }
+html[data-paso]::view-transition { pointer-events: none; background: #0b130f; }
+html[data-paso]::view-transition-group(primera) { animation: none; overflow: clip; }
+html[data-paso]::view-transition-image-pair(primera) { isolation: auto; }
+html[data-paso]::view-transition-old(primera), html[data-paso]::view-transition-new(primera) { width: 100%; height: 100%; opacity: 1; mix-blend-mode: normal; }
+html[data-paso='entra']::view-transition-new(primera) { animation: primera-barre .46s cubic-bezier(.6, .05, .2, 1) both; }
+html[data-paso='entra']::view-transition-old(primera) { animation: primera-corre .46s cubic-bezier(.6, .05, .2, 1) both; }
+html[data-paso='vuelve']::view-transition-new(primera) { animation: primera-barre-atras .46s cubic-bezier(.6, .05, .2, 1) both; }
+html[data-paso='vuelve']::view-transition-old(primera) { animation: primera-corre-atras .46s cubic-bezier(.6, .05, .2, 1) both; }
+@keyframes primera-barre { from { clip-path: polygon(118% 0, 260% 0, 260% 100%, 100% 100%); } to { clip-path: polygon(-8% 0, 260% 0, 260% 100%, -26% 100%); } }
+@keyframes primera-barre-atras { from { clip-path: polygon(-160% 0, 0% 0, -18% 100%, -160% 100%); } to { clip-path: polygon(-160% 0, 126% 0, 108% 100%, -160% 100%); } }
+@keyframes primera-corre { to { transform: translateX(-6%); } }
+@keyframes primera-corre-atras { to { transform: translateX(6%); } }

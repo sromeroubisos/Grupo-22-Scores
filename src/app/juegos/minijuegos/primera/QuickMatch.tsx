@@ -6,6 +6,7 @@ import { zoneOf } from '@/features/primera/data/leagues';
 import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
 import MatchScreen from './MatchScreen';
 import { Arrow, Sheet, Stepper } from './menu';
+import { pasar } from './paso';
 import type { Prefs } from './storage';
 import { teamFlag } from '@/features/primera/data/flags';
 import { Shirt, warmShirt } from './Shirt';
@@ -55,8 +56,8 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     const near = seed === null ? ([0, 1] as const).flatMap((i) => [-1, 1].map((by) => ({ i, c: beside(i, by) }))).filter((q) => q.c) : [];
     useEffect(() => { for (const { i, c } of near) warmShirt(i ? awayKit(teams[0].kit, c.kit) : c.kit, gender === 'f', teamFlag(c.id) ? undefined : c.name, SHIRT, sport); // eslint-disable-next-line react-hooks/exhaustive-deps -- alcanza con los equipos: los vecinos salen de ellos
     }, [teams, gender, sport]);
-    const again = () => setSeed(Math.floor(Math.random() * 2 ** 31)), team = (c: Club) => (seven ? toSevenTeam(c) : toMatchTeam(sport, c)), seconds = seven ? prefs.seven ?? 180 : prefs.seconds;
-    if (seed !== null) return <MatchScreen key={seed} sport={sport} home={team(teams[0])} away={team(teams[1])} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : undefined} seed={seed} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => setSeed(null)} onQuit={() => setSeed(null)} />;
+    const again = () => pasar(() => setSeed(Math.floor(Math.random() * 2 ** 31))), team = (c: Club) => (seven ? toSevenTeam(c) : toMatchTeam(sport, c)), seconds = seven ? prefs.seven ?? 180 : prefs.seconds;
+    if (seed !== null) return <MatchScreen key={seed} sport={sport} home={team(teams[0])} away={team(teams[1])} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : undefined} seed={seed} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} />;
     const same = teams[0].id === teams[1].id;
     const diff = fresh ? 'facil' : prefs.difficulty, secs = fresh ? 240 : seconds;
     const set = (p: Partial<Prefs>) => { onPrefs({ ...prefs, ...(fresh ? { difficulty: 'facil' as const, seconds: 240 } : {}), ...p }); setFresh(false); };

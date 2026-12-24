@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, type KeyboardEvent as Press, type ReactNode } from 'react';
+import { useEffect, useRef, type HTMLAttributes, type KeyboardEvent as Press, type ReactNode } from 'react';
 import { useGlide } from './glide';
+import { usePartes, useSecciones } from './paso';
 import { useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -29,7 +30,8 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 
 /** Las secciones de una pantalla, a la izquierda: acostado sobra ancho y falta alto. */
 export function Rail<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { id: T; label: string; icon: IconName; /** Cuántas cosas esperan respuesta. */ badge?: number }[] }) {
-    return <nav className={k.rail} aria-label={label}>{items.map((q) => <button key={q.id} type="button" aria-current={value === q.id ? 'page' : undefined} onClick={() => onChange(q.id)}><Icon name={q.icon} /><span>{q.label}</span>{!!q.badge && <i>{q.badge}<span className={s.sr}> sin resolver</span></i>}</button>)}</nav>;
+    const nav = useRef<HTMLElement>(null); useSecciones(nav, items.findIndex((q) => q.id === value), items.length);
+    return <nav ref={nav} className={k.rail} aria-label={label}>{items.map((q) => <button key={q.id} type="button" aria-current={value === q.id ? 'page' : undefined} onClick={() => onChange(q.id)}><Icon name={q.icon} /><span>{q.label}</span>{!!q.badge && <i>{q.badge}<span className={s.sr}> sin resolver</span></i>}</button>)}</nav>;
 }
 
 /** Elegir con flechas. Da la vuelta al llegar al final. */
@@ -83,4 +85,10 @@ export function Confirm({ title, text, yes, no = 'Dejarlo como está', danger, o
         {text && <p className={k.say}>{text}</p>}
         <div className={k.ask}><button type="button" className={danger ? s.danger : s.go} disabled={off} onClick={late(onYes)}>{yes}</button><button type="button" className={s.alt} onClick={late(onNo ?? onClose)}>{no}</button></div>
     </Sheet>;
+}
+
+/** Lo que se ve de una sección. `at` es la parte abierta: al cambiarla, entra desde el lado de su pastilla. */
+export function Pane({ at, ...rest }: { at: number } & HTMLAttributes<HTMLDivElement> & { [data: `data-${string}`]: unknown }) {
+    const box = useRef<HTMLDivElement>(null); usePartes(box, at);
+    return <div ref={box} className={k.pane} {...rest} />;
 }

@@ -18,7 +18,7 @@ export function useGlide(box: RefObject<HTMLDivElement | null>, onGone: () => vo
     useEffect(() => { gone.current = onGone; });
     /** Lo que hay que bajarla para que no se vea. */
     const span = () => { const el = box.current!, veil = el.parentElement!; return veil.clientHeight - el.offsetTop; };
-    const paint = () => { const el = box.current; if (!el) return; const q = st.current; el.style.transform = q.y ? `translateY(${q.y}px)` : ''; el.parentElement!.style.setProperty('--dim', String(Math.min(1, Math.max(0, 1 - q.y / span())))); };
+    const paint = () => { const el = box.current; if (!el) return; const q = st.current; el.style.transform = q.y ? `translateY(${q.y}px)` : ''; el.parentElement!.style.setProperty('--shade', String(Math.min(1, Math.max(0, 1 - q.y / span())))); };
     const run = (to: number, damp = 1) => {
         const q = st.current; q.to = to; q.damp = damp; cancelAnimationFrame(q.raf); q.last = performance.now();
         const tick = (now: number) => {

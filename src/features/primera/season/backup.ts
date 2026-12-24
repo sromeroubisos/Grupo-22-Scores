@@ -5,6 +5,7 @@
 import { hashSeed } from '../../career/engine/random.ts';
 import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
 import { shapeOf } from '../data/regions.ts';
+import { soundYouth } from './inferiores.ts';
 import { soundCups, soundYear } from './memory.ts';
 import { CAREER_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, standings, teamFor, trophies, type Career } from './club.ts';
 
@@ -47,13 +48,15 @@ export function sound(c: Career): boolean {
     if (!nums.every(num) || !lists.every(Array.isArray) || !(c.gender === 'f' || c.gender === 'm')) return false;
     const y = c.you;
     if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
-    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p)];
+    if (c.inf !== undefined && (!soundYouth(c.inf) || c.inf.kids.some((k) => c.squad.some((p) => p.id === k.id)))) return false;
+    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? [])];
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= 99))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
     if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
+    if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;
     const real = c.real;
     if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && real.home && str(real.zone) && str(real.land))) return false;
     if (c.ut && !(Array.isArray(c.ut.album) && c.ut.own && Object.values(c.ut.own).every(num) && num(c.ut.bought) && (!c.ut.open || Array.isArray(c.ut.open.cards)))) return false;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FORMATIONS, SEVEN, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
+import { FORMATIONS, nameOf, SEVEN, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
 import { flagOf } from '@/features/primera/data/flags';
 import { contrast } from '@/features/primera/render/figure';
 import { linesOf } from '@/features/primera/data/lines';
@@ -49,7 +49,7 @@ function One({ sport, female, team, rival, title, onDone, onRival }: Side) {
                     <div className={s.face}><i className={s.num}>{line.nums[i]}</i><Face shot="busto" {...who(p, line.nums[i] - 1)} />
                         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
                         {f && <img src={f} alt="" width={34} height={24} loading="lazy" decoding="async" />}
-                        <p><small>{p.first}</small><strong data-long={p.last.length > 9 || undefined}>{p.last}</strong></p></div>
+                        <p><strong data-long={nameOf(p).length > 9 || undefined}>{nameOf(p)}</strong></p></div>
                 </div></article>; })}</div>}
         </div>
         <aside className={s.band}><small>{title}</small><Crest id={team.id} name={team.name} kit={team.kit} size={64} /><strong key={at} role="status">{line?.name ?? (at < 0 ? 'Formación' : 'El equipo')}</strong></aside>

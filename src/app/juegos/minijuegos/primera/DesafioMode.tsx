@@ -7,6 +7,7 @@ import { armar, desafioDe, fechaLarga, historia, objetivo, puntos } from '@/feat
 import { anotar, leer, mandar, ponerApodo, tiempos, type Fila, type Tabla } from './desafioTiempos';
 import MatchScreen, { type Late } from './MatchScreen';
 import { Arrow, Sheet } from './menu';
+import { pasar } from './paso';
 import { today } from './storage';
 import { BigCrest } from './ui';
 import s from './game.module.css';
@@ -41,8 +42,8 @@ export default function DesafioMode({ onBack }: { onBack: () => void }) {
         latePanel={(r) => <><h2>{r.made ? 'Desafío cumplido' : 'Esta vez no se dio'}</h2>
             {r.made && <p className={d.won}><b>{pts(puntos(Math.round(r.live * 1000)))}</b> puntos en {seg(r.live * 1000)}</p>}
             <p>{historia(q)}</p>
-            <div className={g.row}><button type="button" data-main data-first onClick={() => setTry(try_ + 1)}>{r.made ? 'Bajar el tiempo' : 'Probar de nuevo'}</button><button type="button" onClick={() => { setTry(0); if (r.made && atras === 0) setOpen(true); }}>{r.made && atras === 0 ? 'Ver la tabla' : 'Salir'}</button></div></>}
-        onEnd={() => setTry(0)} onQuit={() => setTry(0)} />;
+            <div className={g.row}><button type="button" data-main data-first onClick={() => setTry(try_ + 1)}>{r.made ? 'Bajar el tiempo' : 'Probar de nuevo'}</button><button type="button" onClick={() => pasar(() => { setTry(0); if (r.made && atras === 0) setOpen(true); }, true)}>{r.made && atras === 0 ? 'Ver la tabla' : 'Salir'}</button></div></>}
+        onEnd={() => pasar(() => setTry(0), true)} onQuit={() => pasar(() => setTry(0), true)} />;
 
     return <section className={`${k.match} ${d.day}`}>
         <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Desafío del día</h2><button type="button" className={`${s.alt} ${d.board}`} onClick={() => setOpen(true)}>Tabla mundial</button></header>
@@ -55,7 +56,7 @@ export default function DesafioMode({ onBack }: { onBack: () => void }) {
         <div className={d.days}><button type="button" aria-label="Día anterior" disabled={atras >= ATRAS} onClick={() => setAtras(atras + 1)}><Arrow back /></button>
             <p aria-live="polite"><strong>{atras === 0 ? 'Hoy' : atras === 1 ? 'Ayer' : `Hace ${atras} días`}</strong><span>{best ? `Tu mejor: ${pts(puntos(best))} puntos en ${seg(best)}${atras === 0 && mine ? `. Vas ${mine.pos}.º` : ''}` : atras ? 'No suma a la tabla mundial' : 'Cuanto antes lo logres, más puntos'}</span></p>
             <button type="button" aria-label="Día siguiente" disabled={atras === 0} onClick={() => setAtras(atras - 1)}><Arrow /></button></div>
-        <div className={k.play}><button type="button" className={s.go} onClick={() => setTry(Date.now())}>Jugar con {yo.name}</button></div>
+        <div className={k.play}><button type="button" className={s.go} onClick={() => pasar(() => setTry(Date.now()))}>Jugar con {yo.name}</button></div>
         {open && <Sheet wide title="Tabla mundial" onClose={() => setOpen(false)}><Mundial tabla={tabla} state={state} signed={!!uid} pending={!!mios[hoy]?.sin} onNick={refresh} /></Sheet>}
     </section>;
 }

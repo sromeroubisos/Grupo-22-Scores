@@ -1,13 +1,28 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { awayWord, boardName, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import { useState, type ReactNode } from 'react';
+import { awayWord, boardName, initialOf, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
 import { Shirt } from './Shirt';
 import s from './game.module.css';
 import k from './menu.module.css';
+import m from './modes.module.css';
 
 /** Cuánto le queda en las piernas, o cuánto falta para que vuelva. */
 export function Energy({ p }: { p: Player }) { return p.inj ? <em className={s.hurt}>{awayWord(p)}: {p.inj} {p.inj === 1 ? 'fecha' : 'fechas'}</em> : <i className={s.energy} title={`Energía ${p.energy}`}><u data-low={p.energy < 60 || undefined} style={{ width: `${p.energy}%` }} /></i>; }
+
+/** El nombre de un jugador, para cambiarlo sin salir de la ficha: la inicial y el apellido. */
+export function PlayerName({ p, onSave }: { p: Player; onSave: (first: string, last: string) => void }) {
+    const [on, setOn] = useState(false), [first, setFirst] = useState(initialOf(p)), [last, setLast] = useState(p.last), was = p.aka;
+    const open = () => { setFirst(initialOf(p)); setLast(p.last); setOn(true); }, save = (a: string, b: string) => { onSave(a, b); setOn(false); };
+    if (!on) return <button type="button" className={s.alt} onClick={open}>Cambiar el nombre</button>;
+    return <form className={`${s.fields} ${m.rename}`} onSubmit={(e) => { e.preventDefault(); if (last.trim()) save(first === initialOf(p) ? p.first : first, last); }}>
+        <label>Inicial<input value={first} maxLength={1} autoComplete="off" onChange={(e) => setFirst(e.target.value)} /></label>
+        <label>Apellido<input value={last} maxLength={20} autoComplete="off" onChange={(e) => setLast(e.target.value)} /></label>
+        <button type="submit" className={s.go} disabled={!last.trim()}>{last.trim() ? 'Guardar' : 'Falta el apellido'}</button>
+        <button type="button" className={s.alt} onClick={() => setOn(false)}>Cancelar</button>
+        {was && <button type="button" className={s.alt} onClick={() => save(...was)}>Volver a {nameOf({ first: was[0], last: was[1] })}</button>}
+    </form>;
+}
 
 /** El equipo: los titulares sobre la cancha y los suplentes al costado. Lo usan Mi Club y el editor de equipos. */
 export function TeamBoard({ sport, formation, squad, kit, female, sel, onTap, onClear, blocked, live, day, children }: { sport: Sport; formation: string; squad: Player[]; kit: Kit; female?: boolean; /** El lugar elegido, o -1. */ sel: number; onTap: (i: number) => void; onClear?: () => void; blocked?: (i: number) => boolean; /** Muestra cansancio, lesiones y suspensiones. */ live?: boolean; /** Cuántos entran en la planilla del partido, si hay más gente. */ day?: number; /** Lo que va arriba del banco. */ children?: ReactNode }) {

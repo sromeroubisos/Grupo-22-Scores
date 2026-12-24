@@ -95,7 +95,9 @@ export interface Player {
 }
 
 /** Cómo se lo nombra en todo el juego: inicial y apellido. */
-export const nameOf = (p: Pick<Player, 'first' | 'last'>) => { const i = [...p.first.trim()][0]; return i ? `${i.toUpperCase()}. ${p.last}` : p.last; };
+export const nameOf = (p: Pick<Player, 'first' | 'last'>) => { const i = initialOf(p); return i ? `${i}. ${p.last}` : p.last; };
+/** Lo único del nombre de pila que se muestra. */
+export const initialOf = (p: Pick<Player, 'first'>) => ([...p.first.trim()][0] ?? '').toUpperCase();
 /** Por qué no puede jugar, en una palabra. */
 export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
 /** Para la pizarra, donde no entra un apellido doble: queda el primero, con su partícula (De Vértiz, Di Capua). */
@@ -202,7 +204,7 @@ function asKnown(p: Player, q: Known, home: string, more: number): Player {
     for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
     for (const s of SKILL_KEYS) sk[s] = Math.round(sk[s]);
     const now = Math.round(ovrIn(sk, p.pos)), up = q.tag === 'J' ? 20 : q.tag === 'j' ? 14 : q.age <= 20 ? 10 : q.age <= 24 ? 6 : q.age <= 27 ? 2 : 0;
-    const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: rng.int(0, 2) as Look['style'], f: hashSeed(`cara:${q.first} ${q.last}`) } };
+    const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: (p.look.style === 3 ? 3 : rng.int(0, 2)) as Look['style'], f: hashSeed(`cara:${q.first} ${q.last}`) } };
     if (q.from === 'ARG') delete out.from; else if (q.from) out.from = q.from;
     return out;
 }
@@ -345,7 +347,7 @@ export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?:
 }
 const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
 /** Los del seven argentino, en el orden de los puestos: en esa cancha no juegan los del quince. */
-const PUMAS7 = ['Matías/Osadczuk', 'Agustín/Fraga', 'Matteo/Graziano', 'Santiago/Vera Feld', 'Joaquín/Pellandini', 'Santiago/Mare', 'Marcos/Moneta', 'Pedro/De Haro', 'Gregorio/Pérez Pardo', 'Tomás/Elizalde', 'Luciano/González', 'Tobías/Wade'];
+const PUMAS7 = ['M/Osadczuk', 'A/Fraga', 'M/Graziano', 'S/Vera Feld', 'J/Pellandini', 'S/Mare', 'M/Moneta', 'P/De Haro', 'G/Pérez Pardo', 'T/Elizalde', 'L/González', 'T/Wade'];
 /** El plantel de seven de un equipo: siete y cinco. Si el equipo se armó a mano, sale de su propia gente. */
 export function toSevenTeam(club: Club, level = club.level): MatchTeam {
     const base = toMatchTeam('rugby', club, level), tactics = { ...base.tactics, formation: SEVEN };

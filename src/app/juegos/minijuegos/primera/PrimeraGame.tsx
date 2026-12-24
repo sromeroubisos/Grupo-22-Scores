@@ -24,6 +24,7 @@ import PracticeMode from './PracticeMode';
 import QuickMatch from './QuickMatch';
 import { emptySave, load, store, type Save } from './storage';
 import TeamEditor from './TeamEditor';
+import { onBand, pasar } from './paso';
 import { BigCrest, Crest, useBack, useBackRoot, useNoPull } from './ui';
 import { Shield } from './Shield';
 import s from './game.module.css';
@@ -36,7 +37,10 @@ const LIBRES: Screen[] = ['practice', 'teams', 'edits'];
 const nuevo = (v: Save) => !v.prefs.met && !v.career && !v.pros.length && !v.cups.length && !v.leagues.length;
 
 export default function PrimeraGame({ sport }: { sport: Sport }) {
-    const [screen, setScreen] = useState<Screen>('home');
+    const [screen, put] = useState<Screen>('home'), [wipe, setWipe] = useState<{ n: number; back: boolean } | null>(null);
+    /** Pasa de pantalla con el barrido: para adelante al entrar a un modo, para atrás al volver a la portada. */
+    const setScreen = (id: Screen) => { if (id !== screen) pasar(() => put(id), id === 'home'); };
+    useEffect(() => { onBand(setWipe); return () => onBand(() => {}); }, []);
     const [save, setSave] = useState<Save | null>(null), [old, setOld] = useState(false), [lost, setLost] = useState(false), [making, setMaking] = useState(false);
     const [perfil, setPerfil] = useState<Perfil | null>(null), [ask, setAsk] = useState<ModoId | 'debut' | null>(null), [quiso, setQuiso] = useState<Screen>('home');
     const uid = useAuth().user?.id ?? null, [taken, setTaken] = useState(false);
@@ -53,7 +57,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
         return () => { off = true; };
     }, [uid, nombre, de]);
     const saveYou = (p: Perfil) => { guardarPerfil(p); setPerfil(p); };
-    useEffect(() => { const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) setScreen('perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) setScreen('intro'); }, [sport]);
+    useEffect(() => { const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) put('perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
     const up = useCallback((patch: Partial<Save>) => setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }), []);
     const setPro = useCallback((i: number, c: Career | null) => setSave((p) => { const pros = p!.pros.slice(); if (c) pros[Math.min(i, pros.length)] = c; else pros.splice(i, 1); const n = { ...p!, pros }; setLost(!store(n)); return n; }), []), setCups = useCallback((cups: Save['cups']) => up({ cups }), [up]);
     const page = useRef<HTMLElement>(null), ready = !!save;
@@ -83,6 +87,7 @@ export default function PrimeraGame({ sport }: { sport: Sport }) {
     const tile = (id: Screen, sub: string, art?: ReactNode, main?: boolean) => <button type="button" className={k.tile} data-main={main || undefined} data-side={art ? true : undefined} disabled={!save} onClick={() => enter(id)}>{art && <span className={k.art} aria-hidden="true">{art}</span>}<strong>{LABEL[id]}</strong>{sub && <span>{sub}</span>}</button>;
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
     return <main ref={page} className={s.page} data-sport={sport} data-toques>
+        {wipe && <span key={wipe.n} className={s.wipe} data-franja data-back={wipe.back || undefined} aria-hidden="true" onAnimationEnd={() => setWipe(null)} />}
         {screen !== 'home' && <h1 className={s.sr}>Primera {sport === 'rugby' ? 'Rugby' : 'Hockey'}: {LABEL[screen]}</h1>}
         {screen === 'home' && !taken && <div className={k.home}>
             <header className={k.homeBar}><h1>Primera {R ? 'Rugby' : 'Hockey'}</h1>

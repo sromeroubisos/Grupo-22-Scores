@@ -13,7 +13,7 @@ import Bracket from './Bracket';
 import { EmblemMark } from './emblem';
 import Fixture from './Fixture';
 import Scorers from './Scorers';
-import { Crest, Table, TeamName } from './ui';
+import { Crest, rivalIn, Table, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -37,7 +37,7 @@ const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : 'Cua
 /** Un torneo por dentro. */
 export function AroundView({ cupos, sport, t, part, name, kit, onTeam, female, seed, squad }: Teams & { cupos?: Cupos; sport: Sport; t: Around; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
     if (part === 'goleo') return <Scorers sport={sport} female={female} results={t.results} squad={squad} seed={seed} name={name} kit={kit} />;
-    if (part === 'tabla' && !t.knockout) return <Table sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} zone={(_, i) => t.zones ? t.zones[i] ?? null : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.cut, up: t.up, down: t.down, to: t.to, cupos }, i)} />;
+    if (part === 'tabla' && !t.knockout) return <Table sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(_, i) => t.zones ? t.zones[i] ?? null : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.cut, up: t.up, down: t.down, to: t.to, cupos }, i)} />;
     if (part === 'playoffs') { const on = t.now === t.rounds.length; return <>{!on && <p className={m.bracketNote}>{t.now ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket stages={t.now ? bracketOf(t.rows.slice(0, t.cut).map((r) => r.id), t.ko) : emptyBracket(t.cut)} last={t.rounds.length} name={name} kit={kit} onTeam={onTeam} /></>; }
     const side = (id: string, won: boolean) => <span data-win={won || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>;
     return <div className={s.cols} data-one={!t.knockout || !t.ko.length || undefined}>

@@ -5,7 +5,7 @@
 .face { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
 .face > div { min-height: 0; max-height: 100%; display: grid; grid-template-rows: minmax(0, auto) auto 27px; justify-items: center; align-content: center; gap: 4px; text-align: center; }
 .face > div:first-child { grid-column: 1; } .face > div:nth-child(2) { grid-column: 3; } .face > div, .score { grid-row: 1; }
-.face > div > :is(svg, canvas, img) { min-height: 0; height: 100%; height: min(34cqh, 17cqw); width: auto; max-width: 100%; }
+.face > div > :is(svg, canvas, img) { min-height: 0; height: 100%; height: min(34cqh, 17cqw, max(52px, 100cqh - 312px)); width: auto; max-width: 100%; }
 .face strong { font-size: clamp(17px, 2.3cqw, 32px); font-weight: 900; line-height: 1.05; }
 .face small { padding: 2px 10px; font-size: 13px; font-weight: 700; background: #ffe14d; color: #14201b; border-radius: 6px; }
 .score { grid-column: 2; margin: 0; display: grid; justify-items: center; gap: 4px; }
