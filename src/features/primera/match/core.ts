@@ -49,8 +49,8 @@ export interface Input {
     mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button; /** El choque, en rugby. */ e?: Button;
     /** Pase directo (rugby): para qué lado de la cancha se apunta, si es largo, y si sale en este paso. */
     side?: number; far?: boolean; pass?: boolean;
-    /** Hacia dónde apunta la patada cuando se arrastra el botón. Sin esto, manda el stick. */
-    ax?: number; az?: number;
+    /** Cuánto se abre la patada al arrastrar el botón, de -1 a 1 en z. Sin esto, manda el stick. */
+    az?: number;
 }
 const btn = (): Button => ({ down: false, hit: false, up: false, held: 0 });
 export const emptyInput = (): Input => ({ mx: 0, mz: 0, sprint: false, a: btn(), b: btn(), c: btn(), d: btn(), e: btn() });
@@ -115,7 +115,7 @@ export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: strin
 export interface LateStart {
     minute: number; score: [number, number]; poss: Side; from: 'ruck' | 'scrum' | 'line';
     /** Metros pasando la mitad de la cancha, para el lado que ataca `poss`. */ x: number; z: number;
-    /** Diferencia de puntos con la que `poss` cumple y se corta el partido. */ need: number;
+    /** Diferencia de puntos con la que `poss` cumple, si la sostiene hasta el final. */ need: number;
 }
 /** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
 export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }

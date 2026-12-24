@@ -24,6 +24,8 @@ export function squadOf(id: string): RealSquad | undefined {
 }
 /** El nivel que sale del plantel. Sin plantel conocido, no hay. */
 export const levelFrom = (id: string): number | undefined => SRA_LEVELS[id] ?? WORLD_LEVELS[id] ?? (Object.hasOwn(CLUB_SQUADS, id) ? parseInt(CLUB_SQUADS[id], 10) : undefined);
+/** Todos los que están en algún plantel. */
+export const allSquads = (): Known[] => [...new Set([...Object.keys(SRA_SQUADS), ...Object.keys(WORLD_SQUADS), ...Object.keys(CLUB_SQUADS)])].flatMap((id) => Object.values(squadOf(id) ?? {}).flat());
 let clubs: Map<string, string> | null = null;
 /** En qué club juega, por nombre. */
 export function clubOfKnown(first: string, last: string): string | undefined {

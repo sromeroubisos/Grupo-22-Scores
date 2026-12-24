@@ -6,16 +6,19 @@ import { nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type
 import { CONTINENTS } from '@/features/primera/data/names';
 import { FORFEIT } from '@/features/primera/season/club';
 import { DIFFICULTIES, type Difficulty, type Side } from '@/features/primera/match/core';
-import { cupWin, advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, landIn, logOf, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
+import { cupWin, advanceCup, agenda, beginCup, callClosed, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inPlaces, landIn, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, STOPS, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
+import { cupStages, toursOf } from '@/features/primera/season/tours';
 import { placeOf, regionOf, swaps } from '@/features/primera/season/world';
 import { openCupos, SIDE_NAME, sideOf } from '@/features/primera/season/cupos';
 import { CallSheet, NationalTeam } from './Callup';
 import CuposTable, { CuposHelp } from './Cupos';
 import CupWon from './CupWon';
+import Bracket from './Bracket';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
+import { groupName as nameGroup, Groups, partsOf, passText, TourBar, TourList, TourView, type TourPart } from './Torneos';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { pasar } from './paso';
 import { Arrow, Confirm, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
@@ -120,7 +123,9 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
 const where = (zone: string, l: string[]) => (zone === 'todas' ? l : l.filter((id) => regionOf(id) === zone));
 type CupTab = 'inicio' | 'tabla' | 'ranking' | 'cupos' | 'mundo' | 'plantel' | 'historia';
 function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup) => void; onBack: () => void; onDelete: () => void }) {
-    const [playing, setPlaying] = useState(false), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [day, setDay] = useState(0), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
+    const [playing, setPlaying] = useState(false), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [tour, setTour] = useState<string | null>(null), [part, setPart] = useState<TourPart>('grupos'), [group, setGroup] = useState(-1), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
+    /** Todos los torneos que se pueden mirar. En una copa suelta hay uno solo. */
+    const tours = useMemo(() => (c.mode === 'relampago' ? [] : toursOf(c)), [c]);
     /** Cómo salió el último partido, en una línea. */
     const tell = (q: Result) => { const home = q.h === c.me, my = home ? q.hs : q.as, his = home ? q.as : q.hs; setSaid(`${my > his ? 'Ganaste' : my < his ? 'Perdiste' : 'Empataste'} ${my}-${his} con ${cupClub(c, home ? q.a : q.h).name}.`); };
     const sim = (e: MouseEvent) => {
@@ -149,16 +154,15 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     const upN = regional && !goal && c.groups.length === 1 && ladder.div ? swaps(divs[ladder.div - 1], divs[ladder.div]) : 0, downN = regional && !goal && c.groups.length === 1 && ladder.div + 1 < divs.length ? swaps(divs[ladder.div], divs[ladder.div + 1]) : 0;
     const arrow = (id: string) => (up[id] ? <i data-up={up[id] > 0 || undefined}>{up[id] > 0 ? '▲' : '▼'}{Math.abs(up[id])}<span className={s.sr}>{up[id] > 0 ? ' puestos arriba' : ' puestos abajo'}</span></i> : null);
     const row = (id: string) => <li key={id} value={pos.indexOf(id) + 1} data-me={id === c.me || undefined}><u>{pos.indexOf(id) + 1}</u><Crest id={id} name={name(id)} kit={club(id).kit} size={22} /><span>{name(id)}</span>{arrow(id)}<b>{c.rank[id].toFixed(1).replace('.', ',')}</b></li>;
-    const inside = inPlaces(c), one = ['repechaje', 'previa', 'repesca'].includes(c.comp), shown = where(zone, pos), log = c.log ?? [], play = log[Math.min(day, log.length - 1)];
-    const out = roadOut(c), groupName = (i: number) => (c.groups.length === 1 ? 'Tabla' : c.cross ? (i ? 'Sur' : 'Norte') : `Grupo ${'ABCDEFGH'[i]}`);
-    const groups = c.groups.map((_, i) => i).sort((a, b) => Number(b === at) - Number(a === at) || a - b);
+    const inside = inPlaces(c), one = ['repechaje', 'previa', 'repesca'].includes(c.comp), shown = where(zone, pos), inTour = tab === 'mundo' ? tours.find((q) => q.id === tour) : undefined;
+    const out = roadOut(c), groupName = (i: number) => nameGroup(c, i);
     const step = !!c.road && !!c.road.region || !!c.road && c.road.stage !== 'regional' || !!c.world?.qual;
     const verdict = out ? `No clasificaste. ${road?.why ?? ''}` : c.world?.duel ? (c.champion === c.world.duel[0] ? 'Nadie cambia de división.' : 'Cambian de división.') : step && !c.world?.direct.includes(c.me) ? `${roadIn(c) ? 'Clasificaste al Mundial.' : 'Todavía hay otra chance.'} ${road?.why ?? ''}` : c.champion === c.me ? '' : `Campeón: ${c.champion && name(c.champion)}.`;
     // El cuadro va al lado del partido si no hay tablas: ninguna columna queda vacía.
     const bracket = c.ko.slice().reverse().map((k) => <div key={`r-${k.pairs.length}`}><h3>{c.comp === 'repechaje' ? 'Partido único' : roundName(k.pairs.length * 2)}</h3><ul className={s.results}>{k.pairs.map(([h, a], i) => { const r = k.results[i], w = r && winnerOf(r); return <li key={h}><span data-win={w === h || undefined}><Flag id={h} /> {name(h)}</span><b>{r ? `${r.hs}-${r.as}` : 'vs'}</b><span data-win={w === a || undefined}><Flag id={a} /> {name(a)}</span></li>; })}</ul></div>);
     const games = cupRounds(c); let date = 0; for (let n = c.results.length; date < games.length && n >= games[date].length; date++) n -= games[date].length;
     const main = T[at], here = main ? main.findIndex((r) => r.id === c.me) : -1, from5 = main ? Math.max(0, Math.min(here - 2, main.length - 5)) : 0;
-    const items: { id: CupTab; label: string; icon: IconName }[] = ([['inicio', 'Inicio', 'inicio'], ['tabla', T.length ? 'Tabla' : 'Cuadro', 'tabla'], ...(world || c.tour ? [['ranking', c.tour ? 'Circuito' : 'Ranking', 'ranking'] as const] : []), ...(cupos ? [['cupos', 'Cupos', 'ranking'] as const] : []), ...(c.log?.length ? [['mundo', 'Mundo', 'mundo'] as const] : []), ...(c.mode !== 'relampago' ? [['plantel', 'Plantel', 'plantel'] as const] : []), ['historia', 'Historia', 'historia']] as [CupTab, string, IconName][]).map(([id, label, icon]) => ({ id, label, icon }));
+    const items: { id: CupTab; label: string; icon: IconName }[] = ([['inicio', 'Inicio', 'inicio'], ['tabla', T.length ? 'Tabla' : 'Cuadro', 'tabla'], ...(world || c.tour ? [['ranking', c.tour ? 'Circuito' : 'Ranking', 'ranking'] as const] : []), ...(cupos ? [['cupos', 'Cupos', 'ranking'] as const] : []), ...(tours.length > 1 ? [['mundo', 'Torneos', 'mundo'] as const] : []), ...(c.mode !== 'relampago' ? [['plantel', 'Plantel', 'plantel'] as const] : []), ['historia', 'Historia', 'historia']] as [CupTab, string, IconName][]).map(([id, label, icon]) => ({ id, label, icon }));
     /** Lleva a tu fila moviendo solo la lista: `scrollIntoView` corre también la pantalla y corta el encabezado. */
     const seek = () => {
         const li = list.current?.querySelector<HTMLElement>('[data-me]'); let box = li?.parentElement ?? null;
@@ -169,9 +173,9 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         box.scrollTop = y - (box.clientHeight - li.offsetHeight) / 2;
     };
     const pick = <div className={m.filter}><label><span className={s.sr}>Continente</span><select value={zone} onChange={(e) => setZone(e.target.value)}><option value="todas">Todo el mundo: {pos.length}</option>{CONTINENTS.map((q) => <option key={q} value={q}>{q}</option>)}</select></label>{shown.includes(c.me) && <button type="button" className={m.seek} onClick={seek}>Tu puesto: {rankOf(c, c.me)}.º</button>}</div>;
-    // Un grupo por vez, y el tuyo primero al entrar.
-    const views = [...c.groups.map((_, i) => ({ id: `g${i}`, label: c.groups.length > 4 ? `Gr. ${'ABCDEFGH'[i]}` : groupName(i) })).filter((_, i) => !!T[i]), ...(c.ko.length ? [{ id: 'cuadro', label: 'Cuadro' }] : []), ...(games.length ? [{ id: 'partidos', label: 'Partidos' }] : [])];
-    const view = views.some((q) => q.id === asked) ? asked! : views.find((q) => q.id === `g${at}`)?.id ?? views[0]?.id ?? 'cuadro', onGroup = view.startsWith('g');
+    // El tuyo primero al entrar, y al lado todos juntos. Desde ahí se abre cualquiera.
+    const home = Math.max(0, at), views = [...(T.length ? [{ id: `g${home}`, label: groupName(home) }] : []), ...(T.length > 1 ? [{ id: 'todos', label: 'Grupos' }] : []), ...(asked && /^g\d$/.test(asked) && asked !== `g${home}` && T[Number(asked[1])] ? [{ id: asked, label: groupName(Number(asked[1])) }] : []), ...(c.ko.length || c.advance ? [{ id: 'cuadro', label: 'Cuadro' }] : []), ...(games.length ? [{ id: 'partidos', label: 'Partidos' }] : [])];
+    const view = views.some((q) => q.id === asked) ? asked! : views[0]?.id ?? 'cuadro', onGroup = view.startsWith('g'), shownGroup = Number(view.slice(1));
     return <section className={k.hub}>
         <header className={k.hubBar}>
             <button type="button" className={s.back} onClick={onBack}>Volver</button>
@@ -179,7 +183,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
             <dl className={s.purse}><div><dt>Valoración</dt><dd>{cupLevel(c, c.me)}</dd></div>{world && <div><dt>Ranking</dt><dd className={m.pos}>{rankOf(c, c.me)}.º {arrow(c.me)}</dd></div>}</dl>
         </header>
         <Rail<CupTab> label="Secciones" value={tab} onChange={setTab} items={items} />
-        <Pane key={tab} at={tab === 'tabla' ? views.findIndex((q) => q.id === view) : 0} data-fix={tab === 'inicio' || undefined} data-board={(tab === 'tabla' && onGroup) || undefined}>
+        <Pane key={tab} at={tab === 'tabla' ? views.findIndex((q) => q.id === view) : inTour ? 1 + partsOf(inTour).indexOf(part) * 10 + (part === 'grupos' ? group + 1 : 0) : 0} data-fix={tab === 'inicio' || undefined} data-board={(tab === 'tabla' && (onGroup || view === 'todos')) || (inTour?.q && part === 'grupos') || undefined}>
             {tab === 'inicio' && <div className={k.start}>
                 <div data-foot={!!g || undefined}>{g ? <article className={k.big}>
                     <h3>{g.label}</h3>
@@ -205,15 +209,15 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 {c.tour && <p className={s.note}>{tourOver(c) ? `Terminó el circuito. Campeón: ${name(tourTable(c)[0].id)}.` : `Etapa ${c.tour.stop + 1} de ${STOPS.length}. Pasan los dos primeros de cada grupo y los dos mejores terceros.`}</p>}
                 </div>
             </div>}
-            {tab === 'tabla' && <><nav className={k.sub} aria-label="Grupos y cruces" data-many={views.length > 5 || undefined}>{views.map((q) => <button key={q.id} type="button" aria-current={view === q.id ? 'page' : undefined} onClick={() => setView(q.id)}><span>{q.label}</span></button>)}</nav>
-                {onGroup ? groups.filter((i) => `g${i}` === view).map((i) => <Table onTeam={setTeam} key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? (inside.get(r.id) === 'mundial' ? { kind: 'playoff', label: 'Al Mundial' } : { kind: 'playoff2', label: 'Repechaje' }) : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'cuadro' ? <div className={s.cols}>{bracket}</div> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture onTeam={setTeam} key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
+            {tab === 'tabla' && <><nav className={k.sub} aria-label="Grupos y cruces">{views.map((q) => <button key={q.id} type="button" aria-current={view === q.id ? 'page' : undefined} onClick={() => setView(q.id)}><span>{q.label}</span></button>)}</nav>
+                {onGroup ? [shownGroup].map((i) => <Table onTeam={setTeam} key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? (inside.get(r.id) === 'mundial' ? { kind: 'playoff', label: 'Al Mundial' } : { kind: 'playoff2', label: 'Repechaje' }) : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'todos' ? <>{(qualHint(c) || passText(c)) && <p className={m.bracketNote}>{qualHint(c) || passText(c)}</p>}<Groups q={c} me={c.me} places={inside} name={name} kit={(id) => club(id).kit} onPick={(i) => setView(`g${i}`)} /></> : view === 'cuadro' ? <>{!c.ko.length && <p className={m.bracketNote}>{passText(c)} El cuadro se arma cuando terminan los grupos.</p>}<Bracket stages={cupStages(c)} me={c.me} name={name} kit={(id) => club(id).kit} onTeam={setTeam} /></> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture onTeam={setTeam} key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
             {tab === 'ranking' && <div className={s.narrow}>
                 {c.tour && <div className={m.rank}><h3>Tabla del circuito</h3><ol>{tourTable(c).map((q, i) => <li key={q.id} value={i + 1} data-me={q.id === c.me || undefined}><u>{i + 1}</u><Crest id={q.id} name={name(q.id)} kit={club(q.id).kit} size={22} /><span>{name(q.id)}</span><b>{q.points}</b></li>)}</ol></div>}
                 {world && <div className={m.rank}><h3>Ranking mundial</h3>{pick}<ol ref={list}>{shown.map(row)}</ol></div>}
             </div>}
             {tab === 'cupos' && cupos && <div className={s.stack}><h3>Cupos {closed ? c.year + 1 : c.year}</h3><CuposTable q={cupos} land={landIn(c, c.me)} year={closed ? c.year + 1 : c.year} />{cupos.news.length > 0 && <p className={m.flag}>{cupos.news.join(' ')}</p>}<CuposHelp /></div>}
-            {tab === 'mundo' && play && <div className={s.stack}><div className={m.filter}><label><span className={s.sr}>Qué se jugó</span><select value={log.indexOf(play)} onChange={(e) => setDay(Number(e.target.value))}>{log.map((q, i) => <option key={`${q.t}-${log.length - i}`} value={i}>{q.t} · {q.y}</option>)}</select></label></div>
-                <ul className={`${s.results} ${m.world}`}>{logOf(c, play).map((r, i) => <li key={i} data-me={r.h === c.me || r.a === c.me || undefined}><span data-win={r.hs > r.as || undefined}><Flag id={r.h} /> {name(r.h)}</span><b>{r.hs}-{r.as}</b><span data-win={r.as > r.hs || undefined}><Flag id={r.a} /> {name(r.a)}</span></li>)}</ul></div>}
+            {tab === 'mundo' && (inTour ? <><TourBar t={inTour} part={part} group={group} onBack={() => setTour(null)} onPart={(q) => { setPart(q); setGroup(-1); }} /><TourView sport={c.sport} t={inTour} part={part} group={group} onGroup={setGroup} me={c.me} name={name} kit={(id) => club(id).kit} onTeam={setTeam} /></>
+                : <TourList sport={c.sport} list={tours} name={name} onPick={(id) => { if (id === 'hoy') { setTab('tabla'); return; } const q = tours.find((t) => t.id === id); setTour(id); setPart(q ? partsOf(q)[0] : 'grupos'); setGroup(-1); }} />)}
             {tab === 'plantel' && (canCall(c) ? <NationalTeam c={c} onChange={onChange} onCall={() => setCalling(true)} /> : <div className={s.narrow}><Squad c={c} /></div>)}
             {tab === 'historia' && <div className={s.narrow}>
                 {c.world && (c.mode === 'carrera' || c.mode === 'camino') && <div><h3>Tu {c.year}</h3><ol className={m.plan}>{agenda(c).map((q, i) => <li key={q} data-on={!i || undefined}>{q}</li>)}</ol>{c.world.focus && <p className={s.note}>Preparación: {FOCUS[c.world.focus].label.toLowerCase()}.{c.world.grown > 0 && ` La selección creció ${String(c.world.grown).replace('.', ',')} puntos con tu trabajo.`}</p>}<p className={s.note}>Mejor puesto en el ranking: {c.world.best}.º{c.world.slots.length ? (c.world.slots.includes(c.me) ? '. Tenés lugar en el próximo Mundial.' : '. No estás en el próximo Mundial.') : c.world.direct.includes(c.me) ? '. Ya tenés lugar en el próximo Mundial.' : '. Al próximo Mundial hay que clasificar.'}</p></div>}

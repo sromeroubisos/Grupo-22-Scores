@@ -1,0 +1,82 @@
+/* La parte en línea de Mi Club: los pedidos al mercado de traspasos y su paso a la partida. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cardOf, type Card } from '@/features/primera/season/carta';
+import type { Career } from '@/features/primera/season/club';
+import { endBuy, liveOf, publish, published, settleSales, startBuy, trOf, type Offer, type State } from '@/features/primera/season/traspasos';
+import type { Tier } from '@/features/primera/season/packs';
+
+const API = '/api/juegos/traspasos';
+/** Uno en venta, de otro usuario. `quedan`: segundos. */
+export interface Venta { id: string; precio: number; quedan: number; carta: Card; apodo: string | null }
+export interface Filtro { pos: string; nivel: Tier | ''; orden: 'mejor' | 'barato' | 'cierra' }
+interface Dio<T> { ok: boolean; /** Solo si `ok`. */ data: T; /** 0: sin señal. */ code: number; error: string }
+async function pedir<T>(url: string, body?: object): Promise<Dio<T>> {
+    try {
+        const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }), q = (await r.json().catch(() => null)) as (T & { error?: string }) | null;
+        return { ok: r.ok && !!q, data: q as T, code: r.status, error: q?.error ?? 'El mercado no está disponible ahora.' };
+    } catch { return { ok: false, data: null as T, code: 0, error: 'Estás sin conexión. El resto de Mi Club sigue andando.' }; }
+}
+export const enVenta = (c: Career, f: Filtro) => pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: f.orden, ...(f.pos ? { pos: f.pos } : {}), ...(f.nivel ? { nivel: f.nivel } : {}) })}`);
+/** El servidor contestó que no: lo que se pidió no pasó ni va a pasar. */
+const nunca = (code: number) => code === 400 || code === 409;
+
+const par = (a: number, ua: string, b: number, ub: string) => `${Math.floor(a)} ${ua}${b >= 1 ? ` ${Math.floor(b)} ${ub}` : ''}`;
+/** Cuánto falta, en palabras cortas. */
+export const falta = (s: number) => (s <= 0 ? 'Terminó' : s < 60 ? 'Menos de 1 min' : s < 3600 ? `${Math.floor(s / 60)} min` : s < 86400 ? par(s / 3600, 'h', (s % 3600) / 60, 'min') : par(s / 86400, 'd', (s % 86400) / 3600, 'h'));
+
+export interface Mercado {
+    /** Cuándo termina cada publicación propia, en el reloj de este dispositivo. */ fin: Record<string, number>;
+    ocupado: boolean; /** Lo que se vendió o venció en la última puesta al día. */ dicho: string | null;
+    alDia: () => Promise<void>; vender: (pid: string, precio: number, horas: number) => Promise<string | null>; retirar: (id: string) => Promise<string | null>; comprar: (v: Venta) => Promise<string | null>;
+}
+/** Todo lo que se pide queda anotado antes en la partida: si se corta en el medio, la próxima vez se termina. `aviso`: lo que pasó mientras no estabas. */
+export function useMercado(career: Career | null, onChange: (c: Career) => void, aviso: (t: string) => void): Mercado {
+    const now = useRef(career), out = useRef({ onChange, aviso }), alive = useRef(false), busy = useRef(false), [fin, setFin] = useState<Record<string, number>>({}), [ocupado, setOcupado] = useState(false), [dicho, setDicho] = useState<string | null>(null);
+    useEffect(() => { now.current = career; out.current = { onChange, aviso }; });
+    useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+    const put = useCallback((f: (c: Career) => Career) => { const was = now.current; if (!was || !alive.current) return; const n = f(was); if (n !== was) { now.current = n; out.current.onChange(n); } }, []);
+    /** De a un pedido por vez. */
+    const turno = useCallback(async <T,>(f: () => Promise<T>, no: T): Promise<T> => { if (busy.current) return no; busy.current = true; setOcupado(true); try { return await f(); } finally { busy.current = false; if (alive.current) setOcupado(false); } }, []);
+
+    const mandar = useCallback(async (q: Offer): Promise<string | null> => {
+        const c = now.current, carta = cardOf(q.p), n = q.net; if (!c || !n) return null;
+        if (!carta) { put((x) => published(x, n.id, false)); return 'Ese nombre lo escribiste vos: en el mercado van solo jugadores del juego.'; }
+        const r = await pedir(API, { hacer: 'publicar', id: n.id, sport: c.sport, gender: c.gender, precio: n.price, horas: n.hours, carta });
+        if (r.ok) { put((x) => published(x, n.id, true)); setFin((f) => ({ ...f, [n.id]: Date.now() + n.hours * 3600_000 })); return null; }
+        if (nunca(r.code)) { put((x) => published(x, n.id, false)); return r.error; }
+        return r.code === 401 ? 'Entrá a tu cuenta para publicarlo.' : `${r.error} Se publica solo cuando vuelvas a entrar.`;
+    }, [put]);
+    const cobrar = useCallback((estados: Record<string, { estado: State; quedan: number }>) => {
+        const c = now.current; if (!c) return;
+        const said = settleSales(c, Object.fromEntries(Object.entries(estados).map(([id, q]) => [id, q.estado]))).said;
+        put((x) => settleSales(x, Object.fromEntries(Object.entries(estados).map(([id, q]) => [id, q.estado]))).c);
+        setFin((f) => ({ ...f, ...Object.fromEntries(Object.entries(estados).filter(([, q]) => q.estado === 'activo').map(([id, q]) => [id, Date.now() + q.quedan * 1000])) }));
+        if (said.length && alive.current) { setDicho(said.join(' ')); out.current.aviso(said.join(' ')); }
+    }, [put]);
+    const cerrarCompra = useCallback(async (id: string, first: boolean): Promise<string | null> => {
+        const r = await pedir<{ carta: Card }>(API, { hacer: 'comprar', id });
+        if (r.ok) { put((x) => endBuy(x, id, r.data.carta)); return null; }
+        if (nunca(r.code) || (first && r.code === 401)) { put((x) => endBuy(x, id, null)); return r.error; }
+        return `${r.error} Los créditos quedan apartados y la compra se termina sola cuando vuelvas a entrar.`;
+    }, [put]);
+
+    const alDia = useCallback(() => turno(async () => {
+        const c = now.current; if (!c?.ut) return;
+        const buy = trOf(c).buy; if (buy) await cerrarCompra(buy.id, false);
+        for (const q of liveOf(now.current ?? c).filter((x) => !x.net!.live)) await mandar(q);
+        const ids = liveOf(now.current ?? c).filter((x) => x.net!.live).map((x) => x.net!.id); if (!ids.length) return;
+        const r = await pedir<{ estados: Record<string, { estado: State; quedan: number }> }>(API, { hacer: 'estado', ids }); if (r.ok) cobrar(r.data.estados);
+    }, undefined), [turno, cerrarCompra, mandar, cobrar]);
+    const vender = useCallback((pid: string, precio: number, horas: number) => turno(async () => {
+        const id = crypto.randomUUID(); put((x) => publish(x, pid, id, precio, horas));
+        const q = now.current && liveOf(now.current).find((x) => x.net!.id === id); return q ? mandar(q) : 'No se puede poner en venta.';
+    }, 'Esperá un momento.'), [turno, put, mandar]);
+    const retirar = useCallback((id: string) => turno(async () => {
+        const r = await pedir<{ estados: Record<string, { estado: State; quedan: number }> }>(API, { hacer: 'retirar', ids: [id] });
+        if (r.ok) { cobrar(r.data.estados); return r.data.estados[id]?.estado === 'ajeno' ? 'Lo publicaste con otra cuenta. Entrá con esa para sacarlo.' : null; } return r.code === 401 ? 'Entrá a tu cuenta para retirarlo.' : r.error;
+    }, 'Esperá un momento.'), [turno, cobrar]);
+    const comprar = useCallback((v: Venta) => turno(async () => {
+        put((x) => startBuy(x, v.id, v.precio)); return now.current && trOf(now.current).buy?.id === v.id ? cerrarCompra(v.id, true) : 'No se puede comprar ahora.';
+    }, 'Esperá un momento.'), [turno, put, cerrarCompra]);
+    return { fin, ocupado, dicho, alDia, vender, retirar, comprar };
+}

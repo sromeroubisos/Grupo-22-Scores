@@ -12,7 +12,9 @@ export const JAKARTA_STYLESHEET =
 
 export const mono = JetBrains_Mono({
     subsets: ['latin'],
-    weight: ['400', '500'],
+    // Los mismos cinco pesos que ExportImage: con solo 400 y 500 Google devuelve a veces
+    // esas mismas URLs con `&` y se cae el build (medido el 24/12/2026).
+    weight: ['400', '500', '600', '700', '800'],
     variable: '--font-mono-vitreous',
     display: 'swap',
 });

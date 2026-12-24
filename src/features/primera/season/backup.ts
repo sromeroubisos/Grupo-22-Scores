@@ -49,7 +49,7 @@ export function sound(c: Career): boolean {
     const y = c.you;
     if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
     if (c.inf !== undefined && (!soundYouth(c.inf) || c.inf.kids.some((k) => c.squad.some((p) => p.id === k.id)))) return false;
-    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? [])];
+    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= 99))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
@@ -60,6 +60,8 @@ export function sound(c: Career): boolean {
     const real = c.real;
     if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && real.home && str(real.zone) && str(real.land))) return false;
     if (c.ut && !(Array.isArray(c.ut.album) && c.ut.own && Object.values(c.ut.own).every(num) && num(c.ut.bought) && (!c.ut.open || Array.isArray(c.ut.open.cards)))) return false;
+    const tr = c.tr, sale = (q: { id: string; price: number } | null | undefined) => !q || (str(q.id) && num(q.price));
+    if (tr !== undefined && !(tr && Array.isArray(tr.list) && sale(tr.buy) && tr.list.every((q) => sale(q.net) && (!q.net || num(q.net.hours)) && (!q.bio || [q.bio.end, q.bio.yrs, q.bio.pj, q.bio.g].every(num))) && new Set([...c.squad, ...tr.list.map((q) => q.p)].map((p) => p.id)).size === c.squad.length + tr.list.length)) return false;
     const size = leagueOf(c)?.length;
     if (!leagueOf(c)?.includes(ME) || (real ? size < 3 || size > 40 : size !== 10 && size !== shapeOf(c.sport, c.gender, c.region ?? 'ar')?.size)) return false;
     if ((c.region !== undefined && !shapeOf(c.sport, c.gender, c.region)) || (c.top !== undefined && !num(c.top))) return false;

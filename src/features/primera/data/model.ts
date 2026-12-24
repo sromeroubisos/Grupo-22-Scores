@@ -291,9 +291,17 @@ export function origin(club: Club): string | string[] {
 /** Lo que entra a la cancha. */
 export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number }
 
+/* ---------- colores ---------- */
+export const rgb = (hex: string): [number, number, number] => {
+    const n = parseInt(hex.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+export const lum = (hex: string) => { const [r, g, b] = rgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
+/** Una selección de camiseta oscura cambia por una blanca, como en la cancha. Si su segundo color ya es claro, alcanza con darla vuelta. */
+const whiteAway = (a: string, b: string) => lum(a) < 0.5 && lum(b) < 0.85;
 const parse = (rows: string[]): Club[] => rows.map((r) => {
     const [id, name, short, a, b, shorts, pattern, level, gender, group] = r.split('|');
-    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern }, level: levelFrom(id) ?? Number(level), gender: gender as Gender, group: group as Club['group'] };
+    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: levelFrom(id) ?? Number(level), gender: gender as Gender, group: group as Club['group'] };
 });
 const withWorld = (sport: Sport, rows: string[]) => [...rows, ...worldRows(sport, new Set(rows.map((r) => r.slice(0, r.indexOf('|')))))];
 const ROWS: Record<Sport, string[]> = { rugby: withWorld('rugby', RUGBY_ROWS), hockey: withWorld('hockey', HOCKEY_ROWS) };
@@ -378,19 +386,17 @@ export function teamLevel(sport: Sport, players: Player[], formation: string): n
     return v / slots.length;
 }
 
-/* ---------- colores ---------- */
-export const rgb = (hex: string): [number, number, number] => {
-    const n = parseInt(hex.slice(1), 16);
-    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-};
-export const lum = (hex: string) => { const [r, g, b] = rgb(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
+/* ---------- camisetas que se confunden ---------- */
 const dist = (x: string, y: string) => { const a = rgb(x), b = rgb(y); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+const green = (hex: string) => { const [r, g, b] = rgb(hex); return g > 0.3 && g > r * 1.5 && g > b * 1.3; };
+/** Un verde contra un azul o un negro se distingue aunque los dos sean oscuros: Sudáfrica y Francia juegan cada uno con la suya. */
+const clash = (x: string, y: string) => dist(x, y) <= (green(x) !== green(y) ? 0.28 : 0.5);
 /** La camiseta de visitante, si las dos se confunden. */
 export function awayKit(home: Kit, away: Kit): Kit {
-    if (dist(home.a, away.a) > 0.5) return away;
+    if (!clash(home.a, away.a)) return away;
     // La alternativa de verdad, si el club tiene una y no se confunde también.
-    if (away.alt && dist(home.a, away.alt.a) > 0.5) return away.alt;
-    if (dist(home.a, away.b) > 0.5) return { ...away, a: away.b, b: away.a };
+    if (away.alt && !clash(home.a, away.alt.a)) return away.alt;
+    if (!clash(home.a, away.b)) return { ...away, a: away.b, b: away.a };
     const plain = lum(home.a) > 0.55 ? '#1d2433' : '#f2f2ee';
     return { a: plain, b: away.a, shorts: plain, pattern: 'banda' };
 }

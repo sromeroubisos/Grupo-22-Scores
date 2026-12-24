@@ -32,6 +32,8 @@ export const TAP = 0.26;
 const FULL = 1.05;
 /** Cuánto se puede abrir una patada respecto de ir derecho, en radianes. */
 const WIDE = 1.2;
+/** Cuánto gira la mira por segundo, como mucho: a cuarenta metros, medio grado de más ya es un metro. */
+const TURN = 1.7;
 /** Al line: cuántos segundos la puede tener arriba el que saltó. */
 const HANG = 2.4;
 
@@ -223,24 +225,23 @@ export class RugbyMatch extends Match {
             if (opt.practice && this.human >= 0) { this.poss = this.human as Side; this.toBase('ruck', 0, 0, 5); }
         }
     }
-    /** Segundos de juego en vivo desde que se entró, y si ya se consiguió lo que se pedía. */
-    live = 0; made = false; private madeT = 0;
+    /** Segundos de juego en vivo desde que se entró; si ahora mismo se cumple lo que se pedía; a los cuántos se cumplió por primera vez (-1, nunca) y cuántos se aguantó así. */
+    live = 0; made = false; first = -1; held = 0;
     /** Entra con el partido empezado: marcador, reloj y pelota donde diga `s`. */
     private enter(s: LateStart) {
         this.period = 2; this.flip = true; this.clock = s.minute * 60; this.score = [...s.score]; this.subsDone = 2; this.poss = s.poss;
         const at = this.att(s.poss), x = s.x * at;
         for (const b of this.bodies) {
             const own = b.team === s.poss, q = this.slots(b.team)[b.slot];
-            b.x = clamp(x + at * (own ? -3 - (1 - q.x) * 14 : 7 + (1 - q.x) * 12), -DEAD + 2, DEAD - 2); b.z = clamp(q.z * 26, -W + 2, W - 2);
+            b.x = clamp(x + at * (own ? -3 - (1 - q.x) * 14 : 2 + (1 - q.x) * 17), -DEAD + 2, DEAD - 2); b.z = clamp(q.z * 26, -W + 2, W - 2);
             b.vx = b.vz = 0; b.dir = this.att(b.team) > 0 ? 0 : Math.PI;
         }
         if (s.from === 'scrum') this.setScrum(s.poss, x, s.z); else if (s.from === 'line') this.setLine(s.poss, x, s.z < 0 ? -1 : 1); else this.toBase('ruck', x, s.z, 5);
     }
-    /** Cumplió lo que se pedía: se festeja un momento y se termina ahí. */
+    /** Lo que se pide vale al final: ponerse arriba no corta el partido, hay que sostenerlo. */
     private reach(s: LateStart) {
-        if (!this.made) { this.made = this.score[s.poss] - this.score[other(s.poss)] >= s.need; return; }
-        if ((this.madeT += DT) < 2.6) return;
-        this.meter = null; this.choices = null; this.go('end'); this.over = true;
+        this.made = this.score[s.poss] - this.score[other(s.poss)] >= s.need;
+        if (this.made && this.first < 0) this.first = this.live;
     }
     /** La jugada que se practica, otra vez desde el principio. */
     private get drilling() { return !!this.opt.practice && this.opt.practice !== 'cancha'; }
@@ -307,11 +308,11 @@ export class RugbyMatch extends Match {
         const input = this.fresh(raw, this.poss !== this.human ? 'def' : this.phase === 'play' && this.ball.holder < 0 && !this.pass ? 'suelta' : 'con');
         this.sfx.length = 0;
         if (this.over) { this.idleAll(); this.integrate(DEAD + 2, W + 3); return; }
-        this.pt += DT;
+        this.pt += DT; if (!input.b.down && !input.b.up) this.aiming = false;
         if (this.drilling && ['play', 'ruck', 'base'].includes(this.phase) && (this.drillT += DT) > 9) { this.play('whistle'); this.dead(0.8, () => this.drill()); }
         if (!this.opt.practice && ['play', 'ruck', 'base', 'scrum', 'line'].includes(this.phase) && !(this.phase === 'scrum' && this.pt < 0)) { // mientras el scrum se arma, el reloj espera
             const g = (DT * this.half * 2) / this.opt.seconds;
-            if (!this.made) this.live += DT;
+            this.live += DT; if (this.made) this.held += DT;
             this.clock = Math.min(this.half * this.period, this.clock + g); // sonó la bocina: se juega la última, pero el reloj queda quieto
             if (this.endPending) this.extra += DT;
             this.stats[this.poss].poss += DT;
@@ -557,7 +558,7 @@ export class RugbyMatch extends Match {
             const [mx, mz] = this.dropSpot(r.x, at, inp.b.down ? r.power : 0.45, aim); this.mark = { x: mx, z: mz, r: 1.7 };
             if (inp.b.up && this.pt > 0.3) shot = Math.max(0.05, r.power);
             else if (this.pt > 14 && !inp.b.down) shot = 0.6;
-        } else if (this.pt < 0.05 && this.human >= 0) this.say(`Patea ${this.teams[r.team].name}`, 'Ubicate para recibirla', 'info');
+        } else if (this.pt < 0.05 && this.human >= 0) this.say(`Patea ${this.teams[r.team].name}`, this.opt.start && this.made ? 'Ahora aguantá hasta el final' : 'Ubicate para recibirla', 'info');
         else if (this.pt > 1.4) { shot = this.rng.float(0.3, 0.75); aim = this.rng.float(-0.15, 0.75); }
         // Toda salida se patea de drop: la tiene en las manos, la suelta y le pega cuando pica.
         if (r.go < 0) {
@@ -580,12 +581,20 @@ export class RugbyMatch extends Match {
         const D = 13 + pw * 37;
         return [clamp(x + at * Math.max(12, D * Math.cos(aim)), -DEAD + 1, DEAD - 1), clamp(D * Math.sin(aim) * 1.1, -W - 2, W + 2)];
     }
-    /** Gira la mira de una patada hacia donde va el stick, o hacia donde se arrastró el botón. */
-    private steer(inp: Input, at: number, max = WIDE) {
-        const x = inp.ax ?? inp.mx, z = inp.az ?? inp.mz; if (Math.hypot(x, z) < 0.25) return;
-        const to = clamp(Math.atan2(z, Math.max(0.12, x * at)), -max, max);
-        this.aim += clamp(to - this.aim, -3.4 * DT, 3.4 * DT);
+    /** Hacia dónde se pide la patada: lo que se arrastró el botón o, si no, para donde va el stick. Nada si no pide nada o si va para atrás. */
+    private wanted(inp: Input, at: number, max = WIDE): number | null {
+        if (inp.az !== undefined) return clamp(inp.az, -1, 1) * max;
+        if (Math.hypot(inp.mx, inp.mz) < 0.3) return null;
+        const a = Math.atan2(inp.mz, inp.mx * at); return Math.abs(a) > 1.9 ? null : clamp(a * 0.85, -max, max);
     }
+    /** Gira la mira de a poco. El stick también corre: un cambio de paso no puede mandar la patada al otro costado. */
+    private steer(inp: Input, at: number, max = WIDE) {
+        const to = this.wanted(inp, at, max); if (to === null) return;
+        this.aim += clamp((to - this.aim) * 7 * DT, -TURN * DT, TURN * DT);
+    }
+    /** La mira arranca de nuevo con cada patada, también si el botón ya venía apretado al recibir. */
+    private aiming = false;
+    private aimFrom(inp: Input, at: number) { if (!this.aiming || inp.b.hit) this.aim = this.wanted(inp, at) ?? 0; this.aiming = true; }
 
     /** Pelota pateada: sale en parábola hacia (lx, lz) y tarda T segundos en caer. */
     private launch(kind: Kick['kind'], team: Side, lx: number, lz: number, T: number) {
@@ -693,11 +702,12 @@ export class RugbyMatch extends Match {
         if (fast && m > 0.1 && !drop) c.st = Math.max(0.15, c.st - DT * 0.035);
         // Dos patadas, dos botones: Patear (un toque, rastrón; mantenido, al aire) y drop, a los palos.
         const lo = clamp(Math.hypot(L * at - c.x, c.z) / 52, 0.3, 0.86);
-        if (inp.b.hit) { this.aim = 0; if (m > 0.3) this.aim = clamp(Math.atan2(inp.mz, Math.max(0.12, inp.mx * at)), -WIDE, WIDE); }
+        if (inp.b.down) this.aimFrom(inp, at);
         if (inp.d.hit && drop) this.dropZ = this.rng.float(-3.4, 3.4);
         if (drop) {
             // Se apunta entre los palos: el stick, o el dedo, corre la mira.
-            this.dropZ = clamp(this.dropZ + clamp(inp.az ?? inp.mz, -1, 1) * 9 * DT, -9, 9);
+            const go = inp.az ?? inp.mz; // el stick venía corriendo: un poco de costado no cuenta
+            this.dropZ = clamp(this.dropZ + (inp.az !== undefined ? go : Math.sign(go) * Math.max(0, Math.min(1, Math.abs(go)) - 0.3) / 0.7) * 8 * DT, -9, 9);
             this.mark = { x: L * at, y: 4.6, z: this.dropZ, r: 0.8 };
             const pw = Math.min(1, inp.d.held / 0.95);
             if (inp.d.up) { this.meter = null; this.dropGoal(c, pw, this.dropZ); return; }
@@ -1025,7 +1035,7 @@ export class RugbyMatch extends Match {
         if (this.toeT <= 0 || this.kick!.t < 0.3 || b.y > 0.9 || Math.hypot(c.x - b.x, c.z - b.z) > GRUB.reach) return false;
         this.toeT = 0;
         if (this.adv && this.adv.team !== c.team) { this.back(); return true; }
-        const x = inp.ax ?? inp.mx, z = inp.az ?? inp.mz, aim = Math.hypot(x, z) > 0.25 ? clamp(Math.atan2(z, Math.max(0.12, x * at)), -WIDE, WIDE) : 0;
+        const aim = this.wanted(inp, at) ?? 0;
         const from = { x: b.x, z: b.z };
         this.lastCarrier = c.i; this.grubber(c, aim, grubFar(this.toeHeld)); b.x = from.x; b.z = from.z; this.ctl = c.i;
         return true;
@@ -1649,8 +1659,7 @@ export class RugbyMatch extends Match {
         if (t === this.human) {
             // Lo que pedís mientras llega el nueve queda anotado y sale apenas la levanta.
             if (((inp.a.up || inp.pass) && !this.spent) || inp.b.up || inp.c.hit) this.order = hold(inp);
-            if (inp.b.hit) this.aim = Math.hypot(inp.mx, inp.mz) > 0.3 ? clamp(Math.atan2(inp.mz, Math.max(0.12, inp.mx * at)), -WIDE, WIDE) : 0;
-            if (inp.b.down) this.steer(inp, at);
+            if (inp.b.down) { this.aimFrom(inp, at); this.steer(inp, at); }
         }
         if (Math.hypot(nine.x - b.x, nine.z - b.z) >= 1.9 && this.pt < 3) { if (t === this.human) this.ctl = nine.i; return; }
         if (this.order) { inp = this.order; this.order = null; this.spent = false; }
@@ -1679,9 +1688,9 @@ export class RugbyMatch extends Match {
             leave();
             const n = this.picks + 1;
             // El segundo libre es para sorprender. Al que sale siempre igual lo esperan sobre la línea: por el costado sigue teniendo lugar, derecho no.
-            const again = Math.max(n - 1, this.solo);
+            const again = Math.max(n - 1, this.solo, this.opt.start ? 2 : 0); // con el partido en juego te están esperando desde la primera
             this.give(q); this.safe = far && t === this.human && again < 2 ? BURST.yours : 0.35;
-            if (far) { this.burst = t === this.human ? BURST.yours : BURST.cpu; this.keepOff = { x: lim }; for (const z of tied) z.lock = Math.max(z.lock, this.burst); }
+            if (far) { this.burst = t === this.human && !this.opt.start ? BURST.yours : BURST.cpu; this.keepOff = { x: lim }; for (const z of tied) z.lock = Math.max(z.lock, this.burst); }
             this.picks = n; this.picking = true;
             q.st = Math.max(0.15, q.st - 0.06 - Math.min(4, n) * 0.03);
         };

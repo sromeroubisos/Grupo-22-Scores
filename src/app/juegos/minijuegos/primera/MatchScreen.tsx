@@ -20,8 +20,8 @@ import { Filas } from './Botones';
 import s from './match.module.css';
 
 export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number> }
-/** Cómo terminó un partido empezado: si se consiguió y cuántos segundos de juego llevó. */
-export interface Late { made: boolean; live: number; score: [number, number] }
+/** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
+export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; difficulty: Difficulty; seconds: number; seed: number;
@@ -54,6 +54,8 @@ const KEYS: Record<string, string> = {
 type Key = 'a' | 'b' | 'c' | 'x2' | 'x3' | 'pl' | 'pr';
 /** Cuánto se le puede errar a un botón, en píxeles desde su borde: el toque va al más cercano. */
 const NEAR = 60;
+/** Arrastrar Patear: los píxeles que no cuentan, porque el pulgar se mueve solo, y los que hacen falta para abrirla del todo. */
+const DRAG = { free: 18, full: 74 };
 /** Cómo se reparten los botones: lo que más se usa en cada momento queda abajo, donde descansa el pulgar. */
 function gripOf(sport: Sport, h: Hud): string {
     if (h.phase === 'ruck' || h.phase === 'maul') return h.labels[1] === 'Pescar' ? 'pesca' : 'ruck';
@@ -178,7 +180,7 @@ const rumble = (pad: Gamepad | null, v: number) => { try { void pad?.vibrationAc
 /** Lo que cada deporte agrega al partido común. */
 /** Lo que dura el golpe a los palos en cámara lenta, en segundos de partido. */
 const STRIKE = 0.22;
-type Extra = Match & { poss: Side; made?: boolean; live?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
+type Extra = Match & { poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -204,7 +206,7 @@ function clockOf(m: Match): [string, string] {
 const IDLE = emptyInput();
 export default function MatchScreen(props: MatchProps) {
     const { sport, home, away, human, difficulty, seconds, seed, knockout, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
-    const meterBox = useRef<HTMLDivElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
+    const meterBox = useRef<HTMLDivElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
     const keys = useRef(new Set<string>()), stick = useRef({ x: 0, y: 0, on: false }), touch = useRef(new Set<string>());
@@ -345,8 +347,10 @@ export default function MatchScreen(props: MatchProps) {
             input.mx = -fz * x - fx * y; input.mz = fx * x - fz * y; input.sprint = run;
             feed(input.a, on('a', 0)); feed(input.b, on('b', 2)); feed(input.c, on('c', 3)); feed(input.d, on('x2', 1)); if (input.e) feed(input.e, on('x3', sport === 'rugby' ? 6 : 99));
             // Arrastrar el botón de patear también apunta.
-            const g = aimAt.current, gl = g ? Math.hypot(g.dx, g.dy) : 0;
-            if (g && gl > 14) { const w = Math.min(1, gl / 60) / gl; input.ax = (-fz * g.dx - fx * g.dy) * w; input.az = (fx * g.dx - fz * g.dy) * w; } else { input.ax = undefined; input.az = undefined; }
+            // Cuenta cuánto se corrió el dedo hacia el costado, no para dónde: el pulgar apoyado se mueve unos píxeles solo. Desde que arrastrás, el stick no apunta más.
+            const g = aimAt.current, off = g ? fx * g.dx - fz * g.dy : 0;
+            if (g && Math.abs(off) > DRAG.free) g.on = true;
+            input.az = g?.on ? Math.sign(off) * Math.min(1, Math.max(0, Math.abs(off) - DRAG.free) / DRAG.full) ** 1.3 : undefined;
             const now = on('pl', 4) ? -1 : on('pr', 5) ? 1 : 0;
             input.pass = false;
             if (now) { held = now === aim ? held + DT : 0; aim = now; input.side = now * lateral(); input.far = held > 0.26; }
@@ -603,7 +607,7 @@ export default function MatchScreen(props: MatchProps) {
     /** Escape, Start y Atrás: vuelven un paso, o pausan. */
     const over = !!hud?.over;
     const lateRef = useRef(onLate); useEffect(() => { lateRef.current = onLate; });
-    const lateOf = (q: Match): Late => ({ made: !!(q as Extra).made, live: (q as Extra).live ?? 0, score: [...q.score] });
+    const lateOf = (q: Match): Late => ({ score: [...q.score], first: (q as Extra).first ?? -1, held: (q as Extra).held ?? 0 });
     useEffect(() => { if (over && match.current) lateRef.current?.(lateOf(match.current)); }, [over]);
     const closeTip = () => { setTip(null); setMenu('none'); sound.current?.start(); };
     const goBack = () => { if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };

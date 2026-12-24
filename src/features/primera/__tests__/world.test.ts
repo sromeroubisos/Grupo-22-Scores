@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLUBS, cycleOf, squadIn, teamLevel, toMatchTeam, type Gender, type Sport } from '../data/model.ts';
 import { continentOf, known } from '../data/names.ts';
-import { advanceCup, agenda, cupGame, cupTeam, moves, mundialOf, nations, newCup, logOf, nextCup, playCup, ranking, roadPlan, roadTeams, type Cup } from '../season/cups.ts';
+import { advanceCup, agenda, cupGame, cupTeam, cupTables, moves, mundialOf, nations, newCup, logOf, nextCup, playCup, ranking, roadPlan, roadTeams, type Cup } from '../season/cups.ts';
+import { cupStages, toursOf } from '../season/tours.ts';
 import { allot, codeOf, placeOf } from '../season/world.ts';
 
 const base = { difficulty: 'normal' as const, seconds: 240 };
@@ -82,8 +83,41 @@ test('en Asia se sube ganándole a la última del Campeonato, y se ven los resul
 test('cada fecha mueve el ranking de todos, no solo el tuyo', () => {
     const me = nations('rugby', 'm').find((c) => c.id === 'nat-arg')!, a = newCup({ ...base, mode: 'carrera', sport: 'rugby', gender: 'm', me, seed: 3 }), b = playCup(a);
     const changed = Object.keys(b.rank).filter((id) => b.rank[id] !== b.was[id]);
-    assert.ok(changed.length > 40, `${changed.length} cambiaron`); assert.ok(b.log!.length === 1 && logOf(b, b.log![0]).length >= 5); assert.ok(Object.values(moves(b)).some((v) => v > 0));
+    assert.ok(changed.length > 40, `${changed.length} cambiaron`); assert.ok(Object.values(moves(b)).some((v) => v > 0));
     assert.equal(agenda(a).length, 2); assert.equal(cupTeam(b, 'nat-arg').players.length, 23);
+});
+
+test('los otros torneos van a la par del tuyo y terminan con él', () => {
+    for (const [mode, id] of [['carrera', 'nat-arg'], ['camino', 'nat-uru'], ['camino', 'nat-col']] as const) {
+        const me = nations('rugby', 'm').find((c) => c.id === id)!; let c = newCup({ ...base, mode, sport: 'rugby', gender: 'm', me, seed: 8 });
+        const all = toursOf(c), n = all.length; assert.ok(n > 8, `${id}: ${n}`); assert.equal(all[0].mine, true); assert.ok(all.slice(1).every((t) => t.live && t.stage === 'Por empezar' && !t.champion && !t.q!.results.length));
+        assert.equal(new Set(all.map((t) => t.title)).size, n);
+        let seen = 0;
+        while (cupGame(c)) {
+            c = playCup(c); const l = toursOf(c).slice(1, n), now = l.reduce((v, t) => v + t.q!.results.length + t.q!.ko.reduce((x, k) => x + k.results.length, 0), 0); assert.ok(now >= seen); seen = now;
+            if (cupGame(c)) assert.ok(l.every((t) => !t.q!.champion), id);
+        }
+        const end = toursOf(c).slice(1, n); assert.ok(end.every((t) => !t.live && t.stage === 'Terminó' && t.q!.champion && !cupGame(t.q!))); assert.equal(c.world!.around, undefined);
+        // El orden con el que se decide quién sube es el mismo que se ve.
+        for (const t of end) if (t.champion) assert.ok(Object.values(c.world!.done!).some((o) => o[0] === t.champion), t.title);
+    }
+});
+
+test('un torneo terminado se puede volver a mirar entero, con sus grupos y su cuadro', () => {
+    for (const [comp, id] of [['r-mundial', 'nat-arg'], ['r-naciones', 'nat-fra'], ['r-europa', 'nat-geo'], ['r-seis', 'nat-ita']] as const) {
+        const me = nations('rugby', 'm').find((c) => c.id === id)!, c = play(newCup({ ...base, mode: 'torneo', comp, sport: 'rugby', gender: 'm', me, seed: 21 })), n = advanceCup(c), t = toursOf(n)[1];
+        assert.ok(t.mine && !t.live); assert.deepEqual(cupTables(t.q!), cupTables(c)); assert.equal(t.q!.champion, c.champion); assert.deepEqual(t.q!.ko.map((k) => k.pairs), c.ko.map((k) => k.pairs));
+        const s = cupStages(t.q!); assert.equal(s.length, c.ko.length); if (s.length) assert.equal(s.at(-1)!.games.length, 1);
+    }
+    // El cuadro de un Mundial recién empezado ya tiene su forma.
+    const q = newCup({ ...base, mode: 'torneo', comp: 'r-mundial', sport: 'rugby', gender: 'm', me: nations('rugby', 'm')[0], seed: 2 }); assert.deepEqual(cupStages(q).map((k) => k.games.length), [8, 4, 2, 1]);
+});
+
+test('los resultados guardados antes, sin grupos ni tries, se siguen viendo', () => {
+    const c = newCup({ ...base, mode: 'carrera', sport: 'rugby', gender: 'm', me: nations('rugby', 'm')[0], seed: 2 });
+    c.log = [{ y: 2026, t: 'Copa de África', r: 'ZIM NAM 20 10,KEN UGA 7 9' }, { y: 2026, t: 'Amistosos', r: 'ZIM KEN 3 0' }, { y: 2026, t: 'Amistosos', r: 'NAM KEN 3 0' }]; delete c.world!.around;
+    const l = toursOf(JSON.parse(JSON.stringify(c))); assert.deepEqual(l.map((t) => [t.title, t.loose.length]).slice(1), [['Copa de África', 2], ['Amistosos', 2]]);
+    assert.ok(playCup(c).log!.length >= 3);
 });
 
 test('los lugares por continente suman justo y nunca entran todas', () => {

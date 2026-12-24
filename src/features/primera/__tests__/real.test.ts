@@ -5,7 +5,6 @@ import { findClub, ovr, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import { advance, divisionName, hasPlayoffs, leagueOf, ME, migrateCareer, moves, newCareer, nextMatch, nextSeason, openPack, packBlock, pickCard, rounds, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
 import { packRange } from '../season/packs.ts';
-import { rivalLevel } from '../season/club.ts';
 
 const SPORTS: Sport[] = ['rugby', 'hockey'];
 const start = (sport: Sport, league: string, i = 0, seed = 5, short = false) => { const l = LEAGUES[sport].find((q) => q.id === league)!, club = findClub(sport, l.clubs[i])!; return newCareer({ sport, gender: l.gender, club, from: club.id, league, short, seed }); };
@@ -98,11 +97,11 @@ test('una partida de la versión 4 sigue con sus divisiones', () => {
 test('sobres: cinco jugadores de clubes reales en el rango prometido, se elige uno y no se repite la suerte', () => {
     for (const s of SPORTS) {
         let c = newCareer({ sport: s, gender: 'f', club: { ...findClub(s, LEAGUES[s].find((l) => l.gender === 'f')!.clubs[0])!, name: 'Mío' }, seed: 3 });
-        assert.equal(packBlock(c, 'bronce'), null); const n = c.squad.length, base = rivalLevel(c), r = packRange('bronce', base);
+        assert.equal(packBlock(c, 'bronce'), null); const n = c.squad.length, r = packRange('bronce');
         c = openPack(c, 'bronce'); const l = c.ut!.open!.cards; assert.equal(l.length, 5); assert.equal(c.ut!.own.bronce, 0); assert.ok(packBlock(c, 'bronce'));
-        for (const p of l) { assert.ok(ovr(p) >= r.from - 1 && ovr(p) <= r.star + 1, `${ovr(p)}`); assert.ok(findClub(s, p.club!)); assert.ok(p.pot >= ovr(p) - 1); }
+        for (const p of l) { assert.ok(ovr(p) >= r.from - 1 && ovr(p) <= 98, `${ovr(p)}`); assert.ok(findClub(s, p.club!)); assert.ok(p.pot >= ovr(p) - 1); }
         assert.equal(openPack(c, 'bronce'), c); c = pickCard(c, l[2].id); assert.equal(c.squad.length, n + 1); assert.equal(c.ut!.open, null); assert.equal(c.ut!.album.length, 1); assert.ok(sound(c));
-        c = { ...c, credits: 99999 }; for (let i = 0; i < 4; i++) { c = openPack(c, 'oro'); c = pickCard(c, c.ut!.open!.cards[0].id); } assert.match(packBlock(c, 'oro')!, /temporada/);
+        c = { ...c, credits: 99999 }; for (let i = 0; i < 4; i++) { c = openPack(c, 'oro'); c = pickCard(c, c.ut!.open!.cards.find((p) => !c.ut!.open!.rep?.includes(p.id))!.id); } assert.match(packBlock(c, 'oro')!, /temporada/);
         assert.ok(teamFor(c, ME).players.length >= n);
     }
     // Tres titulares del mismo club no rinden más: en Mi Club no hay química.

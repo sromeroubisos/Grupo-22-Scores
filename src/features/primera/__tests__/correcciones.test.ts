@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { applyEdits, CLUBS, findClub, makeSquad, ovr, realLevel, rearrange, teamLevel, toMatchTeam, type Sport } from '../data/model.ts';
 import { emblemOf, split } from '../data/emblems.ts';
 import { advance, answer, autoLineup, clubOf, hire, levelOf, ME, minSquad, newCareer, nextMatch, nextSeason, pyramid, renewAll, RESERVE, purse, sell, sellBlock, simulateMine, SPONSOR_DAYS, type Career } from '../season/club.ts';
+import { emptyInput, feed } from '../match/core.ts';
+import { createMatch } from '../match/run.ts';
 import { cupTables, newCup } from '../season/cups.ts';
 import { table, type Result } from '../season/league.ts';
 import { LEAGUES } from '../data/leagues.ts';
@@ -70,4 +72,22 @@ test('los nombres largos entran en el emblema y las zonas no se confunden', () =
 });
 test('cerrar muchas temporadas no deja contratos de gente que no está', () => {
     for (const seed of [11, 12, 13]) { let c = club('rugby', seed); for (let y = 0; y < 5; y++) { while (!c.closed) c = day(c); c = nextSeason(renewAll({ ...c, credits: 9000 }, 2)); assert.deepEqual(Object.keys(c.files).sort(), c.squad.map((p) => p.id).sort()); } }
+});
+
+test('la guía de la patada no se va sola: arranca derecha, sigue al dedo sin saltos y no hereda la anterior', () => {
+    for (const human of [0, 1] as const) {
+        const club = (id: string) => toMatchTeam('rugby', CLUBS.rugby.find((c) => c.id === id)!, 70);
+        const m: any = createMatch('rugby', club('nat-arg'), club('nat-fra'), { seed: 5, seconds: 600, difficulty: 'normal', human, practice: 'cancha' }), i = emptyInput(), at = m.att(human);
+        const put = () => { const c = m.bodies.find((b: { team: number; num: number }) => b.team === human && b.num === 10); for (const b of m.bodies) if (b !== c) { b.lock = 99; b.x = -at * 45; } c.x = -at * 20; c.z = 0; m.give(c); m.ctl = c.i; m.phase = 'play'; };
+        for (let k = 0; k < 30; k++) m.step(i);
+        // Corriendo derecho, con el pulgar que tiembla.
+        put(); i.mx = at; i.sprint = true;
+        for (let k = 0; k < 60; k++) { i.mz = Math.sin(k) * 0.15; feed(i.b, true); m.step(i); assert.ok(Math.abs(m.aim) < 0.2, `${m.aim}`); }
+        // Arrastrada a fondo se abre toda, de a poco.
+        i.az = 1; let was = m.aim; for (let k = 0; k < 90; k++) { feed(i.b, true); m.step(i); assert.ok(Math.abs(m.aim - was) < 0.04); was = m.aim; if (m.ball.holder < 0) break; }
+        assert.ok(m.aim > 1, `${m.aim}`);
+        // Otra patada, con el botón ya apretado al recibir: no arranca torcida.
+        i.az = undefined; i.mz = 0; feed(i.b, false); m.step(i); feed(i.b, false); for (let k = 0; k < 20; k++) m.step(i);
+        feed(i.b, true); put(); m.step(i); assert.ok(Math.abs(m.aim) < 0.1, `${m.aim}`);
+    }
 });

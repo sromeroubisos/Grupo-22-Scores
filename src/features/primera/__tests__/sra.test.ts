@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { awayKit, boardName, CLUBS, findClub, nameOf, ovr, PATTERNS, teamLevel, toMatchTeam, toSevenTeam, type Kit } from '../data/model.ts';
+import { awayKit, boardName, CLUBS, findClub, lum, nameOf, ovr, PATTERNS, teamLevel, toMatchTeam, toSevenTeam, type Kit } from '../data/model.ts';
 import { SRA_KITS, SRA_LEVELS, SRA_SQUADS } from '../data/sra2027.ts';
 import { newCareer } from '../season/club.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
@@ -48,5 +48,17 @@ test('las siete llevan su camiseta y la alternativa de verdad cuando se confunde
     const k = (id: string) => club(id).kit;
     assert.equal(awayKit(k('club-dogos-xv'), k('club-tarucas')), k('club-tarucas').alt); assert.equal(awayKit(k('club-selknam'), k('club-pampas')), k('club-pampas').alt);
     assert.equal(awayKit(k('club-dogos-xv'), k('club-capibaras-xv')), k('club-capibaras-xv'));
-    assert.ok(CLUBS.rugby.filter((c) => !SRA_KITS[c.id]).every((c) => !c.kit.alt));
+    assert.ok(CLUBS.rugby.filter((c) => !SRA_KITS[c.id] && c.group !== 'sel').every((c) => !c.kit.alt));
+});
+
+test('las selecciones juegan con la suya, y si se confunden la visitante va de blanco', () => {
+    const k = (id: string) => club(`nat-${id}`).kit, away = (h: string, a: string) => awayKit(k(h), k(a));
+    // Francia de azul y los All Blacks de negro, también contra un verde.
+    for (const h of ['rsa', 'irl', 'arg', 'eng', 'wal']) assert.equal(away(h, 'fra'), k('fra'), h);
+    for (const h of ['rsa', 'irl', 'aus', 'arg', 'fij']) assert.equal(away(h, 'nzl'), k('nzl'), h);
+    assert.equal(away('irl', 'sco'), k('sco'));
+    for (const [h, a] of [['sco', 'fra'], ['ita', 'fra'], ['nzl', 'fra'], ['fra', 'nzl'], ['irl', 'rsa'], ['fra', 'usa'], ['wal', 'can'], ['wal', 'geo'], ['jpn', 'esp']]) assert.equal(away(h, a).a, '#f4f4f4', `${a} en ${h}`);
+    // Ninguna selección oscura termina de rojo o amarillo por cambiar.
+    const sel = CLUBS.rugby.filter((c) => c.group === 'sel');
+    for (const h of sel) for (const a of sel) { const q = awayKit(h.kit, a.kit); if (q !== a.kit && lum(a.kit.a) < 0.5) assert.ok(lum(q.a) > 0.85 || lum(h.kit.a) > 0.5, `${a.id} en ${h.id}: ${q.a}`); }
 });

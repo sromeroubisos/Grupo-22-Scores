@@ -1,0 +1,102 @@
+/*
+ * La lista de traspasos de Mi Club y las compras a otros usuarios. Es la única parte en línea, y la partida nunca
+ * depende de la respuesta: antes de cada pedido queda anotado qué se estaba haciendo, así un corte de señal no duplica
+ * ni pierde a nadie. Al volver, se le pregunta al servidor cómo terminó. Acá no se llama a nadie: puro.
+ */
+import { clamp, nameOf, type Player } from '../data/model.ts';
+import { askRange, HOURS, MAX_LIVE, net, playerOf, salePrice, type Card } from './carta.ts';
+import { copy, drop, join, legendOf, MAX_SQUAD, sellBlock, type Career } from './club.ts';
+import { remember, worth, type Bio } from './legacy.ts';
+
+/** Una publicación. `live`: el servidor ya la tiene. */
+export interface Sale { id: string; price: number; hours: number; live?: boolean }
+/** Uno de la lista. `bio`: su contrato y su historial, si salió del plantel. `rep`: un repetido, que no puede entrar al plantel. */
+export interface Offer { p: Player; bio?: Bio; rep?: boolean; net?: Sale }
+/** `buy`: la compra que se pidió y todavía no tiene respuesta. Los créditos ya se apartaron. */
+export interface Tr { list: Offer[]; buy: { id: string; price: number } | null }
+/** Cómo está una publicación según el servidor. `no`: no la tiene. `ajeno`: se hizo con otra cuenta, y se resuelve entrando con esa. */
+export type State = 'activo' | 'vendido' | 'vencido' | 'retirado' | 'no' | 'ajeno';
+/** Cuántos entran en la lista. Los repetidos y los que se compran con el plantel completo entran igual. */
+export const LIST = 12;
+
+export const trOf = (c: Career): Tr => c.tr ?? { list: [], buy: null };
+const open = (prev: Career) => { const c = copy(prev); return { c, tr: (c.tr ??= { list: [], buy: null }) }; };
+const find = (c: Career, pid: string) => trOf(c).list.findIndex((q) => q.p.id === pid);
+export const liveOf = (c: Career) => trOf(c).list.filter((q) => q.net);
+
+/** Por qué uno del plantel no puede pasar a la lista, o null. */
+export const listBlock = (c: Career, pid: string): string | null => (!c.ut ? 'Los traspasos son de Mi Club' : trOf(c).list.length >= LIST ? 'La lista está completa' : sellBlock(c, pid));
+export function toList(prev: Career, pid: string): Career {
+    if (listBlock(prev, pid)) return prev;
+    const { c, tr } = open(prev), bio = c.files[pid], p = drop(c, c.squad.findIndex((q) => q.id === pid));
+    delete c.files[pid]; tr.list.push({ p, bio });
+    return c;
+}
+/** Por qué uno de la lista no puede ir al plantel, o null. */
+export const backBlock = (c: Career, q: Offer): string | null => (q.net ? 'Está en venta' : q.rep ? 'Ya lo tenés' : c.squad.length >= MAX_SQUAD ? 'El plantel está completo' : null);
+export function fromList(prev: Career, pid: string): Career {
+    const q = trOf(prev).list[find(prev, pid)]; if (!q || backBlock(prev, q)) return prev;
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); join(c, q.p, q.bio);
+    return c;
+}
+/** Se va del club para siempre: queda en la historia y, si era ídolo, a la hinchada no le gusta. */
+function bye(c: Career, q: Offer) {
+    if (!q.bio) return;
+    const l = legendOf({ ...c, files: { ...c.files, [q.p.id]: q.bio } }, q.p, 'venta');
+    if (worth(l)) c.legends = remember(c.legends, l);
+    if (l.idol) c.fans = clamp(c.fans - 6, 0, 100);
+}
+/** Venta rápida: se paga menos, pero en el momento y sin conexión. */
+export function quick(prev: Career, pid: string): Career {
+    const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net) return prev;
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); c.credits += salePrice(q.p); bye(c, q);
+    return c;
+}
+
+/* ---------- vender a otro usuario ---------- */
+/** Anota la publicación antes de pedirla. `id` es nuevo cada vez: con ese número el servidor no la carga dos veces. */
+export function publish(prev: Career, pid: string, id: string, ask: number, hours: number): Career {
+    const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net || liveOf(prev).length >= MAX_LIVE) return prev;
+    const r = askRange(q.p); if (!(ask >= r.min && ask <= r.max) || !(HOURS as readonly number[]).includes(hours)) return prev;
+    const { c, tr } = open(prev); tr.list[find(c, pid)].net = { id, price: Math.round(ask), hours };
+    return c;
+}
+/** El servidor la tomó (`ok`) o la rechazó: ahí vuelve a la lista. */
+export function published(prev: Career, id: string, ok: boolean): Career {
+    if (!trOf(prev).list.some((q) => q.net?.id === id)) return prev;
+    const { c, tr } = open(prev), q = tr.list.find((x) => x.net?.id === id)!; if (ok) q.net!.live = true; else delete q.net;
+    return c;
+}
+/** Pone la lista al día con lo que contestó el servidor. Lo vendido se cobra una sola vez: al cobrarlo sale de la lista. */
+export function settleSales(prev: Career, state: Record<string, State>): { c: Career; said: string[] } {
+    const over = (q: Offer) => { const s = q.net && Object.hasOwn(state, q.net.id) ? state[q.net.id] : 'activo'; return s === 'activo' || s === 'ajeno' ? null : s; };
+    if (!trOf(prev).list.some(over)) return { c: prev, said: [] };
+    const { c, tr } = open(prev), said: string[] = [];
+    tr.list = tr.list.filter((q) => {
+        const s = over(q); if (!s) return true;
+        if (s === 'vendido') { const got = net(q.net!.price); c.credits += got; bye(c, q); said.push(`Vendiste a ${nameOf(q.p)}: ${got} créditos.`); return false; }
+        if (s === 'vencido') said.push(`Nadie compró a ${nameOf(q.p)}. Volvió a tu lista.`);
+        delete q.net; return true;
+    });
+    c.news.push(...said);
+    return { c, said };
+}
+
+/* ---------- comprarle a otro usuario ---------- */
+export const buyBlock = (c: Career, ask: number): string | null => (trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= MAX_SQUAD ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
+/** Aparta los créditos y anota la compra antes de pedirla. */
+export function startBuy(prev: Career, id: string, ask: number): Career {
+    if (buyBlock(prev, ask) || !(ask > 0)) return prev;
+    const { c, tr } = open(prev); c.credits -= ask; tr.buy = { id, price: ask };
+    return c;
+}
+/** Llegó la respuesta: el jugador firma o, si no se pudo, vuelven los créditos. */
+export function endBuy(prev: Career, id: string, card: Card | null): Career {
+    if (trOf(prev).buy?.id !== id) return prev;
+    const { c, tr } = open(prev), ask = tr.buy!.price; tr.buy = null;
+    if (!card) { c.credits += ask; return c; }
+    const p = playerOf(card, `yo-${c.nextId++}`), have = c.squad.some((q) => nameOf(q) === nameOf(p) && q.club === p.club);
+    if (have || c.squad.length >= MAX_SQUAD) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
+    c.news.push(`Compraste a ${nameOf(p)} por ${ask} créditos.`);
+    return c;
+}

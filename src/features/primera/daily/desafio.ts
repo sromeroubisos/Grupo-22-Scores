@@ -37,7 +37,7 @@ const QUE: Record<string, string> = { try: 'un try', tp: 'un try penal', pen: 'u
 export function objetivo(d: Desafio): string {
     const yo = d.marcador[d.vos], el = d.marcador[d.vos ? 0 : 1], falta = el - yo, quien = (d.vos ? d.away : d.home).name;
     const como = falta === 0 ? 'Están empatados' : `${quien} pierde por ${falta}`;
-    return `${como}. ${d.ganar ? 'Pasá al frente' : 'Empatalo o pasá al frente'} antes del final.`;
+    return `${como}. ${d.ganar ? 'Pasá al frente' : 'Empatalo o pasá al frente'} y aguantá hasta el final.`;
 }
 /** Qué pasó de verdad. */
 export function historia(d: Desafio): string {
@@ -48,9 +48,19 @@ export function historia(d: Desafio): string {
     return q ? `En la cancha lo resolvió ${QUE[q.que]}${q.quien ? ` de ${q.quien}` : ''} a los ${q.minuto}: ${fin}.` : `En la cancha lo dio vuelta en el final: ${fin}.`;
 }
 
-/** Los puntos: mil si fuera al instante, menos cuanto más tarda, y cien como piso por lograrlo. */
-export const TOPE_MS = 600_000, PISO_MS = 3_000;
-export function puntos(ms: number): number { return Math.max(100, Math.min(1000, Math.round(1000 - (ms / 1000) * 8))); }
+/** Lo que dejó un intento. `dif`: la diferencia al final. `ms`: cuándo lo logró por primera vez. `arriba`: cuánto tiempo lo tuvo logrado, en total. */
+export interface Intento { dif: number; ms: number; arriba: number }
+export const TOPE_MS = 600_000, PISO_MS = 3_000, TOPE_DIF = 60;
+/** Vale lo que dice el marcador cuando termina el partido, no antes. */
+export const cumple = (d: Desafio, dif: number) => dif >= (d.ganar ? 1 : 0);
+/**
+ * Cumplido: 400, hasta 300 más por lo rápido que lo lograste y hasta 300 por la diferencia final. Si se te
+ * escapó, suma nada más lo que aguantaste arriba. Sin haberlo logrado nunca, cero.
+ */
+export function puntos(d: Desafio, r: Intento): number {
+    if (!cumple(d, r.dif)) return Math.min(200, Math.round((r.arriba / 1000) * 3));
+    return 400 + Math.round(Math.max(0, Math.min(300, 315 - (r.ms / 1000) * 3))) + Math.max(0, Math.min(300, r.dif * 20));
+}
 
 /** El plantel de hoy, llevado al mismo nivel para los dos. No usa los retoques hechos a mano. */
 function parejo(c: Club): MatchTeam {
@@ -64,9 +74,9 @@ export function armar(d: Desafio): { home: MatchTeam; away: MatchTeam; opt: Matc
     return {
         home: parejo(d.home), away: parejo(d.away),
         opt: {
-            seed: h >>> 1, seconds: (SEGUNDOS * 80) / (80 - d.minuto), difficulty: 'normal', human: d.vos,
+            seed: h >>> 1, seconds: (SEGUNDOS * 80) / (80 - d.minuto), difficulty: 'dificil', human: d.vos,
             // Con tres puntos alcanza un penal o un drop: se arranca más lejos.
-            start: { minute: d.minuto, score: [...d.marcador], poss: d.vos, from, x: falta <= 3 ? -8 : from === 'scrum' ? 0 : 12, z: (h >>> 4) % 2 ? 9 : -9, need: d.ganar ? 1 : 0 },
+            start: { minute: d.minuto, score: [...d.marcador], poss: d.vos, from, x: falta <= 3 ? -14 : from === 'scrum' ? -8 : 2, z: (h >>> 4) % 2 ? 9 : -9, need: d.ganar ? 1 : 0 },
         },
     };
 }

@@ -2,7 +2,8 @@
 import type { Sport } from '@/features/primera/data/model';
 import { DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
 import { BETS, RISE_AGE } from '@/features/primera/season/inferiores';
-import { ALBUM_STEP, CARDS, MAX_PACKS, STAR } from '@/features/primera/season/packs';
+import { ALBUM_STEP, CARDS, MAX_PACKS } from '@/features/primera/season/packs';
+import { FEE } from '@/features/primera/season/carta';
 
 export type Card = [title: string, text: string];
 export type Chapter = 'reglas' | 'motor' | 'club' | 'modos';
@@ -51,7 +52,8 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     ],
     modos: (sport) => [
         ['Mi Club', 'Fundás un club desde abajo y armás el plantel con fichajes y sobres. Las valoraciones no se tocan: se entrenan.'],
-        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno. Ese deja su club, que pone a otro de la misma valoración. ${STAR} de cada 100 traen una figura. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
+        ['Los sobres', `Traen ${CARDS} jugadores de clubes reales y te quedás con uno, o vendés el sobre entero. El que elegís deja su club, que pone a otro de la misma valoración. Bronce llega a 60, plata a 75, oro a 90 y de ahí para arriba es platino. Cuanto mejor es el jugador, menos sale. Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`],
+        ['Los traspasos', `Es la única parte de Mi Club que usa internet. Le comprás jugadores a otros usuarios y les vendés los que te sobran, con precio y tiempo límite. De cada venta, ${FEE} de cada 100 créditos quedan en el mercado. Los repetidos de los sobres pasan solos a tu lista.`],
         ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, un sobre de oro.`],
         ['Modo carrera', 'Un club real en su liga real, con sus ascensos y descensos. Los jugadores crecen, envejecen y se retiran.'],
         ['Después de la liga', sport === 'rugby' ? 'Arriba de todo, los primeros juegan por el título. En el Super Rugby Américas y en la MLR elegís cuántos clasifican. El campeón es el que gana la final, y clasifica primero a las copas del año siguiente. Después entran el otro finalista y el resto, por la tabla. El cuadro está en Liga, en Playoffs.' : 'Arriba de todo, las cuatro primeras juegan semifinal y final. Las mejores van a la Liga Nacional de Clubes del año siguiente.'],

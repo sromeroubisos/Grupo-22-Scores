@@ -46,8 +46,10 @@ interface World {
     focus: Focus | null; grown: number;
     /** Lo que falta jugar este año. */
     plan: string[]; note: string;
-    /** Lo que ya se jugó este año en otras divisiones, para no jugarlo dos veces. */
+    /** Cómo terminan este año los torneos en los que no estás, para no jugarlos dos veces. */
     done?: Record<string, string[]>;
+    /** Los que van en paralelo con el tuyo: ya están resueltos y se muestran a tu ritmo. */
+    around?: Log[];
     /** El partido por el ascenso: la última de arriba y la campeona de abajo. `hold`: ganó la de arriba y nadie se mueve. */
     duel?: [string, string]; hold?: boolean;
     news: { title: string; champion: string }[]; best: number;
@@ -61,7 +63,17 @@ export const FOCUS: Record<Focus, { label: string; hint: string }> = {
 };
 /** Lo más que una selección puede crecer sobre su historia con las preparaciones. */
 export const MAX_GROWN = 15;
-export interface Log { y: number; t: string; r: string }
+/**
+ * Un torneo del mundo, con siglas para que ocupe poco. `r`: los resultados, con local, visitante, tantos y tries de cada
+ * uno, y quién pasó si empataron. Los de antes no guardaban ni los tries ni los grupos: se ven como partidos sueltos.
+ */
+export interface Log {
+    y: number; t: string; r: string;
+    /** Los grupos. */ g?: string; /** Ruedas, si los grupos se cruzan, cuántas pasan por grupo y cuántas terceras. */ f?: [number, number, number, number];
+    /** Es el que jugaste. */ me?: 1;
+    /** De qué continente es, si reparte lugares del Mundial, y las que ya tenían el suyo. */ q?: string; d?: string;
+    /** Cuántos partidos se jugaron, mientras va en paralelo con el tuyo. */ n?: number;
+}
 export interface Cup {
     v: number; id: string; mode: CupMode; sport: Sport; gender: Gender; me: string; difficulty: Difficulty; seconds: number;
     /** El equipo armado a mano, si se juega con uno: viaja con la copa aunque después se borre. */
@@ -228,17 +240,60 @@ function exchange(c: Cup, r: Result) {
 }
 
 const LOG_MAX = 900;
-/** Anota lo que se jugó en otro lado. Guarda lo último: lo viejo se va cayendo. */
-function note(c: Cup, title: string, R: Result[]) {
-    if (!R.length || c.mode === 'relampago') return;
-    const r = R.map((q) => `${codeOf(q.h)} ${codeOf(q.a)} ${q.hs} ${q.as}`).join(',');
-    let n = 0; c.log = [{ y: c.year, t: title, r }, ...(c.log ?? [])].filter((q) => (n += q.r.split(',').length) <= LOG_MAX || n === q.r.split(',').length);
+/** El equipo armado a mano no tiene sigla propia: va con un asterisco. */
+const sign = (c: Cup, id: string) => (id === c.me && c.own ? '*' : codeOf(id));
+const readers = new Map<string, Map<string, string>>();
+const reader = (c: Cup) => { const k = `${c.sport}${c.gender}`; let m = readers.get(k); if (!m) readers.set(k, m = new Map(nations(c.sport, c.gender).map((q) => [codeOf(q.id), q.id]))); return (q: string) => (q === '*' ? c.me : m.get(q) ?? ''); };
+const packed = (c: Cup, R: Result[]) => R.map((q) => [sign(c, q.h), sign(c, q.a), q.hs, q.as, q.ht, q.at, ...(q.w !== undefined && q.hs === q.as ? [q.w] : [])].join(' ')).join(',');
+/** Anota lo que se jugó. Guarda lo último: lo viejo se va cayendo. */
+function note(c: Cup, l: Log) {
+    if (!l.r || c.mode === 'relampago') return;
+    let n = 0; c.log = [l, ...(c.log ?? [])].filter((q) => (n += q.r.split(',').length) <= LOG_MAX || n === q.r.split(',').length);
 }
-/** Los resultados anotados, listos para mostrar. */
-export function logOf(c: Cup, l: Log): Result[] {
-    const by = new Map(nations(c.sport, c.gender).map((q) => [codeOf(q.id), q.id]));
-    return l.r.split(',').map((q) => { const [h, a, hs, as] = q.split(' '); return { h: by.get(h) ?? '', a: by.get(a) ?? '', hs: Number(hs), as: Number(as), ht: 0, at: 0 }; }).filter((q) => q.h && q.a);
+/** Un torneo terminado, para anotar. `zone`: el continente, si reparte lugares del Mundial. */
+function pack(c: Cup, q: Cup, zone?: string): Log {
+    const all = q.groups.flat(), had = zone ? all.filter((id) => c.world!.direct.includes(id)) : [];
+    return {
+        y: q.year, t: q.title, r: packed(q, [...q.results, ...q.ko.flatMap((k) => k.results)]), ...(all.length ? { g: q.groups.map((g) => g.map((id) => sign(q, id)).join(' ')).join('|') } : {}),
+        f: [q.legs, Number(q.cross), q.advance, q.thirds], ...(zone ? { q: zone } : {}), ...(had.length ? { d: had.map((id) => sign(q, id)).join(' ') } : {}),
+    };
 }
+/** Los resultados anotados, listos para mostrar. De uno que está en juego, hasta donde va. */
+export function logOf(c: Cup, l: Log, all = false): Result[] {
+    const by = reader(c), R = l.r.split(',').map((q): Result => { const [h, a, hs, as, ht = '0', at = '0', w] = q.split(' '); return { h: by(h), a: by(a), hs: Number(hs), as: Number(as), ht: Number(ht), at: Number(at), ...(w ? { w: Number(w) as 0 | 1 } : {}) }; });
+    return (all || l.n === undefined ? R : R.slice(0, l.n)).filter((q) => q.h && q.a);
+}
+/** Cuántas rondas de mata-mata tiene un torneo. */
+const koRounds = (c: Cup) => (c.advance ? Math.log2(c.advance * c.groups.length + c.thirds) : c.groups.length ? 0 : Math.log2((c.ko[0]?.pairs.length ?? 1) * 2));
+/** Un torneo anotado, puesto como una copa: se mira con las mismas tablas y el mismo cuadro que el tuyo. Null si son partidos sueltos. */
+export function cupOf(c: Cup, l: Log): Cup | null {
+    if (!l.f) return null;
+    const by = reader(c), R = logOf(c, l), [legs, cross, advance, thirds] = l.f;
+    const q: Cup = { ...c, comp: l.t.startsWith('Mundial') ? 'x-mundial' : 'x', title: l.t, year: l.y, groups: (l.g ?? '').split('|').filter(Boolean).map((g) => g.split(' ').map(by)), legs: legs === 2 ? 2 : 1, cross: !!cross, advance, thirds, results: [], ko: [], champion: null, log: undefined, world: null, road: null, tour: undefined, cupos: undefined, live: false };
+    const n = cupRounds(q).reduce((v, r) => v + r.length, 0); q.results = R.slice(0, n);
+    if (q.results.length < n) return q;
+    if (q.groups.length && !advance) { q.champion = order(q)[0]; return q; }
+    let pairs: [string, string][] = q.groups.length ? qualify(q) : R.slice(0, 1).map((r) => [r.h, r.a]);
+    for (let at = n; pairs.length;) {
+        const results = R.slice(at, at + pairs.length); q.ko.push({ pairs, results });
+        if (results.length < pairs.length) break;
+        const w = results.map(winnerOf); at += pairs.length;
+        if (w.length === 1) { q.champion = w[0]; break; }
+        pairs = Array.from({ length: w.length / 2 }, (_, i) => [w[i * 2], w[i * 2 + 1]]);
+    }
+    return q;
+}
+/** Quiénes de un torneo que reparte lugares van al Mundial y quiénes al repechaje, con la tabla como está. */
+export function logPlaces(c: Cup, l: Log): Map<string, 'mundial' | 'repechaje'> {
+    const out = new Map<string, 'mundial' | 'repechaje'>(), r = REGIONS.concat(ISLANDS).find((q) => q.id === l.q), q = r && cupOf(c, l);
+    if (!r || !q || (r.advance && !q.champion)) return out;
+    const by = reader(c), had = (l.d ?? '').split(' ').filter(Boolean).map(by), road: Road = { slots: [], repAA: [], repPS: [], fqt: [], stage: 'regional', region: r.id };
+    settle(road, r, order(q), had);
+    for (const id of road.slots) out.set(id, 'mundial');
+    for (const id of [...road.repAA, ...road.repPS, ...road.fqt]) out.set(id, 'repechaje');
+    return out;
+}
+export const logHint = (l: Log) => REGIONS.concat(ISLANDS).find((q) => q.id === l.q)?.hint ?? '';
 /** Mientras jugás, el resto también: amistosos entre selecciones de ranking parecido que no están en tu torneo. */
 function abroad(c: Cup, rng: Rng) {
     const busy = new Set([...c.groups.flat(), ...c.ko.flatMap((k) => k.pairs.flat())]), l = ranking(c).filter((id) => !busy.has(id)), out: Result[] = [];
@@ -247,7 +302,38 @@ function abroad(c: Cup, rng: Rng) {
         const j = Math.min(l.length - 1, i + rng.int(1, 4)), [h, a] = rng.chance(0.5) ? [l[i], l[j]] : [l[j], l[i]];
         const r = quick(c.sport, h, a, cupLevel(c, h), cupLevel(c, a), rng); exchange(c, r); out.push(r); i = j;
     }
-    note(c, 'Amistosos', out);
+    note(c, { y: c.year, t: FRIENDLY, r: packed(c, out) });
+}
+export const FRIENDLY = 'Amistosos';
+
+/* ---------- lo que se juega mientras tanto ---------- */
+/** Qué parte de tu torneo ya pasó, contando las fechas y las rondas del cuadro. */
+function pace(c: Cup): number {
+    if (c.champion) return 1;
+    const R = cupRounds(c); let n = c.results.length, r = 0; while (r < R.length && n >= R[r].length) n -= R[r++].length;
+    return (r + Math.max(0, c.ko.length - 1)) / (R.length + koRounds(c));
+}
+/** Pone los otros torneos a la altura del tuyo. Cada partido mueve el ranking cuando se conoce, no antes. */
+function keepUp(c: Cup) {
+    const l = c.world?.around; if (!l) return;
+    const p = pace(c);
+    for (const o of l) {
+        const q = cupOf(c, { ...o, n: 0 })!, sizes = cupRounds(q).map((r) => r.length); for (let k = 2 ** koRounds(q) / 2; k >= 1; k /= 2) sizes.push(k);
+        const upto = sizes.slice(0, p === 1 ? sizes.length : Math.floor(p * sizes.length)).reduce((v, k) => v + k, 0), was = o.n ?? 0;
+        if (upto > was) { for (const r of logOf(c, o, true).slice(was, upto)) exchange(c, r); o.n = upto; }
+    }
+    if (p < 1) return;
+    for (const o of l.slice().reverse()) { const done = { ...o }; delete done.n; note(c, done); }
+    delete c.world!.around;
+}
+/** Arranca el torneo del año: todos los demás arrancan con él. */
+function startAround(c: Cup, rng: Rng) {
+    const w = c.world!, out: Log[] = [], code = codeOf(c.me), at = placeOf(w.ladders, c.me), done = (w.done ??= {});
+    const play = (key: string, build: (q: Cup) => void, zone?: string) => { if (done[key]) return; const q = solve(c, rng, build); done[key] = order(q); out.push({ ...pack(c, q, zone), n: 0 }); };
+    if (c.road) for (const r of regionsOf(c.year)) if (r.id !== c.road.region) play(roadKey(r), (q) => region(q, r, rng), r.id);
+    for (const k of elite(c.sport, c.gender)) if (!k.teams.includes(code)) play(k.id, (q) => setup(q, k, k.teams.map((t) => idOf(c.sport, c.gender, t)), rng));
+    for (const k of (Object.keys(w.ladders) as Region[]).sort()) w.ladders[k]!.forEach((_, i) => { if (at?.region !== k || at.div !== i) play(`${k}/${i}`, (q) => { const d = divisionOf(q, k, i); setup(q, d.k, d.ids, rng); }); });
+    w.around = out;
 }
 
 /* ---------- armado ---------- */
@@ -286,6 +372,12 @@ function division(c: Cup, region: Region, div: number): { k: Comp; ids: string[]
     const [groups, advance] = n < 8 ? [1, 0] : n < 10 ? [2, 2] : n < 24 ? [4, 1] : [8, 1];
     return { k: { id: 'regional', name: divName(c.sport, c.gender, region, div), hint: '', sport: c.sport, gender: c.gender, teams: [], size: n, groups, legs: n <= 4 && region !== 'Asia' ? 2 : 1, advance }, ids };
 }
+/** Una división de cualquier rama. Las que no tienen clasificación propia juegan siempre todas contra todas. */
+function divisionOf(c: Cup, region: Region, div: number): { k: Comp; ids: string[] } {
+    if (tiered(c)) return division(c, region, div);
+    const ids = c.world!.ladders[region]![div];
+    return { k: { id: 'regional', name: divName(c.sport, c.gender, region, div), hint: '', sport: c.sport, gender: c.gender, teams: [], size: ids.length, groups: 1, legs: ids.length <= 4 ? 2 : 1, advance: 0 }, ids };
+}
 /** El torneo de una etapa, con sus equipos. */
 function stage(c: Cup, id: string): { k: Comp; ids: string[] } {
     const make = (name: string, ids: string[], groups = 1, advance = 0): { k: Comp; ids: string[] } => ({ k: { id, name, hint: '', sport: c.sport, gender: c.gender, teams: [], size: ids.length, groups, legs: ids.length <= 4 && groups === 1 ? 2 : 1, advance }, ids });
@@ -293,8 +385,7 @@ function stage(c: Cup, id: string): { k: Comp; ids: string[] } {
         const own = elite(c.sport, c.gender).find((k) => k.teams.includes(codeOf(c.me)));
         if (own) return { k: own, ids: field(c, own) };
         const p = placeOf(c.world!.ladders, c.me)!;
-        if (tiered(c)) return division(c, p.region, p.div);
-        return make(divName(c.sport, c.gender, p.region, p.div), c.world!.ladders[p.region]![p.div]);
+        return divisionOf(c, p.region, p.div);
     }
     if (id === 'mundial') return { k: mundialOf(c.sport, c.gender), ids: c.world!.slots };
     if (id === 'continental') {
@@ -307,8 +398,9 @@ function stage(c: Cup, id: string): { k: Comp; ids: string[] } {
 }
 function enter(c: Cup, id: string, rng: Rng) {
     if (id === 'clasif') { startQual(c, rng); return; }
-    if (id === 'regional' && roadDue(c)) { beginRoad(c); const r = myRegion(c); if (r) { region(c, r, rng); return; } }
+    if (id === 'regional' && roadDue(c)) { beginRoad(c); const r = myRegion(c); if (r) { region(c, r, rng); startAround(c, rng); return; } }
     const { k, ids } = stage(c, id); setup(c, k, ids, rng);
+    if (id === 'regional') startAround(c, rng);
 }
 /** Lo que se juega este año: el torneo propio y, según el año, la clasificación, el Mundial o una copa. */
 function planYear(c: Cup): string[] {
@@ -444,10 +536,11 @@ export function playCup(prev: Cup, result?: Result, hurt?: { injured: string[]; 
     const called = canCall(c) ? callSquad(c) : null;
     put(c, rng, result);
     if (called) c.call = afterGame(c.call ?? NEW_CALL(), called, `${c.id}:${c.year}:${c.comp}:${myGames(c)}`, hurt ?? (result ? { injured: [], bans: {} } : undefined));
-    if (c.mode !== 'relampago') abroad(c, rng);
-    if (c.world) c.world.best = Math.min(c.world.best, rankOf(c, c.me));
+    if (c.mode !== 'relampago' && !c.world?.around) abroad(c, rng);
     c.rng = rng.state;
-    return toMine(c);
+    const n = toMine(c); keepUp(n);
+    if (n.world) n.world.best = Math.min(n.world.best, rankOf(n, n.me));
+    return n;
 }
 /** Elegir cómo se prepara el año. Una sola vez. */
 export const prepare = (c: Cup, focus: Focus): Cup => (c.mode === 'carrera' && c.world && !c.world.focus && !c.live ? { ...c, world: { ...c.world, focus } } : c);
@@ -519,11 +612,16 @@ function settle(road: Road, r: RoadRegion, o: string[], direct: string[]) {
     for (; over < 0; over++) places.unshift('wc');
     l.forEach((id, i) => { const d = places[i]; if (d) to[d].push(id); });
 }
-/** Un torneo entero resuelto sin vos, con el mismo ranking y el mismo azar. */
-function aside(c: Cup, rng: Rng, build: (q: Cup) => void): Cup {
-    const q = clone({ ...c, log: undefined }); build(q);
+/** Un torneo entero resuelto sin vos, con el mismo ranking y el mismo azar. No cambia nada del tuyo. */
+function solve(c: Cup, rng: Rng, build: (q: Cup) => void): Cup {
+    const q = clone({ ...c, log: undefined, ...(c.world ? { world: { ...c.world, around: undefined } } : {}) }); build(q);
     while (cupGame(q)) put(q, rng);
-    c.rank = q.rank; note(c, q.title, [...q.results, ...q.ko.flatMap((k) => k.results)]);
+    return q;
+}
+/** Lo mismo, pero ya pasó: mueve el ranking y queda anotado. */
+function aside(c: Cup, rng: Rng, build: (q: Cup) => void, zone?: string): Cup {
+    const q = solve(c, rng, build);
+    c.rank = q.rank; note(c, pack(c, q, zone));
     return q;
 }
 /** Un repechaje: a partido único, ida y vuelta o todos contra todos. */
@@ -534,6 +632,8 @@ function playoff(q: Cup, title: string, ids: string[], how: 'unico' | 'ida' | 'l
 }
 
 const WC_SIZE = 24;
+/** Con qué nombre queda anotado el orden de un continente. */
+const roadKey = (r: RoadRegion) => (r.ladder ? `${r.ladder}/0` : r.comp);
 /** Cómo queda el camino con lo que se acaba de jugar. */
 function roadSpot(c: Cup): Road {
     const road: Road = JSON.parse(JSON.stringify(c.road)), o = order(c), mine = REGIONS.concat(ISLANDS).find((r) => r.id === road.region);
@@ -578,11 +678,11 @@ function nextRoad(c: Cup, rng: Rng): boolean {
     const africaAsia = () => { if (road.repAA.length === 2) road.fqt.push(order(aside(c, rng, (q) => playoff(q, 'Repechaje África-Asia', road.repAA, 'unico')))[0]); };
     const pacificSouth = () => { if (road.repPS.length === 2) { const o = order(aside(c, rng, (q) => playoff(q, 'Repechaje Pacífico-Sudamérica', road.repPS, 'ida'))); road.slots.push(o[0]); road.fqt.push(o[1]); } };
     if (was === 'regional') {
-        w.done = {};
+        const done = (w.done ??= {});
         for (const r of regionsOf(c.year)) {
-            const key = r.ladder ? `${r.ladder}/0` : r.comp;
-            if (r.id === road.region) { w.done[key] = order(c); continue; }
-            const o = order(aside(c, rng, (q) => region(q, r, rng))); w.done[key] = o; settle(road, r, o, w.direct);
+            const key = roadKey(r);
+            if (r.id === road.region) { done[key] = order(c); continue; }
+            settle(road, r, done[key] ??= order(aside(c, rng, (q) => region(q, r, rng), r.id)), w.direct);
         }
         // Si del otro lado no hay nadie, no hay repechaje.
         if (road.repAA.length < 2) road.fqt.push(...road.repAA.splice(0));
@@ -737,17 +837,9 @@ export function roadPlan(c: Cup): RoadPlan | null {
 }
 
 /* ---------- fin de año ---------- */
-/** Una división ajena, todos contra todos. */
-function season(c: Cup, ids: string[], title: string, rng: Rng): string[] {
-    const R: Result[] = [];
-    for (const [h, a] of fixture(ids, false).flat()) { const r = quick(c.sport, h, a, cupLevel(c, h), cupLevel(c, a), rng); exchange(c, r); R.push(r); }
-    note(c, title, R);
-    return table(c.sport, ids, R).map((r) => r.id);
-}
 /** Cómo terminó una división en la que no estás. */
 function orderOf(c: Cup, k: Region, div: number, rng: Rng): string[] {
-    if (!tiered(c)) return season(c, c.world!.ladders[k]![div], divName(c.sport, c.gender, k, div), rng);
-    return order(aside(c, rng, (q) => { const d = division(q, k, div); setup(q, d.k, d.ids, rng); }));
+    return order(aside(c, rng, (q) => { const d = divisionOf(q, k, div); setup(q, d.k, d.ids, rng); }));
 }
 const afterMundial = (c: Cup, o: string[]) => { c.world!.direct = o.slice(0, CYCLE[c.sport][c.gender].direct); c.world!.slots = []; };
 /** Se juega todo lo que falta en el mundo, suben y bajan las divisiones, y cada selección crece o se cae un poco. */
@@ -836,6 +928,7 @@ export function advanceCup(prev: Cup): Cup {
     const c = clone(prev), rng = rngFromState(c.rng);
     c.history = [{ year: c.year, title: c.title, finish: finish(c), champion: cupClub(c, c.champion!).name, ...(c.mode === 'relampago' || c.tour ? {} : { pos: rankOf(c, c.me) }) }, ...c.history].slice(0, 60);
     c.was = { ...c.rank }; c.abroad = [];
+    if (c.mode !== 'relampago') { keepUp(c); note(c, { ...pack(c, c, c.road?.stage === 'regional' && c.road.region || undefined), me: 1 }); }
     // Torneo nuevo, lista abierta: quedan los mismos hasta que alguien la cambie.
     if (c.call) c.call = { ...NEW_CALL(), list: c.call.list };
     if (c.mode === 'relampago' && c.cupos) {

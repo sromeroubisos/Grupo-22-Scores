@@ -45,6 +45,8 @@ export function usePartes(box: RefObject<HTMLElement | null>, at: number) {
     const was = useRef(at);
     useLayoutEffect(() => {
         const old = was.current; was.current = at;
+        // La parte nueva se ve desde arriba.
+        if (old !== at) box.current?.scrollTo(0, 0);
         if (box.current && old !== at) for (const q of box.current.children) if (q.tagName !== 'NAV') mover(q, `translateX(${at < old ? -42 : 42}px)`);
     }, [box, at]);
 }

@@ -218,6 +218,8 @@ const SHARE: Record<string, string> = Object.fromEntries(Object.entries({
 }).flatMap(([k, l]) => l.split(' ').filter(Boolean).map((q) => [q, k])));
 /** El banco de nombres de un país. */
 export const folkOf = (code: string): People => PEOPLE[code] ?? PEOPLE[SHARE[code]] ?? PEOPLE.ARG;
+/** Todos los países con nombres. */
+export const CODES = [...Object.keys(PEOPLE), ...Object.keys(SHARE)];
 export const known = (code: string) => !!(PEOPLE[code] ?? PEOPLE[SHARE[code]]);
 /** Los apellidos según el género: Ivanov, Ivanova; Novák, Nováková. */
 const SLAV = new Set(['RUS', 'BUL', 'BLR', 'KAZM', 'UZB', 'KGZ']), cache = new Map<string, string[]>();
