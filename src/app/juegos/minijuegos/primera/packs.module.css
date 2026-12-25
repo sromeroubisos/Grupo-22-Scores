@@ -7,7 +7,8 @@
 :is(.front, .halo)[data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }
 :is(.front, .halo)[data-tier='plata'] { --c: #c6d0d7; --c2: #b0bcc4; --k: #1a262e; --e: #fff; --t: #e4ebef; }
 :is(.front, .halo)[data-tier='oro'] { --c: #ffce35; --c2: #f2b714; --k: #2c2000; --e: #fff0b3; --t: #ffe48a; }
-:is(.front, .halo)[data-tier='leyenda'] { --c: #f6eed8; --c2: #eadcb4; --k: #2b2008; --e: #d9a514; --t: #ffe9a6; }
+/* La de una leyenda, blanca y dorada: también el pie, que en las otras es oscuro. */
+:is(.front, .halo)[data-tier='leyenda'] { --c: #fff; --c2: #f7e3a1; --k: #7d5600; --e: #dca61a; --t: #4a3400; --pie: #e3b02a; --linea: #fff; --nombre: #1f1700; }
 :is(.front, .halo)[data-tier='platino'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
 
 .full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
@@ -26,9 +27,11 @@
 .crest { position: absolute; top: 29%; left: 6%; width: .18em; } .crest :is(canvas, img) { display: block; width: 100%; height: auto; }
 /* De qué club viene: un rótulo blanco sobre la foto, arriba del nombre. */
 .from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
+/* Sobre el blanco de una leyenda, el rótulo va dorado y la bandera lleva borde. */
+.front[data-tier='leyenda'] .from > span { background: var(--pie); color: var(--nombre); } .front[data-tier='leyenda'] .crest img { box-shadow: 0 0 0 1px rgba(31, 23, 0, .3); }
 /* Uno que ya tenés: lo dice donde iría el puesto. */
 .name small[data-rep] { padding: .2em .7em .26em; background: #ffe14d; color: #14201b; border-radius: .3em; }
-.name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: #fff; } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
+.name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: var(--nombre, #fff); } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
 .full[data-step='elegir'] .card:not([aria-pressed='true']) .front { filter: brightness(.82); } .full[data-step='elegir'] .card[aria-pressed='true'] .front > svg:first-of-type { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #fff); }
 .card .front { transition: filter .18s ease-out; }
 /* Cuando una se va, las otras se corren. */

@@ -41,7 +41,7 @@ export function PlayerCard({ c, p, rep }: { c: Pick<Career, 'sport' | 'gender'> 
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
             {[-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={kit} p={p} /></span>
-        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--k)" /><path d="M0 192h200v5H0z" fill="var(--e)" /></g></svg>
+        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" /><path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" /></g></svg>
         <span className={g.rate}><b>{see(v)}</b></span>
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
         {club && <span className={g.crest}>{flag ? <img src={flag} alt="" width={64} height={46} loading="lazy" decoding="async" /> : <Shield name={club.name} kit={club.kit} size={64} big />}</span>}
