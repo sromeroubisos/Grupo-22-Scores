@@ -4,9 +4,10 @@
  * Universal Animation Library, las dos CC0. Las corridas son de personas reales: ver gaits.ts. Sin WebGL.
  */
 import { lum, type Sport } from '../data/model.ts';
-import { dragTip, DROP, SPAN } from '../match/core.ts';
+import { dragTip, DROP, SPAN, UP } from '../match/core.ts';
 import { rgb } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
+import { Heap, Man, PTS, target } from './caida.ts';
 import { GAITS, KICK } from './gaits.ts';
 import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
@@ -63,7 +64,7 @@ export function loadHuman(sex: 'm' | 'f', level: 0 | 1 | 2): Promise<Human> {
 /* ---------- cuentas ---------- */
 const qmul = (a: Q4, b: Q4): Q4 => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const inv = (q: Q4): Q4 => [-q[0], -q[1], -q[2], q[3]];
-const norm = (q: Q4): Q4 => { const l = Math.hypot(...q) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+const norm = (q: Q4): Q4 => { const l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
 function lerp(a: Q4, b: Q4, t: number): Q4 { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -t : t, u = 1 - t; return norm([a[0] * u + b[0] * s, a[1] * u + b[1] * s, a[2] * u + b[2] * s, a[3] * u + b[3] * s]); }
 const Rx = (a: number): Q4 => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], Ry = (a: number): Q4 => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], Rz = (a: number): Q4 => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
 function turn(q: Q4, v: V3): V3 {
@@ -73,7 +74,8 @@ function turn(q: Q4, v: V3): V3 {
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const lerpV = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const len = (a: V3) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+const unit = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 /** El giro más corto que lleva la dirección `a` a la `b`. */
 function arc(a: V3, b: V3): Q4 { const p = unit(a), q = unit(b), c = cross(p, q), d = dot(p, q); if (d < -0.9999) { const o = unit(cross(p, Math.abs(p[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); return [o[0], o[1], o[2], 0]; } return norm([c[0], c[1], c[2], 1 + d]); }
 /** El giro que lleva el par (a, b) al par (p, q): `a` cae justo sobre `p` y `b` queda lo más cerca posible de `q`. */
@@ -103,6 +105,7 @@ class Memo {
     pin = new Float32Array(6); slip = new Float32Array(6); down = [false, false]; hop = [-1, -1]; beat = [0, 0];
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
     cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    /** La velocidad que traía antes de cambiar de gesto: con eso arranca una caída. */ ux = 0; uz = 0; /** Recién aparece: lo último dibujado no vale. */ fresh = true; /** Al levantarse: si estaba de espaldas, para dónde quedó tirado y cuánto tarda. */ back = false; yaw = 0; rise = UP.dive;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
 
@@ -111,7 +114,24 @@ function blend(o: Q4, x: number, y: number, z: number, w: number, X: number, Y: 
     const s = x * X + y * Y + z * Z + w * W < 0 ? -t : t, u = 1 - t, a = x * u + X * s, b = y * u + Y * s, c = z * u + Z * s, d = w * u + W * s, l = Math.sqrt(a * a + b * b + c * c + d * d) || 1;
     o[0] = a / l; o[1] = b / l; o[2] = c / l; o[3] = d / l;
 }
-const TMP: Q4 = [0, 0, 0, 1], WAIT: V3 = [0, 0, 0];
+const TMP: Q4 = [0, 0, 0, 1], WAIT: V3 = [0, 0, 0], SPOT = [0, 0, 0], START = new Float32Array(PTS * 3);
+/** Los huesos de los puntos de la caída, en su orden, y la coronilla desde la nuca. */
+const BODY = [THIGH[0], THIGH[1], 3, CLAV[0] + 1, CLAV[1] + 1, 5, THIGH[0] + 1, THIGH[1] + 1, THIGH[0] + 2, THIGH[1] + 2], CROWN: V3 = [0.02, 0.09, 0], KR0 = 6, AR0 = 8;
+type Pose0 = ReturnType<typeof poseOf>;
+const spin = turn; // en `recall`, `turn` es la vuelta del paso
+/** Levantarse, en tres apoyos: manos y rodillas (o sentado, si estaba de espaldas), una rodilla con el otro pie plantado, y parado. En partes de medio segundo: 0,2 · 0,36 · 0,5; el que tarda más hace lo mismo más lento. */
+const RISE = [
+    { pitch: 0.95, lean: 0.4, head: -0.5, h: 0.47, armR: [1.35, 0.15, 0.25], armL: [1.3, 0.2, 0.3], legR: [1.75, 1.75], legL: [0.95, 1.75] },
+    { pitch: 0.38, lean: 0.55, head: -0.35, h: 0.6, armR: [0.95, 0.15, 0.5], armL: [0.7, 0.35, 0.4], legR: [1.6, 1.7], legL: [0.15, 1.5] },
+    { pitch: 0.05, lean: 0.16, head: 0, h: 0.95, armR: [0.3, 0.18, 0.7], armL: [0.15, 0.2, 0.6], legR: [0.42, 0.6], legL: [-0.05, 0.3] },
+], SAT = { pitch: -0.12, lean: 0.62, head: 0.1, h: 0.15, armR: [-0.75, 0.45, 0.1], armL: [0.95, 0.2, 0.7], legR: [2.2, 2.2], legL: [1.95, 2.1] };
+/** Cuánto está metido en el quite: entra rápido, aguanta y vuelve. */
+const quitK = (t: number) => ease(t / 0.12) * (1 - ease((t - 0.29) / 0.15));
+function getUp(p: Pose0, t: number, back: boolean) {
+    const k = ease((t - 0.18) / 0.17), q = ease((t - 0.33) / 0.17), A = back ? SAT : RISE[0], B = RISE[1], C = RISE[2], at = (a: number, b: number, c: number) => mix(mix(a, b, k), c, q), all = (a: number[], b: number[], c: number[]) => a.map((x, i) => at(x, b[i], c[i]));
+    p.pitch = at(A.pitch, B.pitch, C.pitch); p.roll = 0; p.lean = at(A.lean, B.lean, C.lean); p.head = at(A.head, B.head, C.head); p.h = at(A.h, B.h, C.h); p.twist = p.side = 0;
+    p.armR = all(A.armR, B.armR, C.armR) as Pose0['armR']; p.armL = all(A.armL, B.armL, C.armL) as Pose0['armL']; p.legR = all(A.legR, B.legR, C.legR) as Pose0['legR']; p.legL = all(A.legL, B.legL, C.legL) as Pose0['legL'];
+}
 /** Gestos que no tocan las piernas, y golpes que las tocan solo si va despacio. */
 const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
 /** La pelota, para el que la espera. */
@@ -165,7 +185,11 @@ export class Crew {
     private fk(from = 0) {
         const { P, Q, rest } = this, par = this.M.parents;
         if (!from) P[0] = this.root;
-        for (let j = Math.max(1, from); j < HBONES; j++) { const p = par[j]; P[j] = add(P[p], turn(Q[p], sub(rest[j], rest[p]))); }
+        for (let j = Math.max(1, from); j < HBONES; j++) {
+            const p = par[j], o = P[p], q = Q[p], a = rest[j], b = rest[p], dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], x = q[0], y = q[1], z = q[2], w = q[3];
+            const tx = 2 * (y * dz - z * dy), ty = 2 * (z * dx - x * dz), tz = 2 * (x * dy - y * dx);
+            P[j] = [o[0] + (dx + w * tx + y * tz - z * ty), o[1] + (dy + w * ty + z * tx - x * tz), o[2] + (dz + w * tz + x * ty - y * tx)];
+        }
     }
     /** Lo más bajo de los dos botines. */
     private low() { return Math.min(this.sole(0), this.sole(1)); }
@@ -233,10 +257,10 @@ export class Crew {
         else { const t = (Math.min(cr, cl) - f) / (0.5 - f), T = ((0.5 - f) * stride) / Math.max(1, sp), a = mix(ga.drop[1], gb.drop[1], w), b = mix(ga.drop[0], gb.drop[0], w); this.root[1] = mix(a, b, t) + 4 * t * (1 - t) * Math.min(0.06, 1.23 * T * T); }
         this.fk();
     }
-    /** Dobla la pierna `h` para que el tobillo llegue a un punto; el pie no gira. */
-    private leg(h: number, x: number, y: number, z: number) {
-        const { P, Q } = this, t = THIGH[h], k = t + 1, a = t + 2, goal: V3 = [x, y, z], A = Math.hypot(...sub(P[k], P[t])), B = Math.hypot(...sub(P[a], P[k])), v = sub(goal, P[t]), D = Math.min((A + B) * 0.998, Math.max(0.3, Math.hypot(...v))), d = unit(v);
-        const u = (A * A - B * B + D * D) / (2 * D), w = Math.sqrt(Math.max(0, A * A - u * u)), o = unit(add([1, 0, 0], d, -d[0])), K = add(add(P[t], d, u), o, w), W = add(P[t], d, D), q1 = arc(sub(P[k], P[t]), sub(K, P[t])), q2 = arc(sub(P[a], P[k]), sub(W, K));
+    /** Dobla la pierna `h` para que el tobillo llegue a un punto; el pie no gira. `knee`: para dónde apunta la rodilla. */
+    private leg(h: number, x: number, y: number, z: number, knee: V3 = [1, 0, 0]) {
+        const { P, Q } = this, t = THIGH[h], k = t + 1, a = t + 2, goal: V3 = [x, y, z], A = len(sub(P[k], P[t])), B = len(sub(P[a], P[k])), v = sub(goal, P[t]), D = Math.min((A + B) * 0.998, Math.max(0.3, len(v))), d = unit(v);
+        const u = (A * A - B * B + D * D) / (2 * D), w = Math.sqrt(Math.max(0, A * A - u * u)), o = unit(add(knee, d, -dot(knee, d))), K = add(add(P[t], d, u), o, w), W = add(P[t], d, D), q1 = arc(sub(P[k], P[t]), sub(K, P[t])), q2 = arc(sub(P[a], P[k]), sub(W, K));
         Q[t] = norm(qmul(q1, Q[t])); Q[k] = norm(qmul(q2, Q[k]));
     }
     /**
@@ -300,7 +324,7 @@ export class Crew {
     }
     /** Lleva la muñeca a un punto; el codo apunta hacia `pole`. */
     private reach(h: number, goal: V3, pole: V3) {
-        const { P, Q } = this, u = CLAV[h] + 1, l = u + 1, w = u + 2, A = Math.hypot(...sub(P[l], P[u])), B = Math.hypot(...sub(P[w], P[l])), v = sub(goal, P[u]), D = Math.min((A + B) * 0.995, Math.max(0.14, Math.hypot(...v))), d = unit(v);
+        const { P, Q } = this, u = CLAV[h] + 1, l = u + 1, w = u + 2, A = len(sub(P[l], P[u])), B = len(sub(P[w], P[l])), v = sub(goal, P[u]), D = Math.min((A + B) * 0.995, Math.max(0.14, len(v))), d = unit(v);
         const x = (A * A - B * B + D * D) / (2 * D), y = Math.sqrt(Math.max(0, A * A - x * x)), o = unit(add(pole, d, -dot(pole, d))), E = add(add(P[u], d, x), o, y), W = add(P[u], d, D);
         Q[u] = norm(qmul(arc(sub(P[l], P[u]), sub(E, P[u])), Q[u])); this.fk(l);
         Q[l] = norm(qmul(arc(sub(P[w], P[l]), sub(W, P[l])), Q[l])); this.fk(w);
@@ -317,25 +341,38 @@ export class Crew {
         const { Q, P, M } = this, hk = sport === 'hockey', num = v.num ?? v.slot, fwd = !hk && num < 8, prop = !hk && num < 3, lock = !hk && (num === 3 || num === 4), sp = Math.hypot(v.vx, v.vz), an = v.anim, act = an !== 'move';
         const tall = (lock ? 1.075 : prop ? 0.985 : num === 8 ? 0.965 : 1.01) * (1 + (((v.i * 37) % 11) - 5) * 0.004) * (female ? 1.01 : 1);
         // Qué toma la pose: todo el cuerpo o solo del torso para arriba.
-        const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && sp > 2.5), torso = act && an !== 'grab';
+        /** El quite: 1 palo acostado, 2 toque adelantado con una mano, 3 de revés, 4 acompañando de costado. */
+        const quits = hk && !v.gk && !holder && an === 'trap' && v.how > 0 ? v.how : 0;
+        const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && (sp > 2.5 || quits)), torso = act && an !== 'grab';
         // El medio scrum se agacha a buscarla: la pelota del ruck está en el piso, no en el aire.
         const bl = this.ball, stoop = !hk && num === 8 && !holder && !!bl && bl.holder < 0 && ((an === 'move' && bl.y < 0.5 && sp < 2.4 && Math.hypot(bl.vx, bl.vz) < 1.5 && Math.hypot(bl.x - v.x, bl.z - v.z) < 2.1) || (an === 'pass' && v.at < 0.1 && bl.y < 0.9));
-        const crouch = hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : stoop ? 1.25 : 0;
+        // El que sale a tacklear baja la cadera antes de llegar: entra desde abajo.
+        const prize = !hk && an === 'move' && !holder && bl && bl.holder >= 0 && bl.holder !== v.i ? this.memo.get(bl.holder) : undefined, near = prize && prize.team !== v.team && this.frame - prize.frame < 2 ? Math.hypot(prize.x - v.x, prize.z - v.z) : 9, dip = near < 2.9 && ((prize!.x - v.x) * (v.vx - prize!.vx) + (prize!.z - v.z) * (v.vz - prize!.vz)) / near > 1.2 ? ease((2.9 - near) / 1.3) * 0.95 : 0;
+        const crouch = quits ? [0, 1.25, 0.75, 1.1, 0.6][quits] : hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : stoop ? 1.25 : dip;
         const tuck = !hk && holder && (sp > 2.6 || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
         // Lo que falta del fundido: 1 recién cambió, 0 ya está en la pose nueva.
         const left = m.t < m.span ? 1 - ease(m.t / m.span) : 0, at0 = v; if (m.side !== v.side) v = { ...v, side: m.side }; if (left) v = { ...v, x: v.x + m.off0[0] * left, z: v.z + m.off0[1] * left, dir: v.dir + m.off0[2] * left, lift: v.lift + m.off0[3] * left };
+        /** Por dónde va de levantarse, en el reloj de `RISE`. */ const rise = an === 'up' ? (v.at * 0.5) / m.rise : 0;
+        if (an === 'up' && m.yaw) v = { ...v, dir: v.dir + m.yaw * (1 - ease((rise - 0.26) / 0.24)) };
+        if (quits) v = { ...v, dir: v.dir + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(v.hug - v.dir), Math.cos(v.hug - v.dir)))) * 0.6 * quitK(v.at) };
         const prey = v.tie >= 0 ? this.seen.get(v.tie) : undefined, lifting = v.anim === 'lift';
         // Cuánto dura el agarre: entra con el golpe y suelta cuando están los dos en el piso.
-        const clasp = !prey ? 0 : lifting ? ease(v.at / 0.12) : ease(v.at / 0.1) * (1 - ease((v.at - 0.78) / 0.34));
+        const clasp = !prey || v.anim === 'dive' ? 0 : lifting ? ease(v.at / 0.12) : ease(v.at / 0.1) * (1 - ease((v.at - 0.78) / 0.34));
         if (prey) { const turnTo = Math.atan2(Math.sin(v.hug - v.dir), Math.cos(v.hug - v.dir)); v = { ...v, dir: v.dir + turnTo * clasp }; }
         // El pase termina donde fue la pelota: se guarda para dónde salió y el torso y los brazos la siguen.
         if (hk || an !== 'pass') m.aim = NaN; else if (v.at < 0.12 && bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3) m.aim = Math.atan2(bl.vz, bl.vx);
         const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
         const p = poseOf(v, sport, holder); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
-        const still = sp < 0.8, span = SPAN[an], low = m.low;
+        if (an === 'up') getUp(p, rise, m.back); else if (!hk && an === 'step' && v.how === 3) { const k = Math.sin(Math.PI * Math.min(1, v.at / 0.44)); p.pitch += 0.22 * k; p.lean += 0.5 * k; p.head -= 0.35 * k; p.armR = p.armL = [mix(p.armR[0], 1, k), mix(0.16, 0.75, k), 0.5]; }
+        // Cada quite tiene su cuerpo: acostada sobre el palo, estirada, girada para el revés o corriendo al lado.
+        if (quits) { const k = quitK(v.at); p.lean = mix(0.55, [0, 0.95, 0.8, 0.9, 0.62][quits], k); p.twist = [0, 0.1, 0.55, 0.5, -0.25][quits] * k; p.head = -0.25 * k; if (quits === 2) p.armR = [-0.35 * k + 0.3, 0.75 * k, 0.5]; }
+        const still = sp < 0.8, span = SPAN[an], low = m.low, g = M.suelo;
         // Si venía de otra pose, la nueva entra entera y el fundido hace el resto: pasar por la corrida en el medio era un salto.
         const kIn = act ? (m.hot || (an === 'flick' && v.how === 1) ? 1 : ease(v.at / (span ? 0.08 : 0.14))) * (span ? 1 - ease((v.at - span + 0.13) / 0.13) : 1) : 0;
         this.run(m.sp, m, m.turn * engineStride(sp), v.i, tall);
+        // Cae de verdad: los puntos los mueve el peso, el envión y el choque con el otro cuerpo.
+        const fell = !hk && (an === 'fall' || an === 'dive') ? this.tumble(v, at0, m, tall) : null; let wait = 0;
+        if (!fell) {
         const step = this.low(), soleR = this.sole(0), soleL = this.sole(1);
         if (low && !legs) {
             const k = low * 0.3; this.tilt(PEL, k);
@@ -377,7 +414,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         // Las piernas que venían corriendo y siguen corriendo no se tocan: congelarlas las haría patinar.
         const whole = left > 0 && m.hot && (legs || m.legs0 > 0.15); m.whole = whole; if (left) this.fade(m, whole ? PEL : SP1, whole ? TAIL : LEGS, left);
         // El que espera el pase gira hacia la pelota.
-        const wait = hk || holder ? 0 : this.expect(v, tall, m);
+        wait = hk || holder ? 0 : this.expect(v, tall, m);
         if (wait) { const yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(WAIT[2], WAIT[0]))) * wait; for (let j = SP2; j < LEGS; j++) Q[j] = qmul(Ry(-yaw * (j === SP2 ? 0.2 : j === NECK ? 0.6 : j === HEAD ? 0.8 : 0.4)), Q[j]); }
         // Los demás siguen la pelota con la cabeza, hasta donde da el cuello. Si quedó atrás, miran para adelante.
         {
@@ -388,19 +425,24 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         }
         this.fk();
         // El que pisa, pisa el piso.
-        const g = M.suelo, hop = an === 'joy' && sp < 2.6 ? Math.abs(Math.sin(v.at * 5 + v.i * 1.3)) * 0.22 : 0, onRun = (soleR - this.sole(0)) * this.foot + (soleL - this.sole(1)) * (1 - this.foot), low1 = this.low();
+        const hop = an === 'joy' && sp < 2.6 ? Math.abs(Math.sin(v.at * 5 + v.i * 1.3)) * 0.22 : 0, onRun = (soleR - this.sole(0)) * this.foot + (soleL - this.sole(1)) * (1 - this.foot), low1 = this.low();
         // Corriendo manda el pie que pisa: si mandara el más bajo, agachado el cuerpo subiría y bajaría a cada paso.
         const byFeet = mix(Math.max(onRun, g - 0.015 - low1), (legs ? g : step) - low1, legs ? kIn : 0);
         this.root[1] += (legs && p.h !== null ? mix(byFeet, p.h + g - this.root[1], kIn) : byFeet) + hop; this.fk();
         if (whole) { this.root[0] = mix(this.root[0], m.root0[0], left); this.root[1] = mix(this.root[1], m.root0[1], left); this.fk(); }
         // Acostado no importa, pero a medida que se para los botines no pueden quedar bajo el pasto.
-        if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && (under > 0 || (v.at > 0.6 && (an === 'fall' || an === 'dive')))) { this.root[1] += under * up; this.fk(); } }
-
+        if (whole || (legs && p.h !== null)) {
+            const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5) * (an === 'up' && m.back ? ease((rise - 0.17) / 0.12) : 1), under = g - this.low();
+            if (up && (under > 0 || (v.at > 0.6 && (an === 'fall' || an === 'dive')) || an === 'up')) { this.root[1] += under * up; this.fk(); }
+            // Recién se incorpora: los pies que quedarían bajo el pasto se recogen, sin levantar el cuerpo.
+            if (an === 'up' && up < 1) { for (const h of [0, 1]) { const sunk = g - this.sole(h), t = THIGH[h], a = P[t + 2]; if (sunk > 0) this.leg(h, a[0], a[1] + sunk, a[2], add(sub(P[t + 1], P[t]), [0, 0.1, 0])); } this.fk(LEGS); }
+        }
+        }
         // En el scrum trabado cada uno hace fuerza por su cuenta: la espalda sube y baja un poco y los pies buscan agarre.
         const heave = an === 'bind' && v.how > 0 ? ease((v.hug - 0.75) / 0.2) * kIn : 0;
         if (heave) { const a = this.time * 3.1 + v.i * 1.7; this.root[1] += (0.016 * Math.sin(a) + 0.008 * Math.sin(a * 2.3)) * heave; this.root[0] += 0.02 * Math.sin(a * 0.8 + 1) * heave; const k = 0.035 * Math.sin(a * 0.9 + 2) * heave; this.tilt(SP2, k); this.tilt(SP3, k); this.fk(); }
         if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, heave);
-        if (prey && !lifting) {
+        if (prey && !lifting && !fell) {
             // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
             const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;
             const spot = v.how ? prey[0] : lerpV(prey[3], prey[4], 0.5), far = v.how === 1 ? mix(0.3, 0.9, ease((v.at - 0.3) / 0.32)) : 0.34;
@@ -412,8 +454,9 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         const c = Math.cos(v.dir), s = Math.sin(v.dir), oy = v.lift - g * tall;
         const local = (x: number, y: number, z: number): V3 => { const dx = (x - v.x) / tall, dz = (z - v.z) / tall; return [dx * c + dz * s, (y - oy) / tall, dz * c - dx * s]; };
         const world = (a: V3): V3 => [v.x + (a[0] * c - a[2] * s) * tall, oy + a[1] * tall, v.z + (a[0] * s + a[2] * c) * tall];
-        if (!hk) this.plant(m, v, tall, !legs && !whole && !prey && v.lift < 0.05);
+        if (!hk) this.plant(m, v, tall, !legs && !fell && !m.whole && !prey && v.lift < 0.05);
         const T = Q[SP3], from = (o: V3, q: V3) => add(o, turn(T, q)); let hr = 0, hl = 0, tip: V3 | null = null, top: V3 | null = null;
+        if (fell) this.arms(fell, v, p, tall, local);
         const down = an === 'dive' || an === 'save' || an === 'fall', armed = hk && an !== 'joy' && an !== 'sad';
         if (armed) {
             const sw = an === 'swing', e = ease(v.at / 0.26), carry = !sw && !act && !stick && sp > 2.4, f = sw ? mix(0.76, 0.95, e) : carry ? 0.62 : 0.72, sd = sw ? mix(0.12, -0.12, e) : carry ? 0.5 : 0.32; hr = 1;
@@ -421,22 +464,28 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             // El motor larga la bocha en el cuadro 0: todos los golpes arrancan en el impacto, con el palo donde estaba la bocha, y siguen de largo.
             const stroke: V3 | null = an === 'drag' ? [dragTip(v.at)[0], g + 0.05, dragTip(v.at)[1]] : an === 'flick' ? (v.how === 1 ? [mix(1.1, 0.95, e), g + 0.05 + 1.05 * e * e, mix(0.22, -0.2, e)] : [mix(0.78, 1.1, e), g + 0.05 + 0.8 * e * e, mix(0.18, 0.02, e)]) : an === 'back' ? [mix(0.74, 0.8, e), g + 0.05 + 0.42 * e * e, mix(0, 0.62, e)] : an === 'scoop' ? [mix(0.76, 0.95, e), g + 0.04 + 1.25 * e * e, 0.12] : an === 'pass' ? [mix(0.76, 0.98, e), g + 0.05 + 0.3 * e * e, mix(0.14, -0.1, e)] : null;
             if (stroke && !stick) tip = stroke;
+            // El palo va a buscar la bocha donde estaba, cada gesto por su camino, y vuelve.
+            const qk = quits && !stick ? quitK(v.at) : 0, off = Math.atan2(Math.sin(v.hug - v.dir), Math.cos(v.hug - v.dir)), slide = ease(v.at / 0.26); let from1: V3 | null = null;
+            if (qk) {
+                const y = g + 0.04, to: V3 = quits === 1 ? [0.66, y, 0.44] : quits === 2 ? [1.36 * Math.cos(off * 0.7), y, 1.36 * Math.sin(off * 0.7)] : quits === 3 ? [0.72, y, mix(-0.62, 0.12, slide)] : [mix(0.5, 0.86, slide), y, Math.max(-0.35, Math.min(0.75, Math.sin(off) * 0.95))];
+                tip = lerpV(tip, to, qk); from1 = quits === 1 ? [0.42, g + 0.3, -0.42] : quits === 2 ? add(P[CLAV[1] + 1], [0.4, -0.34, 0.12]) : quits === 3 ? [0.38, g + 0.52, 0.12] : null;
+            }
             if (stick) tip = add(tip, unit([-tip[0], 0, -tip[2]]), 0.07);
             const from0 = left && m.armed0 ? left : 0; if (from0) tip = lerpV(tip, [m.stick0[3], m.stick0[4], m.stick0[5]], stick ? from0 * from0 : from0);
             if (!down && !v.gk) {
                 hl = 1; const L = 1, arm = 0.52, goal = tip, grip = sw || an === 'pass' ? 0.17 : 0.4; let ax: V3 = [0, -1, 0];
                 // El palo mide siempre lo mismo. Si las manos no llegan, se agacha un poco más; si tampoco, el palo queda corto.
                 for (let k = 0; k < 6; k++) {
-                    const a0 = add(lerpV(P[7], P[11], 0.62), turn(Q[SP1], sw ? [mix(0.26, 0.34, e), -0.42 + 0.2 * e, mix(0.03, -0.02, e)] : carry ? [0.24, -0.3, -0.06] : [0.24, -0.42, 0])); ax = unit(sub(goal, a0));
-                    top = add(a0, ax, Math.min(0.1, Math.max(-0.12, Math.hypot(...sub(goal, a0)) - L))); if (from0) { top = lerpV(top, [m.stick0[0], m.stick0[1], m.stick0[2]], from0); ax = unit(sub(goal, top)); }
-                    const miss = Math.max(Math.hypot(...sub(add(top, ax, 0.07), P[11])), Math.hypot(...sub(add(top, ax, grip), P[7])), Math.hypot(...sub(goal, top)) - L + arm) - arm;
+                    const a0 = add(lerpV(P[7], P[11], 0.62), turn(Q[SP1], sw ? [mix(0.26, 0.34, e), -0.42 + 0.2 * e, mix(0.03, -0.02, e)] : carry ? [0.24, -0.3, -0.06] : [0.24, -0.42, 0])); if (from1) for (let q = 0; q < 3; q++) a0[q] = mix(a0[q], from1[q], qk); ax = unit(sub(goal, a0));
+                    top = add(a0, ax, Math.min(0.1, Math.max(-0.12, len(sub(goal, a0)) - L))); if (from0) { top = lerpV(top, [m.stick0[0], m.stick0[1], m.stick0[2]], from0); ax = unit(sub(goal, top)); }
+                    const miss = Math.max(len(sub(add(top, ax, 0.07), P[11])), len(sub(add(top, ax, grip), P[7])), len(sub(goal, top)) - L + arm) - arm;
                     if (miss < 0.01 || k === 5 || sw || carry) break;
                     const b = Math.min(0.07, miss * 0.45); this.tilt(SP1, b * 0.6); this.tilt(SP2, b); this.tilt(SP3, b * 1.3); for (const h of [0, 1]) for (let j = 0; j < 4; j++) this.tilt(CLAV[h] + j, b); this.tilt(NECK, b * 0.7); this.tilt(HEAD, b * 0.35); this.fk();
                 }
                 tip = add(top!, ax, L); if (tip[1] < g + 0.03) { tip[1] = g + 0.03; ax = unit(sub(tip, top!)); }
                 // La mano de abajo sube por el palo lo que haga falta para llegar.
-                let low = grip; while (low > 0.16 && Math.hypot(...sub(add(top!, ax, low), P[7])) > arm + 0.03) low -= 0.02;
-                this.hold(1, add(top!, ax, 0.07), ax, [-0.1, -0.25, -1]); this.hold(0, add(top!, ax, low), ax, [-0.55, -0.3, 0.8]);
+                let low = grip; while (low > 0.16 && len(sub(add(top!, ax, low), P[7])) > arm + 0.03) low -= 0.02;
+                this.hold(1, add(top!, ax, 0.07), ax, [-0.1, -0.25, -1]); if (quits === 2 && qk > 0.5) hr = 0; else this.hold(0, add(top!, ax, low), ax, [-0.55, -0.3, 0.8]);
             } else {
                 const w = CLAV[0] + 3; top = add(add(P[w], turn(Q[w], M.mano.r.nud), 0.7), turn(Q[w], M.mano.r.n), 0.026); const ax = unit(sub(tip, top)); if (!down) { this.hold(0, top, ax, [-0.6, -0.4, 0.7]); } tip = add(top, ax, 0.8); top = add(top, ax, -0.14);
                 if (tip[1] < g + 0.03) tip[1] = g + 0.03;
@@ -448,7 +497,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             if (!tuck) { this.cup(1, at, X, turn(T, [0, 0.3, 1]), turn(T, [-0.5, -0.55, -0.65])); hl = 2; }
         }
 
-        if (prey && clasp > 0.05) {
+        if (prey && clasp > 0.05 && !fell) {
             const fx = Math.cos(v.hug), fz = Math.sin(v.hug), th = Math.hypot(prey[3][0] - v.x, prey[3][2] - v.z) < Math.hypot(prey[4][0] - v.x, prey[4][2] - v.z) ? prey[3] : prey[4];
             const tight = v.how === 1 && !lifting ? clasp * (1 - ease((v.at - 0.4) / 0.2)) : clasp; // de frente, suelta al caer
             for (const h of [0, 1]) {
@@ -459,7 +508,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         }
         if (wait) {
             // Las dos manos a donde va a llegar la pelota, una de cada lado.
-            const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = Math.hypot(...d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
+            const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = len(d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
             for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.12 : 0.12; this.reach(h, lerpV(now, [c0[0] + q[0] * R + side[0] * k, c0[1] + y * R, c0[2] + q[2] * R + side[2] * k], wait), [-0.3, -0.9, h ? -0.5 : 0.5]); }
         }
         if (!hk && an === 'pass') {
@@ -502,7 +551,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         tint(12, [face.wide, face.long, face.jaw], face.chin); tint(13, [face.nose, face.brow, face.eyes], face.lips);
         this.n++;
         if (tip && top) {
-            const a = world(top), b = world(tip), dir = unit(sub(b, a)), L = Math.hypot(...sub(b, a)), ink: RGB = lum('#' + d.b.map((q) => Math.round(q * 255).toString(16).padStart(2, '0')).join('')) < 0.2 ? [0.95, 0.95, 0.93] : d.b;
+            const a = world(top), b = world(tip), dir = unit(sub(b, a)), L = len(sub(b, a)), ink: RGB = lum('#' + d.b.map((q) => Math.round(q * 255).toString(16).padStart(2, '0')).join('')) < 0.2 ? [0.95, 0.95, 0.93] : d.b;
             const at = (k: number): V3 => add(a, dir, L * k), seg = (x: V3, y: V3, r: number, q: RGB) => beam(out, x[0], x[1], x[2], y[0], y[1], y[2], r, q);
             seg(a, at(0.46), 0.0155, [0.1, 0.1, 0.12]); seg(at(0.44), b, 0.0145, ink);
             // El gancho, hacia adelante.
@@ -510,17 +559,91 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             for (let k = 1; k <= 5; k++) { const t = (k / 5) * 2.9, q = add(add(b, n, 0.036 * (1 - Math.cos(t))), dir, 0.034 * Math.sin(t)); seg(was, q, 0.018, ink); was = q; }
         }
     }
+    /** Los diez puntos de la caída, en la cancha, tal como quedó dibujado. */
+    private points(world: (a: V3) => V3, o: Float32Array) {
+        const { P, Q } = this; let i = 0; const put = (p: V3) => { const w = world(p); o[i++] = w[0]; o[i++] = w[1]; o[i++] = w[2]; };
+        for (const j of BODY) put(j === HEAD ? add(P[HEAD], turn(Q[HEAD], CROWN)) : P[j]);
+    }
+    private heaps = new Map<number, Heap>(); private still0: Float32Array | null = null;
+    /** Busca (o arranca) la caída del jugador, la avanza hasta su reloj y le pone los huesos donde quedaron los puntos. */
+    private tumble(v: View, real: View, m: Memo, tall: number): { heap: Heap; man: Man } {
+        const key = v.tie >= 0 && this.heaps.get(v.tie)?.find(v.tie) && this.seen.has(v.tie) ? v.tie : v.i; let heap = this.heaps.get(key), man = heap?.find(v.i) ?? null;
+        if (heap && man && (v.at < man.at - 0.06 || v.at > man.at + 1.5)) { if (key === v.i) heap = undefined; else heap.men.splice(heap.men.indexOf(man), 1); man = null; }
+        if (!heap) this.heaps.set(key, heap = new Heap(key));
+        if (!man) {
+            const c = Math.cos(v.dir), s = Math.sin(v.dir), y = v.lift - this.M.suelo * tall, world = (a: V3): V3 => [v.x + (a[0] * c - a[2] * s) * tall, y + a[1] * tall, v.z + (a[0] * s + a[2] * c) * tall];
+            // Arranca de lo último que se dibujó; si recién aparece, de la corrida.
+            if (!m.fresh) { for (let j = 0; j < HBONES; j++) this.Q[j] = [m.q0[j * 4], m.q0[j * 4 + 1], m.q0[j * 4 + 2], m.q0[j * 4 + 3]]; this.root = [m.root0[0], m.root0[1], m.root0[2]]; } this.fk(); this.points(world, START);
+            if (!this.still0) { this.still0 = new Float32Array(PTS * 3); BODY.forEach((j, i) => this.still0!.set(j === HEAD ? add(this.rest[HEAD], CROWN) : this.rest[j], i * 3)); }
+            const mode = v.anim === 'fall' ? (v.how === 3 ? 'espaldas' : 'cae') : key !== v.i ? 'tacklea' : 'falla';
+            man = new Man(v.i, { pts: START, vx: mode === 'espaldas' ? real.vx : m.ux, vz: mode === 'espaldas' ? real.vz : m.uz, size: tall, mass: 90 + (v.fue - 0.6) * 40 + ((v.num ?? v.slot) < 8 ? 12 : 0), tie: key !== v.i ? key : -1, how: v.how, mode, side: v.side, face: v.dir, hug: v.hug, fx: real.vx, fz: real.vz }, this.still0);
+            heap.join(man, v.at);
+        }
+        man.x = real.x; man.z = real.z; const b = this.ball; man.to = man.e.mode === 'cae' && b && b.holder < 0 && b.y < 0.5 && Math.hypot(b.x - real.x, b.z - real.z) < 1.6 ? [b.x, b.z] : null; const w = heap.run(man, v.at, this.frame), c = Math.cos(v.dir), s = Math.sin(v.dir), y0 = v.lift - this.M.suelo * tall;
+        const at = (i: number): V3 => { const dx = (w[i * 3] - v.x) / tall, dz = (w[i * 3 + 2] - v.z) / tall; return [dx * c + dz * s, (w[i * 3 + 1] - y0) / tall, dz * c - dx * s]; };
+        const [hr, hl, sp, sr, sl, hd] = [0, 1, 2, 3, 4, 5].map(at), { Q, rest } = this, R = rest, mid = lerpV(hr, hl, 0.5), top = lerpV(sr, sl, 0.5), rm = lerpV(R[THIGH[0]], R[THIGH[1]], 0.5), rt = lerpV(R[CLAV[0] + 1], R[CLAV[1] + 1], 0.5), X: V3 = [0, 0, 1];
+        const pel = frame(sub(R[SP3], rm), X, sub(sp, mid), sub(hr, hl)), chest = frame(sub(rt, R[SP3]), X, sub(top, sp), sub(sr, sl)), nb = add(top, turn(chest, sub(R[NECK], rt))), H = frame(sub(add(R[HEAD], CROWN), R[NECK]), X, sub(hd, nb), turn(chest, X));
+        Q[PEL] = pel; Q[SP1] = lerp(pel, chest, 0.35); Q[SP2] = lerp(pel, chest, 0.7); Q[SP3] = chest; Q[NECK] = lerp(chest, H, 0.5); Q[HEAD] = H; Q[TAIL] = qmul(H, Rz(-0.2));
+        const side = turn(pel, X);
+        for (const h of [0, 1]) {
+            const t = THIGH[h], H0 = h ? hl : hr, K = at(KR0 + h), A = at(AR0 + h), a = sub(K, H0), b = sub(A, K), n = cross(unit(b), unit(a)), pole = add([n[0] * 2.5, n[1] * 2.5, n[2] * 2.5], side, 0.6), T = frame(DOWN, X, a, pole), S = frame(DOWN, X, b, pole), up = Math.max(0, -unit(b)[1]);
+            Q[t] = qmul(T, this.down[t]); Q[t + 1] = qmul(S, this.down[t + 1]); Q[t + 2] = Q[t + 3] = qmul(S, Rz(mix(-0.75, 0, ease((up - 0.5) / 0.4))));
+        }
+        this.root = add(mid, turn(pel, sub(R[PEL], rm))); this.fk();
+        return { heap, man };
+    }
+    /** Los brazos del que cae: abraza mientras dura el agarre, y después se apoya o presenta la pelota. */
+    private arms(f: { heap: Heap; man: Man }, v: View, p: Pose0, tall: number, local: (x: number, y: number, z: number) => V3) {
+        const { P, Q, M } = this, g = M.suelo, T = Q[SP3], t = v.at, e = f.man.e, set = (h: number, a: number[], k: number) => {
+            const s = h ? -1 : 1, c = CLAV[h], F = qmul(qmul(T, Rx(-s * (a[0] > 1.57 ? -a[1] : a[1]))), Rz(a[0])), put = (j: number, q: Q4) => { Q[j] = lerp(Q[j], q, k); };
+            put(c, T); put(c + 1, qmul(F, this.down[c + 1])); put(c + 2, qmul(qmul(F, Rz(a[2])), this.down[c + 2])); put(c + 3, qmul(qmul(F, Rz(a[2] * 1.1 + 0.1)), this.down[c + 3]));
+        };
+        const d = ease((t - 0.35) / 0.35), m3 = (a: number[], b: number[], k: number) => a.map((x, i) => mix(x, b[i], k));
+        if (e.mode === 'cae') { set(0, m3([1.1, 0.2, 1.3], [1.25, 0.35, 1.1], d), 1); set(1, m3([0.7, 0.3, 0.8], [0.95, 0.45, 1.4], d), 1); }
+        else if (e.mode === 'falla') { const k = ease(t / 0.18); set(0, m3([1.2, 0.3, 0.8], m3([2.25, 0.3, 0.35], [1.5, 0.6, 1.3], d), k), 1); set(1, m3([1.2, 0.3, 0.8], m3([2.35, 0.25, 0.3], [1.7, 0.7, 1.2], d), k), 1); }
+        else if (e.mode === 'espaldas') { set(0, m3([0.75, 0.4, 0.7], [0.1, 0.75, 0.5], d), 1); set(1, m3([0.6, 0.45, 0.8], [0, 0.65, 0.7], d), 1); }
+        else { set(0, m3([1.5, 0.45, 0.5], [1.2, 0.5, 1.5], ease((t - 0.8) / 0.25)), 1); set(1, m3([1.5, 0.45, 0.5], [1.3, 0.45, 1.6], ease((t - 0.8) / 0.25)), 1); }
+        void p; this.fk();
+        if (e.mode === 'cae' && t < 0.75) {
+            // La mano libre: primero empuja al que lo agarra y después busca el pasto; si cae de espaldas, abraza la pelota con las dos.
+            const S = P[CLAV[1] + 1], H0 = P[CLAV[1] + 3], by = f.heap.men[1]?.out, back = Math.cos(f.man.fall - e.face) < -0.3, out = 1 - ease((t - 0.6) / 0.15);
+            if (back) this.reach(1, lerpV(H0, add(P[SP3], turn(T, [0.25, -0.12, 0.05])), ease(t / 0.15) * out), [-0.2, -0.5, -0.5]);
+            else {
+                if (by) { const q = local((by[9] + by[12]) / 2, (by[10] + by[13]) / 2 + 0.13, (by[11] + by[14]) / 2), far = len(sub(q, S)); this.reach(1, lerpV(H0, far > 0.5 ? add(S, sub(q, S), 0.5 / far) : q, ease(t / 0.12) * (1 - ease((t - 0.2) / 0.14)) * 0.9), [0, 0.2, -0.8]); }
+                const F = turn(T, [1, 0, 0]), l = Math.hypot(F[0], F[2]) || 1, k = ease((t - 0.2) / 0.16) * out; if (k > 0) this.reach(1, lerpV(P[CLAV[1] + 3], [S[0] + (F[0] / l) * 0.24, Math.max(g + 0.07, S[1] - 0.52), S[2] + (F[2] / l) * 0.24], k), [-0.4, 0.3, -0.7]);
+            }
+        }
+        if (e.tie >= 0) {
+            // Las manos se cierran del otro lado del cuerpo que abraza.
+            const k = ease(t / 0.12) * (1 - ease((t - 0.8) / 0.22)); if (k > 0.02) {
+                target(f.heap, f.man, SPOT); const C = local(SPOT[0], SPOT[1], SPOT[2]), O = lerpV(P[CLAV[0] + 1], P[CLAV[1] + 1], 0.5), n = unit(sub(C, O)), side = turn(T, [0, 0, 1]), r = e.how === 3 ? 0.07 : 0.17;
+                for (const h of [0, 1]) { const s = h ? -1 : 1, goal = add(add(C, n, r), side, s * (e.how === 3 ? 0.07 : 0.1)); this.reach(h, lerpV(P[CLAV[h] + 3], goal, k), add(turn(T, [-0.1, 0, s]), [0, 0.1, 0])); }
+            }
+        }
+        if (e.mode === 'cae' && t > 0.55 && this.ball && this.ball.holder < 0 && this.ball.y < 0.5) { const b = this.ball, q = local(b.x, 0.14, b.z), k = ease((t - 0.55) / 0.2), gone = ease((t - 1.5) / 0.3); for (const h of [0, 1]) {
+            const far = len(sub(q, P[CLAV[h] + 1])), up = turn(T, [1, 0, 0])[1]; let to = add(q, [0, 0.05, 0], 1), w = h ? k * 0.7 : k;
+            if (far > 0.85) { const c = add(P[SP3], turn(T, up > 0.2 ? [0.2, h ? 0.02 : -0.04, h ? 0.02 : -0.02] : [0.34, 0.1, h ? -0.2 : 0.2])); to = up > 0.2 ? c : [c[0], g + 0.09, c[2]]; w = ease((t - 0.45) / 0.3) * 0.9; }
+            // Ya la soltó: los brazos descansan en el pasto, no quedan en el aire.
+            if (gone > 0) { const r = add(P[SP3], turn(T, [0.36, h ? 0.14 : 0.02, h ? -0.2 : 0.22])); to = lerpV(to, [r[0], g + 0.09, r[2]], gone); w = mix(w, 0.85, gone); }
+            this.reach(h, lerpV(P[CLAV[h] + 3], to, w), [-0.2, 0.4, h ? -0.6 : 0.6]);
+        } }
+        // En el piso los brazos quedan adelante del pecho, apoyados; no en el aire.
+        else if (e.mode !== 'espaldas' && d > 0) for (const h of [0, 1]) { const q = add(P[SP3], turn(T, [0.36, h ? 0.14 : 0.02, h ? -0.2 : 0.22])); this.reach(h, lerpV(P[CLAV[h] + 3], [q[0], g + 0.09, q[2]], (e.tie >= 0 ? ease((t - 0.85) / 0.25) : d) * 0.85), [-0.3, 0.5, h ? -0.6 : 0.6]); }
+        // Nada de brazos bajo el pasto.
+        for (const h of [0, 1]) { const w = CLAV[h] + 3, q = P[w]; if (q[1] < g + 0.06 || P[w - 1][1] < g + 0.05) this.reach(h, [q[0], Math.max(q[1], g + 0.07), q[2]], [0, 1.2, h ? -0.4 : 0.4]); }
+    }
     /** Trae lo último que se dibujó del jugador y decide si hay que fundir. Si la imagen saltó (repetición, corte), empieza de cero. */
     private recall(v: View, mode: number, crouch: number, sp: number): Memo {
         let m = this.memo.get(v.i); if (!m) this.memo.set(v.i, m = new Memo());
         const same = m.anim === v.anim && v.at >= m.at - 1e-6, dt = same ? v.at - m.at : v.at, turn = (v.phase - m.phase) / (Math.PI * 2);
         if (m.mode < 0 || this.time < m.time || this.frame - m.frame > 1 || dt > 0.25 || Math.hypot(v.x - m.x, v.z - m.z) > 1.2 || turn < -1e-4 || turn > 0.5) {
-            m.ax = m.az = 0; m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0;
+            m.ax = m.az = 0; m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0; m.ux = v.vx; m.uz = v.vz; m.fresh = true;
         } else {
             if (dt > 1e-4) {
                 const lim = (q: number) => Math.max(-13, Math.min(13, q)), fx = lim((v.vx - m.vx) / dt), fz = lim((v.vz - m.vz) / dt), c = Math.cos(v.dir), s = Math.sin(v.dir), k = Math.min(1, dt * 9), run = Math.min(1, Math.max(sp, m.sp) / 4);
                 m.ax += ((fx * c + fz * s) * run - m.ax) * k; m.az += ((fz * c - fx * s) * run - m.az) * k;
             }
+            if (!same) { m.ux = m.vx; m.uz = m.vz; }
             m.t += dt; m.turn = turn; m.low += (crouch - m.low) * Math.min(1, dt * 9); m.dt = dt;
             // Un choque lo frena de golpe, pero el paso no puede saltar de una fase a otra.
             m.sp += Math.max(-16 * dt, Math.min(16 * dt, sp - m.sp));
@@ -532,8 +655,15 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 const busy = m.t < m.span && m.whole; // si lo agarra a mitad de otro fundido, sigue siendo de cuerpo entero
                 // Del piso o del montón se sale más despacio que de un gesto.
                 const was = m.anim;
-                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? (was === 'bind' ? (m.how ? 0.62 : 0.42) : 0.28) : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
+                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? (was === 'bind' ? (m.how ? 0.62 : 0.42) : was === 'fall' && v.anim === 'up' ? 0.4 : 0.28) : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
                 m.legs0 = busy ? 1 : m.legs; m.armed0 = m.armed; m.q0.set(m.q); m.root0.set(m.root); m.stick0.set(m.stick); m.off0.set(m.off);
+                if (!same && v.anim === 'up') {
+                    m.rise = was === 'fall' ? UP.fall : UP.dive;
+                    // Se levanta mirando para donde quedó tirado, y recién parado gira.
+                    const q = [m.q0[SP3 * 4], m.q0[SP3 * 4 + 1], m.q0[SP3 * 4 + 2], m.q0[SP3 * 4 + 3]] as Q4, u = spin(q, [0, 1, 0]), n = spin(q, [1, 0, 0]); m.back = n[1] > 0.25; const s = m.back ? -1 : 1; m.yaw = Math.hypot(u[0], u[2]) > 0.3 ? Math.atan2(u[2] * s, u[0] * s) : 0;
+                    const R = Ry(m.yaw), c = Math.cos(m.yaw), k = Math.sin(m.yaw), x = m.root0[0], z = m.root0[2]; for (let j = 0; j < HBONES; j++) m.q0.set(qmul(R, [m.q0[j * 4], m.q0[j * 4 + 1], m.q0[j * 4 + 2], m.q0[j * 4 + 3]]), j * 4);
+                    m.root0[0] = x * c + z * k; m.root0[2] = z * c - x * k;
+                }
                 if (spun) m.off0[2] = Math.atan2(Math.sin(m.off0[2] + d), Math.cos(m.off0[2] + d));
                 if (Math.abs(m.lift - v.lift) > 0.08) m.off0[3] += m.lift - v.lift;
             }
@@ -546,6 +676,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         for (let j = 0; j < HBONES; j++) { const q = this.Q[j], o = j * 4; m.q[o] = q[0]; m.q[o + 1] = q[1]; m.q[o + 2] = q[2]; m.q[o + 3] = q[3]; }
         m.root.set(this.root); m.legs = legs; m.armed = !!tip && !!top; if (tip && top) { m.stick.set(top, 0); m.stick.set(tip, 3); }
         m.off[0] = v.x - real.x; m.off[1] = v.z - real.z; m.off[2] = Math.atan2(Math.sin(v.dir - real.dir), Math.cos(v.dir - real.dir)); m.off[3] = v.lift - real.lift;
+        m.fresh = false;
         m.spot.set(world(this.P[SP3]), 0); m.spot.set(world(this.P[PEL]), 3);
         if (this.ball?.holder === v.i) { this.lastTeam = v.team; this.lastHolder = v.i; }
     }

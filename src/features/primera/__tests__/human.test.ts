@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { batches, type Dress, type View } from '../render/figure.ts';
 import { Crew, HBALL, HBONES, HROW, HSTRIDE, humanFiles, parseHuman } from '../render/human.ts';
+import { UP } from '../match/core.ts';
 
 const file = (u: string) => new URL(`../../../../public${u}`, import.meta.url);
 const read = (u: string) => { const b = readFileSync(file(u)); return parseHuman(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
@@ -99,13 +100,33 @@ test('el medio scrum se agacha a buscar la pelota del ruck', () => {
 
 test('se levanta apoyando los pies, sin quedar sentado en el aire', () => {
     const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
-    for (const [anim, how, from, to] of [['fall', 3, 1.3, 1.6], ['fall', 0, 1.3, 1.6], ['dive', 0, 0.85, 1.05]] as [View['anim'], number, number, number][]) {
-        const c = new Crew(meta);
-        for (let k = 0; k < to * 60; k++) {
-            c.begin(k / 60); c.add(out, view({ ...still, anim, how, at: k / 60, tie: -1 }), 'rugby', dress, false, false, null);
-            const sole = Math.min(joint(c, meta, TOE)[1], joint(c, meta, TOE + 4)[1], joint(c, meta, TOE - 1)[1], joint(c, meta, TOE + 3)[1]);
-            if (k / 60 >= from) assert.ok(sole < 0.16 && sole > -0.05, `${anim} ${how} a los ${(k / 60).toFixed(2)} s: el pie a ${sole.toFixed(2)} m`);
+    // Cae, queda un rato en el piso y se levanta (`up`): los botines nunca bajo el pasto, y al final está parado de verdad.
+    for (const [anim, how] of [['fall', 3], ['fall', 0], ['dive', 0]] as [View['anim'], number][]) {
+        const c = new Crew(meta), rise = UP[anim as 'fall' | 'dive']; let hip = 0;
+        for (let k = 0; k <= (1.1 + rise) * 60; k++) {
+            const t = k / 60, up = t > 1.1; c.begin(t); c.add(out, view({ ...still, x: 5 * 0.33 * (1 - Math.exp(-t / 0.33)), vx: up ? 0 : 5 * Math.exp(-t / 0.33), anim: up ? 'up' : anim, how, at: up ? t - 1.1 : t, tie: -1 }), 'rugby', dress, false, false, null);
+            const sole = Math.min(joint(c, meta, TOE)[1], joint(c, meta, TOE + 4)[1], joint(c, meta, TOE - 1)[1], joint(c, meta, TOE + 3)[1]); hip = joint(c, meta, 0)[1];
+            if (t > 0.7) assert.ok(sole > -0.05 && (sole < 0.12 || t < 1.1 + rise * 0.6), `${anim} ${how} a los ${t.toFixed(2)} s: el pie a ${sole.toFixed(2)} m`);
+            if (t > 0.8 && t < 1.05) assert.ok(hip < 0.42, `${anim} ${how}: en el piso, la cadera a ${hip.toFixed(2)} m`);
         }
+        assert.ok(hip > 0.82, `${anim} ${how}: terminó con la cadera a ${hip.toFixed(2)} m`);
+    }
+});
+test('en un tackle los cuerpos no se meten, los brazos abrazan y nadie queda bajo el pasto', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
+    // De frente, de costado y de atrás; el que tacklea llega a 5 m/s y el otro corre a 6 para la derecha.
+    for (const [a, how] of [[0, 1], [Math.PI / 2, 0], [Math.PI, 2], [Math.PI, 3]]) {
+        const c = new Crew(meta), dx = Math.cos(a), dz = Math.sin(a); let hold = 9, deep = 0, low = 9;
+        for (let k = -20; k <= 66; k++) {
+            const t = k / 60, hit = k >= 0, run = hit ? 0.9 * (1 - 0.94 ** k) : t * 6, back = hit ? 0 : -t * 5; c.begin(t + 5, { x: run, y: 1, z: 0, vx: 0, vy: 0, vz: 0, holder: 0 }); const row = c.n;
+            c.add(out, view({ ...still, i: 0, x: run, vx: 6 * 0.94 ** Math.max(0, k), anim: hit ? 'fall' : 'move', at: Math.max(0, t), how, tie: -1, phase: t * 9 }), 'rugby', dress, k < 30, false, null);
+            c.add(out, view({ ...still, i: 1, team: 1, x: run + dx * (0.75 + back), z: dz * (0.75 + back), vx: -dx * 5 * 0.94 ** Math.max(0, k), vz: -dz * 5 * 0.94 ** Math.max(0, k), dir: a + Math.PI, hug: a + Math.PI, anim: hit ? 'dive' : 'move', at: Math.max(0, t), how, tie: hit ? 0 : -1, phase: t * 9 + 1 }), 'rugby', dress, false, false, null);
+            const at = (r: number, j: number) => { const o0 = r * HROW * 4 + j * 12, b = meta.bones[j], d = c.data; return [0, 1, 2].map((q) => d[o0 + q * 4] * b[0] + d[o0 + q * 4 + 1] * b[1] + d[o0 + q * 4 + 2] * b[2] + d[o0 + q * 4 + 3]); };
+            for (const r of [row, row + 1]) for (const j of [0, 3, 5, 14, 15, 18, 19]) if (hit) low = Math.min(low, at(r, j)[1]);
+            if (t > 0.2 && t < 0.6) { const h = Math.min(...[9, 13].map((w) => Math.min(...[0, 1, 3, 14, 15, 16, 18, 19, 20].map((j) => far(at(row + 1, w), at(row, j)))))); hold = Math.min(hold, h); }
+            if (t > 0.5) deep = Math.max(deep, 0.2 - Math.min(far(at(row, 3), at(row + 1, 3)), far(at(row, 0), at(row + 1, 0)), far(at(row, 5), at(row + 1, 5))));
+        }
+        assert.ok(low > -0.02, `${how}: un hueso a ${low.toFixed(2)} m`); assert.ok(hold < 0.3, `${how}: las manos a ${hold.toFixed(2)} m`); assert.ok(deep < 0.05, `${how}: se meten ${(deep * 100).toFixed(0)} cm`);
     }
 });
 

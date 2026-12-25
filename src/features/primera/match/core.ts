@@ -9,10 +9,14 @@ import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, t
 export const DT = 1 / 60;
 export type Side = 0 | 1;
 export type Anim = 'move' | 'pass' | 'kick' | 'dive' | 'fall' | 'bind' | 'jump' | 'joy' | 'sad' | 'swing' | 'trap' | 'save' | 'grab' | 'ready'
-    | 'step' | 'fend' | 'charge' | 'lift' | 'drop' // rugby: amague, mano en la cara, levantador del line
+    | 'step' | 'fend' | 'charge' | 'lift' | 'drop' | 'up' // rugby: amague, mano en la cara, levantador del line, levantarse del piso
     | 'dribble' | 'boot' | 'foot' | 'flick' | 'back' | 'scoop' | 'drag'; // hockey: regate, patada de la arquera, pie, arrastrada, revés, picada
 /** Los gestos cortos se terminan solos. En segundos. */
 export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, fend: 0.62, charge: 0.6, dribble: 0.46, boot: 0.55, foot: 0.9, pass: 0.5, kick: 0.75, flick: 0.55, back: 0.5, scoop: 0.6, drag: 0.5, drop: 0.95 };
+/** Cuánto antes de volver a jugar empieza a levantarse el que está en el piso, en segundos: el que tackleó, más rápido que el que cayó. */
+export const UP = { dive: 0.5, fall: 0.74 };
+/** El que cayó agarrado sigue con el otro hasta tocar el piso (`t`, en segundos) y ahí lo frena el pasto: cuánta velocidad conserva por paso antes y después, y cuántos metros hace en total por cada metro por segundo. */
+export const SLIDE = { t: 0.4, air: 0.965, land: 0.9, run: 0.328 };
 const smooth = (k: number) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
 /** Segundos de bocha pegada al palo antes de soltar la arrastrada, y de pelota en el aire antes de patear el drop. */
 export const DRAG = 0.38, DROP = 0.34;
@@ -375,8 +379,9 @@ export abstract class Match {
             if (b.out > 0) { b.x = 0; b.z = bz + 1.5 + b.slot * 0.01; b.vx = b.vz = 0; continue; }
             if (b.lock > 0) {
                 b.lock -= DT;
-                b.vx *= 0.93; b.vz *= 0.93;
-                if (b.lock <= 0 && (b.anim === 'fall' || b.anim === 'dive' || b.anim === 'save')) this.pose(b, 'move');
+                const down = b.anim === 'fall' || b.anim === 'dive', k = down && (b.tie >= 0 || b.anim === 'fall') ? (b.at < SLIDE.t ? SLIDE.air : SLIDE.land) : 0.93; b.vx *= k; b.vz *= k;
+                if (b.lock <= 0) { if (down || b.anim === 'save' || b.anim === 'up') this.pose(b, 'move'); }
+                else if (down && b.lock <= UP[b.anim as 'dive' | 'fall']) { const { how, side } = b; this.pose(b, 'up'); b.how = how; b.side = side; }
             }
             if (b.cd > 0) b.cd -= DT;
             b.x = clamp(b.x + b.vx * DT, -bx, bx);

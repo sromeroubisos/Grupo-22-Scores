@@ -295,7 +295,7 @@ test('chocar siempre sin pasarla se paga, y un pase limpia la memoria', () => {
     q.setRuck(c); assert.equal(q.solo, 0);
     g.give(m.bodies[20]); assert.equal(q.solo, 0, 'al perderla se empieza de nuevo');
 });
-test('los gestos se ven: tres tackles con agarre, levantadores en el line, y el amague se termina solo', () => {
+test('los gestos se ven: cinco tackles con agarre, levantadores en el line, y el amague se termina solo', () => {
     const how = new Set<number>(), seen = new Set<string>(); let pairs = 0;
     for (const seed of [2, 7, 11]) {
         const m = new RugbyMatch(team('A'), team('B'), { seed, seconds: 360, difficulty: 'normal', human: -1 }), i = emptyInput();
@@ -312,8 +312,9 @@ test('los gestos se ven: tres tackles con agarre, levantadores en el line, y el 
             if (up) { const l = m.bodies.filter((b) => b.anim === 'lift' && b.tie === up.i); if (l.length === 2) { pairs++; for (const b of l) assert.ok(Math.hypot(b.x - up.x, b.z - up.z) < 0.8, 'el levantador quedó lejos'); } }
         }
     }
-    assert.deepEqual([...how].sort(), [0, 1, 2]);
-    for (const a of ['step', 'fend', 'lift']) assert.ok(seen.has(a), a);
+    // A las piernas, de frente, de atrás por la cintura, de los tobillos y el segundo arriba.
+    assert.deepEqual([...how].sort(), [0, 1, 2, 3, 4]);
+    for (const a of ['step', 'fend', 'lift', 'up']) assert.ok(seen.has(a), a);
     assert.ok(pairs > 0);
 });
 
@@ -333,6 +334,27 @@ const duel = (side: number, set: (c: Body, d: Body) => void, { speed = 1, help =
     }
     return past / N;
 };
+/** Uno corre derecho y la persona lo tacklea con el botón, desde donde diga `set`. Qué parte de las veces lo baja, con `taps` apretadas seguidas. */
+const bringDown = (set: (c: Body, d: Body, at: number) => void, taps = 1) => {
+    let got = 0; const N = 300;
+    for (let s = 0; s < N; s++) {
+        const m = new RugbyMatch(team('A'), team('B'), { seed: s, seconds: 360, difficulty: 'leyenda', human: 1 }), g = m as unknown as { give(b: Body): void; ctl: number; tackles(c: Body, i: Input): void; burst: number; safe: number }, at = m.att(0), c = m.bodies[11], d = m.bodies[15 + 12], i = emptyInput();
+        m.phase = 'play'; clear(m, -at * 30); c.x = 0; c.z = 0; c.dir = at > 0 ? 0 : Math.PI; for (const b of [c, d]) for (const k of ['vel', 'fue', 'man', 'def', 'res', 'st'] as const) b[k] = 0.65;
+        g.give(c); g.ctl = d.i; g.burst = g.safe = 0; c.vx = at * 5; set(c, d, at); i.b.hit = true; const was = m.stats[1].a;
+        for (let k = 1; k < taps; k++) { d.cd = 1; g.tackles(c, i); }
+        d.cd = 0; g.tackles(c, i); if (m.stats[1].a > was) got++;
+    }
+    return got / N;
+};
+test('tacklear con el botón: rinde llegar de frente, con envión y a tiempo, no apretar muchas veces', () => {
+    const good = (c: Body, d: Body, at: number) => { d.x = at * 1.4; d.z = 0; d.vx = -at * 4.5; d.dir = Math.atan2(0, -at); }, far = (c: Body, d: Body, at: number) => { good(c, d, at); d.x = at * 2.4; }, cross = (c: Body, d: Body, at: number) => { good(c, d, at); d.vx = 0; d.dir = Math.PI / 2; };
+    const a = bringDown(good), b = bringDown(far), x = bringDown(cross), many = bringDown(good, 4);
+    assert.ok(a > b + 0.12, `a tiempo ${a.toFixed(2)}, de lejos ${b.toFixed(2)}`); assert.ok(a > x + 0.08, `derecho ${a.toFixed(2)}, cruzado ${x.toFixed(2)}`); assert.ok(a > many + 0.05, `una vez ${a.toFixed(2)}, cuatro ${many.toFixed(2)}`);
+});
+test('el choque decide para dónde caen: un pilar lanzado lleva para atrás a un wing parado, y al revés gana metros', () => {
+    const run = (cn: number, dn: number, vc: number, vd: number) => { let sum = 0; const N = 60; for (let s = 0; s < N; s++) { const { m, g, at } = make(s), c = m.bodies[cn], d = m.bodies[15 + dn]; clear(m, -at * 30); c.x = 0; c.z = 0; d.x = at; d.z = 0; c.dir = at > 0 ? 0 : Math.PI; c.vx = at * vc; d.vx = -at * vd; c.fue = cn < 8 ? 0.8 : 0.55; d.fue = dn < 8 ? 0.8 : 0.55; g.give(c); (m as unknown as { tackled(c: Body, d: Body): void }).tackled(c, d); const k = emptyInput(); for (let t = 0; t < 70; t++) m.step(k); sum += c.x * at; } return sum / N; };
+    const back = run(13, 1, 2, 6), on = run(1, 13, 6, 1); assert.ok(back < -0.3, `el wing: ${back.toFixed(2)} m`); assert.ok(on > 1, `el pilar: ${on.toFixed(2)} m`);
+});
 test('la finta depende de las manos y la velocidad; el choque, del físico, de ir lanzado y de que sea uno solo', () => {
     const skilful = duel(1, (c) => { c.man = c.vel = 0.85; }), clumsy = duel(1, (c) => { c.man = c.vel = 0.45; });
     assert.ok(skilful > clumsy + 0.3, `finta: hábil ${skilful}, torpe ${clumsy}`);

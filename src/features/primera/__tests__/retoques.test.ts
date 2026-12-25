@@ -39,7 +39,8 @@ test('la patada a los palos viaja como una de verdad y pasa por arriba del trave
             if (!p || p.stage < 2 || (p.stage === 3 && t < 0)) { t = -1; continue; }
             if (t < 0) { t = 0; d = Math.hypot(50 - Math.abs(p.x), p.z); x = Math.abs(m.ball.x); y = m.ball.y; continue; }
             t += DT; const now = Math.abs(m.ball.x);
-            if (x < 50 && now >= 50) { seen++; assert.ok(t < 1.15 + d / 45, `de ${d.toFixed(0)} m tarda ${t.toFixed(2)} s`); if (p.good) assert.ok(Math.max(y, m.ball.y) > 3); }
+            // La que se queda corta es errada y llega picando: esa no cuenta.
+            if (x < 50 && now >= 50 && (p.good || Math.max(y, m.ball.y) > 3)) { seen++; assert.ok(t < 1.15 + d / 45, `de ${d.toFixed(0)} m tarda ${t.toFixed(2)} s`); if (p.good) assert.ok(Math.max(y, m.ball.y) > 3); }
             x = now; y = m.ball.y; if (p.stage === 3) t = -1;
         }
     }

@@ -6,6 +6,7 @@
  * Los mata-mata empatados se definen mano a mano: ocho segundos desde las 23 contra la arquera.
  */
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
+import { quite, TOUCH } from './quite.ts';
 import { DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN } from './core.ts';
 
 export const L = 45.7;
@@ -1128,7 +1129,7 @@ export class HockeyMatch extends Match {
         if (this.safe > 0) return;
         if (u && inp.b.hit && u.lock <= 0 && u.cd <= 0) {
             if (Math.hypot(u.x - c.x, u.z - c.z) < 2.1) { this.tryTackle(u, c, this.duel ? 0.05 : 0.2, at); return; }
-            this.pose(u, 'trap', 0.35); u.cd = 0.7;
+            this.pose(u, 'trap', 0.35); u.how = TOUCH.jab; u.hug = Math.atan2(this.ball.z - u.z, this.ball.x - u.x); u.cd = 0.7;
         }
         for (const q of this.squad(t)) {
             if (q === u || q.lock > 0 || q.cd > 0 || Math.hypot(q.x - this.ball.x, q.z - this.ball.z) > 1.15) continue;
@@ -1137,29 +1138,31 @@ export class HockeyMatch extends Match {
         }
     }
     private tryTackle(q: Body, c: Body, bonus: number, at: number) {
-        const behind = (c.x - q.x) * at > 0.6;
+        const behind = (c.x - q.x) * at > 0.6, Q = quite(q, c, this.ball, this.rng.float(-1, 1));
         const hard = this.cpu.tackle - 1;
         const cpu = this.human === -1 ? 0 : q.team !== this.human ? hard * 0.5 + this.covers(q.team) * 0.045 + Math.min(1, this.covers(q.team)) * 0.05 : -hard * 0.3;
-        let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0);
+        let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0) + Q.edge;
         const two = this.hogging(q.team);
         if (two) p += 0.14 + Math.min(0.3, (this.time - this.since - HOG) * 0.15); // cuanto más la lleva, más se la leen
         if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) >= 0.5 || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25, 0.05, 0.68); }
         q.cd = 1.25;
-        this.pose(q, 'trap');
+        // El gesto que se ve es el que se juega: palo acostado, toque adelantado, revés o acompañando de costado.
+        this.pose(q, 'trap'); q.how = TOUCH[Q.kind]; q.side = Q.side; q.hug = Math.atan2(this.ball.z - q.z, this.ball.x - q.x);
         if (this.rng.chance(clamp(p, 0.06, 0.9))) {
             this.play('wood'); this.impact(q, 0.22 + clamp(Math.hypot(q.vx - c.vx, q.vz - c.vz) / 12, 0, 1) * 0.3, c.x - q.x, c.z - q.z);
-            if (this.rng.chance(0.62)) { this.touchBy(q); this.give(q); this.safe = 0.5; c.cd = 0.8; return; }
+            if (this.rng.chance(Q.keep)) { this.touchBy(q); this.give(q); this.safe = 0.5; c.cd = 0.8; return; }
             const b = this.ball;
             this.touchBy(q);
-            b.holder = -1; b.vx = this.rng.float(-4, 4); b.vz = this.rng.float(-4, 4); b.y = 0.05;
+            b.holder = -1; b.vx = Q.vx; b.vz = Q.vz; b.y = 0.05; // sale para donde la empujó el palo
             this.trapCd.set(c.i, this.time + 0.4); this.trapCd.set(q.i, this.time + 0.25);
             this.pickCtl();
             return;
         }
-        if (this.rng.chance(0.13 + (behind ? 0.12 : 0) + (q === this.bodies[this.ctl] ? 0.03 : 0))) { this.ball.holder = -1; this.foul(q, behind ? 'Quite desde atrás' : 'Golpe al palo', true); return; }
+        if (this.rng.chance(Q.foul + (q === this.bodies[this.ctl] ? 0.03 : 0))) { this.ball.holder = -1; this.foul(q, behind ? 'Quite desde atrás' : 'Golpe al palo', true); return; }
         // Taparle la bocha con el cuerpo, de espaldas y retrocediendo.
         if (!this.duel && c.vx * at < -1.5 && this.rng.chance(0.12)) { this.ball.holder = -1; this.foul(c, 'Obstrucción', false); return; }
-        q.lock = Math.max(q.lock, 0.45);
+        // Falló: cuanto más se jugó, más tarda en volver. La que llegó lanzada sigue de largo.
+        q.lock = Math.max(q.lock, Q.lock);
         this.safe = 0.18;
     }
 

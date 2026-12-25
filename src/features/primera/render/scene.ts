@@ -2,6 +2,7 @@
  * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
  * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
  */
+import { Laid, LAY, LET } from './caida.ts';
 import { framing, type P3, type Spot } from './encuadre.ts';
 import { DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
 import type { Sport } from '../data/model.ts';
@@ -458,7 +459,7 @@ export class Scene {
     private names: WebGLTexture; private namesCv = document.createElement('canvas'); private cells = new Map<string, number>();
     private post: Post; private smap: { f: WebGLFramebuffer; t: WebGLTexture; n: number } | null = null; private roofs = new Float32Array(8);
     /** La máscara de sombras, el reflejo del piso mojado y el grano del pasto. */ private cast: Sheet; private mir: Sheet; private grain: WebGLTexture;
-    /** Tierra y transpiración de cada uno. */ private wear = new Wear();
+    /** Tierra y transpiración de cada uno. */ private wear = new Wear(); private laid = new Laid();
     /** Partido jugado sin dibujar: el que salta minutos igual llega sucio. */
     vive(f: Frame, dt: number) { this.wear.feed(f, dt, 1 - this.turf); }
     private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }[] = []; private spat = 0;
@@ -725,15 +726,17 @@ export class Scene {
         const fresh = { on: false };
         for (const v of line) {
             v.tag = v.name && !v.gk && this.crew ? this.nameCell(v.name, fresh) : 0;
-            const own = b.holder === v.i || (rugby && b.holder < 0 && v.anim === 'fall' && v.hug === 1 && v.at < 0.6);
+            const own = b.holder === v.i || (rugby && b.holder < 0 && v.anim === 'fall' && v.hug === 1 && v.at < LET);
             rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
+            if (rugby && own && b.holder < 0 && rig.held) this.laid.hold(v.i, v.at, rig.held);
             if (this.crew) this.wear.put(rig.data, ((rig.n - 1) * HROW + HBONES * 3) * 4, v, rugby);
         }
         if (!replay) this.wear.feed(f, dt, 1 - this.turf);
         if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
         if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
-        const bm = ident(); const hold = rugby ? rig.held : null; if (hold) bm.set(hold); else move(bm, b.x, Math.max(b.y, rugby ? BALL[1] : 0.06), b.z);
+        const bm = ident(); const hold = rugby ? rig.held : null; const low = Math.max(b.y, rugby ? BALL[1] : 0.06), set = rugby && !hold && b.holder < 0 ? this.laid.spot(line.find((v) => v.anim === 'fall' && v.hug === 1 && v.at >= LET && v.at < LET + LAY + 0.1), b, low) : null;
+        if (hold) bm.set(hold); else if (set) move(bm, ...set); else move(bm, b.x, low, b.z);
         if (rugby) {
             const sp = Math.hypot(b.vx, b.vy, b.vz), h = f.views.find((v) => v.i === b.holder);
             if (!hold) { rotY(bm, h ? -h.dir : -Math.atan2(b.vz, b.vx || 1)); if (!h && sp > 3) rotZ(bm, time * 14); }

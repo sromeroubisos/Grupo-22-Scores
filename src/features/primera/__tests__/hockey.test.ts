@@ -247,9 +247,10 @@ test('tiro de primera: Tirar con el pase en viaje al área define sin pararla, y
     const n = run(false, false); assert.equal(n.shots, 0); assert.ok(n.held > 60);
 });
 test('la máquina también define de primera y la levanta', () => {
-    let first = 0, air = 0;
-    for (let seed = 1; seed <= 14; seed++) { const m = make(seed), i = emptyInput(); let s: unknown = null, a: unknown = null; for (let k = 0; k < 60 * 400 && !m.over; k++) { m.step(i); if (m.shot !== s) { s = m.shot; if (m.shot?.how) first++; } if (m.air && m.air !== a) { a = m.air; air++; } } }
-    assert.ok(first > 3 && air > 3, `${first} ${air}`);
+    // Pasa una vez cada dos partidos y pico: con 14 el azar solo ya la hacía fallar. La exigencia es la misma, más de 3 cada 14.
+    const N = 42; let first = 0, air = 0;
+    for (let seed = 1; seed <= N; seed++) { const m = make(seed), i = emptyInput(); let s: unknown = null, a: unknown = null; for (let k = 0; k < 60 * 400 && !m.over; k++) { m.step(i); if (m.shot !== s) { s = m.shot; if (m.shot?.how) first++; } if (m.air && m.air !== a) { a = m.air; air++; } } }
+    assert.ok(first > (3 * N) / 14 && air > (3 * N) / 14, `${first} ${air}`);
 });
 /** Mantiene Pase `hold` segundos con una compañera adelantada. `foe`: rival parada a esa distancia de frente. */
 function lift(seed: number, hold: number, foe = 0) {
