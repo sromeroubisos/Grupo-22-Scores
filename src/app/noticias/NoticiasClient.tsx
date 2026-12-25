@@ -9,6 +9,7 @@
 // administra ve además los borradores y las acciones de cada nota.
 
 import Link from 'next/link';
+import { coincide } from '@/lib/search/palabras';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
     Activity,
@@ -177,7 +178,7 @@ function NewsCard({ item, canManage, menuOpen, onToggleMenu, onToggleStatus, onD
                         <span className={styles.newsScope}>{scope}</span>
                         {date && <time dateTime={item.published_at ?? undefined}>{date}</time>}
                     </span>
-                    <h3 className={styles.newsTitle}>{item.title}</h3>
+                    <h3 className={styles.newsTitle} data-idioma-propio="">{item.title}</h3>
                     <p className={styles.newsExcerpt}>{buildNewsPreview(item)}</p>
                     <span className={styles.newsCta}>Leer la nota <ArrowRight size={14} aria-hidden="true" /></span>
                     <span className={styles.newsSource}>
@@ -329,7 +330,7 @@ export default function NoticiasClient({ initialNews, canManageNews, videoHubs =
 
     const query = searchQuery.trim().toLowerCase();
     const filteredNews = useMemo(() => news.filter((item) => {
-        if (query && !`${item.title} ${item.summary ?? ''} ${(item.tags ?? []).join(' ')}`.toLowerCase().includes(query)) return false;
+        if (query && !coincide(query, item.title, item.summary, ...(item.tags ?? []))) return false;
         if (activeFolder === 'all') return true;
         if (activeFolder === 'foryou') return (item.tags ?? []).some((tag) => followed.includes(tag));
         if ((SPORT_ORDER as string[]).includes(activeFolder)) return sportFolderOf(item.sport) === activeFolder;

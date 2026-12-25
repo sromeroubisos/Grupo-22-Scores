@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Locale, UiStrings } from '@/features/career';
-import { DEFAULT_LOCALE, LOCALE_HTML_LANG, detectLocale, stringsFor, storeLocale } from '@/features/career';
+import { DEFAULT_LOCALE, LOCALE_HTML_LANG, readStoredLocale, stringsFor, storeLocale } from '@/features/career';
+import { EVENTO_IDIOMA, idiomaInicial } from '@/idiomas/idiomas';
 
 /**
  * EL IDIOMA DEL JUEGO, EN EL CLIENTE.
@@ -33,8 +34,12 @@ export function CareerLocaleProvider({ children }: { children: ReactNode }) {
     const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
 
     useEffect(() => {
-        const detected = detectLocale();
-        if (detected !== DEFAULT_LOCALE) setLocaleState(detected);
+        // Manda lo elegido en el juego y, si no, el idioma del sitio: en portugués,
+        // francés o italiano la carrera va en inglés, que es el que habla.
+        const resolver = () => setLocaleState(readStoredLocale() ?? (idiomaInicial() === 'es' ? 'es' : 'en'));
+        resolver();
+        window.addEventListener(EVENTO_IDIOMA, resolver);
+        return () => window.removeEventListener(EVENTO_IDIOMA, resolver);
     }, []);
 
     const setLocale = useCallback((next: Locale) => {

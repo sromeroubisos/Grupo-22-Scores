@@ -325,7 +325,7 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                                 <dl className={styles.facts}>
                                     {facts.map((fact) => (
                                         <div key={fact.key} className={styles.fact}>
-                                            <dd className={styles.factValue}>{fact.value}</dd>
+                                            <dd className={styles.factValue} data-idioma-tipo={fact.key === 'pos' ? 'puesto' : undefined}>{fact.value}</dd>
                                             <dt className={styles.factLabel}>{fact.label}</dt>
                                             {fact.note && <span className={styles.factNote}>{fact.note}</span>}
                                         </div>

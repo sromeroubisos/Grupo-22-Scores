@@ -4461,7 +4461,7 @@ export default function TournamentDetailPage({
             <div className={styles.colPos}>#</div>
             <div className={styles.colTeam}>{entityLabel}</div>
             {columns.map((column) => (
-                <div key={column.key} className={column.className}>{column.label}</div>
+                <div key={column.key} className={column.className} data-idioma-tipo="columna">{column.label}</div>
             ))}
         </div>
     );
@@ -4667,7 +4667,7 @@ export default function TournamentDetailPage({
 
         return (
             <div className={styles.standingsLegend} aria-label="Leyenda de posiciones">
-                <span className={styles.standingsLegendTitle}>Leyenda</span>
+                <span className={styles.standingsLegendTitle} data-idioma-tipo="titulo">Leyenda</span>
                 <div className={styles.standingsLegendItems}>
                     {items.map((item) => (
                         <div key={item.key} className={styles.standingsLegendItem}>
@@ -4940,7 +4940,7 @@ export default function TournamentDetailPage({
                     <span>Pts</span>
                     <span>Dif</span>
                     {raceColumns.map((column) => (
-                        <span key={`head-${column.key}`}>{column.label}</span>
+                        <span key={`head-${column.key}`} data-idioma-tipo="columna">{column.label}</span>
                     ))}
                 </div>
                 {limitedRows.map((row: any, idx: number) => {

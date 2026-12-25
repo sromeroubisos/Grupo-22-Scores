@@ -1,0 +1,74 @@
+.selector {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.selector svg {
+    flex: none;
+}
+
+.selector select {
+    font: inherit;
+    color: var(--color-text-primary);
+    background: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    min-height: 36px;
+    padding: 6px 8px;
+    cursor: pointer;
+}
+
+.selector option {
+    color: var(--color-text-primary);
+    background: var(--color-bg-secondary);
+}
+
+.selector:focus-within {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+/* En la cabecera se ve sólo el código: la lista nativa ocupa el mismo lugar, transparente. */
+.cabecera {
+    height: 40px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--color-bg-tertiary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.cabecera select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+/* En el teléfono la cabecera no tiene lugar: ahí el idioma está en el menú y en el pie. */
+@media (max-width: 768px) {
+    .cabecera {
+        display: none;
+    }
+}
+
+.menu {
+    padding: 8px 14px;
+}
+
+.menu .nombre {
+    flex: 1;
+}
+
+.pie {
+    justify-content: center;
+}

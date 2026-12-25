@@ -478,7 +478,7 @@ export default function CreatePrivateLeagueWizard({
 
                 <div className={styles.wizardProgress}>
                     <div>
-                        <p className={styles.wizardProgressLabel}>Paso {currentStepNumber} de {totalSteps}</p>
+                        <p className={styles.wizardProgressLabel}>{`Paso ${currentStepNumber} de ${totalSteps}`}</p>
                         <strong className={styles.wizardProgressTitle}>{mode === 'quick' ? 'Base de la liga' : currentStepLabel}</strong>
                     </div>
                     {mode === 'advanced' ? (

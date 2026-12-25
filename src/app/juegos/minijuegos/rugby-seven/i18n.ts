@@ -10,13 +10,18 @@
  * vuelve a su texto original. Lo que se dibuja en el canvas del partido no pasa por acá.
  */
 
+import { idiomaInicial } from '@/idiomas/idiomas';
+
 export type Lang = 'es' | 'en';
 
 const KEY = 'g22-seven-lang';
 
 export function readLang(): Lang {
     try {
-        return localStorage.getItem(KEY) === 'en' ? 'en' : 'es';
+        // Si nunca eligió acá, el idioma del sitio (en portugués, francés o italiano, el juego va en inglés).
+        const propio = localStorage.getItem(KEY);
+        if (propio === 'en' || propio === 'es') return propio;
+        return idiomaInicial() === 'es' ? 'es' : 'en';
     } catch {
         return 'es';
     }

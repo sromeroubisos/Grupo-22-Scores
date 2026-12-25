@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSport } from '@/context/SportContext';
 import { usePathname, useRouter } from 'next/navigation';
 import ThemeToggle from '@/components/ThemeToggle';
+import SelectorIdioma from '@/components/SelectorIdioma';
 // NotificationsBell renders conditionally on `user`, which is null on the server
 // but may be hydrated from localStorage on the client → hydration mismatch.
 // Loading it client-only keeps both renders identical until hydration finishes.
@@ -209,6 +210,7 @@ export default function Header() {
                     <div className="g22-header-center-zone" />
 
                     <div className="g22-header-actions">
+                        <SelectorIdioma variante="cabecera" />
                         <ThemeToggle />
                     </div>
                 </div>
@@ -306,6 +308,7 @@ export default function Header() {
                         </svg>
                     </button>
 
+                    <SelectorIdioma variante="cabecera" />
                     <ThemeToggle />
                     <div className="g22-user-wrapper" ref={menuRef}>
                         <button
@@ -413,6 +416,7 @@ export default function Header() {
                                         )}
 
                                         {itemEmbudo}
+                                        <SelectorIdioma variante="menu" />
                                     </div>
 
                                     <hr />
@@ -425,6 +429,7 @@ export default function Header() {
                             {!displayUser && (
                                 <div style={{ padding: '8px 0' }}>
                                     {itemEmbudo}
+                                    <SelectorIdioma variante="menu" />
                                 </div>
                             )}
                             {!displayUser && (

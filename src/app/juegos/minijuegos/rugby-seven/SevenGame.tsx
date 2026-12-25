@@ -181,6 +181,7 @@ import { CloudSync, markTutorialSeenInAccount, tutorialSeenInAccount, type Cloud
 import { advanceMiClub, createMiClub, mcEnsureWorlds, mcSkills, LIB_NAME, levelDef, levelOf, liveMine, mcAfterRound, mcRegionLabel, mcBid, mcFold, mcObjective, mcRelease, mcSell, mcTrain, mcUpgrade, mcVerdict, myTeam, nacHowOf, PAY, phaseName, WORLDS, zoneName, type McRegion, type McWorld } from './miClub';
 import { McArchive, McClubPanel, McCredits, McMarket, McPyramid, McSquad, McTourTables } from './MiClubPanels';
 import { useOfflineReady } from './offline';
+import { EVENTO_IDIOMA } from '@/idiomas/idiomas';
 import { readLang, startTranslating, writeLang, type Lang } from './i18n';
 import { applyStoredClubEdits, EDITABLE_CLUBS, isClubEdited, resetClubEdit, saveClubEdit } from './clubEdits';
 import styles from './seven.module.css';
@@ -920,7 +921,12 @@ export default function SevenGame({ musicSrc = null, menuMusicSrc = null }: { mu
     /** Idioma de la interfaz: español, o inglés (una capa que traduce lo que se ve; ver i18n.ts). */
     const [lang, setLang] = useState<Lang>('es');
     const pageRef = useRef<HTMLDivElement | null>(null);
-    useEffect(() => setLang(readLang()), []);
+    useEffect(() => {
+        const leer = () => setLang(readLang());
+        leer();
+        window.addEventListener(EVENTO_IDIOMA, leer);
+        return () => window.removeEventListener(EVENTO_IDIOMA, leer);
+    }, []);
     useEffect(() => {
         const root = pageRef.current;
         if (lang !== 'en' || !root) return;

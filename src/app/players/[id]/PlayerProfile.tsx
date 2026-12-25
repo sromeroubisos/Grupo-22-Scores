@@ -235,6 +235,7 @@ export default function PlayerProfile({ profile }: { profile: LocalPlayerProfile
                                 {profile.position && (
                                     <span
                                         className={styles.chip}
+                                        data-idioma-tipo="puesto"
                                         title={
                                             profile.positionSource === 'jersey'
                                                 ? `Puesto deducido de la camiseta ${profile.mainNumber} que usa de titular`
@@ -344,7 +345,7 @@ export default function PlayerProfile({ profile }: { profile: LocalPlayerProfile
                                     {ficha.map((row) => (
                                         <div key={row.label} className={styles.fichaItem}>
                                             <dt className={styles.fichaLabel}>{row.label}</dt>
-                                            <dd className={styles.fichaValue}>{row.value}</dd>
+                                            <dd className={styles.fichaValue} data-idioma-tipo={row.label === 'Puesto' ? 'puesto' : undefined}>{row.value}</dd>
                                         </div>
                                     ))}
                                 </dl>

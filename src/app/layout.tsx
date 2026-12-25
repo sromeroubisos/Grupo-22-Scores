@@ -8,6 +8,7 @@ import PushActivationPrompt from "@/components/PushActivationPrompt";
 import ForcedPasswordPrompt from "@/components/ForcedPasswordPrompt";
 // Force rebuild for ChunkLoadError fix
 import { AuthProvider } from "@/context/AuthContext";
+import IdiomaProvider from "@/idiomas/IdiomaProvider";
 import { appIconHref } from "@/lib/appBranding";
 import { publicSiteUrl } from "@/lib/seo/siteUrl";
 import { HOME_EARLY_FETCH_SCRIPT } from "@/lib/home/earlyFetch";
@@ -184,11 +185,13 @@ export default function RootLayout({
           <AppShellFallback />
         </noscript>
         <AuthProvider>
-          <Suspense fallback={null}>
-            <ConditionalLayout>{children}</ConditionalLayout>
-          </Suspense>
-          <PushActivationPrompt />
-          <ForcedPasswordPrompt />
+          <IdiomaProvider>
+            <Suspense fallback={null}>
+              <ConditionalLayout>{children}</ConditionalLayout>
+            </Suspense>
+            <PushActivationPrompt />
+            <ForcedPasswordPrompt />
+          </IdiomaProvider>
         </AuthProvider>
         <Analytics />
       </body>

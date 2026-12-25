@@ -716,7 +716,7 @@ export default function PlayerDetailClientPage({ id }: { id: string }) {
                                         {countryName}
                                     </span>
                                 )}
-                                {position && <span className={styles.positionBadge}>{position}</span>}
+                                {position && <span className={styles.positionBadge} data-idioma-tipo="puesto">{position}</span>}
                                 {currentTeamName && (
                                     <Link href={buildTeamHref(currentTeamId)} className={styles.clubChip}>
                                         {currentTeamLogo && <img src={currentTeamLogo} alt="" className={styles.clubChipLogo} />}
@@ -887,7 +887,7 @@ export default function PlayerDetailClientPage({ id }: { id: string }) {
                                                 {datos.map((d) => (
                                                     <div key={d.rotulo} className={styles.dataItem}>
                                                         <dt>{d.rotulo}</dt>
-                                                        <dd>{d.valor}</dd>
+                                                        <dd data-idioma-tipo={d.rotulo === 'Puesto' ? 'puesto' : undefined}>{d.valor}</dd>
                                                     </div>
                                                 ))}
                                             </dl>

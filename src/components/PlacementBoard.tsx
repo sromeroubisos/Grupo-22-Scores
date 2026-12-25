@@ -132,10 +132,10 @@ function PoolTable({ pool }: { pool: PlacementPool }) {
                     <tr>
                         <th scope="col" className={styles.colPos}>#</th>
                         <th scope="col" className={styles.colTeam}>Equipo</th>
-                        <th scope="col" title="Partidos jugados">PJ</th>
-                        <th scope="col" title="Ganados">G</th>
-                        <th scope="col" title="Perdidos">P</th>
-                        <th scope="col" title="Diferencia de tantos">Dif</th>
+                        <th scope="col" title="Partidos jugados" data-idioma-tipo="columna">PJ</th>
+                        <th scope="col" title="Ganados" data-idioma-tipo="columna">G</th>
+                        <th scope="col" title="Perdidos" data-idioma-tipo="columna">P</th>
+                        <th scope="col" title="Diferencia de tantos" data-idioma-tipo="columna">Dif</th>
                     </tr>
                 </thead>
                 <tbody>

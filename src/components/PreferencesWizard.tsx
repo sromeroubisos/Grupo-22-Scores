@@ -641,7 +641,7 @@ export default function PreferencesWizard({ variant, editing = false, onClose }:
         >
             <div className={styles.top}>
                 <div className={styles.topRow}>
-                    <span className={styles.stepLabel}>Paso {stepIndex + 1} de {STEPS.length}</span>
+                    <span className={styles.stepLabel}>{`Paso ${stepIndex + 1} de ${STEPS.length}`}</span>
                     <button
                         type="button"
                         className={styles.linkBtn}

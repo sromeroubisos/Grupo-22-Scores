@@ -427,7 +427,7 @@ export default async function NewsPage({ params }: NewsPageProps) {
                         </div>
 
                         <header className={styles.headline}>
-                            <h1>{news.title}</h1>
+                            <h1 data-idioma-propio="">{news.title}</h1>
                             {/* Solo en el teléfono: la fuente y la fecha bajo el titular. */}
                             <p className={styles.sourceRow}>
                                 <span className={styles.sourceDot} aria-hidden="true">G</span>

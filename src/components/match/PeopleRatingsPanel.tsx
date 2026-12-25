@@ -203,7 +203,7 @@ export default function PeopleRatingsPanel({
                                     {player.number != null && <b className={styles.number}>{player.number}</b>}
                                     {player.name}
                                 </span>
-                                <span className={styles.meta}>
+                                <span className={styles.meta} data-idioma-tipo="puesto">
                                     {player.position || '—'}
                                     {agg && agg.votes > 0 && ` · ${agg.votes === 1 ? '1 voto' : `${agg.votes} votos`}`}
                                 </span>

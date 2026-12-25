@@ -2931,7 +2931,7 @@ function ExportImageInner({ template, data: liveData, filename = 'g22-export', c
             {status && <div className={styles.status}>{status}</div>}
 
             {showModal && isPortalReady ? createPortal(
-                <div className={styles.modalOverlay} onClick={() => setShowModal(false)}>
+                <div className={styles.modalOverlay} onClick={() => setShowModal(false)} data-idioma-propio="">
                     <div className={styles.modal} onClick={(event) => event.stopPropagation()}>
                         <div className={styles.modalHeader}>
                             <div className={styles.modalHeaderTop}>

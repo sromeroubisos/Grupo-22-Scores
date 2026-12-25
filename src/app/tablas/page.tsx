@@ -59,13 +59,13 @@ function StandingsTable({ rows, sport }: { rows: PublicTableRow[]; sport: string
                         <th className={styles.thPos}>Pos</th>
                         <th className={styles.thTeam}>Equipo</th>
                         <th className={styles.thPoints}>Pts</th>
-                        <th>PJ</th>
-                        <th>G</th>
-                        <th>E</th>
-                        <th>P</th>
-                        <th>{rugby ? 'PF' : 'GF'}</th>
-                        <th>{rugby ? 'PC' : 'GC'}</th>
-                        <th>Dif</th>
+                        <th data-idioma-tipo="columna">PJ</th>
+                        <th data-idioma-tipo="columna">G</th>
+                        <th data-idioma-tipo="columna">E</th>
+                        <th data-idioma-tipo="columna">P</th>
+                        <th data-idioma-tipo="columna">{rugby ? 'PF' : 'GF'}</th>
+                        <th data-idioma-tipo="columna">{rugby ? 'PC' : 'GC'}</th>
+                        <th data-idioma-tipo="columna">Dif</th>
                         {showBonus && <th>Bonus</th>}
                     </tr>
                 </thead>

@@ -3362,7 +3362,7 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                                                                 </span>
                                                                 <span style={{ display: 'flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                                                                     {pBadges.map((badge) => (
-                                                                        <span key={`${badge.kind}-${badge.label}`} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
+                                                                        <span key={`${badge.kind}-${badge.label}`} data-idioma-tipo={badge.kind === 'position' ? 'puesto' : undefined} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
                                                                             {badge.label}
                                                                             {badge.kind === 'rating' && badge.isTopRated ? <span aria-label="Mejor puntuación" title="Mejor puntuación del partido" style={{ marginLeft: '4px' }}>⭐</span> : null}
                                                                         </span>
@@ -3412,7 +3412,7 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                                                                     </span>
                                                                     <span style={{ display: 'flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                                                                         {pBadges.map((badge) => (
-                                                                            <span key={`${badge.kind}-${badge.label}`} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
+                                                                            <span key={`${badge.kind}-${badge.label}`} data-idioma-tipo={badge.kind === 'position' ? 'puesto' : undefined} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
                                                                                 {badge.label}
                                                                                 {badge.kind === 'rating' && badge.isTopRated ? <span aria-label="Mejor puntuación" title="Mejor puntuación del partido" style={{ marginLeft: '4px' }}>⭐</span> : null}
                                                                             </span>
@@ -3465,7 +3465,7 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                                                                 </span>
                                                                 <span style={{ display: 'flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                                                                     {pBadges.map((badge) => (
-                                                                        <span key={`${badge.kind}-${badge.label}`} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
+                                                                        <span key={`${badge.kind}-${badge.label}`} data-idioma-tipo={badge.kind === 'position' ? 'puesto' : undefined} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
                                                                             {badge.label}
                                                                             {badge.kind === 'rating' && badge.isTopRated ? <span aria-label="Mejor puntuación" title="Mejor puntuación del partido" style={{ marginLeft: '4px' }}>⭐</span> : null}
                                                                         </span>
@@ -3515,7 +3515,7 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                                                                     </span>
                                                                     <span style={{ display: 'flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                                                                         {pBadges.map((badge) => (
-                                                                            <span key={`${badge.kind}-${badge.label}`} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
+                                                                            <span key={`${badge.kind}-${badge.label}`} data-idioma-tipo={badge.kind === 'position' ? 'puesto' : undefined} className={badge.kind === 'rating' ? styles.playerRatingMeta : styles.playerMeta} style={badge.kind === 'rating' && typeof badge.value === 'number' ? ratingScaleVars(badge.value) as React.CSSProperties : undefined}>
                                                                                 {badge.label}
                                                                                 {badge.kind === 'rating' && badge.isTopRated ? <span aria-label="Mejor puntuación" title="Mejor puntuación del partido" style={{ marginLeft: '4px' }}>⭐</span> : null}
                                                                             </span>
@@ -3987,8 +3987,8 @@ export default function MatchDetailClientPage({ id }: { id: string }) {
                                                             <tr>
                                                                 <th>#</th>
                                                                 <th>Equipo</th>
-                                                                <th>PJ</th>
-                                                                <th>DG</th>
+                                                                <th data-idioma-tipo="columna">PJ</th>
+                                                                <th data-idioma-tipo="columna">DG</th>
                                                                 <th>PTS</th>
                                                             </tr>
                                                         </thead>

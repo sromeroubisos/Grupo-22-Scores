@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SelectorIdioma from '@/components/SelectorIdioma';
 import styles from './Footer.module.css';
 
 const footerLinks = {
@@ -129,6 +130,7 @@ export default function Footer() {
                     <p className={styles.copyright}>
                         © 2026 G22 Scores. Todos los derechos reservados.
                     </p>
+                    <SelectorIdioma variante="pie" />
                     <p className={styles.tagline}>
                         Hecho con <span className={styles.heart}>♥</span> para el deporte
                     </p>

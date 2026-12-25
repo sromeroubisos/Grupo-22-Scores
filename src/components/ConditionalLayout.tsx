@@ -54,6 +54,11 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
      * juego de no scrollear.
      */
     const sinBarraInferior = BOTTOM_NAV_HIDDEN_PREFIXES.some((prefix) => pathname?.startsWith(prefix)) ?? false;
+    /**
+     * Los juegos se ocupan de su propio idioma (Rugby Seven y Carrera tienen inglés; el resto está en
+     * español): si el sitio tradujera los botones sueltos, la pantalla quedaría mezclada.
+     */
+    const idiomaPropio = /^\/juegos\/minijuegos\/./.test(pathname ?? '') ? '' : undefined;
     const returnTo = pathname || '/';
 
     useEffect(() => {
@@ -148,7 +153,7 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
                     hereda `min-height: 100vh` del body, que dentro de un root
                     con `zoom: 0.7` resuelve al viewport SIN zoom y deja el
                     contenedor un 30% corto. */}
-                <main className={styles.gameContent} data-full-height="">{children}</main>
+                <main className={styles.gameContent} data-full-height="" data-idioma-propio={idiomaPropio}>{children}</main>
             </SportProvider>
         );
     }
@@ -159,7 +164,7 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
             <WorldCupTicker />
             <div className={styles.layoutContainer}>
                 {/* Sidebar removed as per user request to move it to page level */}
-                <main className={styles.mainContent} data-sin-barra={sinBarraInferior ? '' : undefined}>
+                <main className={styles.mainContent} data-sin-barra={sinBarraInferior ? '' : undefined} data-idioma-propio={idiomaPropio}>
                     {children}
                 </main>
             </div>

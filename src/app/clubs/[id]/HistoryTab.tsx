@@ -650,7 +650,7 @@ export default function HistoryTab({ clubId, teamName, selectedSport }: { clubId
                         <>
                             <div className={styles.rivalTableWrap}>
                                 <table className={styles.rivalTable}>
-                                    <thead><tr><th>Rival</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>{scoreTerm}</th><th>Dif.</th><th>Victorias</th><th>Último cruce</th><th><span className={styles.srOnly}>Abrir</span></th></tr></thead>
+                                    <thead data-idioma-tipo="columna"><tr><th>Rival</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>{scoreTerm}</th><th>Dif.</th><th>Victorias</th><th>Último cruce</th><th><span className={styles.srOnly}>Abrir</span></th></tr></thead>
                                     <tbody>{filteredOpponents.map((opponent) => <tr key={opponent.id} onClick={() => setSelectedRivalId(opponent.id)}><td><TeamMark name={opponent.name} logo={opponent.logo} /><strong>{opponent.name}</strong></td><td>{opponent.matches.length}</td><td className={styles.historyWin}>{opponent.wins}</td><td>{opponent.draws}</td><td className={styles.historyLoss}>{opponent.losses}</td><td>{opponent.pointsFor}–{opponent.pointsAgainst}</td><td className={opponent.difference >= 0 ? styles.positive : styles.negative}>{signed(opponent.difference)}</td><td>{opponent.winRate}%</td><td>{formatDate(opponent.lastMeeting, true)}</td><td><button type="button" aria-label={`Ver historial contra ${opponent.name}`} onClick={() => setSelectedRivalId(opponent.id)}><ChevronRight size={16} /></button></td></tr>)}</tbody>
                                 </table>
                             </div>

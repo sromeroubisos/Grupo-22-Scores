@@ -364,7 +364,7 @@ export default function NewsBody({ content, empty, className, mentions, title }:
     const leadIndex = blocks[0].type === 'paragraph' ? 0 : -1;
 
     return (
-        <div className={`${styles.body} ${className ?? ''}`}>
+        <div className={`${styles.body} ${className ?? ''}`} data-idioma-propio="">
             {blocks.map((block, index) => renderBlock(block, index, index === leadIndex, resolved, title))}
         </div>
     );

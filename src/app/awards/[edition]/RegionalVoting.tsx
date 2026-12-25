@@ -195,7 +195,7 @@ function Ballot({
                         <Crest logoUrl={f.logoUrl} name={f.clubName ?? f.name} />
                         <span className={styles.resultName}>
                             <b>{f.name}</b>
-                            <small>{[f.note, f.clubName].filter(Boolean).join(' · ')}</small>
+                            <small data-idioma-tipo="puesto">{[f.note, f.clubName].filter(Boolean).join(' · ')}</small>
                             <i className={styles.meter}><i style={{ width: `${f.percent ?? 0}%` }} /></i>
                         </span>
                         <strong>{f.percent ?? 0}%</strong>
@@ -223,7 +223,7 @@ function Ballot({
                             <Crest logoUrl={f.logoUrl} name={f.clubName ?? f.name} />
                             <span className={styles.candText}>
                                 <b className={styles.name}>{f.name}</b>
-                                <span className={styles.meta}>
+                                <span className={styles.meta} data-idioma-tipo="puesto">
                                     {[f.note, f.clubName].filter(Boolean).join(' · ')}
                                     {saved === f.id ? <em className={styles.mine}>Tu voto</em> : null}
                                 </span>
