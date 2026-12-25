@@ -47,6 +47,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Las inferiores', `Cada división juega su torneo. En Prospectos ves quiénes vienen y hasta dónde pueden llegar. Tenés ${BETS} fichas por temporada: el que tiene una crece más rápido y, desde los ${RISE_AGE}, sube a Primera cuando quieras. Los demás suben de a dos al cerrar el año. Son todos inventados.`],
         ['El mercado', `Hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división.`],
         ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
+        ['El estadio', 'En Mi Club, cada división pide que entre cierta cantidad de gente. El primer año es de gracia. Si al siguiente no llegás, jugás de local en una cancha prestada y no entra recaudación. Los tamaños más grandes se habilitan al subir de división.'],
         ['La dirigencia', 'Pone objetivos. Si los cumplís, suma presupuesto. Si no, recorta. Si guardás demasiada plata, al cerrar el año usa una parte de lo que sobra.'],
         ['El arraigo', 'El que hace años que está rinde un poco más: hasta tres puntos.'],
     ],

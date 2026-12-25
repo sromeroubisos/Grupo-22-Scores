@@ -100,11 +100,11 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: una obra tarda, se termina y deja algo`, () => {
         let c: Career = { ...club(sport, 9), credits: 60000 }; assert.match(workBlock(c, 'popular')!, /nivel 2/);
-        c = startWork(upgrade(c, 'estadio'), 'popular'); assert.equal(c.site!.left, workDays(0)); assert.equal(startWork(c, 'sede'), c);
-        const before = c.credits; assert.ok(before < 60000 - workCost(0)); for (let i = 0; i < workDays(0); i++) c = day(c);
+        c = startWork(upgrade(c, 'estadio'), 'popular'); assert.equal(c.site!.left, workDays('popular', 0)); assert.equal(startWork(c, 'sede'), c);
+        const before = c.credits; assert.ok(before < 60000 - workCost('popular', 0)); for (let i = 0; i < workDays('popular', 0); i++) c = day(c);
         assert.equal(c.works.popular, 1); assert.equal(c.site, null);
         // Todas las obras juntas, de corrido, son más de doce temporadas.
-        assert.ok(WORKS.length * (workDays(0) + workDays(1) + workDays(2)) > 12 * 26);
+        assert.ok(WORKS.reduce((n, w) => n + workDays(w.id, 0) + workDays(w.id, 1) + workDays(w.id, 2), 0) > 12 * 26);
     });
     test(`${sport}: ganar una copa deja un festejo pendiente`, () => {
         let c = club(sport, 5); const f = c.cal.findLastIndex((d) => d.k === 'copa'), rival = c.divs.flat().find((q) => q !== ME)!;

@@ -177,7 +177,7 @@
 .cards li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: 5px 10px; padding: 9px 12px; background: var(--card); border-radius: 10px; }
 .cards strong { font-size: 17px; font-weight: 800; line-height: 1.15; } .cards small { grid-column: 1 / -1; font-size: 13px; line-height: 1.25; color: var(--dim); }
 .cards span { display: flex; gap: 4px; } .cards i { width: 14px; height: 14px; background: var(--line); border-radius: 3px; } .cards i[data-on] { background: var(--ok); }
-.cards li > button, .cards li > div { grid-column: 1 / -1; } .cards li > div button { flex: 1; }
+.cards li > button, .cards li > div { grid-column: 1 / -1; } .cards li > div { display: flex; flex-wrap: wrap; gap: 6px; } .cards li > div button { flex: 1 1 auto; }
 .wide { max-width: 1100px; } .tactic { max-width: 1400px; display: grid; gap: 14px; }
 /* Las cuatro perillas y, al lado, lo que cambian en la cancha. */
 .plan { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); align-items: start; gap: 14px; } .plan .dials { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .plan .dials > label { padding: 12px 16px; background: var(--card); border-radius: 12px; }

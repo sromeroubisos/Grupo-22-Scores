@@ -2,17 +2,45 @@
 .wrap { flex: 1; height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 34%); gap: 14px; animation: entra .34s cubic-bezier(.2, .8, .2, 1) backwards; }
 .view { position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #1b2530; touch-action: none; }
 .view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; } .view canvas:active { cursor: grabbing; }
-.views { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }
-.views button { min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: rgb(12 18 26 / .78); border: 0; border-radius: 10px; cursor: pointer; }
-.views button[aria-checked='true'] { color: #10161f; background: #fff; }
-.views button:focus-visible { outline: 3px solid var(--accent, #ffd23f); outline-offset: 2px; }
+.view[data-full] { position: absolute; inset: 0; border-radius: 0; }
+.open { position: absolute; left: 10px; top: 10px; min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: rgb(12 18 26 / .85); border: 0; border-radius: 10px; cursor: pointer; transition: transform .12s; }
+.open:active, .tour button:active { transform: scale(.96); } .open:focus-visible, .tour button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+/* El recorrido: el estadio ocupa todo y los botones van encima, contra los bordes. */
+.tour { position: fixed; inset: 0; z-index: 40; overflow: hidden; color: #fff; background: #1b2530; outline: 0; animation: abre .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+.tour button { min-height: 44px; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: rgb(12 18 26 / .85); border: 0; border-radius: 10px; cursor: pointer; transition: transform .12s; }
+.tour header { position: absolute; left: max(12px, var(--sl)); top: max(12px, var(--st)); display: flex; align-items: center; gap: 10px; } .tour header button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+.tour header > div { min-height: 48px; box-sizing: border-box; padding: 5px 14px; display: grid; align-content: center; gap: 5px; background: rgb(12 18 26 / .85); border-radius: 10px; } .tour h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.1; } .tour p { margin: 0; font-size: 14px; line-height: 1.1; }
+.modes { position: absolute; right: max(12px, var(--sr)); top: max(12px, var(--st)); display: flex; gap: 8px; } .tour .modes button { padding: 0 14px; min-height: 48px; } .tour .modes button[aria-pressed='true'], .tour .stops button[aria-checked='true'] { color: #10161f; background: #fff; }
+.zoom { position: absolute; right: max(12px, var(--sr)); top: 50%; translate: 0 -50%; display: grid; gap: 8px; } .tour .zoom button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; }
+.stops { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px max(12px, var(--sr)) max(12px, var(--sb)) max(12px, var(--sl)); display: flex; gap: 6px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior: contain; } .stops::-webkit-scrollbar { display: none; }
+.tour .stops button { flex: none; padding: 0 14px; white-space: nowrap; } .stops button:first-child { margin-left: auto; } .stops button:last-child { margin-right: auto; }
+/* La parte elegida: qué da, cuánto sale y cómo queda. */
+.left { position: relative; min-height: 0; display: grid; }
+.card { position: absolute; left: 10px; right: 10px; bottom: 10px; max-width: 520px; box-sizing: border-box; padding: 10px 14px 12px; display: grid; gap: 4px; color: #fff; background: rgb(12 18 26 / .9); border-radius: 12px; animation: sube .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+.card > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .card h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.15; }
+.card p { margin: 0; font-size: 14px; line-height: 1.3; }
+.card > div:last-child { display: flex; gap: 8px; margin-top: 4px; } .card button { flex: 1 1 0; min-height: 44px; padding: 4px 10px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.1; color: #fff; background: rgb(255 255 255 / .16); border: 0; border-radius: 10px; cursor: pointer; }
+.card button[aria-pressed='true'] { color: #10161f; background: #fff; } .card button[data-go] { color: #10161f; background: #ffd23f; } .card button[data-go]:disabled { color: rgb(255 255 255 / .75); background: rgb(255 255 255 / .08); cursor: default; }
+.card button:focus-visible, .parts button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+/* Lo que pide la división. */
+.rule { padding: 8px 12px; display: grid; gap: 2px; background: var(--card); border-left: 4px solid #ffb020; border-radius: 10px; } .rule[data-ok] { border-left-color: var(--ok); } .rule h3 { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.2; } .rule p { margin: 0; font-size: 13px; line-height: 1.3; }
+/* El menú: qué se puede ir mejorando. */
+.parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .parts h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; font-weight: 800; }
+.parts button { position: relative; min-height: 46px; padding: 6px 10px; display: grid; align-content: center; justify-items: start; gap: 5px; font: inherit; text-align: left; color: inherit; background: var(--card); border: 2px solid transparent; border-radius: 10px; cursor: pointer; transition: transform .12s; }
+.parts button:active { transform: scale(.97); } .parts button:first-of-type { grid-column: 1 / -1; }
+.parts b { font-size: 14px; font-weight: 700; line-height: 1.1; } .parts button[aria-pressed='true'] { border-color: var(--ok); } .parts button[data-locked] b { opacity: .6; } .parts button[data-locked] { padding-right: 28px; } .parts svg { position: absolute; right: 9px; top: 9px; opacity: .6; }
+.pips { display: flex; gap: 3px; } .pips i { width: 16px; height: 6px; background: rgb(128 140 150 / .4); border-radius: 3px; } .pips i[data-on] { background: var(--ok); } .pips i[data-now] { background: #ffb020; animation: late 1.2s ease-in-out infinite alternate; }
 .error { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 20px; color: #fff; text-align: center; }
-.side { min-height: 0; overflow: hidden auto; display: grid; align-content: start; gap: 10px; padding-right: 2px; }
+.side { min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow-wrap: anywhere; gap: 10px; padding-right: 2px; }
 .side > * { animation: entra .32s cubic-bezier(.2, .8, .2, 1) backwards; } .side > :nth-child(2) { animation-delay: .04s; } .side > :nth-child(3) { animation-delay: .08s; } .side > :nth-child(n + 4) { animation-delay: .12s; }
 .side label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; }
 .side input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 12px; font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 10px; }
 .facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .facts div { padding: 8px 12px; background: var(--card); border-radius: 10px; }
+.facts div[data-wide] { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; } .facts dd[data-word] { font-size: 16px; line-height: 1.3; }
 .facts dt { font-size: 12px; font-weight: 600; opacity: .75; } .facts dd { margin: 0; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-@container (max-width: 560px) { .wrap { height: auto; grid-template-columns: minmax(0, 1fr); } .view { height: 46cqh; } }
+@container (max-width: 560px) { .wrap { height: auto; grid-template-columns: minmax(0, 1fr); } .left { height: 60cqh; } }
+@keyframes abre { from { opacity: 0; transform: scale(1.03); } }
+@keyframes sube { from { opacity: 0; transform: translateY(14px); } }
+@keyframes late { from { opacity: .35; } }
 @keyframes entra { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .wrap, .side > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wrap, .tour, .side > *, .card, .pips i[data-now] { animation: none; } }

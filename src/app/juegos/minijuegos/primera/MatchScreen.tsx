@@ -9,7 +9,7 @@ import { contrast } from '@/features/primera/render/figure';
 import { loadHuman } from '@/features/primera/render/human';
 import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { drawEmblem } from '@/features/primera/render/emblem';
-import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
+import { CAMERAS, density, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useEscala } from './escala';
 import { useQuietMusic } from './music';
 import { keepLean, leanOf } from './ritmo';
@@ -302,7 +302,7 @@ export default function MatchScreen(props: MatchProps) {
             else if (ms < 17.4 && res < 1 && ++good >= 8) { good = -16; res = Math.min(1, res + 0.14); size(); }
         };
         const size = () => {
-            const q = Math.min(devicePixelRatio || 1, TIER[scene.quality].scale) * res;
+            const q = density(cv, TIER[scene.quality].scale) * res;
             cv.width = Math.max(2, Math.round(cv.clientWidth * q)); cv.height = Math.max(2, Math.round(cv.clientHeight * q));
         };
         size();
