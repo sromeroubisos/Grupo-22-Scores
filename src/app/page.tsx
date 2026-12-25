@@ -12,6 +12,7 @@ import { etiquetaDeTemporada } from '@/lib/tournamentSeasonFilter';
 import { resolverEstado } from '@/lib/utils/matchState';
 import InstallAppButton from '@/components/InstallAppButton';
 import { useSport } from '@/context/SportContext';
+import { coincide } from '@/lib/search/palabras';
 import { getTournamentsBySport, getInternationalTournamentsBySport, getTournamentById } from '@/lib/data/tournaments/index';
 import { buildEspnFootballTournaments, getEspnFootballInternationalTournaments } from '@/lib/data/tournaments/espnFootballCatalog';
 import { findCountryRecord, getCountryById, resolveCountryId } from '@/lib/data/countries';
@@ -1428,9 +1429,7 @@ export default function HomePage() {
       // confederation in the UI). Other sports stay sliced to 10.
       return selectedSport.id === 'football' ? sortedByPriority : sortedByPriority.slice(0, 10);
     }
-    return sortedByPriority.filter(t =>
-      t.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    return sortedByPriority.filter(t => coincide(searchQuery, t.name));
   }, [internationalTournaments, searchQuery, selectedSport.id]);
 
   // Sub-grouping for football's international section (CONMEBOL / UEFA / FIFA / etc.)
@@ -1464,11 +1463,8 @@ export default function HomePage() {
 
     const filtered: typeof groupedTournaments = {};
     Object.entries(groupedTournaments).forEach(([countryId, group]) => {
-      const matchingTournaments = group.tournaments.filter(t =>
-        t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        group.countryName.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-      const matchesCountry = group.countryName.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchingTournaments = group.tournaments.filter(t => coincide(searchQuery, t.name, group.countryName));
+      const matchesCountry = coincide(searchQuery, group.countryName);
       if (matchingTournaments.length > 0 || matchesCountry) {
         filtered[countryId] = { ...group, tournaments: matchesCountry ? group.tournaments : matchingTournaments };
       }

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { coincide } from '@/lib/search/palabras';
 import { useMemo, useState, useEffect } from 'react';
 import TeamLogo from '@/components/TeamLogo';
 
@@ -44,11 +45,8 @@ export default function ClubesPage() {
     const countries = useMemo(() => Array.from(new Set(clubs.map(c => c.country).filter(Boolean))), [clubs]);
 
     const filtered = useMemo(() => {
-        const query = search.trim().toLowerCase();
         return clubs.filter((club) => {
-            const nameMatch = club.name.toLowerCase().includes(query);
-            const cityMatch = club.city?.toLowerCase().includes(query);
-            const matchesSearch = !query || nameMatch || cityMatch;
+            const matchesSearch = coincide(search, club.name, club.city);
             const matchesSport = sport === 'all' || club.sport === sport;
             const matchesCountry = country === 'all' || club.country === country;
             return matchesSearch && matchesSport && matchesCountry;

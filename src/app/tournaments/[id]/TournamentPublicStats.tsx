@@ -19,6 +19,7 @@ import TeamLogo from '@/components/TeamLogo';
 import TournamentTopStats, { type TarjetaDeTop } from './TournamentTopStats';
 import TournamentPlayerSheet, { type TournamentPlayerSheetSubject } from './TournamentPlayerSheet';
 import { buildOfficialPlayerRows, readOfficialLeaders } from './officialLeaders';
+import { coincide } from '@/lib/search/palabras';
 
 const ExportImage = dynamic(() => import('@/components/ExportImage'), { ssr: false });
 
@@ -259,8 +260,6 @@ const percentage = (value: unknown, total: unknown) => {
     const denominator = n(total);
     return denominator > 0 ? (n(value) / denominator) * 100 : 0;
 };
-
-const includesSearch = (value: unknown, query: string) => String(value ?? '').toLowerCase().includes(query);
 
 /* ── Huecos de datos vs. ceros reales ───────────────────────────────────────
    Estas métricas no salen del resultado del partido: se cuentan sumando eventos
@@ -781,9 +780,8 @@ export default function TournamentPublicStats({ matches, topScorers, tournamentN
     }, [teamRows]);
 
     const filteredRows = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
         return currentRows.filter((row) => {
-            const matchesQuery = !query || includesSearch(row.entityName, query) || includesSearch(row.secondary, query);
+            const matchesQuery = coincide(searchQuery, row.entityName, row.secondary);
             const matchesTeam = selectedTeamId === 'all'
                 || (activeSubTab === 'teams' ? String(row.entityId) === selectedTeamId : String(row.teamId ?? '') === selectedTeamId);
             return matchesQuery && matchesTeam;

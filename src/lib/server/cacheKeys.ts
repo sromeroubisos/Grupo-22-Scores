@@ -3,7 +3,7 @@ import 'server-only';
 // Source of truth for server response-cache namespaces. Bump these when the
 // response shape changes and keep invalidation modules importing from here.
 export const MATCHES_RESPONSE_CACHE_PREFIX = 'matches-response:v11';
-export const PUBLIC_TOURNAMENTS_RESPONSE_CACHE_PREFIX = 'public-tournaments-response:v11';
+export const PUBLIC_TOURNAMENTS_RESPONSE_CACHE_PREFIX = 'public-tournaments-response:v12';
 export const HOME_MANUAL_TOURNAMENTS_CACHE_PREFIX = 'home-manual-tournaments:v2';
 
 // Transitional cleanup only: these namespaces existed before the shared source

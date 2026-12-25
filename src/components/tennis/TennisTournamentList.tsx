@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
+import { coincide } from '@/lib/search/palabras';
 import type { TennisDay } from '@/types/tennis';
 
 import styles from './TennisTournamentList.module.css';
@@ -36,11 +37,10 @@ const ORDEN: Record<string, number> = { ATP: 0, WTA: 1, Challenger: 2, 'WTA 125'
 
 function agrupar(day: TennisDay | null, filtro: string): Circuito[] {
     if (!day) return [];
-    const termino = filtro.trim().toLowerCase();
     const porTour = new Map<string, Circuito>();
 
     for (const torneo of day.tournaments) {
-        if (termino && !torneo.name.toLowerCase().includes(termino)) continue;
+        if (!coincide(filtro, torneo.name)) continue;
         const tour = torneo.tour || 'Otros';
         let grupo = porTour.get(tour);
         if (!grupo) {

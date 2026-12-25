@@ -5,7 +5,7 @@ import {
 } from '@/lib/services/flashscore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getReadClient } from '@/lib/supabase/read';
-import { escapePostgrestLike } from '@/lib/utils/postgrest';
+import { patron } from '@/lib/search/palabras';
 
 /**
  * A searchable index of external tournaments, which we have to build ourselves: the
@@ -203,18 +203,19 @@ export type ExternalTournamentSearchHit = {
 
 /** Name search over the catalog. Returns [] when the table is not there yet. */
 export async function searchExternalTournamentCatalog(
-    query: string,
+    palabras: readonly string[],
     limit: number,
 ): Promise<ExternalTournamentSearchHit[]> {
-    if (tableMissing) return [];
+    if (tableMissing || palabras.length === 0) return [];
 
-    const term = escapePostgrestLike(query);
     const supabase = await getReadClient();
 
-    const { data, error } = await supabase
+    let consulta = supabase
         .from(TABLE)
-        .select('url, route_id, name, country, sport, logo_url')
-        .ilike('name', `%${term}%`)
+        .select('url, route_id, name, country, sport, logo_url');
+    for (const palabra of palabras) consulta = consulta.ilike('name', patron(palabra));
+
+    const { data, error } = await consulta
         .order('last_seen_at', { ascending: false })
         .limit(limit);
 

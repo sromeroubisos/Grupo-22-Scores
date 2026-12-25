@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useSport } from '@/context/SportContext';
+import { coincide } from '@/lib/search/palabras';
 import { getTournamentsBySport, getInternationalTournamentsBySport } from '@/lib/data/tournaments/index';
 import { buildEspnFootballTournaments } from '@/lib/data/tournaments/espnFootballCatalog';
 import { getCountryById } from '@/lib/data/countries';
@@ -78,9 +79,7 @@ export default function Sidebar() {
     // Filter tournaments by search
     const filteredInternational = useMemo(() => {
         if (!searchQuery) return internationalTournaments.slice(0, 10);
-        return internationalTournaments.filter(t =>
-            t.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        return internationalTournaments.filter(t => coincide(searchQuery, t.name));
     }, [internationalTournaments, searchQuery]);
 
     const filteredGroups = useMemo(() => {
@@ -88,10 +87,7 @@ export default function Sidebar() {
 
         const filtered: typeof groupedTournaments = {};
         Object.entries(groupedTournaments).forEach(([countryId, group]) => {
-            const matchingTournaments = group.tournaments.filter(t =>
-                t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                group.countryName.toLowerCase().includes(searchQuery.toLowerCase())
-            );
+            const matchingTournaments = group.tournaments.filter(t => coincide(searchQuery, t.name, group.countryName));
             if (matchingTournaments.length > 0) {
                 filtered[countryId] = { ...group, tournaments: matchingTournaments };
             }

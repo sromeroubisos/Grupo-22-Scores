@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { memoryCache } from '@/lib/cache';
+import { coincide } from '@/lib/search/palabras';
 import { getReadClient } from '@/lib/supabase/read';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isFlashScoreEnabledForSport, isRugbySport } from '@/lib/externalProviderPolicy';
@@ -655,13 +656,7 @@ async function queryRugbyCountryTournaments(args: {
             return false;
         }
 
-        if (!args.search) return true;
-
-        const name = tournament.name.toLowerCase();
-        const displayName = tournament.display_name.toLowerCase();
-        const country = tournament.country.toLowerCase();
-
-        return name.includes(args.search) || displayName.includes(args.search) || country.includes(args.search);
+        return matchesExternalTournamentSearch(tournament, args.search);
     }));
 }
 
@@ -695,13 +690,7 @@ async function queryFlashScoreCountryTournaments(args: {
             return false;
         }
 
-        if (!args.search) return true;
-
-        const name = tournament.name.toLowerCase();
-        const displayName = tournament.display_name.toLowerCase();
-        const country = tournament.country.toLowerCase();
-
-        return name.includes(args.search) || displayName.includes(args.search) || country.includes(args.search);
+        return matchesExternalTournamentSearch(tournament, args.search);
     }));
 }
 
@@ -796,11 +785,7 @@ function sliceExternalCatalogByCountry(
 }
 
 function matchesExternalTournamentSearch(tournament: PublicExternalTournament, search: string) {
-    if (!search) return true;
-
-    return tournament.name.toLowerCase().includes(search)
-        || tournament.display_name.toLowerCase().includes(search)
-        || tournament.country.toLowerCase().includes(search);
+    return coincide(search, tournament.name, tournament.display_name, tournament.country);
 }
 
 const externalCatalogInFlight = new Map<string, Promise<PublicExternalTournament[]>>();
@@ -949,6 +934,8 @@ function filterPublicDbTournaments(args: {
     audience: TournamentAudience | 'all';
     search: string;
     countryFilter?: PublicTournamentCountryFilter | null;
+    /** Nombre de cada unión, para que "super 9 cordoba" encuentre lo de la Unión Cordobesa. */
+    uniones?: ReadonlyMap<string, string>;
     /** `?season=2025`. Vacío o ausente = la más reciente de cada unión. */
     season?: string | null;
 }): PublicDbTournamentListItem[] {
@@ -1009,13 +996,7 @@ function filterPublicDbTournaments(args: {
                 return false;
             }
 
-            if (!args.search) return true;
-
-            const name = tournament.name?.toLowerCase?.() || '';
-            const displayName = tournament.display_name?.toLowerCase?.() || '';
-            const country = (tournament.country || tournament.country_ref?.name || '').toLowerCase();
-
-            return name.includes(args.search) || displayName.includes(args.search) || country.includes(args.search);
+            return coincide(args.search, tournament.name, tournament.display_name, tournament.country || tournament.country_ref?.name, args.uniones?.get(tournament.union_id ?? ''));
         })
         .map((tournament) => ({
             id: tournament.id,
@@ -1399,6 +1380,22 @@ async function readVisiblePublicTournamentRows(
     return { result: await visiblePublicTournamentRowsInFlight, cached: false };
 }
 
+const UNIONES_CACHE_KEY = 'public-tournaments:uniones';
+
+async function leerUniones(supabase: Awaited<ReturnType<typeof getReadClient>>): Promise<ReadonlyMap<string, string>> {
+    const guardadas = memoryCache.get<Map<string, string>>(UNIONES_CACHE_KEY);
+    if (guardadas) return guardadas;
+    const { data, error } = await supabase.from('unions').select('id, name').limit(1000);
+    if (error) {
+        // Sin las uniones se busca igual, sólo por nombre y país.
+        console.error('[public/tournaments] no se pudieron leer las uniones:', error.message);
+        return new Map();
+    }
+    const mapa = new Map(((data ?? []) as Array<{ id: string; name: string | null }>).map((u) => [u.id, u.name ?? '']));
+    memoryCache.set(UNIONES_CACHE_KEY, mapa, 3600);
+    return mapa;
+}
+
 async function queryPublicDbTournamentsForRequest(
     params: PublicTournamentsRequestParams,
     trace: TournamentsTraceContext | undefined,
@@ -1428,6 +1425,7 @@ async function queryPublicDbTournamentsForRequest(
             audience: options.audience ?? params.audience,
             search: params.search,
             countryFilter: options.countryFilter ?? null,
+            uniones: params.search ? await leerUniones(supabase) : undefined,
             season: params.season,
         })
         : [];

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { coincide } from '@/lib/search/palabras';
 import { useMemo, useState } from 'react';
 
 type Player = {
@@ -43,9 +44,8 @@ export default function JugadoresPage() {
     const positions = useMemo(() => Array.from(new Set(players.map(p => p.position))), []);
 
     const filtered = useMemo(() => {
-        const query = search.trim().toLowerCase();
         return players.filter((player) => {
-            const matchesSearch = !query || player.name.toLowerCase().includes(query) || player.team.toLowerCase().includes(query);
+            const matchesSearch = coincide(search, player.name, player.team);
             const matchesSport = sport === 'all' || player.sport === sport;
             const matchesCountry = country === 'all' || player.country === country;
             const matchesPosition = position === 'all' || player.position === position;

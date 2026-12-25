@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { coincide } from '@/lib/search/palabras';
 import { Star } from 'lucide-react';
 import pageStyles from '../page.module.css';
 import LeagueDrilldown, { type DrillCountry } from '@/components/LeagueDrilldown';
@@ -471,17 +472,8 @@ export default function TorneosPage() {
 
             if (searchTerm) {
                 const countryName = findCountryRecord(tournament.countryId)?.nameEs || findCountryRecord(tournament.countryId)?.name || '';
-                const haystack = [
-                    tournament.name,
-                    tournament.displayName,
-                    tournament.nameEs,
-                    tournament.originalName,
-                    countryName,
-                ]
-                    .map((value) => normalizeLookupValue(value))
-                    .join(' ');
-
-                if (!haystack.includes(searchTerm)) {
+                const union = leagueUnions.find((u) => u.id === tournament.unionId)?.name;
+                if (!coincide(searchTerm, tournament.name, tournament.displayName, tournament.nameEs, tournament.originalName, countryName, union)) {
                     return;
                 }
             }
@@ -499,6 +491,7 @@ export default function TorneosPage() {
         searchTerm,
         selectedAudience,
         selectedSport.id,
+        leagueUnions,
     ]);
 
     const groupedTournaments = useMemo(() => {
@@ -568,12 +561,15 @@ export default function TorneosPage() {
             const countryNames = [group.countryName, countryRecord?.nameEs, countryRecord?.name]
                 .map((value) => normalizeLookupValue(value))
                 .filter(Boolean);
-            const matchesCountry = countryNames.some((name) => name.includes(searchTerm));
+            const matchesCountry = countryNames.some((name) => coincide(searchTerm, name));
 
-            const matchingTournaments = group.tournaments.filter((tournament) => (
-                normalizeLookupValue(tournament.displayName || tournament.name).includes(searchTerm) ||
-                normalizeLookupValue(tournament.originalName).includes(searchTerm) ||
-                matchesCountry
+            // La misma regla que en `localTournaments`, también con el nombre de la unión.
+            const matchingTournaments = group.tournaments.filter((tournament) => matchesCountry || coincide(
+                searchTerm,
+                tournament.displayName || tournament.name,
+                tournament.originalName,
+                ...countryNames,
+                leagueUnions.find((u) => u.id === tournament.unionId)?.name,
             ));
 
             if (matchingTournaments.length > 0 || matchesCountry) {
@@ -585,7 +581,7 @@ export default function TorneosPage() {
         });
 
         return filtered;
-    }, [groupedTournaments, searchQuery, searchTerm]);
+    }, [groupedTournaments, searchQuery, searchTerm, leagueUnions]);
 
     const compareSidebarTournaments = useCallback((left: Tournament, right: Tournament) => {
         const leftFavorite = isLeagueFavorite(left.id);
