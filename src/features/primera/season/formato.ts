@@ -13,13 +13,20 @@ export interface Area { name: string; ids: string[] }
  * `M1`, el mejor de los que pasan sin lugar fijo; `R1`, el mejor de los que quedaron afuera; `W1` y `L1`, el que ganó y el
  * que perdió el primer cruce de la ronda anterior (`W1@2`, el de la segunda ronda); `V1`, el mejor clasificado de los que
  * ganaron, donde se vuelve a sembrar. En una copa de consuelo, `L1` es el que perdió en la primera ronda grande. Si no hay
- * tabla, `A5` es el quinto de la lista: con eso se arman las llaves en las que algunos entran más tarde.
+ * tabla, `A5` es el quinto de la lista: con eso se arman las llaves en las que algunos entran más tarde. Con dos fases de
+ * zonas, las mayúsculas son las de la segunda y `a4`, el cuarto de la zona A de la primera.
  */
 export type Keys = string[][];
-/** Una copa de consuelo. `flat`: son partidos sueltos, sin una final después. */
-export interface Cup { name: string; keys: Keys; flat?: boolean }
+/** Una copa de consuelo. `flat`: son partidos sueltos, sin una final después. `drop`: es por la permanencia, sigue el que pierde y el que pierde el último cruce baja. */
+export interface Cup { name: string; keys: Keys; flat?: boolean; drop?: boolean }
+/**
+ * Una zona de la segunda fase. `from`: quiénes la forman, con los lugares de la primera en minúscula: `a1`, el primero de la
+ * zona A; `h1/i1`, el mejor de esos dos; `5.2`, el segundo mejor de los que salieron quintos.
+ */
+export interface Next { name: string; from: string[] }
 export interface Shape {
     zones?: Area[];
+    /** Una segunda fase de zonas, con los que salieron en cada lugar de la primera. Arranca de cero. */ then?: { zones: Next[]; legs: 1 | 2 };
     /** Con cuántos de cada una de las otras zonas juega cada uno, además de los de la suya. O zona por zona: `[i][j]`, cuántos de la zona `j` le tocan a cada uno de la `i`. */ cross?: number | number[][];
     /** Con cuántos de su zona juega una vez más, fuera de las ruedas enteras. */ again?: number | number[];
     /** Cuántos pasan directo en cada zona. Los lugares que sobran son para los mejores que siguen. */ pass?: number;
@@ -89,15 +96,35 @@ const per = (n: number, r: Row) => n / Math.max(1, r.pj);
 const record = (a: Row, b: Row) => per(b.pts, b) - per(a.pts, a) || per(b.pf - b.pc, b) - per(a.pf - a.pc, a) || per(b.pf, b) - per(a.pf, a) || a.id.localeCompare(b.id);
 /** Los que pasan directo en cada zona, si no se dijo. */
 export const direct = (q: Shape, size: number) => { const z = q.zones?.length ?? 1; return z < 2 ? size : Math.min(q.pass ?? Math.floor(size / z), Math.floor(size / z)); };
+/** El formato de la última fase de zonas: el de siempre o, si hay dos, con las zonas de la segunda. Mientras no se sabe quién juega en cada una, van los lugares. */
+export interface Last extends Shape { /** Las zonas de la primera fase. */ first?: Area[] }
+export const lastPhase = (q: Shape, second?: Area[]): Last => (q.then ? { ...q, first: q.zones ?? [], zones: second ?? q.then.zones.map((z) => ({ name: z.name, ids: z.from })) } : q);
+const early = (p: string) => /^[a-z\d]/.test(p);
+/** El que salió en un lugar de la primera fase. */
+function was(p: string, first: Row[][]): string | undefined {
+    if (/^\d/.test(p)) { const [at, k] = p.split('.').map(Number); return first.flatMap((t) => (t[at - 1] ? [t[at - 1]] : [])).sort(record)[k - 1]?.id; }
+    return p.split('/').flatMap((w) => { const r = first[Z.indexOf(w[0].toUpperCase())]?.[Number(w.slice(1)) - 1]; return r ? [r] : []; }).sort(record)[0]?.id;
+}
+/** Las zonas de la segunda fase, con las tablas de la primera. */
+export const nextZones = (q: Shape, first: Row[][]): Area[] => (q.then?.zones ?? []).map((z) => ({ name: z.name, ids: z.from.flatMap((p) => was(p, first) ?? []) }));
+/** Si esos lugares existen en la primera fase. */
+const placesFit = (l: string[], zones: number[]) => l.every((p) => (/^\d/.test(p) ? Number(p.split('.')[1]) <= zones.filter((z) => z >= parseInt(p)).length : p.split('/').every((w) => Number(w.slice(1)) <= (zones[Z.indexOf(w[0].toUpperCase())] ?? 0))));
+/** Si la segunda fase se puede armar con esas zonas: todos los lugares existen y nadie entra dos veces. */
+export const thenFits = (q: Shape, n: number): boolean => { const l = q.then?.zones.flatMap((z) => z.from) ?? []; return new Set(l).size === l.length && q.then!.zones.every((z) => z.from.length > 1) && placesFit(l, q.zones?.length ? q.zones.map((z) => z.ids.length) : [n]); };
+/** Las zonas de la última fase en las que se pelea el título: las que nombran los cruces o, si gana la tabla, la primera. */
+export const titleZones = (q: Last): Area[] => { const l = q.keys?.flat().flatMap((g) => g.split('-')).map((p) => Z.indexOf(p[0])).filter((i) => i >= 0) ?? []; return (q.zones ?? []).filter((_, i) => (l.length ? l.includes(i) : !i)); };
 /** Todos en orden: primero los clasificados (los primeros de cada zona, los segundos…), después los mejores que siguen y al final los que quedaron afuera. */
 export function ranked(tables: Row[][], q: Shape, size: number): { seeds: string[]; best: string[]; rest: string[] } {
     const d = direct(q, size), inn: string[] = [], late = tables.flatMap((t) => t.slice(d));
     for (let p = 0; p < d; p++) inn.push(...tables.flatMap((t) => (t[p] ? [t[p]] : [])).sort(record).map((r) => r.id));
-    const need = Math.max(0, size - inn.length), order = late.slice().sort((a, b) => placeIn(tables, a) - placeIn(tables, b) || record(a, b)), from = q.wild ? q.wild.flatMap(([z, n]) => tables.flatMap((t, i) => (z.includes(i) ? t.slice(d) : [])).sort(record).slice(0, n)) : late, best = need ? from.slice().sort(record).slice(0, need).map((r) => r.id) : [];
+    // Si nunca se cruzaron entre zonas, primero cuenta el puesto: el mejor tercero pasa antes que cualquier cuarto.
+    const place = (a: Row, b: Row) => placeIn(tables, a) - placeIn(tables, b) || record(a, b), by = q.cross ? record : place;
+    const need = Math.max(0, size - inn.length), order = late.slice().sort(place), from = q.wild ? q.wild.flatMap(([z, n]) => tables.flatMap((t, i) => (z.includes(i) ? t.slice(d) : [])).sort(by).slice(0, n)) : late, best = need ? from.slice().sort(by).slice(0, need).map((r) => r.id) : [];
     return { seeds: [...inn, ...best], best, rest: order.map((r) => r.id).filter((id) => !best.includes(id)) };
 }
 const placeIn = (tables: Row[][], r: Row) => tables.find((t) => t.includes(r))!.indexOf(r);
-const Z = 'ABCDEFGH';
+/** Las letras de las zonas. Se saltean las que ya quieren decir otra cosa en un cruce. */
+const Z = 'ABCDEFGHIJKNOPQT';
 /** Los cruces de una llave de `n` con los lugares que da `at`, del mejor al peor. Con seis, los dos primeros esperan. */
 export function autoKeys(n: number, at: (i: number) => string = (i) => `S${i + 1}`): Keys {
     if (n < 2) return [];
@@ -118,12 +145,13 @@ export function keysOf(q: Shape, size: number): Keys {
 /** Cuántos juegan los playoffs con esos cruces: los de la primera ronda y los que entran después. */
 export const sizeOf = (k: Keys): number => k.reduce((n, r) => n + r.flatMap((g) => g.split('-')).filter((p) => !/^[WLV]/.test(p)).length, 0);
 /** Si con esas zonas y esa cantidad de equipos existen todos los lugares que piden los cruces. `size`: cuántos juegan los playoffs, que en una copa de consuelo no sale de sus cruces. */
-export const keysFit = (k: Keys, q: Shape, n: number, size = sizeOf(k)): boolean => {
-    const zones = q.zones?.length ? q.zones.map((z) => z.ids.length) : [n], fixed = zones.reduce((v, z) => v + Math.min(z, direct(q, size)), 0), most: Record<string, number> = { S: Math.min(size, n), R: n - size, M: size - fixed };
-    return k.flat().flatMap((g) => g.split('-')).every((p) => { const at = parseInt(p.slice(1)), z = Z.indexOf(p[0]); return z >= 0 ? at <= (zones[z] ?? 0) : p[0] in most ? at <= most[p[0]] : true; });
+export const keysFit = (k: Keys, q: Last, n: number, size = sizeOf(k)): boolean => {
+    const zones = q.zones?.length ? q.zones.map((z) => z.ids.length) : [n], one = q.first ? (q.first.length ? q.first.map((z) => z.ids.length) : [n]) : zones; if (q.first) n = zones.reduce((v, z) => v + z, 0);
+    const fixed = zones.reduce((v, z) => v + Math.min(z, direct(q, size)), 0), most: Record<string, number> = { S: Math.min(size, n), R: n - size, M: size - fixed };
+    return k.flat().flatMap((g) => g.split('-')).every((p) => { if (early(p)) return placesFit([p], one); const at = parseInt(p.slice(1)), z = Z.indexOf(p[0]); return z >= 0 ? at <= (zones[z] ?? 0) : p[0] in most ? at <= most[p[0]] : true; });
 };
 /** Si las copas de consuelo tienen con quién jugarse: los que quedaron afuera y los que pierden en la primera ronda grande. */
-export const cupsFit = (q: Shape, n: number, size: number): boolean => {
+export const cupsFit = (q: Last, n: number, size: number): boolean => {
     const first = keysOf(q, size)[0]?.length ?? 0;
     return (q.cups ?? []).every((c) => keysFit(c.keys, q, n, size) && c.keys[0].flatMap((g) => g.split('-')).every((p) => p[0] !== 'L' || Number(p.slice(1)) <= first));
 };
@@ -135,14 +163,15 @@ export function consolation(left: number, size: number, n: number): Cup[] {
 }
 
 /** El equipo que ocupa un lugar, si ya se sabe. `days`: las rondas jugadas; en una copa de consuelo, la primera de la grande. */
-export function holder(p: string, tables: Row[][], rank: ReturnType<typeof ranked>, days: Result[][]): string | undefined {
+export function holder(p: string, tables: Row[][], rank: ReturnType<typeof ranked>, days: Result[][], first: Row[][] = tables): string | undefined {
+    if (early(p)) return was(p, first);
     const [at, r] = p.slice(1).split('@').map(Number), i = at - 1, day = r ? days[r - 1] : days.at(-1), g = day?.[i];
     if (p[0] === 'V') return day && day.map(winnerOf).sort((a, b) => rank.seeds.indexOf(a) - rank.seeds.indexOf(b))[i];
     return p[0] === 'W' ? g && winnerOf(g) : p[0] === 'L' ? g && loserOf(g) : p[0] === 'S' ? rank.seeds[i] : p[0] === 'M' ? rank.best[i] : p[0] === 'R' ? rank.rest[i] : tables[Z.indexOf(p[0])]?.[i]?.id;
 }
 /** Quiénes juegan cada cruce de una ronda. */
-export function pairsOf(round: string[], tables: Row[][], q: Shape, size: number, days: Result[][] = []): Pair[] {
-    const rank = ranked(tables, q, size), at = (p: string): string => { const id = holder(p, tables, rank, days); if (!id) throw new Error(`Cruce sin equipo: ${p}`); return id; };
+export function pairsOf(round: string[], tables: Row[][], q: Shape, size: number, days: Result[][] = [], first: Row[][] = tables): Pair[] {
+    const rank = ranked(tables, q, size), at = (p: string): string => { const id = holder(p, tables, rank, days, first); if (!id) throw new Error(`Cruce sin equipo: ${p}`); return id; };
     const out = round.map((g): Pair => { const [h, a] = g.split('-'); return [at(h), at(a)]; });
     // Si los cruces salen por mérito, dos de la misma zona no se vuelven a ver en la primera ronda mientras se pueda.
     if ((q.zones?.length ?? 1) > 1 && round.every((g) => /^S\d+-S\d+$/.test(g))) {
@@ -164,24 +193,26 @@ export const golden = (q: Shape) => !!q.cups?.some((c) => /^Copa/.test(c.name));
 const NAME: Record<number, string> = { 1: 'Final', 2: 'Semifinales', 4: 'Cuartos de final', 8: 'Octavos de final' };
 const ORD = (n: number) => `${n}.º`;
 /** Cómo se dice un lugar que todavía no tiene dueño. */
-export function spot(p: string, q: Shape, prev: string): string {
-    const n = Number(p.slice(1)), z = q.zones?.[Z.indexOf(p[0])];
+export function spot(p: string, q: Last, prev: string): string {
+    const n = Number(p.slice(1)), z = early(p) ? (q.first ?? q.zones)?.[Z.indexOf(p[0].toUpperCase())] : q.zones?.[Z.indexOf(p[0])];
     if (/@/.test(p)) return `Ganador del cruce ${Number(p.slice(1).split('@')[0])}`;
     return p[0] === 'V' ? `${ORD(n)} de los que ganen` : p[0] === 'W' ? `Ganador de ${prev} ${n}` : p[0] === 'L' ? `Perdedor de ${prev} ${n}` : p[0] === 'S' ? (q.zones?.length ? `${ORD(n)} clasificado` : `${ORD(n)} de la tabla`) : p[0] === 'M' ? `${ORD(n)} de los mejores que siguen` : p[0] === 'R' ? `${ORD(n)} de los que no pasaron` : z ? `${ORD(n)} de ${z.name}` : p;
 }
 /** El nombre de la ronda, según cuántos cruces tiene y cuántos quedan esperando. */
 export const stageName = (k: Keys, i: number, games: number, names?: string[]) => names?.[i] ?? (k[i + 1] && k[i + 1].length >= games ? (k[i + 1].length === 2 ? 'Cuartos de final' : 'Repechaje') : NAME[games] ?? roundName(games * 2));
-const SHORT: Record<string, string> = { 'Cuartos de final': 'cuartos', Semifinales: 'semifinal', 'Octavos de final': 'octavos', Repechaje: 'repechaje' };
+const SHORT: Record<string, string> = { 'Cuartos de final': 'cuartos', Semifinales: 'semifinal', 'Octavos de final': 'octavos', Repechaje: 'repechaje', 'Primer cruce': 'cruce', 'Segundo cruce': 'cruce' };
+/** El nombre de la ronda en una copa de consuelo. Por la permanencia no hay semifinales: hay cruces, y el último manda al descenso. */
+export const cupStage = (c: Cup, i: number, games: number) => (c.flat || (games === 1 && !i) ? c.name : c.drop ? (i === c.keys.length - 1 ? 'Último cruce' : ['Primer cruce', 'Segundo cruce', 'Tercer cruce'][i]) : stageName(c.keys, i, games));
 /** El cuadro entero de una llave: lo jugado, lo que viene y, en los lugares vacíos, de dónde sale cada uno. */
-export function stagesOf(k: Keys, q: Shape, ko: Ko[], first = 'cuartos', cup?: Cup): Stage[] {
+export function stagesOf(k: Keys, q: Last, ko: Ko[], first = 'cuartos', cup?: Cup): Stage[] {
     const out: Stage[] = []; let games = k[0]?.length ?? 0, prev = first;
     for (let i = 0; games; i++) {
-        const day = ko[i], name = cup?.flat || (cup && games === 1 && !i) ? cup.name : stageName(k, i, games, cup ? undefined : q.names), keys = k[i];
+        const day = ko[i], name = cup ? cupStage(cup, i, games) : stageName(k, i, games, q.names), keys = k[i];
         out.push({ name, day: i + 1, games: Array.from({ length: games }, (_, g) => {
             const from: [string, string] = keys ? (keys[g].split('-').map((p) => spot(p, q, prev)) as [string, string]) : [`Ganador de ${prev} ${g * 2 + 1}`, `Ganador de ${prev} ${g * 2 + 2}`];
             return { h: day?.pairs[g]?.[0] ?? null, a: day?.pairs[g]?.[1] ?? null, from, r: day?.results[g] ?? null };
         }) });
-        prev = SHORT[name] ?? 'la ronda anterior'; games = cup?.flat ? 0 : k[i + 1]?.length ?? Math.floor(games / 2);
+        prev = SHORT[name] ?? 'la ronda anterior'; games = cup?.flat || (cup?.drop && !k[i + 1]) ? 0 : k[i + 1]?.length ?? Math.floor(games / 2);
     }
     return out;
 }
@@ -189,18 +220,19 @@ export function stagesOf(k: Keys, q: Shape, ko: Ko[], first = 'cuartos', cup?: C
 /* ---------- qué formatos se pueden jugar ---------- */
 /** Por qué un formato no se puede jugar, o null. `size`: cuántos juegan los playoffs. */
 export function shapeProblem(ids: string[], legs: number, size: number, q: Shape): string | null {
-    const z = q.zones ?? [];
+    const z = q.zones ?? [], end = lastPhase(q);
+    if (q.then && (!thenFits(q, ids.length) || (size && !q.keys))) return 'Faltan equipos para la segunda fase';
     if (z.length) {
         const all = z.flatMap((a) => a.ids);
         if (new Set(all).size !== all.length || all.length !== ids.length || all.some((id) => !ids.includes(id))) return 'Hay equipos sin zona o repetidos';
         const least = Math.min(...z.map((a) => a.ids.length)); if (least < 2) return 'Cada zona necesita dos equipos o más';
-        if (!size && z.length > 1) return 'Con zonas hacen falta playoffs';
-        if (z.length > 1 && !q.keys && direct(q, size) > least) return 'Pasan más equipos de los que hay en una zona';
-        if (!legs && !q.cross) return 'Con zonas hace falta al menos una rueda';
+        if (!size && z.length > 1 && !q.then) return 'Con zonas hacen falta playoffs';
+        if (z.length > 1 && !q.keys && !q.then && direct(q, size) > least) return 'Pasan más equipos de los que hay en una zona';
+        if (!legs && !q.cross && !q.again) return 'Con zonas hace falta al menos una rueda';
     }
     if (size > ids.length) return 'Hay menos equipos que lugares en los playoffs';
     if (typeof q.cross === 'object' && q.cross.length !== z.length) return 'Hay equipos sin zona o repetidos';
-    if ((q.keys && !keysFit(q.keys, q, ids.length)) || !cupsFit(q, ids.length, size)) return 'Faltan equipos para esos cruces';
+    if ((q.keys && !keysFit(q.keys, end, ids.length)) || !cupsFit(end, ids.length, size)) return 'Faltan equipos para esos cruces';
     return null;
 }
 /** Reparte los equipos en `n` zonas parejas, en serpentina: del más fuerte al más flojo. */

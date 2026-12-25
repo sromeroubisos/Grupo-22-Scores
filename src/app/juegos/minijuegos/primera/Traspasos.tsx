@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { findClub, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
 import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season/carta';
 import { saleValue, shownIn, type Career } from '@/features/primera/season/club';
-import { tierOf, tiersFor } from '@/features/primera/season/packs';
+import { tierOf, TIERS } from '@/features/primera/season/packs';
 import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, rangeOf, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
 import { PlayerCard } from './PackOpening';
@@ -54,7 +54,7 @@ function Buy({ c, red, sides }: { c: Career; red: Mercado; sides: ReactNode }) {
     const left = (v: Venta) => v.quedan - Math.max(0, now - (got?.at ?? now)) / 1000, list = (got?.l ?? []).filter((v) => left(v) > 0), p = on && playerOf(on.carta, on.id), pend = trOf(c).buy;
     const best = p ? Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map((x) => shownIn(c)(ovr(x)))) : 0, why = on && buyBlock(c, on.precio), at = ORDER.findIndex((q) => q.id === f.orden);
     // En rugby son siete: no entran como botones.
-    const levels = tiersFor(c.sport, c.gender);
+    const levels = TIERS[c.sport];
     // Las cartas del mercado ya vienen como se ven.
     return <Escala>
         <div className={t.bar}>{sides}

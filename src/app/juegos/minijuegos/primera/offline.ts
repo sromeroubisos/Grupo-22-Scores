@@ -37,8 +37,6 @@ export function useOffline(sport: Sport) {
         const msg = (e: MessageEvent) => { if (e.data?.type === 'g22-game-cache-done' && e.data.game === game) { clearTimeout(timer); setState(e.data.failed === 0 ? 'listo' : 'incompleto'); } };
         const send = () => {
             setState('guardando');
-            // Los dos idiomas quedan guardados: se puede cambiar sin señal.
-            void import('./idioma/en').catch(() => {});
             sw.register('/sw.js', { scope: '/' }).catch(() => { if (alive) setState('no'); });
             void sw.ready.then((r) => {
                 // Un momento para que terminen de bajar los archivos de la portada.

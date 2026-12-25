@@ -26,8 +26,10 @@ export const NOMBRES: Readonly<Record<Idioma, string>> = {
 export const CLAVE = 'g22-idioma';
 /** Avisa a los juegos con idioma propio que la persona lo cambió desde el sitio. */
 export const EVENTO_IDIOMA = 'g22-idioma-cambio';
-/** Los juegos que ya tenían su propio idioma (español o inglés): siguen al del sitio. */
-const CLAVES_JUEGOS = ['g22-seven-lang', 'g22-carrera-rugby-lang', 'g22-primera-idioma'] as const;
+/** Los juegos que tienen solo español e inglés: siguen al del sitio. */
+const CLAVES_JUEGOS = ['g22-seven-lang', 'g22-carrera-rugby-lang'] as const;
+/** Primera Rugby y Primera Hockey hablan todos los del sitio (y alguno más): van en el mismo. */
+const CLAVE_PRIMERA = 'g22-primera-idioma';
 
 export function esIdioma(v: unknown): v is Idioma {
     return typeof v === 'string' && (IDIOMAS as readonly string[]).includes(v);
@@ -46,6 +48,7 @@ export function guardar(idioma: Idioma): void {
     try {
         window.localStorage.setItem(CLAVE, idioma);
         for (const k of CLAVES_JUEGOS) window.localStorage.setItem(k, idioma === 'es' ? 'es' : 'en');
+        window.localStorage.setItem(CLAVE_PRIMERA, idioma);
     } catch {
         // Sin localStorage: vale para esta visita.
     }

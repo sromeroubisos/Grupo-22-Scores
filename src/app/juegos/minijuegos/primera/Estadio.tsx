@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { badgeOf } from '@/features/primera/data/badges';
 import { capacity, gate, HOURS, PAINTS, people, sizeFor, SIZES, usualFill, type Ground, type Hour } from '@/features/primera/data/ground';
 import type { Kit, MatchTeam, Sport } from '@/features/primera/data/model';
@@ -11,7 +11,6 @@ import { Scene, TIER } from '@/features/primera/render/scene';
 import { cargarEscudos } from './escudos';
 import { Stepper } from './menu';
 import { guess, loadVideo } from './video';
-import s from './game.module.css';
 import e from './estadio.module.css';
 
 type Look = 'vuelta' | 'tribuna' | 'cancha';
@@ -69,20 +68,20 @@ function View({ sport, name, kit, size, ground }: { sport: Sport; name: string; 
 }
 
 /** Ver y cambiar el estadio de un club. */
-export default function Estadio({ sport, name, kit, level, ground, fixed, note, onChange }: { sport: Sport; name: string; kit: Kit; level: number; ground: Ground | undefined; /** El tamaño y la gente que tiene por sus obras: no se eligen. */ fixed?: Ground; note?: string; onChange: (g: Ground) => void }) {
+export default function Estadio({ sport, name, kit, level, ground, fixed, children, onChange }: { sport: Sport; name: string; kit: Kit; level: number; ground: Ground | undefined; /** El tamaño y la gente que tiene por sus obras: no se eligen. */ fixed?: Ground; /** Las obras que se pueden hacer. */ children?: ReactNode; onChange: (g: Ground) => void }) {
     const [who, setWho] = useState<Crowd>('partido'), size = fixed?.size ?? ground?.size ?? sizeFor(level), more = fixed?.more, fill = fixed?.fill ?? usualFill(size), put = (q: Partial<Ground>) => { const g = { ...ground, ...q }; for (const k of Object.keys(g) as (keyof Ground)[]) if (g[k] === undefined || g[k] === '' || g[k] === 'auto') delete g[k]; onChange(g); };
     const paints = PAINTS.map((q) => ({ id: q.id || 'club', label: q.label })), pick = (v: string) => (v === 'club' ? undefined : v);
     return <div className={e.wrap}>
         <View sport={sport} name={name} kit={kit} size={size} ground={{ ...ground, more, fill: who === 'lleno' ? 1 : who === 'vacio' ? 0 : fill }} />
         <div className={e.side}>
             <dl className={e.facts}><div><dt>Capacidad</dt><dd>{people(capacity(size, more))}</dd></div><div><dt>Van por partido</dt><dd>{people(gate(size, more, fill))}</dd></div></dl>
+            {children}
             <label>Nombre del estadio<input value={ground?.name ?? ''} maxLength={28} placeholder={`Estadio de ${name}`} onChange={(q) => put({ name: q.target.value })} /></label>
             {!fixed && <Stepper label="Tamaño" value={String(size)} onChange={(v) => put({ size: Number(v) })} options={SIZES.map((label, i) => ({ id: String(i + 1), label }))} />}
             <Stepper label="Gente" value={who} onChange={(v) => setWho(v as Crowd)} options={CROWDS} />
             <Stepper label="A qué hora se juega" value={ground?.hour ?? 'auto'} onChange={(v) => put({ hour: v as Hour })} options={HOURS} />
             <Stepper label="Butacas" value={ground?.seats ?? 'club'} onChange={(v) => put({ seats: pick(v) })} options={paints} />
             <Stepper label="Techos" value={ground?.roof ?? 'club'} onChange={(v) => put({ roof: pick(v) })} options={paints} />
-            {note && <p className={s.note}>{note}</p>}
         </div>
     </div>;
 }

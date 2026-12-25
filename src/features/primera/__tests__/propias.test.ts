@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { inventClub } from '../data/invent.ts';
 import { applyDivisions, leagueById, spotsIn, systemOf, tops, zoneOf, type OwnDivision } from '../data/leagues.ts';
-import { applyEdits, BENCH, findClub, FULL, genericSquad, STARTERS, toMatchTeam, type Club, type Sport } from '../data/model.ts';
-import { advance as go, clubOf, devClubs, divisionName, editTour, hasTier, leagueOf, localName, ME, newCareer, nextMatch, nextSeason, planDev, planDivision, purse, simulateMine, standings, type Career } from '../season/club.ts';
+import { applyEdits, BENCH, defaultTactics, findClub, FULL, genericSquad, STARTERS, toMatchTeam, type Club, type Sport } from '../data/model.ts';
+import { advance as go, clubOf, devClubs, divisionName, editTour, hasTier, leagueOf, levelOf, localName, ME, newCareer, nextMatch, nextSeason, planDev, planDivision, purse, simulateMine, standings, teamFor, type Career } from '../season/club.ts';
 import { others } from '../season/club.ts';
 import { sound } from '../season/backup.ts';
 import { newLeague, reformat, restarts } from '../season/custom.ts';
@@ -106,4 +106,18 @@ test('cambiar una liga propia: solo el corte no la reinicia', () => {
     const ids = leagueById('rugby', 'ar-centro-top10')!.clubs.slice(0, 8), l = newLeague({ name: 'L', sport: 'rugby', gender: 'm', teams: ids.slice(0, 6), humans: [ids[0]], legs: 1, playoff: 2 } as Parameters<typeof newLeague>[0], 4);
     const same = { teams: l.teams, humans: [ids[1]], legs: 1 as const, playoff: 4 as const }; assert.ok(!restarts(l, same)); assert.equal(reformat(l, same, 9).playoff, 4); assert.equal(reformat(l, same, 9).rng, l.rng);
     const more = { ...same, teams: ids }; assert.ok(restarts(l, more)); const o = reformat(l, more, 9); assert.equal(o.teams.length, 8); assert.equal(o.results.length, 0); assert.equal(o.champion ?? null, null);
+});
+
+test('un club creado entra a Mi Club con jugadores genéricos y nivel bajo, tenga lo que tenga en el editor', () => {
+    for (const sport of ['rugby', 'hockey'] as Sport[]) {
+        const gender = 'm' as const, stars = genericSquad(sport, 'x', 95, gender, sport === 'rugby' ? 'xv' : '433').map((q) => ({ ...q, first: 'Crack', last: `Editado${q.id}` }));
+        const own: Club = { id: 'propio-crack', name: 'Crack', short: 'CRA', kit: { a: '#000000', b: '#ffffff', shorts: '#000000', pattern: 'liso' }, level: 95, gender, group: 'propio', land: 'ARG', squad: stars, tactics: defaultTactics(sport) };
+        applyEdits(sport, [], [own]);
+        const c = newCareer({ sport, gender, seed: 9, club: { id: ME, name: 'Mío', short: 'MIO', kit: own.kit, level: 50, gender, group: 'propio' }, dev: { clubs: [own.id], here: true } }), t = teamFor(c, own.id);
+        const rest = c.divs[c.dev!].filter((id) => id !== ME && id !== own.id).map((id) => levelOf(c, id)), at = levelOf(c, own.id);
+        assert.ok(at <= Math.max(...rest) + 6 && at >= Math.min(...rest) - 6, `${sport}: ${at} contra ${Math.min(...rest)} a ${Math.max(...rest)}`);
+        assert.ok(t.players.every((q) => !q.last.startsWith('Editado'))); assert.equal(t.name, 'Crack');
+        assert.ok(clubOf(c, own.id).squad === undefined);
+        applyEdits(sport, [], []);
+    }
 });

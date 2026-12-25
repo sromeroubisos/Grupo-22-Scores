@@ -212,6 +212,7 @@
 /* Celular chico: la tabla entra entera, sin la columna de empates. */
 .cols > * { min-width: 0; }
 @container (max-width: 1000px) { .table [data-col='next'] { display: none; } .table .zone { width: 132px; } }
+@container (max-width: 780px) { .table tbody td, .table thead th:nth-child(n + 4) { padding-inline: 3.5px; } }
 @container (max-width: 700px) { .table [data-col='last'] { display: none; } }
 @container (max-width: 600px) { .table thead th:is(:nth-child(8), :nth-child(9)), .table :is([data-col='pf'], [data-col='pc']) { display: none; } .table .zone { width: 118px; } }
 /* Pantalla baja: los números del club entran al lado del nombre. */
@@ -251,3 +252,7 @@
 .name { max-width: 100%; padding: 0; font: inherit; line-height: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; } .name:hover { text-decoration: underline; } .table tr[data-tap] { cursor: pointer; } .table tr[data-tap]:active { filter: brightness(.92); }
 .results li .name { min-height: 34px; } .results li span:has(> .name) { min-width: 0; display: flex; align-items: center; gap: 8px; } .results li span:first-child:has(> .name) { flex-direction: row-reverse; justify-content: flex-start; } .results li span > :not(.name) { flex: none; }
 .cols[data-one] { grid-template-columns: minmax(0, 820px); }
+
+/* El japonés y el chino van con la letra del sistema: sin apretar y cortando por palabra. */
+.page:is(:lang(ja), :lang(zh)) :is(h1, h2, h3, strong, b, span, small, em, p, button) { letter-spacing: 0; }
+.page:lang(ja) { word-break: auto-phrase; }

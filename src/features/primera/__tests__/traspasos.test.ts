@@ -4,10 +4,12 @@ import { CLUBS, findClub, nameOf, ovr, STARTERS, type Gender, type Sport } from 
 import { allSquads } from '../data/squads.ts';
 import { askRange, cardOf, MAX_LIVE, net, playerOf, price, readCard, salePrice } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
-import { advance, answer, cheer, amateurs, squadMax, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
+import { advance, answer, cheer, amateurs, founder, leaveBlock, letGo, sell, sellBlock, squadMax, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
 import { backBlock, buyBlock, cardIn, endBuy, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
 
-const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
+const born = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
+/** Con todo el plantel fichado: los fundadores no se venden. */
+const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => { const c = structuredClone(born(seed, sport, gender)); c.squad.forEach((p, i) => { const id = `yo-f${i}`; c.files[id] = c.files[p.id]; delete c.files[p.id]; p.id = id; }); return c; };
 const spare = (c: Career) => c.squad.slice(STARTERS[c.sport]).find((p) => !listBlock(c, p.id))!;
 /** Como la carga: `sound` puede lanzar si algo está muy roto. */
 const whole = (c: Career) => { try { return sound(c); } catch { return false; } };
@@ -117,4 +119,27 @@ test('comprar lo más barato que se puede y revenderlo rápido no da ganancia, e
         paid += ask; back += salePrice(q); assert.ok(salePrice(q) <= ask * 1.06 + 5, `${salePrice(q)} de ${ask}`);
     }
     assert.ok(back <= paid * 1.02, `${back} de ${paid}`);
+});
+
+test('los fundadores de Mi Club no se venden de ninguna forma, pero se los puede dejar libres', () => {
+    for (const [sport, gender] of [['rugby', 'm'], ['hockey', 'f']] as [Sport, Gender][]) {
+        const c = born(3, sport, gender), l = c.squad.filter((p) => !leaveBlock(c, p.id)); assert.ok(l.length > 0);
+        assert.ok(c.squad.every((p) => founder(c, p)));
+        for (const p of l) { assert.match(sellBlock(c, p.id)!, /fundador/); assert.equal(sell(c, p.id), c); assert.equal(toList(c, p.id), c); }
+        const q = letGo(c, l[0].id); assert.equal(q.credits, c.credits); assert.equal(q.squad.length, c.squad.length - 1); assert.ok(!q.files[l[0].id]);
+        // Al que es titular o hace falta tampoco se lo deja ir.
+        assert.equal(letGo(c, c.squad[0].id), c);
+        // Ningún rival pide a un fundador.
+        let n = c; for (let i = 0; i < 40 && !n.closed; i++) { n = nextMatch(n) ? (() => { const r = simulateMine(n); return advance({ ...n, rng: r.rng }, r.played); })() : advance(n, null); if (n.bid) assert.ok(!founder(n, n.squad.find((p) => p.id === n.bid!.pid)!)); }
+    }
+    // En el Modo carrera no hay fundadores.
+    const real = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', 'ar-hindu-club')!, from: 'ar-hindu-club', league: 'ar-urba-top14', seed: 4 });
+    assert.ok(real.squad.every((p) => !founder(real, p)));
+});
+
+test('un juvenil subido no es fundador: se vende desde la temporada siguiente', () => {
+    const base = go(5), p = spare(base), id = 'inf-7', c = structuredClone(base), q = c.squad.find((x) => x.id === p.id)!;
+    c.files[id] = { ...c.files[p.id], since: c.season }; delete c.files[p.id]; q.id = id;
+    assert.ok(!founder(c, q)); assert.match(sellBlock(c, id)!, /Recién subió/); assert.equal(toList(c, id), c);
+    const next = { ...c, season: c.season + 1 }; assert.equal(sellBlock(next, id), null); assert.ok(sell(next, id).credits > next.credits);
 });

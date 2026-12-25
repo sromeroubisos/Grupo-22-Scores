@@ -4,11 +4,10 @@
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { countryOf } from '../data/names.ts';
-import { clamp, CLUBS, makePlayer, nameOf, ovr, POSITIONS, rawLevel, type Club, type Gender, type Player, type Sport } from '../data/model.ts';
-import { isAmateur, toWorld } from '../data/scale.ts';
+import { clamp, CLUBS, makePlayer, nameOf, ovr, POSITIONS, type Club, type Gender, type Player, type Sport } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
-export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'esmeralda' | 'leyenda';
+export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino';
 export type Pack = Tier;
 export interface TierInfo {
     id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number;
@@ -17,47 +16,43 @@ export interface TierInfo {
     /** Lo que cuesta el sobre. En rugby sale de lo que vale uno de `mid`. */ cost?: number; mid?: number;
 }
 /*
- * Los niveles, del más bajo al más alto. En rugby la valoración es la que se ve, y los sobres van de los clubes de
- * barrio a las figuras del mundo. En hockey todos los clubes están en la misma escala y alcanza con tres: el platino solo
- * sale del de oro, casi nunca. Cada sobre trae solo gente de su nivel: el que quiere uno de oro abre uno de oro.
+ * Los niveles, del más bajo al más alto, con los mismos colores en los dos deportes: bronce hasta 60, plata hasta 75, oro
+ * hasta 90 y platino de 91 para arriba. En rugby hay clubes de barrio muy por debajo del bronce: para ellos está el básico.
+ * El platino solo sale del sobre de oro, casi nunca. Cada sobre trae solo gente de su nivel: el que quiere uno de oro abre
+ * uno de oro.
  */
+/** El sobre de oro: casi siempre de 76 a 79. De 80 para arriba, cada vez más raro. */
+const GOLD: TierInfo['bands'] = [[76, 79, 9550], [80, 83, 320], [84, 89, 114], [90, 90, 8], [91, 97, 8]];
 export const TIERS: Record<Sport, TierInfo[]> = {
     rugby: [
-        { id: 'basico', label: 'Básico', name: 'básico', from: 0, to: 39, low: 25, fade: 0.92, mid: 32 },
-        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 40, to: 49, low: 40, fade: 0.88, mid: 44.5 },
-        { id: 'plata', label: 'Plata', name: 'de plata', from: 50, to: 59, low: 50, fade: 0.88, mid: 54.5 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 60, to: 69, low: 60, fade: 0.86, mid: 64.5 },
-        { id: 'platino', label: 'Platino', name: 'de platino', from: 70, to: 79, low: 70, fade: 0.85, mid: 74.5 },
-        { id: 'esmeralda', label: 'Esmeralda', name: 'de esmeralda', from: 80, to: 87, low: 80, fade: 0.8, mid: 83.5 },
-        { id: 'leyenda', label: 'Leyenda', name: 'leyenda', from: 88, to: 97, low: 88, fade: 0.65, mid: 90 },
+        { id: 'basico', label: 'Básico', name: 'básico', from: 0, to: 49, low: 25, fade: 0.93, mid: 33 },
+        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 50, to: 60, low: 50, fade: 0.97, mid: 55 },
+        { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 75, low: 61, fade: 0.88, mid: 66 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.75, bands: GOLD, mid: 78.5 },
+        { id: 'platino', label: 'Platino', name: 'de platino', from: 91, to: 97, low: 91, fade: 0.6 },
     ],
     hockey: [
         { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 0, to: 60, low: 52, fade: 0.9, cost: 200 },
         { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 75, low: 61, fade: 0.85, cost: 500 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.75, bands: [[76, 79, 9550], [80, 83, 320], [84, 89, 114], [90, 90, 8], [91, 97, 8]], cost: 1500 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.75, bands: GOLD, cost: 1500 },
         { id: 'platino', label: 'Platino', name: 'de platino', from: 91, to: 97, low: 91, fade: 0.6 },
     ],
 };
 /** El nivel de una valoración de las que se ven: da el color de la carta. */
 export const tierOf = (v: number, sport: Sport): TierInfo => TIERS[sport].findLast((t) => Math.round(v) >= t.from) ?? TIERS[sport][0];
-/** Hasta dónde llegan los clubes de verdad: no se vende un sobre que no se puede llenar con gente que existe. */
-const PEAK: Partial<Record<Gender, number>> = {};
-const peak = (gender: Gender) => (PEAK[gender] ??= Math.max(...CLUBS.rugby.filter((c) => (c.group === 'club' || c.group === 'pro') && c.gender === gender).map((c) => { const raw = rawLevel('rugby', c.id)!; return isAmateur('rugby', c.id) ? toWorld(raw) : raw; })));
-/** Los niveles que hay en un deporte. */
-export const tiersFor = (sport: Sport, gender: Gender): TierInfo[] => (sport === 'hockey' ? TIERS.hockey : TIERS.rugby.filter((q) => q.from <= peak(gender)));
 /** Los que se venden en sobre. */
-export const packsFor = (sport: Sport, gender: Gender): TierInfo[] => tiersFor(sport, gender).filter((q) => q.cost || q.mid);
+export const packsFor = (sport: Sport): TierInfo[] => TIERS[sport].filter((q) => q.cost || q.mid);
 /** El sobre de rugby en el que cae una valoración de las que se ven. */
-export const bandOf = (gender: Gender, v: number): Pack => { const l = packsFor('rugby', gender); return (l.find((q) => Math.round(v) <= q.to) ?? l[l.length - 1]).id; };
+export const bandOf = (v: number): Pack => { const l = packsFor('rugby'); return (l.find((q) => Math.round(v) <= q.to) ?? l[l.length - 1]).id; };
 
 /** `REPEAT`: de cada cien cartas, cuántas son de uno que ya tenés, si tenés a alguien de ese nivel. Los comprados tienen tope por temporada. */
 export const REPEAT = 6, MAX_REPEAT = 2, MAX_PACKS = 4, CARDS = 5, ALBUM_STEP = 10;
 /** Lo que guarda Mi Club de sus sobres. */
-export interface Ut { /** Sin abrir. */ own: Partial<Record<Pack, number>>; /** Comprados en la temporada. */ bought: number; /** Abierto y sin elegir. `rep`: los repetidos, que ya pasaron a la lista de traspasos. */ open: { pack: Pack; cards: Player[]; rep?: string[] } | null; /** Clubes de los que ya tuviste a alguien. */ album: string[]; /** Los sobres van por valoración. Falta en las partidas de rugby de antes. */ abs?: 1 }
+export interface Ut { /** Sin abrir. */ own: Partial<Record<Pack, number>>; /** Comprados en la temporada. */ bought: number; /** Abierto y sin elegir. `rep`: los repetidos, que ya pasaron a la lista de traspasos. */ open: { pack: Pack; cards: Player[]; rep?: string[] } | null; /** Clubes de los que ya tuviste a alguien. */ album: string[]; /** Los sobres van por valoración. Falta en las partidas de rugby de antes; con 1, eran siete franjas. */ abs?: 1 | 2 }
 export const NEW_UT = (): Ut => ({ own: { bronce: 1, plata: 0, oro: 0 }, bought: 0, open: null, album: [] });
 /** Lo que hace falta de la partida para los sobres: el paso de lo que se ve a cómo se guarda, y al revés. */
 export interface Shop { sport: Sport; gender: Gender; into: (shown: number) => number; see: (v: number) => number }
-const infoOf = (w: Shop, id: Pack) => { const l = tiersFor(w.sport, w.gender); return l.find((q) => q.id === id) ?? l[l.length - 1]; };
+const infoOf = (w: Shop, id: Pack) => TIERS[w.sport].find((q) => q.id === id) ?? TIERS[w.sport][0];
 const bandsOf = (t: TierInfo) => t.bands ?? [[t.low, t.to, 10000] as [number, number, number]];
 /** Lo que cuesta. En rugby, lo que vale un jugador del medio del sobre y un poco más. */
 export const packCost = (id: Pack, w: Shop) => { const q = infoOf(w, id); return q.cost ?? Math.max(40, Math.round((40 * 1.068 ** (w.into(q.mid!) - 35) * 1.56) / 10) * 10); };
@@ -74,7 +69,7 @@ export const packChance = (id: Pack, from: number, w: Shop) => (1 - (1 - bandsOf
 /** Lo que devuelven por una carta. Casi siempre las cinco juntas son menos de lo que costó el sobre: para salir ganando tiene que tocar uno de los rarísimos. */
 export function cardSale(pack: Pack, p: Player, w: Shop): number {
     // Un sobre abierto antes puede traer a alguien de otro nivel: ahí cuenta como lo mejor del suyo.
-    const { from, to } = packRange(pack, w), v = w.see(ovr(p)), k = clamp((v - from) / (to - from), 0, 1) ** 2, rare = w.sport === 'hockey' && pack === 'oro' && v > to;
+    const { from, to } = packRange(pack, w), v = w.see(ovr(p)), k = clamp((v - from) / (to - from), 0, 1) ** 2, rare = pack === 'oro' && v > to;
     return Math.max(5, Math.round((packCost(pack, w) * (rare ? 1.2 : 0.04 + 0.16 * k)) / 5) * 5);
 }
 
@@ -85,7 +80,7 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
     const { sport, gender } = w, lasts = new Set(w.lasts), fulls = new Set(w.fulls), rep: string[] = [], own = (w.mine ?? []).slice().sort((a, b) => a.id.localeCompare(b.id)), worth = (p: Player) => w.see(ovr(p));
     const pool = CLUBS[sport].filter((c) => (c.group === 'club' || c.group === 'pro') && c.gender === gender).map((club) => ({ club, at: w.level(club) })).sort((a, b) => a.club.id.localeCompare(b.club.id));
     const out = Array.from({ length: CARDS }, () => {
-        const level = draw(rng, pack, w), t = tierOf(level, sport), again = own.filter((p) => tierOf(worth(p), sport) === t);
+        const level = draw(rng, pack, w), [lo, hi] = bandsOf(infoOf(w, pack)).find(([a, b]) => level >= a && level <= b)!, fits = (v: number) => Math.round(v) >= lo && Math.round(v) <= hi, again = own.filter((p) => fits(worth(p)));
         // A veces sale uno que ya tenés.
         if (rep.length < MAX_REPEAT && again.length && rng.chance(REPEAT / 100)) {
             const was = rng.pick(again), p = fresh(was, nextId()); if (was.club) p.club = was.club; if (was.from) p.from = was.from;
@@ -101,9 +96,9 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
             if (!best || off < best.off) best = { p: rng.pick(l.filter((p) => Math.abs(worth(p) - level) === off)), club, off };
         }
         const { p: was, club } = best ?? { p: makePlayer(rng, 'x', rng.pick(POSITIONS[sport]), Math.round(w.into(level)), gender), club: home }, from = was.from ?? countryOf(club.id, club.group);
-        const same = fresh(was, nextId()), v = worth(was);
-        // En rugby vale lo que vale en su club. En hockey, o si nadie entra en el nivel, se lo lleva a la valoración que tocó.
-        const p = sport === 'rugby' && v >= t.low && v <= t.to ? same : atLevel(same, Math.round(w.into(level)), w.top);
+        const same = fresh(was, nextId());
+        // En rugby vale lo que vale en su club. En hockey, o si nadie entra en el tramo, se lo lleva a la valoración que tocó.
+        const p = sport === 'rugby' && fits(worth(was)) ? same : atLevel(same, Math.round(w.into(level)), w.top);
         if (from !== 'ARG') p.from = from;
         p.club = club.id; lasts.add(p.last); fulls.add(nameOf(p));
         return p;
@@ -133,7 +128,7 @@ export function without(squad: Player[], gone: string[], club: string, gender: G
         for (let n = 0; n <= gone.length && gone.includes(`${q.first} ${q.last}`); n++) {
             const rng = createRng(hashSeed(`reemplazo:${club}:${q.first} ${q.last}:${n}`)); let r = makePlayer(rng, p.id, p.pos, ovr(p), gender, undefined, land);
             for (let k = 0; k < 40 && (names.has(`${r.first} ${r.last}`) || gone.includes(`${r.first} ${r.last}`)); k++) r = makePlayer(rng, p.id, p.pos, ovr(p), gender, undefined, land);
-            names.add(`${r.first} ${r.last}`); q = atLevel(r, ovr(p)); if (land !== 'ARG') q.from = land;
+            names.add(`${r.first} ${r.last}`); q = atLevel(r, ovr(p), Math.max(99, ...Object.values(p.sk))); if (land !== 'ARG') q.from = land;
         }
         return q;
     });

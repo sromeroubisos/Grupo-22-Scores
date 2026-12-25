@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VINTAGE } from '../data/vintage.ts';
 import { ERAS } from '../data/eras.ts';
-import { fate, leagueBracket, leagueRounds, newLeague, nextGame, playGame, problem, restarts, sideBrackets, type League, type LeagueFormat } from '../season/custom.ts';
+import { fate, firstTables, leagueBracket, leagueRounds, newLeague, nextGame, playGame, problem, restarts, sideBrackets, type League, type LeagueFormat } from '../season/custom.ts';
 import { evened, zoneRounds } from '../season/formato.ts';
 import { fitConf } from '../season/real.ts';
 import { formOf, shapeFrom, type Form } from '../season/forma.ts';
@@ -35,9 +35,18 @@ test('cualquier cambio que el editor deja guardar en un torneo vintage se juega 
         const f = formOf(v.sport, v), other = [...new Set(VINTAGE.flatMap((q) => (q.sport === v.sport && q.gender === v.gender ? q.teams : [])))].filter((id) => !v.teams.includes(id));
         for (const zones of [1, 2, 3, 4, 5, 6]) if (zones !== f.zones && v.teams.length / zones >= 3) { const p = { ...f, zones, cross: f.cross < 0 ? -1 : f.cross, own: false, playoff: f.playoff || 4 } as Form; ok += Number(plays(v, v.teams, shapeFrom(v.sport, p, v.teams, () => 50, v.shape, undefined, v), `${v.id} zonas ${zones}`)); }
         for (const playoff of [2, 4, 6, 8] as const) ok += Number(plays(v, v.teams, edit(v, { playoff }), `${v.id} playoffs ${playoff}`));
+        for (const next of [0, 1, 2]) for (const playoff of [0, 4] as const) ok += Number(plays(v, v.teams, edit(v, { next, playoff }), `${v.id} segunda fase ${next}, playoffs ${playoff}`));
         for (const teams of [v.teams.slice(1), v.teams.slice(0, -1), [...v.teams, ...other.slice(0, 1)], [...v.teams, ...other.slice(0, Math.max(0, 16 - v.teams.length))]]) if (teams.length > 3) ok += Number(plays(v, teams, shapeFrom(v.sport, f, teams, () => 50, v.shape, undefined, v), `${v.id} con ${teams.length}`));
     }
     assert.ok(ok > 250, `${ok} formatos`);
+});
+test('la segunda fase elegida con las flechas vuelve igual, y juega quien corresponde', () => {
+    const f: Form = { legs: 1, zones: 4, cross: 0, playoff: 4, third: false, cups: 0, rule: 'hoy', tryPts: 5, seven: false }, v = VINTAGE.find((q) => q.id === 'int-2003')!;
+    for (const [next, zones] of [[1, 1], [1, 2], [1, 4], [2, 4]]) {
+        const o = shapeFrom('rugby', { ...f, next, zones }, v.teams, () => 50); assert.equal(formOf('rugby', { ...o, teams: v.teams }).next, next); assert.ok(plays(v, v.teams, o, `${next} con ${zones}`));
+        const l = whole(start(v, v.teams, o)), T = firstTables(l), half = T.flatMap((t) => t.slice(0, Math.ceil(t.length / 2)).map((r) => r.id)); assert.deepEqual(new Set(l.ko.flatMap((k) => k.pairs.flat()).filter((id) => !half.includes(id))).size, 0);
+        assert.equal(l.second!.flatMap((z) => z.ids).length, next === 1 ? 16 : 8); assert.match(nextGame(start(v, v.teams, o))!.label, /^Primera fase · Fecha 1 de /);
+    }
 });
 test('una liga que se juega solo entre zonas respeta cuántos pasan', () => {
     const v = VINTAGE.find((q) => q.id === 'rwc-1999')!;

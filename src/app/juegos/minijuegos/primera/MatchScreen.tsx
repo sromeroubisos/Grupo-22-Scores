@@ -702,7 +702,7 @@ export default function MatchScreen(props: MatchProps) {
                 <Radio label="Presentación del equipo" value={video.lineup ? 'si' : 'no'} onChange={(v) => setVideo({ lineup: v === 'si' })} options={[{ id: 'si', label: 'Antes de cada partido' }, { id: 'no', label: 'No mostrarla' }]} />
                 <div className={s.row}><button type="button" className={s.main} onClick={() => setMenu(m?.phase === 'half' ? 'none' : 'pause')}>Listo</button></div></Panel>}
             {menu === 'tip' && tip && <Panel label={tip.title} className={s.tip}><h2>{tip.title}</h2><p>{tip.what}</p><Filas ayuda={tip} device={device} />
-                {tip.kick && <label className={s.slow}><input type="checkbox" checked={video.slow < 1} onChange={(e) => setVideo({ slow: e.target.checked ? 0.3 : 1 })} />Cámara lenta mientras {sport === 'rugby' ? 'pateo' : 'tiro'}</label>}
+                {tip.kick && <label className={s.slow}><input type="checkbox" checked={video.slow < 1} onChange={(e) => setVideo({ slow: e.target.checked ? 0.3 : 1 })} />{sport === 'rugby' ? 'Cámara lenta mientras pateo' : 'Cámara lenta mientras tiro'}</label>}
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={closeTip}>Entendido</button>{!debut && <button type="button" onClick={() => { setVideo({ tips: false }); closeTip(); }}>No explicar más</button>}</div></Panel>}
             {menu === 'relevos' && m && human >= 0 && <Relief m={m} side={human as Side} onDone={() => setMenu('none')} onAuto={() => setVideo({ subs: 'auto' })} />}
             {menu === 'help' && !coarse && !table && <Panel label="Cómo se juega"><h2>Cómo se juega</h2><p>{GOAL[sport]}</p>

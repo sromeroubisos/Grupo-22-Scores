@@ -35,6 +35,16 @@ export const VINTAGE_TEAMS: Record<string, Past> = Object.fromEntries([
     t('litoral', 'Litoral', 'LIT', '#24509e', '#c8202f', '#ffffff', 'aros'),
     t('norte', 'Norte', 'NTE', '#f47b20', '#ffffff', '#14205c'),
     t('valle-de-lerma', 'Valle de Lerma', 'VDL', '#b3151d', '#ffffff', '#15181c'),
+    // Los clubes que jugaron un Interior, un Nacional o un regional y hoy no están en ninguna liga del juego.
+    t('encarnacion', 'Encarnación RC', 'ENC', '#c8202f', '#ffffff', '#1b3f94', 'liso', 'PAR'),
+    t('jockey-mdp', 'Jockey Club Mar del Plata', 'JMP', '#1b3f94', '#ffd400', '#1b3f94'),
+    t('social-la-rioja', 'Social La Rioja', 'SLR', '#e40001', '#ffffff', '#15181c'),
+    t('paraiso', 'Paraíso RC', 'PAR', '#2e7d3a', '#ffffff', '#ffffff'),
+    t('tacuru', 'Tacurú', 'TAC', '#fdc703', '#15181c', '#15181c', 'aros'),
+    t('bajo-hondo', 'Bajo Hondo', 'BHO', '#fe7c11', '#15181c', '#15181c'),
+    t('lomas-posadas', 'Lomas de Posadas', 'LOM', '#fd6702', '#ffffff', '#15181c'),
+    t('pehuenes', 'Pehuenes RC', 'PEH', '#2e7d3a', '#f2c230', '#15181c'),
+    t('coihues', 'Coihues RC', 'COI', '#6b3a22', '#ffffff', '#ffffff'),
     // Las regiones del seven de 2011.
     t('noa', 'NOA', 'NOA', '#f47b20', '#b3151d', '#ffffff', 'mitades'),
     t('centro', 'Centro', 'CEN', '#2f8fdc', '#15181c', '#15181c'),

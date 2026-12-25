@@ -21,13 +21,13 @@ const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** Lo que cambiaba en la cancha y en la tabla. */
 function reglas(v: Epoca): string[] {
     const q = v.shape, win = q.pts?.[0] ?? (v.sport === 'rugby' ? 4 : 3);
-    return [`${v.teams.length} equipos`, ...(v.sport === 'rugby' ? [`El try vale ${q.tryPts ?? 5}`] : []), ...(v.legs || q.cross ? [`Ganar suma ${win}`, ...(v.sport === 'rugby' ? [q.plain ? 'Sin punto bonus' : q.bonus === 'defensivo' ? 'Solo bonus defensivo' : q.bonus === 'tres' ? 'Bonus por tres tries de diferencia' : 'Con punto bonus'] : [])] : ['Eliminación directa']), ...(q.seven ? ['Siete contra siete'] : [])];
+    return [`${v.teams.length} equipos`, ...(v.sport === 'rugby' ? [`El try vale ${q.tryPts ?? 5}`] : []), ...(v.legs || q.cross || q.again ? [`Ganar suma ${win}`, ...(v.sport === 'rugby' ? [q.plain ? 'Sin punto bonus' : q.bonus === 'defensivo' ? 'Solo bonus defensivo' : q.bonus === 'tres' ? 'Bonus por tres tries de diferencia' : 'Con punto bonus'] : [])] : ['Eliminación directa']), ...(q.seven ? ['Siete contra siete'] : [])];
 }
 const nombre = (v: Epoca, id: string) => findClub(v.sport, id)?.name ?? '';
 /** Quién lo ganó de verdad. */
-const fue = (v: Epoca) => (v.real.runner ? `Lo ganó ${nombre(v, v.real.champ)}: ${v.real.score} a ${nombre(v, v.real.runner)} en la final.` : `Lo ganó ${nombre(v, v.real.champ)}, primero en la tabla.`);
+const fue = (v: Epoca) => (v.real.both ? `Lo compartieron ${nombre(v, v.real.champ)} y ${nombre(v, v.real.runner!)}: ${v.real.score!.replace('-', ' a ')} en la final.` : v.real.runner ? `Lo ganó ${nombre(v, v.real.champ)}: ${v.real.score} a ${nombre(v, v.real.runner)} en la final.` : `Lo ganó ${nombre(v, v.real.champ)}, primero en la tabla.`);
 /** Si terminó como en la realidad o si cambió la historia. */
-const historia = (v: Epoca, l: League) => (l.champion === v.real.champ ? `Igual que en ${v.year}: ganó ${nombre(v, v.real.champ)}.` : `Cambió la historia: en ${v.year} lo había ganado ${nombre(v, v.real.champ)}.`);
+const historia = (v: Epoca, l: League) => (l.champion === v.real.champ || (v.real.both && l.champion === v.real.runner) ? `Igual que en ${v.year}: ganó ${nombre(v, l.champion)}.` : v.real.both ? `Cambió la historia: en ${v.year} lo habían compartido ${nombre(v, v.real.champ)} y ${nombre(v, v.real.runner!)}.` : `Cambió la historia: en ${v.year} lo había ganado ${nombre(v, v.real.champ)}.`);
 /** Se puede jugar con los equipos de hoy si todos siguen existiendo. */
 const siguen = (v: Epoca) => v.teams.every((id) => !id.startsWith('vint-') && !/^club-(jaguares|sunwolves|melbourne-rebels|southern-kings|cats)$/.test(id));
 

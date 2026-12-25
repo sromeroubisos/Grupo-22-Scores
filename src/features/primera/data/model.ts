@@ -175,7 +175,7 @@ export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b
 export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender: Gender, age?: number, from = 'ARG'): Player {
     const folk = folkOf(from);
     const a = age ?? rng.int(18, 33);
-    const target = clamp(level + rng.normal(0, 3.2, -7, 7), 25, 97);
+    const target = clamp(level + rng.normal(0, 3.2, -7, 7), 15, 97);
     const sk = {} as Skills;
     // Cada puesto tira para lo suyo: lo que más pesa en su valoración sale más alto.
     for (const k of SKILL_KEYS) sk[k] = target + (W[pos][k] - 0.167) * 58 + rng.normal(0, 5, -10, 10);

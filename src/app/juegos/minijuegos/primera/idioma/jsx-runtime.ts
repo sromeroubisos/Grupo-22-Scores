@@ -12,6 +12,12 @@ export type { JSX } from 'react/jsx-runtime';
 const ATTRS = ['aria-label', 'aria-valuetext', 'aria-description', 'title', 'placeholder', 'alt', 'label'] as const;
 const text = (v: unknown): v is string | number => typeof v === 'string' || typeof v === 'number';
 
+/** Lo que quedó partido y no está entero en el diccionario: cada tramo entre puntos medios se lee por su cuenta ("Wing · ", 19, " años"). */
+function tramos(run: readonly string[]): string {
+    const l: string[][] = [[]];
+    for (const q of run) q.split(' · ').forEach((w, i) => { if (i) l.push([]); l[l.length - 1].push(w); });
+    return l.map((q) => (q.length > 1 ? junto(q.join('')) ?? q.map(tr).join('') : tr(q[0]))).join(' · ');
+}
 /** Los textos seguidos se leen juntos ("Faltan ", 3, " días"). Quedan en el lugar del primero, para no mover a los demás. */
 function kids(list: readonly unknown[]): unknown[] {
     const out = list.slice();
@@ -19,7 +25,7 @@ function kids(list: readonly unknown[]): unknown[] {
         if (!text(out[i])) continue;
         let j = i + 1; while (j < out.length && (text(out[j]) || out[j] == null || typeof out[j] === 'boolean')) j++;
         const run = out.slice(i, j).filter(text).map(String);
-        if (run.length > 1) { const all = run.join(''); out[i] = junto(all) ?? run.map(tr).join(''); for (let k = i + 1; k < j; k++) out[k] = null; } else out[i] = tr(run[0]);
+        if (run.length > 1) { const all = run.join(''); out[i] = junto(all) ?? tramos(run); for (let k = i + 1; k < j; k++) out[k] = null; } else out[i] = tr(run[0]);
         i = j - 1;
     }
     return out;

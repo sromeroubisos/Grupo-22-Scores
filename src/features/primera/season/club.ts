@@ -232,7 +232,13 @@ function baseLevel(c: Career, id: string): number {
     const raw = c.real || isOwn(id) ? rawFor(c.sport, k) : rawLevel(c.sport, id) ?? rawFor(c.sport, k);
     return !crossed(c, id) ? raw : amateurs(c) ? toLocal(raw) : toWorld(raw);
 }
-const known = (c: Career, id: string) => findClub(c.sport, id) ?? c.guests?.find((q) => q.id === id);
+function known(c: Career, id: string): Club | undefined {
+    const q = findClub(c.sport, id) ?? c.guests?.find((x) => x.id === id);
+    return q && !c.real && id.startsWith('propio-') ? plain(c, q) : q;
+}
+/** Un club creado, como juega en Mi Club: jugadores genéricos del nivel de la división de Desarrollo, tenga lo que tenga en el editor. */
+export const plainLevel = (c: Pick<Career, 'sport' | 'gender' | 'region'>, q: Club) => Math.min(q.level, clamp(devLevel(c.sport, c.gender, c.region ?? 'ar') - (hashSeed(q.id) % 5), c.sport === 'rugby' ? 12 : 30, 90));
+const plain = (c: Career, q: Club): Club => ({ ...q, squad: undefined, level: plainLevel(c, q) });
 /** Si ese club está cargado en la otra escala: uno de afuera, o uno armado a mano en una liga de clubes amateurs. En las partidas de antes, los mezclados quedan como estaban. */
 const crossed = (c: Career, id: string) => c.sport === 'rugby' && amateurs(c) !== isAmateur(c.sport, id) && !c.real?.squads?.[id] && (!!c.real || isOwn(id) || !isAny(c, id)) && !!known(c, id);
 
@@ -347,8 +353,11 @@ export function newCareer(opt: { /** Con división de Desarrollo en Mi Club: qu�
 }
 
 /** El nivel de un club creado para la división de Desarrollo de esa región, en la escala mundial: algo menos que los de la última. */
+const DEV = new Map<string, number>();
 export function devLevel(sport: Sport, gender: Gender, region: Region): number {
-    const l = pyramid(sport, gender, shapeOf(sport, gender, region) ? region : 'ar').at(-1)!; return Math.round(l.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, false), 0) / l.length) - 3;
+    const key = `${sport}:${gender}:${region}`, was = DEV.get(key); if (was !== undefined) return was;
+    const l = pyramid(sport, gender, shapeOf(sport, gender, region) ? region : 'ar').at(-1)!, v = Math.round(l.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, false), 0) / l.length) - 3;
+    DEV.set(key, v); return v;
 }
 /** La división de Desarrollo: los clubes armados a mano y, hasta completarla, otros inventados algo más flojos que los de la última división. `low`: el nivel de esa división en la escala mundial, en la que se guardan los inventados. */
 function openDev(sport: Sport, gender: Gender, seed: string, size: number, low: number, folk: string[], own: string[], me: boolean, mine: string): { ids: string[]; made: Club[] } {
@@ -1491,18 +1500,24 @@ export const shopOf = (c: Career): Shop => ({ sport: c.sport, gender: c.gender, 
 type Prize = 'bronce' | 'plata' | 'oro';
 function prizePack(c: Career, size: Prize): Pack {
     if (c.sport !== 'rugby') return size;
-    const l = packsFor(c.sport, c.gender), at = l.findIndex((q) => q.id === bandOf(c.gender, shownIn(c)(rivalLevel(c) + (size === 'bronce' ? -2 : 1))));
+    const l = packsFor(c.sport), at = l.findIndex((q) => q.id === bandOf(shownIn(c)(rivalLevel(c) + (size === 'bronce' ? -2 : 1))));
     return l[Math.min(l.length - 1, at + (size === 'oro' ? 1 : 0))].id;
 }
 export function gift(c: Career, size: Prize, why: string) {
     if (!c.ut) return;
-    const id = prizePack(c, size); c.ut.own[id] = (c.ut.own[id] ?? 0) + 1; c.news.push(`Ganaste un sobre ${packsFor(c.sport, c.gender).find((q) => q.id === id)!.name} ${why}.`);
+    const id = prizePack(c, size); c.ut.own[id] = (c.ut.own[id] ?? 0) + 1; c.news.push(`Ganaste un sobre ${packsFor(c.sport).find((q) => q.id === id)!.name} ${why}.`);
 }
-/** En rugby los sobres pasaron a ir por valoración: los que estaban sin abrir se cambian por los de la división. */
+/** Cuando eran siete franjas: a qué sobre de hoy corresponde cada uno, por la valoración que traía. */
+const SEVEN: Record<string, Pack> = { basico: 'basico', bronce: 'bronce', plata: 'bronce', oro: 'plata', platino: 'oro', esmeralda: 'oro', leyenda: 'oro' };
+/** En rugby los sobres pasaron a ir por valoración: los que estaban sin abrir se cambian por los de la división, y los de las siete franjas por los que traen esa gente. */
 function byRating(c: Career): Career {
-    if (!c.ut || c.sport !== 'rugby' || c.ut.abs) return c;
+    if (!c.ut || c.sport !== 'rugby' || c.ut.abs === 2) return c;
+    if (c.ut.abs) {
+        const own: Ut['own'] = {}, { open } = c.ut; for (const k of Object.keys(SEVEN)) { const n = c.ut.own[k as Pack] ?? 0; if (n) own[SEVEN[k]] = (own[SEVEN[k]] ?? 0) + n; }
+        return { ...c, ut: { ...c.ut, own, open: open && { ...open, pack: SEVEN[open.pack] ?? open.pack }, abs: 2 } };
+    }
     const own: Ut['own'] = {}; for (const size of ['bronce', 'plata', 'oro'] as const) { const n = c.ut.own[size] ?? 0, id = prizePack(c, size); if (n) own[id] = (own[id] ?? 0) + n; }
-    return { ...c, ut: { ...c.ut, own, abs: 1 } };
+    return { ...c, ut: { ...c.ut, own, abs: 2 } };
 }
 /** Por qué no se puede abrir, o null. */
 export function packBlock(c: Career, pack: Pack): string | null {
@@ -1634,7 +1649,7 @@ export const renewAllCost = (c: Career, years: number) => expiring(c).reduce((v,
 /* ---------- ofertas de otros clubes ---------- */
 /** Alguien del torneo, o de un escalón más arriba, viene por una figura. */
 function tempt(c: Career, rng: Rng): Bid | null {
-    const base = rivalLevel(c), best = c.squad.filter((p) => p.age <= 31 && ovr(p) >= base - 1).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id)).slice(0, 6);
+    const base = rivalLevel(c), best = c.squad.filter((p) => p.age <= 31 && ovr(p) >= base - 1 && !tied(c, p)).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id)).slice(0, 6);
     if (!best.length) return null;
     const up = c.real ? c.divs[c.real.tiers[c.div].up] ?? [] : c.div === 0 ? c.cont : c.div > 0 ? c.divs[c.div - 1] : [], p = rng.pick(best), club = rng.pick([...leagueOf(c), ...up].filter((id) => id !== ME));
     return { pid: p.id, club, pay: Math.round((price(p) * rng.float(0.9, 1.4)) / 5) * 5 };
@@ -1695,8 +1710,14 @@ export function buy(prev: Career, id: string): Career {
     return c;
 }
 export const minSquad = (s: Sport) => STARTERS[s] + BENCH[s];
-/** Por qué no se puede vender a uno, o null. El que se va no puede dejar un puesto sin cubrir: si no, subiría otro gratis para vender. */
-export function sellBlock(c: Career, id: string): string | null {
+/** En Mi Club, el que está desde que se fundó: se puede ir, pero no se vende. */
+export const founder = (c: Pick<Career, 'ut'>, p: Player) => !!c.ut && !/^(yo|inf)-/.test(p.id);
+/** Lo que ata a uno al club: ser fundador o, en Mi Club, haber subido de inferiores este año. Si no, fundar un club daría plata. */
+const tied = (c: Career, p: Player): string | null => (founder(c, p) ? 'Es fundador: no se vende' : c.ut && p.id.startsWith('inf-') && (c.files[p.id]?.since ?? 0) >= c.season ? 'Recién subió: se vende el año que viene' : null);
+/** Por qué no se puede vender a uno, o null. */
+export const sellBlock = (c: Career, id: string): string | null => leaveBlock(c, id) ?? tied(c, c.squad.find((p) => p.id === id)!);
+/** Por qué uno no se puede ir, o null. No puede dejar un puesto sin cubrir: si no, subiría otro gratis para vender. */
+export function leaveBlock(c: Career, id: string): string | null {
     const i = c.squad.findIndex((p) => p.id === id), p = c.squad[i];
     if (!p || i < STARTERS[c.sport]) return 'Es titular';
     if (c.squad.length <= minSquad(c.sport)) return 'Plantel mínimo: no se vende';
@@ -1707,6 +1728,12 @@ export function sell(prev: Career, id: string): Career {
     const c = copy(prev), i = c.squad.findIndex((p) => p.id === id);
     if (sellBlock(prev, id)) return prev;
     const rng = rngFromState(c.rng); c.credits += saleValue(c.squad[i], c.files[id]); leave(c, c.squad[i], 'venta', rng); c.rng = rng.state;
+    return c;
+}
+/** Se va sin dejar créditos. */
+export function letGo(prev: Career, id: string): Career {
+    if (leaveBlock(prev, id)) return prev;
+    const c = copy(prev), rng = rngFromState(c.rng); leave(c, c.squad.find((p) => p.id === id)!, 'libre', rng); c.rng = rng.state;
     return c;
 }
 /** Cuántos puntos cuesta subir uno: lo alto cuesta más. */

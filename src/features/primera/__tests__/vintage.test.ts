@@ -15,7 +15,7 @@ test('vintage: cada torneo existe entero, con sus equipos, su nivel y su campeó
     assert.equal(new Set(VINTAGE.map((v) => v.id)).size, VINTAGE.length);
     for (const v of VINTAGE) {
         assert.equal(new Set(v.teams).size, v.teams.length, `${v.id}: repetidos`);
-        for (const id of v.teams) { const c = findClub(v.sport, id); assert.ok(c, `${v.id}: falta ${id}`); const n = v.shape.lv![id]; assert.ok(n >= 40 && n <= 97, `${v.id}: ${id} ${n}`); }
+        for (const id of v.teams) { const c = findClub(v.sport, id); assert.ok(c, `${v.id}: falta ${id}`); const n = v.shape.lv![id]; assert.ok(n >= 15 && n <= 97, `${v.id}: ${id} ${n}`); }
         for (const id of [v.real.champ, v.real.runner]) if (id) assert.ok(v.teams.includes(id), `${v.id}: ${id}`);
         assert.ok(!/!|Tú|equipo ganador/.test(v.how), v.id);
         assert.equal(v.teams.length > 3 ? problem({ name: v.name, teams: v.teams, legs: v.legs, playoff: v.playoff, shape: v.shape }) : null, null, v.id);
@@ -75,4 +75,14 @@ test('vintage: los planteles son inventados, del nivel de ese año y de su tierr
 test('vintage: gana seguido el que ganó de verdad, pero no siempre', () => {
     let right = 0, n = 0; for (const v of VINTAGE) for (let s = 1; s < 5; s++) { n++; if (whole(open(v.id, s * 31)).champion === v.real.champ) right++; }
     assert.ok(right / n > 0.22 && right / n < 0.8, `${right} de ${n}`);
+});
+test('por la permanencia sigue el que pierde, y el que pierde los tres cruces es el único que baja', () => {
+    let l = open('int-2015', 3); const v = l; while (nextGame(l)) l = playGame(l, []);
+    const side = l.side![0]; assert.deepEqual(side.map((k) => k.pairs.length), [4, 2, 1]); assert.deepEqual(new Set(side[1].pairs.flat()), new Set(side[0].results.map((r) => (winnerOf(r) === r.h ? r.a : r.h))));
+    const all = v.teams.map((id) => fate(l, id)); assert.equal(all.filter((q) => q === 'Perdiste la categoría').length, 1); assert.equal(all.filter((q) => q === 'Mantuviste la categoría').length, 7);
+});
+test('el que queda afuera de la segunda fase se entera ahí, con el puesto de la primera', () => {
+    let l = open('int-1998', 3); const v = l; while (!l.second) l = playGame(l, []);
+    assert.equal(l.second.flatMap((z) => z.ids).length, 12); const out = v.teams.filter((id) => !l.second!.some((z) => z.ids.includes(id))); for (const id of out) assert.match(fate(l, id)!, /^\d\.º de Zona [AB]\d$/);
+    for (const id of l.second.flatMap((z) => z.ids)) assert.equal(fate(l, id), null); assert.match(nextGame(l)!.label, /^Segunda fase · Fecha /);
 });

@@ -28,7 +28,8 @@ import ProMode from './ProMode';
 import PracticeMode from './PracticeMode';
 import QuickMatch from './QuickMatch';
 import { emptySave, load, store, type Save } from './storage';
-import { detectar, elegir, usar, type Idioma } from './idioma/tr';
+import { detectar, elegir, tr, usar, type Idioma } from './idioma/tr';
+import { IDIOMAS, LENGUAS } from './idioma/lenguas';
 import TeamEditor from './TeamEditor';
 import Vintage from './Vintage';
 import { onBand, pasar } from './paso';
@@ -44,20 +45,27 @@ const LIBRES: Screen[] = ['practice', 'teams', 'edits', 'divisions'];
 const nuevo = (v: Save) => !v.prefs.met && !v.career && !v.pros.length && !v.cups.length && !v.leagues.length;
 
 const propios = () => (['rugby', 'hockey'] as const).flatMap((q) => [...CLUBS[q].filter((c) => c.group !== 'sel').map((c) => c.name), ...LEAGUES[q].map((l) => l.name)]);
-/** El juego en el idioma del que entra. Lo primero que se dibuja es en español, como lo manda el servidor; si va en inglés, espera tapado a tener los textos. */
+/** El juego en el idioma del que entra. Lo primero que se dibuja es en español, como lo manda el servidor; si va en otro, espera tapado a tener los textos. */
 export default function PrimeraGame({ sport }: { sport: Sport }) {
     const [lang, setLang] = useState<Idioma>('es'), [fase, setFase] = useState<'antes' | 'espera' | 'listo'>('antes');
+    const [abierto, setAbierto] = useState(false), [falta, setFalta] = useState(false);
     const poner = useCallback(async (l: Idioma) => {
-        try { usar(l, l === 'en' ? (await import('./idioma/en')).EN : null, propios()); setLang(l); } catch { /* sin señal y sin los textos: sigue como estaba */ }
-        setFase('listo');
+        let ok = true;
+        try { usar(l, l === 'es' ? null : await LENGUAS[l].textos(), propios()); setLang(l); } catch { ok = false; /* sin señal y sin los textos: sigue como estaba */ }
+        setFase('listo'); return ok;
     }, []);
-    useEffect(() => { const l = detectar(); if (l === 'en') setFase('espera'); void poner(l); return () => usar('es', null); }, [poner]);
-    useEffect(() => { const h = document.documentElement, was = h.lang; h.lang = lang; return () => { h.lang = was; }; }, [lang]);
-    // Un solo botón, con el nombre del otro idioma escrito en ese idioma.
-    const otro = lang === 'es' ? 'en' : 'es';
-    return <Juego key={lang} sport={sport} fase={fase} idioma={<button type="button" lang={otro} translate="no" onClick={() => { elegir(otro); void poner(otro); }}>{otro === 'en' ? 'English' : 'Español'}</button>} />;
+    useEffect(() => { const l = detectar(); if (l !== 'es') setFase('espera'); void poner(l); return () => usar('es', null); }, [poner]);
+    useEffect(() => { const h = document.documentElement, was = h.lang; h.lang = LENGUAS[lang].html; return () => { h.lang = was; }; }, [lang]);
+    const cambiar = async (l: Idioma) => { setFalta(false); if (l !== lang && !(await poner(l))) { setFalta(true); return; } elegir(l); setAbierto(false); };
+    // El botón dice el idioma en el que está; la lista, cada uno escrito en el suyo.
+    const boton = <button type="button" translate="no" aria-haspopup="dialog" aria-label={`${tr('Idioma')}: ${LENGUAS[lang].nombre}`} onClick={() => { setFalta(false); setAbierto(true); }}>{LENGUAS[lang].nombre.split(' ')[0]}</button>;
+    const lista = abierto && <Sheet title="Idioma" onClose={() => setAbierto(false)}>
+        <div className={k.langs} role="radiogroup" aria-label="Idioma">{IDIOMAS.map((q) => <button key={q} type="button" role="radio" aria-checked={q === lang} lang={LENGUAS[q].html} translate="no" onClick={() => void cambiar(q)}>{LENGUAS[q].nombre}</button>)}</div>
+        {falta && <p role="alert">No se pudo bajar ese idioma. Probá de nuevo con señal.</p>}
+    </Sheet>;
+    return <Juego key={lang} sport={sport} fase={fase} idioma={boton} lista={lista} />;
 }
-function Juego({ sport, fase, idioma }: { sport: Sport; fase: 'antes' | 'espera' | 'listo'; /** El botón para cambiar de idioma. */ idioma: ReactNode }) {
+function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | 'espera' | 'listo'; /** El botón que dice el idioma. */ idioma: ReactNode; /** Los idiomas para elegir, si está abierta. */ lista: ReactNode }) {
     const [screen, put] = useState<Screen>('home'), [wipe, setWipe] = useState<{ n: number; back: boolean } | null>(null);
     /** Pasa de pantalla con el barrido: para adelante al entrar a un modo, para atrás al volver a la portada. */
     const setScreen = (id: Screen) => { if (id !== screen) pasar(() => put(id), id === 'home'); };
@@ -115,6 +123,7 @@ function Juego({ sport, fase, idioma }: { sport: Sport; fase: 'antes' | 'espera'
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
     return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' ? { visibility: 'hidden' } : undefined}>
         {wipe && <span key={wipe.n} className={s.wipe} data-franja data-back={wipe.back || undefined} aria-hidden="true" onAnimationEnd={() => setWipe(null)} />}
+        {lista}
         {screen !== 'home' && <h1 className={s.sr}><span translate="no">Primera {sport === 'rugby' ? 'Rugby' : 'Hockey'}</span>: <span>{LABEL[screen]}</span></h1>}
         {screen === 'home' && !taken && <div className={k.home}>
             <header className={k.homeBar}><h1 translate="no">Primera {R ? 'Rugby' : 'Hockey'}</h1>

@@ -8,7 +8,7 @@ import { known } from '@/features/primera/data/names';
 import { regionsFor, shapeOf, type Region } from '@/features/primera/data/regions';
 import type { Side } from '@/features/primera/match/core';
 import {
-    cruising, advance, commonWith, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, sellBlock, squadMax, setTactics,
+    cruising, advance, commonWith, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, type Facility, squadMax, setTactics,
     decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, train, trainStep, upgrade, upgradeCost, upkeep, wages, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf
 } from '@/features/primera/season/club';
 import { budgetText, chances, DILEMMAS, effectText, fansWord, goalAt, goalDone, goalText, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffCost, staffPay, trustWord, type Role } from '@/features/primera/season/office';
@@ -158,7 +158,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {tab === 'sobres' && <ClubPacks c={c} onChange={onChange} />}
             {tab === 'contratos' && <ClubContracts c={c} onChange={onChange} />}
             {(tab === 'club' || tab === 'obras' || tab === 'tecnicos') && <Facilities c={c} part={tab} onChange={onChange} />}
-            {tab === 'estadio' && <Estadio sport={sport} name={c.you.name} kit={c.you.kit} level={c.you.level} ground={c.you.ground} fixed={groundOf(c)} note="Crece con las mejoras del club y con las obras de cada tribuna. Con más hinchada, va más gente." onChange={(ground) => onChange({ ...c, you: { ...c.you, ground } })} />}
+            {tab === 'estadio' && <Estadio sport={sport} name={c.you.name} kit={c.you.kit} level={c.you.level} ground={c.you.ground} fixed={groundOf(c)} onChange={(ground) => onChange({ ...c, you: { ...c.you, ground } })}><Stands c={c} onChange={onChange} /></Estadio>}
             {tab === 'historia' && <ClubHistory c={c} />}
         </Pane>
         {team && <ClubSheet key={team} c={c} id={team} around={around} onClose={() => setTeam(null)} />}
@@ -337,7 +337,7 @@ const grown = (c: Career, p: Player) => { const see = shownIn(c); return see(ovr
 function legs(c: Career, p: Player) { const n = stamina(c, p), y = Math.round((p.min ?? 0) * 10) / 10; return `${n >= 12 ? 'Puede jugar todas las fechas sin bajar del 80%.' : `Descansado, aguanta ${n} ${n === 1 ? 'partido entero' : 'partidos enteros seguidos'} por encima del 80%.`}${y ? ` Este año lleva jugado el equivalente a ${String(y).replace('.', ',')} ${y === 1 ? 'partido entero' : 'partidos enteros'}.` : ''} Si sale antes, se cansa menos.`; }
 function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false);
-    const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], few = p && i >= S ? sellBlock(c, p.id) : null;
+    const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && founder(c, p), few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id) : null;
     const clear = () => { setSel(null); setFile(false); setSelling(false); };
     useBack(p && !file ? clear : null);
     // Tocar uno y después otro los cambia. Tocar dos veces al mismo abre su ficha.
@@ -355,12 +355,13 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
                 <Energy p={p} />
                 <p className={s.note}>{legs(c, p)}</p>
                 <p className={s.note}>{tenure(c, p.id)}{p.caps ? ` ${p.caps} ${p.caps === 1 ? 'partido' : 'partidos'} con su selección.` : ''}{grown(c, p) !== 0 && ` Desde el año pasado: ${grown(c, p) > 0 ? '+' : '−'}${Math.abs(grown(c, p))}.`}</p>
-                {i >= S && <button type="button" className={s.alt} disabled={!!few} onClick={() => setSelling(true)}>{few ?? `Vender por ${saleValue(p, c.files[p.id])}`}</button>}</div>
+                {i >= S && <button type="button" className={s.alt} disabled={!!few} onClick={() => setSelling(true)}>{few ?? (own ? 'Dejar libre' : `Vender por ${saleValue(p, c.files[p.id])}`)}</button>}</div>
             <div><ul className={k.skills}>{SKILL_KEYS.map((q) => { const t = trainStep(c, p, q), up = see(p.sk[q] + t.n) - see(p.sk[q]); return <li key={q} data-v={strong(p, q)}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i>
                 <button type="button" disabled={!t.ok} onClick={() => onChange(train(c, p.id, q))} aria-label={`Entrenar ${skillLabel(c.sport, p.pos, q)}: cuesta ${t.cost}`}>+{up || '½'}<small>{t.cost} pts</small></button></li>; })}</ul>
                 <p className={s.note}>{ovr(p) >= p.pot ? `Está en su techo. Quedan ${c.points} puntos, que solo sirven para lo que menos pesa en su puesto.` : `Tenés ${c.points} puntos de entrenamiento.`}</p></div>
         </div></Sheet>}
-        {p && selling && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id])} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id])}`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}
+        {p && selling && own && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text="Está desde que se fundó el club: no se vende. Se va sin dejar créditos y no vuelve." yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
+        {p && selling && !own && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id])} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id])}`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}
     </>;
 }
 
@@ -397,21 +398,28 @@ function Market({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
 
 /* ---------- club ---------- */
 const Pips = ({ n, of, label }: { n: number; of: number; label: string }) => <span aria-label={`${label} ${n} de ${of}`} role="img">{Array.from({ length: of }, (_, i) => <i key={i} data-on={i < n || undefined} />)}</span>;
+/** Las obras que siguen: las que ya se pueden hacer y la próxima que falta destrabar. */
+function WorkCards({ c, only, onChange }: { c: Career; /** Solo las de esa instalación. */ only?: Facility; onChange: (c: Career) => void }) {
+    return WORKS.filter((w, i) => (!only || w.need.fac === only) && (c.fac[w.need.fac] >= w.need.lv || !WORKS.slice(0, i).some((q) => q.need.fac === w.need.fac && c.fac[q.need.fac] < q.need.lv))).map((w) => {
+        const n = c.works[w.id], why = workBlock(c, w.id);
+        return <li key={w.id}><strong>{w.label}</strong><Pips n={n} of={MAX_STAGE} label="Etapa" /><small>{w.hint}{n < MAX_STAGE && ` Sigue: ${w.stages[n].toLowerCase()}, ${workDays(n)} fechas.`}</small><button type="button" className={s.alt} disabled={!!why} onClick={() => onChange(startWork(c, w.id))}>{why ?? `Empezar por ${workCost(n)}`}</button></li>;
+    });
+}
+function FacilityCard({ c, f, onChange }: { c: Career; f: (typeof FACILITIES)[number]; onChange: (c: Career) => void }) {
+    const lv = c.fac[f.id], cost = upgradeCost(lv), max = lv >= MAX_LEVEL;
+    return <li><strong>{f.label}</strong><Pips n={lv} of={MAX_LEVEL} label="Nivel" /><small>{f.hint}</small><button type="button" className={s.alt} disabled={max || c.credits < cost} onClick={() => onChange(upgrade(c, f.id))}>{max ? 'Al máximo' : c.credits < cost ? `Faltan ${cost - c.credits}` : `Mejorar por ${cost}`}</button></li>;
+}
+/** Agrandar el estadio desde su pantalla: se ve crecer al lado. */
+const Stands = ({ c, onChange }: { c: Career; onChange: (c: Career) => void }) => <ul className={k.cards} aria-label="Obras"><FacilityCard c={c} f={FACILITIES[0]} onChange={onChange} /><WorkCards c={c} only="estadio" onChange={onChange} /></ul>;
 function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'obras' | 'tecnicos'; onChange: (c: Career) => void }) {
     const [out, setOut] = useState<Role | null>(null);
     if (part === 'club') return <>
-        <ul className={k.cards} data-short>{FACILITIES.map((f) => {
-            const lv = c.fac[f.id], cost = upgradeCost(lv), max = lv >= MAX_LEVEL;
-            return <li key={f.id}><strong>{f.label}</strong><Pips n={lv} of={MAX_LEVEL} label="Nivel" /><small>{f.hint}</small><button type="button" className={s.alt} disabled={max || c.credits < cost} onClick={() => onChange(upgrade(c, f.id))}>{max ? 'Al máximo' : c.credits < cost ? `Faltan ${cost - c.credits}` : `Mejorar por ${cost}`}</button></li>;
-        })}</ul>
+        <ul className={k.cards} data-short>{FACILITIES.map((f) => <FacilityCard key={f.id} c={c} f={f} onChange={onChange} />)}</ul>
         <p className={s.note}>Hinchada: {fansWord(c.fans).toLowerCase()}, {c.fans} de 100. {c.sponsor ? `Patrocina ${c.sponsor.name}: ${sponsorText(c.sponsor)}` : 'Sin patrocinador.'} Por partido se van {wages(c) + upkeep(c) + staffCost(c.staff, purse(c))} créditos.</p>
     </>;
     if (part === 'obras') return <>
         <p className={k.top}>Se pagan al empezar y tardan fechas. Una por vez.</p>
-        <ul className={k.cards}>{WORKS.filter((w, i) => c.fac[w.need.fac] >= w.need.lv || !WORKS.slice(0, i).some((q) => q.need.fac === w.need.fac && c.fac[q.need.fac] < q.need.lv)).map((w) => {
-            const n = c.works[w.id], why = workBlock(c, w.id);
-            return <li key={w.id}><strong>{w.label}</strong><Pips n={n} of={MAX_STAGE} label="Etapa" /><small>{w.hint}{n < MAX_STAGE && ` Sigue: ${w.stages[n].toLowerCase()}, ${workDays(n)} fechas.`}</small><button type="button" className={s.alt} disabled={!!why} onClick={() => onChange(startWork(c, w.id))}>{why ?? `Empezar por ${workCost(n)}`}</button></li>;
-        })}</ul>
+        <ul className={k.cards}><WorkCards c={c} onChange={onChange} /></ul>
     </>;
     const bye = STAFF.find((q) => q.id === out);
     return <>

@@ -100,7 +100,7 @@ test('una partida mezclada se arregla a mitad de temporada sin perder nada', () 
     assert.equal(migrateCareer(c), c); assert.deepEqual(migrateCareer(old('club-v5-mezcla-m')), c);
     for (const k of ['squad', 'credits', 'points', 'fac', 'files', 'legends', 'history', 'cal', 'day', 'season', 'rng', 'market', 'goals', 'run', 'sponsor', 'staff', 'works', 'fans', 'trust', 'signed', 'week', 'you', 'div', 'live', 'closed'] as (keyof Career)[]) assert.deepEqual(c[k], raw[k], k);
     // Los sobres sin abrir son los mismos, cambiados por los que van por valoración.
-    const packs = (q: Career) => Object.values(q.ut!.own).reduce((a, b) => a + b, 0); assert.equal(packs(c), packs(raw)); assert.equal(c.ut!.abs, 1); assert.deepEqual(c.ut!.album, raw.ut!.album);
+    const packs = (q: Career) => Object.values(q.ut!.own).reduce((a, b) => a + b, 0); assert.equal(packs(c), packs(raw)); assert.equal(c.ut!.abs, 2); assert.deepEqual(c.ut!.album, raw.ut!.album);
     // Cada uno en su lugar, con el mismo nivel; los argentinos que ya estaban siguen siendo ellos.
     const to = new Map(Object.entries(c.open!.was!).map(([a, b]) => [b, a])), id = (q: string) => to.get(q) ?? q; assert.equal(to.size, mixed(raw).length);
     assert.deepEqual(c.divs, raw.divs.map((d) => d.map(id))); assert.deepEqual(c.cont, raw.cont.map(id)); for (const q of [...raw.divs.flat(), ...raw.cont]) assert.ok(Math.abs(levelOf(raw, q) - levelOf(c, id(q))) < 1e-9, q);

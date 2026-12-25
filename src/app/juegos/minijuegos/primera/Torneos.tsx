@@ -11,7 +11,7 @@ import type { Zone } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
 import { EmblemMark } from './emblem';
 import Fixture from './Fixture';
-import { Crest, Table, TeamName } from './ui';
+import { Crest, letra, Table, TeamName } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -30,7 +30,7 @@ export function GroupCards({ tables: T, title, pass, me, places, name, kit, onPi
     const n = T.length, size = Math.max(...T.map((t) => t.length));
     return <div className={m.groups} style={{ '--c': n < 4 ? n : n === 4 ? (size > 4 ? 4 : 2) : n < 7 ? 3 : 4, '--n': size + 1 } as CSSProperties}>
         {T.map((t, i) => <button key={i} type="button" onClick={() => onPick(i)} aria-label={`${title(i)}: ver la tabla`}>
-            <strong>{title(i)}<small>PJ</small><small>Dif</small><small>Pts</small></strong>
+            <strong>{title(i)}{['PJ', 'Dif', 'Pts'].map((q) => <small key={q} translate="no">{letra(q)}</small>)}</strong>
             {t.map((r, p) => { const d = r.pf - r.pc, id = r.id; return <span key={id} data-me={id === me || undefined} data-in={p < pass || places?.has(id) || undefined}><u>{p + 1}</u><Crest id={id} name={name(id)} kit={kit(id)} size={20} /><em>{name(id)}</em><i>{r.pj}</i><i>{d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 0}</i><b>{r.pts}</b></span>; })}
         </button>)}
     </div>;

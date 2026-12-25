@@ -173,7 +173,7 @@
 .years { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .years small { display: block; font-size: 14px; font-weight: 600; } .years button { min-height: 84px; }
 
 /* Instalaciones, obras y cuerpo técnico. */
-.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px; }
 .cards li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; gap: 5px 10px; padding: 9px 12px; background: var(--card); border-radius: 10px; }
 .cards strong { font-size: 17px; font-weight: 800; line-height: 1.15; } .cards small { grid-column: 1 / -1; font-size: 13px; line-height: 1.25; color: var(--dim); }
 .cards span { display: flex; gap: 4px; } .cards i { width: 14px; height: 14px; background: var(--line); border-radius: 3px; } .cards i[data-on] { background: var(--ok); }
@@ -269,3 +269,8 @@
 @keyframes aparece { from { opacity: 0; } }
 /* Un cruce en una línea: los dos equipos y el resultado en el medio. */
 .mini [data-won] { font-weight: 800; } .mini > span[data-cross] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .mini > span[data-cross] > span:last-child { text-align: right; }
+
+/* Idiomas */
+.langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.langs button { min-height: 52px; padding: 8px 12px; border: 2px solid transparent; border-radius: 10px; background: var(--up); font-size: 16px; font-weight: 700; }
+.langs button[aria-checked='true'] { border-color: var(--gold); }
