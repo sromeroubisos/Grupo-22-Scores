@@ -57,6 +57,7 @@ import { Energy, PlayerName, TeamBoard } from './squad';
 import { protect, today, type Prefs } from './storage';
 import { ShirtTurn } from './Shirt';
 import { BigCrest, Dial, KitColors, MatchPrefs, Radio, rivalIn, Table, TeamName, toResult, useBack } from './ui';
+import { useCamisetas } from './Vestuario';
 import { AroundList, AroundView, inPlayoffs, type View } from './Around';
 import { pasar } from './paso';
 import { LastGames, StarCard, TacticView, useWide } from './Star';
@@ -114,7 +115,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             setPlaying(false); setTab('inicio'); after(played, c);
         };
         const { home, away, see } = onPitch(c, next.h, next.a);
-        return <Escala see={see}><MatchScreen sport={sport} home={home} away={away} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[sport]}, como si no te hubieras presentado, y no cobrás la fecha. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { setTab('inicio'); setPlaying(false); }, true)} /></Escala>;
+        return <Escala see={see}><MatchScreen sport={sport} home={home} away={away} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[sport]}, como si no te hubieras presentado, y no cobrás la fecha. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onStart={() => { if (canDraw()) onChange(begin(c)); }} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { setTab('inicio'); setPlaying(false); }, true)} /></Escala>;
     }
     if (c.party.length) return <PartyWon id={ME} key={`${c.party[0].kind}-${c.party.length}`} party={c.party[0]} kit={c.you.kit} club={c.you.name} female={c.gender === 'f'} onClose={() => onChange(cheer(c))} />;
     if (draft && c.closed && c.draft?.now) return <DraftRoom c={c} onChange={onChange} onBack={() => pasar(() => { setDraft(false); setTab('inicio'); }, true)} />;
@@ -145,7 +146,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
         <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(PARTS.find((q) => q.id === id)!.tabs[0])} items={PARTS.map((q) => ({ id: q.id, label: q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'fichajes' ? (c.closed ? expiring(c).length : 0) + packs : 0 }))} />
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-tab={tab}>
             {inTour ? <nav className={k.sub} aria-label={inTour.name}><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{!inTour.knockout && (['tabla', ...(inTour.cut > 1 ? ['playoffs' as const] : []), 'partidos', 'goleo'] as const).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{q === 'tabla' ? 'Tabla' : q === 'playoffs' ? 'Playoffs' : q === 'goleo' ? 'Goleadores' : 'Partidos'}</span></button>)}</nav> : part.tabs.length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && hasPlayoffs(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
-            {tab === 'inicio' && <Home onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { onChange(begin(c)); setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
+            {tab === 'inicio' && <Home onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
             {tab === 'plantel' && <Squad c={c} onChange={onChange} />}
             {tab === 'inferiores' && <Divisions c={c} />}
             {tab === 'prospectos' && <Prospects c={c} onChange={onChange} />}
@@ -188,6 +189,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
     const [kit, setKit] = useState<Kit>(franchise ? { a: '#0f4c5c', b: '#f2a541', shorts: '#0b2f3a', pattern: 'banda' } : { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' });
     const tag = (short || name.replace(/[^\p{L}]/gu, '').slice(0, 3)).toUpperCase();
     // El escudo lleva la sigla del club.
+    const ropa = useCamisetas(kit, setKit);
     const full: Kit = { ...kit, badge: { ...(kit.badge ?? suggest(name.trim(), kit)), text: tag } };
     const miss = !name.trim() ? 'Ponele un nombre al club' : tag.length < 2 ? 'La sigla lleva al menos dos letras' : null;
     // El plantel se elige por región solo en el Super Rugby Américas. En cualquier otro lado son jugadores inventados.
@@ -206,14 +208,15 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
     const sheet = importing && <Sheet title="Traer un club guardado" onClose={() => setImporting(false)}><ClubBackup sport={sport} career={null} onImport={onCreate} /></Sheet>;
     return <section className={k.match}>
         <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{franchise ? 'Tu franquicia' : 'Mi Club'}</h2><div className={k.end}>{!franchise && bring}</div></header>
-        <div className={k.found}><span><Shield big name={name} kit={full} size={190} /><ShirtTurn sport={sport} kit={full} female={gender === 'f'} name={name.trim() || 'Club'} size={120} /></span><div>
+        <div className={k.found}><span><Shield big name={name} kit={full} size={190} /><ShirtTurn sport={sport} kit={{ ...ropa.shown, badge: full.badge }} female={gender === 'f'} name={name.trim() || 'Club'} size={120} /></span><div>
             <label>Nombre<input value={name} maxLength={28} onChange={(e) => setName(e.target.value)} /></label>
             <button type="button" className={s.alt} onClick={() => setName(names[(names.indexOf(name) + 1) % names.length])}>Otro nombre</button>
             <label>Sigla<input value={short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setShort(e.target.value.replace(/[^\p{L}\d]/gu, ''))} /></label>
             {rama}
-            <Stepper label="Diseño" value={kit.pattern} onChange={(v) => setKit({ ...kit, pattern: v as Pattern })} options={PATTERNS} />
+            {ropa.pick}
+            <Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />
             <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={name} kit={full} size={40} />Cambiar escudo</button>
-            <KitColors kit={kit} onChange={setKit} />
+            <KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}
         </div></div>
         <div className={k.play}>{go}</div>{sheet}{desa && <Sheet wide title="División de Desarrollo" onClose={() => setDesa(false)}><DevStart sport={sport} gender={gender} region={region} last={last} taller={taller} value={dev} onChange={setDev} onNew={() => pasar(() => setTeam(newTeam(sport, gender, region, taller)))} /></Sheet>}{crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={name} kit={full} onChange={setKit} /></Sheet>}
     </section>;
@@ -442,9 +445,9 @@ function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'tecnicos
 
 /** Lo que se toca una vez cada tanto: camiseta, copia y borrado. */
 function Settings({ c, onChange, onClose }: { c: Career; onChange: (c: Career | null) => void; onClose: () => void }) {
-    const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } });
+    const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } }), ropa = useCamisetas(kit, put);
     return <><Sheet title="Ajustes del club" onClose={onClose}><div className={k.set}>
-        <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={kit} female={c.gender === 'f'} name={c.you.name} size={132} /><Stepper label="Diseño" value={kit.pattern} onChange={(v) => put({ ...kit, pattern: v as Pattern })} options={PATTERNS} /><KitColors kit={kit} onChange={put} /></div>
+        <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={ropa.shown} female={c.gender === 'f'} name={c.you.name} size={132} /><div className={k.ropa}>{ropa.pick}<Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />{ropa.extra}</div><KitColors kit={ropa.shown} onChange={ropa.put} /></div>
         <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={c.you.name} kit={kit} size={40} />Cambiar escudo</button>
         {hasPar(c) && <Handicap c={c} onChange={onChange} />}
         <h3>Copia de seguridad</h3><ClubBackup real={!c.ut} sport={c.sport} career={c} onImport={onChange} />

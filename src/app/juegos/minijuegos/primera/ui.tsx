@@ -109,6 +109,12 @@ export function Jersey({ kit, size = 48, number }: { kit: Kit; size?: number; nu
             {kit.pattern === 'mitades' && <rect x="50" width="50" height="100" fill={kit.b} />}
             {kit.pattern === 'franjas' && [22, 42, 62, 82].map((y) => <g key={y}><rect x="26" y={y - 2} width="48" height="14" fill={kit.c ?? kit.a} /><rect x="26" y={y} width="48" height="10" fill={kit.b} /></g>)}
             {kit.pattern === 'cuartos' && <><rect x="50" width="50" height="52" fill={kit.b} /><path d="M26 52H50V94H26Z" fill={kit.c ?? kit.b} /><path d="M50 52H74V94H50Z" fill={kit.d ?? kit.a} /></>}
+            {kit.pattern === 'finos' && [18, 33, 48, 63, 78].map((y) => <rect key={y} y={y} width="100" height="4" fill={kit.b} />)}
+            {kit.pattern === 'pecho' && <><rect x="26" y="45" width="48" height="22" fill={kit.c ?? kit.a} /><rect x="26" y="48" width="48" height="16" fill={kit.b} /></>}
+            {(kit.pattern === 'canesu' || kit.pattern === 'mangas') && <path d="M0 0H26V60H0Z M74 0H100V60H74Z" fill={kit.b} />}
+            {kit.pattern === 'canesu' && <rect width="100" height="32" fill={kit.b} />}
+            {kit.pattern === 'tres' && [14, 50, 86].map((y) => <g key={y}><rect y={y} width="100" height="12" fill={kit.b} /><rect y={y + 12} width="100" height="12" fill={kit.c ?? kit.a} /></g>)}
+            {kit.pattern === 'degrade' && <><defs><linearGradient id={`${id}d`} x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stopColor={kit.b} stopOpacity="0" /><stop offset=".9" stopColor={kit.b} /></linearGradient></defs><rect x="26" y="20" width="48" height="74" fill={`url(#${id}d)`} /></>}
             {kit.side && <path d="M26 43 L33 52 L33 94 L26 94 Z M74 43 L67 52 L67 94 L74 94 Z" fill={kit.side} />}
             {(kit.cuff || kit.side || kit.collar) && <path d="M4 20 L18 44 L14 52 L0 28 Z M96 20 L82 44 L86 52 L100 28 Z" fill={kit.cuff ?? kit.b} />}
             <path d="M34 8 Q50 20 66 8 L70 11 Q50 28 30 11 Z" fill={kit.collar ?? kit.b} />
@@ -152,7 +158,7 @@ export function Radio({ label, value, onChange, options }: { label: string; valu
 }
 
 export function KitColors({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => void }) {
-    return <div className={s.colors}>{([['a', 'Principal'], ['b', 'Detalle'], ['shorts', 'Pantalón'], ...(kit.c || kit.pattern === 'cuartos' ? [['c', 'Tercer color'] as const] : []), ...(kit.d || kit.pattern === 'cuartos' ? [['d', 'Cuarto color'] as const] : [])] as const).map(([k, label]) => <label key={k}><input type="color" value={kit[k] ?? (k === 'c' ? kit.b : kit.a)} onChange={(e) => onChange({ ...kit, [k]: e.target.value })} />{label}</label>)}</div>;
+    return <div className={s.colors}>{([['a', 'Principal'], ['b', 'Detalle'], ['shorts', 'Pantalón'], ...(kit.c || ['cuartos', 'pecho', 'tres'].includes(kit.pattern) ? [['c', 'Tercer color'] as const] : []), ...(kit.d || kit.pattern === 'cuartos' ? [['d', 'Cuarto color'] as const] : [])] as const).map(([k, label]) => <label key={k}><input type="color" value={kit[k] ?? (k === 'c' ? kit.b : kit.a)} onChange={(e) => onChange({ ...kit, [k]: e.target.value })} />{label}</label>)}</div>;
 }
 export function KitFields({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => void }) {
     return <div className={s.kit}>

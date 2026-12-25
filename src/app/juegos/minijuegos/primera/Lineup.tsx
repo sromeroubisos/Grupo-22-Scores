@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FORMATIONS, nameOf, SEVEN, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
+import { FORMATIONS, nameOf, SEVEN, type Kit, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
 import { flagOf } from '@/features/primera/data/flags';
 import { contrast } from '@/features/primera/render/figure';
 import { linesOf } from '@/features/primera/data/lines';
@@ -12,15 +12,15 @@ import { Crest } from './ui';
 import s from './lineup.module.css';
 
 const HOLD = 2300, BACK = 420, OPEN = 1500, CLOSE = 2600;
-interface Show { sport: Sport; female: boolean; team: MatchTeam; rival: MatchTeam; title: string; onDone: () => void }
+interface Show { sport: Sport; female: boolean; team: MatchTeam; rival: MatchTeam; /** Con qué camiseta sale `team` y con cuál `rival`. */ kits: [Kit, Kit]; title: string; onDone: () => void }
 type Side = Show & { /** Pasa a la formación del otro equipo sin ver el resto de esta. */ onRival?: () => void };
 /** Los dos equipos, uno después del otro: primero el tuyo y después el rival. */
 export default function Lineup(p: Show) {
     const [second, setSecond] = useState(false), go = () => setSecond(true);
-    return second ? <One key="rival" {...p} team={p.rival} rival={p.team} /> : <One key="tuyo" {...p} onRival={go} />;
+    return second ? <One key="rival" {...p} team={p.rival} rival={p.team} kits={[p.kits[1], p.kits[0]]} /> : <One key="tuyo" {...p} onRival={go} />;
 }
 /** La presentación de la formación: cada línea pasa al frente, se da vuelta y vuelve a su lugar. */
-function One({ sport, female, team, rival, title, onDone, onRival }: Side) {
+function One({ sport, female, team, rival, kits: [worn, theirs], title, onDone, onRival }: Side) {
     const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), after = onRival ?? onDone, end = useRef(after), go = useRef<HTMLButtonElement>(null);
     useEffect(() => { end.current = after; });
     useEffect(() => { go.current?.focus({ preventScroll: true }); }, []);
@@ -31,15 +31,15 @@ function One({ sport, female, team, rival, title, onDone, onRival }: Side) {
         return () => clearTimeout(t);
     }, [at, out, lines.length]);
     const ask = useRef(() => {});
-    const shots = (t: MatchTeam) => linesOf(sport, t.tactics.formation).flatMap((l) => l.slots.flatMap((j, i) => (t.players[j] ? [{ sport, female, kit: t.kit, p: t.players[j], num: l.nums[i] - 1 }] : [])));
+    const shots = (t: MatchTeam, kit: Kit) => linesOf(sport, t.tactics.formation).flatMap((l) => l.slots.flatMap((j, i) => (t.players[j] ? [{ sport, female, kit, p: t.players[j], num: l.nums[i] - 1 }] : [])));
     // Las del rival se van sacando mientras se presenta el tuyo.
-    useEffect(() => { ask.current = () => ready([...shots(team), ...(onRival ? shots(rival) : [])]); });
+    useEffect(() => { ask.current = () => ready([...shots(team, worn), ...(onRival ? shots(rival, theirs) : [])]); });
     useEffect(() => { ask.current(); }, []);
     const next = () => { if (at >= lines.length) end.current(); else { setOut(false); setAt(at + 1); } };
     const home = countryOf(team.id, /^n(at|atf|d|c)-/.test(team.id) ? 'sel' : 'pro'), flag = (p: Player) => flagOf(p.from ?? home), line = lines[at];
     const spot = (r: number, i: number, n: number): [number, number] => [50 + (i - (n - 1) / 2) * (lines.length > 5 ? 16 : 17.5), 50 + (r - (lines.length - 1) / 2) * (92 / lines.length)];
-    const who = (p: Player, num: number) => ({ sport, female, kit: team.kit, p, num });
-    return <section className={s.show} aria-label={`Formación de ${team.name}`} style={{ '--k': team.kit.a, '--ink': contrast(team.kit.a), '--k2': team.kit.b, '--ink2': contrast(team.kit.b), '--rows': lines.length } as CSSProperties} onClick={next}>
+    const who = (p: Player, num: number) => ({ sport, female, kit: worn, p, num });
+    return <section className={s.show} aria-label={`Formación de ${team.name}`} style={{ '--k': worn.a, '--ink': contrast(worn.a), '--k2': worn.b, '--ink2': contrast(worn.b), '--rows': lines.length } as CSSProperties} onClick={next}>
         <div className={s.field} data-sport={sport}>
             <header className={s.head} data-long={Math.max(team.name.length, rival.name.length - 4) > 14 || undefined}><b>{team.name}</b>{!team.name.endsWith(` ${shape}`) && <i>{shape}</i>}<span>vs. {rival.name}</span></header>
             <div className={s.board} data-dim={(!!line && !out) || undefined}>{lines.map((l, r) => l.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(r, i, l.slots.length); return p && <div key={j} className={s.mini} data-up={r < at || at >= lines.length || undefined} data-away={(r === at && !out) || undefined} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${r * 90 + i * 40}ms` }}>

@@ -13,6 +13,7 @@ import { BadgeEditor, Shield } from './Shield';
 import { TeamBoard } from './squad';
 import { ShirtTurn } from './Shirt';
 import { Dial, KitColors, useBack } from './ui';
+import { useCamisetas } from './Vestuario';
 import s from './game.module.css';
 import k from './menu.module.css';
 
@@ -36,12 +37,15 @@ export const withSquad = (sport: Sport, q: Club): Club => { if (q.squad && q.tac
 /** El nombre del país, sacado de las selecciones del catálogo. */
 const landName = (sport: Sport, code: string) => CLUBS[sport].find((c) => c.group === 'sel' && countryOf(c.id, 'sel') === code)?.name ?? 'Argentina';
 
+/** Sin un equipo abierto no hay camiseta que editar. */
+const NADA = { a: '#ffffff', b: '#000000', shorts: '#ffffff', pattern: 'liso' as const };
 type Part = 'camiseta' | 'escudo' | 'plantel' | 'estadio' | 'datos';
 const PARTS: { id: Part; label: string; icon: IconName }[] = [{ id: 'camiseta', label: 'Camiseta', icon: 'camiseta' }, { id: 'escudo', label: 'Escudo', icon: 'escudo' }, { id: 'plantel', label: 'Plantel', icon: 'plantel' }, { id: 'estadio', label: 'Estadio', icon: 'club' }, { id: 'datos', label: 'Datos', icon: 'ajustes' }];
 
 /** Armar equipos: camiseta, formación y el plantel jugador por jugador. */
 export default function TeamEditor({ start, real, busy, sport, teams, leagues, onChange, onBack }: { /** Un equipo del catálogo para retocar: abre directo en él y vuelve al cerrar. */ start?: Club; /** El mismo equipo como viene en el catálogo, con su plantel. */ real?: Club; /** En qué carrera juega un equipo: mientras juegue, no se borra. */ busy?: (id: string) => string | undefined; sport: Sport; teams: Club[]; leagues: League[]; onChange: (t: Club[]) => void; onBack: () => void }) {
     const [t, setT] = useState<Club | null>(start ?? null), [was, setWas] = useState<Club | null>(start ?? null), [part, setPart] = useState<Part>(start?.group === 'propio' ? 'datos' : 'camiseta'), [ask, setAsk] = useState<'salir' | 'borrar' | null>(null), [on, setOn] = useState<number | null>(null), [swap, setSwap] = useState<number | null>(null), [place, setPlace] = useState(false);
+    const ropa = useCamisetas(t?.kit ?? NADA, (kit) => { if (t) setT({ ...t, kit }); });
     const close = () => { setAsk(null); setOn(null); setSwap(null); if (start) onBack(); else setT(null); }, dirty = !!t && JSON.stringify(t) !== JSON.stringify(was), leave = () => (dirty ? setAsk('salir') : close());
     useBack(t && !ask && on === null && !place ? leave : null);
     const begin = (c: Club, at: Part = 'camiseta') => { const q = withSquad(sport, c); setPart(at); setT(q); setWas(q); };
@@ -75,7 +79,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
             <button type="button" className={`${s.go} ${k.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
         <Rail<Part> label="Partes del equipo" value={part} onChange={setPart} items={PARTS} />
         <div key={part} className={k.pane} data-fix={part === 'plantel' || part === 'estadio' || undefined}>
-            {part === 'camiseta' && <div className={k.shirtBig}><ShirtTurn sport={sport} kit={t.kit} female={t.gender === 'f'} name={t.name || 'Club'} size={240} /><div><Stepper label="Diseño" value={t.kit.pattern} onChange={(v) => setT({ ...t, kit: { ...t.kit, pattern: v as Pattern } })} options={PATTERNS} /><KitColors kit={t.kit} onChange={(kit) => setT({ ...t, kit })} /></div></div>}
+            {part === 'camiseta' && <div className={k.shirtBig}><ShirtTurn sport={sport} kit={ropa.shown} female={t.gender === 'f'} name={t.name || 'Club'} size={240} /><div>{ropa.pick}<Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} /><KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}</div></div>}
             {part === 'escudo' && <BadgeEditor name={t.name} kit={t.short ? { ...t.kit, ...(t.kit.badge ? { badge: { ...t.kit.badge, text: tag } } : {}) } : t.kit} onChange={(kit) => setT({ ...t, kit })} />}
             {part === 'plantel' && <TeamBoard sport={sport} formation={t.tactics!.formation} squad={t.squad!} kit={t.kit} female={t.gender === 'f'} sel={swap ?? -1} day={t.squad!.length > day ? day : undefined} onTap={tap} onClear={() => setSwap(null)}><p>{swap === null ? 'Tocá a un jugador para cambiarlo.' : `Elegí por quién cambiás a ${nameOf(t.squad![swap])}.`}</p></TeamBoard>}
             {part === 'estadio' && <Estadio sport={sport} name={t.name || 'Club'} kit={t.kit} level={rawFor(sport, t)} ground={t.ground} onChange={(ground) => setT({ ...t, ground })} />}

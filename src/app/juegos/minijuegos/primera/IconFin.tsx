@@ -28,7 +28,7 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
     useBack(playing ? null : onBack);
     if (playing && iconsReady(c)) {
         const { home, away, see: eye } = onPitch(c, ME, LEYENDAS);
-        return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
+        return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
     }
     const p = picks.find((q) => q.id === on) ?? picks[0], full = iconBlock(c), legends = clubOf(c, LEYENDAS), bar = <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Partido de las Leyendas</h2></header>;
     if (now?.r && now.won && p) return <section className={i.page}>
@@ -48,7 +48,7 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
         {bar}
         <div className={i.face}>{side(ME, c.you.name, c.you.kit, levelOf(c, ME))}<b aria-hidden="true">vs</b>{side(LEYENDAS, legends.name, legends.kit, facing(c, LEYENDAS))}</div>
         <p className={i.lead}>Sos el campeón del mundo y las Leyendas te desafían. Es un solo partido: si lo ganás, una de ellas firma para tu club.</p>
-        <div className={i.foot}><button type="button" className={s.go} onClick={() => pasar(() => { if (canDraw()) onChange(startIcons(c)); setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={() => onChange(simulateIcons(c))}>Simular</button></div>
+        <div className={i.foot}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={() => onChange(simulateIcons(c))}>Simular</button></div>
     </section>;
 }
 

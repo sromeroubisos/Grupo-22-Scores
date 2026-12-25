@@ -50,7 +50,7 @@ const HINTS: [RegExp, Symbol][] = [
     [/\bsan\b|\bsanta\b|\bsanto\b|saint|sagrad|marista|christ|crusader|cristo|don bosco/i, 'cruz'], [/tala|olmos|roble|ceibo|tilo|pinar|monte\b|bosque|palermo|jard[ií]n|oak/i, 'arbol'], [/royal|king|\breal\b|queen/i, 'corona'], [/estrella|star\b/i, 'estrella'],
     [/andes|andin|cerro|cumbre|monta[ñn]|cordillera|bariloche|highland/i, 'picos'], [/sierras?|c[oó]rdoba/i, 'sierras'], [/\bmar\b|costa|\br[ií]o\b|lago|laguna|paran[aá]|delta|river/i, 'olas'], [/mendoza|vi[ñn]a/i, 'uvas'], [/campo|trigo|agr[ao]|pampa/i, 'trigo'], [/tucum[aá]n|salta|jujuy|cachi/i, 'cardon'], [/\bsol\b/i, 'sol'],
 ];
-const FROM_KIT: Record<Kit['pattern'], Field[]> = { liso: ['liso', 'liso', 'faja', 'mitades'], aros: ['aros'], bastones: ['bastones'], banda: ['banda'], mitades: ['mitades'], franjas: ['aros'], cuartos: ['cuartos'] };
+const FROM_KIT: Record<Kit['pattern'], Field[]> = { liso: ['liso', 'liso', 'faja', 'mitades'], aros: ['aros'], bastones: ['bastones'], banda: ['banda'], mitades: ['mitades'], franjas: ['aros'], cuartos: ['cuartos'], finos: ['aros'], pecho: ['faja'], canesu: ['liso', 'faja'], mangas: ['liso', 'mitades'], degrade: ['liso', 'mitades'], tres: ['aros'] };
 /** El escudo que le toca a un club por su nombre y su camiseta. Con `n`, otra propuesta. */
 export function suggest(name: string, kit: Kit, n = 0): Badge {
     // El equipo B lleva el escudo del club.

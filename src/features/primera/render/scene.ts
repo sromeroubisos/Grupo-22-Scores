@@ -130,7 +130,12 @@ void main(){
     else if (m > 3.5 && m < 4.5) k = 1.-smoothstep(.12,.14, abs(y-.52-z*.42));
     else if (m > 4.5 && m < 5.5) k = step(z, 0.);
     else if (m > 5.5 && m < 6.5) { float f = fract(y*4.6+.2); k = step(.5, f); if (abs(f-.5) < .08 || f < .04 || f > .96) { k = 0.; c = t(9).rgb; } }
-    else if (m > 6.5) c = z > 0. ? (y > .56 ? A.rgb : t(9).rgb) : (y > .56 ? B.rgb : t(10).rgb);
+    else if (m > 6.5 && m < 7.5) c = z > 0. ? (y > .56 ? A.rgb : t(9).rgb) : (y > .56 ? B.rgb : t(10).rgb);
+    else if (m > 7.5 && m < 8.5) k = step(.78, fract(y*6.+.1));
+    else if (m > 8.5 && m < 9.5) { k = step(abs(y-.55), .085); if (k < .5 && abs(y-.55) < .115) c = t(9).rgb; }
+    else if (m > 9.5 && m < 10.5) k = step(.74, y);
+    else if (m > 12.5) { float f = fract(y*1.7+.1); if (f > .667) c = t(9).rgb; else k = step(.333, f); }
+    else if (m > 11.5) k = 1.-smoothstep(.2,.75,y);
     c = mix(c, B.rgb, k);
     if (O.y > .566) c = t(6).rgb;
     // Escudo en el pecho y sombra bajo los brazos y en la cintura.
@@ -145,7 +150,10 @@ void main(){
   } else if (r == ${REGION.sleeve}) {
     c = A.rgb; cloth = 1.; float y = O.y/.57;
     if (A.w > 1.5 && A.w < 2.5) c = mix(A.rgb, B.rgb, step(.5, fract(y*3.2+.1)));
-    else if (A.w > 6.5 || (A.w > 4.5 && A.w < 5.5)) c = O.z > 0. ? A.rgb : B.rgb;
+    else if (A.w > 7.5 && A.w < 8.5) c = mix(A.rgb, B.rgb, step(.78, fract(y*6.+.1)));
+    else if (A.w > 9.5 && A.w < 11.5) c = B.rgb;
+    else if (A.w > 12.5) { float f = fract(y*1.7+.1); c = f > .667 ? t(9).rgb : f > .333 ? B.rgb : A.rgb; }
+    else if ((A.w > 6.5 && A.w < 7.5) || (A.w > 4.5 && A.w < 5.5)) c = O.z > 0. ? A.rgb : B.rgb;
     if (O.y < .318) c = t(7).rgb;
     ao = 1.-.32*smoothstep(0.,.05,.205-side)*(1.-smoothstep(.36,.47,O.y));
   } else if (r == ${REGION.shorts}) { c = t(2).rgb; cloth = .8; if (abs(O.z) > .165 && abs(O.x) < .022) c = mix(c, B.rgb, .85); ao = 1.-.4*(1.-smoothstep(0.,.055,side))*(1.-smoothstep(-.1,0.,O.y)); }
@@ -265,7 +273,13 @@ void main(){
     else if (m > 3.5 && m < 4.5) k = 1.-smoothstep(.115,.125, abs(y-.58-z*.36));
     else if (m > 4.5 && m < 5.5) k = step(z, 0.);
     else if (m > 5.5 && m < 6.5) { if (!arm && y < .88) { float f = fract(y*4.6+.2); k = step(.5, f); if (abs(f-.5) < .08 || f < .04 || f > .96) { k = 0.; c = t(10).rgb; } } }
-    else if (m > 6.5) c = z > 0. ? (y > .52 || arm ? A.rgb : t(10).rgb) : (y > .52 || arm ? B.rgb : t(11).rgb);
+    else if (m > 6.5 && m < 7.5) c = z > 0. ? (y > .52 || arm ? A.rgb : t(10).rgb) : (y > .52 || arm ? B.rgb : t(11).rgb);
+    else if (m > 7.5 && m < 8.5) k = step(.78, fract(y*6.5+.1));
+    else if (m > 8.5 && m < 9.5) { if (!arm) { float e = abs(y-.56); k = step(e, .07); if (k < .5 && e < .095) c = t(10).rgb; } }
+    else if (m > 9.5 && m < 10.5) k = arm || y > .78 ? 1. : 0.;
+    else if (m > 10.5 && m < 11.5) k = arm ? 1. : 0.;
+    else if (m > 12.5) { float f = fract(y*1.8+.1); if (f > .667) c = t(10).rgb; else k = step(.333, f); }
+    else if (m > 11.5) k = arm ? 0. : 1.-smoothstep(.2,.75,y);
     c = mix(c, B.rgb, k);
     if (t(7).w > .5 && abs(z) > .46+1.1*(y-.32)*(y-.32) && y < .68 && !arm) c = t(9).rgb;
     if (U.w < .16) c = t(7).rgb; else if (U.w > .905) c = t(8).rgb;

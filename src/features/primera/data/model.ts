@@ -11,23 +11,26 @@ import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
 import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
 import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from './scale.ts';
+import { REAL_KITS } from './kits.ts';
 import { SRA_KITS } from './sra2027.ts';
 import { BASE_YEAR, levelFrom, squadOf, type Known } from './squads.ts';
 import { worldRows } from './world.ts';
 
 export type Sport = 'rugby' | 'hockey';
 export type Gender = 'f' | 'm';
-export type Pattern = 'liso' | 'aros' | 'bastones' | 'banda' | 'mitades' | 'franjas' | 'cuartos';
+export type Pattern = 'liso' | 'aros' | 'bastones' | 'banda' | 'mitades' | 'franjas' | 'cuartos' | 'finos' | 'pecho' | 'canesu' | 'mangas' | 'degrade' | 'tres';
 export const PATTERNS: { id: Pattern; label: string }[] = [
     { id: 'liso', label: 'Lisa' }, { id: 'aros', label: 'Aros' }, { id: 'bastones', label: 'Bastones' },
     { id: 'banda', label: 'Banda' }, { id: 'mitades', label: 'Mitades' },
-    { id: 'franjas', label: 'Franjas' }, { id: 'cuartos', label: 'Cuartos' },
+    { id: 'franjas', label: 'Franjas' }, { id: 'cuartos', label: 'En cuartos' },
+    { id: 'finos', label: 'Rayas finas' }, { id: 'pecho', label: 'Franja al pecho' }, { id: 'canesu', label: 'Hombros' },
+    { id: 'mangas', label: 'Mangas' }, { id: 'degrade', label: 'Degradé' }, { id: 'tres', label: 'Aros de tres colores' },
 ];
 /**
  * Lo opcional sale de los dos colores principales si no está: cuello y puños del detalle, medias de la camiseta.
- * `c`: el filete de las franjas, o el cuarto de abajo a la izquierda visto de frente. `d`: el de abajo a la derecha.
+ * `c`: el filete de las franjas y de la franja al pecho, el tercer aro, o el cuarto de abajo a la izquierda visto de frente. `d`: el de abajo a la derecha.
  */
-export interface Kit { a: string; b: string; shorts: string; pattern: Pattern; c?: string; d?: string; collar?: string; cuff?: string; side?: string; sock?: string; /** La alternativa de verdad. */ alt?: Kit; /** El escudo elegido a mano. Sin él, el que le toca por nombre y colores. */ badge?: Badge }
+export interface Kit { a: string; b: string; shorts: string; pattern: Pattern; c?: string; d?: string; collar?: string; cuff?: string; side?: string; sock?: string; /** La suplente. Sin ella, la titular con los colores al revés. */ alt?: Kit; /** Una tercera, si el club la tiene. */ third?: Kit; /** El escudo elegido a mano. Sin él, el que le toca por nombre y colores. */ badge?: Badge }
 
 /* ---------- habilidades ---------- */
 export type SkillKey = 'vel' | 'fue' | 'man' | 'pie' | 'def' | 'res';
@@ -339,7 +342,7 @@ const FIXED: Record<string, number> = { 'ar-tala-rugby-club': 89 };
 const rawIn = (sport: Sport, r: string) => { const id = r.slice(0, r.indexOf('|')); return (sport === 'rugby' ? FIXED[id] ?? levelFrom(id) : undefined) ?? Number(r.split('|')[7]); };
 const parse = (sport: Sport, rows: string[]): Club[] => rows.map((r) => {
     const [id, name, short, a, b, shorts, pattern, , gender, group] = r.split('|'), raw = rawIn(sport, r);
-    return { id, name, short, kit: SRA_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
+    return { id, name, short, kit: SRA_KITS[id] ?? REAL_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
 });
 const withWorld = (sport: Sport, rows: string[]) => [...rows, ...worldRows(sport, new Set(rows.map((r) => r.slice(0, r.indexOf('|')))))];
 const ROWS: Record<Sport, string[]> = { rugby: withWorld('rugby', RUGBY_ROWS), hockey: withWorld('hockey', HOCKEY_ROWS) };
@@ -504,12 +507,37 @@ const dist = (x: string, y: string) => { const a = rgb(x), b = rgb(y); return Ma
 const green = (hex: string) => { const [r, g, b] = rgb(hex); return g > 0.3 && g > r * 1.5 && g > b * 1.3; };
 /** Un verde contra un azul o un negro se distingue aunque los dos sean oscuros: Sudáfrica y Francia juegan cada uno con la suya. */
 const clash = (x: string, y: string) => dist(x, y) <= (green(x) !== green(y) ? 0.28 : 0.5);
+/** Las camisetas que tiene un club. */
+export type Camiseta = 'titular' | 'suplente' | 'alternativa';
+export const CAMISETAS: { id: Camiseta; label: string }[] = [{ id: 'titular', label: 'Camiseta titular' }, { id: 'suplente', label: 'Camiseta suplente' }, { id: 'alternativa', label: 'Camiseta alternativa' }];
+export const shirtsOf = (kit: Kit): Camiseta[] => (kit.third ? ['titular', 'suplente', 'alternativa'] : ['titular', 'suplente']);
+/** Un color que no se confunda con ninguno de estos. */
+const apart = (...used: string[]) => ['#f2f2ee', '#1d2433', '#f2b632', '#3f9ad6'].find((q) => used.every((u) => !clash(q, u))) ?? '#f2f2ee';
+/** La camiseta al revés. Un dibujo mitad y mitad dado vuelta queda igual: ese va liso, con el otro color. */
+const flip = (kit: Kit): Kit => { const half = ['aros', 'bastones', 'mitades', 'cuartos', 'tres'].includes(kit.pattern), { alt: _a, third: _t, ...q } = kit; return { ...q, a: kit.b, b: kit.a, ...(half ? { pattern: 'liso' as const, c: undefined, d: undefined } : {}) }; };
+/** La suplente de un club: la suya o, si nadie la diseñó, la titular al revés. Si los dos colores se parecen, una lisa que se distinga. */
+function spareKit(kit: Kit): Kit {
+    if (kit.alt) return kit.alt;
+    if (!clash(kit.a, kit.b)) { const { badge: _b, ...q } = flip(kit); return q; }
+    const plain = apart(kit.a); return { a: plain, b: kit.a, shorts: plain, pattern: 'banda' };
+}
+/** Con qué arranca una alternativa recién sumada: un color que el club no use en las otras dos. */
+export const thirdFor = (kit: Kit): Kit => { const a = apart(kit.a, spareKit(kit).a); return { a, b: kit.a, shorts: a, pattern: 'pecho' }; };
+/** Una de las camisetas del club. El escudo elegido a mano es el mismo en todas. */
+export function dress(kit: Kit, which: Camiseta): Kit {
+    if (which === 'titular') return kit;
+    const q = which === 'alternativa' && kit.third ? kit.third : spareKit(kit);
+    return kit.badge ? { ...q, badge: kit.badge } : q;
+}
+/** La primera que no se confunde con la del rival. Si se confunden todas, la titular: se cambia el otro. */
+export const bestShirt = (kit: Kit, rival: Kit): Camiseta => shirtsOf(kit).find((q) => !clash(rival.a, dress(kit, q).a)) ?? 'titular';
 /** La camiseta de visitante, si las dos se confunden. */
 export function awayKit(home: Kit, away: Kit): Kit {
     if (!clash(home.a, away.a)) return away;
     // La alternativa de verdad, si el club tiene una y no se confunde también.
     if (away.alt && !clash(home.a, away.alt.a)) return away.alt;
-    if (!clash(home.a, away.b)) return { ...away, a: away.b, b: away.a };
+    if (away.third && !clash(home.a, away.third.a)) return away.third;
+    if (!clash(home.a, away.b)) return flip(away);
     const plain = lum(home.a) > 0.55 ? '#1d2433' : '#f2f2ee';
     return { a: plain, b: away.a, shorts: plain, pattern: 'banda' };
 }

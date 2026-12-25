@@ -162,7 +162,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(false); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
         const f = faceOff(c.sport, cupTeam(c, g.h), cupTeam(c, g.a));
         return <Escala local={f.local}><MatchScreen sport={c.sport} home={f.home} away={f.away} human={side} difficulty={c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
-            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
+            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
     }
     const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
@@ -207,7 +207,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                 <div data-foot={!!g || undefined}>{g ? <article className={k.big}>
                     <h3>{g.label}</h3>
                     <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div data-tap onClick={() => setTeam(id)}><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em><TeamName onClick={() => setTeam(id)}>{name(id)} · {cupLevel(c, id)}</TeamName></em></div></Fragment>)}</div>
-                    <div className={k.acts}><button type="button" className={s.go} onClick={() => pasar(() => { onChange(beginCup(c)); setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
+                    <div className={k.acts}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
                 </article> : <article className={s.next} data-top>
                     <h3>Terminó: {c.title}</h3>
                     <p className={s.lead}>{road?.why ? '' : `${finish(c)}. `}{verdict}</p>

@@ -45,7 +45,7 @@ function readBadge(v: unknown): Badge {
 }
 function readKit(v: unknown, alt = true): Kit {
     const q = obj(v);
-    return { a: hex(q.a), b: hex(q.b), shorts: hex(q.shorts), pattern: one(q.pattern, ids(PATTERNS)), ...some<Kit>(q, { c: hex, d: hex, collar: hex, cuff: hex, side: hex, sock: hex, ...(alt ? { alt: (k: unknown) => readKit(k, false), badge: readBadge } : {}) }) };
+    return { a: hex(q.a), b: hex(q.b), shorts: hex(q.shorts), pattern: one(q.pattern, ids(PATTERNS)), ...some<Kit>(q, { c: hex, d: hex, collar: hex, cuff: hex, side: hex, sock: hex, ...(alt ? { alt: (k: unknown) => readKit(k, false), third: (k: unknown) => readKit(k, false), badge: readBadge } : {}) }) };
 }
 function readPlayer(sport: Sport, v: unknown): Player {
     const q = obj(v), sk = obj(q.sk), look = obj(q.look), pct = (n: unknown) => num(n, 1, 99);
