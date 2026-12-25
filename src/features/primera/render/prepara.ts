@@ -4,7 +4,7 @@
  * partido o las fotos los piden ya están hechos.
  */
 import { FINISHERS } from './post.ts';
-import { HFS, HVS } from './scene.ts';
+import { HFS, HVS, PROGRAMS } from './scene.ts';
 
 let done: Promise<void> | null = null;
 /** Se cumple cuando están listos, o si el navegador no sabe hacerlo sin trabar. Se puede llamar todas las veces que haga falta. */
@@ -14,7 +14,7 @@ async function compile() {
     // Los mismos permisos que el lienzo del partido: así los dos usan la misma placa.
     const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, stencil: true, alpha: false, powerPreference: 'high-performance' }), ext = gl?.getExtension('KHR_parallel_shader_compile');
     if (!gl || !ext) return;
-    const l = [[HVS, HFS], ...FINISHERS].map(([vs, fs]) => {
+    const l = [[HVS, HFS], ...FINISHERS, ...PROGRAMS].map(([vs, fs]) => {
         const p = gl.createProgram()!;
         for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) { const sh = gl.createShader(t)!; gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh); }
         gl.linkProgram(p); return p;
