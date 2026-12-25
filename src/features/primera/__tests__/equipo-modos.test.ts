@@ -30,8 +30,8 @@ test('con dos divisiones colgadas de la misma, bajan los que dice la tabla y nin
 });
 test('dos divisiones de cuatro clubes: el campeón propio sube, y si nadie sube tampoco baja nadie', () => {
     try {
-        applyDivisions('rugby', [own('1', 'uy-primera', CLUBS.rugby.filter((q) => q.id.startsWith('pe-')).slice(0, 4).map((q) => q.id)), own('2', 'uy-primera', CLUBS.rugby.filter((q) => q.id.startsWith('ec-')).slice(0, 4).map((q) => q.id))]);
-        const l = leagueById('rugby', 'uy-primera')!, open = (id: string, league: string, seed: number) => newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', id)!, from: id, league, seed });
+        applyDivisions('rugby', [own('1', 'co-liga', CLUBS.rugby.filter((q) => q.id.startsWith('pe-')).slice(0, 4).map((q) => q.id)), own('2', 'co-liga', CLUBS.rugby.filter((q) => q.id.startsWith('ec-')).slice(0, 4).map((q) => q.id))]);
+        const l = leagueById('rugby', 'co-liga')!, open = (id: string, league: string, seed: number) => newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', id)!, from: id, league, seed });
         const up = year(open(l.clubs[0], l.id, 2)); assert.equal(moves(up).down, 0); assert.equal(nextSeason(up).divs[0].length, l.clubs.length);
         let won = 0; for (let seed = 1; seed < 30 && !won; seed++) { const c = year(open(leagueById('rugby', 'mia-1')!.clubs[0], 'mia-1', seed)); if (c.closed!.move !== -1) continue; won++; assert.ok(nextSeason(c).divs[0].includes(ME)); }
         assert.ok(won);

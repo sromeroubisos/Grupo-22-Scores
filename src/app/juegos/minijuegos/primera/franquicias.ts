@@ -19,4 +19,4 @@ export const TOURS: Tour[] = [
 ];
 export const tourOf = (id?: string) => TOURS.find((t) => t.id === id);
 /** El torneo que se ofrece primero en cada parte del mundo. */
-export const FRANCHISE: Record<Part, string> = { Argentina: 'sra', América: 'sra', Europa: 'supercopa', 'Resto del mundo': 'super-rugby' };
+export const FRANCHISE: Record<Part, string> = { Argentina: 'sra', Sudamérica: 'sra', Norteamérica: 'us-mlr', Europa: 'supercopa', Oceanía: 'super-rugby', África: 'currie-premier', Asia: 'super-rugby' };

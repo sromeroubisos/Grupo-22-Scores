@@ -8,7 +8,7 @@
  *
  *   npx tsx scripts/gen-primera-clubs.ts
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { arDivisionOf } from '../src/features/career/data/clubs2026/arSystem2026';
 import { AR_CLUBS, AR_SEVEN_CLUBS, AR_SEVEN_CUPOS, AR_SEVEN_DIVISIONS, CBA_DESARROLLO_ZONES } from '../src/app/juegos/minijuegos/rugby-seven/arClubs';
 import { CLUB_LEAGUES, CLUBS as PRO } from '../src/app/juegos/minijuegos/rugby-seven/clubs';
@@ -65,6 +65,7 @@ const URUGUAY = [
     'uy-seminario|Club Seminario|SEM|#871828|#e8b93a|#871828|liso|55|m|club',
     'uy-psg|Pucarú Stade Gaulois|PSG|#e33028|#f4f4f4|#f4f4f4|aros|54|m|club',
     'uy-circulo-de-tenis|Círculo de Tenis|CTM|#f4f4f4|#141414|#141414|aros|52|m|club',
+    'uy-lions|Lions de Montevideo|LMV|#1f3f9a|#f0b81c|#1f3f9a|aros|50|m|club',
 ], CHILE = [
     'cl-cobs|COBS|COB|#322952|#f4f4f4|#322952|liso|68|m|club',
     'cl-old-boys|Old Boys|OBS|#495270|#f4f4f4|#f4f4f4|aros|66|m|club',
@@ -254,17 +255,29 @@ const ABROAD: [string, string, string, string | null, number, number, string[]?,
     ['fen-premier-union', 'Premiership', 'Inglaterra', null, 76, 64], ['fen-challenger', 'Championship', 'Inglaterra', 'fen-premier-union', 60, 51], ['ffr-elite14', 'Élite 1', 'Francia', null, 75, 63], ['ffr-federal', 'Fédérale 1', 'Francia', 'ffr-elite14', 60, 51],
     ['ef-iberdrola', 'División de Honor', 'España', null, 64, 56], ['ef-dhb', 'División de Honor B', 'España', 'ef-iberdrola', 54, 46],
 ];
-const AR_ID = new Map(AR_CLUBS.map((c) => [c.id, c])), WOMEN = /^(fen|ffr|ef)-/;
+/** Las que se armaron con lo que publica cada unión. Pisan a las de arriba que tengan el mismo id. */
+const world = readFileSync('scripts/primera/fuente/ligas-mundo.txt', 'utf8').split(/\r?\n/).reduce<{ id: string; name: string; zone: string; up: string; top: number; low: number; group: string; table: boolean; clubs: string[][] }[]>((l, line) => {
+    const q = line.split('|');
+    if (q[0] === 'L') l.push({ id: q[1], name: q[2], zone: q[3], up: q[4], top: Number(q[5]), low: Number(q[6]), group: q[7], table: q[8] === 'tabla', clubs: [] });
+    else if (q[0] === 'C') l[l.length - 1].clubs.push(q.slice(1));
+    return l;
+}, []);
+/** Las femeninas llevan una f al final del prefijo. */
+const WOMEN = /^[a-z]{2,3}f-|^(fen|ffr|ef)-/, sexOf = (id: string) => (WOMEN.test(id) ? 'f' as const : 'm' as const);
+const worldRows = world.flatMap((l) => l.clubs.map(([id, name, short, a, b, shorts, pattern, group], i) => [id, name, short, a, b, shorts, pattern, Math.round(l.top - (i / Math.max(1, l.clubs.length - 1)) * (l.top - l.low)), sexOf(l.id), group ?? l.group].join('|')));
+/** Ya no se juega así, y los que ahora juegan en la liga de al lado. Los clubes siguen en el juego. */
+const GONE = ['fr-federal-uno'], ABOARD = ['be-rc-luxembourg', 'be-rc-walferdange'];
+const AR_ID = new Map(AR_CLUBS.map((c) => [c.id, c]));
 /** Los de una liga de afuera, del más fuerte al más flojo, con el nivel ya puesto. */
 const abroad = ABROAD.map(([id, name, zone, up, top, low, only, as]) => {
     const ids = AR_SEVEN_DIVISIONS.filter((d) => d.id === id || (id === 'es-pn' && d.id.startsWith('es-pn-'))).flatMap((d) => d.clubs), use = only ?? ids;
     for (const c of use) if (!ids.includes(c)) throw new Error(`${c} no juega ${id}`);
-    const clubs = use.map((c) => AR_ID.get(c)!).sort(by), max = clubs[0].rating ?? 0, min = clubs[clubs.length - 1].rating ?? 0, g = WOMEN.test(id) ? 'f' as const : 'm' as const;
+    const clubs = use.map((c) => AR_ID.get(c)!).sort(by), max = clubs[0].rating ?? 0, min = clubs[clubs.length - 1].rating ?? 0, g = sexOf(id);
     return { league: { id: as ?? id, name, zone, g, up, swap: 1, est: true, clubs: clubs.map((c) => c.id) } as Lg, rows: clubs.map((c) => row({ ...c, kit: { ...c.kit, pattern: c.kit.pattern ?? '' }, rating: low + ((c.rating ?? 0) - min) / Math.max(1, max - min) * (top - low) }, g, 'club')) };
 });
 const rugby = uniq([
     ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
-    ...NOA_C, ...TUC, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
+    ...NOA_C, ...TUC, ...worldRows, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
     ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
@@ -345,6 +358,12 @@ rugbyLeagues.push(
 );
 const PRO_ZONE: Record<string, [string, string?]> = { top14: ['Francia'], prod2: ['Francia', 'top14'], prem: ['Inglaterra'], urc: ['Europa y Sudáfrica'], 'super-rugby': ['Oceanía'], 'currie-premier': ['Sudáfrica'], sra: ['Sudamérica'], 'us-mlr': ['Estados Unidos'], 'jpn-d1': ['Japón'], 'jpn-d2': ['Japón', 'jpn-d1'] };
 rugbyLeagues.push(...CLUB_LEAGUES.map((l): Lg => ({ id: l.id, name: l.name, zone: PRO_ZONE[l.id][0], g: 'm', up: PRO_ZONE[l.id][1] ?? null, swap: 1, clubs: l.teams.slice().sort(by).map((t) => t.id) })));
+for (const id of GONE) rugbyLeagues.splice(rugbyLeagues.findIndex((l) => l.id === id), 1);
+for (const l of rugbyLeagues) l.clubs = l.clubs.filter((id) => !ABOARD.includes(id));
+for (const w of world) if (!w.id.startsWith('-')) {
+    const l: Lg = { id: w.id, name: w.name, zone: w.zone, g: sexOf(w.id), up: w.up || null, swap: 1, est: !w.table, clubs: w.clubs.map(([id]) => id) }, i = rugbyLeagues.findIndex((q) => q.id === w.id);
+    if (i < 0) rugbyLeagues.push(l); else rugbyLeagues[i] = l;
+}
 /** Donde no hay tabla publicada, el orden de fuerza es aproximado. */
 const LOOSE = ['tan-d', 'oes-d', 'cen-d', 'noo-d', 'sud-d', 'sal-ba-d', 'uru-d'];
 const hockeyLeagues = HLEAGUES.map((l): Lg => ({ id: l.id, name: l.name, zone: l.region, g: l.gender === 'damas' ? 'f' : 'm', up: l.up, swap: l.clubs.length >= 10 ? 2 : 1, est: LOOSE.includes(l.id) || ['Cuyo', 'NEA'].includes(l.zone ?? '') || (l.zone === 'NOA' && !l.id.startsWith('tuc')), clubs: l.clubs }));

@@ -85,7 +85,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
                 {!used && !start && <Stepper label="Rama (rearma el plantel)" value={t.gender} onChange={(g) => remake(g as Gender)} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />}
                 {mine && <div className={k.revert}><p className={s.note}>Los {t.squad!.length} jugadores son inventados, con nombres de: {landName(sport, t.land ?? 'ARG')}.</p><div className={s.actions}><button type="button" className={s.alt} onClick={() => setPlace(true)}>Cambiar el lugar</button><button type="button" className={s.alt} onClick={() => draw()}>Sortear otros {FULL}</button></div></div>}
                 {FORMATIONS[sport].length > 1 && <Stepper label="Formación" value={t.tactics!.formation} onChange={redraw} options={FORMATIONS[sport]} />}
-                <Dial label={`Valoración: ${t.level}`} min={15} max={95} step={1} value={t.level} lo="Barrio" hi="Mundial" onChange={reach} />
+                <Dial label={`Valoración: ${t.level}`} min={15} max={95} step={1} value={t.level} lo="Barrio" hi="Clase mundial" onChange={reach} />
                 {ref && <div className={k.revert}><p className={s.note}>{real ? 'Valoración real' : 'Última guardada'}: {ref.level}.</p><button type="button" className={s.alt} disabled={!moved} onClick={restore}>{moved ? `Volver a la valoración ${word}` : `Es la valoración ${word}`}</button></div>}
                 {saved && !(start && mine) && (used ? <p className={s.note}>No se puede borrar: juega en {used}.</p> : <button type="button" className={s.alt} onClick={() => setAsk('borrar')}>{start ? 'Deshacer todos los cambios' : 'Borrar el equipo'}</button>)}
             </div>}

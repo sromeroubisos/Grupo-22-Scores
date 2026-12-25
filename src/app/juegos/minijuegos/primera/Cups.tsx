@@ -1,19 +1,22 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import type { Kit } from '@/features/primera/data/model';
 import { CONTI_DAYS, contiBracket, contiGames, contiTables, inConti } from '@/features/primera/season/continental';
 import { LAND_NAME } from '@/features/primera/season/cupos';
 import { EURO_LAND, euroSide } from '@/features/primera/season/eurocopas';
-import { canPath, clubOf, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, HOW_MANY, localName, localRound, ME, plansOf, standings, titleCut, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { canPath, clubOf, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, HOW_MANY, localName, localRound, ME, plansOf, rounds, shieldOf, standings, titleCut, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { SHIELD } from '@/features/primera/season/escudo';
+import { nationalOf, qualified } from '@/features/primera/season/nacional';
 import { roundName, table, winnerOf, type Result, type Row } from '@/features/primera/season/league';
 import { titlePrizes } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
 import CuposTable, { CuposHelp, EuroHelp, EuroTable } from './Cupos';
 import { EmblemMark } from './emblem';
 import { GroupCards } from './Torneos';
+import { NationalCard, nationalState } from './Nacional';
 import { YearList } from './Years';
 import { Sheet } from './menu';
 import { Crest, Table, TeamName } from './ui';
@@ -68,10 +71,17 @@ export default function Cups({ c, onTeam, onEdit }: { c: Career; onTeam: (id: st
     const rows = (k: CupState) => <><p className={s.note}>{k.hint}</p>
         {k.next && <div><h3>Lo que viene: {k.next.name.toLowerCase()}</h3><ul className={s.results}>{k.next.pairs.slice().sort((a, b) => Number(b.includes(ME)) - Number(a.includes(ME))).map(([h, a]) => <li key={h} data-mine={me(h, a)}>{side(h)}<b>vs</b>{side(a)}</li>)}</ul></div>}
         {k.ko.slice().reverse().map((x, i) => <div key={k.ko.length - i}><h3>{x.name}</h3><ul className={s.results}>{x.day.slice().sort((a, b) => Number(!!me(b.h, b.a)) - Number(!!me(a.h, a.a))).map((r) => <li key={r.h} data-mine={me(r.h, r.a)}>{side(r.h, winnerOf(r) === r.h)}<b>{r.hs}-{r.as}</b>{side(r.a, winnerOf(r) === r.a)}</li>)}</ul></div>)}</>;
+    const nat = useMemo(() => nationalOf(c), [c]), shield = shieldOf(c);
+    /** Cuándo se vuelve a poner en juego: la próxima fecha en la que el dueño es local. */
+    const duel = shield && !c.closed ? rounds(c).slice(c.cal.slice(0, c.day).filter((d) => d.k === 'liga').length).flat().find(([h]) => h === shield.now) : undefined;
     const list: { id: string; title: string; state: string; on?: boolean; plain?: boolean; body: () => ReactNode }[] = [
         ...own.map((k) => ({ id: k.id, title: k.title, state: k.state, on: k.on, body: () => (k.id === 'conti' ? <Continental {...teams} /> : rows(k)) })),
         ...(q && !inConti(q, ME) ? [{ id: 'conti', title: contiName(c), state: q.champion ? `Campeón: ${name(q.champion)}` : 'Se juega sin tu club', body: () => <Continental {...teams} /> }] : []),
         ...(c.champs ? [{ id: 'extra', title: extraName(c), state: extraState(c), on: !c.champs.out, body: () => <Extra key={extraName(c)} {...teams} /> }] : c.real ? [] : [{ id: 'extra', title: WORLD_CUP, state: 'No la jugás', body: () => <p className={s.lead}>{q ? `Es contra los mejores de otros países. La juega, al año siguiente, el que gana la ${contiName(c)}.` : 'Es contra los mejores de otros países. La juega, al año siguiente, el campeón de Primera.'}</p> }]),
+        ...(shield ? [{ id: 'shield', title: SHIELD, state: shield.now === ME ? 'Lo tenés vos' : `Lo tiene ${name(shield.now)}`, on: shield.now === ME, body: () => <><p className={s.note}>Pasa de mano en mano. El que lo tiene lo defiende cada vez que juega de local por la liga, y el que le gana ahí se lo lleva. Si empatan, no cambia de dueño.</p>
+            {duel && <div><h3>El próximo desafío</h3><ul className={s.results}><li data-mine={me(...duel)}>{side(duel[0])}<b>vs</b>{side(duel[1])}</li></ul></div>}
+            {shield.games.length > 0 && <div><h3>Los desafíos del año</h3><ul className={s.results}>{shield.games.slice().reverse().map(({ r }, i) => <li key={shield.games.length - i} data-mine={me(r.h, r.a)}>{side(r.h, r.hs >= r.as)}<b>{r.hs}-{r.as}</b>{side(r.a, r.as > r.hs)}</li>)}</ul></div>}</> }] : []),
+        ...(nat ? [{ id: 'nacional', title: nat.circuit.name, state: nationalState(c, nat), on: c.closed ? qualified(c) : nat.inn.includes(ME), body: () => <NationalCard c={c} q={nat} onTeam={onTeam} /> }] : []),
         ...(cupos ? [{ id: 'america', title: 'Lugares en América', state: LAND_NAME[land] ? `${LAND_NAME[land]}: ${cupos.now.lib[land]} y ${cupos.now.sud[land]}` : 'De cada país', body: () => <><p className={s.note}>{today(c)}</p><CuposTable q={cupos} land={land} /><CuposHelp /></> }] : []),
         ...(euro ? [{ id: 'europa', title: 'Lugares en Europa', state: league ? `${EURO_LAND[league]}: ${euro.now.cl[league]}, ${euro.now.el[league]} y ${euro.now.co[league]}` : 'De cada liga', body: () => <><p className={s.note}>{today(c)}</p><EuroTable q={euro} league={league} /><EuroHelp /></> }] : []),
         ...(c.history.length ? [{ id: 'antes', title: 'Temporadas anteriores', state: 'Quién ganó cada copa', plain: true, body: () => <YearList c={c} /> }] : []),

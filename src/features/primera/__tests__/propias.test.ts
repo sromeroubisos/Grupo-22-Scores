@@ -50,7 +50,7 @@ test('una liga nueva sin nada arriba queda como la más alta de su zona', () => 
     let c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: 'mia-1', seed: 5 }); c = nextSeason(year(c)); assert.equal(c.season, 2); assert.equal(c.real!.tiers.length, 1);
 });
 test('se juega una carrera en la división nueva: se asciende, se desciende y el que gana sube', () => {
-    const l = clubs(8, 'URU', 38); put(l, [mine(l, { up: 'uy-primera', zone: 'Uruguay', swap: 2 })]);
+    const l = clubs(8, 'COL', 38); put(l, [mine(l, { up: 'co-liga', zone: 'Colombia', swap: 2 })]);
     let c = newCareer({ sport: 'rugby', gender: 'm', club: { ...l[0] }, from: l[0].id, league: 'mia-1', seed: 11 });
     assert.equal(c.real!.tiers.length, 2); assert.equal(divisionName(c.div, c), 'Zona Sierras'); assert.equal(leagueOf(c).length, 8);
     const size = c.divs.map((d) => d.length); let moved = 0;
@@ -58,7 +58,7 @@ test('se juega una carrera en la división nueva: se asciende, se desciende y el
     assert.ok(moved >= 2); assert.ok(sound(JSON.parse(JSON.stringify(c))));
 });
 test('una copa en común junta a los clubes de las dos ligas', () => {
-    const l = clubs(8, 'URU', 38), cup = { name: 'Copa del Este', with: ['uy-primera'] }; put(l, [mine(l, { up: 'uy-primera', zone: 'Uruguay', cup })]);
+    const l = clubs(8, 'COL', 38), cup = { name: 'Copa del Este', with: ['co-liga'] }; put(l, [mine(l, { up: 'co-liga', zone: 'Colombia', cup })]);
     let c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: 'mia-1', seed: 3 });
     assert.ok(c.local); assert.equal(localName(c, c.div), 'Copa del Este');
     const all = [...c.local.byes, ...c.local.pairs.flat()]; assert.equal(new Set(all).size, c.divs.flat().length); assert.ok(all.includes(ME));
@@ -66,7 +66,7 @@ test('una copa en común junta a los clubes de las dos ligas', () => {
     const cups = c.cal.filter((q) => q.k === 'local').length, e = editTour(c, { league: 'mia-1', fmt: { laps: 1 }, add: [], out: [] }); assert.ok(cups > 1); assert.equal(e.cal.filter((q) => q.k === 'local').length, cups); assert.ok(year(e).closed!.local);
     c = year(c); assert.ok(c.closed!.local); assert.ok(purse(c) > 0);
     // Desde la otra liga también se juega.
-    const top = leagueById('rugby', 'uy-primera')!.clubs[0], d = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', top)!, from: top, league: 'uy-primera', seed: 3 }); assert.equal(localName(d, d.div), 'Copa del Este'); assert.ok(d.local);
+    const top = leagueById('rugby', 'co-liga')!.clubs[0], d = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', top)!, from: top, league: 'co-liga', seed: 3 }); assert.equal(localName(d, d.div), 'Copa del Este'); assert.ok(d.local);
 });
 test('una copa con una liga de otro país trae a los de afuera, y si no la juego se juega igual', () => {
     const l = clubs(6, 'ARG', 38), cup = { name: 'Copa del Río', with: ['uy-primera'] }; put(l, [mine(l, { cup })]);

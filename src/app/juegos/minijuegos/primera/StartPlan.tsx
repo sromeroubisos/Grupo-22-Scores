@@ -3,7 +3,7 @@
 
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
-import { leagueById } from '@/features/primera/data/leagues';
+import { leagueById, ONE_ROUND } from '@/features/primera/data/leagues';
 import { findClub, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
 import { eraName, ERAS, eraOf, hasPast, oldOf, type Conf, type Era } from '@/features/primera/data/eras';
 import { cuts, maxCut } from '@/features/primera/data/past';
@@ -41,7 +41,7 @@ export const eraText = (e: Era) => [e.conf ? confText(e.conf, e.laps) : e.laps >
 /** La segunda etapa del alta: qué copas hay, cómo se define el título y quiénes juegan, antes de empezar. */
 export default function StartPlan({ sport, gender, league, club, fixed, extra = false, go, note, onStart, onBack }: { sport: Sport; gender: Gender; league: string; club: { id: string; name: string; kit: Kit }; /** Un equipo de antes que se eligió para jugar: va sí o sí. */ fixed?: string; /** Se suma una franquicia nueva. */ extra?: boolean; go: string; note?: ReactNode; onStart: (q: Setup) => void; onBack: () => void }) {
     const l = leagueById(sport, league)!, plans = plansFor(sport, gender, league), old = sport === 'rugby' && gender === 'm' && hasPast(league) ? oldOf(league) : undefined, eras = old ? ERAS[league] ?? [] : [], drafts = sport === 'rugby' && gender === 'm' && DRAFT_LEAGUES.includes(league);
-    const [path, setPath] = useState<Path | undefined>(plans[0].path), [short, setShort] = useState(false), [draft, setDraft] = useState(false), [when, setWhen] = useState(''), era = eraOf(league, when), [format, setFormat] = useState<Format>({ ...usual(league), past: fixed ? [fixed] : [] });
+    const [path, setPath] = useState<Path | undefined>(plans[0].path), [short, setShort] = useState(ONE_ROUND.includes(league)), [draft, setDraft] = useState(false), [when, setWhen] = useState(''), era = eraOf(league, when), [format, setFormat] = useState<Format>({ ...usual(league), past: fixed ? [fixed] : [] });
     const back = !!era && !extra && !era.teams.includes(club.id), teams = era ? era.teams.length + Number(extra || back) : old ? teamsIn(league, format, extra) : l.clubs.length + Number(extra), long = !era && teams > 10, cut = cutOf(format, teams), flip = (id: string) => setFormat({ ...format, past: format.past.includes(id) ? format.past.filter((q) => q !== id) : [...format.past, id] });
     useBack(onBack);
     return <section className={s.quick}>

@@ -16,6 +16,8 @@ import { FORFEIT } from './club.ts';
 import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { scoreOf } from './memory.ts';
 import { CONTINENTS, type Continent } from '../data/names.ts';
+import { M20, M20_TEAMS, youthLevel, youthSquad } from './m20.ts';
+import { cupShape, FINALS, LEVEL_NAME, LEVEL_TEAMS, OLD_STAGES, sevenCup, SEVEN_ZONES, sevenLevel, shapeFor, STAGES, swapTiers, TO_WORLD, TOUR_POINTS, turnLevels, WORLD_SEVEN, zoneOf, zoneTiers, type SevenCup, type SevenTier } from './sietes.ts';
 import { allot, buildLadders, codeOf, CYCLE, divName, placeOf, previa, promote, regionOf, retier, type Ladders, type Region } from './world.ts';
 
 export const CUP_VERSION = 4;
@@ -30,6 +32,7 @@ export interface Comp {
     cross?: boolean;
     /** Está siempre completo: solo lo juegan las que figuran. */
     closed?: boolean;
+    /** De dónde es, para elegirlo. */ zone?: Continent;
 }
 /** La clasificación real del rugby masculino, mientras se juega. `region`: la tuya, o vacío si este año no la jugás. */
 interface Road { slots: string[]; repAA: string[]; repPS: string[]; fqt: string[]; stage: 'regional' | 'repechaje' | 'final' | 'mundial'; region: string }
@@ -75,6 +78,15 @@ export interface Log {
     /** De qué continente es, si reparte lugares del Mundial, y las que ya tenían el suyo. */ q?: string; d?: string;
     /** Cuántos partidos se jugaron, mientras va en paralelo con el tuyo. */ n?: number;
 }
+/** El circuito de seven. Los que empezaron antes de que hubiera tres niveles no tienen `divs`: terminan su año como estaban. */
+interface Tour7 {
+    stop: number; points: Record<string, number>;
+    /** En qué nivel jugás, con 3 si estás en tu zona, y quiénes están en cada uno. */ div?: number; divs?: string[][];
+    /** Las divisiones de tu zona y en cuál estás, mientras no juegues el circuito. */ zona?: string[][]; tier?: number;
+    /** Las doce del Mundial, si ya se está jugando. */ final?: string[];
+    /** Cómo terminó cada nivel este año. */ done?: string[][];
+    /** Lo que cambió al empezar el año. */ note?: string;
+}
 export interface Cup {
     v: number; id: string; mode: CupMode; sport: Sport; gender: Gender; me: string; difficulty: Difficulty; seconds: number;
     /** El equipo armado a mano, si se juega con uno: viaja con la copa aunque después se borre. */
@@ -92,7 +104,7 @@ export interface Cup {
     /** Hay un partido empezado: si no se termina, se pierde. */
     live: boolean;
     /** El circuito de seven: por qué etapa va y los puntos de las que ya pasaron. */
-    tour?: { stop: number; points: Record<string, number> };
+    tour?: Tour7;
     /** La convocatoria. Sin tocarla no está: la arma el cuerpo técnico. */
     call?: Call;
     /** Los lugares de cada país, en la Libertadores y la Sudamericana. */
@@ -106,13 +118,23 @@ const SIX = ['ENG', 'FRA', 'IRL', 'ITA', 'SCO', 'WAL'];
 export const COMPS: Comp[] = [
     { id: 'r-mundial', name: 'Mundial', hint: '24 selecciones en seis grupos. Pasan las dos primeras y las cuatro mejores terceras.', sport: 'rugby', gender: 'm', teams: WC24, size: 24, groups: 6, legs: 1, advance: 2, thirds: 4 },
     { id: 'r-championship', name: 'Rugby Championship', hint: 'Argentina, Australia, Nueva Zelanda y Sudáfrica, ida y vuelta.', sport: 'rugby', gender: 'm', teams: ['ARG', 'AUS', 'NZL', 'RSA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true },
-    { id: 'r-seis', name: 'Seis Naciones', hint: 'Las seis del norte, todas contra todas.', sport: 'rugby', gender: 'm', teams: SIX, size: 6, groups: 1, legs: 1, advance: 0, closed: true },
+    { id: 'r-seis', name: 'Seis Naciones', hint: 'Las seis del norte, todas contra todas.', sport: 'rugby', gender: 'm', teams: SIX, size: 6, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Europa' },
     { id: 'r-naciones', name: 'Nations Championship', hint: 'El norte contra el sur: seis fechas y final entre las primeras.', sport: 'rugby', gender: 'm', teams: [...SIX, 'ARG', 'AUS', 'NZL', 'RSA', 'FIJ', 'JPN'], size: 12, groups: 2, legs: 1, advance: 1, cross: true, closed: true },
-    { id: 'r-pacifico', name: 'Pacific Nations Cup', hint: 'El Pacífico, Japón y Norteamérica. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['CAN', 'FIJ', 'JPN', 'SAM', 'TGA', 'USA'], size: 6, groups: 2, legs: 1, advance: 2, closed: true },
-    { id: 'r-europa', name: 'Rugby Europe Championship', hint: 'Georgia y las que la persiguen. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['GEO', 'ESP', 'POR', 'ROU', 'BEL', 'NED', 'GER', 'SUI'], size: 8, groups: 2, legs: 1, advance: 2, closed: true },
-    { id: 'r-sudamerica', name: 'Sudamericano', hint: 'Uruguay, Chile, Paraguay y Brasil, ida y vuelta.', sport: 'rugby', gender: 'm', teams: ['URU', 'CHI', 'PAR', 'BRA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true },
-    { id: 'r-africa', name: 'Copa de África', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['ZIM', 'NAM', 'KEN', 'ALG', 'UGA', 'CIV', 'SEN', 'ZAM'], size: 8, groups: 2, legs: 1, advance: 2, closed: true },
-    { id: 'r-asia', name: 'Campeonato de Asia', hint: 'Hong Kong, Corea, Emiratos y Sri Lanka, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['HKG', 'KOR', 'UAE', 'SRI'], size: 4, groups: 1, legs: 1, advance: 0, closed: true },
+    { id: 'r-copa', name: 'Nations Cup', hint: 'Doce selecciones en dos grupos: cada una juega contra las seis del otro. No hay final: gana la que más puntos suma.', sport: 'rugby', gender: 'm', teams: ['CAN', 'CHI', 'SAM', 'TGA', 'USA', 'URU', 'GEO', 'HKG', 'POR', 'ROU', 'ESP', 'ZIM'], size: 12, groups: 2, legs: 1, advance: 0, cross: true, closed: true },
+    { id: M20, name: 'Mundial M20', hint: '16 selecciones juveniles en cuatro grupos. La primera de cada uno va a semifinales.', sport: 'rugby', gender: 'm', teams: M20_TEAMS, size: 16, groups: 4, legs: 1, advance: 1, closed: true },
+    { id: 'r-pacifico', name: 'Pacific Nations Cup', hint: 'El Pacífico, Japón y Norteamérica. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['CAN', 'FIJ', 'JPN', 'SAM', 'TGA', 'USA'], size: 6, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Oceanía' },
+    { id: 'r-europa', name: 'Rugby Europe Championship', hint: 'Georgia y las que la persiguen. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['GEO', 'ESP', 'POR', 'ROU', 'BEL', 'NED', 'POL', 'SUI'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Europa' },
+    { id: 'r-sudamerica', name: 'Sudamericano', hint: 'Uruguay, Chile, Paraguay y Brasil, ida y vuelta.', sport: 'rugby', gender: 'm', teams: ['URU', 'CHI', 'PAR', 'BRA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true, zone: 'América' },
+    { id: 'r-africa', name: 'Copa de África', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['ZIM', 'NAM', 'KEN', 'ALG', 'UGA', 'CIV', 'SEN', 'MAR'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'África' },
+    { id: 'r-asia', name: 'Campeonato de Asia', hint: 'Hong Kong, Corea, Emiratos y Sri Lanka, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['HKG', 'KOR', 'UAE', 'SRI'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Asia' },
+    // Las segundas, como quedaron para 2027. En la carrera se sube y se baja.
+    { id: 'r-trophy', name: 'Rugby Europe Trophy', hint: 'La segunda de Europa: seis, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['CZE', 'SWE', 'GER', 'MLT', 'DEN', 'LTU'], size: 6, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Europa' },
+    { id: 'r-conference', name: 'Rugby Europe Conference', hint: 'La tercera de Europa: dieciocho en cuatro grupos. La primera de cada uno va a semifinales.', sport: 'rugby', gender: 'm', teams: ['AND', 'AUT', 'BUL', 'CYP', 'CRO', 'SLO', 'EST', 'FIN', 'GRE', 'ISR', 'LUX', 'LAT', 'MDA', 'MNE', 'NOR', 'SRB', 'TUR', 'UKR'], size: 18, groups: 4, legs: 1, advance: 1, closed: true, zone: 'Europa' },
+    { id: 'r-sudb', name: 'Sudamericano B', hint: 'Las que siguen en Sudamérica, con Costa Rica y Guatemala. Todas contra todas.', sport: 'rugby', gender: 'm', teams: ['COL', 'VEN', 'PER', 'ECU', 'CRC', 'GUA'], size: 6, groups: 1, legs: 1, advance: 0, closed: true, zone: 'América' },
+    { id: 'r-norte', name: 'Copa de Norteamérica', hint: 'México y el Caribe. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['MEX', 'TTO', 'CAY', 'GUY', 'BER', 'BAH', 'JAM', 'LCA', 'SVG'], size: 9, groups: 2, legs: 1, advance: 2, closed: true, zone: 'América' },
+    { id: 'r-africa2', name: 'África · 2.ª división', hint: 'Las ocho que siguen en el ranking. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['TUN', 'MAD', 'ZAM', 'BOT', 'COD', 'NGR', 'GHA', 'EGY'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'África' },
+    { id: 'r-asia1', name: 'Asia · División 1', hint: 'Catar, Kazajistán, India y Malasia, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['QAT', 'KAZ', 'IND', 'MAS'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Asia' },
+    { id: 'r-oceania', name: 'Copa de Oceanía', hint: 'Las islas que no juegan la Pacific Nations Cup. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['PNG', 'SOL', 'VAN', 'COK', 'NIU', 'TAH', 'ASA', 'NCL'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Oceanía' },
     { id: 'rf-mundial', name: 'Mundial', hint: '16 selecciones en cuatro grupos. Las dos primeras van a cuartos.', sport: 'rugby', gender: 'f', teams: ['ENG', 'USA', 'SAM', 'AUS', 'CAN', 'SCO', 'WAL', 'FIJ', 'NZL', 'IRL', 'JPN', 'ESP', 'FRA', 'ITA', 'RSA', 'BRA'], size: 16, groups: 4, legs: 1, advance: 2 },
     { id: 'rf-seis', name: 'Seis Naciones', hint: 'Las seis del norte, todas contra todas.', sport: 'rugby', gender: 'f', teams: SIX, size: 6, groups: 1, legs: 1, advance: 0, closed: true },
     { id: 'rf-cuatro', name: 'Pacific Four', hint: 'Nueva Zelanda, Australia, Canadá y Estados Unidos, ida y vuelta.', sport: 'rugby', gender: 'f', teams: ['NZL', 'AUS', 'CAN', 'USA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true },
@@ -129,11 +151,73 @@ const idOf = (sport: Sport, gender: Gender, short: string) => nations(sport, gen
 export const canPlay = (c: Comp, id: string) => !c.closed || c.teams.includes(codeOf(id));
 
 /* ---------- circuito de seven ---------- */
-/** Las etapas del año y lo que suma cada puesto. */
-export const STOPS = ['Dubái', 'Ciudad del Cabo', 'Mar del Plata', 'Vancouver', 'Hong Kong', 'Singapur'];
-const TOUR_POINTS = [20, 18, 16, 14, 12, 10, 8, 6, 4, 3, 2, 1];
 const SEVENS: Comp = { id: 'siete', name: 'Seven', hint: '', sport: 'rugby', gender: 'x', teams: [], size: 12, groups: 3, legs: 1, advance: 2, thirds: 2 };
-function startStop(c: Cup, rng: Rng) { setup(c, { ...SEVENS, name: `Seven de ${STOPS[c.tour!.stop]}` }, field(c, SEVENS), rng); }
+/** Las etapas de lo que se está jugando: el nivel propio o el Mundial. */
+export const tourStages = (c: Cup): string[] => (!c.tour ? [] : !c.tour.divs ? OLD_STAGES : c.tour.final ? FINALS : myTier(c)?.stages ?? STAGES[c.tour.div ?? 0]);
+export const tourName = (c: Cup): string => (!c.tour?.divs ? 'Circuito de seven' : c.tour.final ? WORLD_SEVEN : myTier(c)?.name ?? LEVEL_NAME[c.tour.div ?? 0]);
+/** El torneo de la zona que se está jugando, si todavía no entraste al circuito. */
+const myTier = (c: Cup): SevenTier | undefined => (c.tour?.zona ? zoneOf(c.gender, codeOf(c.tour.zona[0][0])).tiers[c.tour.tier ?? 0] : undefined);
+/** Las divisiones de la zona de `id`, con ella adentro. */
+const homeTiers = (c: Cup, id: string): string[][] => zoneTiers(c.gender, codeOf(id), (q) => cupLevel(c, idOf('rugby', c.gender, q))).map((l) => l.map((q) => idOf('rugby', c.gender, q)));
+/** Las que ya están en el circuito: en los torneos de zona juegan, pero no ocupan el lugar que se reparte. */
+export const inCircuit = (c: Cup, id: string): boolean => !!c.tour?.zona && c.tour.divs!.some((l) => l.includes(id));
+function startStop(c: Cup, rng: Rng) {
+    const t = c.tour!, at = tourStages(c)[t.stop], ids = t.final ?? t.zona?.[t.tier ?? 0] ?? t.divs?.[t.div ?? 0];
+    if (!ids) { setup(c, { ...SEVENS, name: `Seven de ${at}` }, field(c, SEVENS), rng); return; }
+    setup(c, { ...SEVENS, thirds: 0, ...shapeFor(ids.length), size: ids.length, name: t.final ? `${WORLD_SEVEN}: ${at}` : `Seven de ${at}` }, ids, rng);
+}
+/** Quiénes arrancan en cada nivel. La que no está en ninguno empieza en su zona. `place`: su puesto en el circuito de antes. */
+function openLevels(c: Cup, place = 99): Pick<Tour7, 'div' | 'divs' | 'zona' | 'tier'> {
+    const divs = LEVEL_TEAMS[c.gender].map((l) => l.map((q) => idOf('rugby', c.gender, q)));
+    const div = divs.findIndex((l) => l.includes(c.me)); if (div >= 0) return { div, divs };
+    // En el circuito de antes entraba cualquiera: la que terminó entre las ocho primeras sigue adentro.
+    if (place < 8) { divs[1].sort(byLevel(c)); divs[1][divs[1].length - 1] = c.me; return { div: 1, divs }; }
+    const zona = homeTiers(c, c.me); return { div: 3, divs, zona, tier: zona.findIndex((l) => l.includes(c.me)) };
+}
+/** Un nivel, una división de tu zona o el Mundial, jugados sin vos: cómo termina la tabla. */
+function solveTour(c: Cup, rng: Rng, on: Pick<Tour7, 'div' | 'final' | 'zona' | 'tier'>): string[] {
+    const q = clone({ ...c, me: '', log: undefined, history: [] }); q.tour = { stop: 0, points: {}, divs: c.tour!.divs, ...on };
+    for (;;) {
+        startStop(q, rng); while (cupGame(q)) put(q, rng);
+        const t = tourTable(q); if (tourOver(q)) return t.map((r) => r.id);
+        q.tour = { ...q.tour, stop: q.tour.stop + 1, points: Object.fromEntries(t.map((r) => [r.id, r.points])) };
+    }
+}
+/** Si después de tu nivel jugás el Mundial: van todas las del primero y las mejores del segundo. */
+const toWorld7 = (c: Cup, o = tourTable(c).map((q) => q.id)) => !!c.tour?.divs && !c.tour.final && (c.tour.div === 0 || (c.tour.div === 1 && o.indexOf(c.me) < TO_WORLD));
+/** Terminó tu nivel o el Mundial. `o`: cómo quedó la tabla. Después del último empieza otro año, con los ascensos. */
+function turnTour(c: Cup, o: string[], rng: Rng) {
+    const t = c.tour!, div = t.div ?? 0;
+    if (!t.divs) { c.year++; c.tour = { stop: 0, points: {}, ...openLevels({ ...c, tour: undefined }, o.indexOf(c.me)) }; return; }
+    let end = o; const done = t.done ?? t.divs.map((_, i) => (i === div ? o : solveTour(c, rng, { div: i })));
+    if (!t.final) {
+        const final = [...t.divs[0], ...done[1].slice(0, TO_WORLD)];
+        if (toWorld7(c, o)) { c.tour = { stop: 0, points: {}, div, divs: t.divs, final, done }; return; }
+        end = solveTour(c, rng, { div: 0, final });
+    }
+    // De cada zona, la mejor que no está más arriba. En la tuya manda lo que pasó; si venís del circuito, primero hay que jugarla.
+    const home = zoneOf(c.gender, codeOf(c.me)), own = t.zona?.map((_, i) => (i === t.tier ? o : solveTour(c, rng, { div: 3, zona: t.zona, tier: i })));
+    const zones = SEVEN_ZONES[c.gender].map((z) => (z.id === home.id && own ? own.flat() : z.tiers.flatMap((k) => k.teams.map((q) => idOf('rugby', c.gender, q)).filter((id) => id !== c.me).sort(byLevel(c)))));
+    const divs = turnLevels(end, done[2], zones), to = divs.findIndex((l) => l.includes(c.me)), was = tourName(c);
+    c.year++;
+    const zona = to < 0 ? (own ? swapTiers(own, home.swap) : homeTiers({ ...c, tour: undefined }, c.me)) : undefined, tier = zona?.findIndex((l) => l.includes(c.me));
+    c.tour = { stop: 0, points: {}, div: zona ? 3 : to, divs, ...(zona ? { zona, tier } : {}) };
+    const up = zona ? !!t.zona && tier! < t.tier! : !!t.zona || to < div, now = tourName(c);
+    c.tour.note = [now === was ? '' : zona && div === 2 ? `Para volver al circuito hay que ganarse el lugar en el ${now}.` : `${up ? 'Ascendiste' : 'Descendiste'}: jugás el ${now}.`, t.final ? '' : `${cupClub(c, end[0]).name} ganó el ${WORLD_SEVEN}.`].filter(Boolean).join(' ');
+}
+/** Cómo se juega la etapa y qué reparte, en una línea. */
+export function tourHint(c: Cup): string {
+    const t = c.tour; if (!t) return '';
+    const n = tourStages(c).length, at = n > 1 ? `Etapa ${t.stop + 1} de ${n}. ` : 'Una sola etapa. ';
+    if (!t.divs) return `${at}Pasan los dos primeros de cada grupo y los dos mejores terceros.`;
+    if (t.zona) {
+        const last = (t.tier ?? 0) === t.zona.length - 1, one = zoneOf(c.gender, codeOf(t.zona[0][0])).swap === 1, down = last ? '' : one ? ' Baja la última.' : ' Bajan las dos últimas.';
+        return `${at}${t.tier ? (one ? 'Sube la primera.' : 'Suben las dos primeras.') : 'La mejor que no está en el circuito juega el Circuito mundial 3 el año que viene.'}${down}`;
+    }
+    return `${at}${t.final ? 'Las ocho primeras juegan el Circuito mundial el año que viene.' : t.div === 0 ? 'Después, las ocho juegan el Mundial de seven.' : t.div === 1 ? 'Las cuatro primeras van al Mundial de seven. Las dos últimas vuelven a su zona.' : 'Suben las dos primeras. Las otras vuelven a su zona.'}`;
+}
+/** Un torneo de seven suelto, puesto como los demás. */
+const sevenComp = (q: SevenCup): Comp => ({ id: q.id, name: q.name, hint: q.hint, sport: 'rugby', gender: q.gender, teams: q.teams, size: q.teams.length, legs: 1, ...cupShape(q.teams.length), closed: q.closed });
 /** La tabla del circuito, con la etapa que se acaba de jugar ya sumada. */
 export function tourTable(c: Cup): { id: string; points: number }[] {
     if (!c.tour) return [];
@@ -141,17 +225,17 @@ export function tourTable(c: Cup): { id: string; points: number }[] {
     if (c.champion) order(c).forEach((id, i) => { p[id] = (p[id] ?? 0) + (TOUR_POINTS[i] ?? 0); });
     return c.groups.flat().map((id) => ({ id, points: p[id] ?? 0 })).sort((a, b) => b.points - a.points || a.id.localeCompare(b.id));
 }
-/** Quién salió campeón. Con varios grupos y sin cuadro no hay: pasan varios, y el mejor primero no ganó ningún título. */
-export const titled = (c: Cup): string | null => (c.groups.length > 1 && !c.advance ? null : c.champion);
+/** Quién salió campeón. Con varios grupos y sin cuadro no hay: pasan varios, y el mejor primero no ganó ningún título. Si los grupos se cruzan es una sola tabla partida en dos. */
+export const titled = (c: Cup): string | null => (c.groups.length > 1 && !c.advance && !c.cross ? null : c.champion);
 /** El título que falta festejar, o null. Un repechaje o una clasificación se ganan, pero no son un título. */
 export function cupWin(c: Cup): { key: string; title: string; rival?: string; score?: string } | null {
     const all = tourOver(c) && tourTable(c)[0].id === c.me, key = `${c.year}:${c.comp}:${c.tour?.stop ?? ''}`;
     if (!c.champion || (titled(c) !== c.me && !all) || c.cheered === key || c.world?.duel || ['repechaje', 'previa', 'repesca', 'clasif'].includes(c.comp)) return null;
     const last = c.ko.at(-1), end = last?.pairs.length === 1 && c.champion === c.me ? last.results[0] : undefined;
-    return { key, title: all ? 'Circuito de seven' : c.title, ...(end ? { rival: cupClub(c, end.h === c.me ? end.a : end.h).name, score: scoreOf(end, c.me) } : {}) };
+    return { key, title: all ? tourName(c) : c.title, ...(end ? { rival: cupClub(c, end.h === c.me ? end.a : end.h).name, score: scoreOf(end, c.me) } : {}) };
 }
-/** Se jugó la última etapa: el circuito ya tiene campeón. */
-export const tourOver = (c: Cup) => !!c.tour && !!c.champion && c.tour.stop === STOPS.length - 1;
+/** Se jugó la última etapa: el circuito, o el Mundial, ya tiene campeón. */
+export const tourOver = (c: Cup) => !!c.tour && !!c.champion && c.tour.stop === tourStages(c).length - 1;
 
 /* ---------- camino al Mundial ---------- */
 /** Los tres primeros de cada grupo de 2023: ya tienen su lugar. */
@@ -203,13 +287,16 @@ const versus = (c: Cup, h: string, a: string, at = cupLevel): [number, number] =
 /** En la Libertadores y la Sudamericana son todos amateurs: se juegan en la escala local. */
 const copaLevel = (c: Cup) => (id: string) => toLocal(levelIn(c, id));
 function levelIn(c: Cup, id: string): number {
-    const q = cupClub(c, id), own = !q ? 50 : isAmateur(c.sport, id) ? toWorld(rawFor(c.sport, q)) : q.level;
+    const q = cupClub(c, id);
+    // De a siete rinden distinto que de a quince, y cada año un poco más o un poco menos.
+    if (c.mode === 'siete' && q?.group === 'sel' && (!c.tour || c.tour.divs)) return clamp(sevenLevel(c.gender, codeOf(id), q.level) + (c.year > 2028 || (c.tour && c.year > 2027) ? (hashSeed(`${c.id}:${id}:${c.year}`) % 7) - 3 : 0), 25, 97);
+    const own = !q ? 50 : c.comp === M20 ? youthLevel(id) : isAmateur(c.sport, id) ? toWorld(rawFor(c.sport, q)) : q.level;
     const base = (c.world?.power[id] ?? own) + (c.cupos ? lift(c.cupos, id, landIn(c, id)) * LOCAL_STEP : 0), r = c.rank[id];
     const prep = id !== c.me ? 0 : c.world?.focus === 'juntos' ? 2 : c.world?.focus === 'juveniles' ? -1 : 0;
     return clamp(prep + (r === undefined ? base : base + clamp((r - base) * 0.3, -5, 5)), isAmateur(c.sport, id) ? 10 : 25, 97);
 }
-/** Si en esta copa se convoca: selecciones de rugby de quince, sin plantel armado a mano. */
-export const canCall = (c: Cup) => c.sport === 'rugby' && c.mode !== 'siete' && c.mode !== 'relampago' && cupClub(c, c.me).group === 'sel' && !cupClub(c, c.me).squad;
+/** Si en esta copa se convoca: selecciones mayores de rugby de quince, sin plantel armado a mano. */
+export const canCall = (c: Cup) => c.sport === 'rugby' && c.comp !== M20 && c.mode !== 'siete' && c.mode !== 'relampago' && cupClub(c, c.me).group === 'sel' && !cupClub(c, c.me).squad;
 /** Los que se pueden convocar este año, y los convocados con su estado. */
 export const callPool = (c: Cup): Player[] => poolOf(cupClub(c, c.me), cupLevel(c, c.me), c.year);
 export const callSquad = (c: Cup): Player[] => calledUp(c.call ?? NEW_CALL(), callPool(c), callSize(c.comp));
@@ -232,7 +319,8 @@ function fieldLevel(c: Cup, id: string): number {
     const pool = callPool(c), at = (l: Player[]) => teamLevel('rugby', l, 'xv');
     return v + clamp(at(calledUp(c.call, pool, callSize(c.comp))) - at(pool.slice(0, 15)), -8, 3);
 }
-export const cupTeam = (c: Cup, id: string): MatchTeam => id === c.me && c.call && canCall(c) ? { ...toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year), players: callSquad(c).slice(0, MATCH_DAY) } : c.mode === 'siete' ? toSevenTeam(cupClub(c, id), cupLevel(c, id)) : toMatchTeam(c.sport, cupClub(c, id), cupLevel(c, id), c.mode === 'relampago' ? undefined : c.year);
+export const cupTeam = (c: Cup, id: string): MatchTeam => id === c.me && c.call && canCall(c) ? { ...toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year), players: callSquad(c).slice(0, MATCH_DAY) } : c.mode === 'siete' ? toSevenTeam(cupClub(c, id), cupLevel(c, id)) : c.comp === M20 ? youths(c, id) : toMatchTeam(c.sport, cupClub(c, id), cupLevel(c, id), c.mode === 'relampago' ? undefined : c.year);
+const youths = (c: Cup, id: string): MatchTeam => { const t = toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year); return { ...t, players: youthSquad(id, c.year, cupLevel(c, id), t.tactics.formation) }; };
 export const ranking = (c: Cup) => Object.keys(c.rank).sort((a, b) => c.rank[b] - c.rank[a] || a.localeCompare(b));
 export const rankOf = (c: Cup, id: string) => ranking(c).indexOf(id) + 1;
 /** Cuántos puestos subió (o bajó) cada selección en la última fecha. */
@@ -280,7 +368,7 @@ const koRounds = (c: Cup) => (c.advance ? Math.log2(c.advance * c.groups.length 
 export function cupOf(c: Cup, l: Log): Cup | null {
     if (!l.f) return null;
     const by = reader(c), R = logOf(c, l), [legs, cross, advance, thirds] = l.f;
-    const q: Cup = { ...c, comp: l.t.startsWith('Mundial') ? 'x-mundial' : 'x', title: l.t, year: l.y, groups: (l.g ?? '').split('|').filter(Boolean).map((g) => g.split(' ').map(by)), legs: legs === 2 ? 2 : 1, cross: !!cross, advance, thirds, results: [], ko: [], champion: null, log: undefined, world: null, road: null, tour: undefined, cupos: undefined, live: false };
+    const q: Cup = { ...c, comp: l.t.startsWith('Mundial') && !l.t.startsWith(WORLD_SEVEN) ? 'x-mundial' : 'x', title: l.t, year: l.y, groups: (l.g ?? '').split('|').filter(Boolean).map((g) => g.split(' ').map(by)), legs: legs === 2 ? 2 : 1, cross: !!cross, advance, thirds, results: [], ko: [], champion: null, log: undefined, world: null, road: null, tour: undefined, cupos: undefined, live: false };
     const n = cupRounds(q).reduce((v, r) => v + r.length, 0); q.results = R.slice(0, n);
     if (q.results.length < n) return q;
     if (q.groups.length && !advance) { q.champion = order(q)[0]; return q; }
@@ -378,7 +466,8 @@ function field(c: Cup, k: Comp): string[] {
 }
 const ELITE = ['r-championship', 'r-seis', 'r-pacifico', 'rf-seis', 'rf-cuatro'];
 const elite = (sport: Sport, gender: Gender) => compsFor(sport, gender).filter((k) => ELITE.includes(k.id));
-const isTop = (c: Cup) => c.sport === 'rugby' && c.gender === 'm' && COMPS.find((k) => k.id === 'r-naciones')!.teams.includes(codeOf(c.me));
+/** El torneo entre continentes de los años pares: el de las doce grandes o el de las doce que siguen. */
+const evenYear = (c: Cup) => (tiered(c) ? ['r-naciones', 'r-copa'].find((id) => COMPS.find((k) => k.id === id)!.teams.includes(codeOf(c.me))) : undefined);
 /** Una división del rugby masculino: tabla única si son pocas; si no, grupos o zonas y después un cuadro. */
 function division(c: Cup, region: Region, div: number): { k: Comp; ids: string[] } {
     const ids = c.world!.ladders[region]![div], n = ids.length;
@@ -420,7 +509,7 @@ function planYear(c: Cup): string[] {
     const w = c.world!, mod = CYCLE[c.sport][c.gender].mod, y = c.year % 4;
     if (c.mode === 'camino') return y === mod && w.slots.includes(c.me) ? ['mundial', 'regional'] : y === (mod + 3) % 4 && !tiered(c) && !w.direct.includes(c.me) ? ['regional', 'clasif'] : ['regional'];
     const second = y === mod ? (w.slots.includes(c.me) ? 'mundial' : 'ascenso') : y === (mod + 3) % 4 && !tiered(c) && !w.direct.includes(c.me) ? 'clasif'
-        : isTop(c) ? (c.year % 2 ? 'ascenso' : 'r-naciones') : c.year % 2 ? 'continental' : 'ascenso';
+        : c.year % 2 ? (evenYear(c) === 'r-naciones' ? 'ascenso' : 'continental') : evenYear(c) ?? 'ascenso';
     return ['regional', second];
 }
 const PLAN_NAME: Record<string, string> = { clasif: 'Clasificación al Mundial', mundial: 'Mundial', ascenso: 'Copa Desafío', continental: 'Copa continental' };
@@ -430,8 +519,8 @@ function startWorld(c: Cup) {
     const l = nations(c.sport, c.gender), ids = l.map((q) => q.id), id = (q: string) => idOf(c.sport, c.gender, q);
     const fixed = new Set(elite(c.sport, c.gender).flatMap((k) => k.teams.map(id)));
     const first: Partial<Record<Continent, string[]>> = c.sport === 'rugby' && c.gender === 'm' ? Object.fromEntries(([['Europa', 'r-europa'], ['África', 'r-africa'], ['Asia', 'r-asia'], ['América', 'r-sudamerica']] as [Continent, string][]).map(([k, q]) => [k, COMPS.find((x) => x.id === q)!.teams.map(id)])) : {};
-    // La segunda de Asia, como en 2026: Qatar, Malasia, Kazajistán e India.
-    const D1 = tiered(c) ? ['QAT', 'MAS', 'KAZ', 'IND'].map(id) : [], ids2 = [...ids.filter((q) => D1.includes(q)), ...ids.filter((q) => !D1.includes(q))];
+    // Las segundas de Europa y de Asia, como quedaron de verdad.
+    const low = tiered(c) ? ['r-trophy', 'r-asia1'].flatMap((q) => COMPS.find((x) => x.id === q)!.teams.map(id)) : [], ids2 = [...ids.filter((q) => low.includes(q)), ...ids.filter((q) => !low.includes(q))];
     c.world = {
         power: Object.fromEntries(l.map((q) => [q.id, q.level])), ladders: buildLadders(c.sport, ids2, fixed, first, tiered(c)), mine: [], direct: direct0(c.sport, c.gender),
         slots: c.sport === 'rugby' && c.gender === 'm' ? WC24.map(id) : [], qual: null, plan: [], note: '', news: [], best: rankOf(c, c.me), focus: null, grown: 0,
@@ -445,21 +534,25 @@ export function newCup(o: CupOptions): Cup {
         v: CUP_VERSION, id: `copa-${o.seed.toString(36)}`, mode: o.mode, sport, gender, me: o.me.id, own: o.me.group === 'propio' ? o.me : null, difficulty: o.difficulty, seconds: o.seconds,
         comp: '', title: '', year: o.mode === 'torneo' && o.comp?.endsWith('mundial') ? wcYear(sport, gender, 2027) : 2027, rng: 0, groups: [], legs: 1, cross: false, advance: 0, thirds: 0, results: [], ko: [], champion: null, rank: {}, was: {}, abroad: [], world: null, history: [], road: null, live: false,
     };
-    if (o.mode !== 'relampago' && o.mode !== 'siete') for (const n of nations(sport, gender)) c.rank[n.id] = n.level;
+    if (o.mode === 'torneo' && o.comp === M20) for (const q of M20_TEAMS) { const id = idOf(sport, gender, q); c.rank[id] = youthLevel(id); }
+    else if (o.mode !== 'relampago' && o.mode !== 'siete') for (const n of nations(sport, gender)) c.rank[n.id] = n.level;
     c.was = { ...c.rank };
     const k = o.mode === 'relampago' && o.comp ? clubCup(o.comp) : undefined;
     if (k) {
         // Entra cualquiera: el que no está clasificado juega en lugar del más flojo.
         const side = sideOf(k.id); if (side) c.cupos = o.next?.cupos ?? openCupos();
         const ids = (side ? copaField(c.cupos!, side, o.next ? `${o.next.id}:${o.next.year}` : '', { id: c.me, land: landIn(c, c.me), side }) : k.teams.slice()).sort(byLevel(c)); if (!ids.includes(o.me.id)) ids[ids.length - 1] = o.me.id;
-        setup(c, { ...k, size: ids.length, legs: 1 }, ids, rng);
+        setup(c, { ...k, zone: undefined, size: ids.length, legs: k.legs ?? 1 }, ids, rng);
         if (!k.groups) c.ko = [{ pairs: seeded(ids.sort(byLevel(c))), results: [] }];
     } else if (o.mode === 'relampago') {
         const pool = CLUBS[sport].filter((q) => q.gender === gender && q.id !== o.me.id && (o.me.group === 'propio' ? q.group !== 'sel' : q.group === o.me.group));
         const near = pool.sort((a, b) => Math.abs(a.level - o.me.level) - Math.abs(b.level - o.me.level) || a.id.localeCompare(b.id)).slice(0, 14);
         const ids = [o.me.id, ...mix(near.map((q) => q.id), rng).slice(0, 7)].sort(byLevel(c));
         c.comp = 'relampago'; c.title = 'Copa relámpago'; c.ko = [{ pairs: seeded(ids), results: [] }];
-    } else if (o.mode === 'siete') { c.tour = { stop: 0, points: {} }; startStop(c, rng); }
+    } else if (o.mode === 'siete') {
+        const one = sevenCup(o.comp, gender);
+        if (one) { c.year = one.from; const k = sevenComp(one); setup(c, k, field(c, k), rng); } else { c.tour = { stop: 0, points: {}, ...openLevels(c) }; startStop(c, rng); }
+    }
     else if (o.mode === 'camino') {
         c.year = roadYear(sport, gender); startWorld(c);
         if (!tiered(c) || real(sport, gender, c.me)) c.world!.slots = [];
@@ -485,7 +578,7 @@ export function cupRounds(c: Cup): [string, string][][] {
     return Array.from({ length: Math.max(...each.map((f) => f.length)) }, (_, r) => each.flatMap((f) => f[r] ?? []));
 }
 /** En los Mundiales de rugby, entre dos empatados manda el partido entre ellos. */
-export const cupTables = (c: Cup): Row[][] => c.groups.map((g) => table(c.sport, g, c.results, c.sport === 'rugby' && c.comp.endsWith('mundial')));
+export const cupTables = (c: Cup): Row[][] => c.groups.map((g) => table(c.sport, g, c.results, c.sport === 'rugby' && (c.comp.endsWith('mundial') || c.comp === M20)));
 export interface CupGame { h: string; a: string; label: string; knockout: boolean }
 export function cupGame(c: Cup): CupGame | null {
     if (c.champion) return null;
@@ -923,7 +1016,8 @@ export function copasEnd(c: Cup): CopasEnd | null {
 /** Qué viene después, o null si se terminó: el camino se corta si quedaste afuera. */
 export function nextCup(c: Cup): { label: string; year: number } | null {
     if (!c.champion) return null;
-    if (c.tour) return tourOver(c) ? { label: `Empezar el circuito ${c.year + 1}`, year: c.year + 1 } : { label: `Ir a ${STOPS[c.tour.stop + 1]}`, year: c.year };
+    if (c.tour) return !tourOver(c) ? { label: `Ir a ${tourStages(c)[c.tour.stop + 1]}`, year: c.year } : toWorld7(c) ? { label: `Ir al ${WORLD_SEVEN}`, year: c.year } : { label: `Empezar el circuito ${c.year + 1}`, year: c.year + 1 };
+    if (c.mode === 'siete') return { label: 'Jugar otra edición', year: c.year + (sevenCup(c.comp, c.gender)?.every ?? 1) };
     if (c.mode === 'torneo' || c.mode === 'relampago') return c.cupos ? { label: `Jugar la ${SIDE_NAME[copasEnd(c)!.side]} ${c.year + 1}`, year: c.year + 1 } : { label: 'Jugar otra edición', year: c.year + (c.comp.endsWith('mundial') ? 4 : 1) };
     const w = c.world!;
     if (qualEnd(c) === 'sigue') return { label: 'Seguir la clasificación', year: c.year };
@@ -959,9 +1053,9 @@ export function advanceCup(prev: Cup): Cup {
         const t = tourTable(c);
         if (tourOver(c)) {
             const at = t.findIndex((q) => q.id === c.me) + 1;
-            c.history.unshift({ year: c.year, title: 'Circuito de seven', finish: at === 1 ? 'Campeón' : `${at}.º puesto`, champion: cupClub(c, t[0].id).name });
-            c.tour = { stop: 0, points: {} }; c.year = n.year;
-        } else c.tour = { stop: c.tour.stop + 1, points: Object.fromEntries(t.map((q) => [q.id, q.points])) };
+            c.history.unshift({ year: c.year, title: tourName(c), finish: at === 1 ? 'Campeón' : `${at}.º puesto`, champion: cupClub(c, t[0].id).name });
+            turnTour(c, t.map((q) => q.id), rng);
+        } else c.tour = { ...c.tour, stop: c.tour.stop + 1, points: Object.fromEntries(t.map((q) => [q.id, q.points])) };
         startStop(c, rng);
         c.rng = rng.state;
         return toMine(c);
@@ -983,9 +1077,9 @@ export function advanceCup(prev: Cup): Cup {
         }
     } else {
         // Entre ediciones el ranking se asienta: nadie vive para siempre de una racha.
-        for (const id of Object.keys(c.rank).sort()) c.rank[id] = round2(c.rank[id] + (cupClub(c, id).level - c.rank[id]) * 0.12);
+        for (const id of Object.keys(c.rank).sort()) c.rank[id] = round2(c.rank[id] + ((c.comp === M20 ? youthLevel(id) : cupClub(c, id).level) - c.rank[id]) * 0.12);
         c.year = n.year;
-        const k = compOf(c.comp, c.sport, c.gender); setup(c, k, field(c, k), rng);
+        const one = c.mode === 'siete' ? sevenCup(c.comp, c.gender) : undefined, k = one ? sevenComp(one) : compOf(c.comp, c.sport, c.gender); setup(c, k, field(c, k), rng);
     }
     c.rng = rng.state;
     return toMine(c);

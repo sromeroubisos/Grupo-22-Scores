@@ -4,7 +4,7 @@
  */
 import { systemOf } from '../data/leagues.ts';
 import type { Gender, Sport } from '../data/model.ts';
-import { CUPS_EUROPE, EURO, FINAL, type Path } from './clubcups.ts';
+import { AUSTRALIA, circuitOf, EURO_F, jointOf, CUPS_EUROPE, EURO, FINAL, type Path } from './clubcups.ts';
 import { copaLand, SIDE_NAME } from './cupos.ts';
 import { EURO_NAME, EURO_SIDES } from './eurocopas.ts';
 
@@ -17,7 +17,7 @@ const alone = (text: string, cups: string[] = [], real = true): Plan[] => [{ tit
 export function plansFor(sport: Sport, gender: Gender, league: string): Plan[] {
     const sys = systemOf(sport, league), top = sys[0]?.id ?? league;
     if (sport === 'hockey') return alone('Los dos primeros de tu liga juegan la Liga Nacional de Clubes al año siguiente.', ['Liga Nacional de Clubes']);
-    if (gender === 'f') return top.startsWith('af-') ? alone('Los dos primeros de tu liga juegan el Nacional de Clubes al año siguiente.', ['Nacional de Clubes']) : [
+    if (gender === 'f') return top.startsWith('af-') ? alone('Los dos primeros de tu liga juegan el Nacional de Clubes al año siguiente.', ['Nacional de Clubes']) : !EURO_F.test(top) ? alone('La liga y sus playoffs. El título es lo máximo: no hay Mundial de Clubes ni otra copa.') : [
         { path: 'liga', title: 'Solo la liga', real: true, cups: [], text: 'La liga y sus playoffs. No hay otro torneo de clubes.' },
         { title: 'Con Copa de Europa', real: false, cups: ['Copa de Europa de Clubes'], text: 'Los dos primeros juegan al año siguiente una copa inventada contra los mejores de Inglaterra, Francia y España.' }];
     const land = sys.map((q) => copaLand(q.id)).find(Boolean);
@@ -38,6 +38,10 @@ export function plansFor(sport: Sport, gender: Gender, league: string): Plan[] {
         { title: 'Como es hoy', real: true, cups: ['Champions Cup', 'Challenge Cup'], text: 'Los ocho primeros juegan la Champions Cup y el resto, la Challenge Cup, contra clubes de Francia, Inglaterra y el URC.' }, OPEN];
     if (top === 'supercopa') return [{ title: 'Como es hoy', real: true, cups: ['Challenge Cup'], text: 'Los dos primeros juegan la Challenge Cup al año siguiente.' }, OPEN];
     if (EURO.test(top)) return [{ path: 'liga', title: 'Solo la liga', real: true, cups: [], text: 'Tu liga y sus playoffs. En la realidad los clubes de tu país no juegan las copas de Europa.' }, OPEN];
-    if (top.startsWith('au-')) return alone('El campeón juega la final de Australia contra el campeón de la otra liga grande.', ['Final de Australia']);
+    const circuit = circuitOf(top);
+    if (circuit) return alone(`Los clubes de todas las conferencias comparten un ranking que se mueve en cada fecha. Al terminar la liga se juega el nacional: entran los campeones y los mejores del ranking, hasta ${circuit.size}.`, [circuit.name]);
+    const joint = jointOf(top);
+    if (joint) return alone('El campeón y el segundo juegan la copa nacional del año que viene, contra los primeros de las otras ligas.', [joint.name]);
+    if (AUSTRALIA.includes(top)) return alone('El campeón juega la final de Australia contra el campeón de la otra liga grande.', ['Final de Australia']);
     return alone('La liga y sus playoffs. El título es lo máximo: no hay Mundial de Clubes ni otra copa.');
 }

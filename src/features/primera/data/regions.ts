@@ -11,11 +11,11 @@ const info = (id: Region, label: string, lands: string, folk: string, cup = `Cop
 export const REGIONS: Info[] = [
     info('ar', 'Argentina', 'ARG', 'ARG', 'Copa Nacional'),
     info('sa', 'Sudamérica', 'URU CHI BRA PAR COL PER BOL ECU VEN', 'URU CHI BRA PAR COL PER'),
-    info('eu', 'Europa', 'ENG FRA IRL SCO WAL ITA ESP POR GEO ROU GER NED BEL CZE POL RUS', 'FRA ENG ESP IRL ITA SCO WAL'),
-    info('na', 'Norteamérica', 'USA CAN MEX CRC', 'USA MEX CAN'),
-    info('as', 'Asia', 'JPN', 'JPN'),
+    info('eu', 'Europa', 'ENG FRA IRL SCO WAL ITA ESP POR GEO ROU GER NED BEL CZE POL RUS SUI SWE DEN NOR AUT HUN UKR CRO SLO SRB LTU ISR', 'FRA ENG ESP IRL ITA SCO WAL'),
+    info('na', 'Norteamérica', 'USA CAN MEX CRC TTO', 'USA MEX CAN'),
+    info('as', 'Asia', 'JPN KOR HKG SRI UAE BRN QAT', 'JPN JPN KOR HKG SRI'),
     info('oc', 'Oceanía', 'NZL AUS FIJ TGA SAM', 'AUS NZL AUS NZL FIJ SAM'),
-    info('af', 'África', 'RSA', 'RSA'),
+    info('af', 'África', 'RSA KEN UGA NAM ZAM MAD BOT', 'RSA RSA KEN NAM UGA'),
 ];
 export const regionInfo = (id: Region) => REGIONS.find((r) => r.id === id)!;
 const BY_LAND = new Map(REGIONS.flatMap((r) => r.lands.map((q): [string, Region] => [q, r.id])));
@@ -27,10 +27,12 @@ export const regionOf = (id: string): Region => BY_LAND.get(landOf(id)) ?? 'ar';
 /** Donde los clubes son amateurs, las franquicias no entran en la pirámide: juegan su propio torneo. */
 const APART: Region[] = ['ar', 'sa'];
 export const isApart = (c: Club, region: Region) => c.group === 'pro' && APART.includes(region);
+/** Los equipos de las universidades tienen su propio circuito. */
+const COLLEGE = /^[a-z]{2}f?-u-/;
 /** Los clubes de una región, del más fuerte al más flojo. */
 export function clubsOf(sport: Sport, gender: Gender, region: Region): Club[] {
     const at = (c: Club) => rawLevel(sport, c.id) ?? c.level;
-    return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && !isApart(c, region))) && c.gender === gender && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
+    return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && !isApart(c, region))) && c.gender === gender && !COLLEGE.test(c.id) && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
 }
 
 /** Cuántos clubes por división y desde qué puesto del orden de la región arranca cada una. Donde el orden no
@@ -40,10 +42,10 @@ const WIDE: Shape = { size: 10, at: [0, 40, 80, 120, 160] };
 const SHAPES: Record<Sport, Record<Gender, Partial<Record<Region, Shape>>>> = {
     rugby: {
         m: {
-            ar: WIDE, sa: { size: 10, at: [0, 12, 28, 50, 85] }, eu: { size: 10, at: [0, 30, 76, 130, 190] }, na: { size: 10, at: [0, 10] },
-            as: { size: 8, at: [0, 8] }, oc: { size: 8, at: [2, 10, 18] }, af: { size: 8, at: [3, 11] },
+            ar: WIDE, sa: { size: 10, at: [0, 12, 30, 60, 110] }, eu: { size: 10, at: [0, 30, 80, 150, 240] }, na: { size: 10, at: [0, 15, 35, 58, 80] },
+            as: { size: 8, at: [0, 8, 18, 30, 46] }, oc: { size: 8, at: [2, 14, 36, 90, 190] }, af: { size: 8, at: [3, 12, 34, 72, 130] },
         },
-        f: { ar: { size: 10, at: [0, 10, 20] }, eu: { size: 10, at: [0, 12, 24, 34] } },
+        f: { ar: { size: 10, at: [0, 10, 20] }, eu: { size: 10, at: [0, 21, 43, 64] }, oc: { size: 8, at: [0, 9] } },
     },
     hockey: { m: { ar: WIDE }, f: { ar: WIDE } },
 };

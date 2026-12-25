@@ -4,6 +4,7 @@
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { LEAGUES } from '../data/leagues.ts';
+import { isInner, landZone } from '../data/within.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import type { Region } from '../data/regions.ts';
 import type { Zone } from './zones.ts';
@@ -70,7 +71,10 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
     }
     return { ...t, now, results, rows, ko, champion };
 }
-/** Las ligas más altas de las otras zonas, sin las que ya están en la pirámide propia. */
-export const elsewhere = (sport: Sport, gender: Gender, mine: string[]) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender && !mine.includes(l.id));
+/** Las ligas más altas de las otras zonas, sin las que ya están en la pirámide propia. Los circuitos de adentro de un país se siguen solo desde ese país. */
+export function elsewhere(sport: Sport, gender: Gender, mine: string[]) {
+    const home = new Set(LEAGUES[sport].filter((l) => mine.includes(l.id)).map((l) => landZone(l.zone)));
+    return LEAGUES[sport].filter((l) => !l.up && l.gender === gender && !mine.includes(l.id) && (!isInner(l.zone) || home.has(landZone(l.zone))));
+}
 /** Cuántos bajan de una liga que no es de la pirámide propia. */
 export const relegated = (sport: Sport, id: string, n: number) => Math.min(Math.max(1, Math.floor(n / 4)), LEAGUES[sport].filter((l) => l.up === id).reduce((v, l) => v + l.swap, 0));

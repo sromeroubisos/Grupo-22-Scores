@@ -63,7 +63,7 @@ function Ficha({ sport, start, own, onSave, onRemove, onBack }: { sport: Sport; 
                     {onRemove && <p data-todo><button type="button" className={s.alt} onClick={() => setAsk('borrar')}>Sacarlo del club</button></p>}
                 </>}
                 {part === 'juego' && <>
-                    <div data-todo><Dial label={`Valoración: ${v}`} min={20} max={99} step={1} value={v} lo="Barrio" hi="Mundial" onChange={(x) => setP(conValoracion(p, x))} /></div>
+                    <div data-todo><Dial label={`Valoración: ${v}`} min={20} max={99} step={1} value={v} lo="Barrio" hi="Clase mundial" onChange={(x) => setP(conValoracion(p, x))} /></div>
                     <ul className={k.six}>{SKILL_KEYS.map((x) => <li key={x}><span>{skillLabel(sport, p.pos, x)}</span><button type="button" aria-label={`Bajar ${skillLabel(sport, p.pos, x)}`} disabled={p.sk[x] <= MIN} onClick={() => setP(conHabilidad(p, x, p.sk[x] - 1))}>−</button><b aria-live="polite">{p.sk[x]}</b><button type="button" aria-label={`Subir ${skillLabel(sport, p.pos, x)}`} disabled={p.sk[x] >= MAX} onClick={() => setP(conHabilidad(p, x, p.sk[x] + 1))}>+</button></li>)}</ul>
                 </>}
                 {part === 'cara' && <>

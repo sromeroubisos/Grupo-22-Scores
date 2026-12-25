@@ -4,6 +4,7 @@
  * (public/uniones), pero ningún dibujo copia un logo real: así no hay marcas ni sponsors adentro del juego. Puro.
  */
 import type { Sport } from './model.ts';
+import { landZone, zonesOf } from './within.ts';
 
 export type Shape = 'escudo' | 'redondo' | 'hexagono' | 'banderin' | 'ovalo';
 export type Mark = 'obelisco' | 'sierras' | 'picos' | 'olas' | 'uvas' | 'sol' | 'cardon' | 'hoja' | 'trigo' | 'arbol' | 'faro' | 'rosa' | 'globo' | 'copa' | 'corona' | 'estrella' | 'seis' | 'siete' | 'pelota';
@@ -17,7 +18,6 @@ const ZONES: [RegExp, Look][] = [
     [/^Brasil$/, ['hexagono', 'hoja', '#0f7a43', '#fff6d0', '#f4cf1c']],
     [/^Paraguay$/, ['banderin', 'estrella', '#1f3f8a', '#ffffff', '#d2232a']],
     [/^Colombia$/, ['redondo', 'estrella', '#f4c91c', '#1c3f8a', '#c8202f']],
-    [/^Bogotá$/, ['escudo', 'picos', '#c8202f', '#f6e27a', '#1c3f8a']],
     [/^Perú$/, ['escudo', 'sol', '#c01a2b', '#ffffff', '#e2b13c']],
     [/^Bolivia$/, ['hexagono', 'picos', '#0f7a43', '#f7e06a', '#c8202f']],
     [/^México$/, ['redondo', 'cardon', '#0c5c3c', '#ffffff', '#c8202f']],
@@ -35,6 +35,33 @@ const ZONES: [RegExp, Look][] = [
     [/^Bélgica$/, ['ovalo', 'corona', '#1b1b1f', '#ffe14a', '#d2232a']],
     [/^Países Bajos$/, ['redondo', 'olas', '#e8641c', '#ffffff', '#1f3f8a']],
     [/^Chequia$/, ['hexagono', 'corona', '#1a3f7a', '#ffffff', '#d2232a']],
+    [/^Australia$/, ['escudo', 'sol', '#0f5a3e', '#ffffff', '#f2c230']],
+    [/^Nueva Zelanda$/, ['redondo', 'hoja', '#15181c', '#ffffff', '#9fb4c0']],
+    [/^Fiyi$/, ['ovalo', 'arbol', '#1f86ad', '#ffffff', '#f2c230']],
+    [/^Universitario femenino$/, ['banderin', 'corona', '#14505c', '#ffffff', '#f2b632']],
+    [/^Canadá$/, ['banderin', 'hoja', '#b5172a', '#ffffff', '#f3d9a0']],
+    [/^Trinidad y Tobago$/, ['hexagono', 'olas', '#b5172a', '#ffffff', '#15181c']],
+    [/^Suiza$/, ['escudo', 'picos', '#c8202f', '#ffffff', '#f3d9a0']],
+    [/^Suecia$/, ['redondo', 'corona', '#1f5f9f', '#ffffff', '#ffe14a']],
+    [/^Dinamarca$/, ['banderin', 'corona', '#a3182b', '#ffffff', '#f3d9a0']],
+    [/^Noruega$/, ['escudo', 'picos', '#1b2f5c', '#ffffff', '#d2232a']],
+    [/^Austria y Hungría$/, ['hexagono', 'corona', '#8f1d2c', '#ffffff', '#2f9a58']],
+    [/^Ucrania$/, ['redondo', 'trigo', '#1f5fb0', '#ffffff', '#ffe14a']],
+    [/^Croacia$/, ['escudo', 'olas', '#c8202f', '#ffffff', '#1f3f8a']],
+    [/^Serbia$/, ['ovalo', 'corona', '#7a1f2e', '#ffffff', '#7fa6e0']],
+    [/^Lituania$/, ['hexagono', 'arbol', '#1f6b3f', '#ffffff', '#ffe14a']],
+    [/^Israel$/, ['redondo', 'olas', '#1f5fb0', '#ffffff', '#9fd0f0']],
+    [/^Hong Kong$/, ['banderin', 'rosa', '#b5172a', '#ffffff', '#f3d9a0']],
+    [/^Sri Lanka$/, ['ovalo', 'sol', '#7a1f2e', '#ffffff', '#e58a2b']],
+    [/^Golfo$/, ['escudo', 'sol', '#0c5c3c', '#ffffff', '#e2b13c']],
+    [/^Corea del Sur$/, ['redondo', 'picos', '#1c3f8a', '#ffffff', '#e0525a']],
+    [/^Kenia$/, ['escudo', 'sierras', '#1c5c3a', '#ffffff', '#e0525a']],
+    [/^Uganda$/, ['redondo', 'sol', '#1b1b1f', '#ffffff', '#ffe14a']],
+    [/^Namibia$/, ['hexagono', 'sol', '#1c3f8a', '#ffffff', '#f2c230']],
+    [/^Zambia$/, ['banderin', 'corona', '#b04f16', '#ffffff', '#1c5c3a']],
+    [/^Madagascar$/, ['ovalo', 'arbol', '#1f7a45', '#ffffff', '#f3d9a0']],
+    [/^Botsuana$/, ['redondo', 'olas', '#1f7fae', '#ffffff', '#15181c']],
+    [/^Bogotá$/, ['escudo', 'picos', '#c8202f', '#f6e27a', '#1c3f8a']],
     [/^Sídney$/, ['escudo', 'olas', '#0f4c81', '#ffffff', '#5ec0e8']],
     [/^Queensland$/, ['ovalo', 'sol', '#6b1230', '#ffffff', '#f2b632']],
     [/Ecuador/, ['redondo', 'picos', '#1f4f8f', '#f8e9a8', '#d8352f']],
@@ -78,6 +105,16 @@ const ZONES: [RegExp, Look][] = [
 ];
 /** La asociación de hockey de Buenos Aires es celeste y azul; la unión de rugby, bordó. */
 const BA_HOCKEY: Look = ['escudo', 'obelisco', '#14568f', '#ffffff', '#9fdcf2'];
+/** Las zonas de adentro de un país llevan sus colores, cada una con su forma y su símbolo. */
+const FORMS: Shape[] = ['escudo', 'redondo', 'hexagono', 'banderin', 'ovalo'], SIGNS: Mark[] = ['olas', 'picos', 'arbol', 'sol', 'faro', 'hoja', 'sierras', 'estrella', 'rosa', 'trigo', 'corona'];
+/** Las que juntan varias ligas a la par: ahí el símbolo cambia con cada una. */
+const MANY = /^Universitario (D1A|NCR|D1AA|de Japón|de Canadá)$|^Clubes de Estados Unidos$/;
+function inside(zone: string, name: string): Look | undefined {
+    const land = landZone(zone), own = ZONES.find(([r]) => r.test(zone))?.[1];
+    if (land === zone || (own && /^(Sídney|Queensland|Bogotá|Universitario femenino)$/.test(zone))) return own;
+    const i = zonesOf(land).indexOf(zone), [form, , a, b, c] = ZONES.find(([r]) => r.test(land))![1], l = FORMS.filter((q) => q !== form);
+    return [l[i % l.length], SIGNS[(i + (MANY.test(zone) ? hash(name) : 0)) % SIGNS.length], a, b, c];
+}
 /** Las de selecciones y las copas, por el nombre con que figuran en el juego. */
 const NAMES: [RegExp, Look][] = [
     [/^Seven/, ['banderin', 'siete', '#1a1f4d', '#ffffff', '#f2b632']],
@@ -126,7 +163,7 @@ const SHORT = (z: string) => z.replace('bonaerense', 'Bs. As.').replace('Santiag
 /** `tier` es el escalón: los impares dan vuelta los colores, para que una división no se confunda con la de arriba. */
 export function emblemOf(o: { sport: Sport; name: string; zone?: string; tier?: number }): Emblem {
     const name = o.name.replace(/\s*\(.*\)/, '').trim() || 'Liga', zone = o.zone ?? '', tier = o.tier ?? 0;
-    const look = (o.sport === 'hockey' && zone === 'Buenos Aires' ? BA_HOCKEY : null) ?? ZONES.find(([r]) => zone && r.test(zone))?.[1] ?? NAMES.find(([r]) => r.test(name))?.[1] ?? FREE[hash(zone || name) % FREE.length];
+    const look = (o.sport === 'hockey' && zone === 'Buenos Aires' ? BA_HOCKEY : null) ?? (zone ? inside(zone, name) : undefined) ?? NAMES.find(([r]) => r.test(name))?.[1] ?? FREE[hash(zone || name) % FREE.length];
     const [shape, mark, a, b, c] = look, odd = tier % 2 === 1, place = SHORT(zone.split(',')[0]);
     // Dado vuelta, el detalle claro no se lee sobre el fondo claro: pasa a ser el color de la zona.
     const colors: Emblem['colors'] = odd ? [b, a, light(b) > 0.6 && light(c) > 0.6 ? a : c] : [a, b, c];

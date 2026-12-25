@@ -50,7 +50,7 @@ export function placeOf(l: Ladders, id: string): { region: Region; div: number }
     for (const k of Object.keys(l).sort() as Region[]) { const div = l[k]!.findIndex((d) => d.includes(id)); if (div >= 0) return { region: k, div }; }
     return null;
 }
-const LOWER: Partial<Record<Region, string[]>> = { Europa: ['Rugby Europe Trophy', 'Rugby Europe Conference', 'Rugby Europe Development'], Asia: ['Asia · División 1', 'Asia · División 2', 'Asia · División 3'] };
+const LOWER: Partial<Record<Region, string[]>> = { Europa: ['Rugby Europe Trophy', 'Rugby Europe Conference', 'Rugby Europe Development'], Asia: ['Asia · División 1', 'Asia · División 2', 'Asia · División 3'], América: ['Americas Rugby Challenge'] };
 const FIRST: Record<string, string> = { 'rugby-m-Europa': 'Rugby Europe Championship', 'rugby-m-África': 'Copa de África', 'rugby-m-Asia': 'Campeonato de Asia', 'rugby-m-América': 'Sudamericano' };
 export function divName(sport: Sport, gender: Gender, region: Region, div: number): string {
     if (region === 'Mundo') return div ? 'Copa de Naciones' : 'Pro League';

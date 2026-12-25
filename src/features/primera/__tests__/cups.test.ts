@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { CLUBS, findClub, toMatchTeam, type Gender, type Sport } from '../data/model.ts';
 import { emptyInput, PRACTICES } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
-import { cupLevel, MAX_GROWN, migrateCup, prepare, advanceCup, beginCup, canPlay, compsFor, cupGame, cupRounds, cupTeam, finish, forfeitCup, nations, STOPS, tourOver, tourTable, newCup, nextCup, order, playCup, roadIn, roadOut, roadTeams, roadPlan, CUP_VERSION,  type Cup } from '../season/cups.ts';
+import { startLevel, TOUR_POINTS } from '../season/sietes.ts';
+import { cupLevel, MAX_GROWN, migrateCup, prepare, advanceCup, beginCup, canPlay, compsFor, cupGame, cupRounds, cupTeam, finish, forfeitCup, nations, tourStages, tourOver, tourTable, newCup, nextCup, order, playCup, roadIn, roadOut, roadTeams, roadPlan, CUP_VERSION,  type Cup } from '../season/cups.ts';
 
 const play = (c: Cup) => { let n = 0; for (let q = c; ; q = playCup(q)) { const g = cupGame(q); if (!g) return q; assert.ok(g.h === q.me || g.a === q.me, 'siempre para en un partido propio'); assert.ok(++n < 60); } };
 const base = { difficulty: 'normal' as const, seconds: 240 };
@@ -94,20 +95,21 @@ test('una copa de la versión 2 sigue donde estaba', () => {
     const m = migrateCup({ ...c, v: 2, world } as unknown as Cup)!; assert.deepEqual(m, c); assert.equal(migrateCup({ ...c, v: 1 }), null);
 });
 
-test('circuito de seven: seis etapas, una tabla y el año que sigue', () => {
+test('circuito de seven: etapas, una tabla y el Mundial al final del año', () => {
     for (const gender of ['m', 'f'] as Gender[]) {
-        const me = nations('rugby', gender)[14];
+        const me = nations('rugby', gender).find((q) => q.id.endsWith('-arg'))!, div = startLevel(gender, 'ARG');
         let c = newCup({ ...base, mode: 'siete', sport: 'rugby', gender, me, seed: 5 });
-        assert.equal(cupTeam(c, me.id).players.length, 12);
-        for (let k = 0; k < STOPS.length; k++) {
-            assert.equal(c.tour!.stop, k); assert.equal(c.groups.flat().length, 12); assert.ok(c.groups.flat().includes(me.id));
+        assert.equal(cupTeam(c, me.id).players.length, 12); assert.equal(c.tour!.div, div);
+        const n = c.groups.flat().length, each = TOUR_POINTS.slice(0, n).reduce((a, b) => a + b, 0), stages = tourStages(c);
+        for (let k = 0; k < stages.length; k++) {
+            assert.equal(c.tour!.stop, k); assert.equal(c.groups.flat().length, n); assert.ok(c.groups.flat().includes(me.id));
             c = play(c);
-            assert.equal(tourTable(c).reduce((n, q) => n + q.points, 0), 114 * (k + 1), 'cada etapa reparte lo mismo');
-            assert.equal(tourOver(c), k === STOPS.length - 1);
-            if (k < STOPS.length - 1) c = advanceCup(c);
+            assert.equal(tourTable(c).reduce((v, q) => v + q.points, 0), each * (k + 1), 'cada etapa reparte lo mismo');
+            assert.equal(tourOver(c), k === stages.length - 1);
+            if (k < stages.length - 1) c = advanceCup(c);
         }
-        const top = findClub('rugby', tourTable(c)[0].id)!.name; c = advanceCup(c);
-        assert.equal(c.year, 2028); assert.equal(c.tour!.stop, 0); assert.equal(c.history[0].champion, top); assert.equal(c.history.length, STOPS.length + 1);
+        const top = findClub('rugby', tourTable(c)[0].id)!.name, next = nextCup(c)!; c = advanceCup(c);
+        assert.equal(c.year, next.year); assert.equal(c.tour!.stop, 0); assert.equal(c.history[0].champion, top); assert.equal(c.history.length, stages.length + 1);
         assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
     }
 });

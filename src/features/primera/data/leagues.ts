@@ -5,6 +5,7 @@
 import { HOCKEY_LEAGUES, RUGBY_LEAGUES } from './leagues.generated.ts';
 import type { Gender, Sport } from './model.ts';
 import type { Region } from './regions.ts';
+import { zonesOf } from './within.ts';
 
 export interface RealLeague {
     id: string; name: string; zone: string; gender: Gender;
@@ -22,7 +23,12 @@ const parse = (rows: string[]): RealLeague[] => rows.map((r) => {
     const [id, name, zone, gender, up, swap, est, a, b, clubs] = r.split('|');
     return { id, name: name.replace('Rugby Americas', 'Rugby Américas'), zone, gender: gender as Gender, up: up || null, swap: Number(swap), est: est === '1', a: Number(a), b: Number(b), clubs: clubs.split(',') };
 });
-export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES), hockey: parse(HOCKEY_LEAGUES) };
+/** Las copas de un país, a eliminación: qué ligas las juegan. En la carrera van entre las fechas de la liga. */
+const NATIONAL_CUPS: Record<string, SharedCup> = {
+    'es-dh': { name: 'Copa del Rey', with: ['es-elite'] }, prem: { name: 'Copa de la Premiership', with: [] }, 'it-serie-a-elite': { name: 'Copa Italia', with: [] },
+    'wa-premier': { name: 'Copa de Gales', with: ['wa-campeonato'] }, 'sc-premier': { name: 'Copa de Escocia', with: ['sc-nacional'] }, 'pt-honra': { name: 'Copa de Portugal', with: ['pt-primeira'] },
+};
+export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES).map((l) => (NATIONAL_CUPS[l.id] ? { ...l, cup: NATIONAL_CUPS[l.id] } : l)), hockey: parse(HOCKEY_LEAGUES) };
 export const leagueById = (sport: Sport, id: string) => LEAGUES[sport].find((l) => l.id === id);
 const copyOf = (l: RealLeague[]) => l.map((q) => ({ ...q, clubs: q.clubs.slice() }));
 const BASE: Record<Sport, RealLeague[]> = { rugby: copyOf(LEAGUES.rugby), hockey: copyOf(LEAGUES.hockey) };
@@ -57,15 +63,21 @@ export const spotsIn = (sport: Sport, id: string): { up: RealLeague; down: RealL
 /** Las más altas de cada zona, en el orden del catálogo. */
 export const tops = (sport: Sport, gender: Gender) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender);
 /** En qué parte del mundo se juega, para no buscar entre cuarenta ligas juntas. */
-export const PARTS = ['Argentina', 'América', 'Europa', 'Resto del mundo'] as const;
+export const PARTS = ['Argentina', 'Sudamérica', 'Norteamérica', 'Europa', 'Oceanía', 'África', 'Asia'] as const;
 export type Part = (typeof PARTS)[number];
-const AMERICA = ['Uruguay', 'Chile', 'Brasil', 'Paraguay', 'Colombia', 'Bogotá', 'Perú', 'Bolivia', 'Ecuador', 'Venezuela', 'Costa Rica', 'México', 'Estados Unidos', 'Sudamérica'], EUROPE = ['Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Europa', 'Europa y Sudáfrica'], REST = ['Sudáfrica', 'Oceanía', 'Japón', 'Sídney', 'Queensland'];
-export const partOf = (zone: string): Part => (AMERICA.includes(zone) ? 'América' : EUROPE.includes(zone) ? 'Europa' : REST.includes(zone) ? 'Resto del mundo' : 'Argentina');
-/** La región de una liga, con las mismas que Mi Club. */
-const AREAS: [Region, string[]][] = [
-    ['na', ['Norteamérica', 'Costa Rica', 'México', 'Estados Unidos']], ['sa', AMERICA], ['eu', EUROPE], ['as', ['Asia', 'Japón']], ['af', ['África', 'Sudáfrica']], ['oc', ['Oceanía', 'Sídney', 'Queensland']],
+/** Los países de cada región, con las mismas que Mi Club. Lo que no está es de la Argentina. */
+const AREAS: [Region, Part, string[]][] = [
+    ['sa', 'Sudamérica', ['Sudamérica', 'Uruguay', 'Chile', 'Brasil', 'Paraguay', 'Colombia', 'Perú', 'Bolivia', 'Ecuador', 'Venezuela']],
+    ['na', 'Norteamérica', ['Norteamérica', 'Estados Unidos', 'Canadá', 'México', 'Costa Rica', 'Trinidad y Tobago']],
+    ['eu', 'Europa', ['Europa', 'Europa y Sudáfrica', 'Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Suiza', 'Suecia', 'Dinamarca', 'Noruega', 'Austria y Hungría', 'Ucrania', 'Croacia', 'Serbia', 'Lituania', 'Israel']],
+    ['oc', 'Oceanía', ['Oceanía', 'Australia', 'Nueva Zelanda', 'Fiyi']],
+    ['af', 'África', ['África', 'Sudáfrica', 'Kenia', 'Uganda', 'Namibia', 'Zambia', 'Madagascar', 'Botsuana']],
+    ['as', 'Asia', ['Asia', 'Japón', 'Corea del Sur', 'Hong Kong', 'Sri Lanka', 'Golfo']],
 ];
-export const areaOf = (zone: string): Region => AREAS.find(([, l]) => l.includes(zone))?.[0] ?? 'ar';
+const AREA = new Map(AREAS.flatMap(([id, part, l]) => l.flatMap(zonesOf).map((z): [string, { id: Region; part: Part }] => [z, { id, part }])));
+export const partOf = (zone: string): Part => AREA.get(zone)?.part ?? 'Argentina';
+/** La región de una liga. */
+export const areaOf = (zone: string): Region => AREA.get(zone)?.id ?? 'ar';
 /** La pirámide entera de una liga: primero la más alta y después las que cuelgan de ella, por escalón. */
 export function systemOf(sport: Sport, id: string): RealLeague[] {
     let top = leagueById(sport, id);
@@ -83,3 +95,5 @@ export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
     ['ar-centro-desarrollo-1', 'ar-baguales-r-c ar-cordoba-rugby-club ar-alta-gracia-r-c ar-san-francisco-r-c ar-santa-rosa-de-cordoba'],
     ['ar-centro-desarrollo-2', 'ar-los-cuervos-r-c ar-aero-club-rio-iv ar-rio-tercero-r-c ar-c-s-la-carlota'],
 ] as const).flatMap(([l, ids]) => ids.split(' ').map((q) => [q, l])));
+/** Ligas largas que en la realidad se juegan a una sola rueda: así arranca la temporada, y se puede cambiar. */
+export const ONE_ROUND = ['nz-npc'];

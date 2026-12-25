@@ -41,7 +41,7 @@ export interface Common { name: string; in: string[]; far: string[] }
 export function commonCups(sport: Sport, tiers: Tier[]): Common[] {
     return LEAGUES[sport].filter((l) => l.cup).flatMap((l) => {
         const all = [l.id, ...l.cup!.with].filter((id, i, q) => q.indexOf(id) === i && leagueById(sport, id)?.gender === l.gender), here = all.filter((id) => tiers.some((t) => t.id === id));
-        return here.length && all.length > 1 ? [{ name: l.cup!.name, in: here, far: all.filter((id) => !here.includes(id)).flatMap((id) => leagueById(sport, id)!.clubs) }] : [];
+        return here.length && (all.length > 1 || !l.own) ? [{ name: l.cup!.name, in: here, far: all.filter((id) => !here.includes(id)).flatMap((id) => leagueById(sport, id)!.clubs) }] : [];
     });
 }
 export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: number }

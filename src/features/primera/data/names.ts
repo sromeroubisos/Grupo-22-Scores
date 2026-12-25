@@ -248,11 +248,16 @@ const PRO: Record<string, string> = {
     ESP: 'iberos', POR: 'lusitanos', ROU: 'lobos-de-rumania', CZE: 'guerreros-de-bohemia', BEL: 'diablos-de-bruselas', NED: 'delta-xv', GEO: 'black-lion',
     URU: 'penarol-rugby', CHI: 'selknam', PAR: 'yacare-xv', USA: 'chicago-hounds california-legion new-england-free-jacks old-glory-dc seattle-seawolves',
 };
-const HOME = new Map([...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...[...Object.values(PAST), VINTAGE_TEAMS].flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
+/** Franquicias femeninas que juegan una liga de otro país, o entre varios. */
+const WOMEN_AWAY: Record<string, string> = { 'auf-fijian-drua': 'FIJ', 'cef-wolfhounds': 'IRL', 'cef-clovers': 'IRL', 'cef-gwalia-lightning': 'WAL', 'cef-brython-thunder': 'WAL', 'cef-glasgow-warriors': 'SCO', 'cef-edinburgh': 'SCO' };
+const HOME = new Map([...Object.entries(WOMEN_AWAY), ...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...[...Object.values(PAST), VINTAGE_TEAMS].flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
 /** Los clubes de las ligas de afuera lo llevan al principio del id. */
 const NEAR: Record<string, string> = {
     uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', ec: 'ECU', ve: 'VEN', cr: 'CRC', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
     de: 'GER', pl: 'POL', ge: 'GEO', ru: 'RUS', au: 'AUS', cz: 'CZE', ro: 'ROU', be: 'BEL', nl: 'NED',
+    us: 'USA', ca: 'CAN', tt: 'TTO', nz: 'NZL', fj: 'FIJ', ch: 'SUI', se: 'SWE', dk: 'DEN', no: 'NOR', at: 'AUT', hu: 'HUN', ua: 'UKR', hr: 'CRO', si: 'SLO', rs: 'SRB', lt: 'LTU', il: 'ISR',
+    jp: 'JPN', hk: 'HKG', lk: 'SRI', kr: 'KOR', ae: 'UAE', bh: 'BRN', qa: 'QAT', ke: 'KEN', ug: 'UGA', na: 'NAM', zm: 'ZAM', mg: 'MAD', bw: 'BOT',
+    auf: 'AUS', nzf: 'NZL', usf: 'USA', zaf: 'RSA', itf: 'ITA', ief: 'IRL', brf: 'BRA', clf: 'CHI',
 };
 /** El país de un equipo: las selecciones lo llevan en el id. */
 export function countryOf(id: string, group: string): string {
