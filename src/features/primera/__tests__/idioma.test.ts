@@ -58,7 +58,7 @@ test('todo lo que se lee en pantalla tiene su versión en inglés', () => {
     const bad = l.filter((q) => LEFT.test(q.whole) && !(q.bits ? together(q.whole) || q.bits.every(fine) : fine(q.whole))); assert.deepEqual([...new Set(bad.map((q) => `${q.at} ${q.whole}`))], []);
 });
 test('los torneos vintage y las épocas están en inglés, enteros', () => {
-    const l = new Set([...VINTAGE.flatMap((v) => [v.how, `${v.name} ${v.year}`, ...(v.shape.zones ?? []).map((z) => z.name), ...(v.shape.cups ?? []).map((q) => q.name), ...(v.shape.names ?? [])]), ...Object.values(FAMILY), ...Object.values(ERAS).flat().flatMap((e) => [e.name, e.how, ...(e.conf?.names ?? [])]), ...SEVENS.flatMap((q) => [q.name, q.where])]);
+    const l = new Set([...VINTAGE.flatMap((v) => [v.how, `${v.name} ${v.year}`, ...(v.shape.zones ?? []).map((z) => z.name), ...(v.shape.cups ?? []).map((q) => q.name), ...(v.shape.names ?? [])]), ...Object.values(FAMILY), ...Object.values(ERAS).flat().flatMap((e) => [e.how ?? 'Final', ...(e.conf?.names ?? [])]), ...SEVENS.flatMap((q) => [q.name, q.where])]);
     const kept = /^(Torneo del Interior|Atlanta|Champions Trophy|Super|Tri Nations|Rugby Championship|PRO14|Argentina|Australia|Seven$|Buenos Aires|Córdoba|Litoral|General Roca|Europa|Final$)/;
     assert.deepEqual([...l].filter((t) => !kept.test(t) && (tr(t) === t || (!/^Final$/.test(t) && spanish(tr(t))) || /(?<![\p{L}])(y|una?|con|de|la|sin|van|dos)(?![\p{L}])/iu.test(tr(t).replace(/Mar del Plata|La Haya|Tafí del Valle/g, '')))).map((t) => `${t} => ${tr(t)}`), []);
 });

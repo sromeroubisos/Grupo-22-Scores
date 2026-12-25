@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LAWN } from '../data/ground.ts';
 import { clubTactics, findClub, makeSquad, ovr, STARTERS, teamLevel, type Player } from '../data/model.ts';
 import { PAST } from '../data/past.ts';
 import { squadOf } from '../data/squads.ts';
-import { advance, autoLineup, draftBlock, draftPick, ME, newCareer, nextMatch, nextSeason, rosterOf, rounds, setDraft, simulateMine, type Career } from '../season/club.ts';
+import { buildDays } from '../season/works.ts';
+import { advance, autoLineup, draftBlock, draftPick, groundOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, others, purse, rosterOf, rounds, setDraft, simulateMine, teamFor, upgrade, upgradeCost, type Career } from '../season/club.ts';
 import { advise, boost, DRAFT_ROUNDS, draftOver, draftTurns, left, onClock, openDraft, runDraft } from '../season/draft.ts';
-import { complete, countIn, fullName, HOME_ZONE, lineUp, NEED, pickBlock, poolOf, rivalsIn, SIZE, wildcards, wildUsed, ZONES, zoneById, type Cand } from '../season/plantel.ts';
+import { complete, countIn, fullName, HOME_ZONE, lacking, LEAST, lineUp, NEED, pickBlock, poolOf, rivalsIn, SIZE, wildcards, wildUsed, ZONES, zoneById, type Cand } from '../season/plantel.ts';
 
 const kit = { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' as const };
 const day = (c: Career): Career => { if (!nextMatch(c)) return advance(c, null); const q = autoLineup(c), r = simulateMine(q); return advance({ ...q, rng: r.rng }, r.played); };
@@ -24,9 +26,9 @@ test('los comodines son uno de cada cuatro en las regiones grandes y más en las
     for (const z of ZONES) assert.ok(wildcards(z.id) <= SIZE * 0.4 + 1 && wildcards(z.id) >= Math.floor(SIZE * 0.25), z.id);
     assert.ok(wildcards('par') > wildcards('ar-bsas'));
 });
-test('el juego completa el plantel: treinta, por puesto, sin pasarse de comodines y siempre igual', () => {
+test('el juego completa el plantel: cuarenta, por puesto, sin pasarse de comodines y siempre igual', () => {
     for (const z of ZONES) {
-        const l = complete(9, z.id, [], rivalsIn('sra')); assert.equal(l.length, SIZE, z.id); for (const [pos, n] of NEED) assert.equal(countIn(l, pos), n, `${z.id} ${pos}`);
+        const l = complete(9, z.id, [], rivalsIn('sra')); assert.equal(l.length, SIZE, z.id); for (const [pos, n] of NEED) assert.ok(countIn(l, pos) >= n, `${z.id} ${pos}`); assert.equal(lacking(l), 0);
         assert.ok(wildUsed(l, z.id) <= wildcards(z.id), z.id); assert.equal(new Set(l.map((q) => fullName(q.p))).size, SIZE);
         assert.deepEqual(complete(9, z.id, [], rivalsIn('sra')).map((q) => q.p.id), l.map((q) => q.p.id));
         const line = lineUp(l); assert.equal(line.length, SIZE);
@@ -38,6 +40,12 @@ test('lo que elegiste se respeta y el resto se completa alrededor', () => {
     assert.equal(pickBlock(had, had[0], 'ar-cordoba'), 'Ya hay uno con ese nombre');
     const far = poolOf('ar-bsas'), wild: Cand[] = []; for (const q of far) if (!pickBlock(wild, q, 'ar-cordoba')) wild.push(q);
     assert.equal(wild.length, wildcards('ar-cordoba')); assert.equal(pickBlock(wild, far.find((q) => countIn(wild, q.p.pos) < NEED.find(([p]) => p === q.p.pos)![1] && !wild.includes(q))!, 'ar-cordoba'), 'Ya usaste todos los comodines');
+});
+test('el mínimo son seis pilares, tres hookers y dos por cada otro lugar, y siempre queda lugar para lo que falta', () => {
+    assert.deepEqual(Object.fromEntries(NEED), { PI: 6, HO: 3, SL: 4, TL: 6, MS: 2, AP: 2, CE: 4, WI: 4, FB: 2 }); assert.equal(LEAST, 33); assert.equal(SIZE, 40);
+    // Aunque se elija siempre al mejor de la lista, sin mirar el puesto, el plantel termina completo.
+    const l: Cand[] = []; for (const q of poolOf('ar-bsas', rivalsIn('sra'))) { if (!pickBlock(l, q, 'ar-bsas')) l.push(q); assert.ok(lacking(l) <= SIZE - l.length); }
+    assert.equal(l.length, SIZE); assert.equal(lacking(l), 0); assert.equal(pickBlock(l, poolOf('ar-noa')[0], 'ar-bsas'), 'El plantel ya está completo');
 });
 test('la franquicia juega con el plantel elegido', () => {
     const l = lineUp(complete(4, 'ar-cuyo', [], rivalsIn('sra'))), c = mine({ squad: l });
@@ -74,4 +82,21 @@ test('el draft en una carrera: elegís en tu turno y el elegido se queda en el p
 test('el calendario cambia de un año al otro y de una partida a otra', () => {
     const first = (c: Career) => JSON.stringify(rounds(c).slice(0, 3)); let c = mine({ seed: 1 }); const a = first(c); assert.notEqual(a, first(mine({ seed: 2 }))); assert.equal(a, first(mine({ seed: 1 })));
     const all = new Set([a]); for (let i = 0; i < 3; i++) { c = nextSeason(season(c)); all.add(first(c)); } assert.ok(all.size >= 3);
+});
+const real = (league: string, id: string, extra: object = {}) => newCareer({ sport: 'rugby', gender: 'm', seed: 5, league, from: id, club: findClub('rugby', id)!, ...extra });
+test('en la primera división el pasto está siempre en los dos niveles más altos, el propio y el de los rivales', () => {
+    for (const c of [mine(), real('sra', 'club-dogos-xv'), real('super-rugby', 'club-blues')]) {
+        assert.ok(groundOf(c).turf! >= LAWN); for (const id of c.divs[c.div]) if (id !== ME) assert.ok((teamFor(c, id).ground?.turf ?? 0) >= LAWN, id);
+        // Una carrera de antes, con el pasto pelado, también se arregla.
+        const old = migrateCareer({ ...c, works: { ...c.works, cesped: 0 } })!; assert.ok(groundOf(old).turf! >= LAWN);
+    }
+});
+test('con lo que trae una franquicia nueva no se agranda el estadio, y agrandarlo lleva fechas', () => {
+    const c = mine(), lv = c.fac.estadio; assert.ok(lv >= 1 && lv <= 3); assert.equal(upgrade(c, 'estadio'), c); assert.ok(upgradeCost(lv, c, 'estadio') > c.credits * 1.5 && upgradeCost(lv, c, 'estadio') >= purse(c) * 8);
+    let q = upgrade({ ...c, credits: 90000 }, 'estadio'); assert.equal(q.fac.estadio, lv); assert.equal(upgrade(q, 'estadio'), q); for (let i = 0; i < buildDays('estadio', lv); i++) { assert.equal(q.fac.estadio, lv); q = q.closed ? nextSeason(q) : day(q); } assert.equal(q.fac.estadio, lv + 1);
+});
+test('los torneos de los demás no tienen campeón hasta que termina el año, tampoco en una liga sin playoffs', () => {
+    let c = season(real('urc', 'club-sharks', { cut: 0 })); c = nextSeason(c); let seen = 0;
+    while (!c.closed) { for (const o of others(c)) if (!o.past) { seen++; assert.ok(!o.champion, `fecha ${c.day}: ${o.name}`); } c = day(c); }
+    assert.ok(seen > 0); assert.ok(others(c).some((o) => o.champion));
 });

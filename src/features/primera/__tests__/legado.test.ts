@@ -11,7 +11,7 @@ import { contiTables } from '../season/continental.ts';
 import { DILEMMAS, effectText } from '../season/decisions.ts';
 import { budgetOf } from '../season/office.ts';
 import { stepOf, weeklyOf, weekOf } from '../season/weekly.ts';
-import { workCost, workDays, WORKS } from '../season/works.ts';
+import { buildDays, workCost, workDays, WORKS } from '../season/works.ts';
 
 const kit = { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' as const }, SPORTS: Sport[] = ['rugby', 'hockey'];
 const club = (sport: Sport, seed = 5) => newCareer({ sport, gender: sport === 'hockey' ? 'f' : 'm', seed, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: 'm', group: 'propio' } });
@@ -100,8 +100,11 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: una obra tarda, se termina y deja algo`, () => {
         let c: Career = { ...club(sport, 9), credits: 60000 }; assert.match(workBlock(c, 'popular')!, /nivel 2/);
-        c = startWork(upgrade(c, 'estadio'), 'popular'); assert.equal(c.site!.left, workDays('popular', 0)); assert.equal(startWork(c, 'sede'), c);
-        const before = c.credits; assert.ok(before < 60000 - workCost('popular', 0, purse(c))); for (let i = 0; i < workDays('popular', 0); i++) c = day(c);
+        // Agrandar el estadio también es una obra: mientras dura no se empieza otra.
+        const lv = c.fac.estadio; c = upgrade(c, 'estadio'); assert.deepEqual(c.site, { id: 'estadio', left: buildDays('estadio', lv) }); assert.equal(c.fac.estadio, lv); assert.equal(upgrade(c, 'estadio'), c); assert.equal(workBlock(c, 'cesped'), 'Hay otra obra en marcha');
+        for (let i = buildDays('estadio', lv); i > 0; i--) c = day(c); assert.equal(c.fac.estadio, lv + 1); assert.equal(c.site, null); c = { ...c, credits: 60000 };
+        c = startWork(c, 'popular'); assert.equal(c.site!.left, workDays('popular', 0)); assert.equal(startWork(c, 'sede'), c);
+        assert.ok(c.credits <= 60000 - workCost('popular', 0, purse(c))); for (let i = 0; i < workDays('popular', 0); i++) c = day(c);
         assert.equal(c.works.popular, 1); assert.equal(c.site, null);
         // Todas las obras juntas, de corrido, llevan entre seis y doce temporadas.
         const all = WORKS.reduce((n, w) => n + workDays(w.id, 0) + workDays(w.id, 1) + workDays(w.id, 2), 0) / 26; assert.ok(all > 6 && all < 12, `${all}`);

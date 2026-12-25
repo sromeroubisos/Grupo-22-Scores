@@ -2,7 +2,8 @@
  * El modelo compartido de Primera Rugby y Primera Hockey: jugadores, puestos, camisetas y equipos.
  * Puro: sin React, sin DOM y sin azar propio (todo sale de una semilla).
  */
-import { sizeFor, type Ground } from './ground.ts';
+import { LAWN, sizeFor, type Ground } from './ground.ts';
+import { LEAGUES } from './leagues.ts';
 import type { Badge } from './badges.ts';
 import { PAST } from './past.ts';
 import { VINTAGE_TEAMS } from './vintage-teams.ts';
@@ -424,14 +425,17 @@ export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?:
     const t = rawTeam(sport, club, rawFor(sport, club, level), year);
     return { ...t, players: club.squad ? moved(club.squad.slice(0, STARTERS[sport] + BENCH[sport]), level - club.level) : t.players.map(worldly) };
 }
+/** Los clubes de la división más alta de cada torneo, y los profesionales: juegan siempre en una cancha buena. */
+let best: Set<string> | null = null;
+const onLawn = (club: Club) => club.group === 'pro' || club.group === 'sel' || (best ??= new Set([...LEAGUES.rugby, ...LEAGUES.hockey].filter((l) => !l.up).flatMap((l) => l.clubs))).has(club.id);
 /** El mismo equipo en la escala de los datos: el de los amateurs de América, en la local. Es el de las carreras. */
 export function rawTeam(sport: Sport, club: Club, level = rawFor(sport, club), year?: number): MatchTeam {
-    const tactics = clubTactics(sport, club), team = club.squad?.slice(0, STARTERS[sport] + BENCH[sport]);
+    const tactics = clubTactics(sport, club), team = club.squad?.slice(0, STARTERS[sport] + BENCH[sport]), stadium = club.ground?.size ?? sizeFor(level, club.group === 'sel'), lawn = onLawn(club) ? { turf: Math.max(LAWN, stadium) } : null;
     return {
         id: club.id, name: club.name, short: club.short, kit: club.kit, tactics,
         // El retocado a mano también sube y baja con su selección o su club.
         players: team ? (isAmateur(sport, club.id) ? moved(team.map((p) => locally(p, LOCAL_TOP)), level - rawFor(sport, club), LOCAL_TOP) : moved(team, level - rawFor(sport, club))) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
-        stadium: club.ground?.size ?? sizeFor(level, club.group === 'sel'), ...(club.ground ? { ground: club.ground } : {}),
+        stadium, ...(club.ground || lawn ? { ground: { ...lawn, ...club.ground } } : {}),
     };
 }
 /** Un equipo de una escala jugando en la otra: con el nivel y los jugadores en la que se pide. */

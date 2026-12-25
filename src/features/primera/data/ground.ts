@@ -21,6 +21,8 @@ export const TURFS = ['Pelada', 'Con manchones', 'Pareja', 'Muy buena', 'Perfect
 export const LIGHTS = ['Dos reflectores', 'Cuatro postes', 'Cuatro torres', 'Torres altas', 'Torres y techos'];
 /** El nivel que deja cada etapa de obra del pasto y de las luces: la primera es la que más se nota. */
 export const GRADE = [1, 3, 4, 5];
+/** El nivel del pasto en la división más alta de cualquier torneo: ahí no hay canchas feas. */
+export const LAWN = 4;
 const better = (v: number) => GRADE.find((q) => q > v) ?? MAX_SIZE;
 /** Lo que tendría alrededor un club de ese tamaño, si no se sabe. */
 export const usualClub = (size: number): Precinct => { const up = within(size - 2, 0, 3); return { sede: up, cancha: up, entrenamiento: size, inferiores: size, medico: size }; };

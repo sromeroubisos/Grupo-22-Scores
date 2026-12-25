@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { leagueById, type OwnDivision } from '@/features/primera/data/leagues';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { findClub, type Club, type Player } from '@/features/primera/data/model';
-import { ERAS, hasPast, oldOf } from '@/features/primera/data/eras';
+import { eraName, ERAS, hasPast, oldOf } from '@/features/primera/data/eras';
 import { cuts } from '@/features/primera/data/past';
 import { canDraft, canEdit, canMove, canPath, clubOf, editTour, hasTier, MAX_DIVISION, ME, moveClubs, planDivision, plansOf, rosterOf, setDraft, setPath, shapeOfTour, type Career } from '@/features/primera/season/club';
 import { DRAFT_ROUNDS } from '@/features/primera/season/draft';
@@ -61,7 +61,7 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
             <div><h3>Formato: {name}</h3>
                 {open ? <div className={n.form}>
                     <p className={s.note}>{later ? `La temporada ya empezó: lo que cambies vale desde la ${c.season + 1}.` : 'La temporada no empezó: lo que cambies vale enseguida.'}</p>
-                    {eras.length > 0 && <Stepper label="Copiar un formato" value={era} onChange={copyEra} options={[{ id: '', label: 'El de ahora' }, ...eras.map((x) => ({ id: x.id, label: x.name }))]} />}
+                    {eras.length > 0 && <Stepper label="Formato de qué año" value={era} onChange={copyEra} options={[{ id: '', label: 'El de ahora' }, ...eras.map((x) => ({ id: x.id, label: eraName(x) }))]} />}
                     {top && size >= 8 && <Stepper label="Conferencias" value={String(conf?.of.length ?? 0)} onChange={(v) => split(Number(v))} options={[0, 2, 3, 4].filter((x) => x * 3 <= size).map((x) => ({ id: String(x), label: x ? String(x) : 'Una sola tabla' }))} />}
                     {conf && <><Stepper label="Contra cada una de las otras" value={String(Math.min(conf.cross, most))} onChange={(v) => put({ conf: { ...conf, cross: Number(v) } })} options={Array.from({ length: most + 1 }, (_, x) => ({ id: String(x), label: x ? `${x} ${x === 1 ? 'partido' : 'partidos'}` : 'Ninguno' }))} /><p className={s.note}>{confText(conf, q.laps)}</p><button type="button" className={s.alt} onClick={() => setZoning(true)}>Repartir los equipos</button></>}
                     <Stepper label={conf ? 'Dentro de la conferencia' : 'Todos contra todos'} value={String(q.laps)} onChange={(v) => put({ laps: Number(v) as 1 | 2 })} options={[{ id: '1', label: 'Una vez' }, { id: '2', label: 'Ida y vuelta' }]} />

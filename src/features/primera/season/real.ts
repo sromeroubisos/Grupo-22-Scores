@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { HOME_LEAGUE, leagueById, LEAGUES, OWN_DIVISION, systemOf, type OwnDivision } from '../data/leagues.ts';
+import { HOME_LEAGUE, leagueById, LEAGUES, LEAST, OWN_DIVISION, systemOf, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -51,7 +51,11 @@ export interface Edit { league: string; /** Cómo se llama desde ahora: el nombr
 export const inLocal = (sport: Sport, leagues: string[], clubs: string[]) => sport === 'rugby' && (leagues.some((id) => isAmateur(sport, id)) || (leagues.every((id) => id.startsWith(OWN_DIVISION)) && clubs.some((id) => isAmateur(sport, id))));
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number; path?: Path; /** Como se jugaba en otra época (`data/eras.ts`), y el club que se eligió: entra aunque ese año no estuviera. */ era?: string; from?: string } = {}): { real: Real; divs: string[][] } {
     if (sport === 'rugby' && isNoa({ tiers: systemOf(sport, league) as unknown as Tier[] })) { const q = openNoa(land); return format.path ? { ...q, real: { ...q.real, path: format.path } } : q; }
-    const era = sport === 'rugby' ? eraOf(league, format.era) : undefined, old = oldOf(league), sys = systemOf(sport, league), here = (l: { id: string; clubs: string[] }) => (l.id !== league ? l.clubs : era ? [...era.teams, ...(format.from && !era.teams.includes(format.from) ? [format.from] : [])] : [...l.clubs, ...(format.past ?? []).filter((id) => old[id] && !l.clubs.includes(id)).sort()]);
+    const era = sport === 'rugby' ? eraOf(league, format.era) : undefined, old = oldOf(league), all = systemOf(sport, league), today = all.find((l) => l.id === league)!.clubs;
+    const play = era ? [...era.teams, ...(format.from && !era.teams.includes(format.from) ? [format.from] : [])] : [...today, ...(format.past ?? []).filter((id) => old[id] && !today.includes(id)).sort()], moved = play.some((id) => !today.includes(id)) || play.length < today.length, under = all.find((l) => l.up === league)?.id;
+    // Nadie juega en dos divisiones: el que sube a este formato deja la suya, y el que ese año no estaba arranca en la de abajo.
+    const here = (l: { id: string; clubs: string[] }) => (l.id === league ? play : !moved ? l.clubs : [...l.clubs.filter((id) => !play.includes(id)), ...(l.id === under ? today.filter((id) => !play.includes(id)) : [])]);
+    const sys = all.filter((l) => l.id === league || !moved || here(l).length >= LEAST);
     const divs = sys.map((l) => here(l).filter((id) => findClub(sport, id)));
     const local = inLocal(sport, sys.map((l) => l.id), divs.flat()), mean = (d: string[]) => d.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, local), 0) / Math.max(1, d.length);
     const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6) }));

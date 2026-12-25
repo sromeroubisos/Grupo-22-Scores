@@ -34,9 +34,14 @@ export const HOME_ZONE: Record<string, string> = { 'club-ceibos': 'ar-cordoba', 
 
 /** Un jugador que se puede elegir. `club` es null si sale de una universidad. */
 export interface Cand { p: Player; club: string | null; zone: string }
-/** Cuántos van por puesto: treinta en total. */
-export const NEED: [Pos, number][] = [['PI', 5], ['HO', 3], ['SL', 4], ['TL', 5], ['MS', 3], ['AP', 2], ['CE', 4], ['WI', 3], ['FB', 1]];
-export const SIZE = NEED.reduce((v, [, n]) => v + n, 0);
+/** Lo mínimo por puesto: seis pilares, tres hookers y dos por cada lugar de los otros doce. */
+export const NEED: [Pos, number][] = [['PI', 6], ['HO', 3], ['SL', 4], ['TL', 6], ['MS', 2], ['AP', 2], ['CE', 4], ['WI', 4], ['FB', 2]];
+/** Cómo queda repartido un plantel completo, de cuarenta. */
+const FULL: [Pos, number][] = [['PI', 7], ['HO', 3], ['SL', 5], ['TL', 7], ['MS', 3], ['AP', 3], ['CE', 5], ['WI', 5], ['FB', 2]];
+const total = (l: [Pos, number][]) => l.reduce((v, [, n]) => v + n, 0);
+export const LEAST = total(NEED), SIZE = total(FULL);
+/** Cuántos más que el mínimo entran en un mismo puesto. */
+const SPARE = 3;
 export const clubsOfZone = (z: Zone) => [...new Set(z.leagues.flatMap((id) => systemOf('rugby', id).flatMap((l) => l.clubs)))];
 /** Cuántos comodines entran: uno de cada cuatro en las regiones grandes y hasta cuatro de cada diez en las chicas. */
 export function wildcards(zone: string): number {
@@ -73,7 +78,7 @@ function everyone(zone: string): Cand[] {
     // Donde no hay liga de clubes, la gente sale de las universidades.
     if (!z.leagues.length) {
         const rng = createRng(hashSeed(`universidades:${zone}`));
-        for (const [pos, n] of NEED) for (let i = 0; i < n * 5; i++) { const p = { ...makePlayer(rng, `uni-${zone}-${pos}-${i}`, pos, 62 - i * 0.6, 'm', rng.int(20, 25), z.land), from: z.land }; if (!used.has(fullName(p))) { used.add(fullName(p)); out.push({ p, club: null, zone }); } }
+        for (const [pos, n] of NEED) for (let i = 0; i < n * 6; i++) { const p = { ...makePlayer(rng, `uni-${zone}-${pos}-${i}`, pos, 62 - i * 0.6, 'm', rng.int(20, 25), z.land), from: z.land }; if (!used.has(fullName(p))) { used.add(fullName(p)); out.push({ p, club: null, zone }); } }
     }
     out.sort(byLevel); pools.set(zone, out);
     return out;
@@ -84,11 +89,15 @@ export function poolOf(zone: string, rivals: string[] = [], pro = true): Cand[] 
     return everyone(zone).filter((q) => !busy.has(fullName(q.p))).map((q) => (pro ? { ...q, p: turnPro(q.p) } : q));
 }
 export const countIn = (l: Cand[], pos: Pos) => l.filter((q) => q.p.pos === pos).length;
+/** Cuántos faltan para llegar al mínimo de cada puesto. */
+export const lacking = (l: Cand[]) => NEED.reduce((v, [pos, n]) => v + Math.max(0, n - countIn(l, pos)), 0);
 export const wildUsed = (l: Cand[], zone: string) => l.filter((q) => q.zone !== zone).length;
 /** Por qué no se puede sumar a ese, o null. */
 export function pickBlock(l: Cand[], q: Cand, zone: string): string | null {
-    const max = NEED.find(([p]) => p === q.p.pos)?.[1] ?? 0;
-    if (countIn(l, q.p.pos) >= max) return 'Ese puesto ya está completo';
+    const need = NEED.find(([p]) => p === q.p.pos)?.[1] ?? 0, has = countIn(l, q.p.pos);
+    if (l.length >= SIZE) return 'El plantel ya está completo';
+    if (has >= need + SPARE) return 'Ese puesto ya está completo';
+    if (has >= need && SIZE - l.length <= lacking(l)) return 'Los lugares que quedan son para los puestos que faltan';
     if (q.zone !== zone && wildUsed(l, zone) >= wildcards(zone)) return 'Ya usaste todos los comodines';
     return l.some((x) => fullName(x.p) === fullName(q.p)) ? 'Ya hay uno con ese nombre' : null;
 }
@@ -97,7 +106,8 @@ export function complete(seed: number, zone: string, had: Cand[], rivals: string
     const rng = createRng(hashSeed(`plantel:${seed}:${zone}`)), l = had.slice(), home = poolOf(zone, rivals), z = zoneById(zone)!, top = z.leagues.length ? Math.max(2, Math.ceil(SIZE / clubsOfZone(z).length) + 1) : 99;
     const away = ZONES.filter((q) => q.id !== zone && (q.land === z.land || z.leagues.length > 0) && q.leagues.length > 0).flatMap((q) => poolOf(q.id, rivals).slice(0, 40)).sort(byLevel);
     const full = (q: Cand) => q.club !== null && l.filter((x) => x.club === q.club).length >= top;
-    for (const [pos, n] of NEED) while (countIn(l, pos) < n) {
+    // Primero lo que hace falta en cada puesto; después, los que completan los cuarenta.
+    for (const [pos, n] of [...NEED, ...FULL]) while (countIn(l, pos) < n && l.length < SIZE) {
         const own = home.filter((q) => q.p.pos === pos && !pickBlock(l, q, zone)), near = own.filter((q) => !full(q)), from = (near.length ? near : own).slice(0, 14);
         const far = away.find((q) => q.p.pos === pos && !full(q) && !pickBlock(l, q, zone));
         // El comodín entra si es bastante mejor que lo que hay en casa, y no siempre.
@@ -108,7 +118,17 @@ export function complete(seed: number, zone: string, had: Cand[], rivals: string
     }
     return l;
 }
-/** Los treinta en orden de cancha: los mejores quince, el banco y el resto. */
+/** Suma inventados a un plantel hasta los cuarenta, con lo que hace falta en cada puesto. `level`: el de los que completan. */
+export function roundOut(seed: string, squad: Player[], level: number, from: string): Player[] {
+    const rng = createRng(hashSeed(`completo:${seed}`)), l = squad.slice(), used = new Set(l.map(fullName));
+    for (const [pos, n] of FULL) for (let i = l.filter((p) => p.pos === pos).length; i < n; i++) {
+        let p = makePlayer(rng, `${seed}-m${l.length}`, pos, level - rng.int(0, 4), 'm', undefined, from);
+        for (let k = 0; k < 12 && used.has(fullName(p)); k++) p = makePlayer(rng, p.id, pos, level, 'm', undefined, from);
+        used.add(fullName(p)); l.push(from === 'ARG' ? p : { ...p, from });
+    }
+    return l;
+}
+/** Los elegidos en orden de cancha: los mejores quince, el banco y el resto. */
 export const lineUp = (l: Cand[], formation = 'xv'): Player[] => rearrange('rugby', l.map((q) => q.p), formation);
 /** Los que ya están en un equipo del torneo. */
 export const rivalsIn = (league: string, past: string[] = []) => [...(leagueById('rugby', league)?.clubs ?? []), ...past];

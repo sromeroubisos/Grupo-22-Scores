@@ -5,7 +5,7 @@ import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from
 import { emblemOf } from '@/features/primera/data/emblems';
 import { leagueById } from '@/features/primera/data/leagues';
 import { findClub, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
-import { ERAS, eraOf, hasPast, oldOf, type Conf } from '@/features/primera/data/eras';
+import { eraName, ERAS, eraOf, hasPast, oldOf, type Conf, type Era } from '@/features/primera/data/eras';
 import { cuts, maxCut } from '@/features/primera/data/past';
 import { plansFor, type Plan } from '@/features/primera/season/caminos';
 import type { Path } from '@/features/primera/season/clubcups';
@@ -36,6 +36,8 @@ export const cutText = (cut: number) => (cut === 8 ? 'Cuartos de final, semifina
 
 /** Cómo se juega con conferencias, en una frase. */
 export const confText = (q: Conf | null | undefined, laps: number) => (!q ? '' : `${laps > 1 ? 'Ida y vuelta' : 'Una vez'} con los de la misma conferencia${q.cross ? ` y ${q.cross === 1 ? 'un rival' : `${q.cross} rivales`} de cada una de las otras` : ''}. El primero de cada una va arriba en la tabla.`);
+/** Cómo se jugaba ese año: los cruces, el corte y lo que tenía de distinto. */
+export const eraText = (e: Era) => [e.conf ? confText(e.conf, e.laps) : e.laps > 1 ? 'Todos contra todos, ida y vuelta.' : 'Todos contra todos, una vez.', cutText(e.cut), e.how].filter(Boolean).join(' ');
 /** La segunda etapa del alta: qué copas hay, cómo se define el título y quiénes juegan, antes de empezar. */
 export default function StartPlan({ sport, gender, league, club, fixed, extra = false, go, note, onStart, onBack }: { sport: Sport; gender: Gender; league: string; club: { id: string; name: string; kit: Kit }; /** Un equipo de antes que se eligió para jugar: va sí o sí. */ fixed?: string; /** Se suma una franquicia nueva. */ extra?: boolean; go: string; note?: ReactNode; onStart: (q: Setup) => void; onBack: () => void }) {
     const l = leagueById(sport, league)!, plans = plansFor(sport, gender, league), old = sport === 'rugby' && gender === 'm' && hasPast(league) ? oldOf(league) : undefined, eras = old ? ERAS[league] ?? [] : [], drafts = sport === 'rugby' && gender === 'm' && DRAFT_LEAGUES.includes(league);
@@ -46,7 +48,7 @@ export default function StartPlan({ sport, gender, league, club, fixed, extra = 
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Cómo se juega tu temporada</h2></header>
         <div className={s.setup}>
             <div className={n.who}><Crest id={club.id} name={club.name} kit={club.kit} size={52} /><span><strong>{club.name}</strong><small>{l.name}, {teams} equipos</small></span></div>
-            {eras.length > 0 && <><Stepper label="Formato" value={when} onChange={setWhen} options={[{ id: '', label: 'El de hoy' }, ...eras.map((q) => ({ id: q.id, label: q.name }))]} />{era && <p className={s.note}>{era.how} {confText(era.conf, era.laps)} {cutText(era.cut)}{back && ' Tu club no estaba ese año: entra igual.'}</p>}</>}
+            {eras.length > 0 && <><Stepper label="Formato de qué año" value={when} onChange={setWhen} options={[{ id: '', label: 'El de hoy' }, ...eras.map((q) => ({ id: q.id, label: eraName(q) }))]} />{era && <p className={s.note}>{eraText(era)}{back && ' Tu club no estaba ese año: entra igual.'}</p>}</>}
             {long && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa, ida y vuelta' }, { id: 'corta', label: 'Corta, una rueda' }]} />}
             {old && !era && <><Stepper label="Clasifican a playoffs" value={String(cut)} onChange={(v) => setFormat({ ...format, cut: Number(v) })} options={cuts(teams).map((q) => ({ id: String(q), label: `${q} de ${teams}` }))} /><p className={s.note}>{cutText(cut)}{maxCut(teams) < 8 && ` Con ${teams} equipos pueden clasificar hasta ${maxCut(teams)}.`}</p></>}
             {drafts && <><Stepper label="Draft al final del año" value={draft ? 'si' : 'no'} onChange={(v) => setDraft(v === 'si')} options={[{ id: 'no', label: 'No' }, { id: 'si', label: 'Sí' }]} /><p className={s.note}>{draft ? `Al terminar la temporada, los equipos eligen por turno a los mejores jóvenes, en ${DRAFT_ROUNDS} vueltas. Arranca el que salió último.` : 'Los planteles cambian solo con fichajes.'}</p></>}

@@ -2,6 +2,7 @@
  * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
  * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
  */
+import { framing, type P3, type Spot } from './encuadre.ts';
 import { DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
 import type { Sport } from '../data/model.ts';
 import { rgb } from '../data/model.ts';
@@ -705,17 +706,6 @@ export class Scene {
             if (rugby && def.id === 'detras') for (const v of [e, l]) v[2] += fw[0] * 1.8; fov = def.fov; k = cam.id === 'hombro' ? 7 : 3.6;
             const flying = rugby && b.holder < 0 && (b.y > 3.5 || (b.vy > 5 && Math.hypot(b.vx, b.vz) > 6)), aim = flying ? null : cam.aim ?? null;
             this.air += ((flying || aim ? 1 : 0) - this.air) * (1 - Math.exp(-dt * (aim ? 3 : flying ? 1.5 : 2.4)));
-            if (flying || aim) {
-                // Patada en el aire o por salir: entran la pelota y el lugar donde cae, para saber a dónde va y llegar a recibirla.
-                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), to = aim ?? { x: b.x + b.vx * t, z: b.z + b.vz * t }, dx = Math.max(-62, Math.min(62, to.x)) - b.x, dz = Math.max(-37, Math.min(37, to.z)) - b.z, gap = Math.hypot(dx, dz), mine = aim ? undefined : f.views.find((v) => v.i === cam.me), mx1 = mine ? mine.x - b.x - dx * 0.55 : 0, mz1 = mine ? mine.z - b.z - dz * 0.55 : 0, off = Math.hypot(mx1, mz1);
-                // Cuánto hay que alejarse para que entren las dos puntas: a lo ancho manda la pantalla, y hacia el fondo alcanza con menos.
-                const across = Math.abs(dz * fw[0] - dx * fw[1]), deep = Math.abs(dx * fw[0] + dz * fw[1]), half = Math.hypot(d + def.ahead, h) * Math.tan(def.fov / 2) * asp, room = Math.max(across * 0.55 + 7, off * 0.7) / half - 1;
-                const wide = Math.max(0, Math.min(aim ? 0.95 : 0.6, Math.max(room, deep / 75, gap / 130))) * this.air, go = 0.55 * this.air;
-                if (off > 9) for (const v of [e, l]) { v[0] += mx1 * 0.3 * this.air; v[2] += mz1 * 0.3 * this.air * def.follow; }
-                for (const v of [e, l]) { v[0] += dx * go; v[2] += dz * go * def.follow; }
-                for (let i = 0; i < 3; i += 2) e[i] += (e[i] - l[i]) * wide;
-                e[1] *= 1 + wide; if (!aim) fov += 0.06 * this.air; k = aim ? 3.2 : 2.6;
-            }
             const gk = cam.duel === undefined ? undefined : f.views.find((v) => v.gk && v.team !== cam.duel), me = f.views.find((v) => v.i === cam.me);
             if (gk && gk.i === cam.me) {
                 // Atajando: la cámara va detrás del arco, por encima del travesaño, y entran las dos.
@@ -728,14 +718,23 @@ export class Scene {
                 for (const v of fw[0] && !fw[1] ? [l] : [e, l]) { v[0] += dx * 0.5; v[2] += dz * 0.5 * def.follow; }
                 for (let i = 0; i < 3; i++) e[i] += (e[i] - l[i]) * wide;
             }
-            else if (me && !aim && cam.id !== 'aerea') {
+            else if (me && cam.id !== 'aerea') {
                 // El que manejás siempre en cuadro: si quedó atrás o a un costado de la pelota, la cámara se corre hasta agarrarlo.
                 const dx = me.x - x, dz = me.z - z, a = dx * fw[0] + dz * fw[1], c = dz * fw[0] - dx * fw[1];
                 const pitch = Math.atan2(e[1] - l[1], d + def.ahead), back = d - e[1] / Math.tan(pitch + fov / 2) - 1.5, side = Math.hypot(d + a, e[1]) * Math.tan(fov / 2) * asp * 0.82;
                 const A = a < -back ? Math.max(-10, a + back) : 0, C = Math.abs(c) > side ? Math.sign(c) * Math.min(14, Math.abs(c) - side) : 0;
                 for (const v of [e, l]) { v[0] += A * fw[0] - C * fw[1]; v[2] += A * fw[1] + C * fw[0]; }
             }
-            if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += Math.min(0.08, (b.y - 5) * 0.02); }
+            if (flying || aim) {
+                // Patada en el aire o por salir: la cámara se aleja, sin girar, hasta que entran el que manejás, la pelota y el lugar donde cae. Si no alcanza, el jugador no se pierde nunca.
+                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), to = aim ?? { x: b.x + b.vx * t, z: b.z + b.vz * t }, open = asp < 1 ? fov * 1.25 : fov;
+                const spots: Spot[] = [{ at: [Math.max(-62, Math.min(62, to.x)), 0, Math.max(-39, Math.min(39, to.z))], edge: [0.9, 0.86, 0.8] }, { at: [b.x, b.y, b.z], edge: [0.92, 0.9, 0.86] }];
+                if (me) for (const y of [0, 2.1]) spots.push({ at: [me.x, y, me.z], fixed: true, edge: [0.8, 0.78, 0.62] });
+                // Si justo quedó afuera (te tocó uno que estaba lejos), llega más rápido.
+                const late = !this.first && framing(this.eye as P3, this.look as P3, this.fov, asp, spots.filter((q) => q.fixed), 0).some((v) => Math.abs(v) > 0.05); if (late) this.air += (1 - this.air) * (1 - Math.exp(-dt * 8));
+                const by = framing(e as P3, l as P3, open, asp, spots, asp < 1 ? 110 : 82); for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i] * this.air;
+                k = late ? 6.5 : aim ? 3.2 : 2.6;
+            } else if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += Math.min(0.08, (b.y - 5) * 0.02); }
         }
         this.fwd = fw;
         // El emblema mira a la cámara, también en la repetición y en las patadas.

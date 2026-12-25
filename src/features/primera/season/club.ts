@@ -3,7 +3,7 @@
  * carrera tomás uno real y jugás en su liga de verdad (`real`). Jugás la liga de tu división y la copa,
  * y con los créditos y los puntos de entrenamiento lo hacés crecer. Todo sale de la semilla guardada en `rng`.
  */
-import { ASKED, capacity, GRADE, people, PERMIT, sizeHolding, turnout, type Ground } from '../data/ground.ts';
+import { ASKED, capacity, GRADE, LAWN, people, PERMIT, sizeHolding, SIZES, turnout, type Ground } from '../data/ground.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
 import { nameOf, realNames, spare,
     BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, findClub, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel,
@@ -39,8 +39,8 @@ import { spotFor, type Places } from './zones.ts';
 import { stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
 import { calledAway, WINDOW, windowsOf } from './windows.ts';
 import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, type Draft } from './draft.ts';
-import { fullName } from './plantel.ts';
-import { kept, PLACE, MAX_STAGE, NO_WORKS, stands, withParts, workCost, workDays, WORKS, type Work } from './works.ts';
+import { fullName, roundOut, SIZE } from './plantel.ts';
+import { buildDays, kept, placeOf, MAX_STAGE, NO_WORKS, stands, withParts, workCost, workDays, WORKS, type Build, type Work } from './works.ts';
 import { countryOf } from '../data/names.ts';
 import { fixture, quick, splitRounds, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { bracketOf, emptyBracket, type Stage } from './bracket.ts';
@@ -59,7 +59,7 @@ export const FACILITIES: { id: Facility; label: string; hint: string }[] = [
     { id: 'medico', label: 'Cuerpo médico', hint: 'Recuperan antes y se lesionan por menos fechas.' },
 ];
 /** `MAX_SIGN`: fichajes por temporada. */
-export const MAX_LEVEL = 5, MAX_SQUAD = 34, MAX_SIGN = 6;
+export const MAX_LEVEL = 5, MAX_SQUAD = SIZE + 5, MAX_SIGN = 6;
 /** Cuántos entran en el plantel. En Mi Club son más: los de un sobre se quedan todos. */
 export const squadMax = (c: Pick<Career, 'ut'>) => (c.ut ? 50 : MAX_SQUAD);
 export interface Season { n: number; /** La primera etapa del año, donde hay dos. */ pre?: { div: number; pos: number; cup: string }; /** -1 es la Liga Continental de las partidas de antes. */ div: number; /** Hasta dónde llegó en la Copa Continental. */ conti?: string; pos: number; cup: string; move: -1 | 0 | 1; /** Hasta dónde llegó en la copa de la división. */ local?: string; /** Objetivos cumplidos. */ goals?: number; /** Hasta dónde llegó en la Copa de Campeones. */ champs?: string; /** Cómo se llamaba, si no era esa. */ extra?: string; /** Las copas que ganó ese año antes de la última. */ cups?: string[]; /** Goleador y figura del año. */ top?: { name: string; g: number }; star?: string; /** Cómo terminaron la liga y las copas. Falta en las temporadas de antes. */ rec?: YearRec; /** En qué lugar quedó para clasificar, si la final lo cambió: primero el campeón, después el otro finalista y el resto según la tabla. */ place?: number }
@@ -91,7 +91,7 @@ export interface Career {
     /** Los que ya no están. */ legends: Legend[]; /** Despedidas por mostrar. */ byes: Legend[]; /** Los que juegan en otro club. */ ex: Ex[];
     /** Ganados, empatados y perdidos contra cada rival, desde siempre. */ h2h: Record<string, [number, number, number]>;
     bid: Bid | null; /** Confianza de la dirigencia, de 0 a 100. */ trust: number; /** Fichajes hechos en la temporada. */ signed: number;
-    works: Record<Work, number>; /** La obra en marcha. */ site: { id: Work; left: number } | null;
+    works: Record<Work, number>; /** La obra en marcha. */ site: { id: Build; left: number } | null;
     /** Títulos por festejar. */ party: Party[];
     /** Lo que quedó abierto de otras decisiones, y las últimas que salieron. */ threads: Thread[]; recent: string[];
     /** El desafío semanal: cómo va y cuántos se cumplieron. */ week: Streak; weeks: number;
@@ -112,9 +112,15 @@ export interface Career {
 }
 export type World = Partial<Record<Region, string[][]>>;
 /** Una partida guardada con una versión anterior, puesta al día; null si no se puede. */
-export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? byRating(q) : q); }
+export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? greener(byRating(q)) : q); }
+const stageOf = (c: Pick<Career, 'fac' | 'works'>, id: Build) => (id === 'estadio' ? c.fac.estadio : c.works[id]);
+/** ¿Es una división de las más altas de su torneo? En el NOA lo son el Regional A, el Anual Tucumano y la Liga Norte Grande. */
+const topFlight = (c: Career, div: number) => (c.real ? (c.real.noa ? [0, 4, 5].includes(div) : (c.real.tiers[div]?.up ?? 0) < 0) : div === 0);
+/** En la división más alta se juega siempre en una cancha buena: el pasto arranca, como mínimo, en el nivel que pide la liga. */
+const LEVELED = GRADE.indexOf(LAWN);
+function greener(c: Career): Career { return c.works && topFlight(c, c.div) && c.works.cesped < LEVELED ? { ...c, works: { ...c.works, cesped: LEVELED } } : c; }
 /** Una obra empezada cuando tardaban más no dura más que las de ahora. */
-function sooner(c: Career | null): Career | null { const s = c?.site, most = s && c.works ? workDays(s.id, c.works[s.id]) : 0; return s && most > 0 && s.left > most ? { ...c, site: { ...s, left: most } } : c; }
+function sooner(c: Career | null): Career | null { const s = c?.site, most = s && c.works ? buildDays(s.id, stageOf(c, s.id)) : 0; return s && most > 0 && s.left > most ? { ...c, site: { ...s, left: most } } : c; }
 function migrate(c: Career): Career | null {
     if (c?.v === CAREER_VERSION) {
         // Una temporada empezada antes de que hubiera copa de la división la suma en lo que queda, si hay lugar.
@@ -331,18 +337,21 @@ export function newCareer(opt: { /** Con división de Desarrollo en Mi Club: qu�
     // Un club nuevo de otra región junta gente de varios de sus países.
     const folk = region === 'ar' || was ? [land] : regionInfo(region).folk, tactics = { ...clubTactics(sport, opt.club) };
     if (!opt.from) tactics.formation = sport === 'hockey' ? '433' : 'xv';
+    const fresh = !!open && !opt.from && sport === 'rugby' && gender === 'm';
     const dev = opt.dev && !open && !opt.from ? openDev(sport, gender, `${seed}`, divs[divs.length - 1].length, local ? toWorld(low) : low, regionInfo(region).folk, opt.dev.clubs, opt.dev.here, opt.club.name) : null;
     if (dev) { divs.push(dev.ids); if (opt.dev!.here) { div = divs.length - 1; level = low - 5; } }
     const c: Career = {
         v: CAREER_VERSION, sport, gender, rng: rng.state, season: 1,
         you: { ...opt.club, id: ME, gender, level: Math.round(level), group: 'propio', squad: undefined, tactics: undefined },
-        squad: open && was ? realSquad(sport, was, level, tactics.formation, rng) : makeSquad(sport, `${opt.from ?? opt.club.name}:${seed}`, level, gender, tactics.formation, 3, folk).map((p, i) => (folk[i % folk.length] === 'ARG' ? p : { ...p, from: folk[i % folk.length] })), tactics,
+        squad: open && was ? realSquad(sport, was, level, tactics.formation, rng) : makeSquad(sport, `${opt.from ?? opt.club.name}:${seed}`, level, gender, tactics.formation, fresh ? 0 : 3, folk).map((p, i) => (folk[i % folk.length] === 'ARG' ? p : { ...p, from: folk[i % folk.length] })), tactics,
         credits: 600, points: 12,
-        fac: { estadio: opt.from ? clamp(Math.round((level - 42) / 10), 1, 4) : 1, entrenamiento: 1, inferiores: 1, medico: 1 },
+        fac: { estadio: opt.from ? clamp(Math.round((level - 42) / 10), 1, 4) : open ? clamp(Math.round((level - 42) / 10) - 1, 1, 3) : 1, entrenamiento: 1, inferiores: 1, medico: 1 },
         divs, div, results: [], cal: [], day: 0,
         cup: { size: 0, pairs: [], results: [], out: null }, market: [], adj: {}, history: [], news: [], nextId: 1, closed: null, live: false, ...office(), ...depth(),
         ...(dev ? { dev: divs.length - 1, guests: dev.made } : {}), ...(open ? { real: open.real } : {}), ...(open || opt.from ? { ut: null } : {}), ...(region !== 'ar' ? { region } : {}),
     };
+    // Una franquicia nueva sin plantel elegido completa el suyo con inventados: tiene el mismo largo que uno elegido.
+    if (fresh && !opt.club.squad) c.squad = roundOut(`${opt.club.name}:${seed}`, c.squad, level - 6, land);
     // Un club retocado a mano arranca con sus jugadores.
     const mine = (p: Player) => (local ? locally(p, LOCAL_TOP) : structuredClone(p));
     opt.club.squad?.forEach((p, i) => { if (c.squad[i]) c.squad[i] = { ...mine(p), id: c.squad[i].id }; else if (i < MAX_SQUAD) c.squad.push({ ...mine(p), id: `yo-m${i}` }); });
@@ -428,7 +437,7 @@ function openLocal(c: Career) {
 export const localName = (c: Pick<Career, 'real' | 'dev'>, div: number) => commonOf(c, div)?.name ?? `Copa de ${div ? 'la ' : ''}${divisionName(div, c)}`;
 export const localRound = (c: Career) => { const l = c.local; return !l ? '' : l.byes.length && l.pairs.length ? 'Primera ronda' : roundName((l.pairs.length || 1) * 2); };
 function openSeason(c: Career, rng: Rng) {
-    let total: number, cups = 0;
+    let total: number, cups = 0; c.works = greener(c).works;
     // El calendario se sortea todos los años: nunca se juega en el mismo orden.
     // Va con su propio azar: lo demás de la temporada no cambia por el sorteo.
     const lot = createRng(hashSeed(`sorteo:${rng.state >>> 0}`));
@@ -584,7 +593,9 @@ function applyEdit(c: Career) {
     if (e.up !== undefined && r.tiers[i].up >= 0) r.tiers[i].swap = e.up;
     if (e.down !== undefined) { const kids = below(r.tiers, i); kids.forEach((k, j) => { r.tiers[k].swap = kids.length === 1 ? e.down! : Number(j < e.down!); }); }
     const out = new Set(e.out.filter((id) => id !== ME)); c.divs = c.divs.map((d) => (d.filter((id) => !out.has(id)).length >= 4 ? d.filter((id) => !out.has(id)) : d));
-    for (const id of e.add) if (!c.divs.some((d) => d.includes(id)) && c.divs[i].length < MAX_DIVISION && findClub(c.sport, id)) { c.divs[i].push(id); if (e.squads?.[id]) r.squads = { ...r.squads, [id]: e.squads[id] }; }
+    // El que se suma desde otra división de la pirámide deja la suya. Si esa queda con muy pocos, no se juega más.
+    for (const id of e.add) if (id !== ME && !c.divs[i].includes(id) && c.divs[i].length < MAX_DIVISION && findClub(c.sport, id)) { c.divs = c.divs.map((d) => d.filter((q) => q !== id)); c.divs[i].push(id); if (e.squads?.[id]) r.squads = { ...r.squads, [id]: e.squads[id] }; }
+    c.divs.forEach((d, j) => { if (j !== c.div && d.length && d.length < LEAST) { for (const t of r.tiers) if (t.up === j) t.up = r.tiers[j].up; r.tiers[j].up = -1; c.divs[j] = []; } });
     // El que se fue vuelve a ser el de siempre.
     if (r.squads) for (const id of Object.keys(r.squads).sort()) if (!c.divs.some((d) => d.includes(id))) delete r.squads[id];
 }
@@ -739,7 +750,8 @@ function paceOf(c: Career, extra = false): number {
 export function others(c: Career, whole = false): Around[] {
     const was = c.open?.was;
     if (was) { const back = new Map(Object.entries(was)), open = { seed: c.open!.seed, adj: c.open!.adj }; return swapIds(others({ ...swapIds(c, back), open }, whole), flip(back)); }
-    const done = whole || c.closed ? 1 : paceOf(c);
+    // Aunque a tu liga no le queden fechas, puede faltar la final de una copa. En el NOA, para la reclasificación, las otras zonas sí tienen que estar terminadas.
+    const done = whole || c.closed ? 1 : c.real?.noa ? paceOf(c) : Math.min(0.99, paceOf(c));
     const at = { ...c, adj: c.open?.adj ?? c.adj, conti: undefined }, seed = c.open?.seed ?? yearSeed(c);
     const n = c.real?.noa, level = (id: string) => levelOf(at, id);
     if (!n) return tours(c).map((t) => playTour(c.sport, t, seed, level, done));
@@ -845,12 +857,13 @@ const LENT = '#7c858e';
 /** Dónde se juega de local: en el propio o, si no cumple, en uno prestado. */
 const playedOn = (c: Career): Ground => (lentOut(c) ? { name: 'Cancha prestada', size: sizeHolding(seatsAsked(c)), seats: LENT, roof: LENT, fill: 0.3 } : groundOf(c));
 /** El estadio propio: el tamaño y las tribunas salen de las obras, y la gente, de la hinchada. */
-export const groundOf = (c: Career): Ground => ({ ...c.you.ground, size: c.fac.estadio, more: moreOf(c), turf: GRADE[c.works.cesped ?? 0], lights: GRADE[c.works.luces ?? 0], fill: Math.min(0.97, turnout(c.fans) + 0.02 * (c.works.luces ?? 0)),
-    club: { sede: c.works.sede, cancha: c.works.cancha, entrenamiento: c.fac.entrenamiento, inferiores: c.fac.inferiores, medico: c.fac.medico }, ...(c.site && { site: { at: PLACE[c.site.id], done: 1 - c.site.left / (workDays(c.site.id, c.works[c.site.id]) || 1) } }) });
+export const groundOf = (c: Career): Ground => ({ ...c.you.ground, size: c.fac.estadio, more: moreOf(c), turf: Math.max(GRADE[c.works.cesped ?? 0], topFlight(c, c.div) ? LAWN : 0), lights: GRADE[c.works.luces ?? 0], fill: Math.min(0.97, turnout(c.fans) + 0.02 * (c.works.luces ?? 0)),
+    club: { sede: c.works.sede, cancha: c.works.cancha, entrenamiento: c.fac.entrenamiento, inferiores: c.fac.inferiores, medico: c.fac.medico }, ...(c.site && { site: { at: placeOf(c.site.id), done: 1 - c.site.left / (buildDays(c.site.id, stageOf(c, c.site.id)) || 1) } }) });
 export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c, id)): MatchTeam {
     const ground = id === ME ? playedOn(c) : undefined;
     if (ground) return { id: ME, name: c.you.name, short: c.you.short, kit: c.you.kit, players: c.squad.map((p) => { const up = loyalty(c.files[p.id]), sk = { ...p.sk }; if (up) for (const k of Object.keys(sk).sort() as SkillKey[]) sk[k] = clamp(sk[k] + up, 12, roof(c)); return { ...p, sk }; }), tactics: c.tactics, stadium: ground.size!, ground };
     const club = clubOf(c, id), t = crossed(c, id) ? teamAs(c.sport, club, amateurs(c), level) : rawTeam(c.sport, club, level), slots = slotsOf(c.sport, t.tactics.formation), left = c.gone?.[id];
+    if (topFlight(c, c.divs.findIndex((d) => d.includes(id)))) t.ground = { ...t.ground, turf: Math.max(LAWN, t.ground?.turf ?? t.stadium) };
     if (left) t.players = without(t.players, left, id, c.gender, countryOf(id, club.group));
     // El que se fue juega ahí de verdad, si le da para ser titular.
     const old = c.ex.filter((q) => q.club === id);
@@ -1135,7 +1148,11 @@ export function advance(prev: Career, played: Played | null): Career {
     for (const p of c.squad) { p.energy = clamp(Math.round(p.energy + recover(c, p)), 0, 100); if (p.inj > 0 && --p.inj === 0) { delete p.ban; if (p.sel) home(c, p, rng); } }
     if (c.cal[c.day + 1]) release(c);
     bench(c);
-    if (c.site && --c.site.left <= 0) { const w = WORKS.find((q) => q.id === c.site!.id)!, n = c.works[w.id]++; c.site = null; c.fans = clamp(c.fans + 4, 0, 100); c.news.push(`Terminó la obra. ${w.label}: ${w.stages[n].toLowerCase()}.`); }
+    if (c.site && --c.site.left <= 0) {
+        const { id } = c.site; c.site = null; c.fans = clamp(c.fans + 4, 0, 100);
+        if (id === 'estadio') { c.news.push(`Terminó la obra. Estadio: ${SIZES[c.fac.estadio].toLowerCase()}.`); c.fac.estadio = Math.min(MAX_LEVEL, c.fac.estadio + 1); }
+        else { const w = WORKS.find((q) => q.id === id)!, n = c.works[id]; c.works[id] = Math.min(MAX_STAGE, n + 1); c.news.push(`Terminó la obra. ${w.label}: ${w.stages[n].toLowerCase()}.`); }
+    }
     c.day++; c.ask = null; ripe(c); c.inf ??= youthOf(prev); if (c.day % BET_EVERY === 0) push(c.inf);
     if (c.offers.length && c.day >= SPONSOR_DAYS) { c.offers = []; c.news.push('Los patrocinadores se cansaron de esperar. Este año jugás sin ninguno.'); }
     if (c.day % 3 === 0) refreshMarket(c, rng);
@@ -1739,11 +1756,12 @@ export function startWork(prev: Career, id: Work): Career {
     const c = copy(prev), n = c.works[id]; c.credits -= workCost(id, n, purse(c)); c.site = { id, left: workDays(id, n) };
     return c;
 }
+const siteText = (c: Career, id: Build) => (c.site!.id === id ? `En obra: ${c.site!.left} ${c.site!.left === 1 ? 'fecha' : 'fechas'}` : 'Hay otra obra en marcha');
 /** Por qué no se puede empezar la etapa que sigue, o null. */
 export function workBlock(c: Career, id: Work): string | null {
     const w = WORKS.find((q) => q.id === id)!, n = c.works[id], f = FACILITIES.find((q) => q.id === w.need.fac)!;
     if (n >= MAX_STAGE) return 'Terminada';
-    if (c.site) return c.site.id === id ? `En obra: ${c.site.left} ${c.site.left === 1 ? 'fecha' : 'fechas'}` : 'Hay otra obra en marcha';
+    if (c.site) return siteText(c, id);
     if (c.fac[w.need.fac] < w.need.lv) return `Pide ${f.label.toLowerCase()} de nivel ${w.need.lv}`;
     const short = workCost(id, n, purse(c)) - c.credits;
     return short > 0 ? `Faltan ${short}` : null;
@@ -1821,26 +1839,30 @@ export function train(prev: Career, id: string, k: SkillKey): Career {
     c.points -= cost; p.sk[k] += n;
     return c;
 }
+/** Lo que cuesta cada nivel, en fechas de ingresos. En el Modo carrera, agrandar el estadio es la inversión más grande que hay: no pide una capacidad, así que el freno es el precio. Donde se juega más, sale más: lleva las mismas temporadas en todos los torneos. */
+const STEP = [0, 2.5, 6, 12, 19], BIG = [0, 8, 16, 28, 42];
 /** Lo que cuesta pasar del nivel `lv` al que sigue. Como las obras, va según la división. */
-export const upgradeCost = (lv: number, c: Career) => Math.round((purse(c) * ([0, 2.5, 6, 12, 19][lv] ?? 0)) / 10) * 10;
+export const upgradeCost = (lv: number, c: Career, f?: Facility) => Math.round((purse(c) * (c.real && f === 'estadio' ? (BIG[lv] ?? 0) * Math.max(1, Math.min(1.7, c.cal.length / 20)) : STEP[lv] ?? 0)) / 10) * 10;
 /** Por qué no se puede mejorar una instalación, o null. El estadio, en Mi Club, crece a medida que se sube de división. */
 export function upgradeBlock(c: Career, f: Facility): string | null {
-    const lv = c.fac[f], short = upgradeCost(lv, c) - c.credits;
+    const lv = c.fac[f], short = upgradeCost(lv, c, f) - c.credits;
     if (lv >= MAX_LEVEL) return 'Al máximo';
     if (f === 'estadio' && lv >= sizeAllowed(c, c.div)) { let i = c.div; while (i > 0 && sizeAllowed(c, i) <= lv) i--; return `Se habilita en ${divisionName(i, c)}`; }
+    if (f === 'estadio' && c.site) return siteText(c, f);
     return short > 0 ? `Faltan ${short}` : null;
 }
 export function upgrade(prev: Career, f: Facility): Career {
     if (upgradeBlock(prev, f)) return prev;
-    const c = copy(prev), cost = upgradeCost(c.fac[f], c);
-    c.inf ??= youthOf(prev);
-    c.credits -= cost; c.fac[f]++;
+    const c = copy(prev), cost = upgradeCost(c.fac[f], c, f);
+    c.inf ??= youthOf(prev); c.credits -= cost;
+    // El estadio es una obra: se paga al empezar y crece cuando termina. Lo demás queda listo en el momento.
+    if (f === 'estadio') c.site = { id: f, left: buildDays(f, c.fac[f]) }; else c.fac[f]++;
     return c;
 }
 /** Lo próximo para hacer crecer al club: lo más barato de lo que ya se puede pedir. `short`: los créditos que faltan. */
 export function nextStep(c: Career): { what: string; label: string; at: 'estadio' | 'club'; cost: number; short: number } | null {
     const l = [
-        ...FACILITIES.filter((f) => c.fac[f.id] < MAX_LEVEL && (f.id !== 'estadio' || c.fac.estadio < sizeAllowed(c, c.div))).map((f) => ({ what: f.id as string, label: f.label, at: f.id === 'estadio' ? 'estadio' as const : 'club' as const, cost: upgradeCost(c.fac[f.id], c) })),
+        ...FACILITIES.filter((f) => c.fac[f.id] < MAX_LEVEL && (f.id !== 'estadio' || (!c.site && c.fac.estadio < sizeAllowed(c, c.div)))).map((f) => ({ what: f.id as string, label: f.label, at: f.id === 'estadio' ? 'estadio' as const : 'club' as const, cost: upgradeCost(c.fac[f.id], c, f.id) })),
         ...(c.site ? [] : WORKS.filter((w) => c.works[w.id] < MAX_STAGE && c.fac[w.need.fac] >= w.need.lv).map((w) => ({ what: w.id as string, label: w.label, at: 'estadio' as const, cost: workCost(w.id, c.works[w.id], purse(c)) }))),
     ].sort((a, b) => a.cost - b.cost || a.what.localeCompare(b.what))[0];
     return l ? { ...l, short: Math.max(0, l.cost - c.credits) } : null;
