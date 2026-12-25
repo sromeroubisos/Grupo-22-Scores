@@ -68,12 +68,14 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
 }
 /** Las divisiones que ascienden a `i`. */
 export const below = (tiers: Tier[], i: number): number[] => tiers.flatMap((t, k) => (t.up === i ? [k] : []));
-/** Cuántos bajan de `i`. */
+/** Con cuántos clubes una división no manda a nadie arriba, donde varias ascienden a la misma. */
+const FEW = 4;
+/** Cuántos bajan de `i`. Si cuelgan varias, de cada una sube solo el campeón: no baja nadie más que los que suben. */
 export function drops(tiers: Tier[], divs: string[][], i: number): number {
     const kids = below(tiers, i);
     if (!kids.length) return 0;
-    const cap = Math.max(1, Math.floor(divs[i].length / 4));
-    return Math.min(cap, kids.reduce((v, k) => v + tiers[k].swap, 0));
+    const cap = Math.max(1, Math.floor(divs[i].length / 4)), want = kids.reduce((v, k) => v + tiers[k].swap, 0);
+    return Math.min(cap, want, kids.length > 1 ? kids.filter((k) => divs[k].length > FEW).length : want);
 }
 /** Cuántos suben de `i`. Donde varias ligas ascienden a la misma, sube el campeón. */
 export function climbs(tiers: Tier[], divs: string[][], i: number): number {
@@ -112,12 +114,13 @@ export function reshuffle(real: Real, divs: string[][], orders: string[][], me: 
     const out = divs.map((d) => d.slice()), { tiers } = real;
     const move = (id: string, a: number, b: number) => { out[a] = out[a].filter((q) => q !== id); out[b].push(id); };
     tiers.forEach((_, i) => {
-        const kids = below(tiers, i), n = drops(tiers, divs, i);
+        // El campeón propio sube siempre, también desde una división donde nadie más tendría lugar.
+        const kids = below(tiers, i), n = drops(tiers, divs, i) || Number(kids.length > 1 && kids.some((q) => orders[q][0] === me));
         if (!n) return;
         const down = orders[i].slice(-n);
         if (kids.length === 1) { for (const id of orders[kids[0]].slice(0, n)) move(id, kids[0], i); for (const id of down) move(id, i, kids[0]); return; }
         // Los campeones de cada liga pelean los lugares; el que ya se quedó con pocos clubes no manda a nadie.
-        const champs = kids.filter((q) => divs[q].length > 4 || orders[q][0] === me).map((q) => ({ q, id: orders[q][0] })).sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id)).slice(0, n);
+        const champs = kids.filter((q) => divs[q].length > FEW || orders[q][0] === me).map((q) => ({ q, id: orders[q][0] })).sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id)).slice(0, n);
         for (const { q, id } of champs) { real.home[id] = tiers[q].id; move(id, q, i); }
         for (const id of down.slice(-champs.length)) {
             const at = tiers.findIndex((t) => t.id === real.home[id]), to = kids.includes(at) ? at : kids.slice().sort((a, b) => out[a].length - out[b].length || a - b)[0];

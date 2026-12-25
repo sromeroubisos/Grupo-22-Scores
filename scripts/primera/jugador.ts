@@ -1,12 +1,13 @@
 /*
- * Un jugador automático contra la máquina, para medir qué tan difícil es: npx tsx scripts/primera/jugador.ts <corre|juega> <n> [15|7] [dificultades] [cómo viene, de -1 a 1: la dificultad se adapta] [desde qué partido]
- * `corre` va derecho al ingoal y nada más. `juega` finta con la marca encima, pasa cuando lo encierran y tacklea con el botón.
+ * Un jugador automático contra la máquina, para medir qué tan difícil es: npx tsx scripts/primera/jugador.ts <corre|juega|pesca> <n> [15|7] [dificultades] [cómo viene, de -1 a 1: la dificultad se adapta] [desde qué partido]
+ * `corre` va derecho al ingoal y nada más. `juega` finta con la marca encima, pasa cuando lo encierran y tacklea con el botón. `pesca` es lo mismo, pescando en el verde en todos los rucks del rival.
  */
 import { makeSquad, defaultTactics, type MatchTeam } from '../../src/features/primera/data/model';
 import { createMatch } from '../../src/features/primera/match/run';
 import { DT, emptyInput, feed, type Difficulty } from '../../src/features/primera/match/core';
 
 const [how = 'corre', n = '4', size = '15', levels = 'facil,normal,dificil,leyenda', adapts, from = '0'] = process.argv.slice(2);
+const play = how !== 'corre';
 const team = (id: string): MatchTeam => {
     const tactics = { ...defaultTactics('rugby'), ...(size === '7' ? { formation: 'seven' } : {}) } as MatchTeam['tactics'];
     return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, 65, 'm', tactics.formation), tactics, stadium: 1 };
@@ -27,20 +28,19 @@ for (const difficulty of levels.split(',') as Difficulty[]) {
             if (m.phase === 'play' && m.ball.holder >= 0 && m.bodies[m.ball.holder].team === 0 && me) {
                 inp.mx = at; inp.sprint = true;
                 const foe = m.nearest(1, me.x + at, me.z, (b: { lock: number }) => b.lock <= 0), d = foe ? Math.hypot(foe.x - me.x, foe.z - me.z) : 99;
-                if (how === 'juega') {
+                if (play) {
                     if (d < 6) inp.mz = me.z > foe.z ? 0.7 : -0.7;
                     if (d < 2.4 && rnd() < 0.09) { if (rnd() < 0.55) press.c = true; else { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } }
                 }
                 if (me.x * at > 50) press.a = s % 8 < 2;
             } else if (m.phase === 'play' && m.poss === 1 && m.ball.holder >= 0 && me) {
                 const c = m.bodies[m.ball.holder], d = Math.hypot(c.x - me.x, c.z - me.z);
-                if (how === 'juega') { inp.mx = (c.x + c.vx * 0.3 - me.x) / (d || 1); inp.mz = (c.z + c.vz * 0.3 - me.z) / (d || 1); inp.sprint = true; }
+                if (play) { inp.mx = (c.x + c.vx * 0.3 - me.x) / (d || 1); inp.mz = (c.z + c.vz * 0.3 - me.z) / (d || 1); inp.sprint = true; }
                 if (d < 1.9) press.b = rnd() < 0.2;
             } else if (m.phase === 'base' && m.poss === 0) { if (m.pt > 0.3 && s % 10 === 0) { if (rnd() < 0.75) { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } else press.c = true; } }
-            else if (m.phase === 'ruck' || m.phase === 'maul') press.a = s % 30 === 0;
+            else if (m.phase === 'ruck' || m.phase === 'maul') { press.a = s % 30 === 0; if (how === 'pesca' && m.phase === 'ruck' && m.poss === 1 && m.meter?.alert) press.b = s % 4 === 0; }
             else if (m.phase === 'scrum') press.a = !!m.meter && m.meter.v > 0.66 && m.meter.v < 0.9 && (Math.floor(m.pt) % 3 > 0); // un compás de cada tres se le pasa
-            else if (m.phase === 'line' && m.meter) press.a = how === 'juega' && m.meter.v > m.meter.lo + 0.04 && m.meter.v < m.meter.hi;
-            else if (m.phase === 'ruck' && how === 'juega' && m.poss === 1 && m.meter?.alert) press.b = s % 20 === 0;
+            else if (m.phase === 'line' && m.meter) press.a = play && m.meter.v > m.meter.lo + 0.04 && m.meter.v < m.meter.hi;
             // A los palos: apunta al medio de lo verde con el error de una mano (unos cinco centésimos).
             else if (m.phase === 'place' && m.placeKick?.team === 0 && m.meter) { const mid = (m.meter.lo + (m.meter.hi ?? 1)) / 2; if (!hold && Math.abs(m.meter.v - mid) < 0.02) hold = 1 + Math.floor(rnd() * 7); else if (hold && --hold === 0) press.b = true; }
             else if (m.phase === 'restart' || m.phase === 'touch') press.b = s % 80 < 34;

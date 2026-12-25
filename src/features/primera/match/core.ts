@@ -336,7 +336,7 @@ export abstract class Match {
      * A qué ritmo va: nadie corre a fondo los ochenta minutos. Cerca de la pelota se corre, lejos se trota o se camina,
      * y se pica solo si quedó muy lejos de su lugar. Con `frac` 1 va a la pelota y no se guarda nada.
      */
-    private pace(b: Body, d: number, frac: number): number {
+    protected pace(b: Body, d: number, frac: number): number {
         const top = this.topSpeed(b) * frac;
         if (frac >= 1 || b.pos === 'AR') return top;
         // Con la pelota quieta en el piso todos se acomodan al paso o al trote.
@@ -349,11 +349,17 @@ export abstract class Match {
         // El que ya está parado no sale por un ajuste de medio metro: espera a que valga la pena. Lejos de la pelota, más todavía.
         const sp = Math.hypot(b.vx, b.vz), mine = b.i === this.ctl || b.i === this.ball.holder, least = this.spring(b);
         const idle = b.anim === 'move' && !mine && sp < 0.6 && d < 0.9 + clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 8) / 12, 0, 1) * 1.5;
-        const v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.4, Math.sqrt(11 * d));
+        const calm = mine ? 0 : this.calm(b), v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.4, Math.sqrt((11 - calm * 5) * d));
         // Nadie sale disparado: el primer paso es corto, y cuanto más rápido va, menos le queda para acelerar. Frenar cuesta menos.
         const up = v > sp ? (4.6 + Math.min(sp, 1.6) * 1.9) * (1 - clamp((sp - 4) / 10, 0, 0.45)) : 8.5;
-        this.push(b, d > 0.05 ? (dx / d) * v : 0, d > 0.05 ? (dz / d) * v : 0, mine ? 13 : Math.max(least, frac >= 1 ? 8.5 : 0, up));
+        const wx = d > 0.05 ? (dx / d) * v : 0, wz = d > 0.05 ? (dz / d) * v : 0, acc = mine ? 13 : Math.max(least, frac >= 1 ? 8.5 : 0, up);
+        // Con calma, la fuerza va con lo que hay que corregir: lo poco se corrige de a poco, lo mucho sigue siendo un pique.
+        this.push(b, wx, wz, calm ? Math.min(acc, acc + (0.7 + Math.hypot(wx - b.vx, wz - b.vz) * 3 - acc) * calm) : acc);
     }
+    /** Cuánta calma tiene para acomodarse, de 0 a 1: 0 corrige siempre con todo. Lo decide cada deporte. */
+    protected calm(b: Body): number { return b ? 0 : 0; }
+    /** Hasta qué distancia se hacen lugar dos que corren sueltos; 0, solo se empujan si se pisan. */
+    protected elbow(a: Body, b: Body): number { return a && b ? 0 : 0; }
     /** Cuánto le pide el stick en contra de lo que trae: 0 sigue derecho, 1 quiere volver a toda carrera. A más velocidad, más cuesta. */
     protected swerve(b: Body, mx: number, mz: number) { const v = Math.hypot(b.vx, b.vz), m = Math.hypot(mx, mz); return m < 0.1 ? 0 : clamp((0.7 - (b.vx * mx + b.vz * mz) / ((v || 1) * m)) / 1.4, 0, 1) * clamp((v - 4) / 4, 0, 1); }
     protected push(b: Body, wx: number, wz: number, acc = 13) {
@@ -391,6 +397,14 @@ export abstract class Match {
                 const b = L[j];
                 if (b.out > 0 || b.anim === 'bind' || b.anim === 'fall') continue;
                 const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+                if (d2 < 1.7 && d2 > 1e-6) {
+                    const R = this.elbow(a, b), d = Math.sqrt(d2);
+                    if (d < R) {
+                        // Entre compañeros se abren un poco, corriendo y no resbalando. Al que lleva la pelota, o al que manejás vos, no lo corre nadie.
+                        const p = Math.min(9, (R - d) * 22) * DT, fa = a.i === this.ball.holder || a.i === this.ctl ? 0 : p / d, fb = b.i === this.ball.holder || b.i === this.ctl ? 0 : p / d;
+                        a.vx -= dx * fa; a.vz -= dz * fa; b.vx += dx * fb; b.vz += dz * fb;
+                    }
+                }
                 if (d2 > 0.42 || d2 < 1e-6) continue;
                 const d = Math.sqrt(d2), p = Math.min(0.014, (0.65 - d) * 0.14);
                 a.x -= (dx / d) * p; a.z -= (dz / d) * p; b.x += (dx / d) * p; b.z += (dz / d) * p;
@@ -451,8 +465,10 @@ export function turn(a: number, to: number, max: number): number {
 }
 export const other = (t: Side): Side => (t === 0 ? 1 : 0);
 /** Reparte cuerpos en lugares cruzando lo menos posible: ambos ordenados por z. */
-export function assignByZ(bodies: Body[], spots: { x: number; z: number }[]) {
-    const B = bodies.slice().sort((a, b) => a.z - b.z || a.i - b.i);
+export function assignByZ(bodies: Body[], spots: { x: number; z: number }[], keep = 0) {
+    // `keep`: cuántos metros pesa el lado al que cada uno ya iba. Sin eso, dos que corren parejos se cambian el lugar en cada cuadro.
+    const key = keep ? new Map(bodies.map((b) => [b, b.z + clamp(b.tz - b.z, -keep, keep)])) : null;
+    const B = bodies.slice().sort((a, b) => (key ? key.get(a)! - key.get(b)! : a.z - b.z) || a.i - b.i);
     const S = spots.slice().sort((a, b) => a.z - b.z);
     B.forEach((b, i) => { const s = S[Math.min(i, S.length - 1)]; b.tx = s.x; b.tz = s.z; });
 }

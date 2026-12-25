@@ -38,11 +38,14 @@ void main(){
   C = vec4(s + (fract(52.98*fract(dot(gl_FragCoord.xy, vec2(.0671,.00584))))-.5)/255., 1.);
 }`;
 
+/** Los programas de este archivo, para compilarlos antes. El de los rincones, que solo usa la calidad alta, queda afuera. */
+export const FINISHERS: [string, string][] = [PICK, BLUR, LAST].map((fs) => [QVS, fs]);
 type Prog = { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null };
 interface Target { f: WebGLFramebuffer; t: WebGLTexture; w: number; h: number }
 export class Post {
     /** Si la placa no puede, el juego se dibuja como siempre. */
     ok = true;
+    /** Ya se comprobó que puede. Preguntarlo hace esperar a la placa, y la calidad automática cambia el tamaño varias veces por partido. */ private sure = false;
     private gl: WebGL2RenderingContext; private make: (vs: string, fs: string) => Prog;
     private w = 0; private h = 0; private deep = false;
     private ms: { f: WebGLFramebuffer; r: WebGLRenderbuffer[] } | null = null; private flat: Target | null = null; private depth: WebGLTexture | null = null;
@@ -72,17 +75,17 @@ export class Post {
         const gl = this.gl; this.free(); this.w = w; this.h = h; this.deep = deep;
         const f = gl.createFramebuffer()!, r = [gl.createRenderbuffer()!, gl.createRenderbuffer()!]; gl.bindFramebuffer(gl.FRAMEBUFFER, f);
         [[this.fmt[0], gl.COLOR_ATTACHMENT0], [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]].forEach(([q, at], i) => { gl.bindRenderbuffer(gl.RENDERBUFFER, r[i]); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, q, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r[i]); });
-        this.ms = { f, r }; let good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        this.ms = { f, r }; const fits = () => (this.sure && !deep) || gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; let good = fits();
         this.flat = this.target(w, h);
         if (deep) {
             this.depth = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.depth); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH24_STENCIL8, w, h, 0, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, null);
             for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
         }
-        good = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        good = good && fits();
         if (deep) this.ao = this.target(w >> 1, h >> 1, [gl.R8, gl.RED, gl.UNSIGNED_BYTE]);
         for (const k of [2, 2, 3, 3]) this.small.push(this.target(w >> k, h >> k));
-        this.ok = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        this.ok = good && fits(); this.sure = this.ok && !deep;
         if (!this.ok) { this.free(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
     }
     /** Todo lo que sigue se dibuja aparte. Falso si no se puede. */

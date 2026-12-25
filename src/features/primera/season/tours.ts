@@ -3,7 +3,7 @@
  * misma forma. Puro: sale de la partida, no guarda nada.
  */
 import type { Stage } from './bracket.ts';
-import { cupOf, cupRounds, cupTables, FRIENDLY, logHint, logOf, logPlaces, type Cup, type Log } from './cups.ts';
+import { cupOf, cupRounds, cupTables, FRIENDLY, logHint, logOf, logPlaces, titled, type Cup, type Log } from './cups.ts';
 import { roundName, winnerOf, type Result } from './league.ts';
 
 export interface CupTour {
@@ -13,8 +13,6 @@ export interface CupTour {
     /** Por dónde va: "Fecha 2 de 5", "Semifinal", "Terminó". */ stage: string;
     champion: string | null; /** Qué reparte. */ hint: string; places: Map<string, 'mundial' | 'repechaje'>;
 }
-/** Con varios grupos y sin cuadro no hay un campeón: pasan varios. */
-const champOf = (q: Cup) => (q.groups.length > 1 && !q.advance ? null : q.champion);
 export function stageOf(q: Cup): string {
     if (q.champion) return 'Terminó';
     if (q.ko.length) return q.groups.length || q.ko[0].pairs.length > 1 ? roundName(q.ko.at(-1)!.pairs.length * 2) : 'Partido único';
@@ -23,12 +21,12 @@ export function stageOf(q: Cup): string {
 }
 const view = (c: Cup, l: Log, id: string, live: boolean): CupTour => {
     const q = cupOf(c, l);
-    return { id, year: l.y, title: l.t, mine: !!l.me, live, q, loose: q ? [] : logOf(c, l), stage: q ? (live && !q.results.length && !q.ko.some((k) => k.results.length) ? 'Por empezar' : stageOf(q)) : '', champion: q && champOf(q), hint: logHint(l), places: logPlaces(c, l) };
+    return { id, year: l.y, title: l.t, mine: !!l.me, live, q, loose: q ? [] : logOf(c, l), stage: q ? (live && !q.results.length && !q.ko.some((k) => k.results.length) ? 'Por empezar' : stageOf(q)) : '', champion: q && titled(q), hint: logHint(l), places: logPlaces(c, l) };
 };
 /** Todos, del más nuevo al más viejo: primero el tuyo, después los que están en juego y los que terminaron. Los amistosos de un año van juntos. */
 export function toursOf(c: Cup): CupTour[] {
     const log = c.log ?? [], out: CupTour[] = [];
-    out.push({ id: 'hoy', year: c.year, title: c.title, mine: true, live: !c.champion, q: c, loose: [], stage: stageOf(c), champion: champOf(c), hint: '', places: new Map() });
+    out.push({ id: 'hoy', year: c.year, title: c.title, mine: true, live: !c.champion, q: c, loose: [], stage: stageOf(c), champion: titled(c), hint: '', places: new Map() });
     (c.world?.around ?? []).forEach((l, i) => out.push(view(c, l, `a${i}`, true)));
     const ends: CupTour[] = [], free = new Map<number, CupTour>();
     // El número cuenta desde el más viejo: no cambia cuando entra uno nuevo adelante.

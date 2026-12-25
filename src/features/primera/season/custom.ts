@@ -221,6 +221,7 @@ export function fate(l: League, id: string): string | null {
 /** Simula hasta el próximo partido de un equipo propio, o hasta el final. */
 export function skipToMine(prev: League, own: Club[]): League {
     let l = prev;
-    for (let n = 0; n < 900; n++) { const g = nextGame(l); if (!g || l.humans.includes(g.h) || l.humans.includes(g.a)) break; l = playGame(l, own); }
+    // Con 32 equipos a tres ruedas son 1.488 partidos, más los playoffs.
+    for (let n = 0; n < 2000; n++) { const g = nextGame(l); if (!g || l.humans.includes(g.h) || l.humans.includes(g.a)) break; l = playGame(l, own); }
     return l;
 }

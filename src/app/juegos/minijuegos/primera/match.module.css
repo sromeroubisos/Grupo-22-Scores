@@ -177,7 +177,10 @@
 .help td, .help th { padding: 7px 10px 7px 0; text-align: left; border-top: 1px solid rgba(255, 255, 255, .1); } .help tbody th { font-weight: 500; } .help td { font-weight: 700; } .help thead > tr > * { border: 0; font-size: 13px; font-weight: 600; }
 
 /* En el celular el marcador va finito: se lee de un vistazo y deja ver la cancha. */
-[data-device='touch'] .top { gap: 9px; }
+[data-device='touch'] .top { gap: 5px 9px; }
+/* Lo que no entra al lado del nombre (ventaja, tarjetas) baja a un segundo renglón, sin meterse debajo de la cámara y la pausa. */
+[data-device='touch'] .top { right: calc(max(14px, var(--sr)) + 106px); flex-wrap: wrap; } [data-device='touch'] .outs { grid-auto-flow: column; }
+[data-device='touch']:has(.adv, .outs) :is(.brief, .asking) { top: calc(max(12px, var(--st)) + 62px); } [data-device='touch']:has(.adv, .outs):has(.brief) .radar { visibility: hidden; }
 [data-device='touch'] .board { height: 28px; font-size: 13px; border-radius: 5px; } [data-device='touch'] .board b { min-width: 25px; font-size: 16px; }
 [data-device='touch'] .board .ta, [data-device='touch'] .board .tb { gap: 5px; padding: 0 8px; } [data-device='touch'] .board :is(.ta, .tb) > :first-child { zoom: .78; }
 [data-device='touch'] .clock { gap: 5px; padding: 0 9px; font-size: 12.5px; } [data-device='touch'] .clock small { font-size: 10px; }
@@ -226,7 +229,7 @@
     .notice { top: 17%; } .meter { bottom: 14%; width: clamp(130px, calc(100cqw - 580px), 300px); } .panel { padding: 15px 18px; } .panel h2 { margin-bottom: 8px; font-size: 20px; } .big b { font-size: 32px; } .stats td, .stats th { padding: 3px 0; } .row { margin-top: 10px; }
     .panel { width: min(640px, 94cqw); } .col { grid-template-columns: 1fr 1fr; } .col .main { grid-column: 1 / -1; }
     .gestures { grid-template-columns: repeat(3, 1fr); } .gestures li { display: grid; align-content: start; gap: 8px; } .gestures strong { font-size: 16px; }
-    .choices button { min-height: 52px; padding: 7px 12px; min-width: 0; }
+    .choices button { min-height: 52px; padding: 7px 12px; min-width: min-content; }
     /* Los tantos y los números, uno al lado del otro: el panel entra sin deslizar. */
     .sum:has(.goals) { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; align-items: start; } .sum .goals { margin-top: 6px; gap: 16px; font-size: 13px; } .sum .stats { margin-top: 6px; font-size: 14px; }
 }

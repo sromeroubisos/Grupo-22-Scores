@@ -7,11 +7,15 @@ import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type 
 import { createMatch } from '@/features/primera/match/run';
 import { contrast } from '@/features/primera/render/figure';
 import { loadHuman } from '@/features/primera/render/human';
+import { prepara } from '@/features/primera/render/prepara';
+import { aLaVista } from '@/features/primera/render/recorte';
 import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { drawEmblem } from '@/features/primera/render/emblem';
-import { CAMERAS, density, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
+import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useEscala } from './escala';
 import { useQuietMusic } from './music';
+import { Ajuste, densidad } from './ajuste';
+import { quieto } from './paso';
 import { keepLean, leanOf } from './ritmo';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
@@ -255,7 +259,8 @@ export default function MatchScreen(props: MatchProps) {
     }, [menu]);
     useEffect(() => { sound.current?.mute(mute); }, [mute]);
 
-    useEffect(() => {
+    /** Pone el partido en marcha. Devuelve cómo apagarlo. */
+    const arm = (): (() => void) | undefined => {
         const cv = canvas.current!;
         const touchy = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // Se acomoda en los partidos de verdad: ni en la práctica, ni en el tutorial, ni en el desafío del día, que es igual para todos.
@@ -269,7 +274,7 @@ export default function MatchScreen(props: MatchProps) {
         const badge = props.emblem ?? emblemOf({ sport, name: practice ? 'Entrenamiento' : props.title ?? 'Amistoso' }), paint = document.createElement('canvas');
         paint.width = paint.height = start === 'baja' ? 512 : 1024;
         const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, enIdioma(badge), paint.width); scene.setEmblem(paint); };
-        const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) scene.attach(h); }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
+        const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) { scene.attach(h); stale = true; } }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
         people(start); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp);
         const snd = createSound(); sound.current = snd; snd.mute(wasMuted());
         const input = emptyInput(), rec: Frame[] = [];
@@ -289,28 +294,25 @@ export default function MatchScreen(props: MatchProps) {
         if (guide) teach(lessonAt.current);
         let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
 
-        // La calidad automática mide de a 45 cuadros: primero baja la resolución, después el detalle.
-        const DOWN: Record<Quality, Quality> = { alta: 'media', media: 'baja', baja: 'baja' };
-        let res = 1, frames = 0, spent = 0, good = 0, asked = vid.current.quality;
+        let fit = new Ajuste(start), asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0;
         const tune = (dt: number) => {
             const want = vid.current.quality;
-            if (want !== asked) { asked = want; scene.quality = want === 'auto' ? guess(touchy) : want; people(scene.quality); res = 1; frames = spent = good = 0; size(); return; }
+            if (want !== asked) { asked = want; fit = new Ajuste(want === 'auto' ? guess(touchy) : want); scene.quality = fit.quality; people(scene.quality); size(); return; }
             if (want !== 'auto' || document.hidden) return;
-            spent += dt; if (++frames < 45) return;
-            const ms = (spent / frames) * 1000; frames = spent = 0;
-            if (ms > 21) { good = 0; if (res > 0.72) res -= 0.14; else if (scene.quality !== 'baja') { scene.quality = DOWN[scene.quality]; res = 1; } else if (res > 0.5) res -= 0.1; else return; size(); }
-            else if (ms < 17.4 && res < 1 && ++good >= 8) { good = -16; res = Math.min(1, res + 0.14); size(); }
+            if (fit.paso(dt)) { scene.quality = fit.quality; size(); }
         };
         const size = () => {
-            const q = density(cv, TIER[scene.quality].scale) * res;
-            cv.width = Math.max(2, Math.round(cv.clientWidth * q)); cv.height = Math.max(2, Math.round(cv.clientHeight * q));
+            // Lo que ocupa de verdad en la pantalla. Se compara el área porque en el celular parado está girado.
+            const r = cv.getBoundingClientRect(), q = densidad(scene.quality, TIER[scene.quality].scale, devicePixelRatio || 1, Math.sqrt((r.width * r.height) / (cv.clientWidth * cv.clientHeight || 1))) * fit.res;
+            cv.width = Math.max(2, Math.round(cv.clientWidth * q)); cv.height = Math.max(2, Math.round(cv.clientHeight * q)); stale = true;
         };
         size();
         const ro = new ResizeObserver(size); ro.observe(cv);
 
-        let pad: Gamepad | null = null, padWas = new Set<number>();
-        /** Una vez por cuadro: joystick, atajos y menús. */
+        let pad: Gamepad | null = null, padWas = new Set<number>(), polls = 0;
+        /** Una vez por cuadro: joystick, atajos y menús. Sin joystick, alcanza con fijarse cada tanto si enchufaron uno. */
         const poll = () => {
+            if (!pad && polls++ % 20) return;
             pad = navigator.getGamepads?.().find((g) => g && g.connected && g.mapping === 'standard') ?? null;
             const now = new Set<number>();
             if (pad) {
@@ -404,7 +406,7 @@ export default function MatchScreen(props: MatchProps) {
         };
         /** Cómo estaba todo un paso atrás: en pantalla va lo que hay en el medio, y así ni la cámara lenta ni una pantalla de 120 cuadros se ven a saltos. */
         let before: Frame | null = null, was: { v: number; label: string; kind: string } | null = null, spot: { x: number; z: number } | null = null;
-        let shown: Frame | null = null, felt = 0, stun = 0, calmHit = 9, counted = false;
+        let shown: Frame | null = null, sight = '', whole = 3, felt = 0, stun = 0, calmHit = 9, counted = false;
         /** Un golpe fuerte: todo se clava un instante, el celular vibra y el joystick también. */
         const feel = () => {
             const q = m.blow; if (q.id === felt) return; felt = q.id;
@@ -416,6 +418,7 @@ export default function MatchScreen(props: MatchProps) {
         const frame = (now: number) => {
             if (dead) return;
             raf = requestAnimationFrame(frame);
+            if (fit.cada > 1 && ++turnOf % fit.cada) return;
             const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
             poll();
             if (!paused.current) tune(dt);
@@ -447,6 +450,9 @@ export default function MatchScreen(props: MatchProps) {
                 }
                 skip.current = false;
             }
+            // En pausa la imagen no cambia: se redibuja cada tanto, por si llegó un cuerpo o cambiaste la cámara. Detrás de la presentación, eso le deja el equipo a las fotos.
+            if (paused.current && !stale && now - drawn < 250) return;
+            stale = false; drawn = now;
             scene.hype += ((m.cam === 'joy' || m.notice?.text === 'Try' || m.notice?.text === 'Gol' ? 1 : 0.18) - scene.hype) * Math.min(1, dt * 3);
             snd.crowd(scene.hype);
             const live = snap(m), k = Math.min(1, acc / DT), mix = (a: number, b: number) => a + (b - a) * k;
@@ -464,11 +470,15 @@ export default function MatchScreen(props: MatchProps) {
                 const t = (m as Extra).target; if (t) marks.push({ ...t, r: 0.36, c: '#ff2d1a' });
             }
             // Cuando se rearma el juego en otro lado, un fundido corto: si no, parece que la pelota apareció ahí.
-            if (shown && moved(shown, view)) { scene.cut(); canvas.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
+            const jump = !!shown && moved(shown, view), sightNow = `${!!rp}${m.cam}${vid.current.cam}${m.att((m.human < 0 ? 0 : m.human) as Side)}`;
+            if (jump || sightNow !== sight) { sight = sightNow; whole = 3; }
+            if (jump) { scene.cut(); canvas.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
             shown = view;
             // Apuntando una patada, la cámara se aleja hasta que entra el lugar donde cae.
             const boot = m.sport === 'rugby' && !rp && m.human >= 0 && (m as Extra).poss === m.human && m.mark && m.mark.y === undefined && (m.meter?.kind === 'power' || m.phase === 'restart' || m.phase === 'touch') ? { x: m.mark.x, z: m.mark.z } : null;
-            scene.draw(view, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
+            // Los que no entran en la imagen no se arman. Cuando la cámara cambia de golpe van todos, hasta que se sepa a quién se ve.
+            const holder = view.ball.holder, inView = whole > 0 ? view : { ...view, views: aLaVista(view.views, view.ball, (x, y, z) => scene.project(x, y, z), (v) => v.i === holder || v.i === m.ctl || !!v.gk) }; whole--;
+            scene.draw(inView, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
@@ -518,9 +528,17 @@ export default function MatchScreen(props: MatchProps) {
         const hide = () => { if (document.hidden) { blur(); setMenu((v) => (v === 'none' ? 'pause' : v)); } };
         addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
         return () => {
-            dead = true; cancelAnimationFrame(raf); ro.disconnect(); snd.stop();
+            dead = true; cancelAnimationFrame(raf); ro.disconnect(); snd.stop(); match.current = null; sound.current = null;
+            // El navegador guarda pocos lienzos 3D: si no se sueltan, al rato de jugar se queda sin lugar y apaga los viejos cuando quiere.
+            if (!cv.isConnected) scene.dispose();
             removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide);
         };
+    };
+    useEffect(() => {
+        // Armar la cancha traba la pantalla un rato: primero se ve la pantalla nueva y después se arma, con los programas de dibujo ya compilados.
+        let alive = true, undo: (() => void) | undefined;
+        void Promise.all([quieto(), Promise.race([prepara(), new Promise((k) => setTimeout(k, 2500))])]).then(() => { if (alive) undo = arm(); });
+        return () => { alive = false; undo?.(); };
         // El partido se arma una sola vez: la pantalla se monta de nuevo por cada partido.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -670,7 +688,8 @@ export default function MatchScreen(props: MatchProps) {
                     {!coarse && (sport === 'hockey' ? hud.phase === 'play' : hud.phase === 'play' || hud.phase === 'base') && <span><kbd>{device === 'pad' ? 'RT' : 'Shift'}</kbd>Correr</span>}
                     {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[k]} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><kbd>{glyph[k]}</kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
                     {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows ? s.extra : ''}`} {...press(k)}><kbd>{glyph[k]}</kbd>{hud.labels[i]}</button> : null)}
-                    {coarse && passing && !hud.labels[2] && <button key="hueco" type="button" className={s.kc} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
+                    {/* El lugar vacío de la finta. Con Anular no va: ese botón ocupa el mismo sitio y el hueco se quedaba con el toque. */}
+                    {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
                     {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} {...press('x3')}><kbd>{glyph.x3}</kbd>{hud.bump}</button>}
                     {hud.labels[3] && <button key="x2" ref={altEl} type="button" className={s.kd} {...press('x2')}><kbd>{glyph.x2}</kbd>{hud.labels[3]}</button>}
                 </div>}

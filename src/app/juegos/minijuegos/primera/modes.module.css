@@ -180,7 +180,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .rename { grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; } .rename input { width: 100%; } .rename button { min-width: 0; } .rename button:nth-of-type(3) { grid-column: 1 / -1; }
 /* Los playoffs, el final del año y las temporadas anteriores. */
 .bracket { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 340px)); gap: 18px; align-items: stretch; }
-.bracket ~ .bracket { margin-top: 18px; } .bracket ~ h3 { margin: 18px 0 0; } .bracket ~ h3 + .bracket { margin-top: 6px; }
+.bracket ~ .bracket { margin-top: 18px; } .bracket ~ h3 { margin: 18px 0 0; } .bracket ~ h3 + .bracket { margin-top: 6px; } .bracket + div { margin-top: 18px; }
 .bracket section { min-width: 0; display: flex; flex-direction: column; } .bracket h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .bracket h3 small { font-size: 13px; font-weight: 600; }
 .bracket ol { list-style: none; flex: 1; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
 .bracket li { padding: 3px 10px; background: var(--card); border-radius: 9px; } .bracket li[data-mine] { background: var(--me); box-shadow: inset 4px 0 0 var(--gold); }

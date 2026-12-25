@@ -86,5 +86,13 @@ export function afterGame(call: Call, squad: Player[], seed: string, hurt?: { in
         if (injured.includes(p.id)) { const n = rng.int(1, 4); out[p.id] = { n }; news.push(`${nameOf(p)} se lesionó: ${many(n)} afuera.`); }
         if (ban > (out[p.id]?.n ?? 0)) { out[p.id] = { n: ban, ban: true }; news.push(`${nameOf(p)} vio la roja: ${many(ban)} de suspensión.`); }
     }
-    return { ...call, list: squad.map((p) => p.id), out, news };
+    // Se guarda el orden elegido, no el del partido: el que faltó recupera su lugar cuando vuelve.
+    const same = call.list.length === squad.length && squad.every((p) => call.list.includes(p.id));
+    return { ...call, list: same ? call.list : squad.map((p) => p.id), out, news };
+}
+/** La lista con `into` por `out`, un lesionado: el que entró por él se queda con su puesto y el nuevo va donde estaba ese. Los demás no se mueven. */
+export function switched(call: Call, squad: Player[], out: string, into: string): string[] {
+    const l = call.list.slice(), i = l.indexOf(out), sub = squad[i]?.id, k = l.indexOf(sub);
+    if (l.length !== squad.length || i < 0 || k < 0) return squad.map((q) => (q.id === out ? into : q.id));
+    l[i] = sub; l[k] = into; return l;
 }

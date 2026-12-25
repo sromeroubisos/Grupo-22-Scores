@@ -99,6 +99,8 @@ class Memo {
     /** Corrimiento del dibujo respecto del motor: x, z, giro y altura. */ off = new Float32Array(4); off0 = new Float32Array(4);
     /** Pecho y cadera en la cancha: de ahí se agarran los demás. */ spot = new Float32Array(6);
     grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
+    /** Los pies en la cancha: dónde está clavado cada uno (x, z y para dónde apunta), cuánto le falta para llegar ahí y, parado, por dónde va el pasito con que se acomoda. */
+    pin = new Float32Array(6); slip = new Float32Array(6); down = [false, false]; hop = [-1, -1]; beat = [0, 0];
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
     cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
@@ -126,7 +128,7 @@ export class Crew {
     private rest: V3[]; private down: Q4[] = []; private time = 0;
     private base: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private kept: Q4[] = []; private gait: (Gait | null)[] = [null];
     /** De parado a fondo: cada grabación y la velocidad a la que manda sola. */ private clips: number[][][] = []; private pace = [0, ...GAITS.map((g) => g.v)]; /** La patada, cuadro por cuadro. */ private kick: Q4[][] = [];
-    private memo = new Map<number, Memo>(); private frame = 0; /** De quién es el apoyo: 1 la derecha, 0 la izquierda; en el aire pasa de uno al otro. */ private foot = 1; private ball: Flight | null = null; private lastTeam = -1; private lastHolder = -1;
+    private memo = new Map<number, Memo>(); private frame = 0; /** De quién es el apoyo: 1 la derecha, 0 la izquierda; en el aire pasa de uno al otro. */ private foot = 1; /** Qué parte de la vuelta pasa apoyado cada pie. */ private duty = 0.5; private ball: Flight | null = null; private lastTeam = -1; private lastHolder = -1;
     constructor(meta: Meta) {
         this.M = meta; this.rest = meta.bones;
         // Cada miembro, llevado de como está en el modelo a colgar derecho hacia abajo.
@@ -211,7 +213,7 @@ export class Crew {
         const w = Math.min(1, (sp - V[k]) / (V[k + 1] - V[k])), A = this.clips[k], B = this.clips[k + 1], ga = this.gait[k], gb = this.gait[k + 1]!;
         // Cuánto de la vuelta pasa apoyado: lo justo para que el pie cubra el terreno que avanza el cuerpo.
         const sweep = mix(ga ? ga.sweep : 0, gb.sweep, w) * scale, stride = Math.max(0.2, Math.min(strideOf(sp), sweep / mix(0.5, 0.2, Math.min(1, Math.max(0, sp - 1.2))))), f = Math.min(0.6, Math.max(0.1, sweep / stride));
-        m.cycle += far / stride; m.cycle -= Math.floor(m.cycle);
+        m.cycle += far / stride; m.cycle -= Math.floor(m.cycle); this.duty = f;
         const still = this.time * 0.36 + i * 0.37, c = m.cycle, Q = this.Q, S = this.base;
         const ar = ga ? this.warp(ga, 0, c, f) : still, al = ga ? this.warp(ga, 1, c + 0.5, f) : still, br = this.warp(gb, 0, c, f), bl = this.warp(gb, 1, c + 0.5, f);
         // El torso va con el promedio de las dos piernas.
@@ -236,6 +238,40 @@ export class Crew {
         const { P, Q } = this, t = THIGH[h], k = t + 1, a = t + 2, goal: V3 = [x, y, z], A = Math.hypot(...sub(P[k], P[t])), B = Math.hypot(...sub(P[a], P[k])), v = sub(goal, P[t]), D = Math.min((A + B) * 0.998, Math.max(0.3, Math.hypot(...v))), d = unit(v);
         const u = (A * A - B * B + D * D) / (2 * D), w = Math.sqrt(Math.max(0, A * A - u * u)), o = unit(add([1, 0, 0], d, -d[0])), K = add(add(P[t], d, u), o, w), W = add(P[t], d, D), q1 = arc(sub(P[k], P[t]), sub(K, P[t])), q2 = arc(sub(P[a], P[k]), sub(W, K));
         Q[t] = norm(qmul(q1, Q[t])); Q[k] = norm(qmul(q2, Q[k]));
+    }
+    /**
+     * El pie que pisa queda clavado en el pasto aunque el cuerpo gire, arranque o frene arriba de él; lo que se corrió lo recupera
+     * en el aire. Parado, si el cuerpo giró demasiado, acomoda los pies de a uno con un paso corto.
+     */
+    private plant(m: Memo, v: View, tall: number, on: boolean) {
+        const { P, Q } = this, c = Math.cos(v.dir), s = Math.sin(v.dir), walk = m.sp > 0.35;
+        for (const h of [0, 1]) {
+            const o = h * 3, a = THIGH[h] + 2, b = a + 1, t = (m.cycle + h * 0.5) % 1, was = m.beat[h]; m.beat[h] = t;
+            if (!on) { m.down[h] = false; m.hop[h] = -1; m.slip.fill(0, o, o + 3); continue; }
+            const x = v.x + (P[b][0] * c - P[b][2] * s) * tall, z = v.z + (P[b][0] * s + P[b][2] * c) * tall, air = walk && t >= this.duty, S = m.slip;
+            if (air || (m.down[h] && Math.hypot(m.pin[o] - x, m.pin[o + 1] - z) > 0.7)) {
+                // En el aire vuelve a su lugar justo para cuando le toca pisar.
+                const k = air && t > was ? Math.max(0, (1 - t) / Math.max(1e-3, 1 - Math.max(was, this.duty))) : air ? 1 : 0; for (let i = 0; i < 3; i++) S[o + i] *= k; m.down[h] = false; m.hop[h] = -1;
+            } else {
+                if (!m.down[h]) { m.down[h] = true; m.pin[o] = x + S[o]; m.pin[o + 1] = z + S[o + 1]; m.pin[o + 2] = v.dir + S[o + 2]; }
+                S[o] = m.pin[o] - x; S[o + 1] = m.pin[o + 1] - z; S[o + 2] = Math.atan2(Math.sin(m.pin[o + 2] - v.dir), Math.cos(m.pin[o + 2] - v.dir));
+                const far = Math.hypot(S[o], S[o + 1]), max = walk ? 0.2 : 0.16, other = m.hop[1 - h];
+                if (!walk && m.hop[h] < 0 && other < 0 && (far > 0.1 || Math.abs(S[o + 2]) > 0.42)) m.hop[h] = 0;
+                if (walk) m.hop[h] = -1;
+                if (m.hop[h] >= 0) {
+                    // El pasito: levanta, va a donde corresponde y pisa.
+                    const p = Math.min(1, m.hop[h] + m.dt / 0.24), k = (1 - p) / Math.max(1e-3, 1 - m.hop[h]); for (let i = 0; i < 3; i++) S[o + i] *= k; m.hop[h] = p >= 1 ? -1 : p;
+                }
+                if (far > max && m.hop[h] < 0) { S[o] *= max / far; S[o + 1] *= max / far; }
+                S[o + 2] = Math.max(-0.75, Math.min(0.75, S[o + 2]));
+                m.pin[o] = x + S[o]; m.pin[o + 1] = z + S[o + 1]; m.pin[o + 2] = v.dir + S[o + 2];
+            }
+            if (Math.abs(S[o]) + Math.abs(S[o + 1]) + Math.abs(S[o + 2]) < 1e-3) continue;
+            const R = Ry(-S[o + 2]), arm = turn(R, sub(P[b], P[a])), up = m.hop[h] >= 0 ? Math.sin(m.hop[h] * Math.PI) * 0.055 : 0;
+            this.leg(h, P[b][0] + (S[o] * c + S[o + 1] * s) / tall - arm[0], P[a][1] + up, P[b][2] + (S[o + 1] * c - S[o] * s) / tall - arm[2]);
+            Q[a] = qmul(R, Q[a]); Q[b] = qmul(R, Q[b]);
+        }
+        this.fk(LEGS);
     }
     /** De costado o para atrás los pies van hacia donde va el cuerpo, no hacia donde mira. `x`, `z`: hacia dónde va, visto desde el jugador. */
     private strafe(x: number, z: number) {
@@ -360,7 +396,10 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         // Acostado no importa, pero a medida que se para los botines no pueden quedar bajo el pasto.
         if (whole || (legs && p.h !== null)) { const q = Q[PEL], up = ease((1 - 2 * (q[0] * q[0] + q[2] * q[2]) - 0.35) / 0.5), under = g - this.low(); if (up && (under > 0 || (v.at > 0.6 && (an === 'fall' || an === 'dive')))) { this.root[1] += under * up; this.fk(); } }
 
-        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall);
+        // En el scrum trabado cada uno hace fuerza por su cuenta: la espalda sube y baja un poco y los pies buscan agarre.
+        const heave = an === 'bind' && v.how > 0 ? ease((v.hug - 0.75) / 0.2) * kIn : 0;
+        if (heave) { const a = this.time * 3.1 + v.i * 1.7; this.root[1] += (0.016 * Math.sin(a) + 0.008 * Math.sin(a * 2.3)) * heave; this.root[0] += 0.02 * Math.sin(a * 0.8 + 1) * heave; const k = 0.035 * Math.sin(a * 0.9 + 2) * heave; this.tilt(SP2, k); this.tilt(SP3, k); this.fk(); }
+        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, heave);
         if (prey && !lifting) {
             // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
             const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;
@@ -373,6 +412,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         const c = Math.cos(v.dir), s = Math.sin(v.dir), oy = v.lift - g * tall;
         const local = (x: number, y: number, z: number): V3 => { const dx = (x - v.x) / tall, dz = (z - v.z) / tall; return [dx * c + dz * s, (y - oy) / tall, dz * c - dx * s]; };
         const world = (a: V3): V3 => [v.x + (a[0] * c - a[2] * s) * tall, oy + a[1] * tall, v.z + (a[0] * s + a[2] * c) * tall];
+        if (!hk) this.plant(m, v, tall, !legs && !whole && !prey && v.lift < 0.05);
         const T = Q[SP3], from = (o: V3, q: V3) => add(o, turn(T, q)); let hr = 0, hl = 0, tip: V3 | null = null, top: V3 | null = null;
         const down = an === 'dive' || an === 'save' || an === 'fall', armed = hk && an !== 'joy' && an !== 'sad';
         if (armed) {
@@ -525,9 +565,10 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         return m.ready;
     }
     /** Las piernas del que empuja trabado: los pies atrás de la cadera, en puntas, con pasos cortos que acompañan lo que avanza o retrocede. */
-    private drive(m: Memo, v: View, k: number, far: number) {
-        const { P, Q, rest } = this, deep = v.how ? v.hug : 0.62, S = 0.44, F = 0.62, go = Math.min(1, m.sp / 0.25);
-        m.tread += ((m.sx < 0 ? -1 : 1) * far) / S; m.tread -= Math.floor(m.tread);
+    private drive(m: Memo, v: View, k: number, far: number, work = 0) {
+        const { P, Q, rest } = this, deep = v.how ? v.hug : 0.62, S = 0.44, F = 0.62, go = Math.max(Math.min(1, m.sp / 0.25), work * 0.6);
+        // Trabado en el scrum los pies no paran: pasos cortos en el lugar, cada uno a su ritmo.
+        m.tread += ((m.sx < 0 ? -1 : 1) * far) / S + work * m.dt * (0.55 + ((v.i * 7) % 5) * 0.06); m.tread -= Math.floor(m.tread);
         for (const h of [0, 1]) {
             const e = h ? -1 : 1, c = (m.tread + h * 0.5) % 1, air = c < F ? 0 : (c - F) / (1 - F), u = c < F ? 0.5 - c / F : air - 0.5, a = THIGH[h] + 2, b = a + 1;
             const heel = (0.25 + 0.5 * deep) * Math.min(1, deep * 1.6), q = Rz(-heel), y = rest[b][1] - turn(q, sub(rest[b], rest[a]))[1] + Math.sin(air * Math.PI) * 0.06 * go;

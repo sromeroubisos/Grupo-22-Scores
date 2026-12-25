@@ -1152,6 +1152,10 @@ export class RugbyMatch extends Match {
      * la jugada, los forwards en grupos esperando la próxima, los backs en profundidad por detrás y las puntas pegadas a la raya.
      */
     /** Para qué lado va la jugada. Se elige al salir y se mantiene: si se midiera a cada paso, la línea se daría vuelta al cruzar el medio. */
+    /** Qué estaba haciendo cada uno en el apoyo: quien ya limpia o acompaña sigue en eso salvo que otro llegue bastante mejor. */
+    private jobs = new Map<number, string>();
+    /** Por dónde anda la jugada, más lento que la pelota: los que esperan la próxima se ubican con esto y no corren a la par de cada pique. */
+    private drift = { team: -1, x: 0, z: 0 };
     private flow: { team: Side; s: number; /** Desde dónde salió. */ z: number; /** Primera jugada desde un scrum o un line. */ set?: boolean; /** La recibió de una patada o la recuperó: todavía no hubo formación. */ back?: boolean } | null = null;
     private support(c: Body) {
         const at = this.att(c.team), T = this.teams[c.team].tactics;
@@ -1165,22 +1169,23 @@ export class RugbyMatch extends Match {
         // El apoyo corre a la par: apunta a donde va a estar la pelota, no a donde está. Si alguien se escapó, los de atrás también pican.
         const ahead = c.x + c.vx * 0.26, away = this.pt > 0.6 && c.vx * at > 4.5 && !this.squad(other(c.team)).some((q) => q.lock <= 0 && (q.x - c.x) * at > 0 && Math.hypot(q.x - c.x, q.z - c.z) < 9);
         const go = (b: Body, back: number, z: number) => { b.tx = this.deep(ahead, back, at); b.tz = clamp(z, -W + 1.5, W - 1.5); };
-        const close = new Set<Body>();
+        const close = new Set<Body>(), had = this.jobs, now = this.jobs = new Map<number, string>(), by = (job: string) => (p: Body, q: Body) => near(p) - (had.get(p.i) === job ? 3 : 0) - near(q) + (had.get(q.i) === job ? 3 : 0) || p.i - q.i;
+        const D = this.drift; if (D.team !== c.team || Math.hypot(D.x - c.x, D.z - c.z) > 16) this.drift = { team: c.team, x: c.x, z: c.z }; else { D.x += (c.x - D.x) * DT * 3.2; D.z += (c.z - D.z) * DT * 1.6; }
         if (free.delete(nine)) go(nine, 5, c.z + s * 1.2);
         for (const k of [s, -s]) {
             if (room(k) < 3) continue;
-            const b = [...free].filter((q) => (q.z - c.z) * k > -1).sort((p, q) => near(p) - near(q) || p.i - q.i)[0];
+            const job = k > 0 ? 'der' : 'izq', b = [...free].filter((q) => (q.z - c.z) * k > (had.get(q.i) === job ? -2.5 : -1)).sort(by(job))[0];
             if (!b) continue;
-            free.delete(b); close.add(b);
+            free.delete(b); close.add(b); now.set(b.i, job);
             if (hot) go(b, 1.5, c.z + k * 2.8); else go(b, 2.2, c.z + k * Math.min(gap, room(k)));
         }
-        const pack = [...free].filter((b) => b.num < 8).sort((p, q) => near(p) - near(q) || p.i - q.i), clean = pack.shift();
-        if (clean) { go(clean, 3.4, c.z - s * 1.4); if (away) close.add(clean); }
+        const pack = [...free].filter((b) => b.num < 8).sort(by('limpia')), clean = pack.shift();
+        if (clean) { now.set(clean.i, 'limpia'); go(clean, 3.4, c.z - s * 1.4); if (away) close.add(clean); }
         if (away) for (const b of [...free].filter((q) => (c.x - q.x) * at > -2).sort((p, q) => near(p) - near(q) || p.i - q.i).slice(0, 2)) close.add(b);
         const far = room(s), pods: [number, number][] = [[s * 9.5, 3.2], [s * 12.6, 3.8], [-s * 9, 3.4], [s * Math.min(24, far - 5), 6.6], [s * Math.min(27.4, far - 2), 7.4], [s * 15.7, 3.4], [-s * 13.5, 5]];
         // Desde un scrum o un line los forwards siguen la pelota por adentro: no llegan a ponerse afuera de los backs.
         const trail: [number, number][] = [[-s * 5, 4], [-s * 8, 5], [s * 7, 5], [-s * 11, 6], [s * 10, 6], [-s * 14, 7], [-s * 17, 8]];
-        this.place(pack, (this.flow.set ? trail : pods).slice(0, pack.length), c, at);
+        this.place(pack, (this.flow.set ? trail : pods).slice(0, pack.length), { x: Math.min(c.x * at, this.drift.x * at) * at, z: this.drift.z }, at);
         const backs = [...free].filter((b) => b.num > 8), blind = room(-s);
         // Cada uno conserva su lugar: las puntas, sus rayas; el fullback, atrás. El que ya la pasó se queda por adentro, no da toda la vuelta.
         const edge: [number, number] = [s * (far - 3), 6], shut: [number, number] = [-s * (blind > 9 ? Math.min(blind - 3, 13) : 4), blind > 9 ? 5.5 : 10], out: Body[] = [], inn: Body[] = [];
@@ -1192,7 +1197,7 @@ export class RugbyMatch extends Match {
         for (const b of backs) {
             if (wings.includes(b)) this.place([b], [b === w1 ? edge : shut], c, at);
             else if (b.num === 14) this.place([b], [[s * far * 0.3, 14]], c, at);
-            else ((b.z - c.z) * s > -1 ? out : inn).push(b);
+            else { const wide = (b.z - c.z) * s > (had.get(b.i) === 'abierto' ? -2.5 : had.get(b.i) === 'cerrado' ? 1 : -1); now.set(b.i, wide ? 'abierto' : 'cerrado'); (wide ? out : inn).push(b); }
         }
         this.place(out, ([[s * Math.min(far - 8, 18.5), 7.5], [s * Math.max(16, far * 0.62), 6], [s * Math.max(20, far * 0.8), 9]] as [number, number][]).slice(0, out.length), c, at);
         this.place(inn, ([[-s * 7, 4.5], [-s * 11, 6], [-s * 15, 7]] as [number, number][]).slice(0, inn.length), c, at);
@@ -1208,7 +1213,7 @@ export class RugbyMatch extends Match {
     private deep(x: number, back: number, at: number) { return at * clamp(x * at - back, Math.min(-(L - 0.8), x * at - 2.2), DEAD - 2); }
     /** Reparte lugares relativos a la pelota (al costado, para atrás) sin que nadie se cruce. */
     private place(l: Body[], spots: [number, number][], c: { x: number; z: number }, at: number) {
-        assignByZ(l, spots.map(([dz, back]) => ({ x: this.deep(c.x, back, at), z: clamp(c.z + dz, -W + 1.5, W - 1.5) })));
+        assignByZ(l, spots.map(([dz, back]) => ({ x: this.deep(c.x, back, at), z: clamp(c.z + dz, -W + 1.5, W - 1.5) })), 1.8);
     }
 
     /** Memoria de la defensa: quién ya salió a marcar y cuántos hay de un lado. Sin esto, dos parejos se alternan en cada cuadro y la línea tiembla. */
@@ -1265,7 +1270,7 @@ export class RugbyMatch extends Match {
         assignByZ(rest, rest.map((_, i) => {
             const up = i < nr, k = up ? i : i - nr, m = up ? nr : rest.length - nr, off = 3 + k * Math.min(this.seven ? 9.5 : 6, Math.max(1, (up ? right : 2 * W - 4 - right) - 3) / Math.max(1, m));
             return { x: c.x + at * (3.2 + off * 0.09), z: clamp(c.z + (up ? off : -off), -W + 2, W - 2) };
-        }));
+        }), 1.5);
         for (const b of rest) {
             // El lugar se corre de a poco: la línea se desliza, no salta.
             const [ox, oz] = was.get(b.i)!; b.tx = ox + (b.tx - ox) * 0.12; b.tz = oz + (b.tz - oz) * 0.12;
@@ -1284,6 +1289,20 @@ export class RugbyMatch extends Match {
             if (aimed) { const [x, z] = this.landing(c, Math.min(1, inp.b.held / FULL), this.aim), q = clamp(this.cpu.brain * 0.85, 0, 1); last.tx += (x + at * 2 - last.tx) * q; last.tz += (clamp(z, -W + 1, W - 1) - last.tz) * q; }
             last.tx = clamp(last.tx, -DEAD + 3, DEAD - 3); this.seek(last, aimed ? 1 : 0.85);
         }
+    }
+    /** Lejos de la pelota nadie corrige a los tirones; cerca, cada uno sigue reaccionando con todo. Al que ataca le llega más tarde: tiene que estar listo para recibir. */
+    protected calm(b: Body) { return clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - (b.team === this.poss ? 10 : 5)) / 7, 0, 1); }
+    /** El que defiende lejos y no interviene acompaña a ritmo de carrera, no a fondo. Al que ataca no se lo frena: si llega tarde a recibir, su equipo pierde metros en cada pase. */
+    protected pace(b: Body, d: number, frac: number) {
+        const v = super.pace(b, d, frac); if (frac >= 1 || b.team === this.poss || this.phase !== 'play' || this.kick) return v;
+        return Math.min(v, this.topSpeed(b) * (1 - 0.42 * clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 9) / 9, 0, 1)));
+    }
+    /** Dos compañeros sueltos no corren uno adentro del otro. */
+    protected elbow(a: Body, b: Body) {
+        if (a.team !== b.team || a.anim !== 'move' || b.anim !== 'move' || a.lock > 0 || b.lock > 0) return 0;
+        if (this.phase === 'play') return 1.25;
+        // Entrando al ruck van hombro con hombro: ahí no se separan.
+        return (this.phase === 'ruck' || this.phase === 'base') && Math.hypot(a.x - this.ball.x, a.z - this.ball.z) > 3.5 ? 1.25 : 0;
     }
     private chase(b: Body, c: Body, lim?: number, all = false) {
         const at = this.att(c.team), d = Math.hypot(b.x - c.x, b.z - c.z), t = Math.min(1.1, meet(c.x - b.x, c.z - b.z, c.vx, c.vz, Math.max(4, this.topSpeed(b))));
@@ -2296,18 +2315,25 @@ export class RugbyMatch extends Match {
         s.push = clamp(s.push, -1.2, 1.2);
         const v = s.push * this.att(0) * 0.7, own = this.att(s.team), nine = this.at(s.team, 8), side = Math.sign(nine.z - s.z) || 1;
         s.x += v * DT;
+        // Trabados no quedan quietos: los dos packs hacen fuerza y el montón entero va y viene un poco. Es solo dónde se ven, no cuánto ganan.
+        const live = clamp(this.pt / 0.5, 0, 1), heave = live * (0.12 * Math.sin(this.pt * 2.3 + s.z) + 0.05 * Math.sin(this.pt * 5.1 + s.x)), hub = { x: s.x + heave, z: s.z };
         for (const b of this.bodies) {
             if (b.out > 0) continue;
-            if (b.num < 8 && b.anim === 'bind') { this.packed(b, s, this.pt); b.vx = clamp((b.tx - b.x) / DT, -4, 4); b.vz = clamp((b.tz - b.z) / DT, -4, 4); continue; }
+            if (b.num < 8 && b.anim === 'bind') { this.packed(b, hub, this.pt); b.vx = clamp((b.tx - b.x) / DT, -4, 4); b.vz = clamp((b.tz - b.z) / DT, -4, 4); continue; }
             // La metió: da la vuelta por atrás para esperarla a los pies del ocho. El otro medio scrum lo sigue desde su lado.
             if (b === nine && this.pt > 0.55) { const far = this.seven ? 1.9 : 3; b.tx = s.x - own * far; b.tz = s.z + side * 0.75; if ((b.x - s.x) * own > 0.8 - far) b.tz = s.z + side * 1.75; this.seek(b, 0.5); }
             else { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); }
         }
         if (this.pt - DT < -0.08 && this.pt >= -0.08) { this.play('hit'); this.shake = Math.max(this.shake, 0.16); }
-        // Espera en las manos, entra rodando por el túnel y queda en el medio.
+        // Espera en las manos, entra rodando por el túnel, el hooker la talonea y pasa entre las piernas hasta los pies del ocho. Si los están llevando, sale más despacio.
         const q = this.ball, was = clamp((this.pt - DT - 0.05) / 0.45, 0, 1), feed = clamp((this.pt - 0.05) / 0.45, 0, 1);
         if (feed <= 0) q.holder = nine.i;
-        else { const k = was < 1 ? (feed - was) / (1 - was) : 1, low = (1 - feed) ** 2; q.holder = -1; q.x += (s.x - q.x) * k; q.z += (s.z - q.z) * k; q.y = 0.2 + 0.8 * low; }
+        else {
+            const k = was < 1 ? (feed - was) / (1 - was) : 1, low = (1 - feed) ** 2; q.holder = -1; q.z += (s.z - q.z) * k; q.y = 0.2 + 0.8 * low;
+            const ease = clamp((this.pt - 0.7) / 1.5, 0, 1), grip = clamp(0.85 + s.push * (s.team === 0 ? 1 : -1) * 0.9, 0.15, 1), to = hub.x - own * (this.seven ? 1.05 : 2.35) * ease * ease * (3 - 2 * ease) * grip;
+            // Rodando, nunca de un salto: si cambia quién empuja, la pelota va atrás de eso.
+            if (was < 1) q.x += (to - q.x) * k; else q.x += clamp((to - q.x) * 0.2, -2.6 * DT, 2.6 * DT);
+        }
         if (this.pt < (this.seven ? 2.2 : 2.9) + (this.human < 0 ? 0 : 1)) return;
         const dom: Side = s.push > 0 ? 0 : 1, how = Math.abs(s.push);
         if (how > 0.55 && this.rng.chance((how - 0.45) * 0.55)) { this.penalty(dom, s.x, s.z, 'Se derrumba el scrum'); return; }

@@ -39,4 +39,9 @@
 .mini > span[data-long] { font-size: clamp(8px, calc(8cqh / var(--rows)), 12px); letter-spacing: -.03em; }
 /* Un borde fino: con camisetas blancas o amarillas la ficha y el botón se pierden contra el fondo. */
 .mini, .face { box-shadow: 0 0 0 1px rgba(20, 24, 26, .22); } .show .skip { box-shadow: inset 0 0 0 2px #14181a; }
+/* En el celular: fichas más anchas para que el apellido se lea, y un nombre de club largo que no tape al número 1. */
+@container (max-height: 460px) {
+    .mini { width: min(calc(114cqh / var(--rows)), 13cqw); } .mini .photo { width: 66%; } .mini > span { font-size: clamp(11px, calc(12cqh / var(--rows)), 15px); } .mini > span[data-long] { font-size: clamp(9.5px, calc(9.6cqh / var(--rows)), 12px); }
+    .head[data-long] { max-width: 23cqw; font-size: 12px; } .head[data-long] b { padding: 5px 7px; } .head[data-long] i { padding: 5px 6px; white-space: nowrap; } .head[data-long] span { font-size: 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .mini, .card, .turn, .band strong, .front[data-out] .card { animation: none; } }

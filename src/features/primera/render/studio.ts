@@ -16,10 +16,11 @@ export type Shot = 'busto' | 'cara';
 export interface Shirt { sport: Sport; female: boolean; kit: Kit; num?: number; name?: string; turn: number }
 export class Studio {
     private gl: WebGL2RenderingContext; private cv: HTMLCanvasElement; private P: ReturnType<typeof program>; private human: Human; private vao: WebGLVertexArrayObject; private count: number; private bones: WebGLTexture; private crest: WebGLTexture | null = null; private worn = '';
+    /** Uno solo para todas las fotos: armarlo de nuevo cada vez costaba más que la foto. */ private crew: Crew;
     constructor(h: Human) {
         const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
         if (!gl) throw new Error('webgl2');
-        this.cv = cv; this.gl = gl; this.human = h; this.P = program(gl, HVS, HFS);
+        this.cv = cv; this.gl = gl; this.human = h; this.crew = new Crew(h.meta); this.P = program(gl, HVS, HFS);
         const g = (h.mesh[2] ?? h.mesh[1] ?? h.mesh[0])!, F = HSTRIDE; this.vao = gl.createVertexArray()!; this.count = g.i.length;
         gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
         for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
@@ -51,9 +52,10 @@ export class Studio {
     }
     /** La foto, de `w` por `h`. */
     take(p: Pose, w: number, h: number, shot: Shot, cloth?: { turn: number; only: number; S: number }): HTMLCanvasElement {
-        const { gl, P } = this, S = cloth?.S ?? 2, H = this.human.meta, q = H.bones, crew = new Crew(H), out = batches(), turnBy = cloth ? cloth.turn : (((p.look.f ?? 0) % 7) - 3) * 0.05 - 0.2;
+        const { gl, P } = this, S = cloth?.S ?? 2, H = this.human.meta, q = H.bones, crew = this.crew, out = batches(), turnBy = cloth ? cloth.turn : (((p.look.f ?? 0) % 7) - 3) * 0.05 - 0.2;
         const v: View = { i: 9, team: 0, slot: p.num, num: cloth ? 9 : p.num, x: 0, z: 0, dir: turnBy, vx: 0, vz: 0, anim: 'move', at: 0, phase: 0, lift: 0, side: 1, tie: -1, how: 0, hug: 0, fue: p.fue, out: 0, look: p.look, gk: p.gk, photo: true };
         // Sin pelota ni palo: brazos sueltos.
+        crew['memo'].clear(); // cada foto arranca de cero: nadie viene de otra pose
         crew.begin(0, { x: 40, y: 0, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); crew.add(out, v, 'rugby', p.gk ? keeperDress([p.kit]) : dressOf(p.kit), false, p.female, null);
         if (this.cv.width !== w * S || this.cv.height !== h * S) { this.cv.width = w * S; this.cv.height = h * S; }
         gl.viewport(0, 0, w * S, h * S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);

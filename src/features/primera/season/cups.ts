@@ -11,7 +11,7 @@ import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine
 import { isAmateur, LOCAL_STEP, toLocal, toWorld } from '../data/scale.ts';
 import { clamp, CLUBS, findClub, rawFor, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
 import type { Difficulty } from '../match/core.ts';
-import { afterGame, calledUp, callSize, MATCH_DAY, NEW_CALL, poolOf, type Call } from './callup.ts';
+import { afterGame, calledUp, callSize, MATCH_DAY, NEW_CALL, poolOf, switched, type Call } from './callup.ts';
 import { FORFEIT } from './club.ts';
 import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { scoreOf } from './memory.ts';
@@ -141,14 +141,16 @@ export function tourTable(c: Cup): { id: string; points: number }[] {
     if (c.champion) order(c).forEach((id, i) => { p[id] = (p[id] ?? 0) + (TOUR_POINTS[i] ?? 0); });
     return c.groups.flat().map((id) => ({ id, points: p[id] ?? 0 })).sort((a, b) => b.points - a.points || a.id.localeCompare(b.id));
 }
-/** Se jugó la última etapa: el circuito ya tiene campeón. */
+/** Quién salió campeón. Con varios grupos y sin cuadro no hay: pasan varios, y el mejor primero no ganó ningún título. */
+export const titled = (c: Cup): string | null => (c.groups.length > 1 && !c.advance ? null : c.champion);
 /** El título que falta festejar, o null. Un repechaje o una clasificación se ganan, pero no son un título. */
 export function cupWin(c: Cup): { key: string; title: string; rival?: string; score?: string } | null {
     const all = tourOver(c) && tourTable(c)[0].id === c.me, key = `${c.year}:${c.comp}:${c.tour?.stop ?? ''}`;
-    if (!c.champion || (c.champion !== c.me && !all) || c.cheered === key || c.world?.duel || ['repechaje', 'previa', 'repesca', 'clasif'].includes(c.comp)) return null;
+    if (!c.champion || (titled(c) !== c.me && !all) || c.cheered === key || c.world?.duel || ['repechaje', 'previa', 'repesca', 'clasif'].includes(c.comp)) return null;
     const last = c.ko.at(-1), end = last?.pairs.length === 1 && c.champion === c.me ? last.results[0] : undefined;
     return { key, title: all ? 'Circuito de seven' : c.title, ...(end ? { rival: cupClub(c, end.h === c.me ? end.a : end.h).name, score: scoreOf(end, c.me) } : {}) };
 }
+/** Se jugó la última etapa: el circuito ya tiene campeón. */
 export const tourOver = (c: Cup) => !!c.tour && !!c.champion && c.tour.stop === STOPS.length - 1;
 
 /* ---------- camino al Mundial ---------- */
@@ -221,7 +223,7 @@ export function replaceCall(c: Cup, out: string, into: string): Cup {
     const l = callSquad(c), p = l.find((q) => q.id === out);
     if (!c.call || c.live || !p?.inj || p.ban || l.some((q) => q.id === into) || c.call.gone.includes(into) || !callPool(c).some((q) => q.id === into)) return c;
     const rest = Object.fromEntries(Object.entries(c.call.out).filter(([id]) => id !== out));
-    return { ...c, call: { ...c.call, list: l.map((q) => (q.id === out ? into : q.id)), out: rest, gone: [...c.call.gone, out] } };
+    return { ...c, call: { ...c.call, list: switched(c.call, l, out, into), out: rest, gone: [...c.call.gone, out] } };
 }
 /** Cuánto cambia el equipo por los que faltan o por a quién se puso. */
 function fieldLevel(c: Cup, id: string): number {
@@ -595,7 +597,7 @@ export function order(c: Cup): string[] {
 /** Cómo terminó tu equipo, en palabras. */
 export function finish(c: Cup): string {
     if (!c.champion) return '';
-    if (c.champion === c.me) return c.comp === 'repechaje' ? 'Ganado' : 'Campeón';
+    if (titled(c) === c.me) return c.comp === 'repechaje' ? 'Ganado' : 'Campeón';
     const lost = c.ko.find((k) => k.results.some((r) => (r.h === c.me || r.a === c.me) && winnerOf(r) !== c.me));
     if (lost) return c.comp === 'repechaje' ? 'Perdido' : lost.pairs.length === 1 ? 'Finalista' : `Hasta ${roundName(lost.pairs.length * 2).toLowerCase()}`;
     const t = cupTables(c).find((q) => q.some((r) => r.id === c.me)), p = t ? t.findIndex((r) => r.id === c.me) + 1 : 0;
@@ -673,6 +675,8 @@ export function qualEnd(c: Cup): 'adentro' | 'sigue' | 'afuera' | null {
 export function inPlaces(c: Cup): Map<string, 'mundial' | 'repechaje'> {
     const out = new Map<string, 'mundial' | 'repechaje'>();
     if (c.comp === 'clasif' && c.world?.qual) for (const id of order({ ...c, champion: null }).slice(0, c.world.qual.places)) out.set(id, 'mundial');
+    // En el clasificatorio final a veces queda más de un lugar.
+    if (c.comp === 'repechaje' && !c.world?.duel && c.road?.stage === 'final') for (const id of order({ ...c, champion: null }).slice(0, WC_SIZE - c.road.slots.length)) out.set(id, 'mundial');
     if (c.road?.stage === 'regional' && c.road.region && !c.advance) {
         const r = roadSpot({ ...c, champion: null }), old = c.world!.direct;
         for (const id of c.groups.flat()) if (r.slots.includes(id)) { if (!old.includes(id)) out.set(id, 'mundial'); } else if ([...r.repAA, ...r.repPS, ...r.fqt].includes(id)) out.set(id, 'repechaje');
@@ -836,7 +840,8 @@ export function roadPlan(c: Cup): RoadPlan | null {
         }
         const via = r?.places.includes('aa') ? 'África-Asia, a un partido' : r?.places.includes('ps') ? 'Pacífico-Sudamérica, ida y vuelta' : '', last = c.road?.stage === 'final';
         if (via && !last) add(qy(), `Repechaje ${via}. ${r!.places.includes('aa') ? 'El que gana pasa al clasificatorio final.' : 'El que gana va al Mundial. El otro, al clasificatorio final.'}`, inRep && c.road?.stage === 'repechaje');
-        add(qy(), FINAL_HINT, inRep && last);
+        const left = last ? WC_SIZE - c.road!.slots.length : 1;
+        add(qy(), left > 1 ? `Clasificatorio final. Van al Mundial las ${left} mejores.` : FINAL_HINT, inRep && last);
         return { year, steps, why: why(c) };
     }
     // De abajo se sube de a una por año: si no llegás a este Mundial, la cuenta es para el siguiente.

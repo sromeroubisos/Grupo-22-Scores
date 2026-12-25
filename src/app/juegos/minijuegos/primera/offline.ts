@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CLUBS, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
 import { humanFiles, loadHuman } from '@/features/primera/render/human';
+import { prepara } from '@/features/primera/render/prepara';
 import { bodyLevel } from './video';
 
 export type Offline = 'no' | 'guardando' | 'listo' | 'incompleto' | 'sin-senal';
@@ -27,18 +28,21 @@ export function useOffline(sport: Sport) {
         addEventListener('beforeinstallprompt', before); addEventListener('appinstalled', done);
         return () => { removeEventListener('beforeinstallprompt', before); removeEventListener('appinstalled', done); };
     }, []);
+    // Con el menú ya a la vista se compilan los programas de dibujo: así ni las fotos ni el partido traban la pantalla.
+    useEffect(() => { const t = setTimeout(() => void prepara(), 300); return () => clearTimeout(t); }, []);
     useEffect(() => {
         if (!('serviceWorker' in navigator)) return;
         // Los cuerpos se bajan desde la portada: el partido arranca con todo listo y quedan guardados.
         const level = bodyLevel(), bodies = (['m', 'f'] as const).flatMap((x) => { const f = humanFiles(x, level); return [...f.bodies, f.skin]; });
-        void loadHuman(sport === 'hockey' ? 'f' : 'm', level).catch(() => {});
+        const mine = loadHuman(sport === 'hockey' ? 'f' : 'm', level).catch(() => {});
         const flags = CLUBS[sport].flatMap((c) => teamFlag(c.id) ?? []);
         const game = `primera-${sport}`, sw = navigator.serviceWorker; let alive = true, timer = 0;
         const msg = (e: MessageEvent) => { if (e.data?.type === 'g22-game-cache-done' && e.data.game === game) { clearTimeout(timer); setState(e.data.failed === 0 ? 'listo' : 'incompleto'); } };
         const send = () => {
             setState('guardando');
             sw.register('/sw.js', { scope: '/' }).catch(() => { if (alive) setState('no'); });
-            void sw.ready.then((r) => {
+            // Primero lo que hace falta para jugar ahora: con mala señal, guardar el resto al mismo tiempo lo demoraba.
+            void Promise.all([sw.ready, mine]).then(([r]) => {
                 // Un momento para que terminen de bajar los archivos de la portada.
                 timer = window.setTimeout(() => {
                     if (!alive || !r.active) return;
