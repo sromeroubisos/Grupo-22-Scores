@@ -220,3 +220,5 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 @container (max-width: 640px) { .cupBox { grid-template-columns: minmax(0, 1fr); } .cupBox > :first-child { position: static; } }
 /* Con un escudo subido o una nota, el renglón ocupa las dos columnas. */
 .badge > div:last-child > :is(p, h3) { grid-column: 1 / -1; margin: 0; } .badge > .badgeOwn { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; }
+/* El pack de logos: cómo quedan los equipos. */
+.logos { align-self: start; display: grid; grid-template-columns: repeat(auto-fill, 64px); justify-content: space-between; gap: 14px; padding: 16px; background: var(--card); border-radius: 12px; } .logosHas { margin: 0; font-size: 16px; line-height: 1.4; }

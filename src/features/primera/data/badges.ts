@@ -61,6 +61,20 @@ export function suggest(name: string, kit: Kit, n = 0): Badge {
 }
 const pick = <T extends string>(l: readonly { id: T }[], v: unknown, or: T): T => l.find((q) => q.id === v)?.id ?? or;
 const hex = (v: string, or: string) => (/^#[0-9a-f]{6}$/i.test(v) ? v : or);
+/* ---------- los logos del pack ---------- */
+/** Con esto empieza el nombre de una imagen del pack: así no se confunde con un escudo subido. */
+export const LOGO = 'pack:';
+const LOGOS = new Map<string, string>(), sello = (name: string, k: Kit) => [name, k.a, k.b, k.shorts, k.pattern].join('|');
+/**
+ * Qué logo lleva cada equipo. El escudo se pide con el nombre y la camiseta, así que se anota por eso; y por el nombre solo,
+ * para la camiseta alternativa. Si dos equipos coinciden y no llevan el mismo logo, ninguno: es peor mostrar el de otro.
+ */
+export function vincularLogos(clubs: readonly { id: string; name: string; kit: Kit; group: string }[], equipos: Readonly<Record<string, string>> | undefined) {
+    LOGOS.clear(); if (!equipos) return;
+    const seen = new Map<string, Set<string>>();
+    for (const c of clubs) if (c.group !== 'sel') for (const key of [c.name, sello(c.name, c.kit)]) { const q = seen.get(key) ?? new Set(); q.add(equipos[c.id] ?? ''); seen.set(key, q); }
+    for (const [key, q] of seen) { const [one] = q; if (q.size === 1 && one) LOGOS.set(key, one); }
+}
 /** El escudo listo para dibujar. Lo que venga roto de una partida guardada se reemplaza por lo que le toca. */
 export function badgeOf(name: string, kit: Kit): Drawn {
     const own = suggest(name, kit), q = kit.badge ?? own, tone = pick(TONES, q.tone, 'camiseta');
@@ -70,6 +84,8 @@ export function badgeOf(name: string, kit: Kit): Drawn {
     if (tone === 'invertido') [a, b] = [b, a];
     const edge = tone === 'dorado' ? (apart(a, GOLD) ? GOLD : DARK) : tone === 'oscuro' ? (lum(a) < 0.03 ? LIGHT : DARK) : apart(a, b) ? b : readable(a);
     const symbol = pick(SYMBOLS, q.symbol, own.symbol), text = (typeof q.text === 'string' && q.text.trim() ? q.text.trim().slice(0, 4) : initials(name)).toUpperCase();
-    const d = { shape: pick(SHAPES, q.shape, own.shape), field: pick(FIELDS, q.field, own.field), symbol, top: symbol === 'sigla' && q.top === 'sigla' ? 'nada' as const : pick(TOPS, q.top, 'nada'), tone, text, a, b, edge, ink: readable(a, b), ...(typeof q.img === 'string' && q.img ? { img: q.img } : {}) };
+    // El que armó alguien a mano manda sobre el del pack.
+    const img = kit.badge ? (typeof q.img === 'string' ? q.img : '') : LOGOS.get(sello(name, kit)) ?? LOGOS.get(name);
+    const d = { shape: pick(SHAPES, q.shape, own.shape), field: pick(FIELDS, q.field, own.field), symbol, top: symbol === 'sigla' && q.top === 'sigla' ? 'nada' as const : pick(TOPS, q.top, 'nada'), tone, text, a, b, edge, ink: readable(a, b), ...(img ? { img } : {}) };
     return { ...d, key: Object.values(d).join('|') };
 }

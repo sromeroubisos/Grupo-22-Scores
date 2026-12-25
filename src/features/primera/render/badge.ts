@@ -47,6 +47,10 @@ function letters(g: G, t: string, y: number, w: number, h: number) {
 }
 /** Las imágenes subidas en este dispositivo, listas para dibujar. Las carga la pantalla. */
 export const CRESTS = new Map<string, CanvasImageSource>();
+/** Quién abre una imagen que todavía no está lista. Lo pone la pantalla: acá no se sabe dónde están guardadas. */
+export const TRAER: { crest?: (id: string) => Promise<void> } = {};
+/** Espera a que la imagen de un escudo esté lista. Si no lleva o ya está, no espera nada. */
+export const conImagen = async (q: Drawn) => { if (q.img && !CRESTS.has(q.img)) await TRAER.crest?.(q.img); };
 /** Ocupa un cuadro de `size`. */
 export function drawBadge(g: G, q: Drawn, size: number, rugby = true) {
     const { a, b, edge } = q, bare = q.field === 'liso', small = size < 60, own = q.img && CRESTS.get(q.img);

@@ -8,7 +8,7 @@ import { PLACE, WORKS } from '@/features/primera/season/works';
 import { ahead, capacity, gate, HOURS, LIGHTS, MAX_SIZE, PAINTS, people, sizeFor, SIZES, TURFS, usualFill, type Ground, type Hour, type Site } from '@/features/primera/data/ground';
 import type { Kit, MatchTeam, Sport } from '@/features/primera/data/model';
 import type { Match } from '@/features/primera/match/core';
-import { drawBadge } from '@/features/primera/render/badge';
+import { conImagen, drawBadge } from '@/features/primera/render/badge';
 import { spotOf, type Place } from '@/features/primera/render/predio';
 import { density, edgesOf, Scene, TIER } from '@/features/primera/render/scene';
 import { cargarEscudos } from './escudos';
@@ -91,7 +91,7 @@ function View({ sport, name, kit, size, ground, at = 'todo', solo = false, full 
         const sc = scene.current; if (!sc) return; sc.build({ teams: now.current() }, alone);
         const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); if (!g) return;
         let on = true; const stamp = () => { if (on && scene.current) { drawBadge(g, badgeOf(name, kit), 512, sport === 'rugby'); scene.current.setEmblem(c); } };
-        stamp(); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp); return () => { on = false; };
+        stamp(); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp); void conImagen(badgeOf(name, kit)).then(stamp); return () => { on = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sig, sport]);
     // Con el celular parado el juego se dibuja girado: el dedo también se da vuelta.
