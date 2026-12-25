@@ -167,7 +167,7 @@
 .keys { width: auto; height: auto; transform: none; display: flex; gap: 12px; align-items: center; padding: 8px 13px; background: rgba(10, 16, 18, .62); border-radius: 8px; }
 .keys > span { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 800; }
 .btns.keys .kc, .btns.keys .kd, .btns.keys .ke, .btns.keys button { position: static; width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; font-size: 14px !important; display: flex; gap: 6px; align-items: center; border-radius: 0; }
-.keys kbd { display: inline-block; } .btns.keys .ka::after, .btns.keys .kb::after, .btns.keys .kd::after { display: none; } .keys svg { width: 16px; height: 16px; } .btns.keys .pl { margin-right: -4px; }
+.btns.keys .kc, .btns.keys .ke { order: 1; } .keys kbd { display: inline-block; } .btns.keys .ka::after, .btns.keys .kb::after, .btns.keys .kd::after { display: none; } .keys svg { width: 16px; height: 16px; } .btns.keys .pl { margin-right: -4px; }
 .pad { position: absolute; inset: 60px 50% 0 0; touch-action: none; }
 .base { position: fixed; left: calc(max(20px, var(--sl)) + 84px); bottom: calc(max(16px, var(--sb)) + 8px); opacity: .62; pointer-events: none; width: 132px; height: 132px; margin: -66px 0 0 -66px; will-change: transform; border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(10, 16, 18, .3); }
 .base[data-on='true'] { opacity: 1; }

@@ -35,6 +35,9 @@ const grubFar = (held: number) => GRUB.min + GRUB.more * clamp(held / TAP, 0, 1)
 /** Un toque más corto que esto es rastrón; de ahí en adelante, la patada sube. Y en cuánto se llena la fuerza. */
 export const TAP = 0.26;
 const FULL = 1.05;
+/** Cuánto cuenta lo apretado según la patada pedida: el rastrón nunca se levanta y las otras dos, siempre. */
+const loadOf = (i: Input) => (i.pie === 'rastron' ? Math.min(TAP, (i.b.held * TAP) / FULL) : i.pie ? Math.max(TAP + 0.001, i.b.held) : i.b.held);
+const HIGH = (i: Input) => i.pie === 'globo';
 /** Cuánto se puede abrir una patada respecto de ir derecho, en radianes. */
 const WIDE = 1.2;
 /** Cuánto gira la mira por segundo, como mucho: a cuarenta metros, medio grado de más ya es un metro. */
@@ -773,15 +776,15 @@ export class RugbyMatch extends Match {
         }
         if (loading) {
             this.steer(inp, at);
-            if (inp.b.up) { this.kickBy(c, inp.b.held); if (this.phase === 'play' && this.ball.holder < 0) this.ctl = c.i; return; } // la patea y la sigue el mismo
-            const pw = Math.min(1, inp.b.held / FULL), up = inp.b.held > TAP, [x, z] = up ? this.landing(c, pw, this.aim) : this.rollTo(c, inp.b.held);
+            if (inp.b.up) { this.kickBy(c, loadOf(inp), HIGH(inp)); if (this.phase === 'play' && this.ball.holder < 0) this.ctl = c.i; return; } // la patea y la sigue el mismo
+            const pw = Math.min(1, inp.b.held / FULL), held = loadOf(inp), up = held > TAP, [x, z] = up ? this.landing(c, pw, this.aim, HIGH(inp)) : this.rollTo(c, held);
             this.mark = { x, z, r: up ? 1.7 : 0.8 };
-            this.meter = { kind: 'power', v: pw, label: up ? 'Al aire: apuntá y soltá' : 'Rastrón' };
+            this.meter = { kind: 'power', v: pw, label: HIGH(inp) ? 'Globo: apuntá y soltá' : up ? 'Al aire: apuntá y soltá' : 'Rastrón' };
             return;
         }
         // Parado para el drop: la barra ya está, falta apretar.
         this.meter = set && this.canDrop(c) ? { kind: 'power', v: 0, label: 'Mantené Drop, apuntá y soltá en el verde', lo, hi: lo + 0.13 } : null;
-        if (inp.c.hit && this.evadeCd <= 0) this.dodge(c, Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : this.gapSide(c));
+        if (inp.c.hit && this.evadeCd <= 0) this.dodge(c, inp.paso || (Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : this.gapSide(c)));
         else if (inp.e?.hit && this.evadeCd <= 0) this.dodge(c, 0);
         const s = inp.side || (Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : 0);
         const r = c.x * at < L ? this.receiver(c, s, inp.far || inp.a.held > 0.26 ? 2 : 1) : null;
@@ -790,12 +793,14 @@ export class RugbyMatch extends Match {
     }
 
     /** Suelta la patada que venía cargando: un toque es rastrón, mantenida va al aire. */
-    private kickBy(c: Body, held: number) {
+    private kickBy(c: Body, held: number, high = false) {
         const at = this.att(c.team); this.meter = null;
-        if (held <= TAP) this.grubber(c, this.aim, this.grubRun(c, this.aim, held)); else this.punt(c, Math.min(1, held / FULL), Math.cos(this.aim) * at, Math.sin(this.aim));
+        if (held <= TAP) this.grubber(c, this.aim, this.grubRun(c, this.aim, held)); else this.punt(c, Math.min(1, held / FULL), Math.cos(this.aim) * at, Math.sin(this.aim), high);
     }
+    /** Cuántos metros hace. El globo va mucho más corto: se patea para llegar a disputarlo. */
+    private kickFar(c: Body, pw: number, high: boolean) { return high ? 10 + pw * (13 + c.pie * 11) : 9 + pw * (28 + c.pie * 24); }
     /** Dónde va a caer si suelta ahora. */
-    private landing(c: Body, pw: number, aim: number): [number, number] { const D = 9 + pw * (28 + c.pie * 24); return [c.x + Math.cos(aim) * this.att(c.team) * D, c.z + Math.sin(aim) * D]; }
+    private landing(c: Body, pw: number, aim: number, high = false): [number, number] { const D = this.kickFar(c, pw, high); return [c.x + Math.cos(aim) * this.att(c.team) * D, c.z + Math.sin(aim) * D]; }
     /** Cuántos metros rueda: lo que se apretó más el impulso que trae para ese lado. */
     private grubRun(c: Body, aim: number, held: number) { return grubFar(held) + Math.max(0, c.vx * this.att(c.team) * Math.cos(aim) + c.vz * Math.sin(aim)) * GRUB.run; }
     /** Hasta dónde rueda el rastrón si suelta ahora. */
@@ -956,15 +961,15 @@ export class RugbyMatch extends Match {
     }
 
     /* ---------- patadas en juego ---------- */
-    private punt(c: Body, pw: number, mx: number, mz: number) {
+    private punt(c: Body, pw: number, mx: number, mz: number, high = false) {
         const at = this.att(c.team);
-        const D = 9 + pw * (28 + c.pie * 24), err = (1.05 - c.pie) * 4;
+        const D = this.kickFar(c, pw, high), err = (1.05 - c.pie) * (high ? 2.6 : 4);
         const m = Math.hypot(mx, mz);
         let ux = m > 0.25 ? mx / m : at, uz = m > 0.25 ? mz / m : 0;
         if (ux * at < 0.25) { ux = at * 0.25; const q = Math.hypot(ux, uz); ux /= q; uz /= q; }
         this.pose(c, 'kick', c.team === this.human ? 0 : 0.45); this.play('kick');
         this.ball.x = c.x + at * 0.6; this.ball.z = c.z;
-        this.launch('punt', c.team, c.x + ux * D + this.rng.normal(0, err, -9, 9), c.z + uz * D + this.rng.normal(0, err, -9, 9), 0.9 + pw * 2.1);
+        this.launch('punt', c.team, c.x + ux * D + this.rng.normal(0, err, -9, 9), c.z + uz * D + this.rng.normal(0, err, -9, 9), high ? 2.5 + pw : 0.9 + pw * 2.1);
     }
     /** Cuánto le falta a la pelota para llegar a las manos del que la recibió. */
     private grip: { x: number; y: number; z: number; t: number; T: number } | null = null;
@@ -1293,9 +1298,9 @@ export class RugbyMatch extends Match {
         }
         if (last.lock <= 0 && !hunters.has(last) && !(human && last.i === this.ctl)) {
             // Lejos de su ingoal espera hondo, por si la patean. Y si ve que la están por patear, va para donde apunta: cuánto lee depende del nivel.
-            const aimed = c.i === this.ctl && c.team === this.human && inp.b.down && inp.b.held > TAP;
+            const aimed = c.i === this.ctl && c.team === this.human && inp.b.down && loadOf(inp) > TAP;
             last.tx = c.x + at * (17 + deep * (this.seven ? 8 : 14)); last.tz = c.z * (post ? 0.6 : 0.75 + deep * 0.4 * Math.min(1, this.cpu.brain));
-            if (aimed) { const [x, z] = this.landing(c, Math.min(1, inp.b.held / FULL), this.aim), q = clamp(this.cpu.brain * 0.85, 0, 1); last.tx += (x + at * 2 - last.tx) * q; last.tz += (clamp(z, -W + 1, W - 1) - last.tz) * q; }
+            if (aimed) { const [x, z] = this.landing(c, Math.min(1, inp.b.held / FULL), this.aim, HIGH(inp)), q = clamp(this.cpu.brain * 0.85, 0, 1); last.tx += (x + at * 2 - last.tx) * q; last.tz += (clamp(z, -W + 1, W - 1) - last.tz) * q; }
             last.tx = clamp(last.tx, -DEAD + 3, DEAD - 3); this.seek(last, aimed ? 1 : 0.85);
         }
     }
@@ -1819,11 +1824,11 @@ export class RugbyMatch extends Match {
             this.ctl = nine.i;
             const to = this.baseReceiver(inp.side || (Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : 0), inp.far || inp.a.held > 0.26 ? 2 : 1, !!inp.side);
             this.mark = to ? { x: to.x, z: to.z, r: 0.7 } : null;
-            const pw = Math.min(1, inp.b.held / FULL), up = inp.b.held > TAP;
-            if (inp.b.down) { const [x, z] = up ? this.landing(nine, pw, this.aim) : this.rollTo(nine, inp.b.held); this.mark = { x, z, r: up ? 1.7 : 0.8 }; }
+            const pw = Math.min(1, inp.b.held / FULL), held = loadOf(inp), up = held > TAP;
+            if (inp.b.down) { const [x, z] = up ? this.landing(nine, pw, this.aim, HIGH(inp)) : this.rollTo(nine, held); this.mark = { x, z, r: up ? 1.7 : 0.8 }; }
             this.meter = inp.b.down ? { kind: 'power', v: pw, label: up ? 'Patada del medio scrum: apuntá y soltá' : 'Rastrón' } : null;
             if ((inp.a.up || inp.pass) && !this.spent) { if (fire(to)) return; this.say('Nadie de ese lado'); }
-            if (inp.b.up) { leave(); this.kickBy(nine, inp.b.held); return; }
+            if (inp.b.up) { leave(); this.kickBy(nine, held, HIGH(inp)); return; }
             if (inp.c.hit) { if (b.kind !== 'lineout' || !this.setMaul()) pickAndGo(); return; }
             if (this.pt > 5.5 && !inp.b.down && !fire(this.baseReceiver(0, 1))) pickAndGo();
             return;

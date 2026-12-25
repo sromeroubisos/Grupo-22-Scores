@@ -43,7 +43,7 @@ export function useBackRoot() {
         // Con teclado, al cambiar de pantalla el foco va a lo principal en vez de volver al principio de la página.
         const seen = new MutationObserver(() => {
             if (!keys || document.activeElement !== document.body || document.querySelector('[data-phase]')) return;
-            const page = document.querySelector('main[data-sport]'), to = page?.querySelector<HTMLElement>('[class*="go"]:not(:disabled)') ?? page?.querySelector<HTMLElement>('button:not(:disabled)');
+            const page = document.querySelector('main[data-sport]'), to = page?.querySelector<HTMLElement>('[data-main]:not(:disabled)') ?? page?.querySelector<HTMLElement>('[class*="go"]:not(:disabled)') ?? page?.querySelector<HTMLElement>('button:not(:disabled)');
             to?.focus({ preventScroll: true });
         });
         addEventListener('popstate', pop); addEventListener('keydown', key); addEventListener('pointerdown', touch, true); seen.observe(document.body, { childList: true, subtree: true });

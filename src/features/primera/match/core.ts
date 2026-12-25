@@ -49,10 +49,13 @@ export interface Body {
 }
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; spin: number }
 export interface Button { down: boolean; hit: boolean; up: boolean; held: number }
+import type { Pie } from './mando.ts';
 export interface Input {
     mx: number; mz: number; sprint: boolean; a: Button; b: Button; c: Button; /** El segundo remate: drop en rugby, arrastrada en hockey. */ d: Button; /** El choque, en rugby. */ e?: Button;
     /** Pase directo (rugby): para qué lado de la cancha se apunta, si es largo, y si sale en este paso. */
     side?: number; far?: boolean; pass?: boolean;
+    /** Qué patada pide el joystick, que tiene un botón para cada una. Sin esto decide cuánto se apretó. */ pie?: Pie;
+    /** La finta con el stick derecho: para qué lado de la cancha, en z. */ paso?: number;
     /** Cuánto se abre la patada al arrastrar el botón, de -1 a 1 en z. Sin esto, manda el stick. */
     az?: number;
 }

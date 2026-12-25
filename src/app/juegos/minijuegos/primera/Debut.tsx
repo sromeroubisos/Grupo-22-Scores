@@ -60,7 +60,7 @@ export function Intro({ sport, onDone, onSkip }: { sport: Sport; onDone: () => v
         {!last ? <button type="button" className={s.go} onClick={() => setI(i + 1)}>Siguiente</button>
             : full ? <><button type="button" className={s.alt} onClick={() => go(false)}>Seguir sin agrandar</button><button type="button" className={s.go} onClick={() => go(true)}>Jugar en pantalla completa</button></>
                 : <button type="button" className={s.go} onClick={() => go(null)}>A la cancha</button>}</>}>
-        <Filas ayuda={a} device={device} /></Paginas>;
+        <Filas ayuda={a} device={device} sport={sport} /></Paginas>;
 }
 
 /** El partido tutorial: las lecciones y tres minutos en serio, Argentina contra Nueva Zelanda. */
