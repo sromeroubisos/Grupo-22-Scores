@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -42,7 +43,7 @@ function One({ sport, female, team, rival, title, onDone, onRival }: Side) {
         <div className={s.field} data-sport={sport}>
             <header className={s.head}><b>{team.name}</b><i>{shape}</i><span>vs. {rival.name}</span></header>
             <div className={s.board} data-dim={(!!line && !out) || undefined}>{lines.map((l, r) => l.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(r, i, l.slots.length); return p && <div key={j} className={s.mini} data-up={r < at || at >= lines.length || undefined} data-away={(r === at && !out) || undefined} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${r * 90 + i * 40}ms` }}>
-                <Face shot="cara" {...who(p, l.nums[i] - 1)} /><b>{l.nums[i]}</b><span data-long={p.last.length > 9 || undefined}>{p.last}</span></div>; }))}</div>
+                <Face shot="cara" {...who(p, l.nums[i] - 1)} /><b>{l.nums[i]}</b><span translate="no" data-long={p.last.length > 9 || undefined}>{p.last}</span></div>; }))}</div>
             {line && <div className={s.front} key={at} data-out={out || undefined} data-n={line.slots.length}>{line.slots.map((j, i) => { const p = team.players[j], [x, y] = spot(at, i, line.slots.length), f = p && flag(p); return p && <article key={j} className={s.card} style={{ '--x': `${x - 50 - (i - (line.slots.length - 1) / 2) * 23}`, '--y': `${y - 50}`, animationDelay: `${i * 90}ms` } as CSSProperties}>
                 <div className={s.turn} style={{ animationDelay: `${i * 90}ms` }}>
                     <div className={s.back} aria-hidden="true">{line.nums[i]}</div>

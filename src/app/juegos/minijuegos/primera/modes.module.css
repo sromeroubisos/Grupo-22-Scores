@@ -35,7 +35,7 @@
 .plan { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .plan li, .news li { padding: 8px 12px; background: var(--card); border-radius: 7px; }
 .plan li[data-on] { font-weight: 800; }
-.plan li[data-on]::before { content: 'Ahora: '; }
+.plan li[data-on]::before { content: 'Ahora: '; } .plan li[data-on]:lang(en)::before { content: 'Now: '; }
 .news { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .news li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
 .filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -180,6 +180,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .rename { grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; } .rename input { width: 100%; } .rename button { min-width: 0; } .rename button:nth-of-type(3) { grid-column: 1 / -1; }
 /* Los playoffs, el final del año y las temporadas anteriores. */
 .bracket { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 340px)); gap: 18px; align-items: stretch; }
+.bracket ~ .bracket { margin-top: 18px; } .bracket ~ h3 { margin: 18px 0 0; } .bracket ~ h3 + .bracket { margin-top: 6px; }
 .bracket section { min-width: 0; display: flex; flex-direction: column; } .bracket h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .bracket h3 small { font-size: 13px; font-weight: 600; }
 .bracket ol { list-style: none; flex: 1; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
 .bracket li { padding: 3px 10px; background: var(--card); border-radius: 9px; } .bracket li[data-mine] { background: var(--me); box-shadow: inset 4px 0 0 var(--gold); }
@@ -206,3 +207,16 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 @container (max-height: 460px) { .yearEnd { gap: 20px; padding-top: max(10px, var(--st)); padding-bottom: max(10px, var(--sb)); } .yearEnd > div { gap: 7px; } .yearEnd p { font-size: 14px; line-height: 1.25; } .yearEnd h2 { font-size: 21px; } .yearEnd button { font-size: 17px; } .yearBig strong { font-size: 38px; } .yearBig span { font-size: 16px; } .yearBig svg { width: 44px; height: 44px; } .yearNext { padding: 6px 12px; } .champs { gap: 4px; } .champion { padding: 3px 12px 3px 8px; gap: 10px; } .champion strong { font-size: 15px; } .champion small { font-size: 12.5px; line-height: 1.15; } .bracket { gap: 12px; } .bracket ol { gap: 5px; } .bracket li { padding: 1px 9px; } .bracket li > span { min-height: 26px; font-size: 14px; } .bracket h3 { margin-bottom: 4px; font-size: 15px; } .bracketNote { margin-bottom: 6px; font-size: 14px; } }
 .yearEnd button { text-wrap: balance; }
 .titleBox { margin-bottom: 18px; } .titleBox .bracketNote { font-weight: 700; }
+.cupos[data-three] td { width: 21%; } .cupos td[data-side='cl'] { background: #b9c6f5; } .cupos td[data-side='el'] { background: #f3b183; } .cupos td[data-side='co'] { background: #a9dfb8; border-radius: 0 6px 6px 0; } .cupos abbr { text-decoration: none; }
+/* Las copas: a la izquierda cuáles hay y cómo venís; a la derecha, la elegida. */
+.cupBox { display: grid; grid-template-columns: minmax(210px, 290px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.cupBox > :first-child { position: sticky; top: 0; display: grid; gap: 8px; } .cupBox > div > ul:not([class]) { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cupBox > :first-child li button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 10px; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 9px; }
+.cupBox > :first-child li button[aria-pressed='true'] { border-color: var(--gold); } .cupBox > :first-child strong { display: block; font-size: 15px; font-weight: 800; line-height: 1.12; } .cupBox > :first-child small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.2; opacity: .85; } .cupBox small[data-on] { color: var(--ok); opacity: 1; }
+.cupIn { min-width: 0; display: grid; gap: 14px; align-content: start; } .cupIn > :is(h3, p) { margin: 0; } .cupIn > h3 { font-size: 20px; }
+.contiGroups .groups { grid-auto-rows: calc(var(--n) * 32px); }
+@media (prefers-reduced-motion: no-preference) { .cupIn { animation: entraCopa .3s cubic-bezier(.22, .8, .3, 1); } .cupBox > :first-child li button { transition: border-color .16s ease-out; } }
+@keyframes entraCopa { from { opacity: 0; transform: translateX(26px); } }
+@container (max-width: 640px) { .cupBox { grid-template-columns: minmax(0, 1fr); } .cupBox > :first-child { position: static; } }
+/* Con un escudo subido o una nota, el renglón ocupa las dos columnas. */
+.badge > div:last-child > :is(p, h3) { grid-column: 1 / -1; margin: 0; } .badge > .badgeOwn { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; }

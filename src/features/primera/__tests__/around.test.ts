@@ -37,7 +37,7 @@ test('Una partida de antes, sin semilla, también los ve', () => {
 });
 test('Mi Club ve sus otras divisiones, y todos los equipos se pueden mirar', () => {
     const c = newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', LEAGUES.rugby[0].clubs[0])!, id: ME, name: 'Los Teros' }, seed: 3 }), l = others(c);
-    assert.ok(l.some((t) => t.id === 'continental') && l.filter((t) => t.group === 'tuya').length === c.divs.length && l.filter((t) => t.group === 'copa').length === c.divs.length - 1 && l.some((t) => t.name === 'Liga de Europa') && !l.some((t) => t.name === 'URC'));
+    assert.ok(!l.some((t) => t.id === 'continental') && l.filter((t) => t.group === 'tuya').length === c.divs.length - 1 && l.filter((t) => t.group === 'copa').length === c.divs.length - 1 && l.some((t) => t.name === 'Liga de Europa') && !l.some((t) => t.name === 'URC'));
     for (const t of l) for (const id of t.ids) { assert.ok(clubOf(c, id).name); assert.ok(teamFor(c, id).players.length >= STARTERS.rugby); }
 });
 for (const sport of ['rugby', 'hockey'] as const) test(`Mi Club juega la copa de la división y la nacional, intercaladas con la liga: ${sport}`, () => {

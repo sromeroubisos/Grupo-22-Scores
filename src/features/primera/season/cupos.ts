@@ -110,8 +110,8 @@ export function drawLands(ids: string[], groups: number, level: (id: string) => 
 /* ---------- lo que pasa en un año ---------- */
 export interface Played { results: Result[]; champion: string; runner: string }
 /** Una copa entera, sin nadie adelante: ocho grupos, pasan dos, y octavos. */
-export function playCopa(ids: string[], level: (id: string) => number, rng: Rng): Played {
-    const G = drawLands(ids, 8, level, rng), results: Result[] = [], play = (h: string, a: string, ko = false) => { const r = quick('rugby', h, a, level(h), level(a), rng, ko); results.push(r); return r; };
+export function playCopa(ids: string[], level: (id: string) => number, rng: Rng, land?: (id: string) => string | null): Played {
+    const G = drawLands(ids, 8, level, rng, land), results: Result[] = [], play = (h: string, a: string, ko = false) => { const r = quick('rugby', h, a, level(h), level(a), rng, ko); results.push(r); return r; };
     const T = G.map((g) => table('rugby', g, fixture(g, false).flat().map(([h, a]) => play(h, a)))), rank = (p: number) => T.map((t) => t[p]).sort((a, b) => b.pts - a.pts || b.pf - b.pc - (a.pf - a.pc) || a.id.localeCompare(b.id)).map((r) => r.id);
     let left = seeded([...rank(0), ...rank(1)]), runner = '';
     for (;;) {

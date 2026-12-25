@@ -1,9 +1,11 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useState } from 'react';
 import type { Sport } from '@/features/primera/data/model';
 import { divisionName, nextMatch, type Career } from '@/features/primera/season/club';
 import ClubMode, { DeleteClub } from './ClubMode';
+import type { Taller } from './DivisionEditor';
 import { MAX_PROS, type Prefs } from './storage';
 import { Shield } from './Shield';
 import { pasar } from './paso';
@@ -15,7 +17,7 @@ type Slot = number | 'club';
 const at = (c: Career) => `${divisionName(c.div, c)} · Temporada ${c.season} · ${c.closed ? 'terminada' : nextMatch(c)?.label ?? 'en juego'}`;
 
 /** Modo carrera: las ranuras guardadas, con Mi Club al final, el alta de otra y la que está abierta. */
-export default function ProMode({ sport, pros, club, prefs, onPrefs, onChange, onClub, onBack }: { sport: Sport; pros: Career[]; /** El que fundaste. */ club: Career | null; prefs: Prefs; onPrefs: (p: Prefs) => void; /** Cambia la ranura `i`: con null se borra, y una más allá del final se agrega. */ onChange: (i: number, c: Career | null) => void; onClub: (c: Career | null) => void; onBack: () => void }) {
+export default function ProMode({ sport, taller, pros, club, prefs, onPrefs, onChange, onClub, onBack }: { sport: Sport; taller: Taller; pros: Career[]; /** El que fundaste. */ club: Career | null; prefs: Prefs; onPrefs: (p: Prefs) => void; /** Cambia la ranura `i`: con null se borra, y una más allá del final se agrega. */ onChange: (i: number, c: Career | null) => void; onClub: (c: Career | null) => void; onBack: () => void }) {
     const some = pros.length > 0 || !!club, [open, setOpen] = useState<Slot | null>(some ? null : 0), [erase, setErase] = useState<Slot | null>(null);
     const list = some || open === 'club', close = list ? () => pasar(() => setOpen(null), true) : onBack;
     useBack(open !== null && list ? close : null);
@@ -24,7 +26,7 @@ export default function ProMode({ sport, pros, club, prefs, onPrefs, onChange, o
         // Sin nada guardado no hay lista que mostrar: queda el alta de una carrera.
         if (!c) setOpen(pros.length + (club ? 1 : 0) > 1 ? null : 0);
     };
-    if (open !== null) return <ClubMode key={open} real={open !== 'club'} sport={sport} career={open === 'club' ? club : pros[open] ?? null} prefs={prefs} onPrefs={onPrefs} onBack={close} onChange={(c) => put(open, c)} />;
+    if (open !== null) return <ClubMode key={open} taller={taller} real={open !== 'club'} sport={sport} career={open === 'club' ? club : pros[open] ?? null} prefs={prefs} onPrefs={onPrefs} onBack={close} onChange={(c) => put(open, c)} />;
     const full = pros.length >= MAX_PROS, gone = erase === 'club' ? club : erase === null ? null : pros[erase];
     const bin = (i: Slot, c: Career) => <button type="button" className={s.erase} aria-label={`Borrar a ${c.you.name}`} onClick={() => setErase(i)}>Borrar</button>;
     return <section className={s.form}>

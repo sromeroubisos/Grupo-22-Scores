@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';

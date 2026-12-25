@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import { ovr, STARTERS, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import {
-    advance, answer, askText, autoLineup, buy, canChoose, careerOf, cheer, CAREER_VERSION, decide, derbyOf, divisionName, dropZone, expiring, farewell, levelOf, matchCost, MAX_SIGN, ME, migrateCareer, minSquad,
-    newCareer, nextMatch, nextSeason, purse, renew, renewAll, renewAllCost, renewCost, sell, sign, simulateMine, standings, startWork, teamFor, trophies, upgrade, workBlock, type Career,
+    advance, answer, askText, autoLineup, buy, canChoose, careerOf, cheer, CAREER_VERSION, decide, derbyOf, expiring, farewell, levelOf, matchCost, MAX_SIGN, ME, migrateCareer, minSquad,
+    newCareer, nextMatch, nextSeason, purse, renew, renewAll, renewAllCost, renewCost, sell, sign, simulateMine, startWork, teamFor, trophies, upgrade, workBlock, type Career,
 } from '../season/club.ts';
-import { foreignOf } from '../season/continental.ts';
+import { contiTables } from '../season/continental.ts';
 import { DILEMMAS, effectText } from '../season/decisions.ts';
 import { budgetOf } from '../season/office.ts';
 import { stepOf, weeklyOf, weekOf } from '../season/weekly.ts';
@@ -19,7 +19,7 @@ const day = (c: Career): Career => { if (!nextMatch(c)) return advance(c, null);
 const season = (c: Career, act = (q: Career) => q) => { let n = 0; while (!c.closed && n++ < 60) c = day(act(c)); assert.ok(c.closed); return c; };
 const free = (c: Career) => { if (c.ask) for (let i = 0; i < 3; i++) if (canChoose(c, i)) return decide(c, i); return c; };
 const round = (c: Career) => { assert.deepEqual(JSON.parse(JSON.stringify(c)), c); return c; };
-/** La carrera puesta en la Liga Continental, a principio de temporada. */
+/** La carrera puesta en Primera desde el año anterior, a principio de temporada. */
 const upstairs = (sport: Sport, seed = 3) => { const c = season(club(sport, seed)), d = c.div, swap = c.divs[0][0]; c.divs[0][0] = ME; c.divs[d] = c.divs[d].map((q) => (q === ME ? swap : q)); c.div = 0; c.results = c.divs[0].filter((q) => q !== ME).map((a) => ({ h: ME, a, hs: 40, as: 0, ht: 6, at: 0 })); return nextSeason({ ...c, closed: { ...c.closed!, div: 0, pos: 1, move: -1 } }); };
 
 for (const sport of SPORTS) {
@@ -42,8 +42,8 @@ for (const sport of SPORTS) {
         }
         assert.ok(c.squad.some((p) => c.files[p.id].yrs >= 5 && c.files[p.id].pj >= 60), 'nadie dura');
         assert.ok(c.legends.length > 0); assert.ok(c.legends.every((l) => l.yrs >= 3 || l.pj >= 50));
-        const won = { ...c, history: [...c.history, { n: 90, div: -1, pos: 1, cup: 'Campeón', move: 0 as const, champs: 'Campeón' }] };
-        assert.deepEqual(trophies(won).slice(-3).map((t) => t.kind), ['continental', 'copa', 'campeones']);
+        const won = { ...c, history: [...c.history, { n: 90, div: 0, pos: 4, cup: 'Campeón', move: 0 as const, conti: 'Campeón', champs: 'Campeón' }] };
+        assert.deepEqual(trophies(won).slice(-3).map((t) => t.kind), ['copa', 'continental', 'campeones']);
         assert.equal(farewell({ ...c, byes: c.legends }).byes.length, 0); round(c);
     });
     test(`${sport}: nadie se llama igual en el mercado ni en el plantel`, () => {
@@ -86,11 +86,17 @@ for (const sport of SPORTS) {
         for (let y = 0; y < 5 && !seen; y++) { c = season(c, (q) => { if (q.ask?.id === 'vuelve') { seen = true; assert.equal(q.ask.pid, kid.id); assert.ok(askText(q, '{j}').includes(kid.last)); const back = decide({ ...q, credits: 90000 }, 0); assert.ok(back.squad.some((p) => p.id === kid.id)); return back; } return free({ ...q, credits: 90000 }); }); c = nextSeason(renewAll(c, 2)); }
         assert.ok(seen, 'no volvió');
     });
-    test(`${sport}: arriba de Primera está la Continental, y se baja`, () => {
-        let c = upstairs(sport); assert.equal(c.div, -1); assert.equal(c.cont.length, 10); assert.ok(c.divs.every((d) => d.length === 10)); assert.equal(new Set([...c.cont, ...c.divs.flat()]).size, c.divs.length * 10 + 10);
-        assert.equal(divisionName(c.div), 'Liga Continental'); assert.equal(c.cont.filter((q) => !foreignOf(q)).length, 4); assert.ok(c.champs); round(c);
-        c = season(c, free); assert.equal(standings(c).length, 10); assert.equal(dropZone(c).length, 2); assert.equal(c.closed!.move, dropZone(c).includes(ME) ? 1 : 0);
-        const n = nextSeason(c); assert.equal(n.div, c.closed!.move ? 0 : -1); assert.equal(n.cont.filter((q) => !foreignOf(q)).length, 4); assert.ok(n.divs.every((d) => d.length === 10)); assert.ok(sound(n));
+    test(`${sport}: el que se queda en Primera juega la Copa Continental, y no hay liga más arriba`, () => {
+        const low = club(sport); assert.ok(low.div > 0 && low.conti && !low.conti.groups.flat().includes(ME)); assert.ok(!low.cal.some((d) => d.k === 'conti'));
+        const far = season(low, free); assert.ok(far.conti!.champion); assert.equal(far.conti!.results.length, 24); assert.ok(far.closed!.rec!.otros.some(([t]) => t === 'Copa Continental')); assert.equal(far.closed!.conti, undefined);
+        let c = upstairs(sport); assert.equal(c.div, 0); assert.deepEqual(c.cont, []); assert.ok(c.divs.every((d) => d.length === 10)); round(c);
+        const q = c.conti!, all = q.groups.flat(); assert.equal(q.groups.length, 4); assert.equal(new Set(all).size, 16); assert.ok(all.includes(ME));
+        for (const g of q.groups) { assert.equal(g.length, 4); assert.equal(g.filter((id) => c.divs[0].includes(id)).length, 2, 'dos de cada lado por grupo'); }
+        assert.equal(c.cal.filter((d) => d.k === 'conti').length, 6); assert.equal(c.local, null, 'ese año no hay copa de la división');
+        const seen: string[] = []; c = season(c, (x) => { const n = nextMatch(x); if (n?.kind === 'conti') { seen.push(n.label); assert.ok(teamFor(x, n.rival).players.length >= STARTERS[sport]); } return free(x); });
+        assert.ok(seen.length >= 3 && seen.length <= 6 && seen[0].startsWith('Copa Continental · Grupo'), seen.join()); assert.equal(c.conti!.results.length, 24); assert.deepEqual(c.conti!.ko.map((d) => d.length), [4, 2, 1]); assert.ok(c.conti!.champion);
+        assert.equal(c.closed!.conti, c.conti!.out); assert.ok(c.closed!.rec!.copas.some((x) => x.t === 'Copa Continental')); assert.equal(contiTables(c.conti!, sport).flat().every((r) => r.pj === 3), true); round(c); assert.ok(sound(c));
+        assert.equal(c.closed!.move, c.closed!.pos > 8 ? 1 : 0); const n = nextSeason(c); assert.equal(n.div, c.closed!.move); assert.equal(!!n.champs, c.closed!.conti === 'Campeón'); assert.ok(sound(n));
     });
     test(`${sport}: una obra tarda, se termina y deja algo`, () => {
         let c: Career = { ...club(sport, 9), credits: 60000 }; assert.match(workBlock(c, 'popular')!, /nivel 2/);

@@ -32,7 +32,7 @@
 .step > div { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; background: var(--card); border-radius: 9px; overflow: hidden; }
 .step button, .turn { height: 48px; display: grid; place-items: center; background: none; border: 0; }
 .step button { background: var(--up); }
-.step b { padding: 0 2px; font-size: 16px; font-weight: 800; line-height: 1.1; text-align: center; white-space: nowrap; }
+.step b { padding: 0 2px; font-size: 16px; font-weight: 800; line-height: 1.1; text-align: center; text-wrap: balance; }
 
 /* Antes del partido: los dos equipos enfrentados. */
 .match { height: 100cqh; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; max-width: 1500px; margin: 0 auto; padding: max(12px, var(--st)) max(20px, var(--sr)) max(12px, var(--sb)) max(20px, var(--sl)); }
@@ -83,6 +83,8 @@
 .big > h3 { margin: 0; } .big .fixture { width: 100%; height: 100%; }
 .big .step > div { background: var(--bg); }
 .acts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; } .acts[data-both] { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .fixture[data-one] { grid-template-columns: minmax(0, 1fr); } .acts > :only-child { grid-column: 1 / -1; }
+/* Al terminar: lo que pasó en un renglón y los botones abajo. */
+.acts[data-end] { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 8px; } .acts[data-end] > p, .acts[data-end] > p + :last-child { grid-column: 1 / -1; margin: 0; } .acts[data-end] button { padding: 6px 8px; line-height: 1.1; text-wrap: balance; }
 .tip { margin: 6px 0 0; font-size: 13px; line-height: 1.3; } .tip button { width: 100%; min-height: 44px; padding: 0 10px; font-weight: 600; line-height: 1.2; text-align: left; background: var(--me); border: 0; border-radius: 10px; } .tip u { font-weight: 800; text-underline-offset: 3px; }
 .said { margin: 0; padding: 9px 14px; font-size: 15px; font-weight: 700; line-height: 1.25; background: var(--card); border-left: 5px solid var(--ok); border-radius: 10px; }
 .todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -265,3 +267,5 @@
 @keyframes llega { from { transform: translateX(calc(var(--by) * 100%)); } }
 @keyframes seva { to { transform: translateX(calc(var(--by) * -100%)); } }
 @keyframes aparece { from { opacity: 0; } }
+/* Un cruce en una línea: los dos equipos y el resultado en el medio. */
+.mini [data-won] { font-weight: 800; } .mini > span[data-cross] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .mini > span[data-cross] > span:last-child { text-align: right; }

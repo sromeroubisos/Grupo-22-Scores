@@ -57,18 +57,18 @@ test('la plata de doce temporadas no se dispara ni se funde', () => {
     console.log('créditos por temporada', seen.join(' '), 'nivel', Math.round(c.squad.slice(0, 15).reduce((v, p) => v + ovr(p), 0) / 15), 'división', c.div + 1);
     assert.ok(seen[0] > 0);
 });
-test('el que sale campeón de Primera juega la Copa de Campeones al año siguiente', () => {
+test('el que gana la Copa Continental juega el Mundial de Clubes al año siguiente', () => {
     let played = 0;
     for (let seed = 1; seed <= 6; seed++) {
         let c = season(club('rugby', seed));
         assert.equal(c.champs, null);
-        c = nextSeason({ ...c, closed: { ...c.closed!, div: 0, pos: 1, move: 0 }, div: 0 });
+        c = nextSeason({ ...c, closed: { ...c.closed!, div: 0, pos: 3, move: 0, conti: 'Campeón' }, div: 0 });
         assert.ok(c.champs, 'no la clasificó'); assert.equal(c.champs!.rivals.length, 3); assert.equal(new Set(c.champs!.rivals).size, 3);
         assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
         let games = 0;
         for (let n = 0; n < 60 && !c.closed; n++) { if (nextMatch(c)?.kind === 'campeones') games++; c = day(c); }
         assert.ok(c.closed && games >= 1 && games <= 3, `${games} partidos`); assert.ok(c.champs!.out); played += games;
-        assert.equal(nextSeason({ ...c, closed: { ...c.closed!, pos: 4 } }).champs, null);
+        assert.equal(nextSeason({ ...c, closed: { ...c.closed!, div: 0, pos: 1, conti: 'Final' } }).champs, null, 'con ganar Primera no alcanza');
     }
     assert.ok(played >= 6);
 });

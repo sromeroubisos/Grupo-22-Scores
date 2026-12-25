@@ -1,0 +1,18 @@
+/* El estadio: la vista a la izquierda, lo que se cambia a la derecha. */
+.wrap { flex: 1; height: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 34%); gap: 14px; animation: entra .34s cubic-bezier(.2, .8, .2, 1) backwards; }
+.view { position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #1b2530; touch-action: none; }
+.view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; } .view canvas:active { cursor: grabbing; }
+.views { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }
+.views button { min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: rgb(12 18 26 / .78); border: 0; border-radius: 10px; cursor: pointer; }
+.views button[aria-checked='true'] { color: #10161f; background: #fff; }
+.views button:focus-visible { outline: 3px solid var(--accent, #ffd23f); outline-offset: 2px; }
+.error { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 20px; color: #fff; text-align: center; }
+.side { min-height: 0; overflow: hidden auto; display: grid; align-content: start; gap: 10px; padding-right: 2px; }
+.side > * { animation: entra .32s cubic-bezier(.2, .8, .2, 1) backwards; } .side > :nth-child(2) { animation-delay: .04s; } .side > :nth-child(3) { animation-delay: .08s; } .side > :nth-child(n + 4) { animation-delay: .12s; }
+.side label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; }
+.side input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 0 12px; font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 10px; }
+.facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .facts div { padding: 8px 12px; background: var(--card); border-radius: 10px; }
+.facts dt { font-size: 12px; font-weight: 600; opacity: .75; } .facts dd { margin: 0; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) { .wrap { height: auto; grid-template-columns: minmax(0, 1fr); } .view { height: 46cqh; } }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .wrap, .side > * { animation: none; } }

@@ -5,7 +5,7 @@ import { areaOf, LEAGUES } from '../data/leagues.ts';
 import { CLUBS, findClub, rawLevel, type Gender, type Sport } from '../data/model.ts';
 import { clubsOf, regionInfo, regionOf, REGIONS, regionsFor, type Region } from '../data/regions.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, autoLineup, clubOf, cupName, divisionName, dropZone, homeName, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, others, pyramid, rivalLevel, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
+import { advance, autoLineup, clubOf, contiName, cupName, homeName, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, others, pyramid, rivalLevel, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
 import { foreignOf } from '../season/continental.ts';
 import { SCOUTED } from '../season/office.ts';
 
@@ -17,7 +17,6 @@ const club = (sport: Sport, gender: Gender, region?: Region, seed = 5): Career =
 const day = (c: Career): Career => { if (!nextMatch(c)) return advance(c, null); const q = autoLineup(c), r = simulateMine(q); return advance({ ...q, rng: r.rng }, r.played); };
 const season = (c: Career) => { let n = 0; while (!c.closed && n++ < 60) c = day(c); assert.ok(c.closed); return c; };
 const inside = (c: Career) => c.divs.flat().filter((id) => id !== ME);
-const hosts = (c: Career) => c.cont.filter((id) => id !== ME && !foreignOf(id) && regionOf(id) === (c.region ?? 'ar'));
 /** Los argentinos, por el prefijo con el que los trae el catálogo: no depende de la tabla de regiones. */
 const HOME = /^(ar|af|c|d)-/;
 const old = (f: string): Career => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), 'utf8'));
@@ -49,8 +48,9 @@ for (const { sport, gender, region } of EACH) test(`${sport} ${gender}, ${region
         assert.equal(c.div, n - 1); assert.equal(homeName(c), regionInfo(region).label);
         for (let y = 0; y < 3; y++) {
             for (const id of inside(c)) assert.equal(regionOf(id), region, clubOf(c, id).name);
-            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d) => d.length === size)); assert.equal(c.cont.length, 10); assert.equal(hosts(c).length + Number(c.cont.includes(ME)), 4);
-            assert.equal(new Set([...c.divs.flat(), ...c.cont]).size, n * size + 10);
+            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d) => d.length === size)); assert.deepEqual(c.cont, []); assert.equal(new Set(c.divs.flat()).size, n * size);
+            // La Copa Continental junta a los de Primera con los de la región vecina. Norteamérica no la tiene.
+            const q = c.conti?.groups.flat() ?? []; assert.equal(q.length, region === 'na' ? 0 : 16); assert.equal(new Set(q).size, q.length); assert.equal(q.filter((id) => c.divs[0].includes(id)).length, q.length / 2); assert.ok(q.every((id) => c.divs[0].includes(id) || foreignOf(id) || regionOf(id) !== region));
             assert.ok(c.cup.pairs.flat().every((id) => id === ME || regionOf(id) === region && !foreignOf(id)), 'copa');
             // Las ligas reales que se ven al lado son todas de otras regiones.
             for (const t of others(c)) if (t.group === 'pais' || t.group === 'mundo') assert.notEqual(areaOf(t.zone), region, t.name);
@@ -67,23 +67,23 @@ test('se arranca abajo y se puede subir: los saltos entre divisiones son parejos
         const c = club(sport, gender, region), avg = (l: string[]) => { const q = l.filter((id) => id !== ME); return q.reduce((v, id) => v + levelOf(c, id), 0) / q.length; }, l = c.divs.map(avg), at = `${sport} ${gender} ${region}: ${l.map((v) => v.toFixed(1)).join(' ')}`;
         for (let i = 1; i < l.length; i++) assert.ok(l[i - 1] > l[i] && l[i - 1] - l[i] <= 14, at);
         assert.ok(Math.abs(levelOf(c, ME) - rivalLevel(c)) < 4, at);
-        // Los de afuera están por encima de Primera, pero a tiro.
-        const guests = avg(c.cont.filter((id) => !hosts(c).includes(id))); assert.ok(guests > l[0] + 2 && guests < l[0] + 12, `${at} / ${guests}`);
+        // En la Copa Continental, las dos regiones son parejas.
+        if (c.conti) { const all = c.conti.groups.flat(), lv = (id: string) => levelOf(c, id) + (c.conti!.lv[id] ?? 0), mean = (x: string[]) => x.reduce((v, id) => v + lv(id), 0) / x.length, home = all.filter((id) => c.divs[0].includes(id)), away = all.filter((id) => !home.includes(id)); assert.ok(Math.abs(mean(home) - mean(away)) < 2, `${at} / ${mean(home)} ${mean(away)}`); assert.ok(away.every((id) => Math.abs(lv(id) - mean(home)) < 13), `${at}: ${away.map((id) => lv(id).toFixed(0)).join(' ')}`); }
     }
 });
 test('la liga internacional y las copas se llaman por lo que son', () => {
-    const ar = club('rugby', 'm'), eu = club('rugby', 'm', 'eu'); assert.equal(divisionName(-1, ar), 'Liga Continental'); assert.equal(divisionName(-1, eu), 'Liga Intercontinental');
+    const ar = club('rugby', 'm'), eu = club('rugby', 'm', 'eu'); assert.equal(contiName(ar), 'Copa Continental'); assert.equal(contiName(eu), 'Copa Intercontinental');
     assert.equal(cupName(ar), 'Copa Nacional'); assert.equal(cupName(eu), 'Copa de Europa');
-    const won = { ...eu, history: [{ n: 1, div: -1, pos: 1, cup: 'Campeón', move: 0 as const }] }; assert.deepEqual(trophies(won).map((t) => t.label), ['Liga Intercontinental', 'Copa de Europa']);
-    // En la Copa de Campeones no hay nadie de la propia región.
-    for (const region of ['sa', 'eu', 'oc', 'af'] as Region[]) { const c = season(club('rugby', 'm', region)), n = nextSeason({ ...c, div: 0, closed: { ...c.closed!, div: 0, pos: 1, move: 0 } }); assert.equal(n.champs!.rivals.length, 3); for (const q of n.champs!.rivals) { assert.ok(region === 'sa' || SCOUTED.rugby[q.slice(5)]); assert.doesNotMatch(clubOf(n, q).name, /undefined/); assert.ok(!regionInfo(region).lands.includes(q.slice(5))); } }
+    const won = { ...eu, history: [{ n: 1, div: 0, pos: 3, cup: 'Campeón', move: 0 as const, conti: 'Campeón' }] }; assert.deepEqual(trophies(won).map((t) => t.label), ['Copa de Europa', 'Copa Intercontinental']);
+    // El campeón de Norteamérica va directo al Mundial de Clubes.
+    const na = season(club('rugby', 'm', 'na')); assert.equal(na.conti, undefined); assert.ok(nextSeason({ ...na, div: 0, closed: { ...na.closed!, div: 0, pos: 1, move: 0 } }).champs);
+    // En el Mundial de Clubes no hay nadie de la propia región.
+    for (const region of ['sa', 'eu', 'oc', 'af'] as Region[]) { const c = season(club('rugby', 'm', region)), n = nextSeason({ ...c, div: 0, closed: { ...c.closed!, div: 0, pos: 5, move: 0, conti: 'Campeón' } }); assert.equal(n.champs!.rivals.length, 3); for (const q of n.champs!.rivals) { assert.ok(region === 'sa' || SCOUTED.rugby[q.slice(5)]); assert.doesNotMatch(clubOf(n, q).name, /undefined/); assert.ok(!regionInfo(region).lands.includes(q.slice(5))); } }
 });
-test('arriba de Primera se juega con los de afuera, y solo bajan los de la región', () => {
-    for (const region of ['ar', 'sa', 'as'] as Region[]) {
-        let c = season(club('rugby', 'm', region, 3)); const d = c.div, swap = c.divs[0][0]; c.divs[0][0] = ME; c.divs[d] = c.divs[d].map((q) => (q === ME ? swap : q)); c.div = 0;
-        c.results = c.divs[0].filter((q) => q !== ME).map((a) => ({ h: ME, a, hs: 40, as: 0, ht: 6, at: 0 })); c = nextSeason({ ...c, closed: { ...c.closed!, div: 0, pos: 1, move: -1 } });
-        assert.equal(c.div, -1); c = season(c); assert.equal(dropZone(c).length, 2); for (const id of dropZone(c)) assert.ok(id === ME || regionOf(id) === region && !foreignOf(id)); const n = nextSeason(c);
-        assert.equal(hosts(n).length + Number(n.div < 0), 4); for (const id of inside(n)) assert.equal(regionOf(id), region);
+test('los dos que recién suben no juegan la Copa Continental: hay que quedarse', () => {
+    for (const region of ['ar', 'sa', 'eu'] as Region[]) {
+        let c = season(club('rugby', 'm', region, 3)); const order = standings({ ...c, div: 0 }).map((r) => r.id); assert.ok(order.length); c = nextSeason(c);
+        const old = new Set(c.conti!.groups.flat()), up = c.divs[0].filter((id) => !old.has(id)); assert.equal(up.length, 2); assert.equal(c.divs[0].length, 10);
     }
 });
 test('la gente de un club nuevo es de su región', () => {

@@ -4,7 +4,7 @@ import { CLUBS, findClub, nameOf, ovr, STARTERS, type Gender, type Sport } from 
 import { allSquads } from '../data/squads.ts';
 import { askRange, cardOf, MAX_LIVE, net, playerOf, price, readCard, salePrice } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
-import { advance, answer, cheer, amateurs, MAX_SQUAD, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
+import { advance, answer, cheer, amateurs, squadMax, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
 import { backBlock, buyBlock, cardIn, endBuy, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
 
 const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
@@ -63,8 +63,8 @@ test('comprar: los créditos se apartan antes, y vuelven si no se pudo', () => {
 test('si al llegar no hay lugar o ya lo tenés, queda en la lista', () => {
     const c = go(), a = startBuy(c, 'v', 300), k = card(), twice = endBuy(startBuy(endBuy(a, 'v', k), 'w', 10), 'w', k);
     assert.equal(trOf(twice).list.length, 1); assert.ok(trOf(twice).list[0].rep);
-    const packed = { ...a, squad: [...a.squad, ...Array.from({ length: MAX_SQUAD - a.squad.length }, (_, i) => ({ ...a.squad[0], id: `z${i}` }))] }, r = endBuy(packed, 'v', k);
-    assert.equal(r.squad.length, MAX_SQUAD); assert.equal(trOf(r).list.length, 1); assert.equal(trOf(r).list[0].rep, undefined);
+    const packed = { ...a, squad: [...a.squad, ...Array.from({ length: squadMax(a) - a.squad.length }, (_, i) => ({ ...a.squad[0], id: `z${i}` }))] }, r = endBuy(packed, 'v', k);
+    assert.equal(r.squad.length, squadMax(a)); assert.equal(trOf(r).list.length, 1); assert.equal(trOf(r).list[0].rep, undefined);
 });
 test('la carta va y vuelve igual, sin nombre de pila ni nada escrito por la gente', () => {
     for (const [sport, gender] of [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'm'], ['hockey', 'f']] as const) for (const p of go(5, sport, gender).squad) {

@@ -55,6 +55,9 @@ export function sound(c: Career): boolean {
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
     if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
+    if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;
+    if ((c.dev !== undefined && !(num(c.dev) && Array.isArray(c.divs[c.dev]))) || (c.devIn !== undefined && !(Array.isArray(c.devIn) && c.devIn.every(str)))) return false;
+    if (c.real?.cups !== undefined && !(Array.isArray(c.real.cups) && c.real.cups.every((q) => str(q?.name) && Array.isArray(q.in) && Array.isArray(q.far)))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
     if (c.par !== undefined && c.par !== true) return false;
     if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;

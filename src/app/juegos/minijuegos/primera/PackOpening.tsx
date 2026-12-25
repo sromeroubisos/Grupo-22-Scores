@@ -1,10 +1,11 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
-import { saleOf, type Career } from '@/features/primera/season/club';
-import { tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
+import { freshCards, keepBlock, saleOf, shopOf, type Career } from '@/features/primera/season/club';
+import { cardSale, tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
 import { useEscala } from './escala';
 import Face from './Face';
 import { Shield } from './Shield';
@@ -46,17 +47,20 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v)), out = (v: number) =>
 /** Los tiempos desde que se rompe el sobre, en ms: salen, giran, la mejor pasa al frente, se da vuelta, y después las otras. */
 const T = { rise: 250, spin: 3300, front: 3900, flip: 4550, rest: 5900, end: 7100 };
 const SMALL = 0.72, SEAT = [0, -1, 1, -2, 2];
+/** Dónde va cada carta sobre la mesa, en anchos de carta. Cuando se vende una, las demás se acomodan al medio. */
+const seatsOf = (n: number) => { const l = SEAT.slice(0, n).map((q) => (q ? Math.sign(q) * (0.92 + (Math.abs(q) - 1) * 0.78) : 0)), mid = (Math.min(...l) + Math.max(...l)) / 2; return l.map((x) => x - mid); };
 type Step = 'sobre' | 'abre' | 'elegir';
 const better = (by: number) => (by > 0 ? `Mejora ${by} en su puesto.` : 'Mejora apenas en su puesto.');
 
-/** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Después se elige una. */
-export default function PackOpening({ c, fresh, onPick, onSell, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; onPick: (id: string) => void; onSell: () => void; onLater: () => void }) {
+/** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Son todas tuyas: se toca una para verla o venderla. */
+export default function PackOpening({ c, fresh, onKeep, onSell, onSellAll, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; onKeep: () => void; onSell: (id: string) => void; onSellAll: () => void; onLater: () => void }) {
     const see = useEscala(), open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
-    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState(false), pay = saleOf(c), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null);
+    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [gone, setGone] = useState<string | null>(null), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null);
+    const count = l.length, left = freshCards(c), why = keepBlock(c), all = saleOf(c);
     useBack(onLater);
     useEffect(() => { if (step !== 'abre') go.current?.focus({ preventScroll: true }); }, [step]);
     useEffect(() => {
-        const el = stage.current!; let raf = 0;
+        const el = stage.current!, seats = seatsOf(count); let raf = 0;
         const place = (t: number) => {
             const W = el.clientWidth, H = el.clientHeight, w = Math.min(W * 0.225, (H * 0.9) / 1.4); el.style.setProperty('--w', `${w}px`);
             const spin = out((t - T.rise) / (T.spin - T.rise)), rise = out((t - T.rise) / 700), front = both((t - T.spin) / (T.front - T.spin)), flip = both((t - T.front) / (T.flip - T.front));
@@ -64,7 +68,7 @@ export default function PackOpening({ c, fresh, onPick, onSell, onLater }: { c: 
                 if (!b) return;
                 // En la ronda, la mejor termina adelante. Atrás van más chicas y más arriba.
                 const a = (i / 5) * Math.PI * 2 + (1 - spin) * -Math.PI * 5, near = (Math.cos(a) + 1) / 2, ring = { x: Math.sin(a) * Math.min(W * 0.34, w * 1.9) * rise, y: mix(H * 0.12, 0, rise) - (1 - near) * H * 0.1 * rise, s: mix(0.3, mix(0.42, 0.74, near), rise) };
-                const seat = SEAT[i], home = seat ? { x: Math.sign(seat) * w * (0.92 + (Math.abs(seat) - 1) * 0.78), y: w * 0.1, s: SMALL } : { x: 0, y: 0, s: 1 };
+                const home = { x: seats[i] * w, y: i ? w * 0.1 : 0, s: i ? SMALL : 1 };
                 const k = i ? both((t - T.rest - i * 110) / 620) : front, x = mix(ring.x, home.x, k), y = mix(ring.y, home.y, k), size = mix(ring.s, home.s, k);
                 const turn = i ? both((t - T.rest - 180 - i * 110) / 620) : flip, ry = mix(180 - Math.sin(a) * 38 * (1 - k), 0, turn), up = Math.cos((ry * Math.PI) / 180) > 0;
                 b.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${x}px, ${y}px, 0) scale(${size}) rotateY(${ry}deg)`;
@@ -82,22 +86,24 @@ export default function PackOpening({ c, fresh, onPick, onSell, onLater }: { c: 
         if (step === 'sobre') place(0); else tick();
         const see = new ResizeObserver(() => { if (step === 'sobre') place(0); else if (step === 'elegir') place(T.end); }); see.observe(el);
         return () => { cancelAnimationFrame(raf); see.disconnect(); };
-    }, [step]);
+    }, [step, count]);
     const tear = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
-    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir';
+    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', pay = cardSale(open.pack, p, shopOf(c));
+    // Primero se va la carta y recién después las otras ocupan su lugar.
+    const sell = () => { setSure(null); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onSell(p.id); return; } setGone(p.id); setTimeout(() => { setGone(null); onSell(p.id); }, 260); };
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
     return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : undefined}>
         <div ref={stage} className={g.stage}>
             {best && <i className={g.halo} data-tier={tierOf(see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
-            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { setSure(false); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
+            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-gone={q.id === gone || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
-        {done && <button type="button" className={`${s.alt} ${g.later}`} onClick={onLater}>Después</button>}
+        {done && <div className={g.later}>{left.length > 1 && <button type="button" className={sure === 'todas' ? s.danger : s.alt} onClick={() => (sure === 'todas' ? onSellAll() : setSure('todas'))}>{sure === 'todas' ? `Sí, vender ${left.length} por ${all}` : 'Vender todos'}</button>}<button type="button" className={s.alt} onClick={onLater}>Después</button></div>}
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltar</button>}
             {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? 'Ya lo tenés: pasó a tu lista de traspasos.' : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
-                <button type="button" className={sure ? s.danger : s.alt} onClick={() => (sure ? onSell() : setSure(true))}>{sure ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Vender el sobre: ${pay.toLocaleString('es-AR')}`}</button><button ref={go} type="button" className={s.go} disabled={rep(p.id)} onClick={() => onPick(p.id)}>{rep(p.id) ? 'Elegí otro' : `Quedarme con ${nameOf(p)}`}</button></>}
+                {!rep(p.id) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!gone} onClick={() => (sure === 'una' ? sell() : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Vender por ${pay.toLocaleString('es-AR')}`}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!gone} onClick={onKeep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>
     </div>;
 }

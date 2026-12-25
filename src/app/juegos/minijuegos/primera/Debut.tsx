@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import Link from 'next/link';
@@ -17,7 +18,7 @@ import s from './game.module.css';
 
 const NONE: Club[] = [];
 /** Nombre y club favorito. La primera vez no se puede saltear. */
-export function PerfilForm({ sport, perfil, uid, tomado, onSave, onBack }: { sport: Sport; perfil: Perfil; /** La cuenta abierta. */ uid: string | null; /** El nombre que tenía es de otro jugador. */ tomado?: boolean; onSave: (nombre: string, club: string, de?: string) => void; onBack?: () => void }) {
+export function PerfilForm({ sport, perfil, uid, tomado, idioma, onSave, onBack }: { sport: Sport; /** El botón para cambiar de idioma: es lo primero que ve el que entra. */ idioma: ReactNode; perfil: Perfil; /** La cuenta abierta. */ uid: string | null; /** El nombre que tenía es de otro jugador. */ tomado?: boolean; onSave: (nombre: string, club: string, de?: string) => void; onBack?: () => void }) {
     const was = perfil.club[sport] ? findClub(sport, perfil.club[sport]!) : undefined;
     const [nombre, setNombre] = useState(perfil.nombre), [club, setClub] = useState<Club | null>(was ?? null), [gender, setGender] = useState<Gender>(was?.gender ?? (sport === 'hockey' ? 'f' : 'm'));
     const [error, setError] = useState(tomado ? 'Ese nombre ya lo tiene otro jugador. Elegí otro.' : null), [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export function PerfilForm({ sport, perfil, uid, tomado, onSave, onBack }: { spo
     };
     const ok = valido(nombre), falta = !ok && !club ? 'Escribí tu nombre y elegí un club' : !ok ? 'Tu nombre va de 3 a 16 letras o números' : !club ? 'Elegí tu club favorito' : null;
     return <section className={s.quick}>
-        <header className={s.bar}>{onBack && <button type="button" className={s.back} onClick={onBack}>Volver</button>}<h2>{onBack ? 'Tu perfil' : '¿Quién juega?'}</h2></header>
+        <header className={s.bar}>{onBack && <button type="button" className={s.back} onClick={onBack}>Volver</button>}<h2>{onBack ? 'Tu perfil' : '¿Quién juega?'}</h2><span className={b.lang}>{idioma}</span></header>
         <div className={s.setup}>
             <label className={b.name}>Nombre de usuario<input value={nombre} onChange={(e) => { setNombre(e.target.value); setError(null); }} aria-invalid={!!error} maxLength={16} autoComplete="nickname" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />{error ? <span role="alert">{error}</span> : <span>No se repite: es uno por jugador.{!uid && <> <Link href={`/login?returnTo=/juegos/minijuegos/primera-${sport}`}>Entrá con tu cuenta</Link> para reservarlo.</>}</span>}</label>
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setClub(null); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />

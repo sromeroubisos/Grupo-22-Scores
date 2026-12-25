@@ -35,17 +35,19 @@ export function splitRounds(sport: Sport, ids: string[], results: Result[], top:
     return [...base, ...fixture(l, false).map((d) => d.map(([h, a]): [string, string] => (at.has(`${h}|${a}`) ? [a, h] : [h, a])))];
 }
 
+/** Cómo se suman los puntos cuando no es como hoy. `pts`: por ganar, empatar y perder. `plain`: sin bonus. */
+export interface Rule { pts?: [number, number, number]; plain?: boolean; /** Solo el defensivo, o el ofensivo por hacer tres tries más que el rival. */ bonus?: 'defensivo' | 'tres' }
 /** `duel`: entre dos empatados en puntos manda el partido que jugaron. `gap`: el bonus ofensivo es para el que gana por tres tries o más. */
-export function table(sport: Sport, ids: string[], results: Result[], duel = false, gap = false): Row[] {
+export function table(sport: Sport, ids: string[], results: Result[], duel = false, gap = false, rule: Rule = {}): Row[] {
     const rows = new Map<string, Row>(ids.map((id) => [id, { id, pj: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, bonus: 0, pts: 0, form: [] }]));
-    const [W, D] = sport === 'rugby' ? [4, 2] : [3, 1];
+    const [W, D, L] = rule.pts ?? (sport === 'rugby' ? [4, 2, 0] : [3, 1, 0]);
     for (const r of results) {
         for (const [me, pf, pc, tries, theirs] of [[r.h, r.hs, r.as, r.ht, r.at], [r.a, r.as, r.hs, r.at, r.ht]] as [string, number, number, number, number][]) {
             const q = rows.get(me);
             if (!q) continue;
             q.pj++; q.pf += pf; q.pc += pc;
-            if (pf > pc) { q.g++; q.pts += W; q.form.push('G'); } else if (pf === pc) { q.e++; q.pts += D; q.form.push('E'); } else { q.p++; q.form.push('P'); }
-            if (sport === 'rugby') { const b = ((gap ? pf > pc && tries - theirs >= 3 : tries >= 4) ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
+            if (pf > pc) { q.g++; q.pts += W; q.form.push('G'); } else if (pf === pc) { q.e++; q.pts += D; q.form.push('E'); } else { q.p++; q.pts += L; q.form.push('P'); }
+            if (sport === 'rugby' && !rule.plain) { const b = (rule.bonus !== 'defensivo' && (gap || rule.bonus === 'tres' ? pf > pc && tries - theirs >= 3 : tries >= 4) ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
         }
     }
     const out = [...rows.values()].sort((a, b) => b.pts - a.pts || b.g - a.g || (b.pf - b.pc) - (a.pf - a.pc) || b.pf - a.pf || a.id.localeCompare(b.id));
@@ -66,13 +68,13 @@ function poisson(rng: Rng, mean: number): number {
 }
 /** Tries que el ritmo del partido le suma a cada lado, en rugby: parejos, unos 19 puntos y entre dos y tres tries por equipo, como en la cancha. */
 const PACE = 0.85;
-/** Resultado por diferencia de nivel, calibrado con los partidos simulados de verdad (scripts/primera/medir.ts). */
-export function quick(sport: Sport, h: string, a: string, lh: number, la: number, rng: Rng, knockout = false): Result {
+/** Resultado por diferencia de nivel, calibrado con los partidos simulados de verdad (scripts/primera/medir.ts). `worth`: cuánto vale el try. */
+export function quick(sport: Sport, h: string, a: string, lh: number, la: number, rng: Rng, knockout = false, worth = 5): Result {
     const d = clamp(lh - la + 1.5, -30, 30);
     const side = (s: number) => {
         if (sport === 'hockey') return { v: poisson(rng, 2.3 * Math.exp(s * 0.036)), t: 0 };
         const t = poisson(rng, 1.7 * Math.exp(s * 0.055));
-        let v = t * 5 + poisson(rng, 0.9 * Math.exp(s * 0.025)) * 3;
+        let v = t * worth + poisson(rng, 0.9 * Math.exp(s * 0.025)) * 3;
         for (let i = 0; i < t; i++) if (rng.chance(0.74)) v += 2;
         return { v, t };
     };
@@ -82,7 +84,7 @@ export function quick(sport: Sport, h: string, a: string, lh: number, la: number
     if (sport === 'rugby') {
         // Un partido suelto es suelto para los dos: no cambia quién gana ni por cuánto. Sale de otra cuenta, para no mover la suerte del resto de la temporada.
         const own = createRng(hashSeed(`${h}:${a}:${rng.state}`)), more = poisson(own, PACE);
-        for (let i = 0; i < more; i++) { const v = own.chance(0.74) ? 7 : 5; r.hs += v; r.as += v; }
+        for (let i = 0; i < more; i++) { const v = own.chance(0.74) ? worth + 2 : worth; r.hs += v; r.as += v; }
         r.ht += more; r.at += more;
     }
     return r;

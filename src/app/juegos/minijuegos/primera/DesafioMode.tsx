@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import Link from 'next/link';

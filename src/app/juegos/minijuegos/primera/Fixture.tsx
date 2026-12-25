@@ -1,10 +1,11 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useState } from 'react';
 import type { Kit } from '@/features/primera/data/model';
 import type { Result } from '@/features/primera/season/league';
 import { Stepper } from './menu';
-import { Crest, TeamName } from './ui';
+import { Crest, letra, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -18,7 +19,7 @@ export default function Fixture({ rounds, results, now, mine, name, kit, onTeam 
         {mine && <div><h3>Tus partidos</h3><ol className={m.mine}>{rounds.map((l, r) => {
             const i = l.findIndex((g) => g.includes(mine)), g = l[i], q = g && played(r, i), home = g?.[0] === mine, my = q ? (home ? q.hs : q.as) : 0, his = q ? (home ? q.as : q.hs) : 0, w = my > his ? 'G' : my < his ? 'P' : 'E';
             return <li key={r}><button type="button" aria-pressed={r === at} data-next={r === now || undefined} onClick={() => setAt(r)}><u>{r + 1}</u><span>{g ? <>{name(home ? g[1] : g[0])}<small>{home ? 'Local' : 'Visitante'}</small></> : l.length ? 'Fecha libre' : 'A definir'}</span>
-                {q ? <><b>{my}-{his}</b><i data-w={w} aria-label={{ G: 'Ganado', E: 'Empatado', P: 'Perdido' }[w]}>{w}</i></> : r === now && g ? <em>Próximo</em> : null}</button></li>;
+                {q ? <><b>{my}-{his}</b><i data-w={w} aria-label={{ G: 'Ganado', E: 'Empatado', P: 'Perdido' }[w]} translate="no">{letra(w)}</i></> : r === now && g ? <em>Próximo</em> : null}</button></li>;
         })}</ol></div>}
         <div><Stepper label="Fecha" value={String(at)} onChange={(v) => setAt(Number(v))} options={rounds.map((_, r) => ({ id: String(r), label: `${r + 1} de ${rounds.length}` }))} />
             {!round.length && rounds.length > 0 && <p className={s.note}>Los partidos se conocen cuando termina la primera rueda.</p>}

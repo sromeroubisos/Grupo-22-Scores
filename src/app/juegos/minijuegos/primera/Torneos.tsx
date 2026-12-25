@@ -1,9 +1,11 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useState, type CSSProperties } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import type { Kit, Sport } from '@/features/primera/data/model';
 import { cupRounds, cupTables, type Cup } from '@/features/primera/season/cups';
+import type { Row } from '@/features/primera/season/league';
 import { cupStages, leader, type CupTour } from '@/features/primera/season/tours';
 import type { Zone } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
@@ -23,12 +25,13 @@ export const passText = (q: Cup) => (!q.advance || !q.groups.length ? '' : `${q.
 export function dateOf(q: Cup): number { const R = cupRounds(q); let n = q.results.length, r = 0; while (r < R.length && n >= R[r].length) n -= R[r++].length; return r; }
 
 /** Todos los grupos de un vistazo. Tocando uno se abre su tabla entera. */
-export function Groups({ q, me, places, name, kit, onPick }: { q: Cup; me: string; /** Quién ya está en puestos de Mundial. */ places?: Map<string, string>; name: (id: string) => string; kit: (id: string) => Kit; onPick: (i: number) => void }) {
-    const T = cupTables(q), n = T.length, size = Math.max(...T.map((t) => t.length));
+export function Groups({ q, ...rest }: { q: Cup; me: string; /** Quién ya está en puestos de Mundial. */ places?: Map<string, string>; name: (id: string) => string; kit: (id: string) => Kit; onPick: (i: number) => void }) { return <GroupCards tables={cupTables(q)} title={(i) => groupName(q, i)} pass={q.advance} {...rest} />; }
+export function GroupCards({ tables: T, title, pass, me, places, name, kit, onPick }: { tables: Row[][]; title: (i: number) => string; /** Cuántos pasan. */ pass: number; me: string; places?: Map<string, string>; name: (id: string) => string; kit: (id: string) => Kit; onPick: (i: number) => void }) {
+    const n = T.length, size = Math.max(...T.map((t) => t.length));
     return <div className={m.groups} style={{ '--c': n < 4 ? n : n === 4 ? (size > 4 ? 4 : 2) : n < 7 ? 3 : 4, '--n': size + 1 } as CSSProperties}>
-        {T.map((t, i) => <button key={i} type="button" onClick={() => onPick(i)} aria-label={`${groupName(q, i)}: ver la tabla`}>
-            <strong>{groupName(q, i)}<small>PJ</small><small>Dif</small><small>Pts</small></strong>
-            {t.map((r, p) => { const d = r.pf - r.pc, id = r.id; return <span key={id} data-me={id === me || undefined} data-in={p < q.advance || places?.has(id) || undefined}><u>{p + 1}</u><Crest id={id} name={name(id)} kit={kit(id)} size={20} /><em>{name(id)}</em><i>{r.pj}</i><i>{d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 0}</i><b>{r.pts}</b></span>; })}
+        {T.map((t, i) => <button key={i} type="button" onClick={() => onPick(i)} aria-label={`${title(i)}: ver la tabla`}>
+            <strong>{title(i)}<small>PJ</small><small>Dif</small><small>Pts</small></strong>
+            {t.map((r, p) => { const d = r.pf - r.pc, id = r.id; return <span key={id} data-me={id === me || undefined} data-in={p < pass || places?.has(id) || undefined}><u>{p + 1}</u><Crest id={id} name={name(id)} kit={kit(id)} size={20} /><em>{name(id)}</em><i>{r.pj}</i><i>{d > 0 ? `+${d}` : d < 0 ? `−${-d}` : 0}</i><b>{r.pts}</b></span>; })}
         </button>)}
     </div>;
 }

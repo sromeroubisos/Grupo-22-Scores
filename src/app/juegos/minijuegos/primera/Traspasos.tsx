@@ -1,11 +1,12 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { findClub, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
-import { HOURS, MAX_LIVE, net, playerOf, price, salePrice } from '@/features/primera/season/carta';
-import { shownIn, type Career } from '@/features/primera/season/club';
+import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season/carta';
+import { saleValue, shownIn, type Career } from '@/features/primera/season/club';
 import { tierOf, tiersFor } from '@/features/primera/season/packs';
 import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, rangeOf, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
@@ -91,7 +92,7 @@ function Mine({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) =>
 const LABEL: Record<number, string> = { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' };
 /** Ponerle precio y tiempo a uno de la lista, o sacarlo. */
 function Sell({ c, q, red, time, onChange, onDone }: { c: Career; q: Offer; red: Mercado; time: string; onChange: (c: Career) => void; onDone: (said: string | null) => void }) {
-    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => Math.min(r.max, Math.max(r.min, price(q.p)))), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = salePrice(q.p), full = liveOf(c).length >= MAX_LIVE;
+    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => Math.min(r.max, Math.max(r.min, price(q.p)))), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = saleValue(q.p, q.bio), full = liveOf(c).length >= MAX_LIVE;
     const step = (by: number) => setAsk((v) => Math.min(r.max, Math.max(r.min, Math.round((v * by) / 5) * 5 + (by > 1 ? 5 : -5))));
     if (q.net) return <><p>{q.net.live ? <>En venta por <b>{num(q.net.price)}</b>. {time && `Quedan ${time.toLowerCase()}. `}Si se vende, recibís {num(net(q.net.price))} créditos.</> : 'Falta señal para publicarlo. Se publica solo cuando vuelvas a entrar.'}</p>
         <button type="button" className={s.alt} disabled={red.ocupado} onClick={async () => { if (q.net!.live) onDone(await red.retirar(q.net!.id)); else { await red.alDia(); onDone(null); } }}>{red.ocupado ? 'Un momento' : q.net.live ? 'Sacarlo de la venta' : 'Probar de nuevo'}</button></>;

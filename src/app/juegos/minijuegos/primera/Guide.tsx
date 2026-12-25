@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 import type { Sport } from '@/features/primera/data/model';
 import { GUIDE, type Chapter } from './guideText';
 import m from './modes.module.css';

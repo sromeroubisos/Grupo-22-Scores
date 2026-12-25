@@ -6,6 +6,7 @@
 import { leagueById, LEAGUES } from '../data/leagues.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import { field, openCupos, SIDE_CUP, SIDE_NAME, type Cupos, type Side } from './cupos.ts';
+import { EURO_NAME, euroField, euroSide, openEuro } from './eurocopas.ts';
 
 export interface ClubCup { id: string; name: string; hint: string; sport: Sport; gender: Gender; /** Cero: mata-mata desde el principio. */ groups: number; advance: number; thirds?: number; teams: string[]; /** Ya no se ofrece: queda para las partidas guardadas. */ old?: boolean }
 /** Los `n` más fuertes de una liga, salteando los primeros `from`. */
@@ -18,6 +19,9 @@ export const CLUB_CUPS: ClubCup[] = [
     { id: SIDE_CUP.lib, name: SIDE_NAME.lib, hint: '32 clubes de América en ocho grupos. Los lugares de cada país cambian todos los años.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: field(openCupos(), 'lib') },
     { id: SIDE_CUP.sud, name: SIDE_NAME.sud, hint: '32 clubes de doce países en ocho grupos. Los finalistas pasan a la Libertadores.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: field(openCupos(), 'sud') },
     { id: 'c-mundo', name: 'Mundial de Clubes', hint: '32 clubes de todo el mundo en ocho grupos. Pasan dos y siguen los octavos.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: [...each('ar-urba-top14 uy-primera cl-top10 br-super12'), ...each('top14 prem urc super-rugby', 4), ...top('jpn-d1', 3), ...each('currie-premier prod2 sra us-mlr', 2), ...top('jpn-d2')] },
+    { id: 'c-euro-cl', name: EURO_NAME.cl, hint: 'Los mejores 32 clubes de 18 ligas de Europa, en ocho grupos.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: euroField(openEuro(), 'cl') },
+    { id: 'c-euro-el', name: EURO_NAME.el, hint: 'Los que siguen de cada liga de Europa. 32 clubes en ocho grupos.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: euroField(openEuro(), 'el') },
+    { id: 'c-euro-co', name: EURO_NAME.co, hint: 'La de los países que recién crecen. 32 clubes en ocho grupos.', sport: 'rugby', gender: 'm', groups: 8, advance: 2, teams: euroField(openEuro(), 'co') },
     { id: 'c-champions', name: 'Champions Cup', hint: 'Los ocho mejores de Francia, Inglaterra y el URC. Cuatro grupos y octavos.', sport: 'rugby', gender: 'm', groups: 4, advance: 4, teams: each('top14 prem urc', 8) },
     { id: 'c-challenge', name: 'Challenge Cup', hint: 'Los que no entraron a la Champions, más Cheetahs y Black Lion.', sport: 'rugby', gender: 'm', groups: 3, advance: 2, thirds: 2, teams: [...top('top14', 20, 8), ...top('prem', 20, 8), ...top('urc', 20, 8), 'club-free-state-cheetahs', 'club-black-lion'] },
     { id: 'c-supercopa', name: 'Supercopa Europea', hint: 'Las franquicias de Georgia, España, Portugal, Rumania y tres más. Todos contra todos, semis y final.', sport: 'rugby', gender: 'm', groups: 1, advance: 4, teams: top('supercopa', 7) },
@@ -37,7 +41,11 @@ export const clubCup = (id: string) => CLUB_CUPS.find((q) => q.id === id);
 
 /* ---------- en la carrera ---------- */
 export const CUPS_EUROPE = ['top14', 'prem', 'urc'];
-const WORLD = ['super-rugby', 'jpn-d1', 'currie-premier', 'sra', 'us-mlr'], EURO = /^(es-dh|pt-honra|it-serie-a-elite|ie-1a|wa-premier|sc-premier|de-liga-federal|pl-liga-extra|ge-liga-gran10|ro-superliga|be-elite|nl-ereklasse|cz-liga-extra|ru-liga-pro)$/;
+/** El campeón del Super Rugby Américas contra el de la MLR, a un partido. */
+export const FINAL = 'Campeón de Campeones';
+const RIVAL: Record<string, string> = { sra: 'us-mlr', 'us-mlr': 'sra' };
+/** Las ligas de Europa que en la realidad no juegan copas. */
+export const EURO = /^(es-dh|pt-honra|it-serie-a-elite|ie-1a|wa-premier|sc-premier|de-liga-federal|pl-liga-extra|ge-liga-gran10|ro-superliga|be-elite|nl-ereklasse|cz-liga-extra|ru-liga-pro)$/;
 /** Qué copa da un puesto (desde 1) en la liga más alta, sin contar la Libertadores ni la Sudamericana, que van por cupos (`placeFor`). `won`: ganó el título. `prize`: la copa que ganó ese año. */
 export function cupFor(sport: Sport, league: string, pos: number, won: boolean, prize?: string): string | null {
     const l = leagueById(sport, league);
@@ -46,27 +54,35 @@ export function cupFor(sport: Sport, league: string, pos: number, won: boolean, 
     if (l.gender === 'f') return !won && pos > 2 ? null : l.id.startsWith('af-') ? 'Nacional de Clubes' : 'Copa de Europa de Clubes';
     if (CUPS_EUROPE.includes(l.id)) return won || pos <= 8 || prize === 'Challenge Cup' ? 'Champions Cup' : 'Challenge Cup';
     if (l.id === 'ar-urba-top14') return won ? 'Nacional de Clubes' : null;
-    if (WORLD.includes(l.id)) return won ? 'Mundial de Clubes' : null;
+    if (l.id in RIVAL) return won ? FINAL : null;
+    if (l.id === 'super-rugby' || l.id === 'jpn-d1' || l.id === 'currie-premier') return null;
     if (l.id === 'supercopa') return won || pos <= 2 ? 'Challenge Cup' : null;
     if (EURO.test(l.id)) return won || pos <= 2 ? 'Copa de Europa de Clubes' : null;
     if (l.id.startsWith('au-')) return won ? 'Final de Australia' : null;
     return (won ? l.a > 0 : pos <= l.a) ? 'Torneo del Interior A' : pos <= l.a + l.b ? 'Torneo del Interior B' : null;
 }
-/** Qué copas se juegan en una liga argentina: las del país (el Interior y el Nacional), las de América o las dos. */
-export type Path = 'pais' | 'america';
+/**
+ * Qué copas se eligió jugar. En la Argentina, las del país (el Interior y el Nacional), las de América o, sin elegir, las
+ * dos. `liga`: ninguna. `europa`: las tres copas abiertas (eurocopas.ts) en lugar de las de verdad. `final`: el campeón
+ * del Super Rugby Américas contra el de la MLR.
+ */
+export type Path = 'pais' | 'america' | 'liga' | 'europa' | 'final';
 const isAmerica = (name: string) => Object.values(SIDE_NAME).includes(name);
-/** Lo que queda de una clasificación según lo que se eligió jugar. Sin elegir, todo. */
-export const allowed = (name: string | null, path?: Path): string | null => (name && path && isAmerica(name) !== (path === 'america') && name !== 'Mundial de Clubes' ? null : name);
+/** Lo que queda de una clasificación según lo que se eligió jugar. Sin elegir, todo lo que no es opcional. */
+export function allowed(name: string | null, path?: Path): string | null {
+    if (!name || path === 'liga') return null;
+    if (name === FINAL) return path === 'final' ? name : null;
+    if (path === 'europa' || euroSide(name)) return path === 'europa' && euroSide(name) ? name : null;
+    return path === 'pais' || path === 'america' ? (isAmerica(name) === (path === 'america') ? name : null) : name;
+}
 /** Ganar una copa clasifica a la que sigue, en el mismo año. */
-const NEXT: Record<string, string> = {
-    'Torneo del Interior A': 'Nacional de Clubes', 'Nacional de Clubes': SIDE_NAME.lib, [SIDE_NAME.lib]: 'Mundial de Clubes', 'Sudamericano de Clubes': 'Mundial de Clubes', 'Copa de América de Clubes': 'Mundial de Clubes',
-    'Champions Cup': 'Mundial de Clubes', 'Copa de Europa de Clubes': 'Mundial de Clubes', 'Final de Australia': 'Mundial de Clubes',
-};
-export const cupAfter = (sport: Sport, gender: Gender, name: string): string | null => (sport === 'hockey' ? null : gender === 'f' && name === 'Nacional de Clubes' ? 'Mundial de Clubes' : NEXT[name] ?? null);
+const NEXT: Record<string, string> = { 'Torneo del Interior A': 'Nacional de Clubes', 'Nacional de Clubes': SIDE_NAME.lib };
+export const cupAfter = (sport: Sport, gender: Gender, name: string): string | null => (sport === 'hockey' || gender === 'f' ? null : NEXT[name] ?? null);
 /** Contra quiénes se puede cruzar en una copa el que viene de `league`, y cuántos partidos son. */
 export function cupRivals(sport: Sport, gender: Gender, league: string, name: string, cupos?: Cupos): { ids: string[]; n: number } {
     const own = leagueById(sport, league), mine = new Set(own?.clubs), land = (id: string) => id.slice(0, id.indexOf('-')), at = own ? land(own.clubs[0]) : 'ar';
     if (name === 'Final de Australia') return { ids: top(league === 'au-liga-escudo' ? 'au-liga-queensland' : 'au-liga-escudo'), n: 1 };
+    if (name === FINAL) return { ids: top(RIVAL[league], 3), n: 1 };
     const side = (['lib', 'sud'] as Side[]).find((q) => SIDE_NAME[q] === name);
     if (side && cupos) return { ids: field(cupos, side).filter((id) => !mine.has(id)), n: 3 };
     const ids = (CLUB_CUPS.find((q) => q.sport === sport && q.gender === gender && q.name === name)?.teams ?? []).filter((id) => !mine.has(id));

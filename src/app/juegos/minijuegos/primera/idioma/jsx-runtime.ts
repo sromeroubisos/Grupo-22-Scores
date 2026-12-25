@@ -1,0 +1,35 @@
+/*
+ * El `jsx` de React con un paso antes: los textos salen en el idioma de la pantalla. Lo usa cada .tsx del juego con
+ * `@jsxImportSource`. En español no hace nada. Solo mira etiquetas de verdad (`p`, `button`): lo que se le pasa a un
+ * componente se traduce cuando llega a una.
+ */
+import { Fragment, jsx as jsx0, jsxs as jsxs0 } from 'react/jsx-runtime';
+import { idioma, junto, tr } from './tr';
+
+export { Fragment };
+export type { JSX } from 'react/jsx-runtime';
+
+const ATTRS = ['aria-label', 'aria-valuetext', 'aria-description', 'title', 'placeholder', 'alt', 'label'] as const;
+const text = (v: unknown): v is string | number => typeof v === 'string' || typeof v === 'number';
+
+/** Los textos seguidos se leen juntos ("Faltan ", 3, " días"). Quedan en el lugar del primero, para no mover a los demás. */
+function kids(list: readonly unknown[]): unknown[] {
+    const out = list.slice();
+    for (let i = 0; i < out.length; i++) {
+        if (!text(out[i])) continue;
+        let j = i + 1; while (j < out.length && (text(out[j]) || out[j] == null || typeof out[j] === 'boolean')) j++;
+        const run = out.slice(i, j).filter(text).map(String);
+        if (run.length > 1) { const all = run.join(''); out[i] = junto(all) ?? run.map(tr).join(''); for (let k = i + 1; k < j; k++) out[k] = null; } else out[i] = tr(run[0]);
+        i = j - 1;
+    }
+    return out;
+}
+export function traducir(type: unknown, props: Record<string, unknown>): Record<string, unknown> {
+    if (idioma() === 'es' || (typeof type !== 'string' && type !== Fragment) || props.translate === 'no') return props;
+    const c = props.children; let out = props;
+    if (text(c)) out = { ...out, children: tr(String(c)) }; else if (Array.isArray(c) && c.some(text)) out = { ...out, children: kids(c) };
+    for (const k of ATTRS) if (typeof props[k] === 'string') { if (out === props) out = { ...props }; out[k] = tr(props[k] as string); }
+    return out;
+}
+export const jsx: typeof jsx0 = (type, props, key) => jsx0(type, traducir(type, props as Record<string, unknown>), key);
+export const jsxs: typeof jsxs0 = (type, props, key) => jsxs0(type, traducir(type, props as Record<string, unknown>), key);

@@ -1,42 +1,111 @@
 /*
- * Ligas propias: elegís los equipos (reales o armados por vos), cuáles manejás, si es a una o dos ruedas y
- * cuántos van a los playoffs. Con cero ruedas es una copa de eliminación directa.
+ * Ligas propias: elegís los equipos (reales o armados por vos), cuáles manejás y el formato: ruedas, zonas, cruces,
+ * playoffs, tercer puesto y copas de consuelo. Con cero ruedas es una copa de eliminación directa. Los torneos de época
+ * y los sevens de fin de temporada son lo mismo, con el formato ya puesto.
  */
-import { bracketOf, emptyBracket, type Stage } from './bracket.ts';
-import { rngFromState, hashSeed } from '../../career/engine/random.ts';
-import { findClub, teamLevel, type Club, type Gender, type Sport } from '../data/model.ts';
+import type { Stage } from './bracket.ts';
+import { createRng, rngFromState, hashSeed, type Rng } from '../../career/engine/random.ts';
+import { clubTactics, findClub, makeSquad, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Sport } from '../data/model.ts';
+import { countryOf } from '../data/names.ts';
 import { duel } from '../data/scale.ts';
 import type { Difficulty } from '../match/core.ts';
-import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+import { autoKeys, golden, holder, keysFit, keysOf, loserOf, onwards, pairsOf, ranked, ruleOf, shapeProblem, sizeOf, stageName, stagesOf, zoneRounds, zoneTables, type Keys, type Ko, type Pair, type Shape } from './formato.ts';
+import { quick, table, winnerOf, type Result, type Row } from './league.ts';
 
+export type Laps = 0 | 1 | 2 | 3;
+export type Cut = 0 | 2 | 4 | 6 | 8 | 16;
 export interface League {
     id: string; name: string; sport: Sport; gender: Gender; teams: string[];
     /** Los que se juegan a mano; el resto se resuelve solo. */
     humans: string[];
-    /** 0: copa directa. 1 o 2 ruedas. */
-    legs: 0 | 1 | 2; playoff: 0 | 2 | 4 | 8;
+    /** 0: copa directa. Si no, cuántas ruedas. */
+    legs: Laps; playoff: Cut;
     difficulty: Difficulty; seconds: number; rng: number;
-    results: Result[]; ko: { pairs: [string, string][]; results: Result[] }[]; champion: string | null;
+    results: Result[]; ko: Ko[]; champion: string | null;
     /** Ya se festejó el título. */ cheered?: boolean;
+    /** Zonas, cruces, puntos y lo demás. Sin esto, una sola tabla con las reglas de hoy. */ shape?: Shape;
+    /** Las copas de consuelo, en el orden del formato. */ side?: Ko[][]; third?: Ko;
+    /** Los equipos que solo existen en este torneo: el club de una carrera, un seleccionado armado. */ guests?: Club[];
 }
-export const LEAGUE_MIN = 4, LEAGUE_MAX = 16;
+export const LEAGUE_MIN = 4, LEAGUE_MAX = 32;
+const NONE: Shape = {};
+const shapeOf = (l: Pick<League, 'shape'>) => l.shape ?? NONE;
+/** Cuántos juegan los playoffs. */
+export const koSize = (l: Pick<League, 'legs' | 'playoff' | 'teams' | 'shape'>): number => (l.shape?.keys ? sizeOf(l.shape.keys) : l.legs || l.shape?.cross ? l.playoff : l.teams.length);
+const keys = (l: League): Keys => (!hasTable(l) && !l.shape?.keys ? autoKeys(l.teams.length) : keysOf(shapeOf(l), koSize(l)));
+/** Hay tabla: se juega algo antes de los playoffs. */
+export const hasTable = (l: Pick<League, 'legs' | 'shape'>) => l.legs > 0 || !!l.shape?.cross;
 
-export function newLeague(o: Omit<League, 'rng' | 'results' | 'ko' | 'champion'>, seed: number): League {
-    const l: League = { ...o, rng: hashSeed(`${seed}:${o.id}`), results: [], ko: [], champion: null };
-    if (!l.legs) l.ko = [{ pairs: seeded(l.teams), results: [] }];
+const mix = <T,>(l: T[], rng: Rng): T[] => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const j = rng.int(0, i); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+export function newLeague(o: Omit<League, 'rng' | 'results' | 'ko' | 'champion' | 'side' | 'third'>, seed: number): League {
+    const lot = createRng(hashSeed(`calendario:${seed}:${o.id}`)), zones = o.shape?.zones;
+    // El calendario se sortea en cada edición. En una copa el orden de la lista es la llave: ese no se toca.
+    const drawn = zones?.length ? zones.map((z) => ({ ...z, ids: mix(z.ids, lot) })) : undefined, teams = drawn ? drawn.flatMap((z) => z.ids) : hasTable(o) ? mix(o.teams, lot) : o.teams.slice();
+    const l: League = { ...o, teams, ...(drawn ? { shape: { ...o.shape, zones: drawn } } : {}), rng: hashSeed(`${seed}:${o.id}`), results: [], ko: [], champion: null };
+    if (!hasTable(l)) openKo(l);
     return l;
 }
 /** Por qué no se puede crear todavía, o null. */
-export function problem(o: { name: string; teams: string[]; legs: number; playoff: number }): string | null {
-    const miss = LEAGUE_MIN - o.teams.length;
+export function problem(o: { name: string; teams: string[]; legs: number; playoff: number; shape?: Shape }): string | null {
+    const miss = (o.shape?.old ? 3 : LEAGUE_MIN) - o.teams.length;
     if (!o.name.trim()) return 'Ponele un nombre a la liga';
     if (miss > 0) return `Elegí ${miss} ${miss === 1 ? 'equipo' : 'equipos'} más`;
-    if (!o.legs && ![4, 8, 16].includes(o.teams.length)) return 'Una copa necesita 4, 8 o 16 equipos';
-    if (o.legs && o.playoff > o.teams.length) return 'Hay menos equipos que lugares en los playoffs';
-    return null;
+    if (!o.legs && !o.shape?.cross && !o.shape?.zones?.length) return (o.shape?.keys ? sizeOf(o.shape.keys) === o.teams.length && keysFit(o.shape.keys, o.shape, o.teams.length) : [4, 8, 16, 32].includes(o.teams.length)) ? null : 'Una copa necesita 4, 8, 16 o 32 equipos';
+    return shapeProblem(o.teams, o.legs, o.shape?.keys ? sizeOf(o.shape.keys) : o.playoff, o.shape ?? NONE);
 }
-export const leagueRounds = (l: League) => (l.legs ? fixture(l.teams, l.legs === 2) : []);
-export const leagueTable = (l: League): Row[] => table(l.sport, l.teams, l.results);
+/** El calendario sale siempre igual del formato: se guarda el último, que en cada partido se pide varias veces. */
+let lastDays: { key: string; days: Pair[][] } | null = null;
+export function leagueRounds(l: League): Pair[][] {
+    if (!hasTable(l)) return [];
+    const zones = l.shape?.zones?.length ? l.shape.zones.map((z) => z.ids) : [l.teams], key = JSON.stringify([zones, l.legs, l.shape?.cross, l.shape?.again]);
+    if (lastDays?.key !== key) lastDays = { key, days: zoneRounds(zones, l.legs, l.shape?.cross, l.shape?.again) };
+    return lastDays.days;
+}
+/** Una tabla sola con todos: la general, donde hay conferencias. */
+export const leagueTable = (l: League): Row[] => table(l.sport, l.teams, l.results, false, false, ruleOf(shapeOf(l)));
+/** Las tablas de cada zona, o la única. */
+export const leagueTables = (l: League): Row[][] => (hasTable(l) ? zoneTables(l.sport, l.teams, shapeOf(l), l.results) : [l.teams.map((id): Row => ({ id, pj: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, bonus: 0, pts: 0, form: [] }))]);
+/** Hay más de una zona. */
+export const zoned = (l: Pick<League, 'shape'>) => (l.shape?.zones?.length ?? 0) > 1;
+
+/* ---------- los mata-mata ---------- */
+/** Una ronda en juego. `cup`: -1 la llave grande, -2 el tercer puesto, y si no qué copa de consuelo. */
+interface Live { k: Ko; cup: number }
+/** La final va al final: antes se juegan las copas de consuelo y el tercer puesto. */
+function live(l: League): Live | null {
+    const main = l.ko.at(-1); if (!main) return null;
+    const last = main.pairs.length === 1 && !keys(l)[l.ko.length];
+    if (!last && main.results.length < main.pairs.length) return { k: main, cup: -1 };
+    for (let i = 0; i < (l.side?.length ?? 0); i++) { const k = l.side![i].at(-1); if (k && k.results.length < k.pairs.length) return { k, cup: i }; }
+    if (l.third && !l.third.results.length) return { k: l.third, cup: -2 };
+    return main.results.length < main.pairs.length ? { k: main, cup: -1 } : null;
+}
+/** Las copas que esperan a los que pierden en la primera ronda grande. */
+const waits = (k: Keys) => k[0].some((g) => /L/.test(g));
+function openCups(l: League, late: boolean) {
+    const q = shapeOf(l), T = leagueTables(l), size = koSize(l);
+    q.cups?.forEach((c, i) => { if (waits(c.keys) === late) { l.side ??= q.cups!.map(() => []); l.side[i] = [{ pairs: pairsOf(c.keys[0], T, q, size, l.ko[0] && [l.ko[0].results]), results: [] }]; } });
+}
+function openKo(l: League) {
+    const q = shapeOf(l), k = keys(l); if (!k.length) { l.champion = leagueTables(l)[0][0].id; return; }
+    l.ko.push({ pairs: pairsOf(k[0], hasTable(l) ? leagueTables(l) : [leagueTables(l)[0]], q, koSize(l)), results: [] }); openCups(l, false);
+}
+/** Anota un mata-mata y, si terminó la ronda, arma la que sigue. */
+function closeGame(l: League, at: Live, r: Result) {
+    at.k.results.push(r); if (at.k.results.length < at.k.pairs.length || at.cup === -2) return;
+    const main = at.cup < 0, cup = main ? null : shapeOf(l).cups![at.cup], list = main ? l.ko : l.side![at.cup], K = cup ? cup.keys : keys(l), day = at.k.results, next = K[list.length];
+    if (main && list.length === 1) openCups(l, true);
+    if (cup?.flat || (!next && day.length === 1)) { if (main) l.champion = winnerOf(day[0]); return; }
+    list.push({ pairs: next ? pairsOf(next, leagueTables(l), shapeOf(l), koSize(l), list.map((k) => k.results)) : onwards(day), results: [] });
+    if (main && day.length === 2 && list.at(-1)!.pairs.length === 1 && l.shape?.third) l.third = { pairs: [[loserOf(day[0]), loserOf(day[1])]], results: [] };
+}
+const ONE: Record<string, string> = { Semifinales: 'Semifinal' };
+/** Cómo se llama la ronda que se juega. */
+function koLabel(l: League, at: Live): string {
+    if (at.cup === -2) return 'Tercer puesto';
+    const cup = at.cup < 0 ? null : shapeOf(l).cups![at.cup], K = cup ? cup.keys : keys(l), i = (cup ? l.side![at.cup] : l.ko).length - 1, n = stageName(K, i, at.k.pairs.length, cup ? undefined : l.shape?.names), t = ONE[n] ?? n;
+    return cup ? (cup.flat || (!i && at.k.pairs.length === 1) ? cup.name : `${cup.name} · ${t}`) : golden(shapeOf(l)) ? `Copa de Oro · ${t}` : t;
+}
 export interface Game { h: string; a: string; label: string; knockout: boolean }
 export function nextGame(l: League): Game | null {
     if (l.champion) return null;
@@ -46,48 +115,85 @@ export function nextGame(l: League): Game | null {
         const [h, a] = flat[l.results.length];
         return { h, a, label: `Fecha ${r + 1} de ${R.length}`, knockout: false };
     }
-    const k = l.ko[l.ko.length - 1];
-    if (!k) return null;
-    const [h, a] = k.pairs[k.results.length];
-    return { h, a, label: roundName(k.pairs.length * 2), knockout: true };
+    const at = live(l);
+    if (!at) return null;
+    const [h, a] = at.k.pairs[at.k.results.length];
+    return { h, a, label: koLabel(l, at), knockout: true };
 }
+/** El equipo, esté en el catálogo, sea del usuario o solo de este torneo. */
+export const clubIn = (l: Pick<League, 'sport' | 'guests'>, id: string, own: Club[]): Club | undefined => l.guests?.find((c) => c.id === id) ?? findClub(l.sport, id, own);
 const lvl = (l: League, id: string, own: Club[]) => {
-    const c = findClub(l.sport, id, own);
-    return !c ? 50 : c.squad ? teamLevel(l.sport, c.squad, c.tactics?.formation ?? (l.sport === 'rugby' ? 'xv' : '433')) : c.level;
+    const c = clubIn(l, id, own), old = l.shape?.lv?.[id];
+    return old !== undefined ? old : !c ? 50 : c.squad ? teamLevel(l.sport, c.squad, c.tactics?.formation ?? (l.sport === 'rugby' ? 'xv' : '433')) : c.level;
 };
+/** El equipo como entra a la cancha en este torneo. En uno de época los jugadores son inventados: los de hoy no jugaron ese año. */
+export function leagueTeam(l: League, id: string, own: Club[]): MatchTeam {
+    const c = clubIn(l, id, own)!, lv = l.shape?.lv?.[id] ?? c.level, old = l.shape?.old && l.shape.lv && !c.squad;
+    const club: Club = old ? { ...c, level: lv, squad: makeSquad(l.sport, `epoca:${l.shape!.old}:${id}`, lv, c.gender, clubTactics(l.sport, c).formation, 0, c.land ?? countryOf(c.id, c.group)) } : c;
+    return l.shape?.seven ? toSevenTeam(club, lv) : toMatchTeam(l.sport, club, l.shape?.lv?.[id] !== undefined ? lv : undefined);
+}
 
 /** Anota el resultado del próximo partido (o lo simula) y arma lo que siga. */
 export function playGame(prev: League, own: Club[], result?: Result): League {
     const g = nextGame(prev);
     if (!g) return prev;
-    const l: League = JSON.parse(JSON.stringify(prev)), rng = rngFromState(l.rng), k = l.ko[l.ko.length - 1];
-    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own), lvl(l, g.a, own)), rng, g.knockout);
+    const l: League = JSON.parse(JSON.stringify(prev)), rng = rngFromState(l.rng);
+    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own), lvl(l, g.a, own)), rng, g.knockout, l.shape?.tryPts);
     l.rng = rng.state;
-    if (g.knockout) {
-        k.results.push(r);
-        if (k.results.length < k.pairs.length) return l;
-        const w = k.results.map(winnerOf);
-        if (w.length === 1) { l.champion = w[0]; return l; }
-        const pairs: [string, string][] = [];
-        for (let i = 0; i < w.length; i += 2) pairs.push([w[i], w[i + 1]]);
-        l.ko.push({ pairs, results: [] });
-        return l;
-    }
+    if (g.knockout) { closeGame(l, live(l)!, r); return l; }
     l.results.push(r);
-    if (l.results.length === leagueRounds(l).flat().length) {
-        const order = leagueTable(l).map((q) => q.id);
-        if (l.playoff) l.ko.push({ pairs: seeded(order.slice(0, l.playoff)), results: [] }); else l.champion = order[0];
-    }
+    if (l.results.length === leagueRounds(l).flat().length) openKo(l);
     return l;
 }
-/** El cuadro de los playoffs o de la copa directa; vacío si la liga la gana la tabla. */
+export type LeagueFormat = Pick<League, 'teams' | 'humans' | 'legs' | 'playoff' | 'shape'>;
+/** Lo mismo escrito siempre en el mismo orden: el formato del catálogo y el del editor ordenan distinto sus partes. */
+const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined && x !== false).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v);
+const forms = (o: LeagueFormat) => { const { look: _l, zones, ...q } = o.shape ?? NONE; void _l; return JSON.stringify([sorted(q), zones?.map((z) => [z.name, z.ids.slice().sort()])]); };
+/** Si cambiar a ese formato obliga a jugar la liga de nuevo. Mover solo el corte de los playoffs, antes de que empiecen, no. */
+export function restarts(l: League, o: LeagueFormat): boolean {
+    const same = o.legs === l.legs && o.teams.length === l.teams.length && o.teams.every((t) => l.teams.includes(t)) && forms(o) === forms(l);
+    return !same || (o.playoff !== l.playoff && (l.ko.length > 0 || !!l.champion));
+}
+/** La liga con otro formato: sigue como iba si alcanza, o arranca de cero con otro calendario. */
+export function reformat(l: League, o: LeagueFormat, seed: number): League {
+    if (!restarts(l, o)) return { ...l, humans: o.humans, playoff: o.playoff, ...(l.shape && o.shape ? { shape: { ...l.shape, look: o.shape.look } } : {}) };
+    const { rng: _r, results: _q, ko: _k, champion: _c, cheered: _f, side: _s, third: _t, shape: _o, ...base } = l; void [_r, _q, _k, _c, _f, _s, _t, _o];
+    return newLeague({ ...base, ...o }, seed);
+}
+/** El cuadro de los playoffs o de la copa directa; vacío si la liga la gana la tabla. Mientras se juegan las zonas, con la tabla de hoy. */
 export function leagueBracket(l: League): Stage[] {
-    const ko = l.ko.map((q) => q.results); if (!l.legs) return bracketOf(l.teams, ko);
-    return !l.playoff ? [] : l.results.length ? bracketOf(leagueTable(l).slice(0, l.playoff).map((r) => r.id), ko) : emptyBracket(l.playoff);
+    const q = shapeOf(l), k = keys(l), size = koSize(l); if (!k.length) return [];
+    const T = leagueTables(l), rank = ranked(T, q, size), known = !hasTable(l) || (l.results.length > 0 && !l.ko.length), out = stagesOf(k, q, l.ko);
+    if (!known) return out;
+    // Lo que ya se sabe de cada cruce: con las tablas de hoy, o los que esperan en una copa directa.
+    const first = l.ko.length ? null : pairsOf(k[0], T, q, size), now = (p?: string) => (p && !/^[WLV]/.test(p) ? holder(p, T, rank, []) : null) ?? null;
+    return out.map((s, i) => ({ ...s, games: s.games.map((g, j) => { const [h, a] = k[i]?.[j]?.split('-') ?? []; return g.h && g.a ? g : !i && first ? { ...g, h: first[j][0], a: first[j][1] } : { ...g, h: g.h ?? now(h), a: g.a ?? now(a) }; }) }));
+}
+/** Los otros cuadros: el tercer puesto y las copas de consuelo, con el día en que se juegan. */
+export function sideBrackets(l: League): { name: string; stages: Stage[] }[] {
+    const q = shapeOf(l), out = (q.cups ?? []).map((c, i) => ({ name: c.name, stages: stagesOf(c.keys, q, l.side?.[i] ?? [], undefined, c).map((s) => ({ ...s, day: s.day + Number(waits(c.keys)) })) })), last = leagueBracket(l).length;
+    return q.third && koSize(l) > 2 ? [{ name: 'Tercer puesto', stages: [{ name: 'Tercer puesto', day: last, games: [{ h: l.third?.pairs[0][0] ?? null, a: l.third?.pairs[0][1] ?? null, from: ['Perdedor de semifinal 1', 'Perdedor de semifinal 2'], r: l.third?.results[0] ?? null }] }] }, ...out] : out;
+}
+/** En qué terminó un equipo, cuando ya no juega más: el título, la final, una copa de consuelo o hasta dónde llegó. Null si sigue en carrera. */
+export function fate(l: League, id: string): string | null {
+    if (l.champion === id) return 'Campeón';
+    // Con fechas por jugar, o si más adelante le queda otro partido (la ronda que sigue, el tercer puesto, una copa de consuelo), todavía no terminó. Que juegue o no ya no depende de los otros resultados.
+    if (nextGame(l) && l.results.length < leagueRounds(l).flat().length) return null;
+    for (let q = l, n = 0; n < 900; n++) { const g = nextGame(q); if (!g) break; if (g.h === id || g.a === id) return null; q = playGame(q, []); }
+    for (const [i, cup] of (shapeOf(l).cups ?? []).entries()) {
+        const k = l.side?.[i]?.at(-1), r = k?.results.find((x) => x.h === id || x.a === id), won = r && winnerOf(r) === id;
+        if (r && !/^Copa/.test(cup.name)) return `${won ? 'Ganaste' : 'Perdiste'} el partido ${cup.name.toLowerCase()}`;
+        if (won && k!.pairs.length === 1) return `Ganaste la ${cup.name}`;
+    }
+    if (l.third?.results[0] && l.third.pairs[0].includes(id)) return winnerOf(l.third.results[0]) === id ? 'Tercer puesto' : 'Cuarto puesto';
+    const K = keys(l);
+    for (let i = l.ko.length - 1; i >= 0; i--) if (l.ko[i].pairs.some((p) => p.includes(id))) { const lost = l.ko[i].results.find((r) => (r.h === id || r.a === id) && winnerOf(r) !== id), n = stageName(K, i, l.ko[i].pairs.length, l.shape?.names); return lost ? (n === 'Final' ? 'Subcampeón' : ONE[n] ?? n) : null; }
+    if (!hasTable(l)) return null;
+    const T = leagueTables(l), z = T.findIndex((t) => t.some((r) => r.id === id)); return z < 0 ? null : `${T[z].findIndex((r) => r.id === id) + 1}.º ${T.length > 1 ? `de ${l.shape!.zones![z].name}` : 'en la tabla'}`;
 }
 /** Simula hasta el próximo partido de un equipo propio, o hasta el final. */
 export function skipToMine(prev: League, own: Club[]): League {
     let l = prev;
-    for (let n = 0; n < 600; n++) { const g = nextGame(l); if (!g || l.humans.includes(g.h) || l.humans.includes(g.a)) break; l = playGame(l, own); }
+    for (let n = 0; n < 900; n++) { const g = nextGame(l); if (!g || l.humans.includes(g.h) || l.humans.includes(g.a)) break; l = playGame(l, own); }
     return l;
 }

@@ -1,0 +1,28 @@
+/* Los torneos de época: la lista por año y la ficha de cada uno. */
+section.wide { max-width: 1180px; align-content: start; }
+.fams { flex-wrap: wrap; margin: 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.cards button { width: 100%; min-height: 72px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 8px 14px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
+.cards b { min-width: 2.4em; font-size: 27px; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cards strong { display: block; font-size: 16px; font-weight: 800; line-height: 1.15; } .cards small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--dim); }
+.two { display: grid; grid-template-columns: minmax(250px, 4fr) 7fr; gap: 22px; align-items: start; }
+.about { display: grid; gap: 14px; } .about p { margin: 0; line-height: 1.45; } .about .how { font-size: 18px; font-weight: 600; }
+.rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .rules li { padding: 4px 10px; font-size: 14px; font-weight: 700; background: var(--up); border-radius: 6px; }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: start; }
+.teams h3 { margin: 0 0 6px; font-size: 15px; }
+.teams section > div { display: grid; gap: 4px; } .teams section > div[data-cols] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.teams button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 8px; font-weight: 600; line-height: 1.1; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
+.teams button[aria-checked='true'] { color: #14201b; background: #ffe14d; }
+.teams span { min-width: 0; overflow-wrap: anywhere; }
+div.dock { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+@container (max-width: 700px) { .two { grid-template-columns: minmax(0, 1fr); gap: 16px; } .teams { grid-template-columns: repeat(2, minmax(0, 1fr)); } .teams section > div[data-cols] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .teams section:only-child { grid-column: 1 / -1; } .teams button { font-size: 14px; } }
+@container (max-height: 460px) {
+    section.wide { gap: 10px; } .cards button { min-height: 58px; }
+    /* En el teléfono acostado cada lado se corre solo y el botón queda siempre a mano. */
+    section.sheet { height: 100cqh; box-sizing: border-box; padding-bottom: 0; grid-template-rows: auto minmax(0, 1fr) auto; } .sheet .two { min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr); } .sheet .about, .sheet .teams { max-height: 100%; min-height: 0; overflow: auto; } .about { gap: 10px; } .about .how { font-size: 16px; } .teams { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .teams button { min-height: 42px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .cards li, .teams section { animation: asoma .3s cubic-bezier(.22, .8, .3, 1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 26ms); }
+    .cards button, .teams button { transition: background-color .16s ease-out, color .16s ease-out, scale .1s ease-out; } .cards button:active, .teams button:active { scale: .98; }
+}
+@keyframes asoma { from { opacity: 0; transform: translateY(12px); } }

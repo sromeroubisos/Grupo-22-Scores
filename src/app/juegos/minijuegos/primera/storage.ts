@@ -1,4 +1,5 @@
 /* El guardado de Primera Rugby y Primera Hockey: uno por juego, en este navegador. */
+import type { OwnDivision } from '@/features/primera/data/leagues';
 import { editToWorld, type Club, type Sport } from '@/features/primera/data/model';
 import type { Difficulty } from '@/features/primera/match/core';
 import { migrateCareer, type Career } from '@/features/primera/season/club';
@@ -18,13 +19,14 @@ export interface Save {
     /** Copas relámpago, torneos de selecciones y carreras internacionales. */ cups: Cup[];
     leagues: League[]; teams: Club[];
     /** Equipos del catálogo retocados a mano. */ edits: Club[];
+    /** Ligas y divisiones armadas a mano. */ divisions: OwnDivision[];
     /** Los retoques ya están en la escala mundial. Antes, los de clubes amateurs se guardaban en la local. */ esc?: 1;
     prefs: Prefs;
 }
 export type Loaded = { kind: 'none' } | { kind: 'ok'; save: Save } | { kind: 'outdated' };
 
 const key = (sport: Sport) => `g22-primera-${sport}`;
-export const emptySave = (sport: Sport): Save => ({ v: SCHEMA, sport, career: null, pros: [], pro: null, cups: [], leagues: [], teams: [], edits: [], esc: 1, prefs: { difficulty: 'normal', seconds: 360 } });
+export const emptySave = (sport: Sport): Save => ({ v: SCHEMA, sport, career: null, pros: [], pro: null, cups: [], leagues: [], teams: [], edits: [], divisions: [], esc: 1, prefs: { difficulty: 'normal', seconds: 360 } });
 
 export function load(sport: Sport): Loaded {
     const l = read(sport);
@@ -45,7 +47,7 @@ function read(sport: Sport): Loaded {
         const career = s.career ? migrateCareer(s.career) : null, was = [...(Array.isArray(s.pros) ? s.pros : []), ...(s.pro ? [s.pro] : [])], pros = was.map(migrateCareer).filter((c) => c !== null);
         for (const c of pros) c.ut = null; // Los sobres son de Mi Club.
         if ((s.career && !career) || pros.length < was.length) return { kind: 'outdated' };
-        return { kind: 'ok', save: { ...s, edits: s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)), esc: 1, career, pros, pro: null, cups: s.cups.map(migrateCup).filter((c) => c !== null) } };
+        return { kind: 'ok', save: { ...s, edits: s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)), esc: 1, career, pros, pro: null, cups: s.cups.map(migrateCup).filter((c) => c !== null), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
     } catch { return { kind: 'outdated' }; }
 }
 /** Devuelve si pudo guardar: sin acceso o con la cuota llena, la partida sigue en memoria. */

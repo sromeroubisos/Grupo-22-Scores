@@ -17,7 +17,7 @@ export const TOPS = [{ id: 'nada', label: 'Nada' }, { id: 'sigla', label: 'Inici
 export const TONES = [{ id: 'camiseta', label: 'Camiseta' }, { id: 'invertido', label: 'Invertidos' }, { id: 'oscuro', label: 'Oscuros' }, { id: 'dorado', label: 'Dorados' }] as const;
 type Id<T extends readonly { id: string }[]> = T[number]['id'];
 export type BadgeShape = Id<typeof SHAPES>; export type Field = Id<typeof FIELDS>; export type Symbol = Id<typeof SYMBOLS>; export type Top = Id<typeof TOPS>; export type Tone = Id<typeof TONES>;
-export interface Badge { shape: BadgeShape; field: Field; symbol: Symbol; top: Top; tone: Tone; /** Las iniciales, si no salen del nombre. */ text?: string }
+export interface Badge { shape: BadgeShape; field: Field; symbol: Symbol; top: Top; tone: Tone; /** Las iniciales, si no salen del nombre. */ text?: string; /** Una imagen subida: vive solo en ese dispositivo. Donde no está, se dibuja lo demás. */ img?: string }
 /** Lo que se dibuja: el escudo con los colores resueltos. */
 export interface Drawn extends Badge { text: string; /** Fondo, segundo color, borde, y tinta sobre el fondo. */ a: string; b: string; edge: string; ink: string; key: string }
 
@@ -70,6 +70,6 @@ export function badgeOf(name: string, kit: Kit): Drawn {
     if (tone === 'invertido') [a, b] = [b, a];
     const edge = tone === 'dorado' ? (apart(a, GOLD) ? GOLD : DARK) : tone === 'oscuro' ? (lum(a) < 0.03 ? LIGHT : DARK) : apart(a, b) ? b : readable(a);
     const symbol = pick(SYMBOLS, q.symbol, own.symbol), text = (typeof q.text === 'string' && q.text.trim() ? q.text.trim().slice(0, 4) : initials(name)).toUpperCase();
-    const d = { shape: pick(SHAPES, q.shape, own.shape), field: pick(FIELDS, q.field, own.field), symbol, top: symbol === 'sigla' && q.top === 'sigla' ? 'nada' as const : pick(TOPS, q.top, 'nada'), tone, text, a, b, edge, ink: readable(a, b) };
+    const d = { shape: pick(SHAPES, q.shape, own.shape), field: pick(FIELDS, q.field, own.field), symbol, top: symbol === 'sigla' && q.top === 'sigla' ? 'nada' as const : pick(TOPS, q.top, 'nada'), tone, text, a, b, edge, ink: readable(a, b), ...(typeof q.img === 'string' && q.img ? { img: q.img } : {}) };
     return { ...d, key: Object.values(d).join('|') };
 }

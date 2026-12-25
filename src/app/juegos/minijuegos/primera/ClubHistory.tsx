@@ -1,7 +1,8 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { nameOf, ovr, POS_LABEL } from '@/features/primera/data/model';
-import { careerOf, clubOf, derbyOf, divisionName, trophies, shownIn, type Career } from '@/features/primera/season/club';
+import { careerOf, clubOf, contiName, derbyOf, shownIn, trophies, type Career } from '@/features/primera/season/club';
 import { isIdol, loyalty, type Cup, type Legend } from '@/features/primera/season/legacy';
 import { Trophy } from './CupWon';
 import { YearList } from './Years';
@@ -10,7 +11,7 @@ import m from './modes.module.css';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const WHY: Record<Legend['why'], string> = { retiro: 'Se retiró', venta: 'Se fue vendido', libre: 'Se fue libre' };
-const cupsFor = (c: Career): { kind: Cup; label: string }[] => [{ kind: 'continental', label: divisionName(-1, { region: c.region, real: null }) }, { kind: 'campeones', label: 'Torneos extra' }, { kind: 'liga', label: 'Ligas' }, { kind: 'copa', label: 'Copas' }];
+const cupsFor = (c: Career): { kind: Cup; label: string }[] => [{ kind: 'continental', label: contiName(c) }, { kind: 'campeones', label: c.real ? 'Torneos extra' : 'Mundial de Clubes' }, { kind: 'liga', label: 'Ligas' }, { kind: 'copa', label: 'Copas' }];
 
 /** La memoria del club: vitrina, ídolos, goleadores, clásico y temporadas. Casi todo sale de lo jugado. */
 export default function ClubHistory({ c }: { c: Career }) {

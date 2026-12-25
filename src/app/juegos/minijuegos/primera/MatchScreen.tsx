@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode } from 'react';
@@ -18,6 +19,8 @@ import Lineup from './Lineup';
 import { SLOWS, SUBS, type SubsPref, BODY, guess, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
 import { AYUDAS, marcarVista, olvidarVistas, situacion, yaVistas, type Ayuda } from './ayudas';
 import { Filas } from './Botones';
+import { enIdioma } from './emblem';
+import { tr } from './idioma/tr';
 import s from './match.module.css';
 
 export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number> }
@@ -26,7 +29,7 @@ export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; difficulty: Difficulty; seconds: number; seed: number;
-    knockout?: boolean; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; onEnd: (r: MatchResult) => void; onQuit: () => void;
+    knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** La imagen de la tele de antes. */ retro?: boolean; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; onEnd: (r: MatchResult) => void; onQuit: () => void;
     /** Qué pasa si abandonás. Se lee antes de confirmar. */ quitNote?: string;
     /** Nombre del ejercicio. En la práctica no hay reloj ni resultado, y salir no cuesta nada. */ practice?: string;
     /** La jugada que se repite. */ drill?: Practice;
@@ -73,7 +76,7 @@ export const HELP: Record<Sport, [string, string, string, string][]> = {
         ['Moverte', 'WASD o flechas', 'Stick izquierdo', 'Pulgar izquierdo'], ['Correr a fondo', 'Shift o espacio', 'RT', 'Stick al borde'],
         ['Pase a un lado o al otro', 'Q y E', 'LB y RB', 'Tocá la flecha o deslizá sobre ella'], ['Pase largo', 'Mantené Q o E', 'Mantené LB o RB', 'Mantené la flecha'],
         ['Offload: pasarla mientras te tacklean', 'Q o E en el golpe', 'LB o RB en el golpe', 'Flecha en el golpe'],
-        ['Patada al aire: mantené, apuntá con el stick y soltá', 'K', 'X', 'Mantené Patear'], ['Rastrón, por el piso. Otro toque al alcanzarla la vuelve a patear', 'Un toque de K', 'Un toque de X', 'Un toque de Patear'], ['Drop a los palos, a menos de 42 metros (apuntá y soltá en el verde)', 'I', 'B', 'Drop'], ['Finta: sale para donde va el stick. Vale lo que valen sus manos y su velocidad', 'L', 'Y', 'Finta'], ['Choque: derecho y a fondo, contra uno solo. Vale lo que vale su físico', 'O', 'LT', 'Choque'],
+        ['Patada al aire: mantené, apuntá con el stick y soltá', 'K', 'X', 'Mantené Patear'], ['Rastrón, por el piso. Otro toque al alcanzarla la vuelve a patear', 'Un toque de K', 'Un toque de X', 'Un toque de Patear'], ['Drop a los palos, a menos de 42 metros (apuntá y soltá en el verde)', 'I', 'B', 'Drop'], ['Drop desde el ruck: el que patea se para atrás y espera la pelota', 'I', 'B', 'Drop'], ['Finta: sale para donde va el stick. Vale lo que valen sus manos y su velocidad', 'L', 'Y', 'Finta'], ['Choque: derecho y a fondo, contra uno solo. Vale lo que vale su físico', 'O', 'LT', 'Choque'],
         ['Tacklear', 'K', 'X', 'Tackle'], ['Pescar en el ruck rival, con la marca en el verde', 'K', 'X', 'Pescar'], ['Mandar uno más a buscar al que la lleva', 'L', 'Y', 'Presionar'], ['Cambiar de jugador', 'J', 'A', 'Cambiar'],
         ['Que un forward la levante del ruck y choque', 'L', 'Y', 'Entrar con ella'], ['Sumar un jugador al ruck', 'J', 'A', 'Sumar gente'], ['Armar el maul desde el line', 'L', 'Y', 'Maul'], ['Armar el maul en juego, con un forward y tres más al lado', 'J', 'A', 'Maul'], ['Empujar el scrum o el maul', 'J', 'A', 'Empujar'], ['Saltar en el line, con la marca en el verde', 'J', 'A', 'Saltar'], ['Apoyar o anular', 'J', 'A', 'Apoyar o Anular'], ['Cambiar la cámara', 'V', 'Select', 'Botón de cámara'],
     ],
@@ -126,7 +129,7 @@ export const WHY: Record<Sport, Record<string, string>> = {
         Anulada: 'La apoyó el que defiende. No vale puntos.', 'Pelota robada': 'La ganaron con las manos en el ruck.', 'Pelota torcida': 'El line se tira derecho. Scrum para el otro.', 'Maul trabado': 'Dejó de avanzar. La pierde el que la llevaba.', 'Ventaja ganada': 'Hubo falta, pero convenía seguir.',
     },
     hockey: {
-        'Córner corto': 'Falta en el área: tiro desde el fondo con cinco defensoras.',
+        'Córner corto': 'Falta en el área: tiro desde el fondo contra cinco que defienden.',
     },
 };
 /** En un penal importa qué pasó y quién decide. */
@@ -203,10 +206,12 @@ function clockOf(m: Match): [string, string] {
     return [`${mm}:${ss}`, m.sport === 'rugby' ? ((m as Extra).endPending ? 'Última' : m.period === 1 ? '1T' : m.period === 2 ? '2T' : 'TE') : `${m.period}C`];
 }
 
+/** El tiempo ya se cumplió y se juega la última. */
+const timeUp = (m: Match) => !seriesOf(m) && !m.over && m.phase !== 'half' && (m.sport === 'rugby' ? !!(m as Extra).endPending : m.clock >= (m.whole / 4) * m.period);
 /** Sin nadie en los mandos. */
 const IDLE = emptyInput();
 export default function MatchScreen(props: MatchProps) {
-    const { sport, home, away, human, difficulty, seconds, seed, knockout, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
+    const { sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, retro, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
     const meterBox = useRef<HTMLDivElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
@@ -257,13 +262,13 @@ export default function MatchScreen(props: MatchProps) {
         const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut;
         const start: Quality = vid.current.quality === 'auto' ? guess(touchy) : vid.current.quality;
         const A: MatchTeam = { ...home, players: home.players.slice() }, B: MatchTeam = { ...away, players: away.players.slice(), kit: awayKit(home.kit, away.kit) };
-        const m = createMatch(sport, A, B, { seed, seconds, difficulty, human, knockout, practice: drill, start: late, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
+        const m = createMatch(sport, A, B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
         match.current = m;
         let scene: Scene;
-        try { scene = new Scene(cv, m, { female, quality: start }); } catch { setError(true); return; }
+        try { scene = new Scene(cv, m, { female, quality: start, signs: [tr(home.name), tr(away.name)] }); } catch { setError(true); return; }
         const badge = props.emblem ?? emblemOf({ sport, name: practice ? 'Entrenamiento' : props.title ?? 'Amistoso' }), paint = document.createElement('canvas');
         paint.width = paint.height = start === 'baja' ? 512 : 1024;
-        const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, badge, paint.width); scene.setEmblem(paint); };
+        const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, enIdioma(badge), paint.width); scene.setEmblem(paint); };
         const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) scene.attach(h); }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
         people(start); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp);
         const snd = createSound(); sound.current = snd; snd.mute(wasMuted());
@@ -461,7 +466,9 @@ export default function MatchScreen(props: MatchProps) {
             // Cuando se rearma el juego en otro lado, un fundido corto: si no, parece que la pelota apareció ahí.
             if (shown && moved(shown, view)) { scene.cut(); canvas.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); }
             shown = view;
-            scene.draw(view, { mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
+            // Apuntando una patada, la cámara se aleja hasta que entra el lugar donde cae.
+            const boot = m.sport === 'rugby' && !rp && m.human >= 0 && (m as Extra).poss === m.human && m.mark && m.mark.y === undefined && (m.meter?.kind === 'power' || m.phase === 'restart' || m.phase === 'touch') ? { x: m.mark.x, z: m.mark.z } : null;
+            scene.draw(view, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
@@ -478,6 +485,8 @@ export default function MatchScreen(props: MatchProps) {
                 lastHud = now;
                 const [clock, period] = clockOf(m), u = w, labels = labelsOf(m), z = lateral(), [fx, fz] = scene.fwd;
                 if (clockEl.current && clockEl.current.textContent !== clock) clockEl.current.textContent = clock;
+                // Con el tiempo cumplido, el reloj va en rojo: queda la última jugada.
+                const up = String(timeUp(m)); if (clockEl.current && clockEl.current.parentElement!.dataset.up !== up) clockEl.current.parentElement!.dataset.up = up;
                 const deg = (q: number) => Math.round((Math.atan2(-fz * q, fx * q) * 180) / Math.PI);
                 const arrows: Hud['arrows'] = m.sport === 'rugby' && (labels[0] === 'Pase' || labels[0] === 'Anular' || labels[0] === 'Maul') && !m.choices ? [deg(-z), deg(z)] : null, sd = arrows ? (m as Extra).sides ?? [true, true] : [true, true], can: Hud['can'] = z > 0 ? [sd[0], sd[1]] : [sd[1], sd[0]];
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
@@ -627,7 +636,7 @@ export default function MatchScreen(props: MatchProps) {
     );
     return (
         <div ref={stage} tabIndex={-1} className={s.stage} style={vars} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined}>
-            <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
+            <canvas ref={canvas} className={s.canvas} data-retro={retro || undefined} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
             {human >= 0 && <div className={s.pad} onPointerDown={sdown} onPointerMove={smove} onPointerUp={sup} onPointerCancel={sup} aria-hidden="true">
             </div>}
             {human >= 0 && coarse && !shut && hud && !hud.choices && !hud.replay && !hud.over && <div className={s.grab} onPointerDown={grab} onPointerMove={slide} onContextMenu={(e) => e.preventDefault()} aria-hidden="true" />}

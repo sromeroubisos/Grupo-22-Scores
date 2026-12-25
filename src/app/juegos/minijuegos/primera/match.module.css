@@ -3,7 +3,7 @@
 .hud { display: contents; }
 .stage:focus { outline: 0; }
 .stage button:focus-visible { outline: 3px solid #ffe14d; outline-offset: 2px; }
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .canvas[data-retro] { filter: saturate(.62) sepia(.2) contrast(1.06); }
 .stage button { font: inherit; color: inherit; cursor: pointer; }
 .stage kbd { font: 700 11px/1 var(--font-primary, 'Outfit'), sans-serif; padding: 4px 6px; background: rgba(255, 255, 255, .16); border-radius: 4px; }
 
@@ -20,6 +20,7 @@
 .board.practice { margin: 0; padding: 0 14px; align-items: center; font-size: 15px; color: #fff; }
 .clock { grid-auto-flow: column; gap: 7px; padding: 0 13px; font-size: 15px; font-variant-numeric: tabular-nums; background: #1c252b; }
 .clock small { font-size: 11px; opacity: .7; }
+.clock[data-up='true'] { background: #c3191f; color: #fff; } .clock[data-up='true'] small { opacity: 1; }
 
 .pause { position: absolute; top: max(10px, var(--st)); right: max(14px, var(--sr)); width: 44px; height: 44px; display: flex; gap: 5px; align-items: center; justify-content: center; background: rgba(10, 16, 18, .62); border: 0; border-radius: 50%; }
 .pause i { width: 5px; height: 16px; background: #fff; border-radius: 1px; }
@@ -142,6 +143,7 @@
 .btns[data-grip='defensa'] .kc { right: 60px; bottom: 106px; width: 80px; height: 80px; }
 /* Ruck y maul: dos botones grandes, uno al lado del otro. */
 .btns[data-grip='ruck'] .ka { right: 0; bottom: 0; width: 108px; height: 108px; font-size: 16px; }
+.btns[data-grip='ruck'] .kd { right: 10px; bottom: 120px; width: 88px; height: 88px; font-size: 16px; }
 .btns[data-grip='ruck'] .kb { right: 120px; bottom: 0; width: 100px; height: 100px; font-size: 16px; }
 .btns[data-grip='uno'] button { right: 0; bottom: 0; width: 112px; height: 112px; font-size: 17px; }
 .stage .btns[data-grip='bocha'] .kd { font-size: 11.5px; letter-spacing: -.01em; }

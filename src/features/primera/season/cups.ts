@@ -357,6 +357,8 @@ function draw(c: Cup, ids: string[], n: number, rng: Rng): string[][] {
 function setup(c: Cup, k: Comp, ids: string[], rng: Rng) {
     c.comp = k.id; c.title = k.name; c.legs = k.legs; c.cross = !!k.cross; c.advance = k.advance; c.thirds = k.thirds ?? 0;
     c.groups = k.cross ? [ids.slice(0, ids.length / 2), ids.slice(ids.length / 2)] : !k.groups ? [] : c.cupos ? drawLands(ids, k.groups, (id) => sharp(c, id), rng, (id) => landIn(c, id)) : draw(c, ids, k.groups, rng);
+    // El orden adentro del grupo es el calendario: se sortea en cada edición.
+    c.groups = c.groups.map((g) => mix(g, rng));
     c.results = []; c.ko = []; c.champion = null; c.live = false;
 }
 function field(c: Cup, k: Comp): string[] {

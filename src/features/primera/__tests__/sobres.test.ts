@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findClub, ovr, slotsOf } from '../data/model.ts';
 import { createRng } from '../../career/engine/random.ts';
-import { advance, ME, migrateCareer, newCareer, nextMatch, nextSeason, openPack, packBlock, pickCard, rivalLevel, saleOf, salePrice, sellPack, setPar, shopOf, shownIn, simulateMine, teamFor, type Career } from '../season/club.ts';
-import { CARDS, draw, luckyPacks, MAX_REPEAT, packCost, packRange, packSale, packsFor, tierOf, tiersFor, type Pack } from '../season/packs.ts';
-import { isAmateur } from '../data/scale.ts';
+import { advance, CAP_GAMES, freshCards, keepBlock, keepCards, ME, migrateCareer, newCareer, nextMatch, nextSeason, openPack, packBlock, rivalLevel, saleOf, saleValue, sellCard, sellPack, setPar, shopOf, shownIn, simulateMine, squadMax, teamFor, type Career } from '../season/club.ts';
+import { CARDS, cardSale, draw, MAX_REPEAT, packChance, packCost, packRange, packsFor, tierOf, type Pack } from '../season/packs.ts';
 import { sound } from '../season/backup.ts';
 
 const full = (p: { first: string; last: string }) => `${p.first} ${p.last}`;
@@ -18,65 +17,79 @@ test('las cartas salen de los planteles: cada uno juega hoy en el club que dice,
         const l = c.ut!.open!.cards; assert.equal(new Set(l.map(full)).size, 5);
         for (const p of l) {
             const q = teamFor(c, p.club!).players.find((x) => full(x) === full(p)); assert.ok(q, full(p)); assert.equal(q.pos, p.pos);
-            assert.ok(see(ovr(p)) >= r.from - 1 && see(ovr(p)) <= 98, `${pack} ${see(ovr(p))}`); assert.ok(p.pot >= ovr(p)); all++; if (Math.abs((isAmateur(sport, p.club!) ? see(ovr(q)) : ovr(q)) - see(ovr(p))) <= 1) same++;
+            assert.ok(see(ovr(p)) >= r.from - 1 && see(ovr(p)) <= (sport === 'hockey' && pack === 'oro' ? 98 : r.to + 1), `${pack} ${see(ovr(p))}`); assert.ok(p.pot >= ovr(p)); all++; if (Math.abs(see(ovr(q)) - see(ovr(p))) <= 1) same++;
             assert.ok(!c.squad.some((x) => full(x) === full(p)));
         }
         assert.ok(sound(c));
     }
     assert.ok(same / all > 0.8, `${same} de ${all}`);
 });
-test('el que elegís deja su club, que pone a otro del mismo puesto y la misma valoración', () => {
+test('te quedás con todos: van a la reserva, y cada uno deja su club, que pone a otro igual', () => {
     for (let seed = 1; seed <= 8; seed++) {
-        const a = openPack(rich(mine('rugby', seed)), 'oro'), p = a.ut!.open!.cards[seed % 5], was = teamFor(a, p.club!), i = was.players.findIndex((x) => full(x) === full(p)), b = pickCard(a, p.id), now = teamFor(b, p.club!);
-        assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(!now.players.some((x) => full(x) === full(p)));
-        assert.equal(now.players.length, was.players.length); assert.equal(now.players[i].pos, was.players[i].pos); assert.ok(Math.abs(ovr(now.players[i]) - ovr(was.players[i])) <= 1);
-        assert.equal(new Set(now.players.map(full)).size, now.players.length); assert.deepEqual(teamFor(b, p.club!), now);
-        // Los demás siguen igual, y los que no elegiste no se mueven.
-        now.players.forEach((x, k) => { if (k !== i) assert.deepEqual(x, was.players[k]); });
-        for (const q of a.ut!.open!.cards) if (q.id !== p.id && q.club !== p.club) assert.ok(teamFor(b, q.club!).players.some((x) => full(x) === full(q)));
-        assert.match(b.news[1], /pone en su lugar a/); assert.ok(sound(b)); assert.ok(slotsOf('rugby', now.tactics.formation).length === 15);
-        const back = migrateCareer(JSON.parse(JSON.stringify(b)))!; assert.deepEqual(teamFor(back, p.club!), now);
+        const a = openPack(rich(mine('rugby', seed)), 'oro'), l = freshCards(a), b = keepCards(a); assert.equal(b.squad.length, a.squad.length + l.length); assert.deepEqual(b.squad.slice(0, a.squad.length), a.squad, 'el equipo no se toca'); assert.equal(b.ut!.open, null);
+        for (const p of l) {
+            const was = teamFor(a, p.club!), i = was.players.findIndex((x) => full(x) === full(p)), now = teamFor(b, p.club!);
+            assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(b.files[p.id]); assert.ok(b.ut!.album.includes(p.club!)); assert.ok(!now.players.some((x) => full(x) === full(p)));
+            assert.equal(now.players.length, was.players.length); assert.equal(now.players[i].pos, was.players[i].pos); assert.ok(Math.abs(ovr(now.players[i]) - ovr(was.players[i])) <= 1);
+            assert.equal(new Set(now.players.map(full)).size, now.players.length); assert.deepEqual(teamFor(b, p.club!), now); assert.ok(slotsOf('rugby', now.tactics.formation).length === 15);
+        }
+        assert.match(b.news[0], /reserva/); assert.ok(sound(b)); const back = migrateCareer(JSON.parse(JSON.stringify(b)))!; assert.deepEqual(teamFor(back, l[0].club!), teamFor(b, l[0].club!));
     }
 });
-test('una partida de antes, con un sobre abierto de jugadores inventados, se sigue eligiendo', () => {
-    const c = openPack(rich(mine('rugby', 3)), 'plata'); c.ut!.open!.cards[0].last = 'Inventado'; delete c.gone;
-    const b = pickCard(c, c.ut!.open!.cards[0].id); assert.equal(b.gone, undefined); assert.equal(b.news.length, 1); assert.equal(packBlock(b, 'oro'), null);
+test('se vende a uno solo y los demás siguen en el sobre; al vender el último, se cierra', () => {
+    let c = openPack(rich(mine('rugby', 4)), 'plata'); const l = freshCards(c), pay = cardSale('plata', l[1], shopOf(c)), one = sellCard(c, l[1].id);
+    assert.equal(one.credits, c.credits + pay); assert.deepEqual(freshCards(one).map((p) => p.id), l.filter((_, i) => i !== 1).map((p) => p.id)); assert.equal(one.squad.length, c.squad.length); assert.equal(sellCard(one, l[1].id), one, 'no se vende dos veces'); assert.ok(sound(one));
+    assert.equal(keepCards(one).squad.length, c.squad.length + l.length - 1);
+    for (const p of l) c = sellCard(c, p.id); assert.equal(c.ut!.open, null); assert.equal(packBlock(c, 'oro'), null);
+});
+test('sin lugar para todos no entra ninguno: dice a cuántos hay que vender', () => {
+    const c = openPack(rich(mine('rugby', 6)), 'bronce'), n = freshCards(c).length, tight = { ...c, squad: [...c.squad, ...Array.from({ length: squadMax(c) - c.squad.length - n + 2 }, (_, i) => ({ ...c.squad[0], id: `z${i}` }))] };
+    assert.equal(keepBlock(c), null); assert.match(keepBlock(tight)!, /vendé a 2/); assert.equal(keepCards(tight), tight);
+    let d = tight; for (const p of freshCards(tight).slice(0, 2)) d = sellCard(d, p.id); assert.equal(keepBlock(d), null); assert.equal(keepCards(d).squad.length, squadMax(d));
+});
+test('el que salió de un sobre se vende a precio de sobre hasta que juega cinco partidos', () => {
+    const c = keepCards(openPack(rich(mine('rugby', 2)), 'plata')), p = c.squad.at(-1)!, b = c.files[p.id]; assert.equal(saleValue(p, b), cardSale('plata', p, shopOf(c))); assert.ok(saleValue(p, b) <= saleValue(p)); assert.equal(saleValue({ ...p, pj: CAP_GAMES }, b), saleValue(p));
+});
+test('una partida de antes, con un sobre abierto de jugadores inventados, se cierra igual', () => {
+    const c = openPack(rich(mine('rugby', 3)), 'plata'); for (const p of c.ut!.open!.cards) p.last = `Inventado${p.id}`; delete c.gone;
+    const b = keepCards(c); assert.equal(b.gone, undefined); assert.equal(b.news.length, 1); assert.equal(packBlock(b, 'oro'), null);
     assert.equal(sound({ ...b, gone: { 'ar-casi': 3 } } as never), false);
 });
 const shops = [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'f']].map(([s, g]) => shopOf(mine(s as 'rugby', 2, g as 'm')));
-test('cuanto mejor es el jugador, menos sale; y la chance que se muestra es la de verdad', () => {
+test('cada sobre trae solo gente de su nivel, y cuanto mejor, más raro', () => {
     for (const w of shops) for (const own of packsFor(w.sport, w.gender)) {
-        const rng = createRng(7), N = 40000, n = new Map<number, number>(); for (let i = 0; i < N; i++) { const v = draw(rng, own.id, w); n.set(v, (n.get(v) ?? 0) + 1); }
-        const at = (v: number) => n.get(v) ?? 0, top = tiersFor(w.sport, w.gender).at(-1)!.to;
-        for (let v = own.low; v + 3 <= own.to; v++) assert.ok(at(v) > at(v + 3), `${own.id} ${v}`);
-        const up = [...n].filter(([v]) => v > own.to).reduce((a, [, k]) => a + k, 0) / N;
-        assert.ok(Math.abs((1 - (1 - up) ** CARDS) * 100 - luckyPacks(own.id, w)) < 3, `${own.id} ${up} ${luckyPacks(own.id, w)}`);
-        assert.ok([...n.keys()].every((v) => v >= own.low && v <= top));
+        const lucky = w.sport === 'hockey' && own.id === 'oro'; assert.equal(own.bands?.reduce((a, [, , n]) => a + n, 0) ?? 10000, 10000);
+        const rng = createRng(7), N = lucky ? 200000 : 40000, n = new Map<number, number>(); for (let i = 0; i < N; i++) { const v = draw(rng, own.id, w); n.set(v, (n.get(v) ?? 0) + 1); }
+        const at = (v: number) => n.get(v) ?? 0; for (let v = own.low; v + 3 <= Math.min(own.to, 88); v++) assert.ok(at(v) > at(v + 3), `${own.id} ${v}`);
+        // De bronce no sale plata, de plata no sale oro. Arriba del oro del hockey solo está el platino, casi nunca.
+        const max = Math.max(...n.keys()), min = Math.min(...n.keys()); assert.ok(min >= own.low); assert.ok(max <= (lucky ? 97 : own.to), `${own.id} ${max}`);
+        if (lucky) for (const from of [80, 84, 90]) { const up = [...n].filter(([v]) => v >= from).reduce((a, [, k]) => a + k, 0) / N; assert.ok(Math.abs((1 - (1 - up) ** CARDS) * 100 - packChance(own.id, from, w)) < 1, `${from}`); }
     }
+    const w = shops[2], [a, b, c, d] = [80, 84, 90, 91].map((v) => packChance('oro', v, w)); assert.ok(a > 15 && a < 25 && b < a / 3 && c < b / 5 && d <= c, `${a} ${b} ${c} ${d}`); assert.equal(packChance('plata', 76, w), 0);
     // En hockey, un sobre de bronce ronda los 55.
-    const rng = createRng(3); let sum = 0; for (let i = 0; i < 20000; i++) sum += draw(rng, 'bronce', shops[2]); assert.ok(Math.abs(sum / 20000 - 55.5) < 1.5, `${sum / 20000}`);
+    const rng = createRng(3); let sum = 0; for (let i = 0; i < 20000; i++) sum += draw(rng, 'bronce', w); assert.ok(Math.abs(sum / 20000 - 55.5) < 1.5, `${sum / 20000}`);
 });
-test('vender el sobre: vuelve una parte, y solo se gana si tocó alguien de un nivel más alto', () => {
-    for (const sport of ['rugby', 'hockey'] as const) for (const { id, to: up } of packsFor(sport, 'm')) {
+test('vender el sobre: vuelve una parte, y solo se sale ganando con un platino', () => {
+    for (const sport of ['rugby', 'hockey'] as const) for (const { id } of packsFor(sport, 'm')) {
         let back = 0, wins = 0; const N = 30, from = rich(mine(sport, 1)), w = shopOf(from);
         for (let seed = 1; seed <= N; seed++) {
-            const a = openPack({ ...from, rng: seed * 7919 }, id), l = a.ut!.open!.cards, pay = saleOf(a), b = sellPack(a); back += pay;
-            assert.equal(pay, packSale(id, l.filter((p) => !a.ut!.open!.rep?.includes(p.id)), w)); assert.equal(b.credits, a.credits + pay); assert.equal(b.ut!.open, null); assert.deepEqual(b.squad, a.squad); assert.equal(sellPack(b), b);
-            if (pay > packCost(id, w)) { wins++; assert.ok(l.some((p) => w.see(ovr(p)) > up), `${id} ${seed}`); }
+            const a = openPack({ ...from, rng: seed * 7919 }, id), l = freshCards(a), pay = saleOf(a), b = sellPack(a); back += pay;
+            assert.equal(pay, l.reduce((v, p) => v + cardSale(id, p, w), 0)); assert.equal(b.credits, a.credits + pay); assert.equal(b.ut!.open, null); assert.deepEqual(b.squad, a.squad); assert.equal(sellPack(b), b);
+            if (pay > packCost(id, w)) { wins++; assert.ok(sport === 'hockey' && id === 'oro' && l.some((p) => ovr(p) > 89), `${id} ${seed}`); }
         }
-        const share = back / N / packCost(id, w); assert.ok(share > 0.25 && share < 0.75, `${id} ${share}`); assert.ok(wins < N / 4, `${id} ${wins}`);
+        const share = back / N / packCost(id, w); assert.ok(share > 0.2 && share < 0.75, `${id} ${share}`); assert.ok(wins < N / 10, `${id} ${wins}`);
     }
 });
-test('los repetidos pasan solos a la lista de traspasos y no gastan la elección', () => {
+test('los repetidos pasan solos a la lista de traspasos y no cuentan como nuevos', () => {
     let seen = 0;
     for (let seed = 1; seed <= 60 && seen < 6; seed++) {
-        let c = rich(mine('rugby', seed)); for (let i = 0; i < 4; i++) { c = openPack(c, 'plata'); const free = c.ut!.open!.cards.find((p) => !c.ut!.open!.rep?.includes(p.id))!; c = pickCard(c, free.id); }
+        let c = rich(mine('rugby', seed)); for (let i = 0; i < 4; i++) { c = keepCards(openPack(c, 'plata')); }
         const was = c, a = openPack(c, 'plata'), rep = a.ut!.open!.rep ?? []; assert.ok(rep.length <= MAX_REPEAT); if (!rep.length) continue;
         seen++; assert.equal((a.tr?.list.length ?? 0) - (was.tr?.list.length ?? 0), rep.length);
         for (const id of rep) {
-            const p = a.ut!.open!.cards.find((q) => q.id === id)!, q = a.tr!.list.find((x) => x.p.id === id)!; assert.ok(q.rep); assert.ok(a.squad.some((x) => full(x) === full(p) && x.club === p.club)); assert.equal(pickCard(a, id), a);
+            const p = a.ut!.open!.cards.find((q) => q.id === id)!, q = a.tr!.list.find((x) => x.p.id === id)!; assert.ok(q.rep); assert.ok(a.squad.some((x) => full(x) === full(p) && x.club === p.club)); assert.equal(sellCard(a, id), a);
         }
-        const free = a.ut!.open!.cards.find((p) => !rep.includes(p.id)); if (free) { const b = pickCard(a, free.id); assert.equal(b.squad.length, a.squad.length + 1); assert.equal(b.tr!.list.length, a.tr!.list.length); assert.ok(sound(b)); }
+        const b = keepCards(a); assert.equal(b.squad.length, a.squad.length + CARDS - rep.length); assert.equal(b.tr!.list.length, a.tr!.list.length); assert.ok(sound(b));
     }
     assert.ok(seen >= 3, `${seen}`);
 });
@@ -95,13 +108,13 @@ test('en rugby cada sobre es una franja de valoración, igual en cualquier divis
 });
 test('el sobre trae a los de verdad con su valoración: en el leyenda hay figuras del mundo, y entran enteras', () => {
     let c = rich(mine('rugby', 4)); const see = shownIn(c); c = openPack(c, 'leyenda'); const l = c.ut!.open!.cards; assert.ok(l.every((p) => see(ovr(p)) >= 88 && findClub('rugby', p.club!)!.group === 'pro'), l.map((p) => see(ovr(p))).join());
-    const p = l[0], was = see(ovr(p)); c = pickCard(c, p.id); assert.equal(see(ovr(c.squad.find((q) => q.id === p.id)!)), was); assert.ok(sound(c));
+    const p = l[0], was = see(ovr(p)); c = keepCards(c); assert.equal(see(ovr(c.squad.find((q) => q.id === p.id)!)), was); assert.ok(sound(c));
     // Al año siguiente sigue siendo una figura: el tope de la partida no la achica.
     c = { ...c, squad: c.squad.map((q) => (q.id === p.id ? { ...q, age: 25 } : q)), files: { ...c.files, [p.id]: { ...c.files[p.id], end: c.season + 3 } } }; for (let i = 0; i < 90 && !c.closed; i++) { const q = nextMatch(c) ? simulateMine(c) : null; c = advance(q ? { ...c, rng: q.rng } : c, q?.played ?? null); }
     const n = nextSeason(c).squad.find((q) => q.id === p.id)!; assert.ok(n && see(ovr(n)) >= was - 1, `${was} a ${n && see(ovr(n))}`); assert.ok(teamFor(c, ME).players.length > 0);
 });
-test('comprar sobres para revender al mejor no da ganancia', () => {
-    for (const c of [rich(mine('rugby', 5)), rich(mine('hockey', 5))]) for (const q of packsFor(c.sport, 'm')) { const w = shopOf(c); let v = 0; for (let i = 0; i < 12; i++) v += Math.max(...openPack({ ...c, rng: 1000 + i * 7919 }, q.id).ut!.open!.cards.map(salePrice)); assert.ok(v / 12 < packCost(q.id, w) * 0.95, `${q.id}: ${v / 12} de ${packCost(q.id, w)}`); }
+test('comprar sobres para revender lo que traen no da ganancia', () => {
+    for (const c of [rich(mine('rugby', 5)), rich(mine('hockey', 5))]) for (const q of packsFor(c.sport, 'm')) { const w = shopOf(c); let v = 0; for (let i = 0; i < 12; i++) { const n = keepCards(openPack({ ...c, rng: 1000 + i * 7919 }, q.id)); v += n.squad.slice(c.squad.length).reduce((a, p) => a + saleValue(p, n.files[p.id]), 0); } assert.ok(v > 0 && v / 12 < packCost(q.id, w) * 0.95, `${q.id}: ${v / 12}`); }
 });
 test('en una partida de rugby de antes, los sobres sin abrir pasan a los de la división, y el premio grande es el que sigue', () => {
     const c = mine('rugby', 6), was = { ...c, ut: { ...c.ut!, own: { bronce: 2, plata: 1, oro: 3 }, abs: undefined } } as Career, n = migrateCareer(was)!, l = packsFor('rugby', 'm').map((q) => q.id), at = (k: Pack) => n.ut!.own[k] ?? 0;

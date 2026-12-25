@@ -192,6 +192,16 @@ test('ventaja: el knock-on con un rival cerca sigue, y vuelve al scrum si no se 
     assert.equal(b.m.adv, null);
     assert.equal(b.m.phase, 'play');
     assert.equal(b.m.notice?.text, 'Ventaja ganada');
+    // Un ruck no la corta: se juega hasta el tercero, y si en esos tres no ganó diez metros, se vuelve al scrum.
+    const k = start(4); let rucks = 0, was = '';
+    for (let s = 0; s < 60 * 60 && k.m.phase !== 'scrum' && rucks < 5; s++) {
+        const holder = k.m.bodies[21];
+        if (k.m.phase === 'play' && k.m.adv) { k.m.bodies.forEach((q) => { if (q !== holder) q.lock = 9; }); holder.lock = 0; holder.x = 0; k.g.give(holder); k.g.setRuck(holder); }
+        if (k.m.phase === 'ruck' && was !== 'ruck') rucks++;
+        was = k.m.phase; if (rucks < 3) assert.ok(k.m.adv, `la ventaja se cortó en el ruck ${rucks}`);
+        k.m.step(i);
+    }
+    assert.equal(rucks, 3); assert.equal(k.m.phase, 'scrum'); assert.equal(k.m.scrum!.team, 1);
     // Nadie la agarra: vuelve.
     const n = start(3);
     n.m.bodies.forEach((q) => { q.lock = 9; });
@@ -382,6 +392,28 @@ test('el drop y la patada al aire son dos botones distintos, y el drop pica ante
     const far = make(4), w = far.m.bodies[9]; clear(far.m, -far.at * 30); w.x = -far.at * 20; far.g.give(w); far.m.ctl = w.i;
     assert.equal(far.m.buttons[3], '', 'de lejos no se ofrece');
 });
+/** Un ruck propio a `far` metros del ingoal rival, listo para cantar el drop. */
+const near = (seed: number, far: number) => {
+    const s = make(seed), { m, g, at } = s, x = at * (50 - far), c = m.bodies[6];
+    m.bodies.forEach((b) => { b.x = x + (b.team ? at : -at) * (2 + (b.slot % 5)); b.z = (b.slot - 7) * 3.4; b.vx = b.vz = 0; });
+    c.x = x; c.z = 0; m.poss = 0; g.give(c); g.setRuck(c);
+    return s;
+};
+test('el drop se canta desde el ruck: el apertura se para atrás y la recibe para patear', () => {
+    let got = 0, kicked = 0;
+    for (let s = 0; s < 12; s++) {
+        const { m } = near(40 + s, 20), i = emptyInput(); assert.equal(m.buttons[3], 'Drop');
+        feed(i.d, true); m.step(i); feed(i.d, false); m.step(i); assert.match(m.notice!.text, /Drop cantado/);
+        const ten = m.bodies[9]; let k = 0, held = 0;
+        for (; k < 900 && m.poss === 0 && !(m as unknown as { kick: unknown }).kick; k++) {
+            const mine = m.phase === 'play' && m.ball.holder === ten.i; if (mine && !held) { got++; assert.ok(Math.abs(ten.x - m.att(0) * 30) > 3, 'recibe atrás del ruck'); }
+            if (mine) held++; feed(i.d, mine && held > 10 && held < 34); m.step(i);
+        }
+        if ((m as unknown as { kick: { kind: string } | null }).kick?.kind === 'drop') kicked++;
+    }
+    assert.ok(got >= 9, `la recibe ${got} de 12`); assert.ok(kicked >= 7, `patea ${kicked} de 12`);
+});
+test('de lejos el drop no se puede cantar', () => { const { m } = near(60, 62); assert.equal(m.buttons[3], ''); });
 test('el lastimado sale con el juego parado, no vuelve, y sin cambios el equipo queda con uno menos', () => {
     const { m } = make(5), b = m.bodies[4], id = b.p.id, x = m as unknown as { hurt(b: Body): void; stop(f: () => void): void }, i = emptyInput();
     x.hurt(b); x.stop(() => {});
@@ -508,6 +540,17 @@ test('el rastrón rueda corto: más apretado, más lejos, y nunca se va', () => 
 test('el rastrón se adelanta, parado y en carrera: no le queda en los pies al que patea', () => {
     const ahead = (frames: number, still = false) => { const { m, i, c, at } = runner(); if (still) { i.mx = 0; for (let k = 0; k < 60; k++) m.step(i); } boot(m, i, frames); i.mx = at; let far = 0; for (let k = 0; k < 300 && m.ball.holder < 0 && m.phase === 'play'; k++) { far = Math.max(far, (m.ball.x - c.x) * at); m.step(i); } assert.equal(m.ball.holder, c.i, 'la vuelve a tener'); return far; };
     for (const still of [false, true]) { const short = ahead(3, still), long = ahead(14, still); assert.ok(short > 3.5 && short < 6, `${short}`); assert.ok(long > short + 1.5 && long < 9, `${long}`); }
+});
+test('de cada salida, casi todas se juegan: el knock-on antes del primer ruck es raro', () => {
+    let drops = 0, all = 0;
+    for (let s = 0; s < 260; s++) {
+        const { m, g } = make(s), i = emptyInput(), t = (s % 2) as Side; m.score[0] = m.score[1] = 0;
+        (g as unknown as { setRestart(t: Side, x: number, d: boolean): void }).setRestart(t, 0, false);
+        const was = m.stats[0].d + m.stats[1].d; for (let k = 0; k < 40; k++) { feed(i.b, t === 0 && k < 34); m.step(i); } feed(i.b, false); m.step(i); feed(i.b, false);
+        for (let k = 0; k < 900 && ['restart', 'play'].includes(m.phase); k++) { const c = m.ball.holder >= 0 ? m.bodies[m.ball.holder] : null; i.mx = c?.team === 0 ? m.att(0) : 0; i.sprint = !!c; m.step(i); if (m.stats[0].d + m.stats[1].d > was) break; }
+        all++; if (m.stats[0].d + m.stats[1].d > was) drops++;
+    }
+    assert.ok(drops < all * 0.09, `${drops} de ${all}`);
 });
 test('apretar Patear sin parar no deja afuera al rival: la pelota se la puede quedar', () => {
     let tries = 0, theirs = 0; const N = 60;

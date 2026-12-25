@@ -1,7 +1,10 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
+import { tr } from './idioma/tr';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ahead, closedYear, cupName, divisionName, extraName, hasPlayoffs, HOW_MANY, localName, rounds, titleCut, type Career } from '@/features/primera/season/club';
+import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, HOW_MANY, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
+import { inConti } from '@/features/primera/season/continental';
 import { Trophy } from './CupWon';
 import { Sheet } from './menu';
 import { Champion, mineIn, YearDetail } from './Years';
@@ -13,18 +16,18 @@ import m from './modes.module.css';
 export const moveText = (c: Career): string => { const v = c.closed!.move; return c.real?.noa ? (v < 0 ? 'El año que viene jugás en un torneo más alto.' : v > 0 ? 'El año que viene jugás en un torneo más bajo.' : 'El año que viene se vuelve a clasificar desde cero.') : v < 0 ? 'Ascendiste.' : v > 0 ? 'Descendiste.' : 'Seguís en la división.'; };
 
 /** El final del año, en una pantalla: cómo terminaste, quiénes ganaron y qué viene. Queda hasta que se cierra, aunque se recargue. */
-export default function SeasonEnd({ c, due, onNext, onClose }: { c: Career; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
+export default function SeasonEnd({ c, due, seven, onDraft, onNext, onClose }: { c: Career; /** Falta elegir en el draft: va antes de empezar otro año. */ onDraft?: () => void; /** Los sevens de fin de temporada, si le tocan. */ seven?: { label: string; onOpen: () => void }; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
     const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), won = !!rec.liga.won;
     useBack(onClose);
     useEffect(() => { title.current?.focus(); }, []);
     return <section className={m.yearEnd} aria-labelledby="fin">
         <div>
             <h2 id="fin" ref={title} tabIndex={-1}>Terminó la temporada {y.n}</h2>
-            <p className={m.yearBig}>{won && <Trophy kit={c.you.kit} size={72} />}<strong>{won ? (c.gender === 'f' ? 'Campeonas' : 'Campeones') : `${y.pos}º`}</strong><span>{divisionName(y.div, c)}{!won && rec.liga.me?.length ? `. ${mineIn(rec.liga)}.` : ''}</span></p>
+            <p className={m.yearBig}>{won && <Trophy kit={c.you.kit} size={72} />}<strong>{won ? (c.gender === 'f' ? 'Campeonas' : 'Campeones') : `${y.pos}º`}</strong><span>{divisionName(y.div, c)}{!won && rec.liga.me?.length ? `. ${tr(mineIn(rec.liga))}.` : ''}</span></p>
             <p>{moveText(c)}{y.top && ` ${y.top.name} fue quien más anotó, con ${y.top.g}.`}{y.star && ` La figura del año: ${y.star}.`}</p>
-            {next && <p className={m.yearNext}><b>Temporada {c.season + 1}</b>{next.div}{next.cup && ` y ${next.cup}`}</p>}
+            {next && <p className={m.yearNext}><b>Temporada {c.season + 1}</b>{tr(next.div)}{next.cup && ` ${tr('y')} ${tr(next.cup)}`}</p>}
             {due > 0 && <p>{due === 1 ? 'Hay un jugador sin contrato' : `Hay ${due} jugadores sin contrato`}: resolvelo antes de empezar.</p>}
-            <div className={s.actions}><button type="button" className={s.go} onClick={due > 0 ? onClose : onNext}>{due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{!due && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
+            <div className={s.actions}><button type="button" className={s.go} onClick={onDraft ?? (due > 0 ? onClose : onNext)}>{onDraft ? 'Ir al draft' : due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{seven && <button type="button" className={s.alt} onClick={seven.onOpen}>{seven.label}</button>}{(!due || onDraft) && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
         </div>
         <div><h3>Los campeones del año</h3><ul className={m.champs}>{[rec.liga, ...rec.copas].map((q, i) => <li key={i}><Champion c={c} q={q} side={mineIn(q, i ? undefined : y.pos)} /></li>)}</ul>
             <button type="button" className={s.alt} onClick={() => setAll(true)}>Ver todo el año</button></div>
@@ -34,7 +37,7 @@ export default function SeasonEnd({ c, due, onNext, onClose }: { c: Career; /** 
 /** Empieza otro año: dónde se juega, qué copas hay y qué cambió en el club. */
 export function SeasonStart({ c, onClose }: { c: Career; onClose: () => void }) {
     const was = c.history.at(-1), cut = titleCut(c), days = rounds(c).length;
-    const list: [string, string][] = [[divisionName(c.div, c), `${days} fechas${hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.local ? [[localName(c, c.div), 'Con los clubes de tu división'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
+    const list: [string, string][] = [[divisionName(c.div, c), `${days} fechas${hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? 'Compartida con otra liga, a un solo partido' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
     return <Sheet title={`Empieza la temporada ${c.season}`} onClose={onClose}><div className={`${s.stack} ${m.fresh}`}>
         {was && <p className={s.lead}>{was.move < 0 ? 'Ascendiste: ' : was.move > 0 ? 'Descendiste: ' : 'Seguís en la misma división: '}este año jugás en {divisionName(c.div, c)}.</p>}
         <ul className={m.people} aria-label="Lo que jugás este año">{list.map(([t, q]) => <li key={t}><span>{t}<small>{q}</small></span></li>)}</ul>

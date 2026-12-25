@@ -8,8 +8,8 @@
  */
 import { clamp, locally, nameOf, worldly, type Player } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
-import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, salePrice, type Card } from './carta.ts';
-import { amateurs, copy, drop, join, legendOf, MAX_SQUAD, sellBlock, type Career } from './club.ts';
+import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, type Card } from './carta.ts';
+import { amateurs, copy, drop, join, legendOf, saleValue, sellBlock, squadMax, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
@@ -37,7 +37,7 @@ export function toList(prev: Career, pid: string): Career {
     return c;
 }
 /** Por qué uno de la lista no puede ir al plantel, o null. */
-export const backBlock = (c: Career, q: Offer): string | null => (q.net ? 'Está en venta' : q.rep ? 'Ya lo tenés' : c.squad.length >= MAX_SQUAD ? 'El plantel está completo' : null);
+export const backBlock = (c: Career, q: Offer): string | null => (q.net ? 'Está en venta' : q.rep ? 'Ya lo tenés' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : null);
 export function fromList(prev: Career, pid: string): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || backBlock(prev, q)) return prev;
     const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); join(c, q.p, q.bio);
@@ -53,7 +53,7 @@ function bye(c: Career, q: Offer) {
 /** Venta rápida: se paga menos, pero en el momento y sin conexión. */
 export function quick(prev: Career, pid: string): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net) return prev;
-    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); c.credits += salePrice(q.p); bye(c, q);
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); c.credits += saleValue(q.p, q.bio); bye(c, q);
     return c;
 }
 
@@ -102,7 +102,7 @@ export function settleSales(prev: Career, state: Record<string, State>): { c: Ca
 }
 
 /* ---------- comprarle a otro usuario ---------- */
-export const buyBlock = (c: Career, ask: number): string | null => (trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= MAX_SQUAD ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
+export const buyBlock = (c: Career, ask: number): string | null => (trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
 /** Aparta los créditos y anota la compra antes de pedirla. */
 export function startBuy(prev: Career, id: string, ask: number): Career {
     if (buyBlock(prev, ask) || !(ask > 0)) return prev;
@@ -115,7 +115,7 @@ export function endBuy(prev: Career, id: string, card: Card | null): Career {
     const { c, tr } = open(prev), ask = tr.buy!.price; tr.buy = null;
     if (!card) { c.credits += ask; return c; }
     const got = playerOf(card, `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => nameOf(q) === nameOf(p) && q.club === p.club);
-    if (have || c.squad.length >= MAX_SQUAD) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
+    if (have || c.squad.length >= squadMax(c)) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
     c.news.push(`Compraste a ${nameOf(p)} por ${ask} créditos.`);
     return c;
 }

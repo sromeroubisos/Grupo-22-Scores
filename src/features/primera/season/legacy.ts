@@ -7,7 +7,7 @@ import { folkOf, lastNames } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
 
 /** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
-export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number }
+export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number }
 /** El que ya no está. */
 export interface Legend { id: string; name: string; pos: Pos; age: number; from: number; to: number; yrs: number; pj: number; g: number; titles: number; why: 'retiro' | 'venta' | 'libre'; idol: boolean }
 /** Uno que se fue a otro club y puede volver a cruzarse. */
@@ -26,11 +26,12 @@ export const remember = (list: Legend[], l: Legend): Legend[] => [...list, l].so
 export type Cup = 'liga' | 'copa' | 'campeones' | 'continental';
 export interface Trophy { n: number; kind: Cup; label: string }
 /** Los títulos no se guardan: salen de las temporadas jugadas, también de las que son de antes de la vitrina. */
-export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string }[], division: (i: number) => string): Trophy[] {
+export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string; conti?: string }[], division: (i: number) => string, conti = 'Copa Continental'): Trophy[] {
     return seasons.flatMap((h): Trophy[] => [
         ...(h.pos === 1 ? [{ n: h.n, kind: h.div < 0 ? 'continental' as const : 'liga' as const, label: division(h.div) }] : []),
         ...(h.cup === 'Campeón' ? [{ n: h.n, kind: 'copa' as const, label: 'Copa Nacional' }] : []),
-        ...(h.champs === 'Campeón' ? [{ n: h.n, kind: 'campeones' as const, label: 'Copa de Campeones' }] : []),
+        ...(h.conti === 'Campeón' ? [{ n: h.n, kind: 'continental' as const, label: conti }] : []),
+        ...(h.champs === 'Campeón' ? [{ n: h.n, kind: 'campeones' as const, label: 'Mundial de Clubes' }] : []),
     ]);
 }
 /** Un título recién ganado: tiene su pantalla y queda pendiente hasta que se cierra. */

@@ -12,16 +12,48 @@ export interface RealLeague {
     /** El orden de fuerza de los clubes es aproximado: esa liga no publica tablas completas. */ est: boolean;
     /** Lugares en el Torneo del Interior A y B. */ a: number; b: number;
     /** Del más fuerte al más flojo. */ clubs: string[];
+    /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup;
 }
+/** Una copa que juegan juntos los clubes de varias ligas. */
+export interface SharedCup { name: string; /** Las otras ligas. */ with: string[] }
+/** Una división armada a mano. Se cuelga de una liga del catálogo o arranca sola; `down`: la que antes subía a `up` y ahora sube a esta. */
+export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; down: string | null; clubs: string[]; cup?: SharedCup }
 const parse = (rows: string[]): RealLeague[] => rows.map((r) => {
     const [id, name, zone, gender, up, swap, est, a, b, clubs] = r.split('|');
     return { id, name: name.replace('Rugby Americas', 'Rugby Américas'), zone, gender: gender as Gender, up: up || null, swap: Number(swap), est: est === '1', a: Number(a), b: Number(b), clubs: clubs.split(',') };
 });
 export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES), hockey: parse(HOCKEY_LEAGUES) };
 export const leagueById = (sport: Sport, id: string) => LEAGUES[sport].find((l) => l.id === id);
+const copyOf = (l: RealLeague[]) => l.map((q) => ({ ...q, clubs: q.clubs.slice() }));
+const BASE: Record<Sport, RealLeague[]> = { rugby: copyOf(LEAGUES.rugby), hockey: copyOf(LEAGUES.hockey) };
 const ZONE: Record<string, string> = Object.fromEntries(Object.values(LEAGUES).flat().flatMap((l) => l.clubs.map((c) => [c, l.zone])));
 /** De qué zona es un club, o vacío si no juega ninguna liga del catálogo. */
 export const zoneOf = (id: string) => ZONE[id] ?? '';
+export const OWN_DIVISION = 'mia-';
+/** Las menos clubes con los que se puede jugar una división. */
+export const LEAST = 4;
+/** El catálogo con las divisiones armadas a mano. Lo que no está en la lista vuelve a ser como era. */
+export function applyDivisions(sport: Sport, list: OwnDivision[]) {
+    const l = copyOf(BASE[sport]), at = (id: string | null) => l.find((q) => q.id === id);
+    let left = list.slice();
+    const add = (d: OwnDivision, up: RealLeague | undefined) => {
+        l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...(d.cup ? { cup: d.cup } : {}) });
+        const kid = at(d.down); if (up && kid && kid.up === up.id) kid.up = d.id;
+    };
+    // Primero las que cuelgan de una que ya está. Si se borró la de arriba, queda como una liga aparte.
+    while (left.length) {
+        const ready = left.filter((d) => !d.up || at(d.up)), now = ready.length ? ready : left;
+        for (const d of now) { const up = at(d.up); add(d, up?.gender === d.gender ? up : undefined); }
+        left = left.filter((d) => !now.includes(d));
+    }
+    LEAGUES[sport].splice(0, LEAGUES[sport].length, ...l);
+    // El club que se pasó a una división nueva deja la que tenía en esa misma pirámide.
+    for (const d of LEAGUES[sport].filter((q) => q.own)) for (const q of systemOf(sport, d.id)) if (q !== d && !q.own) { const rest = q.clubs.filter((id) => !d.clubs.includes(id)); if (rest.length >= LEAST) q.clubs = rest; else d.clubs = d.clubs.filter((id) => !q.clubs.includes(id)); }
+    for (const id of Object.keys(ZONE)) if (id.startsWith('propio-')) delete ZONE[id];
+    for (const d of LEAGUES[sport]) if (d.own) for (const id of d.clubs) ZONE[id] ??= d.zone;
+}
+/** Dónde se puede meter una división nueva en esa pirámide: debajo de una liga, o entre dos. */
+export const spotsIn = (sport: Sport, id: string): { up: RealLeague; down: RealLeague | null }[] => systemOf(sport, id).flatMap((up, _, all) => [...all.filter((q) => q.up === up.id).map((down) => ({ up, down })), { up, down: null }]);
 /** Las más altas de cada zona, en el orden del catálogo. */
 export const tops = (sport: Sport, gender: Gender) => LEAGUES[sport].filter((l) => !l.up && l.gender === gender);
 /** En qué parte del mundo se juega, para no buscar entre cuarenta ligas juntas. */

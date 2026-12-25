@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cartel, letras, tiempos } from './cartel';
+import { tr } from './idioma/tr';
 import s from './game.module.css';
 import w from './bienvenida.module.css';
 
@@ -52,9 +53,10 @@ const Escena = memo(function Escena() {
 interface Pieza { texto: string; /** Cuántas letras van antes. */ desde: number; href?: string }
 function armar() {
     const c = cartel(new Date()); let van = 0;
-    const pieza = (texto: string, href?: string): Pieza => { const p = { texto, desde: van, href }; van += texto.length; return p; };
+    // Se traduce antes de escribirlo: letra por letra ya no se reconoce.
+    const pieza = (dato: string, href?: string): Pieza => { const texto = tr(dato), p = { texto, desde: van, href }; van += texto.length; return p; };
     const saludo = c.saludo ? pieza(c.saludo) : null, titulo = pieza(c.titulo), parrafos = c.parrafos.map((p) => p.map((t) => pieza(letras(t), typeof t === 'string' ? undefined : t.href)));
-    return { saludo, titulo, parrafos, sale: tiempos([...(c.saludo ? [c.saludo] : []), c.titulo, ...c.parrafos.map((p) => p.map(letras).join(''))]) };
+    return { saludo, titulo, parrafos, sale: tiempos([...(saludo ? [saludo.texto] : []), titulo.texto, ...parrafos.map((p) => p.map((q) => q.texto).join(''))]) };
 }
 
 /** Un trozo a medio escribir. Lo que falta ya ocupa su lugar: los renglones no saltan mientras se escribe. */
@@ -85,7 +87,7 @@ export default function Bienvenida({ onSeguir }: { onSeguir: () => void }) {
         <div className={w.texto}>
             <h2>{saludo && <strong><Leido p={saludo} n={n} /> </strong>}<span data-solo={!saludo || undefined}><Leido p={titulo} n={n} /></span></h2>
             {parrafos.map((l, i) => <p key={i}>{l.map((p) => (p.href ? <a key={p.desde} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de Salida de 22: ${p.texto}`} tabIndex={listo ? undefined : -1}><Escrito p={p} n={n} /></a> : <Leido key={p.desde} p={p} n={n} />))}</p>)}
-            <button type="button" className={listo ? s.go : s.alt} onClick={seguir}>{listo ? 'Empezar' : 'Mostrar todo'}</button>
+            <button type="button" className={listo ? s.go : s.alt} onClick={seguir}>{tr(listo ? 'Empezar' : 'Mostrar todo')}</button>
         </div>
     </section>;
 }

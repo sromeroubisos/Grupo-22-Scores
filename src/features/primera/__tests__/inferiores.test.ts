@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { nameOf, ovr, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, autoLineup, bet, betsLeft, levelOf, MAX_SQUAD, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
+import { advance, autoLineup, bet, betsLeft, levelOf, squadMax, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
 import { BETS, divisionOf, divisionsOf, reportOf } from '../season/inferiores.ts';
 import { LEAGUES } from '../data/leagues.ts';
 
@@ -37,7 +37,7 @@ for (const sport of SPORTS) {
         const up = raise(c, big[0].id); assert.equal(up.squad.length, c.squad.length + 1); assert.ok(up.squad.some((p) => p.id === big[0].id && !('was' in p))); assert.ok(!youthOf(up).kids.some((p) => p.id === big[0].id)); assert.ok(up.files[big[0].id]);
         assert.equal(betsLeft(up), 0, 'la ficha no se gastó'); same(up); assert.ok(sound(up));
         // Con el plantel completo no entra nadie.
-        const full = { ...c, squad: [...c.squad, ...Array.from({ length: MAX_SQUAD - c.squad.length }, (_, i) => ({ ...c.squad[0], id: `x${i}` }))] }; assert.equal(raise(full, big[0].id), full);
+        const full = { ...c, squad: [...c.squad, ...Array.from({ length: squadMax(c) - c.squad.length }, (_, i) => ({ ...c.squad[0], id: `x${i}` }))] }; assert.equal(raise(full, big[0].id), full);
         // La temporada siguiente están otra vez las tres.
         const next = nextSeason(season(up)); assert.equal(betsLeft(next), BETS); assert.deepEqual(youthOf(next).bets, []); same(next); assert.ok(sound(next));
     });
@@ -54,7 +54,7 @@ for (const sport of SPORTS) {
         const run = () => { let c = club(sport, 8); for (let y = 0; y < 10; y++) {
             c = nextSeason(season(c)); const k = c.inf!.kids; same(c); assert.ok(sound(c), `año ${y}`);
             assert.equal(k.length, 12); assert.ok(k.every((p) => p.age >= 15 && p.age <= 22)); assert.equal(new Set([...k, ...c.squad].map((p) => p.id)).size, k.length + c.squad.length); assert.ok(k.filter((p) => p.age <= 17).length >= 3);
-            assert.ok(k.every((p) => divisionsOf(sport).some((d) => d.id === divisionOf(sport, p, c.inf!.base)))); assert.ok(c.squad.length <= MAX_SQUAD);
+            assert.ok(k.every((p) => divisionsOf(sport).some((d) => d.id === divisionOf(sport, p, c.inf!.base)))); assert.ok(c.squad.length <= squadMax(c));
         } return c; };
         const c = run(); assert.deepEqual(c.inf, run().inf); assert.ok(c.squad.some((p) => p.id.startsWith('inf-')), 'no subió nadie');
         assert.ok(Math.abs(c.inf!.base - levelOf(c, ME)) < 6);

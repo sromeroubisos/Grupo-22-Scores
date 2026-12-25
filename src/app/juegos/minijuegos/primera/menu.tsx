@@ -1,6 +1,7 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useRef, type HTMLAttributes, type KeyboardEvent as Press, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent as Press, type ReactNode } from 'react';
 import { useGlide } from './glide';
 import { usePartes, useSecciones } from './paso';
 import { useBack } from './ui';
@@ -47,8 +48,14 @@ export function Cross() { return <svg width="20" height="20" viewBox="0 0 24 24"
 
 /** Una ventana encima de la pantalla. No es un <dialog>: el del navegador se dibuja afuera del juego y no gira con él. */
 export function Sheet({ title, onClose, children, wide, hold = 0 }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Los primeros ms en que no se cierra. */ hold?: number }) {
-    const box = useRef<HTMLDivElement>(null), born = useRef(0), glide = useGlide(box, onClose);
+    const veil = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), born = useRef(0), glide = useGlide(box, onClose);
     useEffect(() => { born.current = performance.now(); }, []);
+    // La pantalla de atrás puede estar corrida: la ventana se abre donde se está mirando y lo de atrás se queda quieto.
+    useLayoutEffect(() => {
+        const v = veil.current!, o = v.offsetParent as HTMLElement | null; if (!o) return;
+        const y = o.scrollTop, was = o.style.overflow; v.style.top = `${y}px`; v.style.bottom = `${-y}px`; o.style.overflow = 'hidden';
+        return () => { o.style.overflow = was; };
+    }, []);
     const age = () => performance.now() - born.current;
     const leave = () => { if (age() >= hold) glide.leave(); }, close = useRef(leave);
     useBack(onClose);
@@ -67,7 +74,7 @@ export function Sheet({ title, onClose, children, wide, hold = 0 }: { title: str
         document.addEventListener('keydown', key);
         return () => { document.removeEventListener('keydown', key); if (was?.isConnected) was.focus({ preventScroll: true }); };
     }, []);
-    return <div className={k.veil} onClick={(e) => { /* El segundo toque de un doble toque cae acá mientras la ventana sube: no la cierra. */ if (e.target === e.currentTarget && age() > 400) leave(); }}>
+    return <div ref={veil} className={k.veil} onClick={(e) => { /* El segundo toque de un doble toque cae acá mientras la ventana sube: no la cierra. */ if (e.target === e.currentTarget && age() > 400) leave(); }}>
         <div ref={box} className={k.sheet} data-wide={wide || undefined} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
             <header {...glide.drag}><h3>{title}</h3><button type="button" className={k.close} aria-label="Cerrar" onClick={leave}><Cross /></button></header>
             <div className={k.sheetBody}>{children}</div>

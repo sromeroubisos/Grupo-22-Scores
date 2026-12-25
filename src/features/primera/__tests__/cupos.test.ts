@@ -77,7 +77,7 @@ test('en la carrera, el puesto da un lugar según los cupos', () => {
 test('el campeón de Córdoba juega el Interior y también la Libertadores, aunque pierda el primero', () => {
     const c = nextSeason(season(start('ar-centro-top10'), () => true)); assert.equal(c.champs!.name, 'Torneo del Interior A'); assert.equal(c.champs!.then, 'Libertadores');
     const a = season(c, (k, name) => k !== 'campeones' || name === 'Libertadores');
-    assert.equal(a.closed!.extra, 'Mundial de Clubes'); assert.deepEqual(a.closed!.cups, ['Libertadores']); assert.ok(trophies(a).some((t) => t.label === 'Libertadores')); assert.deepEqual(a.real!.copas, { won: 3, lost: 0 });
+    assert.equal(a.closed!.extra, 'Libertadores'); assert.equal(a.closed!.champs, 'Campeón'); assert.ok(trophies(a).some((t) => t.label === 'Libertadores')); assert.deepEqual(a.real!.copas, { won: 3, lost: 0 });
     const n = nextSeason(a); assert.equal(n.real!.copas, undefined); assert.equal(sum(cuposOf(n)!.now.lib), 32); assert.notDeepEqual(cuposOf(n)!.perf, cuposOf(c)!.perf);
     const back = unpackCareer(packCareer(n)); assert.ok(back && typeof back === 'object');
     for (const l of ['top14', 'es-dh']) assert.equal(cuposOf(start(l)), undefined);
@@ -94,18 +94,18 @@ test('se elige qué copas jugar: las del país, las de América o las dos', () =
     assert.equal(both.champs!.name, 'Torneo del Interior A'); assert.equal(both.champs!.then, 'Libertadores');
     assert.equal(home.champs!.name, 'Torneo del Interior A'); assert.equal(home.champs!.then, undefined);
     assert.equal(away.champs!.name, 'Libertadores'); assert.equal(away.champs!.then, undefined);
-    // Con las del país, el año termina en el Nacional; con las de América, en el Mundial.
+    // Con las del país, el año termina en el Nacional; con las de América, en la Libertadores.
     const h = season(home, win); assert.equal(h.closed!.extra, 'Nacional de Clubes'); assert.deepEqual(h.closed!.cups, ['Torneo del Interior A']); assert.equal(h.real!.copas, undefined);
-    const a = season(away, win); assert.equal(a.closed!.extra, 'Mundial de Clubes'); assert.deepEqual(a.closed!.cups, ['Libertadores']);
+    const a = season(away, win); assert.equal(a.closed!.extra, 'Libertadores'); assert.equal(a.closed!.champs, 'Campeón');
     // Las plazas del mundo se mueven igual, aunque no las juegues.
     assert.notDeepEqual(cuposOf(nextSeason(h))!.perf, cuposOf(home)!.perf);
 });
 test('cambiar de copas vale desde el año que viene, y no toca lo que se está jugando', () => {
     const win = () => true, c = nextSeason(season(start('ar-centro-top10'), win)), q = setPath(c, 'pais'); assert.deepEqual(q.champs, c.champs); assert.deepEqual(q.cal, c.cal); assert.equal(copaFor(q, 1, true), null);
-    const end = season(q, win); assert.deepEqual(end.closed!.cups, ['Torneo del Interior A', 'Nacional de Clubes', 'Libertadores']);
+    const end = season(q, win); assert.deepEqual([...end.closed!.cups!, end.closed!.extra], ['Torneo del Interior A', 'Nacional de Clubes', 'Libertadores']);
     const n = nextSeason(end); assert.equal(n.champs!.name, 'Torneo del Interior A'); assert.equal(n.champs!.then, undefined); assert.equal(n.real!.on, 'pais');
     const back = nextSeason(season(setPath(n), win)); assert.equal(back.real!.on, undefined); assert.equal(back.champs!.then, 'Libertadores'); assert.deepEqual(JSON.parse(JSON.stringify(n)), n);
-    assert.equal(canPath(start('uy-primera')), false); assert.equal(setPath(start('uy-primera'), 'pais').real!.path, undefined); assert.equal(canPath(start('top14')), false);
+    assert.equal(canPath(start('uy-primera')), true); assert.equal(setPath(start('uy-primera'), 'pais').real!.path, undefined); assert.equal(canPath(start('super-rugby')), false);
 });
 test('la tabla muestra solo las copas que se eligieron', () => {
     const q = openCupos(), z = (path?: 'pais' | 'america') => leagueZone({ sport: 'rugby', league: 'ar-centro-top10', n: 10, cut: 4, up: 0, down: 1, cupos: q, path }, 0)!.label;

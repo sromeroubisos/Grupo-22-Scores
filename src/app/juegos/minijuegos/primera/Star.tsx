@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useSyncExternalStore, type ReactNode } from 'react';
@@ -5,7 +6,7 @@ import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Kit, type Player, 
 import type { Result } from '@/features/primera/season/league';
 import { useEscala } from './escala';
 import Face from './Face';
-import { Crest } from './ui';
+import { Crest, letra } from './ui';
 import g from './star.module.css';
 
 /* Los paneles de Mi Club: la figura en grande, los últimos partidos y cómo se ve la táctica. */
@@ -31,7 +32,7 @@ export function LastGames({ me, results, name, kit, onAll }: { me: string; resul
     const l = results.filter((r) => r.h === me || r.a === me).slice(-4).reverse(); if (!l.length) return null;
     const team = (id: string) => <span data-me={id === me || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={26} /><em>{name(id)}</em></span>;
     return <button type="button" className={g.last} onClick={onAll}><strong>Últimos partidos<em>Ver todo</em></strong>
-        {l.map((r, i) => { const my = r.h === me ? r.hs : r.as, his = r.h === me ? r.as : r.hs, w = my > his ? 'G' : my < his ? 'P' : 'E'; return <span key={i} className={g.game}><i data-w={w}>{w}</i>{team(r.h)}<b>{r.hs}-{r.as}</b>{team(r.a)}</span>; })}</button>;
+        {l.map((r, i) => { const my = r.h === me ? r.hs : r.as, his = r.h === me ? r.as : r.hs, w = my > his ? 'G' : my < his ? 'P' : 'E'; return <span key={i} className={g.game}><i data-w={w} translate="no">{letra(w)}</i>{team(r.h)}<b>{r.hs}-{r.as}</b>{team(r.a)}</span>; })}</button>;
 }
 
 /** Qué hace el equipo con la táctica elegida: con la pelota y sin ella. */

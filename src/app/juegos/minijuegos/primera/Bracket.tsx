@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import type { CSSProperties } from 'react';
@@ -8,8 +9,8 @@ import { Crest, TeamName } from './ui';
 import m from './modes.module.css';
 
 /** El cuadro de los playoffs: una columna por ronda, con la fecha, los cruces y los resultados. */
-export default function Bracket({ stages, last, me, name, kit, onTeam }: { stages: Stage[]; /** La última fecha de la liga: desde ahí se cuentan las de los playoffs. Sin ella, van sin fecha. */ last?: number; me?: string; name: (id: string) => string; kit: (id: string) => Kit; onTeam?: (id: string) => void }) {
-    const end = stages.at(-1)?.games[0]?.r, champ = end ? winnerOf(end) : null;
+export default function Bracket({ stages, last, me, cup = true, name, kit, onTeam }: { stages: Stage[]; /** Se define un campeón. No es así en un tercer puesto ni en la permanencia. */ cup?: boolean; /** La última fecha de la liga: desde ahí se cuentan las de los playoffs. Sin ella, van sin fecha. */ last?: number; me?: string; name: (id: string) => string; kit: (id: string) => Kit; onTeam?: (id: string) => void }) {
+    const end = stages.at(-1)?.games[0]?.r, champ = end && cup ? winnerOf(end) : null;
     return <div className={m.bracket} style={{ '--n': stages.length } as CSSProperties}>
         {stages.map((st) => <section key={st.name} aria-label={last === undefined ? st.name : `${st.name}, fecha ${last + st.day}`}><h3>{st.name}{last !== undefined && <small>Fecha {last + st.day}</small>}</h3>
             <ol>{st.games.map((g, i) => { const won = g.r && winnerOf(g.r); return <li key={i} data-mine={(!!me && (g.h === me || g.a === me)) || undefined}>

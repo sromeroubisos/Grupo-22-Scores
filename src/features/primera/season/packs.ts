@@ -1,5 +1,5 @@
 /*
- * Los sobres de Mi Club: cinco jugadores de clubes reales y te quedás con uno, o vendés el sobre entero. Se ganan
+ * Los sobres de Mi Club: cinco jugadores de clubes reales, y son todos tuyos: al que no te sirve lo vendés, de a uno. Se ganan
  * jugando o se pagan con los créditos del juego; nunca con plata. Las chances se muestran antes de abrir. Puro.
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
@@ -13,29 +13,29 @@ export type Pack = Tier;
 export interface TierInfo {
     id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number;
     /** Desde dónde sale en un sobre. */ low: number; /** Cuánto más raro es cada punto de más. */ fade: number;
-    /** De cada mil cartas de su sobre, cuántas son de un nivel más alto. */ odds: [Tier, number][];
+    /** De cada diez mil cartas de su sobre, cuántas caen en cada tramo. Sin esto, todas en el suyo. */ bands?: [from: number, to: number, n: number][];
     /** Lo que cuesta el sobre. En rugby sale de lo que vale uno de `mid`. */ cost?: number; mid?: number;
 }
 /*
  * Los niveles, del más bajo al más alto. En rugby la valoración es la que se ve, y los sobres van de los clubes de
  * barrio a las figuras del mundo. En hockey todos los clubes están en la misma escala y alcanza con tres: el platino solo
- * sale de arriba.
+ * sale del de oro, casi nunca. Cada sobre trae solo gente de su nivel: el que quiere uno de oro abre uno de oro.
  */
 export const TIERS: Record<Sport, TierInfo[]> = {
     rugby: [
-        { id: 'basico', label: 'Básico', name: 'básico', from: 0, to: 39, low: 25, fade: 0.92, odds: [['plata', 5], ['bronce', 70]], mid: 32 },
-        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 40, to: 49, low: 40, fade: 0.88, odds: [['oro', 5], ['plata', 70]], mid: 44.5 },
-        { id: 'plata', label: 'Plata', name: 'de plata', from: 50, to: 59, low: 50, fade: 0.88, odds: [['platino', 4], ['oro', 65]], mid: 54.5 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 60, to: 69, low: 60, fade: 0.86, odds: [['esmeralda', 3], ['platino', 60]], mid: 64.5 },
-        { id: 'platino', label: 'Platino', name: 'de platino', from: 70, to: 79, low: 70, fade: 0.85, odds: [['leyenda', 2], ['esmeralda', 45]], mid: 74.5 },
-        { id: 'esmeralda', label: 'Esmeralda', name: 'de esmeralda', from: 80, to: 87, low: 80, fade: 0.8, odds: [['leyenda', 15]], mid: 83.5 },
-        { id: 'leyenda', label: 'Leyenda', name: 'leyenda', from: 88, to: 97, low: 88, fade: 0.65, odds: [], mid: 90 },
+        { id: 'basico', label: 'Básico', name: 'básico', from: 0, to: 39, low: 25, fade: 0.92, mid: 32 },
+        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 40, to: 49, low: 40, fade: 0.88, mid: 44.5 },
+        { id: 'plata', label: 'Plata', name: 'de plata', from: 50, to: 59, low: 50, fade: 0.88, mid: 54.5 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 60, to: 69, low: 60, fade: 0.86, mid: 64.5 },
+        { id: 'platino', label: 'Platino', name: 'de platino', from: 70, to: 79, low: 70, fade: 0.85, mid: 74.5 },
+        { id: 'esmeralda', label: 'Esmeralda', name: 'de esmeralda', from: 80, to: 87, low: 80, fade: 0.8, mid: 83.5 },
+        { id: 'leyenda', label: 'Leyenda', name: 'leyenda', from: 88, to: 97, low: 88, fade: 0.65, mid: 90 },
     ],
     hockey: [
-        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 0, to: 60, low: 52, fade: 0.9, odds: [['oro', 5], ['plata', 70]], cost: 200 },
-        { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 75, low: 61, fade: 0.85, odds: [['platino', 2], ['oro', 65]], cost: 500 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.8, odds: [['platino', 15]], cost: 1500 },
-        { id: 'platino', label: 'Platino', name: 'de platino', from: 91, to: 97, low: 91, fade: 0.6, odds: [] },
+        { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 0, to: 60, low: 52, fade: 0.9, cost: 200 },
+        { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 75, low: 61, fade: 0.85, cost: 500 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.75, bands: [[76, 79, 9550], [80, 83, 320], [84, 89, 114], [90, 90, 8], [91, 97, 8]], cost: 1500 },
+        { id: 'platino', label: 'Platino', name: 'de platino', from: 91, to: 97, low: 91, fade: 0.6 },
     ],
 };
 /** El nivel de una valoración de las que se ven: da el color de la carta. */
@@ -58,24 +58,24 @@ export const NEW_UT = (): Ut => ({ own: { bronce: 1, plata: 0, oro: 0 }, bought:
 /** Lo que hace falta de la partida para los sobres: el paso de lo que se ve a cómo se guarda, y al revés. */
 export interface Shop { sport: Sport; gender: Gender; into: (shown: number) => number; see: (v: number) => number }
 const infoOf = (w: Shop, id: Pack) => { const l = tiersFor(w.sport, w.gender); return l.find((q) => q.id === id) ?? l[l.length - 1]; };
-const oddsOf = (w: Shop, id: Pack) => { const l = tiersFor(w.sport, w.gender); return infoOf(w, id).odds.filter(([t]) => l.some((q) => q.id === t)); };
+const bandsOf = (t: TierInfo) => t.bands ?? [[t.low, t.to, 10000] as [number, number, number]];
 /** Lo que cuesta. En rugby, lo que vale un jugador del medio del sobre y un poco más. */
 export const packCost = (id: Pack, w: Shop) => { const q = infoOf(w, id); return q.cost ?? Math.max(40, Math.round((40 * 1.068 ** (w.into(q.mid!) - 35) * 1.56) / 10) * 10); };
 /** Entre qué valoraciones salen casi todas las cartas de un sobre. */
 export const packRange = (id: Pack, w: Shop) => { const t = infoOf(w, id); return { from: t.low, to: t.to }; };
-/** De cada cien sobres, en cuántos viene al menos una carta de un nivel más alto. */
-export const luckyPacks = (id: Pack, w: Shop) => Math.round((1 - (1 - oddsOf(w, id).reduce((a, [, n]) => a + n, 0) / 1000) ** CARDS) * 100);
-/** Una valoración al azar, de las que se ven: primero el nivel, después el punto. Cuanto mejor, más raro. */
+/** Una valoración al azar, de las que se ven: primero el tramo, después el punto. Cuanto mejor, más raro. */
 export function draw(rng: Rng, pack: Pack, w: Shop): number {
-    let n = rng.int(1, 1000), t = infoOf(w, pack);
-    for (const [id, k] of oddsOf(w, pack)) { if (n <= k) { t = infoOf(w, id); break; } n -= k; }
-    return rng.weighted(Array.from({ length: t.to - t.low + 1 }, (_, i) => t.low + i), (v) => t.fade ** (v - t.low));
+    let n = rng.int(1, 10000);
+    const t = infoOf(w, pack), bands = bandsOf(t), [from, to] = bands.find(([, , k]) => (n -= k) <= 0) ?? bands[0];
+    return rng.weighted(Array.from({ length: to - from + 1 }, (_, i) => from + i), (v) => t.fade ** (v - from));
 }
-/** Lo que devuelven por el sobre entero, en lugar de quedarse con uno. Casi siempre es menos de lo que costó: para salir ganando tiene que tocar alguien de un nivel más alto. */
-export function packSale(pack: Pack, l: Player[], w: Shop): number {
-    const all = TIERS[w.sport], base = all.findIndex((q) => q.id === pack);
-    const share = l.reduce((a, p) => { const v = w.see(ovr(p)), t = tierOf(v, w.sport), up = all.indexOf(t) - base, k = clamp((v - t.low) / (t.to - t.low), 0, 1) ** 2; return a + (up < 0 ? 0.03 : up === 0 ? 0.05 + 0.12 * k : up === all.length - 1 - base ? 1 + k : up === 1 ? 0.25 + 0.2 * k : 1.1 + 0.5 * k); }, 0);
-    return Math.max(5, Math.round((packCost(pack, w) * share) / 5) * 5);
+/** De cada cien sobres, en cuántos viene al menos uno de esa valoración o más. `from` es donde empieza un tramo. */
+export const packChance = (id: Pack, from: number, w: Shop) => (1 - (1 - bandsOf(infoOf(w, id)).reduce((a, [f, , n]) => a + (f >= from ? n : 0), 0) / 10000) ** CARDS) * 100;
+/** Lo que devuelven por una carta. Casi siempre las cinco juntas son menos de lo que costó el sobre: para salir ganando tiene que tocar uno de los rarísimos. */
+export function cardSale(pack: Pack, p: Player, w: Shop): number {
+    // Un sobre abierto antes puede traer a alguien de otro nivel: ahí cuenta como lo mejor del suyo.
+    const { from, to } = packRange(pack, w), v = w.see(ovr(p)), k = clamp((v - from) / (to - from), 0, 1) ** 2, rare = w.sport === 'hockey' && pack === 'oro' && v > to;
+    return Math.max(5, Math.round((packCost(pack, w) * (rare ? 1.2 : 0.04 + 0.16 * k)) / 5) * 5);
 }
 
 /** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel, el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */

@@ -2,12 +2,14 @@
  * El modelo compartido de Primera Rugby y Primera Hockey: jugadores, puestos, camisetas y equipos.
  * Puro: sin React, sin DOM y sin azar propio (todo sale de una semilla).
  */
+import { sizeFor, type Ground } from './ground.ts';
 import type { Badge } from './badges.ts';
 import { PAST } from './past.ts';
+import { VINTAGE_TEAMS } from './vintage-teams.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
 import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
-import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal } from './scale.ts';
+import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from './scale.ts';
 import { SRA_KITS } from './sra2027.ts';
 import { BASE_YEAR, levelFrom, squadOf, type Known } from './squads.ts';
 import { worldRows } from './world.ts';
@@ -232,6 +234,21 @@ export function makeSquad(sport: Sport, seed: string, level: number, gender: Gen
     }), level - (levelFrom(seed) ?? level));
 }
 
+/** Cuántos tiene el plantel de un equipo armado a mano. */
+export const FULL = 30;
+/** Los puestos de la reserva, hasta llegar a los 30. */
+const RESERVE_POS: Record<Sport, Pos[]> = { rugby: ['HO', 'SL', 'TL', 'WI', 'MS', 'FB', 'PI'], hockey: ['DF', 'DF', 'VO', 'VO', 'DL', 'DL', 'AR', 'DF', 'VO', 'DL', 'DF', 'VO', 'DL', 'DF'] };
+/** El plantel de un equipo creado: 30 jugadores inventados, con nombres y apellidos de `land`. Nunca sale gente de los clubes. */
+export function genericSquad(sport: Sport, seed: string, level: number, gender: Gender, formation: string, land = 'ARG'): Player[] {
+    const main = makeSquad(sport, `generico:${seed}`, level, gender, formation, 0, land), rng = createRng(hashSeed(`reserva:${sport}:${seed}`)), used = new Set(main.map((p) => p.last)), names = lastNames(land, gender), out = main.slice();
+    for (let i = 0; out.length < FULL; i++) {
+        const p = makePlayer(rng, `generico:${seed}-r${i}`, RESERVE_POS[sport][i % RESERVE_POS[sport].length], level - 7, gender, undefined, land);
+        for (let n = 0; used.has(p.last) && n < 20; n++) p.last = rng.pick(names);
+        used.add(p.last); out.push(p);
+    }
+    return out;
+}
+
 /* ---------- recambio ---------- */
 /** Los que siguen al banco en la consideración: de ahí sale una convocatoria de 30 o 33. */
 const FILL: Pos[] = ['PI', 'HO', 'SL', 'TL', 'WI', 'MS', 'CE', 'PI', 'AP', 'FB', 'PI', 'HO', 'SL', 'TL', 'TL', 'WI', 'WI', 'CE'];
@@ -281,16 +298,21 @@ export interface Club {
     /** Equipos armados a mano: el plantel con sus nombres. */
     squad?: Player[];
     tactics?: Tactics;
+    /** El lugar de donde salen los apellidos, si el equipo se armó a mano. */
+    land?: string;
+    /** El estadio, si se lo retocó. */
+    ground?: Ground;
 }
 /** De qué país es el plantel. Los clubes profesionales tienen uno de cada cinco de afuera. */
 export function origin(club: Club): string | string[] {
+    if (club.land) return club.land;
     const home = countryOf(club.id, club.group);
     if (club.group !== 'pro' || squadOf(club.id)) return home;
     const rng = createRng(hashSeed(`afuera:${club.id}`)), away = ABROAD.filter((q) => q !== home);
     return Array.from({ length: 23 }, (_, i) => (i % 5 === 3 ? rng.pick(away) : home));
 }
 /** Lo que entra a la cancha. */
-export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number }
+export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number; ground?: Ground }
 
 /* ---------- colores ---------- */
 export const rgb = (hex: string): [number, number, number] => {
@@ -316,9 +338,12 @@ const INDEX: Record<Sport, Map<string, Club>> = {
     hockey: new Map(CLUBS.hockey.map((c) => [c.id, c])),
 };
 // Los que ya no juegan no salen en las listas: solo entran si se los suma al armar el torneo.
-for (const l of Object.values(PAST)) for (const c of parse('rugby', Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
+for (const l of [...Object.values(PAST), VINTAGE_TEAMS]) for (const c of parse('rugby', Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
 /** Los equipos retocados a mano reemplazan al del catálogo en todo el juego. Lo que no está en la lista vuelve al original. */
-export function applyEdits(sport: Sport, edits: Club[]) {
+export function applyEdits(sport: Sport, edits: Club[], own: Club[] = []) {
+    // Los equipos creados también se encuentran por su id: así pueden jugar en una carrera.
+    for (const id of [...INDEX[sport].keys()]) if (id.startsWith('propio-')) INDEX[sport].delete(id);
+    for (const c of own) INDEX[sport].set(c.id, c);
     parse(sport, ROWS[sport]).forEach((c, i) => {
         const e = edits.find((q) => q.id === c.id), use = e ? { ...e, id: c.id, gender: c.gender, group: c.group } : c;
         CLUBS[sport][i] = use; INDEX[sport].set(c.id, use);
@@ -337,6 +362,12 @@ export function rawFor(sport: Sport, club: Club, level = club.level): number {
     return raw === undefined ? toLocal(level) : raw + (level - shownLocal(raw)) / LOCAL_STEP;
 }
 export const findClub = (sport: Sport, id: string, own: Club[] = []): Club | undefined => own.find((c) => c.id === id) ?? INDEX[sport].get(id);
+
+/** El nivel de un club en la escala que se pide: la local o la mundial. Los que arma el usuario están en la mundial. */
+export function levelAs(sport: Sport, club: Club, local: boolean): number {
+    const raw = rawFor(sport, club);
+    return sport !== 'rugby' || isAmateur(sport, club.id) === local ? raw : local ? toLocal(raw) : toWorld(raw);
+}
 
 const STYLES = [0.3, 0.45, 0.55, 0.7];
 /** Cada club juega siempre igual: su táctica sale de su nombre. */
@@ -364,30 +395,51 @@ export function locally(p: Player, top = 99): Player {
 }
 /** Un club amateur retocado cuando los retoques se guardaban en la escala local. */
 export const editToWorld = (sport: Sport, q: Club): Club => (isAmateur(sport, q.id) ? { ...q, level: clamp(shownLocal(q.level), 1, 99), ...(q.squad ? { squad: q.squad.map(worldly) } : {}) } : q);
-/** Los mismos jugadores en otro dibujo: cada uno va donde más rinde. */
+/**
+ * El mejor equipo: cada puesto es del mejor de los suyos, entre dos parecidos juega el más descansado. A alguien de otro
+ * puesto se lo llama solo si en el que falta no queda nadie, y antes a un forward para un lugar de forward. El banco
+ * también va por puesto. Al final quedan la reserva y los que no pueden jugar.
+ */
+export function bestTeam(sport: Sport, squad: Player[], formation: string): Player[] {
+    const slots = slotsOf(sport, formation), pool = squad.slice(), out: Player[] = new Array(slots.length), ready = (p: Player) => !p.inj;
+    const legs = (p: Player) => (100 - p.energy) * 0.12 + Math.max(0, 62 - p.energy) * 0.4, val = (p: Player, pos: Pos) => ovrAt(p, pos) - legs(p);
+    const take = (pos: Pos, ok: (p: Player) => boolean) => {
+        let k = -1; pool.forEach((p, j) => { if (ok(p) && (k < 0 || val(p, pos) > val(pool[k], pos))) k = j; });
+        return k < 0 ? undefined : pool.splice(k, 1)[0];
+    };
+    slots.forEach((s, i) => { const p = take(s.pos, (q) => q.pos === s.pos && ready(q)); if (p) out[i] = p; });
+    const side = (pos: Pos) => (q: Player) => ready(q) && FORWARDS.includes(q.pos) === FORWARDS.includes(pos);
+    slots.forEach((s, i) => { out[i] ??= (take(s.pos, side(s.pos)) ?? take(s.pos, ready) ?? take(s.pos, (q) => q.pos === s.pos) ?? take(s.pos, () => true))!; });
+    for (const pos of formation === SEVEN ? [] : BENCH_POS[sport]) { const p = take(pos, (q) => q.pos === pos && ready(q)); if (p) out.push(p); }
+    return [...out, ...pool.sort((a, b) => Number(!!a.inj) - Number(!!b.inj) || ovr(b) - ovr(a) || a.id.localeCompare(b.id))];
+}
+/** Los mismos jugadores en otro dibujo, sin mirar quién está cansado ni lastimado. */
 export function rearrange(sport: Sport, squad: Player[], formation: string): Player[] {
-    const pool = squad.slice(), slots = slotsOf(sport, formation), out: Player[] = new Array(slots.length), own = slots.map((s) => pool.filter((p) => p.pos === s.pos).length);
-    for (const i of slots.map((_, k) => k).sort((a, b) => own[a] - own[b] || a - b)) {
-        let k = 0; pool.forEach((p, j) => { if (ovrAt(p, slots[i].pos) > ovrAt(pool[k], slots[i].pos)) k = j; });
-        out[i] = pool.splice(k, 1)[0];
-    }
-    return [...out, ...pool];
+    const own = new Map(squad.map((p) => [p, p])), l = squad.map((p) => { const q = { ...p, energy: 100, inj: 0 }; own.set(q, p); return q; });
+    return bestTeam(sport, l, formation).map((p) => own.get(p)!);
 }
 export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?: number): MatchTeam {
     if (!isAmateur(sport, club.id)) return rawTeam(sport, club, level, year);
     // Es la misma gente que juega en las carreras: se arma en su escala y se muestra en la mundial.
     const t = rawTeam(sport, club, rawFor(sport, club, level), year);
-    return { ...t, players: club.squad ? moved(club.squad, level - club.level) : t.players.map(worldly) };
+    return { ...t, players: club.squad ? moved(club.squad.slice(0, STARTERS[sport] + BENCH[sport]), level - club.level) : t.players.map(worldly) };
 }
 /** El mismo equipo en la escala de los datos: el de los amateurs de América, en la local. Es el de las carreras. */
 export function rawTeam(sport: Sport, club: Club, level = rawFor(sport, club), year?: number): MatchTeam {
-    const tactics = clubTactics(sport, club);
+    const tactics = clubTactics(sport, club), team = club.squad?.slice(0, STARTERS[sport] + BENCH[sport]);
     return {
         id: club.id, name: club.name, short: club.short, kit: club.kit, tactics,
         // El retocado a mano también sube y baja con su selección o su club.
-        players: club.squad ? (isAmateur(sport, club.id) ? moved(club.squad.map((p) => locally(p, LOCAL_TOP)), level - rawFor(sport, club), LOCAL_TOP) : moved(club.squad, level - rawFor(sport, club))) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
-        stadium: club.group === 'sel' ? 5 : clamp(Math.round((level - 42) / 10), 1, 5),
+        players: team ? (isAmateur(sport, club.id) ? moved(team.map((p) => locally(p, LOCAL_TOP)), level - rawFor(sport, club), LOCAL_TOP) : moved(team, level - rawFor(sport, club))) : (year !== undefined && club.group === 'sel' ? squadIn(sport, club, level, tactics.formation, year) : makeSquad(sport, club.id, level, club.gender, tactics.formation, 0, origin(club))),
+        stadium: club.ground?.size ?? sizeFor(level, club.group === 'sel'), ...(club.ground ? { ground: club.ground } : {}),
     };
+}
+/** Un equipo de una escala jugando en la otra: con el nivel y los jugadores en la que se pide. */
+export function teamAs(sport: Sport, club: Club, local: boolean, level = levelAs(sport, club, local)): MatchTeam {
+    // Los inventados no tienen un plantel cargado: se arman derecho en la escala que se pide.
+    if (sport !== 'rugby' || isAmateur(sport, club.id) === local || (club.group === 'propio' && !club.squad)) return rawTeam(sport, club, level);
+    const t = rawTeam(sport, club, local ? toWorld(level) : toLocal(level));
+    return { ...t, players: t.players.map((p) => (local ? locally(p, LOCAL_TOP) : worldly(p))) };
 }
 const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
 /** Los del seven argentino, en el orden de los puestos: en esa cancha no juegan los del quince. */

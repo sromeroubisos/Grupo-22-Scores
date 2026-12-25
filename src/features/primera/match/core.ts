@@ -119,7 +119,7 @@ export interface LateStart {
 }
 /** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
 export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }
-export interface MatchOptions { /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
+export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
 export interface Change { slot: number; bench: number }

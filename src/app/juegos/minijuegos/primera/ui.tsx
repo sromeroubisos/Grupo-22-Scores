@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { SIDEWAYS } from './entrada';
@@ -13,6 +14,7 @@ import type { MatchResult } from './MatchScreen';
 import { Stepper } from './menu';
 import { Shield } from './Shield';
 import type { Prefs } from './storage';
+import { idioma } from './idioma/tr';
 import s from './game.module.css';
 
 /*
@@ -174,6 +176,10 @@ export function toResult(sport: Sport, h: string, a: string, r: MatchResult, kno
     return out;
 }
 
+/** Las columnas en inglés: sueltas en el diccionario, estas letras chocarían con las de los grupos. */
+const SHORT: Record<string, string> = { PJ: 'P', G: 'W', E: 'D', P: 'L', PC: 'PA', GC: 'GA', Dif: 'Diff' };
+/** Una letra de la tabla, o de ganado, empatado y perdido, en el idioma de la pantalla. */
+export const letra = (t: string) => (idioma() === 'en' ? SHORT[t] ?? t : t);
 const LONG: Record<string, string> = { PJ: 'Partidos jugados', G: 'Ganados', E: 'Empatados', P: 'Perdidos', PF: 'Puntos a favor', PC: 'Puntos en contra', GF: 'Goles a favor', GC: 'Goles en contra', Dif: 'Diferencia', Bon: 'Puntos bonus', Pts: 'Puntos' };
 /** La tabla, siempre entera: las filas se achican para entrar en el alto que haya. Cada zona va pintada y con su etiqueta al costado. */
 /** El nombre de un equipo que se puede tocar para verlo por dentro. */
@@ -186,16 +192,16 @@ const zoneLines = (label: string) => {
 const FORM = { G: 'ganado', E: 'empatado', P: 'perdido' };
 /** Con quién juega un equipo en una fecha. */
 export const rivalIn = (round: [string, string][] | undefined, id: string) => { const g = round?.find((q) => q.includes(id)); return g && (g[0] === id ? g[1] : g[0]) || undefined; };
-export function Table({ sport, rows, name, kit, mine, zone, next, onTeam }: { /** Abre la ficha de un equipo. */ onTeam?: (id: string) => void; sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Contra quién juega la fecha que viene. */ next?: (id: string) => string | undefined; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
+export function Table({ sport, rows, name, kit, mine, zone, next, group, onTeam }: { /** En qué conferencia está. */ group?: (id: string) => string; /** Abre la ficha de un equipo. */ onTeam?: (id: string) => void; sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Contra quién juega la fecha que viene. */ next?: (id: string) => string | undefined; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
     const cols = ['PJ', 'G', 'E', 'P', ...(sport === 'rugby' ? ['PF', 'PC'] : ['GF', 'GC']), 'Dif', ...(sport === 'rugby' ? ['Bon'] : []), 'Pts'], groups: { z: Zone | null; list: { r: Row; i: number }[] }[] = [];
     const rivalOf = (id?: string) => id && <span title={name(id)}><Crest id={id} name={name(id)} kit={kit(id)} size={40} /><span className={s.sr}>{name(id)}</span></span>;
     rows.forEach((r, i) => { const z = zone(r, i), last = groups.at(-1); if (last && last.z?.label === z?.label) last.list.push({ r, i }); else groups.push({ z, list: [{ r, i }] }); });
     const tags = groups.some((g) => g.z), form = rows.some((r) => r.form.length), ahead = !!next && rows.some((r) => next(r.id));
     return <div className={s.fit} style={{ '--n': rows.length + 1, '--z': groups.length } as CSSProperties}><table className={s.table}>
-        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}>{q}</abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}{tags && <th scope="col"><span className={s.sr}>Qué se juega</span></th>}</tr></thead>
+        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}><span translate="no">{idioma() === 'en' ? SHORT[q] ?? q : q}</span></abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}{tags && <th scope="col"><span className={s.sr}>Qué se juega</span></th>}</tr></thead>
         {groups.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z?.kind}>
             {list.map(({ r, i }, at) => <tr key={r.id} data-me={mine.includes(r.id) || undefined} data-tap={onTeam ? true : undefined} onClick={onTeam && (() => onTeam(r.id))}>
-                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName></th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}{tags && !at && <td className={s.zone} rowSpan={list.length} title={z?.label}>{z && zoneLines(z.label).map((q) => <span key={q}>{q}</span>)}</td>}</tr>)}
+                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName>{group && <small className={s.conf}>{group(r.id)}</small>}</th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}{tags && !at && <td className={s.zone} rowSpan={list.length} title={z?.label}>{z && zoneLines(z.label).map((q) => <span key={q}>{q}</span>)}</td>}</tr>)}
         </tbody>)}
     </table></div>;
 }

@@ -3,6 +3,7 @@
  * azar, sin tomar a ningún jugador real: una coincidencia es casualidad. Datos puros.
  */
 import { PAST } from './past.ts';
+import { VINTAGE_TEAMS } from './vintage-teams.ts';
 export interface People { f: string[]; m: string[]; last: string[]; /** Peso de cada tono de piel, del más claro al más oscuro. */ skin: number[]; /** Solo pelo oscuro. */ dark?: boolean; /** Apellidos de varón, donde cambian con el género. */ lastM?: string[] }
 const p = (m: string, f: string, last: string, skin: number[], dark?: boolean): People => ({ m: m.split(' '), f: f.split(' '), last: last.split(' ').map((q) => q.replace(/_/g, ' ')), skin, dark });
 const PALE = [6, 4, 1, 0.4, 0.3, 0.3], SOUTH = [4, 6, 5, 2, 0.6, 0.3], MIX = [5, 4, 2, 1.5, 1.5, 1.5], EAST = [3, 6, 4, 0.6, 0, 0], PACIFIC = [0, 0.4, 2, 6, 5, 1], AFRICA = [0, 0, 0.2, 0.6, 3, 7], GULF = [0.5, 3, 6, 4, 1, 0.4];
@@ -247,7 +248,7 @@ const PRO: Record<string, string> = {
     ESP: 'iberos', POR: 'lusitanos', ROU: 'lobos-de-rumania', CZE: 'guerreros-de-bohemia', BEL: 'diablos-de-bruselas', NED: 'delta-xv', GEO: 'black-lion',
     URU: 'penarol-rugby', CHI: 'selknam', PAR: 'yacare-xv', USA: 'chicago-hounds california-legion new-england-free-jacks old-glory-dc seattle-seawolves',
 };
-const HOME = new Map([...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...Object.values(PAST).flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
+const HOME = new Map([...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...[...Object.values(PAST), VINTAGE_TEAMS].flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
 /** Los clubes de las ligas de afuera lo llevan al principio del id. */
 const NEAR: Record<string, string> = {
     uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', ec: 'ECU', ve: 'VEN', cr: 'CRC', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',

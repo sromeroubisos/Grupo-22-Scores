@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
+import { inventClub } from '../data/invent.ts';
+import { applyDivisions, leagueById, spotsIn, systemOf, tops, zoneOf, type OwnDivision } from '../data/leagues.ts';
+import { applyEdits, BENCH, findClub, FULL, genericSquad, STARTERS, toMatchTeam, type Club, type Sport } from '../data/model.ts';
+import { advance as go, clubOf, devClubs, divisionName, editTour, hasTier, leagueOf, localName, ME, newCareer, nextMatch, nextSeason, planDev, planDivision, purse, simulateMine, standings, type Career } from '../season/club.ts';
+import { others } from '../season/club.ts';
+import { sound } from '../season/backup.ts';
+import { newLeague, reformat, restarts } from '../season/custom.ts';
+
+const clubs = (n: number, land = 'ARG', level = 40, sport: Sport = 'rugby'): Club[] => { const l: Club[] = []; for (let i = 0; i < n; i++) l.push(inventClub(sport, 'm', land, level + (i % 4), `prueba-${land}-${i}`, l.map((q) => q.name))); return l; };
+const put = (teams: Club[], list: OwnDivision[]) => { applyEdits('rugby', [], teams); applyDivisions('rugby', list); };
+const mine = (l: Club[], o: Partial<OwnDivision> = {}): OwnDivision => ({ id: 'mia-1', name: 'Zona Sierras', zone: 'Córdoba', gender: 'm', up: 'ar-centro-super9b', swap: 1, down: null, clubs: l.map((q) => q.id), ...o });
+/** Una fecha: la propia se simula. */
+const advance = (c: Career): Career => { if (!nextMatch(c)) return go(c, null); const q = simulateMine(c); return go({ ...c, rng: q.rng }, q.played); };
+const year = (c: Career) => { let n = 0; while (!c.closed && n++ < 90) c = advance(c); assert.ok(c.closed); return c; };
+afterEach(() => put([], []));
+
+test('un club inventado es genérico, no repite nombre y sale siempre igual', () => {
+    const l = clubs(20); assert.equal(new Set(l.map((q) => q.name)).size, 20); assert.equal(new Set(l.map((q) => q.id)).size, 20);
+    assert.deepEqual(l, clubs(20));
+    for (const q of l) { assert.ok(!findClub('rugby', q.id)); assert.ok(q.short.length >= 2, q.name); }
+});
+test('los 30 de un equipo creado son inventados, con nombres del lugar, y al partido van 23', () => {
+    for (const sport of ['rugby', 'hockey'] as const) for (const land of ['ARG', 'URU', 'JPN']) {
+        const l = genericSquad(sport, 'x', 60, 'm', sport === 'rugby' ? 'xv' : '433', land);
+        assert.equal(l.length, FULL); assert.equal(new Set(l.map((p) => p.id)).size, FULL);
+        const m = toMatchTeam(sport, { id: 'propio-a', name: 'A', short: 'AAA', kit: { a: '#000000', b: '#ffffff', shorts: '#000000', pattern: 'liso' }, level: 60, gender: 'm', group: 'propio', land, squad: l });
+        assert.equal(m.players.length, STARTERS[sport] + BENCH[sport]);
+    }
+});
+test('una división nueva se cuelga de la liga elegida, y sin ella todo vuelve a ser como era', () => {
+    const before = JSON.stringify(systemOf('rugby', 'ar-centro-top10')), l = clubs(8);
+    put(l, [mine(l)]);
+    const sys = systemOf('rugby', 'ar-centro-top10'); assert.ok(sys.some((q) => q.id === 'mia-1' && q.up === 'ar-centro-super9b')); assert.equal(zoneOf(l[0].id), 'Córdoba');
+    put(l, []); assert.equal(JSON.stringify(systemOf('rugby', 'ar-centro-top10')), before); assert.equal(zoneOf(l[0].id), '');
+});
+test('entre dos ligas, la de abajo pasa a subir a la nueva', () => {
+    const l = clubs(6); put(l, [mine(l, { up: 'ar-centro-top10', down: 'ar-centro-super9b' })]);
+    assert.equal(leagueById('rugby', 'ar-centro-super9b')!.up, 'mia-1'); assert.equal(leagueById('rugby', 'mia-1')!.up, 'ar-centro-top10');
+    assert.ok(spotsIn('rugby', 'ar-centro-top10').some((q) => q.up.id === 'mia-1' && q.down?.id === 'ar-centro-super9b'));
+});
+test('el club real que se pasa a la división nueva deja la suya', () => {
+    const l = clubs(5), was = leagueById('rugby', 'ar-centro-super9b')!.clubs[8]; put(l, [mine(l, { clubs: [...l.map((q) => q.id), was] })]);
+    assert.ok(!leagueById('rugby', 'ar-centro-super9b')!.clubs.includes(was)); assert.equal(systemOf('rugby', 'mia-1').filter((q) => q.clubs.includes(was)).length, 1);
+});
+test('una liga nueva sin nada arriba queda como la más alta de su zona', () => {
+    const l = clubs(6, 'URU'); put(l, [mine(l, { up: null, zone: 'Uruguay' })]);
+    assert.ok(tops('rugby', 'm').some((q) => q.id === 'mia-1')); assert.equal(systemOf('rugby', 'mia-1').length, 1);
+    let c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: 'mia-1', seed: 5 }); c = nextSeason(year(c)); assert.equal(c.season, 2); assert.equal(c.real!.tiers.length, 1);
+});
+test('se juega una carrera en la división nueva: se asciende, se desciende y el que gana sube', () => {
+    const l = clubs(8, 'URU', 38); put(l, [mine(l, { up: 'uy-primera', zone: 'Uruguay', swap: 2 })]);
+    let c = newCareer({ sport: 'rugby', gender: 'm', club: { ...l[0] }, from: l[0].id, league: 'mia-1', seed: 11 });
+    assert.equal(c.real!.tiers.length, 2); assert.equal(divisionName(c.div, c), 'Zona Sierras'); assert.equal(leagueOf(c).length, 8);
+    const size = c.divs.map((d) => d.length); let moved = 0;
+    for (let y = 0; y < 3; y++) { const was = c.divs.map((d) => new Set(d)); c = nextSeason(year(c)); assert.deepEqual(c.divs.map((d) => d.length), size); if (c.divs[0].some((id) => !was[0].has(id))) moved++; assert.ok(c.divs.flat().includes(ME)); }
+    assert.ok(moved >= 2); assert.ok(sound(JSON.parse(JSON.stringify(c))));
+});
+test('una copa en común junta a los clubes de las dos ligas', () => {
+    const l = clubs(8, 'URU', 38), cup = { name: 'Copa del Este', with: ['uy-primera'] }; put(l, [mine(l, { up: 'uy-primera', zone: 'Uruguay', cup })]);
+    let c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: 'mia-1', seed: 3 });
+    assert.ok(c.local); assert.equal(localName(c, c.div), 'Copa del Este');
+    const all = [...c.local.byes, ...c.local.pairs.flat()]; assert.equal(new Set(all).size, c.divs.flat().length); assert.ok(all.includes(ME));
+    // Cambiar el formato antes de la primera fecha no se lleva las fechas de esa copa.
+    const cups = c.cal.filter((q) => q.k === 'local').length, e = editTour(c, { league: 'mia-1', fmt: { laps: 1 }, add: [], out: [] }); assert.ok(cups > 1); assert.equal(e.cal.filter((q) => q.k === 'local').length, cups); assert.ok(year(e).closed!.local);
+    c = year(c); assert.ok(c.closed!.local); assert.ok(purse(c) > 0);
+    // Desde la otra liga también se juega.
+    const top = leagueById('rugby', 'uy-primera')!.clubs[0], d = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', top)!, from: top, league: 'uy-primera', seed: 3 }); assert.equal(localName(d, d.div), 'Copa del Este'); assert.ok(d.local);
+});
+test('una copa con una liga de otro país trae a los de afuera, y si no la juego se juega igual', () => {
+    const l = clubs(6, 'ARG', 38), cup = { name: 'Copa del Río', with: ['uy-primera'] }; put(l, [mine(l, { cup })]);
+    const c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: 'mia-1', seed: 3 }); assert.equal(c.local!.byes.length + c.local!.pairs.flat().length, 6 + leagueById('rugby', 'uy-primera')!.clubs.length);
+    const from = leagueById('rugby', 'ar-centro-top10')!.clubs[0], d = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', from)!, from, league: 'ar-centro-top10', seed: 3 });
+    assert.equal(d.local, null); assert.ok(others(d).some((t) => t.name === 'Copa del Río'));
+});
+test('una carrera empezada suma la división el año que viene y la puede sacar', () => {
+    const l = clubs(6), from = leagueById('rugby', 'ar-centro-top10')!.clubs[2]; put(l, []);
+    let c = newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', from)!, from, league: 'ar-centro-top10', seed: 9 }); const d = mine(l); put(l, [d]);
+    // Sin jugar nada, entra enseguida.
+    assert.ok(hasTier(planDivision(c, d), 'mia-1'));
+    c = advance(c); c = planDivision(c, d); assert.ok(!hasTier(c, 'mia-1')); assert.equal(c.real!.plan!.add.length, 1); assert.equal(planDivision(c, d, true).real!.plan, undefined);
+    c = nextSeason(year(c)); assert.ok(hasTier(c, 'mia-1')); assert.ok(others(c).some((t) => t.name === 'Zona Sierras'));
+    c = advance(c); c = planDivision(c, d, true); c = nextSeason(year(c)); assert.ok(!hasTier(c, 'mia-1')); assert.ok(sound(JSON.parse(JSON.stringify(c)))); c = nextSeason(year(c)); assert.equal(c.season, 4);
+});
+test('Mi Club suma la división de Desarrollo: arranca ahí o en la última de siempre', () => {
+    const l = clubs(4); put(l, []);
+    const base = { sport: 'rugby' as const, gender: 'm' as const, club: { id: ME, name: 'Prueba', short: 'PRU', kit: l[0].kit, level: 50, gender: 'm' as const, group: 'propio' as const }, seed: 21 };
+    const plain = newCareer(base), low = newCareer({ ...base, dev: { clubs: l.map((q) => q.id), here: true } }), high = newCareer({ ...base, dev: { clubs: l.map((q) => q.id), here: false } });
+    assert.equal(low.divs.length, plain.divs.length + 1); assert.equal(low.div, plain.div + 1); assert.equal(high.div, plain.div); assert.equal(divisionName(low.div, low), 'División de Desarrollo');
+    for (const c of [low, high]) { assert.equal(c.divs[c.dev!].length, c.divs[0].length); for (const q of l) assert.ok(c.divs[c.dev!].includes(q.id)); for (const id of c.divs.flat()) assert.notEqual(clubOf(c, id).name, 'Club invitado', id); assert.ok(c.local || c.conti); assert.equal(purse(c) <= purse(plain), true); }
+    assert.equal(purse(high), purse(plain));
+    let c = low; const size = c.divs.map((d) => d.length); for (let y = 0; y < 3; y++) { c = nextSeason(year(c)); assert.deepEqual(c.divs.map((d) => d.length), size); }
+    assert.ok(sound(JSON.parse(JSON.stringify(c))));
+});
+test('Mi Club empezado suma la división el año que viene, y los clubes nuevos reemplazan a los inventados', () => {
+    const l = clubs(3), all = [...l, inventClub('rugby', 'm', 'JPN', 40, 'lejos')]; put(all, []);
+    let c = newCareer({ sport: 'rugby', gender: 'm', club: { id: ME, name: 'Prueba', short: 'PRU', kit: l[0].kit, level: 50, gender: 'm', group: 'propio' }, seed: 22 });
+    assert.deepEqual(devClubs(c, all).map((q) => q.id), l.map((q) => q.id));
+    c = advance(c); c = planDev(c, [l[0].id]); assert.equal(c.dev, undefined); c = nextSeason(year(c)); assert.ok(c.dev !== undefined && c.divs[c.dev].includes(l[0].id)); const n = c.divs[c.dev!].length;
+    c = planDev(c, [l[1].id, l[2].id]); assert.equal(c.divs[c.dev!].length, n); assert.ok(c.divs[c.dev!].includes(l[1].id)); assert.ok(standings(c).length);
+    // Borrado de la lista, el club sigue en la partida con su nombre.
+    put([], []); assert.equal(clubOf(c, l[1].id).name, l[1].name);
+});
+test('cambiar una liga propia: solo el corte no la reinicia', () => {
+    const ids = leagueById('rugby', 'ar-centro-top10')!.clubs.slice(0, 8), l = newLeague({ name: 'L', sport: 'rugby', gender: 'm', teams: ids.slice(0, 6), humans: [ids[0]], legs: 1, playoff: 2 } as Parameters<typeof newLeague>[0], 4);
+    const same = { teams: l.teams, humans: [ids[1]], legs: 1 as const, playoff: 4 as const }; assert.ok(!restarts(l, same)); assert.equal(reformat(l, same, 9).playoff, 4); assert.equal(reformat(l, same, 9).rng, l.rng);
+    const more = { ...same, teams: ids }; assert.ok(restarts(l, more)); const o = reformat(l, more, 9); assert.equal(o.teams.length, 8); assert.equal(o.results.length, 0); assert.equal(o.champion ?? null, null);
+});

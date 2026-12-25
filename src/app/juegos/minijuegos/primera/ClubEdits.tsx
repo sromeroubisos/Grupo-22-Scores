@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { useState } from 'react';
@@ -12,11 +13,11 @@ import s from './game.module.css';
 const NONE: Club[] = [], FREE: League[] = [];
 
 /** Retocar equipos del catálogo: el cambio vale para todos los modos y se puede deshacer. */
-export default function ClubEdits({ sport, edits, onChange, onBack }: { sport: Sport; edits: Club[]; onChange: (e: Club[]) => void; onBack: () => void }) {
+export default function ClubEdits({ sport, own, edits, onChange, onBack }: { sport: Sport; /** Los equipos armados a mano. */ own: Club[]; edits: Club[]; onChange: (e: Club[]) => void; onBack: () => void }) {
     const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [on, setOn] = useState<Club | null>(null);
     const open = (c: Club) => { const tactics = clubTactics(sport, c); setOn({ ...c, tactics, squad: c.squad ?? toMatchTeam(sport, c).players }); };
     const real = on && originalClub(sport, on.id);
-    if (on) return <TeamEditor sport={sport} start={on} real={real ? { ...real, squad: toMatchTeam(sport, real).players } : undefined} teams={edits} leagues={FREE} onChange={(e) => { applyEdits(sport, e); onChange(e); }} onBack={() => setOn(null)} />;
+    if (on) return <TeamEditor sport={sport} start={on} real={real ? { ...real, squad: toMatchTeam(sport, real).players } : undefined} teams={edits} leagues={FREE} onChange={(e) => { applyEdits(sport, e, own); onChange(e); }} onBack={() => setOn(null)} />;
     return <section className={s.quick}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Editar clubes</h2></header>
         <div className={s.setup}>

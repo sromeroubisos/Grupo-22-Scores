@@ -33,17 +33,17 @@ export function clubsOf(sport: Sport, gender: Gender, region: Region): Club[] {
     return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && !isApart(c, region))) && c.gender === gender && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
 }
 
-/** Cuántos clubes por división y desde qué puesto del orden de la región arranca cada una. Donde el orden empieza en 2
-    o en 4, los mejores arrancan en la liga internacional. Los saltos están medidos: ninguno pasa los trece puntos de nivel. */
+/** Cuántos clubes por división y desde qué puesto del orden de la región arranca cada una. Donde el orden no
+    empieza en 0, los que quedan afuera son mucho mejores que el resto. Los saltos están medidos: ninguno pasa los catorce puntos de nivel. */
 interface Shape { size: number; at: number[] }
 const WIDE: Shape = { size: 10, at: [0, 40, 80, 120, 160] };
 const SHAPES: Record<Sport, Record<Gender, Partial<Record<Region, Shape>>>> = {
     rugby: {
         m: {
-            ar: WIDE, sa: { size: 10, at: [4, 20, 36, 56, 90] }, eu: { size: 10, at: [4, 34, 80, 130, 190] }, na: { size: 10, at: [2, 14] },
-            as: { size: 8, at: [4, 12] }, oc: { size: 8, at: [4, 12, 20] }, af: { size: 8, at: [4, 12] },
+            ar: WIDE, sa: { size: 10, at: [0, 12, 28, 50, 85] }, eu: { size: 10, at: [0, 30, 76, 130, 190] }, na: { size: 10, at: [0, 10] },
+            as: { size: 8, at: [0, 8] }, oc: { size: 8, at: [2, 10, 18] }, af: { size: 8, at: [3, 11] },
         },
-        f: { ar: { size: 10, at: [4, 14, 24] }, eu: { size: 10, at: [4, 14, 24, 34] } },
+        f: { ar: { size: 10, at: [0, 10, 20] }, eu: { size: 10, at: [0, 12, 24, 34] } },
     },
     hockey: { m: { ar: WIDE }, f: { ar: WIDE } },
 };

@@ -45,10 +45,14 @@ function letters(g: G, t: string, y: number, w: number, h: number) {
     px *= Math.min(1, w / g.measureText(t).width); g.font = `900 ${px}px ${FONT}`; const m = g.measureText(t);
     g.fillText(t, 0, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
 }
+/** Las imágenes subidas en este dispositivo, listas para dibujar. Las carga la pantalla. */
+export const CRESTS = new Map<string, CanvasImageSource>();
 /** Ocupa un cuadro de `size`. */
 export function drawBadge(g: G, q: Drawn, size: number, rugby = true) {
-    const { a, b, edge } = q, bare = q.field === 'liso', small = size < 60;
-    g.clearRect(0, 0, size, size); g.save(); g.scale(size / 100, size / 100); g.translate(50, 50);
+    const { a, b, edge } = q, bare = q.field === 'liso', small = size < 60, own = q.img && CRESTS.get(q.img);
+    g.clearRect(0, 0, size, size);
+    if (own) { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(own, size * 0.02, size * 0.02, size * 0.96, size * 0.96); g.restore(); return; }
+    g.save(); g.scale(size / 100, size / 100); g.translate(50, 50);
     g.save(); outline(g, q.shape); g.clip();
     g.fillStyle = a; g.fillRect(-50, -50, 100, 100); g.fillStyle = b;
     if (q.field === 'mitades') g.fillRect(0, -50, 50, 100);

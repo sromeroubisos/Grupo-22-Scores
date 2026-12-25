@@ -1,3 +1,4 @@
+/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
@@ -17,7 +18,8 @@ import s from './game.module.css';
 import k from './menu.module.css';
 
 export const SEVEN_TIME = [{ id: '120', label: '2 min' }, { id: '180', label: '3 min' }, { id: '240', label: '4 min' }];
-const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Un nombre para buscar: sin tildes y en minúscula. */
+export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Buscador de equipos: el mismo para partido rápido y para armar ligas. */
 export function TeamPicker({ among, sport, gender, value, onPick, own, only, skip, tall }: { /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {

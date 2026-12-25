@@ -4,7 +4,7 @@
  */
 import { badgeOf } from '../data/badges.ts';
 import type { Kit, Look, Sport } from '../data/model.ts';
-import { drawBadge } from './badge.ts';
+import { CRESTS, drawBadge } from './badge.ts';
 import { batches, dressOf, keeperDress, mul, type View } from './figure.ts';
 import { Crew, HMAX, HROW, HSTRIDE, type Human } from './human.ts';
 import { HFS, HVS, lookAt, paintNumbers, perspective, program } from './scene.ts';
@@ -40,7 +40,7 @@ export class Studio {
     shirt(p: Shirt, w: number, h: number, fast = false): HTMLCanvasElement {
         const { gl } = this;
         if (p.name) {
-            const q = badgeOf(p.name, p.kit), key = `${q.key}${p.sport}`;
+            const q = badgeOf(p.name, p.kit), key = `${q.key}${p.sport}${q.img && CRESTS.has(q.img)}`;
             if (key !== this.worn) {
                 const c = document.createElement('canvas'); c.width = c.height = 256; drawBadge(c.getContext('2d')!, q, 256, p.sport === 'rugby'); this.worn = key;
                 gl.activeTexture(gl.TEXTURE3); this.crest ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.crest); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
