@@ -1,15 +1,17 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
 import { freshCards, keepBlock, salaryOf, saleOf, shopOf, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
 import { cardBlock, quickValue, trOf } from '@/features/primera/season/traspasos';
 import { cardSale, tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
+import { contrast } from '@/features/primera/render/figure';
 import { useEscala } from './escala';
 import Face from './Face';
+import { Icon } from './menu';
 import { Shield } from './Shield';
 import { useBack } from './ui';
 import s from './game.module.css';
@@ -30,7 +32,7 @@ export function PackArt({ pack, sport }: { pack: Pack; sport: string }) {
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
 /** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. */
-export function PlayerCard({ c, p, rep }: { c: Career; p: Player; rep?: boolean }) {
+export function PlayerCard({ c, p, rep }: { c: Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> }; p: Player; rep?: boolean }) {
     const see = useEscala(), id = useId(), v = ovr(p), club = p.club ? findClub(c.sport, p.club) : undefined, t = tierOf(see(v), c.sport), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
     return <span className={g.front} data-tier={t.id}>
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
@@ -52,14 +54,36 @@ const SMALL = 0.72, SEAT = [0, -1, 1, -2, 2];
 /** Dónde va cada carta sobre la mesa, en anchos de carta. Cuando se vende una, las demás se acomodan al medio. */
 const seatsOf = (n: number) => { const l = SEAT.slice(0, n).map((q) => (q ? Math.sign(q) * (0.92 + (Math.abs(q) - 1) * 0.78) : 0)), mid = (Math.min(...l) + Math.max(...l)) / 2; return l.map((x) => x - mid); };
 type Step = 'sobre' | 'abre' | 'elegir';
+/** Las cartas elegidas van volando a su lugar: el plantel, el mercado o la caja. `at` son sus lugares en la mesa; `pay`, lo que dan por cada una. */
+interface Vuelo { a: 'plantel' | 'mercado' | 'venta'; at: number[]; pay: number[]; then: () => void }
+/** En ms: cuándo sale la primera, cada cuánto las demás, cuánto tarda cada una y cuánto se ve el final. */
+const V = { sale: 200, cada: 110, viaje: 660, queda: 460 };
+const pose = (x: number, y: number, size: number, z = 0) => `translate(-50%, -50%) perspective(1100px) translate3d(${x}px, ${y}px, 0) scale(${size}) rotateY(0deg) rotate(${z}deg)`;
+const quieta = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const better = (by: number) => (by > 0 ? `Mejora ${by} en su puesto.` : 'Mejora apenas en su puesto.');
 
 /** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Son todas tuyas: se toca una para verla o venderla. */
 export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, onSellAll, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; /** Lo que pasó con el último. */ said?: string; onKeep: () => void; onSell: (id: string) => void; /** A la lista de traspasos, a ponerle precio. */ onList: (id: string) => void; onSellAll: () => void; onLater: () => void }) {
     const see = useEscala(), open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
-    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [gone, setGone] = useState<string | null>(null), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null);
+    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [vuelo, setVuelo] = useState<Vuelo | null>(null), [llegan, setLlegan] = useState(0), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null), caja = useRef<HTMLDivElement>(null), sitio = useRef<{ x: number; y: number; size: number }[]>([]), ya = useRef<(() => void) | null>(null);
     const count = l.length, left = freshCards(c), why = keepBlock(c), all = saleOf(c);
-    useBack(onLater);
+    useBack(vuelo ? () => ya.current?.() : onLater);
+    useEffect(() => {
+        if (!vuelo) return;
+        const el = stage.current!, box = caja.current!, w = parseFloat(el.style.getPropertyValue('--w')), H = box.offsetHeight, n = vuelo.at.length, X = box.offsetLeft + box.offsetWidth / 2 - el.offsetLeft - el.clientWidth / 2, Y = box.offsetTop + H / 2 - el.offsetTop - el.clientHeight * 0.53, small = (H * 0.86) / (w * 1.4), clocks: ReturnType<typeof setTimeout>[] = [], moves: Animation[] = []; let done = false;
+        const end = () => { if (done) return; done = true; vuelo.then(); setVuelo(null); };
+        vuelo.at.forEach((i, j) => {
+            const b = items.current[i], q = sitio.current[i], delay = V.sale + j * V.cada, lean = q && q.x > X ? 7 : -7; if (!b || !q) return;
+            // Se levanta, va hasta arriba de la caja y se mete por atrás del frente.
+            moves.push(b.animate([
+                { transform: pose(q.x, q.y, q.size), easing: 'cubic-bezier(.3, 0, .3, 1)' }, { transform: pose(q.x * 0.94, q.y - w * 0.12, q.size * 1.05, lean), offset: 0.24, easing: 'cubic-bezier(.5, 0, .3, 1)' },
+                { transform: pose(X, Y - H * 1.35, small * 1.35), offset: 0.76, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { transform: pose(X, Y, small) },
+            ], { duration: V.viaje, delay, fill: 'forwards' }));
+            clocks.push(setTimeout(() => { setLlegan(j + 1); box.animate([{ transform: 'none' }, { transform: 'translateY(5px) scale(1.03, .95)' }, { transform: 'none' }], { duration: 190, easing: 'ease-out' }); }, delay + V.viaje * 0.94));
+        });
+        clocks.push(setTimeout(end, V.sale + (n - 1) * V.cada + V.viaje + V.queda)); ya.current = end;
+        return () => { ya.current = null; for (const t of clocks) clearTimeout(t); for (const m of moves) m.cancel(); };
+    }, [vuelo]);
     useEffect(() => { if (step !== 'abre') go.current?.focus({ preventScroll: true }); }, [step]);
     useEffect(() => {
         const el = stage.current!, seats = seatsOf(count); let raf = 0;
@@ -73,7 +97,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
                 const home = { x: seats[i] * w, y: i ? w * 0.1 : 0, s: i ? SMALL : 1 };
                 const k = i ? both((t - T.rest - i * 110) / 620) : front, x = mix(ring.x, home.x, k), y = mix(ring.y, home.y, k), size = mix(ring.s, home.s, k);
                 const turn = i ? both((t - T.rest - 180 - i * 110) / 620) : flip, ry = mix(180 - Math.sin(a) * 38 * (1 - k), 0, turn), up = Math.cos((ry * Math.PI) / 180) > 0;
-                b.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${x}px, ${y}px, 0) scale(${size}) rotateY(${ry}deg)`;
+                sitio.current[i] = { x, y, size }; b.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${x}px, ${y}px, 0) scale(${size}) rotateY(${ry}deg)`;
                 b.style.zIndex = String(i ? Math.round(near * 10) : 20); b.style.opacity = String(t < T.rise ? 0 : i ? mix(clamp01((t - T.rise) / 200), 0.35, front * (1 - k)) : clamp01((t - T.rise) / 200)); b.dataset.up = up ? '1' : '0';
             });
         };
@@ -89,25 +113,30 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         const see = new ResizeObserver(() => { if (step === 'sobre') place(0); else if (step === 'elegir') place(T.end); }); see.observe(el);
         return () => { cancelAnimationFrame(raf); see.disconnect(); };
     }, [step, count]);
-    const tear = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
+    const tear = () => { if (quieta()) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
     const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', mine = trOf(c).list.find((q) => q.p.id === p.id), pay = mine ? quickValue(mine) : cardSale(open.pack, p, shopOf(c)), full = mine ? null : cardBlock(c);
-    // Primero se va la carta y recién después las otras ocupan su lugar.
-    const off = (then: (id: string) => void) => { setSure(null); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { then(p.id); return; } setGone(p.id); setTimeout(() => { setGone(null); then(p.id); }, 260); };
+    /** Primero se ve adónde van las cartas y recién después pasa. */
+    const ir = (a: Vuelo['a'], cards: Player[], then: () => void) => { setSure(null); if (vuelo) return; if (quieta() || !cards.length) { then(); return; } setLlegan(0); setVuelo({ a, at: cards.map((q) => l.indexOf(q)), pay: cards.map((q) => (q.id === p.id ? pay : cardSale(open.pack, q, shopOf(c)))), then }); };
+    // Al plantel van de la más floja a la mejor: la buena se guarda última.
+    const keep = () => ir('plantel', left.slice().sort((a, b) => ovr(a) - ovr(b)), onKeep), cobra = vuelo ? vuelo.pay.slice(0, llegan).reduce((a, q) => a + q, 0) : 0;
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
-    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : undefined}>
+    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" data-vuela={vuelo?.a} aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : vuelo ? () => ya.current?.() : undefined}>
         <div ref={stage} className={g.stage}>
             {best && <i className={g.halo} data-tier={tierOf(see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
-            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-gone={q.id === gone || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
+            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
-        {done && said && <p className={g.said} role="status">{said}</p>}
-        {done && <div className={g.later}>{left.length > 1 && <button type="button" className={sure === 'todas' ? s.danger : s.alt} onClick={() => (sure === 'todas' ? onSellAll() : setSure('todas'))}>{sure === 'todas' ? `Sí, vender ${left.length} por ${all}` : 'Vender todos'}</button>}<button type="button" className={s.alt} onClick={onLater}>Después</button></div>}
+        {vuelo && <><i className={g.boca} aria-hidden="true" /><div ref={caja} className={g.caja} style={vuelo.a === 'plantel' ? { '--f': c.you.kit.a, '--t': contrast(c.you.kit.a) } as CSSProperties : undefined} aria-hidden="true">
+            {vuelo.a === 'plantel' ? <><Shield name={c.you.name} kit={c.you.kit} size={46} /><strong>Plantel</strong><b>{c.squad.length + llegan}</b></> : vuelo.a === 'mercado' ? <><Icon name="fichajes" size={34} /><strong>Mercado de traspasos</strong><b>{trOf(c).list.length + llegan}</b></> : <><strong>Créditos</strong><b>{(c.credits + cobra).toLocaleString('es-AR')}</b></>}
+        </div></>}
+        {done && !vuelo && said && <p className={g.said} role="status">{said}</p>}
+        {done && !vuelo && <div className={g.later}>{left.length > 1 && <button type="button" className={sure === 'todas' ? s.danger : s.alt} onClick={() => (sure === 'todas' ? ir('venta', left, onSellAll) : setSure('todas'))}>{sure === 'todas' ? `Sí, vender ${left.length} por ${all}` : 'Vender todos'}</button>}<button type="button" className={s.alt} onClick={onLater}>Después</button></div>}
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltar</button>}
             {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
-                {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!gone} onClick={() => (sure === 'una' ? off(onSell) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
-                {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!gone || !!full} onClick={() => (mine ? onList(p.id) : off(onList))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!gone} onClick={onKeep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
+                {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure === 'una' ? ir('venta', [p], () => onSell(p.id)) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
+                {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!vuelo} onClick={keep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>
     </div>;
 }

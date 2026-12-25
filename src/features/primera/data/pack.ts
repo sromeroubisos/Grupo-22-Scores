@@ -50,8 +50,8 @@ async function read(z: Blob, e: Entry, max: number): Promise<Uint8Array<ArrayBuf
 
 /* ---------- el pack ---------- */
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-/** Abre el pack y se queda con lo que sirve. `es` dice si un id es de un equipo del juego. */
-export async function leerPack(z: Blob, es: (id: string) => boolean): Promise<{ ok: true; pack: Pack } | { ok: false; why: string }> {
+/** Abre el pack y se queda con lo que sirve. `es` dice si un id es de un equipo del juego; `entero`, cuánto pueden pesar todas las imágenes ya abiertas. */
+export async function leerPack(z: Blob, es: (id: string) => boolean, entero = MAX_PACK): Promise<{ ok: true; pack: Pack } | { ok: false; why: string }> {
     const no = (why: string) => ({ ok: false as const, why });
     if (z.size > MAX_PACK) return no('El archivo pesa demasiado: hasta 150 MB.');
     try {
@@ -66,7 +66,12 @@ export async function leerPack(z: Blob, es: (id: string) => boolean): Promise<{ 
         } else for (const e of list) { const id = /([^/]+)\.png$/i.exec(e.name)?.[1]; if (id && es(id)) want.push([id, e]); }
         const files = [...new Set(want.map(([, e]) => e))].slice(0, MAX_LOGOS), logos: Pack['logos'] = new Map(); let malos = 0;
         // De a varias: abrir mil imágenes una por una tarda.
-        for (let i = 0; i < files.length; i += 24) await Promise.all(files.slice(i, i + 24).map(async (e) => { const b = await read(z, e, MAX_LOGO).catch(() => null); if (b && sirve(b)) logos.set(e.name, b); else malos++; }));
+        let total = 0;
+        for (let i = 0; i < files.length; i += 24) {
+            await Promise.all(files.slice(i, i + 24).map(async (e) => { const b = await read(z, e, MAX_LOGO).catch(() => null); if (b && sirve(b)) { logos.set(e.name, b); total += b.length; } else malos++; }));
+            // Un zip chico puede abrirse en algo enorme.
+            if (total > entero) return no('El archivo pesa demasiado.');
+        }
         if (!logos.size) return no('El pack no trae ningún PNG de 500 × 500 con el id de un equipo del juego.');
         return { ok: true, pack: { nombre, equipos: Object.fromEntries(want.filter(([, e]) => logos.has(e.name)).map(([id, e]) => [id, e.name])), logos, malos } };
     } catch { return no('No se pudo abrir el pack. Puede estar cortado o dañado.'); }

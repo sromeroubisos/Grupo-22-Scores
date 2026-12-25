@@ -30,9 +30,18 @@
 .name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: #fff; } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
 .full[data-step='elegir'] .card:not([aria-pressed='true']) .front { filter: brightness(.82); } .full[data-step='elegir'] .card[aria-pressed='true'] .front > svg:first-of-type { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #fff); }
 .card .front { transition: filter .18s ease-out; }
-/* La que se vende se cae de la mesa, y las otras se corren. */
-.full[data-step='elegir'] .card { transition: transform .36s cubic-bezier(.22, .8, .25, 1); } .card[data-gone] .front { animation: vendida .26s cubic-bezier(.5, 0, .8, .4) both; }
-@keyframes vendida { to { transform: translateY(38%) rotate(-7deg) scale(.86); opacity: 0; } }
+/* Cuando una se va, las otras se corren. */
+.full[data-step='elegir'] .card { transition: transform .36s cubic-bezier(.22, .8, .25, 1); }
+/* Lo que se elige se ve: las cartas van a la caja del plantel, al mercado o a los créditos, y entran por atrás del frente. */
+.full[data-vuela] .bar { visibility: hidden; } .full[data-vuela] .card[data-va] .front { filter: none !important; } .full[data-vuela='plantel'] .card:not([data-va]) { opacity: 0 !important; transition: opacity .25s ease-out; }
+.caja, .boca { position: absolute; left: 0; right: 0; margin: 0 auto; width: min(420px, 62cqw); bottom: max(10px, var(--sb, 0px)); }
+.caja { --f: #1f7a45; --t: #fff; z-index: 44; height: 78px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 20px; color: var(--t); background: var(--f); border-radius: 6px 6px 14px 14px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .9); }
+.full[data-vuela='mercado'] .caja { --f: #ffe14d; --t: #14201b; } .full[data-vuela='venta'] .caja { --f: #d9a93a; --t: #14201b; }
+.caja strong { font-size: 20px; font-weight: 900; line-height: 1; } .caja b { min-width: 1.4em; font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; }
+/* El borde de atrás de la caja, oscuro: por ahí se meten. */
+.boca { z-index: 1; height: 92px; background: #04120a; border-radius: 10px; }
+@media (prefers-reduced-motion: no-preference) { .caja, .boca { animation: asoma .26s cubic-bezier(.2, .8, .2, 1) backwards; } } @keyframes asoma { from { translate: 0 130%; } }
+@container (max-height: 460px) { .caja { height: 58px; } .caja strong { font-size: 17px; } .caja b { font-size: 27px; } .caja > canvas { width: 38px !important; height: 38px !important; } .boca { height: 68px; } }
 
 /* El sobre cerrado, y cómo se rompe. */
 .pack { position: absolute; z-index: 40; top: 50%; left: 50%; width: min(26cqw, calc(62cqh / 1.45)); aspect-ratio: 200 / 290; translate: -50% -50%; pointer-events: none; animation: flota 2.4s ease-in-out infinite alternate; }
@@ -64,6 +73,7 @@
 .shop li { display: grid; grid-template-columns: clamp(76px, 34%, 150px) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; background: var(--card); border-radius: 12px; } .shop li > div { display: grid; gap: 7px; }
 .shop[data-n='todos'] { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; } .shop small b { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; }
+@container (max-width: 760px) { .shop { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
 @container (max-width: 900px) { .shop li { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 10px; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .shop svg { transition: transform .18s ease-out; } .shop li:hover svg { transform: translateY(-3px) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .pack, .halo, .full { animation: none; } .full[data-step='elegir'] .card { transition: none; } }

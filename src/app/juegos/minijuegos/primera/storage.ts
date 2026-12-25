@@ -1,4 +1,5 @@
 /* El guardado de Primera Rugby y Primera Hockey: uno por juego, en este navegador. */
+import type { Puesta } from '@/features/primera/data/base';
 import type { OwnDivision } from '@/features/primera/data/leagues';
 import { editToWorld, type Club, type Sport } from '@/features/primera/data/model';
 import type { Difficulty } from '@/features/primera/match/core';
@@ -20,6 +21,7 @@ export interface Save {
     leagues: League[]; teams: Club[];
     /** Equipos del catálogo retocados a mano. */ edits: Club[];
     /** Ligas y divisiones armadas a mano. */ divisions: OwnDivision[];
+    /** La base de datos de la Comunidad que está puesta: qué parte de lo de arriba vino de ahí. */ base?: Puesta | null;
     /** Los retoques ya están en la escala mundial. Antes, los de clubes amateurs se guardaban en la local. */ esc?: 1;
     prefs: Prefs;
 }

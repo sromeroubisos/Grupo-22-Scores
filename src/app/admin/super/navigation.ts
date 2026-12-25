@@ -150,6 +150,13 @@ export const superNavGroups: SuperNavGroup[] = [
                     'M11 11V7a1 1 0 112 0v4a1 1 0 11-2 0zM10 15a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM12 2a9 9 0 00-9 9v2a9 9 0 006 8.485V22a1 1 0 002 0v-0.515A9 9 0 0021 13v-2a9 9 0 00-9-9z',
                 description: 'Revision operativa, alertas y trazabilidad de cambios.',
             },
+            {
+                id: 'primera-community',
+                label: 'Comunidad de Primera',
+                href: '/admin/super/comunidad',
+                iconPath: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 13h3v3h3v3h-3v3h-3v-3h-3v-3h3z',
+                description: 'Bases de datos y logos que la gente publica en el juego: aprobar o rechazar.',
+            },
         ],
     },
     {

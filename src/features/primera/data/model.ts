@@ -167,9 +167,9 @@ export interface Tactics { formation: string; ancho: number; ritmo: number; pres
 export const defaultTactics = (sport: Sport): Tactics => ({ formation: FORMATIONS[sport][0].id, ancho: 0.5, ritmo: 0.5, presion: 0.5, pie: 0.5 });
 
 /* ---------- gente ---------- */
-const SKIN = ['#f1c9a5', '#e5b48c', '#d39b72', '#b97f57', '#8f5d3c', '#5f3b26'];
+export const SKIN = ['#f1c9a5', '#e5b48c', '#d39b72', '#b97f57', '#8f5d3c', '#5f3b26'];
 const DARK = ['#1b1512', '#231a1c', '#120e0d', '#2a1d16', '#1b1512', '#33231a'];
-const HAIR = ['#1b1512', '#33231a', '#5a3b22', '#8a5a2b', '#c69a52', '#231a1c'];
+export const HAIR = ['#1b1512', '#33231a', '#5a3b22', '#8a5a2b', '#c69a52', '#231a1c'];
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
