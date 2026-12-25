@@ -15,13 +15,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
 export const dynamic = 'force-dynamic';
 
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-const fail = (what: string, message: string) => { console.error(`[api/admin/super/comunidad] ${what}`, message); return reply({ error: 'No se pudo leer la Comunidad. Puede faltar la migración 20261225120000_comunidad_primera.sql.' }, 503); };
+const fail = (what: string, message: string) => { console.error(`[api/admin/super/comunidad] ${what}`, message); return reply({ error: 'No se pudo leer la Comunidad. Puede faltar la migración 20261225200000_comunidad_de_la_casa.sql.' }, 503); };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const allowed = async () => { try { await requireSuperAdmin(); return true; } catch { return false; } };
 
 export async function GET() {
     if (!(await allowed())) return reply({ error: 'Sin permiso.' }, 401);
-    const cols = 'id, kind, sport, title, state, why, size, summary, downloads, created_at, autor:game_challenge_players(nick), avisos:game_pack_reports(count)', db = createAdminClient();
+    const cols = 'id, kind, sport, title, state, why, size, summary, downloads, created_at, signed, autor:game_challenge_players(nick), avisos:game_pack_reports(count)', db = createAdminClient();
     const [wait, rest] = await Promise.all([db.from('game_packs').select(cols).eq('state', 'revision').order('created_at').limit(100), db.from('game_packs').select(cols).in('state', ['publicado', 'rechazado']).order('created_at', { ascending: false }).limit(100)]);
     if (wait.error || rest.error) return fail('lista', (wait.error ?? rest.error)!.message);
     return reply({ lista: [...(wait.data ?? []), ...(rest.data ?? [])] });

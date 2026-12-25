@@ -16,6 +16,8 @@ interface Fila {
     downloads: number;
     created_at: string;
     autor: { nick: string } | null;
+    /** Lo que publicó la casa: no es de ninguna cuenta y sale con esta firma. */
+    signed: string | null;
     avisos: { count: number }[];
 }
 
@@ -94,7 +96,7 @@ export default function ComunidadPage() {
                             <td>
                                 <strong>{q.title}</strong>
                                 <br />
-                                {q.autor?.nick ?? 'Sin nombre'} · {q.kind === 'base' ? 'Base de datos' : 'Logos'} ·{' '}
+                                {q.signed ? `De la casa, firmado ${q.signed}` : (q.autor?.nick ?? 'Sin nombre')} · {q.kind === 'base' ? 'Base de datos' : 'Logos'} ·{' '}
                                 {q.sport === 'hockey' ? 'Hockey' : q.sport === 'rugby' ? 'Rugby' : 'Los dos deportes'}
                             </td>
                             <td>

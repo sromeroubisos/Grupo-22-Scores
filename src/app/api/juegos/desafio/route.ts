@@ -27,6 +27,10 @@ async function userId(): Promise<string | null> {
     const supabase = await createClient();
     return (await supabase.auth.getUser()).data.user?.id ?? null;
 }
+/** Igual sin importar mayúsculas: los comodines del patrón van escapados. */
+const igual = (nick: string) => nick.replace(/[\\_%]/g, '\\$&');
+/** Las firmas de lo que publica la casa en la Comunidad no se pueden elegir: parecería de ese jugador. */
+const deLaCasa = (db: ReturnType<typeof createAdminClient>, nick: string) => db.from('game_packs').select('id').ilike('signed', igual(nick)).limit(1);
 const real = (dia: string) => { const t = Date.parse(`${dia}T12:00:00Z`); return DIA.test(dia) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(dia) ? t : null; };
 const entero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : NaN);
 const fail = (what: string, message: string) => { console.error(`[api/juegos/desafio] ${what}`, message); return reply({ error: 'La tabla mundial no está disponible ahora.' }, 503); };
@@ -36,14 +40,14 @@ export async function GET(request: NextRequest) {
     if (pide !== null) {
         const nick = limpio(pide); if (!valido(nick)) return reply({ error: 'Usá de 3 a 16 letras o números.' }, 400);
         const id = await userId(), db = createAdminClient();
-        const [quien, yo] = await Promise.all([
-            // Igual sin importar mayúsculas: los comodines del patrón van escapados.
-            db.from('game_challenge_players').select('user_id').ilike('nick', nick.replace(/[\\_%]/g, '\\$&')).limit(1),
+        const [quien, casa, yo] = await Promise.all([
+            db.from('game_challenge_players').select('user_id').ilike('nick', igual(nick)).limit(1),
+            deLaCasa(db, nick),
             id ? db.from('game_challenge_players').select('nick').eq('user_id', id).maybeSingle() : Promise.resolve({ data: null, error: null }),
         ]);
-        const error = quien.error ?? yo.error; if (error) return fail('nombre', error.message);
+        const error = quien.error ?? casa.error ?? yo.error; if (error) return fail('nombre', error.message);
         const otro = (quien.data as { user_id: string }[])[0];
-        return reply({ libre: !otro || otro.user_id === id, apodo: (yo.data as { nick: string } | null)?.nick ?? null });
+        return reply({ libre: !casa.data?.length && (!otro || otro.user_id === id), apodo: (yo.data as { nick: string } | null)?.nick ?? null });
     }
     const dia = request.nextUrl.searchParams.get('dia') ?? '';
     if (real(dia) === null) return reply({ error: 'Día inválido' }, 400);
@@ -66,6 +70,8 @@ export async function POST(request: NextRequest) {
     if (typeof body?.apodo === 'string') {
         const nick = limpio(body.apodo);
         if (!valido(nick)) return reply({ error: 'Usá de 3 a 16 letras o números.' }, 400);
+        const casa = await deLaCasa(db, nick); if (casa.error) return fail('firma', casa.error.message);
+        if (casa.data.length) return reply({ error: 'Ese nombre ya lo tiene otro jugador.' }, 409);
         const { error } = await db.from('game_challenge_players').upsert({ user_id: id, nick }, { onConflict: 'user_id' });
         if (error?.code === '23505') return reply({ error: 'Ese nombre ya lo tiene otro jugador.' }, 409);
         return error ? fail('apodo', error.message) : reply({ apodo: nick });

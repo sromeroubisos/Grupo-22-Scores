@@ -25,8 +25,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
-/** Abrir un pack de 30 MB lleva unos segundos. */
-export const maxDuration = 60;
+/** Traer y abrir un pack grande lleva unos cuantos segundos. */
+export const maxDuration = 120;
 
 const BUCKET = 'game-packs';
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -36,9 +36,9 @@ const isSport = (v: unknown): v is Sport => v === 'rugby' || v === 'hockey', isT
 
 async function userId(): Promise<string | null> { const supabase = await createClient(); return (await supabase.auth.getUser()).data.user?.id ?? null; }
 
-const COLS = 'id, kind, sport, title, size, summary, downloads, autor:game_challenge_players(nick)';
-interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; autor: { nick: string } | null; state?: Estado; why?: string | null }
-const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.autor?.nick ?? '', cuenta: r.summary, peso: r.size, bajadas: r.downloads, ...(r.state ? { estado: r.state, porque: r.why } : {}) });
+const COLS = 'id, kind, sport, title, size, summary, downloads, signed, autor:game_challenge_players(nick)';
+interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; /** La firma de lo que publica la casa, que no es de ninguna cuenta. */ signed: string | null; autor: { nick: string } | null; state?: Estado; why?: string | null }
+const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.signed ?? r.autor?.nick ?? '', cuenta: r.summary, peso: r.size, bajadas: r.downloads, ...(r.state ? { estado: r.state, porque: r.why } : {}) });
 
 export async function GET(request: NextRequest) {
     const q = request.nextUrl.searchParams, db = createAdminClient();
@@ -63,7 +63,7 @@ async function revisar(file: Blob, tipo: Tipo, sport: Sport | null): Promise<{ c
         return r.base.sport === sport ? { cuenta: contar(r.base), sport } : { why: 'Esa base de datos es del otro deporte.' };
     }
     const name = new Map((['rugby', 'hockey'] as const).flatMap((s) => CLUBS[s].filter((c) => c.group !== 'sel').map((c) => [c.id, { name: c.name, sport: s }] as const)));
-    const r = await leerPack(file, (id) => name.has(id), 80e6); if (r.ok === false) return { why: r.why };
+    const r = await leerPack(file, (id) => name.has(id)); if (r.ok === false) return { why: r.why };
     const teams = Object.keys(r.pack.equipos).map((id) => name.get(id)!), sports = new Set(teams.map((t) => t.sport));
     return { cuenta: { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }, sport: sports.size === 1 ? [...sports][0] : null };
 }
