@@ -6,9 +6,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/context/AuthContext';
 import { findClub, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
 import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season/carta';
-import { saleValue, shownIn, type Career } from '@/features/primera/season/club';
+import { shownIn, type Career } from '@/features/primera/season/club';
+import { wageText } from '@/features/primera/season/office';
 import { tierOf, TIERS } from '@/features/primera/season/packs';
-import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, rangeOf, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
+import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
 import { PlayerCard } from './PackOpening';
 import { Confirm, Sheet, Stepper } from './menu';
@@ -42,7 +43,7 @@ function File({ c, p, children }: { c: Career; p: Player; children: ReactNode })
         <ul className={t.skills}>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}<li>Techo <b>{see(p.pot)}</b></li></ul>
         {children}</div></div>;
 }
-const Enter = ({ c, children }: { c: Career; children: ReactNode }) => <Link className={`${s.go} ${t.enter}`} href={`/login?returnTo=/juegos/minijuegos/primera-${c.sport}`}>{children}</Link>;
+const Enter = ({ c, children }: { c: Career; children: ReactNode }) => <Link className={`${s.go} ${t.enter}`} href={`/login?returnTo=/juegos/minijuegos/primera-${c.sport}`}><>{children}</></Link>;
 
 /* ---------- comprar ---------- */
 const ORDER: { id: Filtro['orden']; label: string }[] = [{ id: 'mejor', label: 'Mejores' }, { id: 'barato', label: 'Baratos' }, { id: 'cierra', label: 'Por vencer' }];
@@ -60,7 +61,7 @@ function Buy({ c, red, sides }: { c: Career; red: Mercado; sides: ReactNode }) {
         <div className={t.bar}>{sides}
             {levels.length > 4 ? <Stepper label="Nivel" value={f.nivel} onChange={(id) => setF({ ...f, nivel: levels.find((q) => q.id === id)?.id ?? '' })} options={[{ id: '', label: 'Nivel' }, ...levels.map((q) => ({ id: q.id, label: `${q.label}, ${q.low} a ${q.to}` }))]} />
                 : <div className={t.tiers} role="group" aria-label="Nivel">{levels.map((q) => <button key={q.id} type="button" data-tier={q.id} aria-pressed={f.nivel === q.id} onClick={() => setF({ ...f, nivel: f.nivel === q.id ? '' : q.id })}>{q.label}</button>)}</div>}
-            <Stepper label="Puesto" value={f.pos} onChange={(pos) => setF({ ...f, pos })} options={[{ id: '', label: 'Puesto' }, ...POSITIONS[c.sport].map((q) => ({ id: q, label: POS_LABEL[q] }))]} />
+            <Stepper label="Puestos" value={f.pos} onChange={(pos) => setF({ ...f, pos })} options={[{ id: '', label: 'Puestos' }, ...POSITIONS[c.sport].map((q) => ({ id: q, label: POS_LABEL[q] }))]} />
             <button type="button" className={t.order} aria-label={`Orden: ${ORDER[at].label}. Cambiar`} onClick={() => setF({ ...f, orden: ORDER[(at + 1) % ORDER.length].id })}>{ORDER[at].label}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg></button></div>
         {(said || pend || red.dicho) && <p className={k.top} role="status">{said ?? (!pend ? red.dicho : null) ?? `Hay una compra de ${num(pend!.price)} créditos en curso. Se termina sola cuando haya señal.`}</p>}
         {bad ? <div className={t.empty} role="status"><strong>{bad}</strong><button type="button" className={s.alt} onClick={() => void read(f)}>Probar de nuevo</button></div>
@@ -68,9 +69,9 @@ function Buy({ c, red, sides }: { c: Career; red: Mercado; sides: ReactNode }) {
                 : !list.length ? <div className={t.empty} role="status"><strong>{f.pos || f.nivel ? 'Nadie vende algo así ahora.' : 'Todavía no hay nadie en venta.'}</strong><span>{f.pos || f.nivel ? 'Probá con otro nivel o con todos los puestos.' : 'Acá aparecen los jugadores que ponen en venta los demás. Podés publicar el primero.'}</span><button type="button" className={s.alt} disabled={wait} onClick={() => void read(f)}>Actualizar</button></div>
                     : <ul className={t.list} aria-label="En venta" aria-busy={wait}>{list.map((v) => <Row key={v.id} c={c} p={playerOf(v.carta, v.id)} onClick={() => { setSaid(null); setOn(v); }} side={<><b data-ok={v.precio <= c.credits || undefined}>{num(v.precio)}</b><small>{falta(left(v))}</small></>} />)}</ul>}
         {on && p && <Sheet wide title={nameOf(p)} onClose={() => setOn(null)}><File c={c} p={p}>
-            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} {on.apodo ? `Lo vende ${on.apodo}. ` : ''}Quedan {falta(left(on)).toLowerCase()}.{signed && ` Tenés ${num(c.credits)} créditos.`}</p>
+            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} {on.apodo ? `Lo vende ${on.apodo}. ` : ''}Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{signed && ` Tenés ${num(c.credits)} créditos.`}</p>
             {signed ? <button type="button" className={s.go} disabled={!!why || red.ocupado} onClick={async () => { const err = await red.comprar(on); setSaid(err ?? `${nameOf(p)} ya es de tu club.`); setOn(null); void read(f); }}>{red.ocupado ? 'Un momento' : why ?? `Comprar por ${num(on.precio)}`}</button>
-                : <><p>Para comprar y vender hace falta una cuenta, así sabemos a quién pagarle.</p><Enter c={c}>Entrar</Enter></>}
+                : <><p>Para comprar y vender hace falta una cuenta, así sabemos a quién pagarle.</p><Enter c={c}>Entrar a tu cuenta</Enter></>}
         </File></Sheet>}
     </Escala>;
 }
@@ -86,13 +87,19 @@ function Mine({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) =>
         {!tr.list.length ? <div className={t.empty}><strong>Tu lista está vacía.</strong><span>Acá caen solos los repetidos de los sobres. También podés sumar a los que te sobran y ponerles precio.</span></div>
             : <ul className={t.list} aria-label="Mi lista">{tr.list.map((x) => <Row key={x.p.id} c={c} p={x.p} onClick={() => { setSaid(null); setOn(x.p.id); }} side={x.net ? <><b data-ok="">{num(x.net.price)}</b><small>{x.net.live ? time(x) || 'En venta' : 'Sin señal'}</small></> : <small data-rep={x.rep || undefined}>{x.rep ? 'Repetido' : 'Sin precio'}</small>} />)}</ul>}
         {add && <Sheet wide title="Sumar del plantel" onClose={() => setAdd(false)}><p>Solo suplentes que no te dejan un puesto sin cubrir. Mientras están en la lista no juegan.</p><ul className={t.list}>{bench.map((p) => <Row key={p.id} c={c} p={p} side={<b>{num(price(p))}</b>} onClick={() => { onChange(toList(c, p.id)); setAdd(false); setOn(p.id); }} />)}</ul></Sheet>}
-        {q && <Sheet wide title={nameOf(q.p)} onClose={() => setOn(null)}><File c={c} p={q.p}><Sell key={`${q.p.id}${q.net?.id ?? ''}`} c={c} q={q} red={red} time={time(q)} onChange={onChange} onDone={(m) => { setSaid(m); setOn(null); }} /></File></Sheet>}
+        {q && <Ponerle c={c} pid={q.p.id} red={red} onChange={onChange} onClose={(m) => { if (m) setSaid(m); setOn(null); }} />}
     </>;
+}
+/** La ventana para ponerle precio a uno de la lista, desde donde esté. */
+export function Ponerle({ c, pid, red, onChange, onClose }: { c: Career; pid: string; red: Mercado; onChange: (c: Career) => void; onClose: (said: string | null) => void }) {
+    const now = useAhora(), q = trOf(c).list.find((x) => x.p.id === pid); if (!q) return null;
+    const time = q.net && red.fin[q.net.id] ? falta((red.fin[q.net.id] - now) / 1000) : '';
+    return <Sheet wide title={nameOf(q.p)} onClose={() => onClose(null)}><File c={c} p={q.p}><Sell key={`${q.p.id}${q.net?.id ?? ''}`} c={c} q={q} red={red} time={time} onChange={onChange} onDone={onClose} /></File></Sheet>;
 }
 const LABEL: Record<number, string> = { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' };
 /** Ponerle precio y tiempo a uno de la lista, o sacarlo. */
 function Sell({ c, q, red, time, onChange, onDone }: { c: Career; q: Offer; red: Mercado; time: string; onChange: (c: Career) => void; onDone: (said: string | null) => void }) {
-    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => Math.min(r.max, Math.max(r.min, price(q.p)))), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = saleValue(q.p, q.bio), full = liveOf(c).length >= MAX_LIVE;
+    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => Math.min(r.max, Math.max(r.min, price(q.p)))), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = quickValue(q), full = liveOf(c).length >= MAX_LIVE;
     const step = (by: number) => setAsk((v) => Math.min(r.max, Math.max(r.min, Math.round((v * by) / 5) * 5 + (by > 1 ? 5 : -5))));
     if (q.net) return <><p>{q.net.live ? <>En venta por <b>{num(q.net.price)}</b>. {time && `Quedan ${time.toLowerCase()}. `}Si se vende, recibís {num(net(q.net.price))} créditos.</> : 'Falta señal para publicarlo. Se publica solo cuando vuelvas a entrar.'}</p>
         <button type="button" className={s.alt} disabled={red.ocupado} onClick={async () => { if (q.net!.live) onDone(await red.retirar(q.net!.id)); else { await red.alDia(); onDone(null); } }}>{red.ocupado ? 'Un momento' : q.net.live ? 'Sacarlo de la venta' : 'Probar de nuevo'}</button></>;

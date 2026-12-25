@@ -4,7 +4,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
-import { freshCards, keepBlock, saleOf, shopOf, type Career } from '@/features/primera/season/club';
+import { freshCards, keepBlock, salaryOf, saleOf, shopOf, type Career } from '@/features/primera/season/club';
+import { wageText } from '@/features/primera/season/office';
+import { cardBlock, quickValue, trOf } from '@/features/primera/season/traspasos';
 import { cardSale, tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
 import { useEscala } from './escala';
 import Face from './Face';
@@ -53,7 +55,7 @@ type Step = 'sobre' | 'abre' | 'elegir';
 const better = (by: number) => (by > 0 ? `Mejora ${by} en su puesto.` : 'Mejora apenas en su puesto.');
 
 /** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Son todas tuyas: se toca una para verla o venderla. */
-export default function PackOpening({ c, fresh, onKeep, onSell, onSellAll, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; onKeep: () => void; onSell: (id: string) => void; onSellAll: () => void; onLater: () => void }) {
+export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, onSellAll, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; /** Lo que pasó con el último. */ said?: string; onKeep: () => void; onSell: (id: string) => void; /** A la lista de traspasos, a ponerle precio. */ onList: (id: string) => void; onSellAll: () => void; onLater: () => void }) {
     const see = useEscala(), open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
     const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [gone, setGone] = useState<string | null>(null), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null);
     const count = l.length, left = freshCards(c), why = keepBlock(c), all = saleOf(c);
@@ -88,9 +90,9 @@ export default function PackOpening({ c, fresh, onKeep, onSell, onSellAll, onLat
         return () => { cancelAnimationFrame(raf); see.disconnect(); };
     }, [step, count]);
     const tear = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
-    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', pay = cardSale(open.pack, p, shopOf(c));
+    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', mine = trOf(c).list.find((q) => q.p.id === p.id), pay = mine ? quickValue(mine) : cardSale(open.pack, p, shopOf(c)), full = mine ? null : cardBlock(c);
     // Primero se va la carta y recién después las otras ocupan su lugar.
-    const sell = () => { setSure(null); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onSell(p.id); return; } setGone(p.id); setTimeout(() => { setGone(null); onSell(p.id); }, 260); };
+    const off = (then: (id: string) => void) => { setSure(null); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { then(p.id); return; } setGone(p.id); setTimeout(() => { setGone(null); then(p.id); }, 260); };
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
     return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : undefined}>
         <div ref={stage} className={g.stage}>
@@ -98,12 +100,14 @@ export default function PackOpening({ c, fresh, onKeep, onSell, onSellAll, onLat
             {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-gone={q.id === gone || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
+        {done && said && <p className={g.said} role="status">{said}</p>}
         {done && <div className={g.later}>{left.length > 1 && <button type="button" className={sure === 'todas' ? s.danger : s.alt} onClick={() => (sure === 'todas' ? onSellAll() : setSure('todas'))}>{sure === 'todas' ? `Sí, vender ${left.length} por ${all}` : 'Vender todos'}</button>}<button type="button" className={s.alt} onClick={onLater}>Después</button></div>}
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltar</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? 'Ya lo tenés: pasó a tu lista de traspasos.' : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
-                {!rep(p.id) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!gone} onClick={() => (sure === 'una' ? sell() : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Vender por ${pay.toLocaleString('es-AR')}`}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!gone} onClick={onKeep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
+            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+                {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!gone} onClick={() => (sure === 'una' ? off(onSell) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
+                {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!gone || !!full} onClick={() => (mine ? onList(p.id) : off(onList))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!gone} onClick={onKeep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>
     </div>;
 }

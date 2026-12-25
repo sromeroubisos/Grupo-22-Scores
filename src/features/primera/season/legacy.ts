@@ -7,7 +7,7 @@ import { folkOf, lastNames } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
 
 /** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
-export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number }
+export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number }
 /** El que ya no está. */
 export interface Legend { id: string; name: string; pos: Pos; age: number; from: number; to: number; yrs: number; pj: number; g: number; titles: number; why: 'retiro' | 'venta' | 'libre'; idol: boolean }
 /** Uno que se fue a otro club y puede volver a cruzarse. */

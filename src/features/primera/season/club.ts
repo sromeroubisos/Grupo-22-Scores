@@ -36,7 +36,7 @@ import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
 import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Euro } from './eurocopas.ts';
 import { below, climbs, commonCups, confOf, drawCup, drawEuro, drops, extraAfter, extraFor, inLocal, laps, openReal, playoffs, reshuffle, type Edit, type Extra, type Real, type Roster } from './real.ts';
 import { spotFor, type Places } from './zones.ts';
-import { stepOf, weeklyOf, type Streak } from './weekly.ts';
+import { stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
 import { calledAway, WINDOW, windowsOf } from './windows.ts';
 import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, type Draft } from './draft.ts';
 import { fullName } from './plantel.ts';
@@ -112,7 +112,9 @@ export interface Career {
 }
 export type World = Partial<Record<Region, string[][]>>;
 /** Una partida guardada con una versión anterior, puesta al día; null si no se puede. */
-export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return q && Array.isArray(q.divs) && leagueOf(q) ? byRating(q) : q; }
+export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? byRating(q) : q); }
+/** Una obra empezada cuando tardaban más no dura más que las de ahora. */
+function sooner(c: Career | null): Career | null { const s = c?.site, most = s && c.works ? workDays(s.id, c.works[s.id]) : 0; return s && most > 0 && s.left > most ? { ...c, site: { ...s, left: most } } : c; }
 function migrate(c: Career): Career | null {
     if (c?.v === CAREER_VERSION) {
         // Una temporada empezada antes de que hubiera copa de la división la suma en lo que queda, si hay lugar.
@@ -863,7 +865,9 @@ export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c
 /** Lo que deja el partido propio: quién jugó y quién anotó. */
 export interface Played { result: Result; ids: string[]; /** Qué parte del partido jugó cada uno, de 0 a 1. Sin el dato, los titulares lo jugaron entero. */ mins?: Record<string, number>; goals: Record<string, number>; /** Los que se lastimaron en la cancha. */ injured?: string[]; /** Fechas de suspensión por las rojas del partido, por id. */ bans?: Record<string, number>; /** A qué dificultad se jugó. Simulado, no va. */ difficulty?: Difficulty; /** No se presentó o lo abandonó: ni recaudación ni puntos. */ forfeit?: boolean; /** La semana en que se jugó, para el desafío. */ week?: number; /** Algo para contar del partido. */ note?: string }
 /** Cuánto pagan los partidos jugados a mano según la dificultad. Lo simulado paga como lo normal. */
-export const DIFFICULTY_PAY: Record<Difficulty, number> = { facil: 0.7, normal: 1, dificil: 1.3, leyenda: 1.6 };
+export const DIFFICULTY_PAY: Record<Difficulty, number> = { facil: 0.85, normal: 1, dificil: 1.15, leyenda: 1.3 };
+/** Lo que deja un partido según cómo termina, en lo que mueve una fecha. */
+const WIN = 1.5, DRAW = 1.25, LOSS = 1.05;
 /** Lo que mueve una fecha en la división `div`: de acá salen la recaudación y los sueldos. */
 export const purse = (c: Career) => 80 + rung(c) * 40;
 /** Qué tan alta es la división, de 1 a 6. */
@@ -880,15 +884,29 @@ export function rivalLevel(c: Career): number {
     const l = leagueOf(c).filter((id) => id !== ME);
     return l.reduce((v, id) => v + levelOf(c, id), 0) / l.length;
 }
-/** Los sueldos del plantel por fecha jugada: un plantel mejor que la división cuesta cada vez más, hasta un tope: que toque una figura no puede fundir al club. */
-export function wages(c: Career): number {
-    const base = rivalLevel(c), unit = (purse(c) * 0.45) / minSquad(c.sport);
-    // Una figura de otra liga cobra mucho, pero no todo lo que entra. La reserva cobra la cuarta parte.
-    const by = (gap: number) => (gap > 16 ? 1.12 ** 16 * (1 + (gap - 16) * 0.06) : (gap > 0 ? 1.12 : 1.068) ** gap);
-    return Math.round(c.squad.reduce((v, p, i) => v + unit * (i < minSquad(c.sport) + 3 ? 1 : 0.25) * by(ovr(p) - base), 0));
+/** Lo que cobra cada uno por fecha. Una figura de otra liga cobra mucho, pero no todo lo que entra. La reserva cobra la cuarta parte. */
+function payer(c: Career) {
+    const base = rivalLevel(c), unit = (purse(c) * 0.45) / minSquad(c.sport), by = (gap: number) => (gap > 16 ? 1.12 ** 16 * (1 + (gap - 16) * 0.06) : (gap > 0 ? 1.12 : 1.068) ** gap);
+    return (p: Player, plays: boolean) => unit * (plays ? 1 : 0.25) * by(ovr(p) - base);
 }
+/** Los sueldos nunca pasan de esta parte de lo que mueve una fecha: que toque una figura no puede fundir al club. */
+export const WAGE_CAP = 0.8;
+/** Los sueldos del plantel por fecha jugada: un plantel mejor que la división cuesta cada vez más, hasta el tope. */
+export function wages(c: Career): number {
+    const pay = payer(c), n = minSquad(c.sport) + 3;
+    return Math.min(Math.round(purse(c) * WAGE_CAP), Math.round(c.squad.reduce((v, p, i) => v + pay(p, i < n), 0)));
+}
+/** Lo que cobra uno por partido, si juega y si queda en la reserva. */
+export const salaryOf = (c: Career, p: Player): { plays: number; rests: number } => { const pay = payer(c), n = (v: number) => Math.max(1, Math.round(v)); return { plays: n(pay(p, true)), rests: n(pay(p, false)) }; };
 /** Mantener las instalaciones: lo básico es gratis, lo de elite se paga en cada fecha. */
-export const upkeep = (c: Career) => Math.round(purse(c) * (0.06 * Math.max(0, Object.values(c.fac).reduce((a, b) => a + b, 0) - 9) + 0.015 * kept(c.works)));
+export const upkeep = (c: Career) => Math.round(purse(c) * (0.04 * Math.max(0, Object.values(c.fac).reduce((a, b) => a + b, 0) - 9) + 0.01 * kept(c.works)));
+/** Todo lo que se va por partido. */
+export const bills = (c: Career) => wages(c) + upkeep(c) + staffCost(c.staff, purse(c));
+/** Lo que deja la gente en un partido de local. En una cancha prestada, nada. */
+const gate = (c: Career) => (lentOut(c) ? 0 : (c.fac.estadio * (24 + rung(c) * 6) + stands(c.works) * purse(c) * 0.05) * crowd(c.fans));
+const duesOf = (c: Career) => Math.round(purse(c) * 0.06 * c.works.sede);
+/** Más o menos lo que entra por partido: a mitad de camino entre ganar y perder, y entre local y visitante. */
+export const takings = (c: Career) => Math.round((purse(c) * ((WIN + LOSS) / 2) + gate(c) / 2) * budgetOf(c.trust) + (c.sponsor?.kind === 'fijo' ? c.sponsor.pay : c.sponsor?.kind === 'victoria' ? c.sponsor.pay / 2 : 0)) + duesOf(c);
 /** El nivel con el que el equipo llega a jugar: los cansados rinden menos, igual que en la cancha. */
 export function freshLevel(c: Career): number {
     const slots = slotsOf(c.sport, c.tactics.formation);
@@ -1061,12 +1079,12 @@ export function advance(prev: Career, played: Played | null): Career {
         }
     }
     if (played) {
-        const r = played.result, home = r.h === ME, my = home ? r.hs : r.as, his = home ? r.as : r.hs, up = rung(c);
+        const r = played.result, home = r.h === ME, my = home ? r.hs : r.as, his = home ? r.as : r.hs;
         const won = my > his || (!league && winnerOf(r) === ME);
-        const k = DIFFICULTY_PAY[played.difficulty ?? 'normal'], cost = wages(c) + upkeep(c) + staffCost(c.staff, purse(c));
-        const pay = played.forfeit ? 0 : Math.round((purse(c) * (won ? 1.7 : my === his ? 1.2 : 0.9) + (home && !lentOut(c) ? (c.fac.estadio * (24 + up * 6) + stands(c.works) * purse(c) * 0.05) * crowd(c.fans) : 0)) * k * budgetOf(c.trust));
+        const k = DIFFICULTY_PAY[played.difficulty ?? 'normal'], cost = bills(c);
+        const pay = played.forfeit ? 0 : Math.round((purse(c) * (won ? WIN : my === his ? DRAW : LOSS) + (home ? gate(c) : 0)) * k * budgetOf(c.trust));
         const ad = !c.sponsor || played.forfeit || c.sponsor.kind === 'meta' || (c.sponsor.kind === 'victoria' && !won) ? 0 : c.sponsor.pay;
-        const pts = played.forfeit ? 0 : 4 + c.fac.entrenamiento * 2 + c.works.cancha + (won ? 2 : 0), dues = Math.round(purse(c) * 0.06 * c.works.sede);
+        const pts = played.forfeit ? 0 : 4 + c.fac.entrenamiento * 2 + c.works.cancha + (won ? 2 : 0), dues = duesOf(c);
         c.credits += pay + ad + dues - cost; c.points += pts;
         c.news.push(`Entraron ${pay} créditos y se fueron ${cost} en sueldos y mantenimiento.${ad ? ` ${c.sponsor!.name} puso ${ad}.` : ''}${dues ? ` Los socios dejaron ${dues}.` : ''} Sumaste ${pts} puntos de entrenamiento.`);
         if (c.credits < 0) c.news.push(`El club debe ${-c.credits} créditos. Hasta que no los cubras, no podés fichar.`);
@@ -1084,11 +1102,15 @@ export function advance(prev: Career, played: Played | null): Career {
         c.run.young += young;
         // El desafío de la semana: solo lo que se juega a mano. Una semana vieja no cuenta: el reloj no vuelve atrás.
         if (played.week !== undefined && played.difficulty && !played.forfeit && played.week >= c.week.id) {
-            if (played.week > c.week.id) c.week = { id: played.week, n: 0, done: false };
+            if (played.week > c.week.id) c.week = { id: played.week, n: 0, done: false, paid: c.week.paid ?? 0 };
             const w = weeklyOf(c.sport, played.week);
             if (!c.week.done) {
                 c.week.n = Math.min(w.n, c.week.n + stepOf(w, c.sport, { won, my, his, scored: c.sport === 'rugby' ? (home ? r.ht : r.at) : my, young, hard: played.difficulty === 'dificil' || played.difficulty === 'leyenda' }));
-                if (c.week.n >= w.n) { const prize = weekPrize(c, w.pay); c.week.done = true; c.weeks++; c.credits += prize; c.points += w.points; gift(c, 'plata', 'por el desafío'); c.news.push(`Desafío de la semana cumplido: ${prize} créditos y ${w.points} puntos de entrenamiento.`); }
+                if (c.week.n >= w.n) {
+                    const prize = weekPrize(c, w.pay), full = (c.week.paid ?? 0) >= WEEK_PRIZES; c.week.done = true; c.weeks++; c.points += w.points;
+                    if (full) c.news.push(`Desafío de la semana cumplido: ${w.points} puntos de entrenamiento.`);
+                    else { c.week.paid = (c.week.paid ?? 0) + 1; c.credits += prize; gift(c, 'plata', 'por el desafío'); c.news.push(`Desafío de la semana cumplido: ${prize} créditos y ${w.points} puntos de entrenamiento.`); }
+                }
             }
         }
         for (const p of c.squad) {
@@ -1231,9 +1253,9 @@ function bestFor(l: Player[], pos: Player['pos'], from: number) {
 }
 
 /** Cuántas fechas de ingresos puede guardar el club sin que la dirigencia toque nada. */
-export const RESERVE = 40;
+export const RESERVE = 25;
 /** El premio por terminar en el puesto `pos`. */
-const prizeFor = (c: Career, pos: number) => Math.round((pos === 1 ? 1100 : pos === 2 ? 700 : pos <= 5 ? 350 : 150) * (1 + (rung(c) - 1) * 0.35));
+const prizeFor = (c: Career, pos: number) => Math.round((pos === 1 ? 1100 : pos === 2 ? 700 : pos <= 5 ? 400 : 300) * (1 + (rung(c) - 1) * 0.35));
 function close(c: Career, rng: Rng) {
     const rows = standings(c), pos = rows.findIndex((r) => r.id === ME) + 1, last = c.divs.length - 1, way = moves(c), noa = c.real?.noa, pre = preOf(c), won = pos === 1 && !hasPlayoffs(c);
     const level = (l: string[][]) => (l.findIndex((d) => d.includes(ME)) < 2 ? 0 : 1);
@@ -1268,11 +1290,12 @@ function close(c: Career, rng: Rng) {
     }
     // La plata que sobra no se acumula para siempre: una parte va a los demás equipos del club.
     const spare = c.credits - purse(c) * RESERVE;
-    if (spare > 0) { const cut = Math.round(spare * 0.3); c.credits -= cut; if (cut) c.news.push(`La dirigencia usó ${cut} créditos de lo que sobraba en las divisiones inferiores.`); }
+    if (spare > 0) { const cut = Math.round(spare * 0.5); c.credits -= cut; if (cut) c.news.push(`La dirigencia usó ${cut} créditos de lo que sobraba en las divisiones inferiores.`); }
     // El club nunca se funde: la deuda la cubren los dirigentes y se paga con confianza.
     // Si es grande, antes venden a los más caros: así también bajan los sueldos.
     for (let i = 0; i < 2 && -c.credits > purse(c) * 6 && c.squad.length > minSquad(c.sport); i++) {
-        const p = c.squad.slice().sort((a, b) => price(b) - price(a) || a.id.localeCompare(b.id))[0];
+        // Al que acaba de salir de un sobre no lo tocan: por él darían monedas.
+        const p = c.squad.filter((q) => capOf(q, c.files[q.id]) === Infinity).sort((a, b) => price(b) - price(a) || a.id.localeCompare(b.id))[0]; if (!p) break;
         c.credits += price(p); leave(c, p, 'venta', rng); c.news.push(`La dirigencia vendió a ${nameOf(p)} por ${price(p)} para tapar la deuda.`);
     }
     startDraft(c, rng);
@@ -1403,7 +1426,7 @@ export function nextSeason(prev: Career): Career {
         c.adj[id] = clamp(was + rng.normal(0.1, 1.3) + chase, -6, Math.max(-6, Math.min(Math.max(26, was), (top ? 99 : 97) - base)));
     }
     c.history.push(c.closed!); c.history.slice(0, -KEEP_YEARS).forEach((h) => { delete h.rec; });
-    c.season++;
+    c.season++; if (c.week.paid) c.week = { ...c.week, paid: 0 };
     // En una liga corta alcanza con haber jugado la mitad.
     const games = c.cal.filter((d) => d.k === 'liga').length, need = Math.min(12, Math.ceil(c.real ? games / 2 : (games * 2) / 3));
     const level = homeLevel(c), base = rivalLevel(c), S = STARTERS[c.sport], first = c.squad.slice(0, S).map((p) => p.id);
@@ -1561,28 +1584,31 @@ export function packBlock(c: Career, pack: Pack): string | null {
 export function openPack(prev: Career, pack: Pack): Career {
     if (packBlock(prev, pack)) return prev;
     // Los de afuera juegan la Copa Continental con otro nivel: en los sobres valen lo de siempre.
-    const c = copy(prev), rng = rngFromState(c.rng), shop = shopOf(c), ut = c.ut!, own = ut.own[pack] ?? 0, at = { ...c, conti: undefined };
+    const c = copy(prev), shop = shopOf(c), ut = c.ut!, own = ut.own[pack] ?? 0, nth = ut.seen?.[pack] ?? 0, at = { ...c, conti: undefined };
+    // Lo que trae cada sobre del año ya está decidido: volver a una copia de la partida no lo cambia.
+    const rng = createRng(hashSeed(`sobre:${openSeed(c)}:${pack}:${nth}`)); ut.seen = { ...ut.seen, [pack]: nth + 1 };
     if (own > 0) ut.own[pack] = own - 1; else { ut.bought++; c.credits -= packCost(pack, shop); }
     const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(levelOf(at, q.id)), squad: (q) => teamFor(at, q.id).players, mine: c.squad.filter((p) => p.club) });
     ut.open = { pack, cards: out.cards, ...(out.rep.length ? { rep: out.rep } : {}) };
-    if (out.rep.length) (c.tr ??= { list: [], buy: null }).list.push(...out.cards.filter((p) => out.rep.includes(p.id)).map((p) => ({ p: { ...p }, rep: true })));
-    c.rng = rng.state;
+    if (out.rep.length) (c.tr ??= { list: [], buy: null }).list.push(...out.cards.filter((p) => out.rep.includes(p.id)).map((p) => ({ p: { ...p }, rep: true, cap: cardSale(pack, p, shop) })));
     return c;
 }
 /** Los del sobre abierto que todavía son para decidir: los repetidos ya están en la lista de traspasos. */
 export const freshCards = (c: Career): Player[] => { const o = c.ut?.open; return o ? o.cards.filter((p) => !o.rep?.includes(p.id)) : []; };
 /** Por qué no se puede quedar con todos, o null. */
 export function keepBlock(c: Career): string | null { const over = c.squad.length + freshCards(c).length - squadMax(c); return over > 0 ? `No entran todos: vendé a ${over}` : null; }
-/** Se queda con todos los del sobre: van a la reserva. Cada diez clubes distintos en el álbum, un sobre de premio. */
+/** Se queda con todos los del sobre: van a la reserva. Cada tantos clubes distintos en el álbum, un sobre de premio. */
 export function keepCards(prev: Career): Career {
     if (!prev.ut?.open || keepBlock(prev)) return prev;
     const c = copy(prev), ut = c.ut!, l = freshCards(c), pack = ut.open!.pack; ut.open = null; c.news = [];
-    for (const p of l) {
-        join(c, p); c.files[p.id].cap = cardSale(pack, p, shopOf(c));
-        if (p.club && !ut.album.includes(p.club)) { ut.album.push(p.club); if (ut.album.length % ALBUM_STEP === 0) gift(c, 'oro', `por llegar a ${ut.album.length} clubes en el álbum`); }
-    }
+    for (const p of l) welcome(c, p, pack);
     if (l.length) c.news.unshift(l.length > 1 ? `Se suman ${l.length} jugadores. Están en la reserva.` : `${nameOf(l[0])} se suma al plantel. Está en la reserva.`);
     return c;
+}
+/** Firma uno del sobre: su club entra en el álbum, y hasta que juegue vale lo del sobre. */
+export function welcome(c: Career, p: Player, pack: Pack) {
+    const ut = c.ut!; join(c, p); Object.assign(c.files[p.id], { cap: cardSale(pack, p, shopOf(c)), hold: CAP_GAMES });
+    if (p.club && !ut.album.includes(p.club)) { ut.album.push(p.club); if (ut.album.length % ALBUM_STEP === 0) gift(c, 'bronce', `por llegar a ${ut.album.length} clubes en el álbum`); }
 }
 /** Uno que llega de otro club: firma, y su club pone a otro del mismo puesto y la misma valoración. */
 export function join(c: Career, p: Player, bio?: Bio) {
@@ -1607,9 +1633,12 @@ export function sellPack(prev: Career): Career {
     const c = copy(prev), pay = saleOf(prev); c.credits += pay; c.ut!.open = null; c.news = [`Vendiste el sobre por ${pay.toLocaleString('es-AR')} créditos.`];
     return c;
 }
-/** Cuánto pagan por uno del plantel. El que salió de un sobre vale lo del sobre hasta que juega cinco partidos: si no, comprar sobres para vender sería negocio. */
-export const CAP_GAMES = 5;
-export const saleValue = (p: Player, b?: Pick<Bio, 'pj' | 'cap'>) => (b?.cap !== undefined && b.pj + p.pj < CAP_GAMES ? Math.min(b.cap, salePrice(p)) : salePrice(p));
+/** El que salió de un sobre vale lo del sobre hasta que juega estos partidos: si no, comprar sobres para vender sería negocio. */
+export const CAP_GAMES = 40;
+type Capped = Pick<Bio, 'pj' | 'cap' | 'hold'>;
+const capOf = (p: Player, b?: Capped) => (b?.cap !== undefined && b.pj + p.pj < (b.hold ?? 5) ? b.cap : Infinity);
+/** Cuánto pagan por uno del plantel. */
+export const saleValue = (p: Player, b?: Capped) => Math.min(capOf(p, b), salePrice(p));
 
 /* ---------- historial y salidas ---------- */
 /** Lo que lleva un jugador en el club, con la temporada en curso adentro. */
@@ -1659,10 +1688,10 @@ function fill(c: Career, rng: Rng, level: number): number {
 export const expiring = (c: Career): Player[] => c.squad.filter((p) => (c.files[p.id]?.end ?? c.season) <= c.season).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id));
 /** Los veteranos firman de a un año. */
 export const maxYears = (p: Player) => (p.age >= 33 ? 1 : 3);
-/** La firma, según los años. El que se quiere ir pide más; el ídolo, menos. */
+/** La firma, según los años. El que se quiere ir pide más; el ídolo, menos. Hay un tope: a la figura que tocó en un sobre también se la puede renovar. */
 export function renewCost(c: Career, p: Player, years: number): number {
     const b = c.files[p.id], k = [0, 0.12, 0.26, 0.42][years] ?? 0;
-    return Math.max(5, Math.round((price(p) * k * (b?.sour ? 1.7 : b && isIdol(careerOf(c, p)) ? 0.7 : 1)) / 5) * 5);
+    return Math.max(5, Math.round((Math.min(price(p), purse(c) * 6) * k * (b?.sour ? 1.7 : b && isIdol(careerOf(c, p)) ? 0.7 : 1)) / 5) * 5);
 }
 export function renew(prev: Career, id: string, years: number): Career {
     const p = prev.squad.find((q) => q.id === id);
@@ -1677,12 +1706,14 @@ export const renewAllCost = (c: Career, years: number) => expiring(c).reduce((v,
 /* ---------- ofertas de otros clubes ---------- */
 /** Alguien del torneo, o de un escalón más arriba, viene por una figura. */
 function tempt(c: Career, rng: Rng): Bid | null {
-    const base = rivalLevel(c), best = c.squad.filter((p) => p.age <= 31 && ovr(p) >= base - 1 && !tied(c, p)).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id)).slice(0, 6);
+    const base = rivalLevel(c), best = c.squad.filter((p) => p.age <= 31 && ovr(p) >= base - 1 && !tied(c, p) && capOf(p, c.files[p.id]) === Infinity).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id)).slice(0, 6);
     if (!best.length) return null;
     const up = c.real ? c.divs[c.real.tiers[c.div].up] ?? [] : c.div === 0 ? c.cont : c.div > 0 ? c.divs[c.div - 1] : [], p = rng.pick(best), club = rng.pick([...leagueOf(c), ...up].filter((id) => id !== ME));
-    return { pid: p.id, club, pay: Math.round((price(p) * rng.float(0.9, 1.4)) / 5) * 5 };
+    return { pid: p.id, club, pay: Math.round(Math.min(price(p) * rng.float(0.9, 1.4), purse(c) * BID_CAP) / 5) * 5 };
 }
-export const matchCost = (p: Player) => Math.max(10, Math.round((price(p) * 0.35) / 5) * 5);
+/** Lo más que paga otro club, en fechas de ingresos. */
+const BID_CAP = 12;
+export const matchCost = (c: Career, p: Player) => Math.max(10, Math.round((Math.min(price(p), purse(c) * BID_CAP) * 0.35) / 5) * 5);
 /** De cada cien veces que se dice que no, cuántas el jugador queda con ganas de irse. */
 export const SOUR = 55;
 function refuse(c: Career, b: Bid, rng: Rng) {
@@ -1692,11 +1723,11 @@ function refuse(c: Career, b: Bid, rng: Rng) {
 export function answer(prev: Career, what: 'vender' | 'igualar' | 'rechazar'): Career {
     const p = prev.squad.find((q) => q.id === prev.bid?.pid);
     if (!prev.bid || !p) return { ...prev, bid: null };
-    if (what === 'igualar' && matchCost(p) > prev.credits) return prev;
+    if (what === 'igualar' && matchCost(prev, p) > prev.credits) return prev;
     const c = copy(prev), rng = rngFromState(c.rng), b = c.bid!, q = c.squad.find((x) => x.id === b.pid)!, name = clubOf(c, b.club).name;
     c.bid = null; c.news = [];
     if (what === 'vender') { c.credits += b.pay; c.signed = Math.max(0, c.signed - 1); c.fans = clamp(c.fans - 4, 0, 100); leave(c, q, 'venta', rng, b.club); c.news = [`${nameOf(q)} se fue a ${name} por ${b.pay} créditos.`]; }
-    else if (what === 'igualar') { const f = c.files[q.id]; c.credits -= matchCost(q); f.end = Math.max(f.end, c.season) + 2; delete f.sour; c.news = [`${nameOf(q)} se queda. Tiene contrato hasta la temporada ${f.end}.`]; }
+    else if (what === 'igualar') { const f = c.files[q.id]; c.credits -= matchCost(prev, q); f.end = Math.max(f.end, c.season) + 2; delete f.sour; c.news = [`${nameOf(q)} se queda. Tiene contrato hasta la temporada ${f.end}.`]; }
     else refuse(c, b, rng);
     c.rng = rng.state;
     return c;
@@ -1705,7 +1736,7 @@ export function answer(prev: Career, what: 'vender' | 'igualar' | 'rechazar'): C
 /* ---------- obras ---------- */
 export function startWork(prev: Career, id: Work): Career {
     if (workBlock(prev, id)) return prev;
-    const c = copy(prev), n = c.works[id]; c.credits -= workCost(id, n); c.site = { id, left: workDays(id, n) };
+    const c = copy(prev), n = c.works[id]; c.credits -= workCost(id, n, purse(c)); c.site = { id, left: workDays(id, n) };
     return c;
 }
 /** Por qué no se puede empezar la etapa que sigue, o null. */
@@ -1714,7 +1745,8 @@ export function workBlock(c: Career, id: Work): string | null {
     if (n >= MAX_STAGE) return 'Terminada';
     if (c.site) return c.site.id === id ? `En obra: ${c.site.left} ${c.site.left === 1 ? 'fecha' : 'fechas'}` : 'Hay otra obra en marcha';
     if (c.fac[w.need.fac] < w.need.lv) return `Pide ${f.label.toLowerCase()} de nivel ${w.need.lv}`;
-    return c.credits < workCost(id, n) ? `Faltan ${workCost(id, n) - c.credits}` : null;
+    const short = workCost(id, n, purse(c)) - c.credits;
+    return short > 0 ? `Faltan ${short}` : null;
 }
 
 /* ---------- plantel ---------- */
@@ -1789,20 +1821,29 @@ export function train(prev: Career, id: string, k: SkillKey): Career {
     c.points -= cost; p.sk[k] += n;
     return c;
 }
-export const upgradeCost = (lv: number) => [0, 700, 1700, 3400, 6000][lv] ?? 0;
+/** Lo que cuesta pasar del nivel `lv` al que sigue. Como las obras, va según la división. */
+export const upgradeCost = (lv: number, c: Career) => Math.round((purse(c) * ([0, 2.5, 6, 12, 19][lv] ?? 0)) / 10) * 10;
 /** Por qué no se puede mejorar una instalación, o null. El estadio, en Mi Club, crece a medida que se sube de división. */
 export function upgradeBlock(c: Career, f: Facility): string | null {
-    const lv = c.fac[f], short = upgradeCost(lv) - c.credits;
+    const lv = c.fac[f], short = upgradeCost(lv, c) - c.credits;
     if (lv >= MAX_LEVEL) return 'Al máximo';
     if (f === 'estadio' && lv >= sizeAllowed(c, c.div)) { let i = c.div; while (i > 0 && sizeAllowed(c, i) <= lv) i--; return `Se habilita en ${divisionName(i, c)}`; }
     return short > 0 ? `Faltan ${short}` : null;
 }
 export function upgrade(prev: Career, f: Facility): Career {
     if (upgradeBlock(prev, f)) return prev;
-    const c = copy(prev), cost = upgradeCost(c.fac[f]);
+    const c = copy(prev), cost = upgradeCost(c.fac[f], c);
     c.inf ??= youthOf(prev);
     c.credits -= cost; c.fac[f]++;
     return c;
+}
+/** Lo próximo para hacer crecer al club: lo más barato de lo que ya se puede pedir. `short`: los créditos que faltan. */
+export function nextStep(c: Career): { what: string; label: string; at: 'estadio' | 'club'; cost: number; short: number } | null {
+    const l = [
+        ...FACILITIES.filter((f) => c.fac[f.id] < MAX_LEVEL && (f.id !== 'estadio' || c.fac.estadio < sizeAllowed(c, c.div))).map((f) => ({ what: f.id as string, label: f.label, at: f.id === 'estadio' ? 'estadio' as const : 'club' as const, cost: upgradeCost(c.fac[f.id], c) })),
+        ...(c.site ? [] : WORKS.filter((w) => c.works[w.id] < MAX_STAGE && c.fac[w.need.fac] >= w.need.lv).map((w) => ({ what: w.id as string, label: w.label, at: 'estadio' as const, cost: workCost(w.id, c.works[w.id], purse(c)) }))),
+    ].sort((a, b) => a.cost - b.cost || a.what.localeCompare(b.what))[0];
+    return l ? { ...l, short: Math.max(0, l.cost - c.credits) } : null;
 }
 export function swap(prev: Career, i: number, j: number): Career {
     const c = copy(prev), S = STARTERS[c.sport];

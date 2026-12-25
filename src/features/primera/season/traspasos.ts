@@ -9,13 +9,13 @@
 import { clamp, locally, nameOf, worldly, type Player } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
 import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, type Card } from './carta.ts';
-import { amateurs, copy, drop, join, legendOf, saleValue, sellBlock, squadMax, type Career } from './club.ts';
+import { amateurs, copy, drop, freshCards, join, legendOf, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
 export interface Sale { id: string; price: number; hours: number; live?: boolean }
-/** Uno de la lista. `bio`: su contrato y su historial, si salió del plantel. `rep`: un repetido, que no puede entrar al plantel. */
-export interface Offer { p: Player; bio?: Bio; rep?: boolean; net?: Sale }
+/** Uno de la lista. `bio`: su contrato y su historial, si salió del plantel. `rep`: un repetido, que no puede entrar al plantel. `cap`: lo que pagan por él, si vino en un sobre. */
+export interface Offer { p: Player; bio?: Bio; rep?: boolean; cap?: number; net?: Sale }
 /** `buy`: la compra que se pidió y todavía no tiene respuesta. Los créditos ya se apartaron. */
 export interface Tr { list: Offer[]; buy: { id: string; price: number } | null }
 /** Cómo está una publicación según el servidor. `no`: no la tiene. `ajeno`: se hizo con otra cuenta, y se resuelve entrando con esa. */
@@ -50,10 +50,34 @@ function bye(c: Career, q: Offer) {
     if (worth(l)) c.legends = remember(c.legends, l);
     if (l.idol) c.fans = clamp(c.fans - 6, 0, 100);
 }
+/** Lo que entra por la venta rápida. */
+export const quickValue = (q: Offer) => Math.min(q.cap ?? Infinity, saleValue(q.p, q.bio));
 /** Venta rápida: se paga menos, pero en el momento y sin conexión. */
 export function quick(prev: Career, pid: string): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net) return prev;
-    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); c.credits += saleValue(q.p, q.bio); bye(c, q);
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); c.credits += quickValue(q); bye(c, q);
+    return c;
+}
+
+/* ---------- los del sobre abierto ---------- */
+/** Por qué uno del sobre no puede ir a la lista, o null. */
+export const cardBlock = (c: Career): string | null => (trOf(c).list.length >= LIST ? 'La lista está completa' : null);
+/** Del sobre a la lista de traspasos, sin pasar por el plantel. Los repetidos ya están ahí. */
+export function listCard(prev: Career, pid: string): Career {
+    if (cardBlock(prev) || !freshCards(prev).some((q) => q.id === pid)) return prev;
+    const { c, tr } = open(prev), o = c.ut!.open!, card = o.cards.find((q) => q.id === pid)!; c.news = [];
+    // Firma y sale en el mismo momento: así su club pone a otro, y si vuelve al plantel sigue a precio de sobre.
+    welcome(c, card, o.pack); const bio = c.files[pid], p = drop(c, c.squad.length - 1); delete c.files[pid]; tr.list.push({ p, bio });
+    o.cards = o.cards.filter((q) => q.id !== pid); if (!freshCards(c).length) c.ut!.open = null;
+    c.news.unshift(`${nameOf(p)} está en tu lista de traspasos.`);
+    return c;
+}
+/** Venta rápida de uno del sobre, también si es repetido. */
+export function quickCard(prev: Career, pid: string): Career {
+    if (!prev.ut?.open?.rep?.includes(pid)) return sellCard(prev, pid);
+    const c = quick(prev, pid), o = c.ut!.open!; if (c === prev) return prev;
+    c.news = [`Vendiste a ${nameOf(o.cards.find((q) => q.id === pid)!)} por ${(c.credits - prev.credits).toLocaleString('es-AR')} créditos.`];
+    o.cards = o.cards.filter((q) => q.id !== pid); o.rep = o.rep!.filter((q) => q !== pid); if (!o.cards.length) c.ut!.open = null;
     return c;
 }
 
@@ -61,6 +85,8 @@ export function quick(prev: Career, pid: string): Career {
 const shown = (c: Career, p: Player) => (amateurs(c) ? worldly(p) : p);
 /** Cuántos créditos de esta partida son uno del mercado, para ese jugador como se ve. */
 const rate = (c: Career, p: Player) => (c.sport === 'rugby' && !amateurs(c) ? proRate(p) : 1);
+/** Lo que va a cobrar uno del mercado, si juega y en la reserva. */
+export const salaryIn = (c: Career, p: Player) => salaryOf(c, amateurs(c) ? locally(p, LOCAL_TOP) : p);
 export const cardIn = (c: Career, p: Player): Card | null => cardOf(p, amateurs(c));
 /** Lo menos y lo más que se puede pedir por uno tuyo, en los créditos de esta partida. */
 export function rangeOf(c: Career, p: Player): { min: number; max: number } {
@@ -102,7 +128,9 @@ export function settleSales(prev: Career, state: Record<string, State>): { c: Ca
 }
 
 /* ---------- comprarle a otro usuario ---------- */
-export const buyBlock = (c: Career, ask: number): string | null => (trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
+/** Desde qué fecha de la primera temporada se le puede comprar a otro: un club recién fundado no es una billetera. */
+export const FIRST_BUY = 10;
+export const buyBlock = (c: Career, ask: number): string | null => (c.season === 1 && c.day < FIRST_BUY ? `Podés comprar desde la fecha ${FIRST_BUY + 1}` : trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
 /** Aparta los créditos y anota la compra antes de pedirla. */
 export function startBuy(prev: Career, id: string, ask: number): Career {
     if (buyBlock(prev, ask) || !(ask > 0)) return prev;

@@ -47,7 +47,7 @@ test('sin lugar para todos no entra ninguno: dice a cuántos hay que vender', ()
     assert.equal(keepBlock(c), null); assert.match(keepBlock(tight)!, /vendé a 2/); assert.equal(keepCards(tight), tight);
     let d = tight; for (const p of freshCards(tight).slice(0, 2)) d = sellCard(d, p.id); assert.equal(keepBlock(d), null); assert.equal(keepCards(d).squad.length, squadMax(d));
 });
-test('el que salió de un sobre se vende a precio de sobre hasta que juega cinco partidos', () => {
+test('el que salió de un sobre se vende a precio de sobre hasta que juega cuarenta partidos', () => {
     const c = keepCards(openPack(rich(mine('rugby', 2)), 'plata')), p = c.squad.at(-1)!, b = c.files[p.id]; assert.equal(saleValue(p, b), cardSale('plata', p, shopOf(c))); assert.ok(saleValue(p, b) <= saleValue(p)); assert.equal(saleValue({ ...p, pj: CAP_GAMES }, b), saleValue(p));
 });
 test('una partida de antes, con un sobre abierto de jugadores inventados, se cierra igual', () => {
@@ -73,7 +73,7 @@ test('vender el sobre: vuelve una parte, y solo se sale ganando con un platino',
     for (const sport of ['rugby', 'hockey'] as const) for (const { id } of packsFor(sport)) {
         let back = 0, wins = 0; const N = 30, from = rich(mine(sport, 1)), w = shopOf(from);
         for (let seed = 1; seed <= N; seed++) {
-            const a = openPack({ ...from, rng: seed * 7919 }, id), l = freshCards(a), pay = saleOf(a), b = sellPack(a); back += pay;
+            const a = openPack({ ...from, open: { ...from.open!, seed: seed * 7919 } }, id), l = freshCards(a), pay = saleOf(a), b = sellPack(a); back += pay;
             assert.equal(pay, l.reduce((v, p) => v + cardSale(id, p, w), 0)); assert.equal(b.credits, a.credits + pay); assert.equal(b.ut!.open, null); assert.deepEqual(b.squad, a.squad); assert.equal(sellPack(b), b);
             if (pay > packCost(id, w)) { wins++; assert.ok(id === 'oro' && l.some((p) => w.see(ovr(p)) > 89), `${id} ${seed}`); }
         }
@@ -112,7 +112,7 @@ test('el sobre trae a los de verdad con su valoración: en el de oro hay figuras
     const n = nextSeason(c).squad.find((q) => q.id === p.id)!; assert.ok(n && see(ovr(n)) >= was - 1, `${was} a ${n && see(ovr(n))}`); assert.ok(teamFor(c, ME).players.length > 0);
 });
 test('comprar sobres para revender lo que traen no da ganancia', () => {
-    for (const c of [rich(mine('rugby', 5)), rich(mine('hockey', 5))]) for (const q of packsFor(c.sport)) { const w = shopOf(c); let v = 0; for (let i = 0; i < 12; i++) { const n = keepCards(openPack({ ...c, rng: 1000 + i * 7919 }, q.id)); v += n.squad.slice(c.squad.length).reduce((a, p) => a + saleValue(p, n.files[p.id]), 0); } assert.ok(v > 0 && v / 12 < packCost(q.id, w) * 0.95, `${q.id}: ${v / 12}`); }
+    for (const c of [rich(mine('rugby', 5)), rich(mine('hockey', 5))]) for (const q of packsFor(c.sport)) { const w = shopOf(c); let v = 0; for (let i = 0; i < 12; i++) { const n = keepCards(openPack({ ...c, open: { ...c.open!, seed: 1000 + i * 7919 } }, q.id)); v += n.squad.slice(c.squad.length).reduce((a, p) => a + saleValue(p, n.files[p.id]), 0); } assert.ok(v > 0 && v / 12 < packCost(q.id, w) * 0.95, `${q.id}: ${v / 12}`); }
 });
 test('en una partida de rugby de antes, los sobres sin abrir pasan a los de la división, y el premio grande es el que sigue', () => {
     const c = mine('rugby', 6), was = { ...c, ut: { ...c.ut!, own: { bronce: 2, plata: 1, oro: 3 }, abs: undefined } } as Career, n = migrateCareer(was)!, l = packsFor('rugby').map((q) => q.id), at = (k: Pack) => n.ut!.own[k] ?? 0;

@@ -18,6 +18,9 @@ export const NO_STAFF = (): Record<Role, number> => ({ fisico: 0, ojeador: 0, fo
 export const staffPay = (lv: number, purse: number) => Math.round(purse * [0, 0.09, 0.2, 0.34][lv]);
 export const staffCost = (s: Record<Role, number>, purse: number) => STAFF.reduce((v, r) => v + staffPay(s[r.id], purse), 0);
 
+/** El sueldo de un jugador, para verlo antes de ficharlo. */
+export const wageText = (w: { plays: number; rests: number }) => `Cobra ${w.plays} por partido y ${w.rests} en la reserva.`;
+
 /** De dónde trae gente el ojeador, y cómo se lee. */
 export const SCOUTED: Record<Sport, Record<string, string>> = {
     rugby: { NZL: 'Nueva Zelanda', RSA: 'Sudáfrica', FIJ: 'Fiyi', AUS: 'Australia', SAM: 'Samoa', TGA: 'Tonga', ENG: 'Inglaterra', GEO: 'Georgia', FRA: 'Francia', URU: 'Uruguay', CHI: 'Chile' },
@@ -74,7 +77,7 @@ export const fansWord = (f: number) => (f >= 80 ? 'Llena la cancha' : f >= 60 ? 
 
 /* ---------- dirigencia ---------- */
 /** De la confianza sale el presupuesto: con la dirigencia en contra, cada partido deja menos. */
-export const budgetOf = (trust: number) => (trust >= 75 ? 1.1 : trust >= 40 ? 1 : trust >= 20 ? 0.88 : 0.78);
+export const budgetOf = (trust: number) => (trust >= 75 ? 1.05 : trust >= 40 ? 1 : trust >= 20 ? 0.95 : 0.9);
 export const trustWord = (t: number) => (t >= 75 ? 'Te respalda' : t >= 40 ? 'Conforme' : t >= 20 ? 'Con dudas' : 'Perdió la paciencia');
 export const budgetText = (t: number) => { const k = Math.round((budgetOf(t) - 1) * 100); return k > 0 ? `Pone un ${k}% más por partido.` : k < 0 ? `Recortó el presupuesto: cada partido deja un ${-k}% menos.` : 'El presupuesto es el normal.'; };
 /** Cuánto cambia la confianza al cerrar el año, por objetivos cumplidos y por subir o bajar. */

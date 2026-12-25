@@ -4,7 +4,7 @@ import { ahead, ASKED, GRADE, PERMIT, capacity, gate, hourOf, LIGHTS, MAX_SIZE, 
 import { precinct, spotOf, type Edges, type Pen } from '../render/predio.ts';
 import { edgesOf, stadium } from '../render/scene.ts';
 import { STRIDE } from '../render/figure.ts';
-import { groundOf, lentOut, ME, migrateCareer, newCareer, nextMatch, nextSeason, advance, seatsAsked, seatsOf, seatsShort, simulateMine, startWork, teamFor, upgrade, upgradeBlock, upkeep, workBlock, type Career } from '../season/club.ts';
+import { groundOf, lentOut, ME, migrateCareer, newCareer, nextMatch, nextSeason, advance, purse, seatsAsked, seatsOf, seatsShort, simulateMine, startWork, teamFor, upgrade, upgradeBlock, upkeep, workBlock, type Career } from '../season/club.ts';
 import { MAX_STAGE, PLACE, workCost, workDays, WORKS, type Work } from '../season/works.ts';
 
 const club = (): Career => newCareer({ sport: 'rugby', gender: 'm', seed: 4, club: { id: ME, name: 'Prueba', short: 'PRU', kit: { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' }, level: 50, gender: 'm', group: 'propio' } });
@@ -39,7 +39,7 @@ test('el césped y las luces se mejoran por separado y se nota en el dibujo', ()
     assert.equal(ahead(g({ cesped: 1 }), 'pasto').turf, GRADE[2]); assert.equal(ahead(g({ luces: 3 }), 'luces').lights, MAX_SIZE);
     assert.equal(hourOf(g({ luces: 2 }), 1), 'noche'); assert.equal(hourOf(g({}, 5), 5), 'dia', 'sin luces no se juega de noche');
     // Un club nuevo ya las puede empezar, y cuestan menos que las obras grandes.
-    for (const id of ['cesped', 'luces'] as const) { assert.equal(workBlock({ ...c, credits: 900 }, id), null); for (let n = 0; n < MAX_STAGE; n++) assert.ok(workCost(id, n) < workCost('sede', n) && workDays(id, n) < workDays('sede', n)); }
+    for (const id of ['cesped', 'luces'] as const) { assert.equal(workBlock({ ...c, credits: 900 }, id), null); for (let n = 0; n < MAX_STAGE; n++) assert.ok(workCost(id, n, purse(c)) < workCost('sede', n, purse(c)) && workDays(id, n) < workDays('sede', n)); }
     assert.equal(upkeep({ ...c, works: { ...c.works, cesped: 3, luces: 3 } }), upkeep(c));
 });
 test('una partida de antes arranca con el pasto y las luces que ya mostraba', () => {

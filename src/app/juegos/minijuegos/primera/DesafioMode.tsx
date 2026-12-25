@@ -73,7 +73,7 @@ function Mundial({ tabla, state, signed, pending, onNick }: { tabla: Tabla | nul
     if (!tabla) return <p role="status">La tabla mundial no está disponible ahora. {pending ? 'Tu resultado quedó guardado y se manda cuando vuelva.' : 'Podés jugar igual.'}</p>;
     const rows: Fila[] = tabla[on];
     return <div className={d.world}>
-        {!signed ? <p className={d.join}>Para aparecer en la tabla hace falta una cuenta. <Link href="/login?returnTo=/juegos/minijuegos/primera-rugby">Entrar</Link></p>
+        {!signed ? <p className={d.join}>Para aparecer en la tabla hace falta una cuenta. <Link href="/login?returnTo=/juegos/minijuegos/primera-rugby"><>Entrar a tu cuenta</></Link></p>
             : !tabla.apodo || edit ? <form className={d.join} onSubmit={send}><label>Tu nombre de usuario<input value={nick} onChange={(e) => setNick(e.target.value)} minLength={3} maxLength={16} required autoComplete="off" /></label><button type="submit" className={s.alt} disabled={busy}>Guardar</button>{error && <span role="alert">{error}</span>}</form>
                 : <p className={d.join}>Jugás como <b>{tabla.apodo}</b> <button type="button" onClick={() => { setNick(tabla.apodo!); setEdit(true); }}>Cambiar</button></p>}
         <div className={k.sub} role="group" aria-label="Qué tabla">{([['hoy', 'Hoy'], ['total', 'General']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id || undefined} onClick={() => setOn(id)}><span>{label}</span></button>)}</div>

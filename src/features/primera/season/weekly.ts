@@ -7,7 +7,9 @@ import type { Sport } from '../data/model.ts';
 
 export interface Weekly { id: number; kind: 'ganar' | 'anotar' | 'cerrar' | 'juveniles' | 'dificil' | 'paliza'; n: number; title: string; text: string; /** En partidos de recaudación. */ pay: number; points: number }
 /** Cómo va: `n` de la semana `id`. */
-export interface Streak { id: number; n: number; done: boolean }
+export interface Streak { id: number; n: number; done: boolean; /** Los premios cobrados en la temporada. */ paid?: number }
+/** Cuántos desafíos por temporada dejan créditos y un sobre. Los demás, solo puntos. */
+export const WEEK_PRIZES = 3;
 
 /** Semanas desde el lunes 5 de enero de 1970, o null si la fecha no se entiende. Espera "AAAA-MM-DD". */
 export function weekOf(date: string): number | null {

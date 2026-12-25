@@ -74,7 +74,7 @@ for (const sport of SPORTS) {
         const c = club(sport, 6), p = c.squad[1], rival = c.divs[c.div].find((q) => q !== ME)!, b: Career = { ...c, credits: 5000, bid: { pid: p.id, club: rival, pay: 300 } };
         const sold = answer(b, 'vender'); assert.equal(sold.credits, 5300); assert.ok(!sold.squad.some((q) => q.id === p.id)); assert.ok(sold.squad.length >= minSquad(sport)); assert.equal(sold.bid, null);
         assert.ok(teamFor(sold, rival).players.some((q) => q.id === p.id)); assert.equal(teamFor(sold, rival).players.length, minSquad(sport));
-        const kept = answer(b, 'igualar'); assert.equal(kept.credits, 5000 - matchCost(p)); assert.ok(kept.files[p.id].end >= c.season + 2);
+        const kept = answer(b, 'igualar'); assert.equal(kept.credits, 5000 - matchCost(c, p)); assert.ok(kept.files[p.id].end >= c.season + 2);
         assert.equal(answer({ ...b, credits: 0 }, 'igualar').bid, b.bid);
         let sour = 0; for (let i = 0; i < 80; i++) if (answer({ ...b, rng: i * 7919 }, 'rechazar').files[p.id].sour) sour++; assert.ok(sour > 28 && sour < 60, `${sour}`);
         assert.ok(renewCost({ ...c, files: { ...c.files, [p.id]: { ...c.files[p.id], sour: true } } }, p, 2) > renewCost(c, p, 2)); round(sold);
@@ -101,10 +101,10 @@ for (const sport of SPORTS) {
     test(`${sport}: una obra tarda, se termina y deja algo`, () => {
         let c: Career = { ...club(sport, 9), credits: 60000 }; assert.match(workBlock(c, 'popular')!, /nivel 2/);
         c = startWork(upgrade(c, 'estadio'), 'popular'); assert.equal(c.site!.left, workDays('popular', 0)); assert.equal(startWork(c, 'sede'), c);
-        const before = c.credits; assert.ok(before < 60000 - workCost('popular', 0)); for (let i = 0; i < workDays('popular', 0); i++) c = day(c);
+        const before = c.credits; assert.ok(before < 60000 - workCost('popular', 0, purse(c))); for (let i = 0; i < workDays('popular', 0); i++) c = day(c);
         assert.equal(c.works.popular, 1); assert.equal(c.site, null);
-        // Todas las obras juntas, de corrido, son más de doce temporadas.
-        assert.ok(WORKS.reduce((n, w) => n + workDays(w.id, 0) + workDays(w.id, 1) + workDays(w.id, 2), 0) > 12 * 26);
+        // Todas las obras juntas, de corrido, llevan entre seis y doce temporadas.
+        const all = WORKS.reduce((n, w) => n + workDays(w.id, 0) + workDays(w.id, 1) + workDays(w.id, 2), 0) / 26; assert.ok(all > 6 && all < 12, `${all}`);
     });
     test(`${sport}: ganar una copa deja un festejo pendiente`, () => {
         let c = club(sport, 5); const f = c.cal.findLastIndex((d) => d.k === 'copa'), rival = c.divs.flat().find((q) => q !== ME)!;
@@ -122,7 +122,7 @@ for (const sport of SPORTS) {
             assert.equal(advance(c, { result, ids: [], goals: {}, week: w }).week.n, c.week.n); // simulado: no cuenta
             c = advance(c, { result, ids: [], goals: {}, difficulty: 'normal', week: w }); if (c.weeks > was) paid++;
         }
-        assert.equal(paid, 1); assert.deepEqual(c.week, { id: w, n: def.n, done: true });
+        assert.equal(paid, 1); assert.deepEqual(c.week, { id: w, n: def.n, done: true, paid: 1 });
         const old = advance({ ...c, day: 0 }, { result: { h: ME, a: c.divs[c.div][0], hs: 9, as: 0, ht: 1, at: 0 }, ids: [], goals: {}, difficulty: 'normal', week: w - 1 }); assert.equal(old.week.id, w);
     });
 }

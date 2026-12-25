@@ -19,10 +19,12 @@ export const WORKS: { id: Work; label: string; hint: string; /** Lo que hay que 
 export const PLACE: Record<Work, Site['at']> = { cesped: 'pasto', luces: 'luces', platea: 'n', lateral: 's', popular: 'w', cabecera: 'e', sede: 'sede', cancha: 'cancha' };
 export const MAX_STAGE = 3;
 export const NO_WORKS = (): Record<Work, number> => ({ cesped: 0, luces: 0, popular: 0, lateral: 0, cabecera: 0, platea: 0, sede: 0, cancha: 0 });
-const COST = [3000, 7000, 13000], DAYS = [12, 18, 24];
+/** El precio, en fechas de ingresos: así una obra pesa lo mismo en cualquier división. */
+const COST = [7, 12, 18], DAYS = [6, 9, 12];
 /** El césped y las luces son obras chicas: un club nuevo ya las puede hacer. */
-const SMALL: Partial<Record<Work, { cost: number[]; days: number[] }>> = { cesped: { cost: [700, 1800, 3800], days: [6, 9, 12] }, luces: { cost: [900, 2200, 4500], days: [6, 9, 12] } };
-export const workCost = (id: Work, stage: number) => (SMALL[id]?.cost ?? COST)[stage] ?? 0;
+const SMALL: Partial<Record<Work, { cost: number[]; days: number[] }>> = { cesped: { cost: [3, 5, 8], days: [3, 5, 7] }, luces: { cost: [4, 6, 10], days: [3, 5, 7] } };
+/** `purse`: lo que mueve una fecha en la división. */
+export const workCost = (id: Work, stage: number, purse: number) => Math.round((purse * ((SMALL[id]?.cost ?? COST)[stage] ?? 0)) / 10) * 10;
 export const workDays = (id: Work, stage: number) => (SMALL[id]?.days ?? DAYS)[stage] ?? 0;
 /** Etapas de tribuna terminadas: cada una suma recaudación de local. Las luces, la mitad. */
 export const stands = (w: Record<Work, number>) => w.popular + w.lateral + w.cabecera + w.platea + (w.luces ?? 0) * 0.5;

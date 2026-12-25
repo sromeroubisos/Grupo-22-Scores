@@ -1,6 +1,6 @@
 /* Lo que cuenta el tutorial, fuera de la cancha: cómo funciona el partido, el club y cada modo. Los números salen del motor. */
 import type { Sport } from '@/features/primera/data/model';
-import { DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
+import { CAP_GAMES, DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
 import { BETS, RISE_AGE } from '@/features/primera/season/inferiores';
 import { ALBUM_STEP, CARDS, MAX_PACKS } from '@/features/primera/season/packs';
 import { FEE } from '@/features/primera/season/carta';
@@ -40,7 +40,8 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     ],
     club: () => [
         ['Los créditos', `Entran por partido: más si ganás y si sos local. Fácil paga un ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos. Difícil paga un ${Math.round((DIFFICULTY_PAY.dificil - 1) * 100)}% más y Leyenda, un ${Math.round((DIFFICULTY_PAY.leyenda - 1) * 100)}%. Son del juego: no se compran con plata.`],
-        ['Los sueldos', 'Se pagan en cada partido. Un plantel mucho mejor que el de los rivales cuesta caro.'],
+        ['Los sueldos', 'Se pagan en cada partido. Un plantel mejor que el de los rivales cuesta más, hasta un tope. El que está en la reserva cobra la cuarta parte.'],
+        ['Las obras', 'Lo que cuestan las obras y las instalaciones sube con la división. En Inicio ves cuál es el próximo paso y cuánto te falta.'],
         ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],
         ['Crecer solos', 'Hasta los 28 suben al cerrar el año, más si jugaron seguido. Desde los 31 pierden velocidad y físico.'],
         ['Los contratos', 'Los primeros duran de una a tres temporadas. Si no renovás antes de empezar la siguiente, se van gratis.'],
@@ -54,11 +55,11 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
     modos: (sport) => [
         ['Mi Club', 'Fundás un club desde abajo y armás el plantel con fichajes y sobres. Las valoraciones no se tocan: se entrenan.'],
         ...(sport === 'rugby' ? [['El handicap', 'En Mi Club, los clubes de tu división te juegan a mitad de camino entre su valoración y la tuya: si armás un equipo muy fuerte, igual tenés partido. Cuando llegás a Primera lo podés sacar desde los ajustes del club, y volver a poner.'] as Card] : []),
-        ['Los sobres', [`Traen ${CARDS} jugadores de clubes reales y son todos tuyos: van a la reserva, y al que no te sirve lo vendés. Cada uno deja su club, que pone a otro de la misma valoración.`, sport === 'rugby' ? 'El básico llega a 49, el de bronce a 60, el de plata a 75 y el de oro a 90.' : 'El de bronce llega a 60, el de plata a 75 y el de oro a 90.', 'Cuanto mejor es el jugador, menos sale: uno de 80 o más pide abrir varios de oro, y los de 91 para arriba, los de platino, casi no aparecen.', `Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`].join(' ')],
+        ['Los sobres', [`Traen ${CARDS} jugadores de clubes reales y son todos tuyos: van a la reserva. Al que no te sirve le hacés una venta rápida o lo mandás al mercado de traspasos, con tu precio. Cada uno deja su club, que pone a otro de la misma valoración.`, sport === 'rugby' ? 'El básico llega a 49, el de bronce a 60, el de plata a 75 y el de oro a 90.' : 'El de bronce llega a 60, el de plata a 75 y el de oro a 90.', 'Cuanto mejor es el jugador, menos sale: uno de 80 o más pide abrir varios de oro, y los de 91 para arriba, los de platino, casi no aparecen.', `Se ganan jugando, y hasta ${MAX_PACKS} por temporada se pagan con créditos.`, `Por el que salió de un sobre pagan poco hasta que juega ${CAP_GAMES} partidos en tu club.`].join(' ')],
         ['Los traspasos', `Es la única parte de Mi Club que usa internet. Le comprás jugadores a otros usuarios y les vendés los que te sobran, con precio y tiempo límite. De cada venta, ${FEE} de cada 100 créditos quedan en el mercado. Los repetidos de los sobres pasan solos a tu lista.`],
         ['La Copa Continental', 'La juegan dieciséis clubes en cuatro grupos: los ocho mejores de tu Primera y los ocho mejores de la otra liga. Pasan dos por grupo a cuartos de final.'],
         ['División de Desarrollo', 'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde Liga, en Editar.'],
-        ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, ${sport === 'rugby' ? 'otro sobre' : 'un sobre de oro'}.`],
+        ['El álbum', `Cada ${ALBUM_STEP} clubes distintos en el álbum, otro sobre.`],
         ['Modo carrera', 'Un club real en su liga real, con sus ascensos y descensos. Los jugadores crecen, envejecen y se retiran.'],
         ['El formato', 'En Liga, en Editar, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.'],
         ...(sport === 'rugby' ? [['Tu franquicia', 'En el Super Rugby Américas armás el plantel con jugadores de los clubes de tu región y algunos comodines. Si querés, al final del año hay draft: elige primero el que salió último.'] as Card] : []),

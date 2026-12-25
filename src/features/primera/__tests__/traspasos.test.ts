@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLUBS, findClub, nameOf, ovr, STARTERS, type Gender, type Sport } from '../data/model.ts';
 import { allSquads } from '../data/squads.ts';
-import { askRange, cardOf, MAX_LIVE, net, playerOf, price, readCard, salePrice } from '../season/carta.ts';
+import { askRange, BUYS, buyStop, cardOf, MAX_LIVE, net, PAIR, playerOf, price, readCard, salePrice, sameMan, sellStop, SPEND, WAIT, type Deal } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
 import { advance, answer, cheer, amateurs, founder, leaveBlock, letGo, sell, sellBlock, squadMax, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
-import { backBlock, buyBlock, cardIn, endBuy, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
+import { backBlock, buyBlock, cardIn, endBuy, FIRST_BUY, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
 
 const born = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
-/** Con todo el plantel fichado: los fundadores no se venden. */
-const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm'): Career => { const c = structuredClone(born(seed, sport, gender)); c.squad.forEach((p, i) => { const id = `yo-f${i}`; c.files[id] = c.files[p.id]; delete c.files[p.id]; p.id = id; }); return c; };
+/** Con todo el plantel fichado: los fundadores no se venden. Ya jugó las fechas que hacen falta para comprar. */
+const go = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm', day = FIRST_BUY): Career => { const c = structuredClone(born(seed, sport, gender)); c.day = day; c.squad.forEach((p, i) => { const id = `yo-f${i}`; c.files[id] = c.files[p.id]; delete c.files[p.id]; p.id = id; }); return c; };
 const spare = (c: Career) => c.squad.slice(STARTERS[c.sport]).find((p) => !listBlock(c, p.id))!;
 /** Como la carga: `sound` puede lanzar si algo está muy roto. */
 const whole = (c: Career) => { try { return sound(c); } catch { return false; } };
@@ -96,7 +96,7 @@ test('al pasar de temporada los de la lista cumplen años y siguen en venta', ()
     if (q) { assert.equal(q.p.age, age + 1); assert.equal(q.net?.id, 'a'); assert.ok(sound(n)); }
 });
 test('un jugador vale lo mismo en cualquier liga: la carta viaja con la valoración que se ve y vuelve igual', () => {
-    const ar = go(4), eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 50000 }, ho = go(4, 'hockey', 'f');
+    const ar = go(4), eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 50000, day: FIRST_BUY }, ho = go(4, 'hockey', 'f');
     assert.ok(amateurs(ar) && !amateurs(eu) && !amateurs(ho));
     for (const from of [ar, eu]) for (const p of from.squad) {
         const v = shownIn(from)(ovr(p)), k = cardIn(from, p)!; assert.equal(ovr(playerOf(k, 'x')), v); assert.deepEqual(readCard('rugby', 'm', JSON.parse(JSON.stringify(k))), k);
@@ -109,16 +109,42 @@ test('el precio del mercado entra en los límites del servidor, y cada uno lo le
         const k = cardIn(c, p)!, server = askRange(c.sport, playerOf(k, 'x')), mine = rangeOf(c, p); assert.ok(mine.min < mine.max);
         for (const ask of [mine.min, mine.max, Math.min(mine.max, Math.max(mine.min, price(p)))]) { const sent = toMarket(c, p, ask); assert.ok(Number.isInteger(sent) && sent >= server.min && sent <= server.max && sent <= 100_000); assert.ok(Math.abs(fromMarket(c, k, sent) - ask) <= Math.max(2, ask * 0.03) || ask <= 20, `${ask} ${sent} ${fromMarket(c, k, sent)}`); }
         // Lo que vale en esta partida cae cómodo entre los límites, en cualquier liga.
-        if (price(p) > 20) assert.ok(mine.min < price(p) && mine.max > price(p) * 3, `${price(p)} ${JSON.stringify(mine)}`);
+        if (price(p) > 20) assert.ok(mine.min < price(p) && mine.max > price(p) * 1.4, `${price(p)} ${JSON.stringify(mine)}`);
     }
 });
 test('comprar lo más barato que se puede y revenderlo rápido no da ganancia, en ninguna liga', () => {
-    const ar = { ...go(4), credits: 1e6 }, eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 1e6 }; let paid = 0, back = 0;
+    const ar = { ...go(4), credits: 1e6 }, eu: Career = { ...newCareer({ sport: 'rugby', gender: 'm', region: 'eu', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 4 }), credits: 1e6, day: FIRST_BUY }; let paid = 0, back = 0;
     for (const from of [ar, eu]) for (const to of [ar, eu]) for (const p of from.squad) {
         const k = cardIn(from, p)!, ask = fromMarket(to, k, askRange('rugby', playerOf(k, 'x')).min), got = endBuy(startBuy(to, 'v', ask), 'v', k), q = got.squad.length > to.squad.length ? got.squad.at(-1)! : trOf(got).list.at(-1)!.p;
         paid += ask; back += salePrice(q); assert.ok(salePrice(q) <= ask * 1.06 + 5, `${salePrice(q)} de ${ask}`);
     }
     assert.ok(back <= paid * 1.02, `${back} de ${paid}`);
+});
+
+test('un club recién fundado no compra hasta que juega unas fechas', () => {
+    const c = go(3, 'rugby', 'm', 0); assert.match(buyBlock(c, 10)!, /fecha 11/); assert.equal(startBuy(c, 'v', 10), c);
+    assert.equal(buyBlock({ ...c, day: FIRST_BUY }, 10), null); assert.equal(buyBlock({ ...c, season: 2 }, 10), null);
+});
+test('se pide hasta el doble; de 80 para arriba, hasta cinco veces', () => {
+    const at = (v: number) => { const p = { ...go().squad[2] }; p.sk = Object.fromEntries(Object.keys(p.sk).map((k) => [k, v])) as typeof p.sk; p.pot = Math.max(p.pot, v); p.age = 26; return p; };
+    for (const sport of ['rugby', 'hockey'] as const) for (const [v, k] of [[60, 2], [79, 2], [80, 5], [92, 5]] as const) { const r = askRange(sport, at(v)); assert.ok(Math.abs(r.max / (r.min / 0.35) - k) < 0.12, `${sport} ${v} ${JSON.stringify(r)}`); }
+});
+test('los topes de compra: por día, por persona y por cuenta nueva', () => {
+    const DAY = 86_400_000, now = 1000 * DAY, old = now - 100 * DAY, deal = (o: Partial<Deal>): Deal => ({ seller: 'z', buyer: 'yo', price: 100, at: now - 1000, ...o }), many = (n: number, o: Partial<Deal> = {}) => Array.from({ length: n }, (_, i) => deal({ seller: `z${i}`, ...o }));
+    assert.equal(buyStop('yo', 'otro', 100, old, [], now), null);
+    assert.match(buyStop('yo', 'otro', 100, now - (WAIT * DAY - 1), [], now)!, /cuenta nueva/); assert.equal(buyStop('yo', 'otro', 100, now - WAIT * DAY, [], now), null);
+    assert.equal(buyStop('yo', 'otro', 100, old, many(BUYS - 1), now), null); assert.match(buyStop('yo', 'otro', 100, old, many(BUYS), now)!, /hoy/); assert.equal(buyStop('yo', 'otro', 100, old, many(BUYS, { at: now - DAY }), now), null);
+    assert.match(buyStop('yo', 'otro', 200, old, [deal({ price: SPEND - 100 })], now)!, /hoy/); assert.equal(buyStop('yo', 'otro', 100, old, [deal({ price: SPEND - 100 })], now), null);
+    // Cuentan las dos direcciones; con otras personas no.
+    const pair = [deal({ seller: 'otro', at: now - 5 * DAY }), deal({ seller: 'yo', buyer: 'otro', at: now - 9 * DAY }), deal({ seller: 'otro', at: now - 20 * DAY })]; assert.equal(pair.length, PAIR);
+    assert.match(buyStop('yo', 'otro', 10, old, pair, now)!, /esa persona/); assert.equal(buyStop('yo', 'nadie', 10, old, pair, now), null); assert.equal(buyStop('yo', 'otro', 10, old, pair.slice(1), now), null);
+    assert.equal(buyStop('yo', 'otro', 10, old, pair.map((d) => ({ ...d, at: d.at - 30 * DAY })), now), null);
+});
+test('los topes de venta: la misma carta no se vende sin fin, y las figuras van de a una', () => {
+    const k = card(), up = { ...k, sk: k.sk.map((v) => v + 1), age: k.age + 1 }, other = { ...k, l: 'Otro' }, best = { ...k, sk: k.sk.map(() => 93), pot: 95 }, top = { ...k, sk: k.sk.map(() => 99), pot: 99 };
+    assert.ok(sameMan(k, up) && !sameMan(k, other) && sameMan(k, JSON.parse(JSON.stringify(k))));
+    assert.equal(sellStop(k, [], [], 0), null); assert.equal(sellStop(k, [up], [], 0), null, 'un repetido se puede vender'); assert.match(sellStop(up, [k, k], [], 0)!, /dos veces/); assert.equal(sellStop(k, [k, k], [up], 0), null, 'si lo volvió a comprar, sí'); assert.equal(sellStop(k, [other, other], [], 0), null);
+    assert.equal(sellStop(k, [], [], 1), null); assert.equal(sellStop(best, [], [], 0), null); assert.match(sellStop(best, [], [], 1)!, /semana/); assert.match(sellStop(top, [], [], 0)!, /no entra/);
 });
 
 test('los fundadores de Mi Club no se venden de ninguna forma, pero se los puede dejar libres', () => {

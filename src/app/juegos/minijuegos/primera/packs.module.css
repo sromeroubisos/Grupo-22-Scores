@@ -47,11 +47,16 @@
 @keyframes rayos { from { opacity: 0; scale: .3; rotate: -40deg; } }
 
 /* Dejarlo para después, arriba a la derecha: abajo quedan solo las dos decisiones. */
-.full .later { position: absolute; z-index: 46; top: max(10px, var(--st, 0px)); right: max(14px, var(--sr, 0px)); display: grid; gap: 8px; justify-items: end; } .full .later button { min-height: 44px; padding: 0 18px; }
+.full .later { position: absolute; z-index: 46; top: max(10px, var(--st, 0px)); right: max(14px, var(--sr, 0px)); display: flex; gap: 8px; } .full .later button { min-height: 44px; padding: 0 18px; }
 .bar { position: relative; z-index: 45; min-height: 62px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .bar > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .bar strong { font-size: 18px; font-weight: 900; line-height: 1.15; } .bar span { font-size: 14px; line-height: 1.25; }
 .bar ul { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; list-style: none; font-size: 14px; } .bar li b { font-weight: 900; }
 .full .bar button { min-height: 52px; padding: 0 22px; } .full .bar button:first-child:last-child { min-width: 240px; } .full .bar button:focus-visible { outline-color: #fff; }
+/* Los dos destinos de una carta entran en dos renglones. */
+.full .bar > button:not(:only-child) { flex: 0 1 auto; max-width: 150px; line-height: 1.15; }
+.said { position: absolute; z-index: 46; top: max(12px, var(--st, 0px)); left: max(14px, var(--sl, 0px)); max-width: 34%; margin: 0; padding: 8px 12px; font-size: 14px; font-weight: 600; line-height: 1.25; background: rgba(4, 8, 6, .62); border-radius: 10px; }
+/* Ponerle precio, encima del sobre. */
+.over { position: fixed; z-index: 40; inset: 0; } .full ~ .over { z-index: 60; }
 @container (max-height: 460px) { .bar { min-height: 54px; } .bar strong { font-size: 15px; } .bar span, .bar ul { font-size: 13px; } .bar ul { gap: 0 10px; } .full .bar button { min-height: 46px; padding: 0 14px; font-size: 16px; } }
 
 /* En la tienda. */

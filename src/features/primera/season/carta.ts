@@ -17,15 +17,15 @@ const five = (v: number) => Math.round(v / 5) * 5;
 const cost = (v: number, pot: number, age: number) => 40 * 1.068 ** (v - 35) * (age <= 23 ? 1.25 : age >= 30 ? 0.65 : 1) * (1 + (pot - v) * 0.02);
 /** Lo que vale uno en el juego. */
 export const price = (p: Priced) => five(cost(ovr(p as Player), p.pot, p.age));
-export const salePrice = (p: Player) => Math.round((price(p) * 0.6) / 5) * 5;
+export const salePrice = (p: Player) => Math.round((price(p) * 0.3) / 5) * 5;
 /** Lo que vale en el mercado, sin redondear. En rugby, lo mismo que en una liga amateur de América, que es donde empieza casi todo el mundo. */
 const fair = (sport: Sport, p: Priced) => { const v = ovr(p as Player); return sport === 'rugby' ? cost(toLocal(v), toLocal(p.pot), p.age) : cost(v, p.pot, p.age); };
-/** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. */
-export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.6)), max: Math.min(100_000, Math.max(100, v * 5)) }; };
+/** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. De 80 para arriba hay pocos: se puede pedir más. */
+export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.35)), max: Math.min(100_000, Math.max(100, v * (ovr(p as Player) >= 80 ? 5 : 2))) }; };
 /** En una liga profesional de rugby el mismo jugador vale menos créditos: cuántos de esos son uno del mercado. */
 export const proRate = (p: Priced) => cost(ovr(p as Player), p.pot, p.age) / fair('rugby', p);
-/** De cada cien créditos de una venta, cinco quedan en el mercado. */
-export const FEE = 5;
+/** De cada cien créditos de una venta, diez quedan en el mercado. */
+export const FEE = 10;
 export const net = (ask: number) => ask - Math.ceil((ask * FEE) / 100);
 /** Cuántas horas puede estar en venta, y cuántos a la vez. */
 export const HOURS = [1, 6, 24, 72] as const, MAX_LIVE = 8;
@@ -58,4 +58,27 @@ export function readCard(sport: Sport, gender: Gender, raw: unknown): Card | nul
 /** El jugador de una carta, listo para jugar. */
 export function playerOf(c: Card, id: string): Player {
     return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(c.club ? { club: c.club } : {}), ...(c.from ? { from: c.from } : {}) };
+}
+
+/* ---------- los topes por persona: los aplica el servidor ---------- */
+/** Compras por día, créditos por día, operaciones con la misma persona por mes, días que tiene que tener la cuenta, la valoración más alta que se vende y desde cuál va una por semana. */
+export const BUYS = 10, SPEND = 15_000, PAIR = 3, WAIT = 3, TOP = 97, STAR = 91;
+const DAY = 86_400_000;
+export interface Deal { seller: string; buyer: string | null; price: number; /** En milisegundos. */ at: number }
+/** Por qué no se puede comprar, o null. `deals`: lo que compró y lo que le vendió a esa persona en los últimos treinta días. `born`: cuándo abrió la cuenta. */
+export function buyStop(me: string, seller: string, price: number, born: number, deals: Deal[], now: number): string | null {
+    const today = deals.filter((d) => d.buyer === me && now - d.at < DAY), pair = deals.filter((d) => now - d.at < 30 * DAY && ((d.buyer === me && d.seller === seller) || (d.buyer === seller && d.seller === me)));
+    if (now - born < WAIT * DAY) return `Con una cuenta nueva se puede comprar después de ${WAIT} días.`;
+    if (today.length >= BUYS || today.reduce((v, d) => v + d.price, 0) + price > SPEND) return 'Llegaste al tope de compras de hoy. Probá mañana.';
+    return pair.length >= PAIR ? 'Ya hiciste muchos traspasos con esa persona este mes.' : null;
+}
+/** La misma persona, aunque haya entrenado o cumplido años. */
+export const sameMan = (a: Card, b: Card) => a.f === b.f && a.l === b.l && a.pos === b.pos && String(a.look) === String(b.look);
+/** Por qué no se puede poner en venta, o null. `sold` y `bought`: lo que vendió y compró en el mes. `stars`: los de platino que vendió en la semana o tiene en venta. */
+export function sellStop(card: Card, sold: Card[], bought: Card[], stars: number): string | null {
+    const v = ovr(playerOf(card, 'x')), times = (l: Card[]) => l.filter((q) => sameMan(q, card)).length;
+    if (v > TOP) return 'Ese jugador no entra en el mercado.';
+    // Uno repetido puede tocar dos veces. Más que eso es una partida copiada.
+    if (times(sold) - times(bought) >= 2) return 'Ya vendiste dos veces a ese jugador este mes.';
+    return v >= STAR && stars > 0 ? 'De platino se vende uno por semana.' : null;
 }
