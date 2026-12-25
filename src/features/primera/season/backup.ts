@@ -59,6 +59,7 @@ export function sound(c: Career): boolean {
     if ((c.dev !== undefined && !(num(c.dev) && Array.isArray(c.divs[c.dev]))) || (c.devIn !== undefined && !(Array.isArray(c.devIn) && c.devIn.every(str)))) return false;
     if (c.real?.cups !== undefined && !(Array.isArray(c.real.cups) && c.real.cups.every((q) => str(q?.name) && Array.isArray(q.in) && Array.isArray(q.far)))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
+    if (c.ico !== undefined && !(c.ico && num(c.ico.n) && (c.ico.r === undefined || (Array.isArray(c.ico.r) && c.ico.r.length === 2 && c.ico.r.every(num))) && (c.ico.got === undefined || str(c.ico.got)))) return false;
     if ((c.par !== undefined && c.par !== true) || (c.due !== undefined && !num(c.due))) return false;
     if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;
     const real = c.real;

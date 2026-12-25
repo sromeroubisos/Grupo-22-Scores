@@ -16,7 +16,9 @@ import m from './modes.module.css';
 export const moveText = (c: Career): string => { const v = c.closed!.move; return c.real?.noa ? (v < 0 ? 'El año que viene jugás en un torneo más alto.' : v > 0 ? 'El año que viene jugás en un torneo más bajo.' : 'El año que viene se vuelve a clasificar desde cero.') : v < 0 ? 'Ascendiste.' : v > 0 ? 'Descendiste.' : 'Seguís en la división.'; };
 
 /** El final del año, en una pantalla: cómo terminaste, quiénes ganaron y qué viene. Queda hasta que se cierra, aunque se recargue. */
-export default function SeasonEnd({ c, due, seven, onDraft, onNext, onClose }: { c: Career; /** Falta elegir en el draft: va antes de empezar otro año. */ onDraft?: () => void; /** Los sevens o el nacional de fin de temporada, si le tocan. */ seven?: { label: string; onOpen: () => void; /** Es lo que sigue: va primero. */ main?: boolean }; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
+/** Un partido o un torneo aparte, con la temporada ya cerrada. */
+export interface Extra { label: string; onOpen: () => void; /** Es lo que sigue: va primero. */ main?: boolean }
+export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: { c: Career; /** Falta elegir en el draft: va antes de empezar otro año. */ onDraft?: () => void; /** Lo que se puede jugar antes de seguir. */ extras: Extra[]; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
     const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), won = !!rec.liga.won;
     useBack(onClose);
     useEffect(() => { title.current?.focus(); }, []);
@@ -27,7 +29,7 @@ export default function SeasonEnd({ c, due, seven, onDraft, onNext, onClose }: {
             <p>{moveText(c)}{y.top && ` ${y.top.name} fue quien más anotó, con ${y.top.g}.`}{y.star && ` La figura del año: ${y.star}.`}</p>
             {next && <p className={m.yearNext}><b>Temporada {c.season + 1}</b>{tr(next.div)}{next.cup && ` ${tr('y')} ${tr(next.cup)}`}</p>}
             {due > 0 && <p>{due === 1 ? 'Hay un jugador sin contrato' : `Hay ${due} jugadores sin contrato`}: resolvelo antes de empezar.</p>}
-            <div className={s.actions}>{seven?.main && <button type="button" className={s.go} onClick={seven.onOpen}>{seven.label}</button>}<button type="button" className={seven?.main ? s.alt : s.go} onClick={onDraft ?? (due > 0 ? onClose : onNext)}>{onDraft ? 'Ir al draft' : due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{seven && !seven.main && <button type="button" className={s.alt} onClick={seven.onOpen}>{seven.label}</button>}{(!due || onDraft) && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
+            <div className={s.actions}>{extras.filter((q) => q.main).map((q) => <button key={q.label} type="button" className={s.go} onClick={q.onOpen}>{q.label}</button>)}<button type="button" className={extras.some((q) => q.main) ? s.alt : s.go} onClick={onDraft ?? (due > 0 ? onClose : onNext)}>{onDraft ? 'Ir al draft' : due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{extras.filter((q) => !q.main).map((q) => <button key={q.label} type="button" className={s.alt} onClick={q.onOpen}>{q.label}</button>)}{(!due || onDraft) && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
         </div>
         <div><h3>Los campeones del año</h3><ul className={m.champs}>{[rec.liga, ...rec.copas].map((q, i) => <li key={i}><Champion c={c} q={q} side={mineIn(q, i ? undefined : y.pos)} /></li>)}</ul>
             <button type="button" className={s.alt} onClick={() => setAll(true)}>Ver todo el año</button></div>

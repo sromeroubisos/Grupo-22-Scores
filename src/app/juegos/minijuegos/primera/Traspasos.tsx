@@ -8,7 +8,7 @@ import { findClub, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, ST
 import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season/carta';
 import { shownIn, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
-import { tierOf, TIERS } from '@/features/primera/season/packs';
+import { cardTier, TIERS } from '@/features/primera/season/packs';
 import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
 import { PlayerCard } from './PackOpening';
@@ -33,7 +33,7 @@ export default function Traspasos({ c, onChange, red }: { c: Career; onChange: (
 
 /** Una línea: la valoración con el color de su nivel, quién es y a la derecha lo que haga falta. */
 function Row({ c, p, side, onClick }: { c: Career; p: Player; side: ReactNode; onClick: () => void }) {
-    const see = useEscala(), club = p.club ? findClub(c.sport, p.club) : undefined, v = see(ovr(p)), t = tierOf(v, c.sport);
+    const see = useEscala(), club = p.club ? findClub(c.sport, p.club) : undefined, v = see(ovr(p)), t = cardTier(p, v, c.sport);
     return <li><button type="button" onClick={onClick}><b data-tier={t.id} aria-label={`${v}, ${t.label}`}>{v}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años{club ? ` · ${club.name}` : ''}</small></span><em>{side}</em></button></li>;
 }
 /** La carta a la izquierda, lo que tiene y lo que se puede hacer. */

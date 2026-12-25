@@ -18,7 +18,7 @@ const OWN = (['rugby', 'hockey'] as const).flatMap((q) => [...CLUBS[q].filter((c
 usar('en', EN, OWN);
 
 /** Sin textos: catálogos de nombres, el dibujo y la propia traducción. */
-const SKIP = /generated|(^|[\\/])(__tests__|render|idioma)([\\/]|$)|[\\/](names|places|world|flags|squads|past|invent|leagues|regions|clubcups|continental|historia|noa|cups|emblems|badges|cupos|sra2027|vintage|vintage-teams)\.ts$/;
+const SKIP = /generated|(^|[\\/])(__tests__|render|idioma)([\\/]|$)|[\\/](names|places|world|flags|squads|legends|past|invent|leagues|regions|clubcups|continental|historia|noa|cups|emblems|badges|cupos|sra2027|vintage|vintage-teams)\.ts$/;
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => { const p = join(dir, e.name); return SKIP.test(p) ? [] : e.isDirectory() ? files(p) : /\.tsx?$/.test(p) ? [p] : []; });
 /** Un hueco se prueba con un número y con un nombre: hay textos que solo aceptan uno de los dos. */
 const FILL = ['7', 'Xeneize'], holes = (t: string, v: string) => t.replace(/\{\}/g, v);

@@ -39,7 +39,7 @@ function isLast(l: string): boolean {
 /** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */
 export function cardOf(was: Player, local = false): Card | null {
     const p = local ? worldly(was) : was, [first, last] = p.aka ?? [p.first, p.last];
-    if (!isLast(last)) return null;
+    if (p.leg || !isLast(last)) return null;
     const f = initialOf({ first });
     return { f: /^\p{L}$/u.test(f) ? f : '', l: last, pos: p.pos, age: p.age, sk: SKILL_KEYS.map((k) => p.sk[k]), pot: p.pot, ...(p.club ? { club: p.club } : {}), ...(p.from ? { from: p.from } : {}), look: [p.look.skin, p.look.hair, p.look.style, p.look.f ?? 0] };
 }

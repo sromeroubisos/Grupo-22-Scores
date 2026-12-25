@@ -7,8 +7,8 @@ import { countryOf } from '../data/names.ts';
 import { clamp, CLUBS, makePlayer, nameOf, ovr, POSITIONS, type Club, type Gender, type Player, type Sport } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
-export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino';
-export type Pack = Tier;
+export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'leyenda';
+export type Pack = Exclude<Tier, 'leyenda'>;
 export interface TierInfo {
     id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number;
     /** Desde dónde sale en un sobre. */ low: number; /** Cuánto más raro es cada punto de más. */ fade: number;
@@ -40,8 +40,18 @@ export const TIERS: Record<Sport, TierInfo[]> = {
 };
 /** El nivel de una valoración de las que se ven: da el color de la carta. */
 export const tierOf = (v: number, sport: Sport): TierInfo => TIERS[sport].findLast((t) => Math.round(v) >= t.from) ?? TIERS[sport][0];
+/** La carta de una leyenda, valga lo que valga. */
+export const LEGEND: TierInfo = { id: 'leyenda', label: 'Leyenda', name: 'de leyenda', from: 87, to: 98, low: 87, fade: 1 };
+/** El color de la carta de un jugador. `v`: su valoración, de las que se ven. */
+export const cardTier = (p: Pick<Player, 'leg'>, v: number, sport: Sport): TierInfo => (p.leg ? LEGEND : tierOf(v, sport));
+/** De cada diez mil cartas de un sobre de oro, cuántas son de una leyenda. */
+export const LEGEND_RATE = 40;
+/** Cada cuántos sobres de oro sale una. */
+export const LEGEND_EVERY = Math.round(1 / (1 - (1 - LEGEND_RATE / 10000) ** 5) / 10) * 10;
+/** Las mejores son más raras: cuánto pesa cada punto de más. */
+export const legendWeight = (v: number) => 0.8 ** (v - 87);
 /** Los que se venden en sobre. */
-export const packsFor = (sport: Sport): TierInfo[] => TIERS[sport].filter((q) => q.cost || q.mid);
+export const packsFor = (sport: Sport): (TierInfo & { id: Pack })[] => TIERS[sport].filter((q): q is TierInfo & { id: Pack } => !!(q.cost || q.mid));
 /** El sobre de rugby en el que cae una valoración de las que se ven. */
 export const bandOf = (v: number): Pack => { const l = packsFor('rugby'); return (l.find((q) => Math.round(v) <= q.to) ?? l[l.length - 1]).id; };
 
@@ -74,12 +84,15 @@ export function cardSale(pack: Pack, p: Player, w: Shop): number {
 }
 
 /** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel, el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */
-export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[] }
+export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[]; /** Las leyendas que pueden salir. */ legends?: Player[] }
 /** Cinco de los planteles de verdad: cada uno juega hoy en el club que dice la carta. */
 export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { cards: Player[]; rep: string[] } {
     const { sport, gender } = w, lasts = new Set(w.lasts), fulls = new Set(w.fulls), rep: string[] = [], own = (w.mine ?? []).slice().sort((a, b) => a.id.localeCompare(b.id)), worth = (p: Player) => w.see(ovr(p));
     const pool = CLUBS[sport].filter((c) => (c.group === 'club' || c.group === 'pro') && c.gender === gender).map((club) => ({ club, at: w.level(club) })).sort((a, b) => a.club.id.localeCompare(b.club.id));
+    const greats = pack === 'oro' ? (w.legends ?? []).slice().sort((a, b) => a.id.localeCompare(b.id)) : [];
     const out = Array.from({ length: CARDS }, () => {
+        // Muy de vez en cuando, una leyenda.
+        if (greats.length && rng.int(1, 10000) <= LEGEND_RATE) { const q = rng.weighted(greats, (p) => legendWeight(worth(p))); greats.splice(greats.indexOf(q), 1); lasts.add(q.last); fulls.add(nameOf(q)); return { ...q, id: nextId() }; }
         const level = draw(rng, pack, w), [lo, hi] = bandsOf(infoOf(w, pack)).find(([a, b]) => level >= a && level <= b)!, fits = (v: number) => Math.round(v) >= lo && Math.round(v) <= hi, again = own.filter((p) => fits(worth(p)));
         // A veces sale uno que ya tenés.
         if (rep.length < MAX_REPEAT && again.length && rng.chance(REPEAT / 100)) {

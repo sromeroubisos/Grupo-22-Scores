@@ -4,13 +4,14 @@
  * Se corre después de `iniciales.mjs`, sobre los planteles ya armados. Con `--seco` muestra los cambios y no escribe. Repetirlo no cambia nada.
  *
  * - Debajo de 40 puntos el ranking se estira mucho (Grecia tiene 10): ahí se achica, para que el nivel siga siendo jugable.
+ * - Las que tienen a cuatro o más entre los cien mejores del mundo no salen del ranking: su nivel lo pone esa lista (`top-mundial.mjs`, que va después de este).
  * - Una selección no baja de su franquicia. Son excepciones al ranking: las dice al final.
  * - El que juega en un club de Europa vale lo mismo ahí: si sube la selección, sube en los dos lados, y el club se vuelve a promediar.
  *   Los del Super Rugby Américas y los que ya tienen su número en otro club no se tocan; el resto se acomoda.
  */
 import fs from 'node:fs';
 import { CLUB_SQUADS } from '../../src/features/primera/data/squads.clubs.generated.ts'; import { WORLD_LEVELS, WORLD_SQUADS } from '../../src/features/primera/data/squads.generated.ts';
-import { levelFrom, squadOf } from '../../src/features/primera/data/squads.ts'; import { SRA_SQUADS } from '../../src/features/primera/data/sra2027.ts'; import { CLUBS } from '../../src/features/primera/data/model.ts';
+import { levelFrom, squadOf } from '../../src/features/primera/data/squads.ts'; import { SRA_SQUADS } from '../../src/features/primera/data/sra2027.ts'; import { CLUBS } from '../../src/features/primera/data/model.ts'; import { TOP_100 } from '../../src/features/primera/data/top.ts';
 
 const F = 'src/features/primera/data/squads.generated.ts', dry = process.argv.includes('--seco'), day = process.argv.slice(2).find((a) => /^\d{4}-\d\d-\d\d$/.test(a)) ?? new Date().toISOString().slice(0, 10), ago = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
 const ALIAS = { IRE: 'irl', IRI: 'irn', VIN: 'svg', BUR: 'bfa', INA: 'idn' };
@@ -35,6 +36,7 @@ const before = Object.fromEntries(Object.keys(rows).filter((k) => k.startsWith('
 
 for (const [code, pts] of [...now.pts].sort(([a], [b]) => a.localeCompare(b))) {
     const id = `nat-${code}`, c = club.get(id); if (!c || !was.pts.has(code)) { console.log('sin par:', code); continue; }
+    if (TOP_100.filter((q) => q.land.toLowerCase() === code).length >= 4) continue;
     const v = (pts + was.pts.get(code)) / 2, want = Math.round(v >= 40 ? v + 1 : 41 + (v - 40) * 0.4), floor = BASE[code] ? (levelFrom(BASE[code]) ?? club.get(BASE[code]).level) + 1 : 0, L = Math.max(want, floor);
     if (L > want) forced.push(`${c.name} ${want}→${L} por ${club.get(BASE[code]).name}`);
     if (L !== c.level) moved.push([v, `${c.name} ${c.level}→${L}`]);

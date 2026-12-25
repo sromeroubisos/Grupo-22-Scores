@@ -16,6 +16,9 @@ import { evened, zoneRounds } from './formato.ts';
 import { SHIELD, SHIELD_FIRST, SHIELD_LEAGUE, shieldRun, type Shield } from './escudo.ts';
 import type { Nat } from './nacional.ts';
 import type { Sev } from './sevens.ts';
+import type { Ico } from './iconos.ts';
+import { especial } from '../data/especiales.ts';
+import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
 import { alive, cashOf, costOf, DILEMMAS, drawDilemma, type Ask, type Effect, type Thread, type When } from './decisions.ts';
 import { isIdol, loyalty, remember, rename, trophiesOf, worth, type Bio, type Ex, type Legend, type Party, type Trophy } from './legacy.ts';
@@ -110,7 +113,7 @@ export interface Career {
     /** La lista de traspasos de Mi Club. Falta en las partidas de antes: ahí está vacía. */ tr?: Tr;
     /** El año de gracia para llegar a la capacidad que pide la división: pasado ese, se juega en una cancha prestada. */ due?: number;
     /** Mi Club sin handicap: cada rival juega con su valoración. */ par?: true;
-    /** El seven de fin de temporada, si se jugó. */ sev?: Sev;
+    /** El seven de fin de temporada, si se jugó. */ sev?: Sev; /** El partido contra las Leyendas. */ ico?: Ico;
     /** El nacional de las universidades, desde que se arma. */ nat?: Nat;
     /** Quién tenía el Ranfurly Shield al empezar el año. */ shield?: string;
 }
@@ -246,7 +249,7 @@ function baseLevel(c: Career, id: string): number {
     return !crossed(c, id) ? raw : amateurs(c) ? toLocal(raw) : toWorld(raw);
 }
 function known(c: Career, id: string): Club | undefined {
-    const q = findClub(c.sport, id) ?? c.guests?.find((x) => x.id === id);
+    const q = especial(id) ?? findClub(c.sport, id) ?? c.guests?.find((x) => x.id === id);
     return q && !c.real && id.startsWith('propio-') ? plain(c, q) : q;
 }
 /** Un club creado, como juega en Mi Club: jugadores genéricos del nivel de la división de Desarrollo, tenga lo que tenga en el editor. */
@@ -262,7 +265,7 @@ const crossed = (c: Career, id: string) => c.sport === 'rugby' && amateurs(c) !=
  *
  * El handicap es de Mi Club, en rugby: los clubes de tu división te juegan a mitad de camino entre su nivel y el tuyo,
  * así armar un equipo fuerte no deja sin rival. Entre ellos, y en la tabla, cada uno vale lo suyo. Viene puesto y se
- * puede sacar al llegar a Primera.
+ * puede sacar al llegar a Primera. Las Leyendas no lo llevan: juegan siempre con su valoración.
  */
 /** Si se juega en una liga amateur de América. */
 export function amateurs(c: Career): boolean {
@@ -313,7 +316,7 @@ function abroad(c: Career, id: string): Club {
 /** Un club que ya no está en el catálogo no rompe la partida: juega con otro nombre. */
 const lost = (c: Career, id: string): Club => ({ id, name: 'Club invitado', short: 'INV', kit: { a: '#5b6670', b: '#ffffff', shorts: '#5b6670', pattern: 'liso' }, level: 50, gender: c.gender, group: 'propio' });
 /** El del catálogo. En Mi Club, los retoques cambian el nombre y la camiseta, no los jugadores. */
-function catalogue(c: Career, id: string): Club | undefined { const q = known(c, id), own = q && c.real?.squads?.[id]; if (own) return { ...q, squad: own.l, level: own.lv }; return q?.squad && !c.real && !isOwn(id) ? { ...q, level: originalClub(c.sport, id)?.level ?? q.level, squad: undefined } : q; }
+function catalogue(c: Career, id: string): Club | undefined { if (id.startsWith('esp-')) return known(c, id); const q = known(c, id), own = q && c.real?.squads?.[id]; if (own) return { ...q, squad: own.l, level: own.lv }; return q?.squad && !c.real && !isOwn(id) ? { ...q, level: originalClub(c.sport, id)?.level ?? q.level, squad: undefined } : q; }
 export const clubOf = (c: Career, id: string): Club => (isForeign(id) ? foreign(c, id) : id === ME ? c.you : foreignOf(id) ? abroad(c, id) : catalogue(c, id) ?? lost(c, id));
 /** Los del torneo que juega el club. */
 export const leagueOf = (c: Career): string[] => (c.div < 0 ? c.cont : c.divs[c.div]);
@@ -480,7 +483,7 @@ function openSeason(c: Career, rng: Rng) {
     if (c.champs) dateCup(c, 0);
     if (c.real) for (let n = 0; n < Math.ceil(Math.log2(Math.max(1, titleCut(c)))); n++) c.cal.push({ k: 'copa', n });
     if (!c.real) { for (const r of Object.keys(c.mundo!).sort() as Region[]) c.mundo![r] = c.mundo![r]!.map((d) => shuffle(d, lot)); }
-    c.day = 0; c.results = []; c.closed = null; delete c.done; delete c.tell; delete c.sev; delete c.nat; if (c.ut) c.ut.bought = 0;
+    c.day = 0; c.results = []; c.closed = null; delete c.done; delete c.tell; delete c.sev; delete c.nat; delete c.ico; if (c.ut) c.ut.bought = 0;
     for (const p of c.squad) { p.pj = 0; p.goals = 0; delete p.min; p.energy = 100; p.inj = 0; delete p.ban; delete p.sel; }
     c.signed = 0; c.bid = null; c.threads = c.threads.filter((t) => alive(t, scene(c)));
     refreshMarket(c, rng);
@@ -1626,10 +1629,15 @@ export function openPack(prev: Career, pack: Pack): Career {
     // Lo que trae cada sobre del año ya está decidido: volver a una copia de la partida no lo cambia.
     const rng = createRng(hashSeed(`sobre:${openSeed(c)}:${pack}:${nth}`)); ut.seen = { ...ut.seen, [pack]: nth + 1 };
     if (own > 0) ut.own[pack] = own - 1; else { ut.bought++; c.credits -= packCost(pack, shop); }
-    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(levelOf(at, q.id)), squad: (q) => teamFor(at, q.id).players, mine: c.squad.filter((p) => p.club) });
+    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(levelOf(at, q.id)), squad: (q) => teamFor(at, q.id).players, mine: c.squad.filter((p) => p.club), legends: legendsFor(c) });
     ut.open = { pack, cards: out.cards, ...(out.rep.length ? { rep: out.rep } : {}) };
     if (out.rep.length) (c.tr ??= { list: [], buy: null }).list.push(...out.cards.filter((p) => out.rep.includes(p.id)).map((p) => ({ p: { ...p }, rep: true, cap: cardSale(pack, p, shop) })));
     return c;
+}
+/** Las leyendas que todavía no están en el club, como se guardan en esta partida. */
+export function legendsFor(c: Career): Player[] {
+    if (c.sport !== 'rugby' || c.gender !== 'm') return [];
+    const { fulls } = taken(c), up = amateurs(c); return legendsLeft((f, l) => fulls.has(nameOf({ first: f, last: l }))).map((q) => (up ? locally(legendPlayer(q), LOCAL_TOP) : legendPlayer(q)));
 }
 /** Los del sobre abierto que todavía son para decidir: los repetidos ya están en la lista de traspasos. */
 export const freshCards = (c: Career): Player[] => { const o = c.ut?.open; return o ? o.cards.filter((p) => !o.rep?.includes(p.id)) : []; };

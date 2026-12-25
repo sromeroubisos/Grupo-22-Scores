@@ -12,9 +12,10 @@ export const WINDOW = 2, MAX_AWAY = 5;
 const NORTH = ['top14', 'prem', 'urc'], SIX = ['ENG', 'FRA', 'IRL', 'ITA', 'SCO', 'WAL'];
 export const windowsOf = (league: string, rounds: number): Window[] => (NORTH.includes(league) && rounds >= 12 ? [{ at: Math.round(rounds * 0.3), name: 'la ventana de noviembre' }, { at: Math.round(rounds * 0.62), name: 'el Seis Naciones', only: SIX }] : []);
 /** A quiénes se llevan: los que están en la lista de su selección o llegaron a ese nivel. Nunca más de los que el puesto aguanta. */
+/** Una leyenda ya no juega en su selección. */
 export function calledAway(squad: Player[], land: string, formation: string, w: Window): { p: Player; land: string }[] {
     const slots = slotsOf('rugby', formation), out: { p: Player; land: string }[] = [];
-    const l = squad.map((p) => ({ p, land: p.from ?? land })).filter((q) => !q.p.inj && (!w.only || w.only.includes(q.land))).map((q) => {
+    const l = squad.map((p) => ({ p, land: p.from ?? land })).filter((q) => !q.p.inj && !q.p.leg && (!w.only || w.only.includes(q.land))).map((q) => {
         const id = `nat-${q.land.toLowerCase()}`, nat = findClub('rugby', id), listed = (squadOf(id)?.[q.p.pos] ?? []).some((k) => initialOf(k) === initialOf({ first: q.p.aka?.[0] ?? q.p.first }) && k.last === (q.p.aka?.[1] ?? q.p.last));
         return { ...q, by: nat ? ovr(q.p) - nat.level + (listed ? 6 : 0) : -99 };
     }).filter((q) => q.by >= 0).sort((a, b) => b.by - a.by || a.p.id.localeCompare(b.p.id));

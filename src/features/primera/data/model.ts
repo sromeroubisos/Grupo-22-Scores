@@ -92,6 +92,8 @@ export interface Player {
     look: Look;
     /** País, si vino de afuera. */
     from?: string;
+    /** Una leyenda del rugby (`legends.ts`): tiene su carta y no se vende en el mercado de traspasos. */
+    leg?: 1;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
     /** Temporada en curso. */
     pj: number;
@@ -200,6 +202,13 @@ export function realNames(id: string, squad: Player[], more = 0): Player[] {
     const home = countryOf(id, id.startsWith('nat-') ? 'sel' : 'pro');
     return squad.map((p) => { const n = at[p.pos] ?? 0, q = l[p.pos]?.[n]; at[p.pos] = n + 1; return q ? asKnown(p, q, home, more) : p; });
 }
+/** Un jugador de verdad suelto, con su valoración justa y los demás datos de su nombre: es siempre el mismo. */
+export function starPlayer(id: string, pos: Pos, q: Known, land: string): Player {
+    const p = asKnown(makePlayer(createRng(hashSeed(`suelto:${q.first} ${q.last}:${pos}`)), id, pos, q.ovr, 'm', 28, land), q, land, 0), sk = { ...p.sk };
+    // Cerca del tope las habilidades se recortan y la cuenta queda corta: se completa con las que todavía pueden subir.
+    for (let n = 0; n < 60; n++) { const by = Math.sign(q.ovr - ovr({ ...p, sk })); if (!by) break; for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
+    return { ...p, sk, pot: Math.max(q.ovr, p.pot + q.ovr - ovr(p)) };
+}
 /** `p` con el nombre, la edad, la cara y la valoración de `q`. La cara sale del nombre: es la misma en el club y en la selección. */
 function asKnown(p: Player, q: Known, home: string, more: number): Player {
     const sk = { ...p.sk }, want = clamp(q.ovr + more, 20, 98), folk = folkOf(q.from ?? home), rng = createRng(hashSeed(`cara:${q.first} ${q.last}`));
@@ -295,7 +304,8 @@ export function squadIn(sport: Sport, club: Club, level: number, formation: stri
 /* ---------- equipos ---------- */
 export interface Club {
     id: string; name: string; short: string; kit: Kit; /** En la escala mundial (`scale.ts`), igual que el plantel si tiene uno propio. */ level: number; gender: Gender;
-    group: 'club' | 'pro' | 'sel' | 'propio';
+    /** `esp`: los que no juegan ninguna liga (`especiales.ts`). */
+    group: 'club' | 'pro' | 'sel' | 'propio' | 'esp';
     /** Equipos armados a mano: el plantel con sus nombres. */
     squad?: Player[];
     tactics?: Tactics;
@@ -427,10 +437,10 @@ export function toMatchTeam(sport: Sport, club: Club, level = club.level, year?:
 }
 /** Los clubes de la división más alta de cada torneo, y los profesionales: juegan siempre en una cancha buena. */
 let best: Set<string> | null = null;
-const onLawn = (club: Club) => club.group === 'pro' || club.group === 'sel' || (best ??= new Set([...LEAGUES.rugby, ...LEAGUES.hockey].filter((l) => !l.up).flatMap((l) => l.clubs))).has(club.id);
+const onLawn = (club: Club) => club.group === 'pro' || club.group === 'sel' || club.group === 'esp' || (best ??= new Set([...LEAGUES.rugby, ...LEAGUES.hockey].filter((l) => !l.up).flatMap((l) => l.clubs))).has(club.id);
 /** El mismo equipo en la escala de los datos: el de los amateurs de América, en la local. Es el de las carreras. */
 export function rawTeam(sport: Sport, club: Club, level = rawFor(sport, club), year?: number): MatchTeam {
-    const tactics = clubTactics(sport, club), team = club.squad?.slice(0, STARTERS[sport] + BENCH[sport]), stadium = club.ground?.size ?? sizeFor(level, club.group === 'sel'), lawn = onLawn(club) ? { turf: Math.max(LAWN, stadium) } : null;
+    const tactics = clubTactics(sport, club), team = club.squad?.slice(0, STARTERS[sport] + BENCH[sport]), stadium = club.ground?.size ?? sizeFor(level, club.group === 'sel' || club.group === 'esp'), lawn = onLawn(club) ? { turf: Math.max(LAWN, stadium) } : null;
     return {
         id: club.id, name: club.name, short: club.short, kit: club.kit, tactics,
         // El retocado a mano también sube y baja con su selección o su club.

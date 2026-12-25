@@ -1,0 +1,20 @@
+/* El partido contra las Leyendas y la lista de todas. */
+.page { height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; padding: max(12px, var(--st)) max(20px, var(--sr)) max(14px, var(--sb)) max(20px, var(--sl)); }
+.page:has(.cards) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.page p { margin: 0; } .page .lead { max-width: 62ch; justify-self: center; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.face { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; } .face > b { font-size: 30px; font-weight: 900; color: #ffe14d; }
+.side { min-height: 0; display: grid; justify-items: center; gap: 4px; text-align: center; } .side > :is(canvas, img) { width: auto; height: min(38cqh, 210px); } .side strong { font-size: 21px; font-weight: 900; line-height: 1.1; } .side span { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.foot { display: flex; justify-content: center; gap: 10px; } .foot button { flex: 0 1 340px; } .foot button + button { flex: 0 1 170px; min-height: 58px; }
+.cards { --w: min(24cqw, 38cqh, 260px); min-height: 0; display: flex; justify-content: center; align-items: center; gap: calc(var(--w) * .16); padding-top: 10px; }
+.cards button { position: relative; width: var(--w); aspect-ratio: 200 / 280; padding: 0; background: none; border: 0; opacity: .62; transform: scale(.92); transition: transform .2s ease-out, opacity .2s ease-out; animation: sube .45s calc(var(--i) * 110ms) cubic-bezier(.2, .9, .3, 1) backwards; }
+.cards button[aria-checked='true'] { opacity: 1; transform: none; } .cards button:focus-visible { outline: 3px solid #fff; outline-offset: 5px; border-radius: 12px; }
+@keyframes sube { from { opacity: 0; transform: translateY(40px) scale(.86); } }
+.mid { display: grid; justify-items: center; gap: 8px; } .mid b { font-size: 60px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.list li { display: grid; grid-template-columns: 44px 28px minmax(0, 1fr); align-items: center; gap: 11px; min-height: 54px; padding: 5px 12px 5px 5px; background: var(--card); border-radius: 10px; } .list li[data-me] { box-shadow: inset 0 0 0 2px var(--gold); }
+.list b { display: grid; place-items: center; height: 44px; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; background: #f6eed8; color: #2b2008; border-radius: 7px; }
+.list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list strong { font-size: 16px; font-weight: 800; line-height: 1.2; } .list small { font-size: 13px; color: var(--dim); }
+@container (max-height: 460px) { .page { gap: 7px; } .page .lead { font-size: 15px; } .side strong { font-size: 18px; } .side span { font-size: 15px; } .foot button, .foot button + button { min-height: 48px; } .mid b { font-size: 46px; } .mid svg { width: 64px; height: 64px; } }
+@container (min-width: 1000px) and (min-height: 560px) { .page .lead { font-size: 22px; } .cards { --w: min(24cqw, 44cqh, 380px); } .side { gap: 10px; } .side > :is(canvas, img) { height: min(44cqh, 360px); } .side strong { font-size: 32px; } .side span { font-size: 24px; } .face > b { font-size: 48px; } .mid b { font-size: 104px; } .mid svg { width: 150px; height: 150px; } }
+@container (max-width: 560px) { .cards { --w: 28cqw; } .face { gap: 8px; } .mid b { font-size: 34px; } }
+@media (prefers-reduced-motion: reduce) { .cards button { animation: none; transition: none; } }

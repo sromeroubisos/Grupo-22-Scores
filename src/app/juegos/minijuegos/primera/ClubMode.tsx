@@ -28,11 +28,14 @@ import { PartyWon, Trophy } from './CupWon';
 import Bracket from './Bracket';
 import DevEditor, { DevStart, NewTeam, newTeam, type Dev } from './Desarrollo';
 import type { Taller } from './DivisionEditor';
+import IconFin from './IconFin';
 import SevenFin, { sevenLabel } from './SevenFin';
+import { iconsLabel, iconsOn } from '@/features/primera/season/iconos';
 import { sevensOn } from '@/features/primera/season/sevens';
 import { circuitIn, nationalNow, nationalOf, nationalOn, openNational, qualified, sealNational } from '@/features/primera/season/nacional';
 import Nacional, { nationalLabel } from './Nacional';
-import SeasonEnd, { ChampionNote, moveText, SeasonStart } from './SeasonEnd';
+import { canDraw } from './video';
+import SeasonEnd, { ChampionNote, moveText, SeasonStart, type Extra } from './SeasonEnd';
 import Fixture from './Fixture';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { Arrow, Confirm, Icon, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
@@ -75,14 +78,11 @@ const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
 const VIEWS: View[] = ['tabla', 'playoffs', 'partidos', 'goleo'];
 const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', mercado: 'Mercado', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', objetivos: 'Objetivos', partidos: 'Partidos', goleo: 'Goleadores', torneo: 'Torneo', copas: 'Copas', otros: 'Otros torneos', editar: 'Editar', estadio: 'Estadio y obras', club: 'Instalaciones', tecnicos: 'Cuerpo técnico', historia: 'Historia' };
 
-/** Sin WebGL 2 el partido no se puede dibujar: ahí volver no es abandonar. */
-const canDraw = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
-
 type Props = { /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
 /** Mi Club y el Modo carrera. En una liga amateur con handicap, las valoraciones se muestran en la escala mundial. */
 export default function ClubMode(p: Props) { return <Escala local={!!p.career && amateurs(p.career)}><Hub {...p} /></Escala>; }
 function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, onBack }: Props) {
-    const [tab, setTab] = useState<Tab>('inicio'), [playing, setPlaying] = useState(false), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false);
+    const [tab, setTab] = useState<Tab>('inicio'), [playing, setPlaying] = useState(false), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false);
     /** El equipo que se está mirando, el otro torneo abierto y qué parte. */
     const [team, setTeam] = useState<string | null>(null), [tour, setTour] = useState<string | null>(null), [view, setView] = useState<View>('tabla');
     useBack(career && tab === 'otros' && tour && !team ? () => setTour(null) : null);
@@ -120,10 +120,15 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     if (draft && c.closed && c.draft?.now) return <DraftRoom c={c} onChange={onChange} onBack={() => pasar(() => { setDraft(false); setTab('inicio'); }, true)} />;
     if (seven && sevensOn(c)) return <SevenFin c={c} prefs={prefs} onChange={onChange} onBack={() => pasar(() => { setSeven(false); setTab('inicio'); }, true)} />;
     if (seven && nationalNow(c)) return <Nacional c={c} onChange={onChange} onBack={() => pasar(() => { setSeven(false); setTab('inicio'); }, true)} />;
-    const toSeven = nationalOn(c) ? { label: nationalLabel(c, circuitIn(c)!.name), main: qualified(c) && !nationalNow(c)?.l.champion, onOpen: () => pasar(() => { onChange(openNational(turnOf(c) ? seeTurn(c) : c, prefs)); setSaid(null); setSeven(true); }) } : sevensOn(c) ? { label: sevenLabel(c), onOpen: () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); setSeven(true); }) } : undefined;
+    // El partido empezado también se abre solo: ahí se resuelve que se lo abandonó.
+    if ((icons || c.ico?.live && !c.ico.r) && iconsOn(c)) return <IconFin c={c} prefs={prefs} onChange={onChange} onBack={() => pasar(() => { setIcons(false); setTab('inicio'); }, true)} />;
+    const open = (set: (v: boolean) => void) => () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); set(true); });
+    const torneo: Extra | undefined = nationalOn(c) ? { label: nationalLabel(c, circuitIn(c)!.name), main: qualified(c) && !nationalNow(c)?.l.champion, onOpen: () => pasar(() => { onChange(openNational(turnOf(c) ? seeTurn(c) : c, prefs)); setSaid(null); setSeven(true); }) } : sevensOn(c) ? { label: sevenLabel(c), onOpen: open(setSeven) } : undefined;
+    /** Lo que se puede jugar con la temporada cerrada: las Leyendas, si ganaste el Mundial de Clubes, y el nacional o los sevens. */
+    const extras: Extra[] = [...(iconsOn(c) ? [{ label: iconsLabel(c), onOpen: open(setIcons) }] : []), ...(torneo ? [torneo] : [])];
     const toDraft = c.closed && c.draft?.now && !draftOver(c.draft.now) ? () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); setDraft(true); }) : undefined;
     const turn = turnOf(c), seen = () => { setSaid(null); setTab('inicio'); onChange(seeTurn(c)); };
-    if (turn === 'fin') return <SeasonEnd c={c} seven={toSeven} onDraft={toDraft} due={expiring(c).length} onClose={seen} onNext={() => { setSaid(null); setTab('inicio'); onChange(nextSeason(sealNational(c))); }} />;
+    if (turn === 'fin') return <SeasonEnd c={c} extras={extras} onDraft={toDraft} due={expiring(c).length} onClose={seen} onNext={() => { setSaid(null); setTab('inicio'); onChange(nextSeason(sealNational(c))); }} />;
     // Donde hay playoffs, el cuadro va al lado de la tabla.
     const tabs = (l: Tab[]) => { const q = l.filter((t) => ((t !== 'sobres' && t !== 'traspasos') || c.ut)); return hasPlayoffs(c) && q.includes('torneo') ? [q[0], 'torneo' as const, ...q.slice(1).filter((t) => t !== 'torneo')] : q; };
     // Lo que espera una respuesta antes de la próxima fecha.
@@ -140,7 +145,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
         <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(PARTS.find((q) => q.id === id)!.tabs[0])} items={PARTS.map((q) => ({ id: q.id, label: q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'fichajes' ? (c.closed ? expiring(c).length : 0) + packs : 0 }))} />
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-tab={tab}>
             {inTour ? <nav className={k.sub} aria-label={inTour.name}><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{!inTour.knockout && (['tabla', ...(inTour.cut > 1 ? ['playoffs' as const] : []), 'partidos', 'goleo'] as const).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{q === 'tabla' ? 'Tabla' : q === 'playoffs' ? 'Playoffs' : q === 'goleo' ? 'Goleadores' : 'Partidos'}</span></button>)}</nav> : part.tabs.length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && hasPlayoffs(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
-            {tab === 'inicio' && <Home onDraft={toDraft} seven={toSeven} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { onChange(begin(c)); setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
+            {tab === 'inicio' && <Home onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { onChange(begin(c)); setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
             {tab === 'plantel' && <Squad c={c} onChange={onChange} />}
             {tab === 'inferiores' && <Divisions c={c} />}
             {tab === 'prospectos' && <Prospects c={c} onChange={onChange} />}
@@ -215,7 +220,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
 }
 
 /* ---------- inicio ---------- */
-function Home({ onDraft, seven, onTeam, c, said, onSay, onSim, prefs, onPrefs, onChange, onPlay, onTab }: { /** Falta elegir en el draft. */ onDraft?: () => void; /** Los sevens de fin de temporada. */ seven?: { label: string; onOpen: () => void; main?: boolean }; /** Lo último que pasó, en una línea. */ said: string | null; onSay: (t: string | null) => void; onSim: () => void; onTab: (t: Tab) => void; onTeam: (id: string) => void; c: Career; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Career) => void; onPlay: () => void }) {
+function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, onChange, onPlay, onTab }: { /** Falta elegir en el draft. */ onDraft?: () => void; /** Lo que se puede jugar con la temporada cerrada. */ extras: Extra[]; /** Lo último que pasó, en una línea. */ said: string | null; onSay: (t: string | null) => void; onSim: () => void; onTab: (t: Tab) => void; onTeam: (id: string) => void; c: Career; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Career) => void; onPlay: () => void }) {
     const n = nextMatch(c), rows = standings(c), name = (id: string) => clubOf(c, id).name;
     const S = STARTERS[c.sport], count = (q: Career) => q.squad.slice(0, S).filter((p) => p.energy < 60).length, tired = count(c), out = c.squad.slice(0, S).find((p) => p.inj), hurt = !!out;
     const f = c.gender === 'f', who = `${out?.sel ? 'convocad' : out?.ban ? 'suspendid' : 'lesionad'}${f ? 'a' : 'o'}`;
@@ -251,9 +256,9 @@ function Home({ onDraft, seven, onTeam, c, said, onSay, onSim, prefs, onPrefs, o
                 <p className={champ ? k.champ : undefined}>{champ && <Trophy kit={c.you.kit} size={64} />}<strong>{champ ? (c.gender === 'f' ? 'Campeonas' : 'Campeones') : `${c.closed.pos}º`}</strong>{divisionName(c.closed.div, c)}. {moveText(c)}</p>
                 <p>{c.closed.conti && `${contiName(c)}: ${c.closed.conti.toLowerCase()}. `}{!c.real ? `${cupName(c)}: ${c.closed.cup.toLowerCase()}.${c.closed.local ? ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.` : ''}` : c.closed.cup !== 'No jugó' && `Por el título: ${c.closed.cup.toLowerCase()}.`}{c.real && c.closed.local && ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.`}{c.closed.cups?.map((t) => ` ${t}: campeón.`).join('')}{c.closed.champs && ` ${c.closed.extra ?? WORLD_CUP}: ${c.closed.champs.toLowerCase()}.`}{c.closed.top && ` ${c.closed.top.name} fue quien más anotó, con ${c.closed.top.g}.`}{c.closed.star && ` La figura del año: ${c.closed.star}.`}</p>
                 {onDraft && <button type="button" className={s.go} onClick={onDraft}>Ir al draft</button>}
-                {seven?.main && <button type="button" className={onDraft ? s.alt : s.go} onClick={seven.onOpen}>{seven.label}</button>}
-                <button type="button" className={onDraft || seven?.main ? s.alt : s.go} onClick={() => { if (due > 0) setSure(true); else { onSay(null); onChange(nextSeason(sealNational(c))); } }}>Empezar la temporada {c.season + 1}{onDraft && ' sin elegir'}</button>
-                {seven && !seven.main && <button type="button" className={s.alt} onClick={seven.onOpen}>{seven.label}</button>}
+                {extras.filter((q) => q.main).map((q) => <button key={q.label} type="button" className={onDraft ? s.alt : s.go} onClick={q.onOpen}>{q.label}</button>)}
+                <button type="button" className={onDraft || extras.some((q) => q.main) ? s.alt : s.go} onClick={() => { if (due > 0) setSure(true); else { onSay(null); onChange(nextSeason(sealNational(c))); } }}>Empezar la temporada {c.season + 1}{onDraft && ' sin elegir'}</button>
+                {extras.filter((q) => !q.main).map((q) => <button key={q.label} type="button" className={s.alt} onClick={q.onOpen}>{q.label}</button>)}
                 <button type="button" className={s.alt} onClick={() => onChange(reopenTurn(c))}>Ver el resumen del año</button>
             </article> : n ? <article className={k.big}>
                 <h3>{n.label}</h3>

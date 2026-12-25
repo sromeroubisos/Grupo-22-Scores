@@ -7,6 +7,7 @@
 :is(.front, .halo)[data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }
 :is(.front, .halo)[data-tier='plata'] { --c: #c6d0d7; --c2: #b0bcc4; --k: #1a262e; --e: #fff; --t: #e4ebef; }
 :is(.front, .halo)[data-tier='oro'] { --c: #ffce35; --c2: #f2b714; --k: #2c2000; --e: #fff0b3; --t: #ffe48a; }
+:is(.front, .halo)[data-tier='leyenda'] { --c: #f6eed8; --c2: #eadcb4; --k: #2b2008; --e: #d9a514; --t: #ffe9a6; }
 :is(.front, .halo)[data-tier='platino'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
 
 .full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
@@ -22,7 +23,7 @@
 /* La foto pasa el borde de arriba: la cabeza asoma. */
 .shot { position: absolute; left: -2%; right: -6%; bottom: 29.5%; clip-path: inset(-12% 6.5% 0 2.8%); } .shot canvas { display: block; width: 100%; }
 .rate { position: absolute; top: 10.5%; left: 5%; display: grid; color: var(--k); } .rate b { font-size: .22em; font-weight: 900; letter-spacing: -.05em; }
-.crest { position: absolute; top: 29%; left: 6%; width: .18em; } .crest canvas { display: block; width: 100%; height: auto; }
+.crest { position: absolute; top: 29%; left: 6%; width: .18em; } .crest :is(canvas, img) { display: block; width: 100%; height: auto; }
 /* De qué club viene: un rótulo blanco sobre la foto, arriba del nombre. */
 .from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
 /* Uno que ya tenés: lo dice donde iría el puesto. */

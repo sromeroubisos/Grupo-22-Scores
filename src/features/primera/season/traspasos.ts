@@ -28,8 +28,9 @@ const open = (prev: Career) => { const c = copy(prev); return { c, tr: (c.tr ??=
 const find = (c: Career, pid: string) => trOf(c).list.findIndex((q) => q.p.id === pid);
 export const liveOf = (c: Career) => trOf(c).list.filter((q) => q.net);
 
+const NO_LEGEND = 'Las leyendas no van al mercado';
 /** Por qué uno del plantel no puede pasar a la lista, o null. */
-export const listBlock = (c: Career, pid: string): string | null => (!c.ut ? 'Los traspasos son de Mi Club' : trOf(c).list.length >= LIST ? 'La lista está completa' : sellBlock(c, pid));
+export const listBlock = (c: Career, pid: string): string | null => (!c.ut ? 'Los traspasos son de Mi Club' : trOf(c).list.length >= LIST ? 'La lista está completa' : c.squad.find((q) => q.id === pid)?.leg ? NO_LEGEND : sellBlock(c, pid));
 export function toList(prev: Career, pid: string): Career {
     if (listBlock(prev, pid)) return prev;
     const { c, tr } = open(prev), bio = c.files[pid], p = drop(c, c.squad.findIndex((q) => q.id === pid));
@@ -61,10 +62,10 @@ export function quick(prev: Career, pid: string): Career {
 
 /* ---------- los del sobre abierto ---------- */
 /** Por qué uno del sobre no puede ir a la lista, o null. */
-export const cardBlock = (c: Career): string | null => (trOf(c).list.length >= LIST ? 'La lista está completa' : null);
+export const cardBlock = (c: Career, p?: Pick<Player, 'leg'>): string | null => (p?.leg ? NO_LEGEND : trOf(c).list.length >= LIST ? 'La lista está completa' : null);
 /** Del sobre a la lista de traspasos, sin pasar por el plantel. Los repetidos ya están ahí. */
 export function listCard(prev: Career, pid: string): Career {
-    if (cardBlock(prev) || !freshCards(prev).some((q) => q.id === pid)) return prev;
+    if (cardBlock(prev, freshCards(prev).find((q) => q.id === pid)) || !freshCards(prev).some((q) => q.id === pid)) return prev;
     const { c, tr } = open(prev), o = c.ut!.open!, card = o.cards.find((q) => q.id === pid)!; c.news = [];
     // Firma y sale en el mismo momento: así su club pone a otro, y si vuelve al plantel sigue a precio de sobre.
     welcome(c, card, o.pack); const bio = c.files[pid], p = drop(c, c.squad.length - 1); delete c.files[pid]; tr.list.push({ p, bio });

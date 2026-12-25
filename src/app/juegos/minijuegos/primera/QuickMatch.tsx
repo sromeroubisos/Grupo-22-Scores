@@ -3,6 +3,7 @@
 
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { awayKit, CLUBS, faceOff, toMatchTeam, toSevenTeam, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
+import { especiales } from '@/features/primera/data/especiales';
 import { zoneOf } from '@/features/primera/data/leagues';
 import { esClasico, rivalDe } from '@/features/primera/data/clasicos';
 import { listed } from '@/features/primera/data/regions';
@@ -23,10 +24,10 @@ export const SEVEN_TIME = [{ id: '120', label: '2 min' }, { id: '180', label: '3
 export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Buscador de equipos: el mismo para partido rápido y para armar ligas. */
-export function TeamPicker({ among, just, level, sport, gender, value, onPick, own, only, skip, tall }: { /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
+export function TeamPicker({ among, just, level, sport, gender, value, onPick, own, only, skip, tall, esp }: { /** También los que no juegan ninguna liga: las Leyendas, el World XV y los hemisferios. */ esp?: boolean; /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
     const [group, setGroup] = useState<Club['group'] | 'torneo'>(among ? 'torneo' : only ?? (skip === 'sel' ? 'club' : 'sel')), [q, setQ] = useState(''), [more, setMore] = useState(false);
-    const all = useMemo(() => [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip && (!just || just.includes(c.id))).map((c) => (level ? { ...c, level: level(c) } : c)), [sport, gender, own, only, skip, just, level]);
-    const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
+    const all = useMemo(() => [...own, ...CLUBS[sport], ...(esp ? especiales(sport) : [])].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip && (!just || just.includes(c.id))).map((c) => (level ? { ...c, level: level(c) } : c)), [sport, gender, own, only, skip, just, level, esp]);
+    const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['esp', 'Especiales'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
     const found = all.filter((c) => (q ? norm(`${c.name} ${zoneOf(c.id)}`).includes(norm(q)) : group === 'torneo' ? among?.includes(c.id) : c.group === (groups.some(([g]) => g === group) ? group : groups[0]?.[0]))).sort(listed(sport)), list = more ? found : found.slice(0, 120);
     const on = (id: string) => (Array.isArray(value) ? value.includes(id) : value === id);
     return <div className={s.picker} data-tall={tall || undefined}>
@@ -59,7 +60,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     const [open, setOpen] = useState<0 | 1 | null>(null);
     const [seed, setSeed] = useState<number | null>(null);
     /** Los de al lado, por nivel, adentro del mismo grupo: a esos llevan las flechas. */
-    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && c.group === teams[i].group).sort(listed(sport)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
+    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...(teams[i].group === 'esp' ? especiales(sport) : CLUBS[sport])].filter((c) => c.gender === gender && c.group === teams[i].group).sort(listed(sport)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
     const near = seed === null ? ([0, 1] as const).flatMap((i) => [-1, 1].map((by) => ({ i, c: beside(i, by) }))).filter((q) => q.c) : [];
     /** Al cambiar tu equipo, enfrente se pone su clásico, salvo que ya hayas elegido con quién. */
     const versus = (i: 0 | 1, c: Club) => (i === side && !eligio ? rivalDe(sport, c) : null);
@@ -98,6 +99,6 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
             <Stepper label="Duración" value={String(secs)} onChange={(v) => set(seven ? { seven: Number(v) } : { seconds: Number(v) })} options={seven ? SEVEN_TIME : LENGTHS} />
         </div>
         <div className={k.play}><button type="button" className={s.go} disabled={same} onClick={() => { if (!prefs.met && !seven) onPrefs({ ...prefs, met: true, ...(fresh ? { difficulty: 'facil', seconds: 240 } : {}) }); again(); }}>{same ? 'Elegí dos equipos distintos' : 'Jugar'}</button></div>
-        {open !== null && <Sheet wide title={open ? 'Equipo visitante' : 'Equipo local'} onClose={() => setOpen(null)}><TeamPicker sport={sport} gender={gender} own={own} value={teams[open].id} onPick={(c) => { put(open, c); setOpen(null); }} /></Sheet>}
+        {open !== null && <Sheet wide title={open ? 'Equipo visitante' : 'Equipo local'} onClose={() => setOpen(null)}><TeamPicker esp sport={sport} gender={gender} own={own} value={teams[open].id} onPick={(c) => { put(open, c); setOpen(null); }} /></Sheet>}
     </section>;
 }

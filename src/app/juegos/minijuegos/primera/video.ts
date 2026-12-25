@@ -55,3 +55,5 @@ export function guess(coarse: boolean): Quality {
 /** Qué cuerpos bajar en este equipo: el celular se queda con los livianos. */
 export const BODY: Record<Quality, 0 | 1 | 2> = { baja: 0, media: 1, alta: 2 };
 export function bodyLevel() { const q = loadVideo().quality; return BODY[q === 'auto' ? guess(matchMedia('(pointer: coarse)').matches) : q]; }
+/** Sin WebGL 2 el partido no se puede dibujar: ahí volver no es abandonar. */
+export const canDraw = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };

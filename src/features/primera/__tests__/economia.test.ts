@@ -129,9 +129,9 @@ test('las partidas guardadas de antes se abren, y una obra empezada no tarda má
 });
 test('esperar los cuarenta partidos para revender un sobre tampoco es negocio', () => {
     for (const sport of both) for (const { id } of packsFor(sport)) {
-        const c = { ...mine(sport), credits: 1e6 }; let back = 0; const N = 14;
-        for (let i = 0; i < N; i++) { const o = openPack({ ...c, open: { ...c.open!, seed: 500 + i * 7919 } }, id); back += freshCards(o).reduce((v, p) => v + salePrice(p), 0); }
-        // Lo que se gana es menos de lo que deja un partido, y mientras tanto cobran sueldo.
-        const gain = back / N - packCost(id, shopOf(c)); assert.ok(gain < purse(c) * 0.9, `${sport} ${id}: ${Math.round(gain)}`);
+        const c = { ...mine(sport), credits: 1e6 }; let back = 0, pay = 0; const N = 60;
+        for (let i = 0; i < N; i++) { const o = openPack({ ...c, open: { ...c.open!, seed: 500 + i * 7919 } }, id); for (const p of freshCards(o)) { back += salePrice(p); pay += salaryOf(c, p).plays * CAP_GAMES; } }
+        // En esos cuarenta partidos cobran sueldo, y es más de lo que se gana.
+        const gain = (back - pay) / N - packCost(id, shopOf(c)); assert.ok(gain < 0, `${sport} ${id}: ${Math.round(gain)}, de sueldos ${Math.round(pay / N)}`);
     }
 });

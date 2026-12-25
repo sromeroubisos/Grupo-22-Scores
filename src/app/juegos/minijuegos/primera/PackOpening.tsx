@@ -7,12 +7,13 @@ import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player }
 import { freshCards, keepBlock, salaryOf, saleOf, shopOf, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
 import { cardBlock, quickValue, trOf } from '@/features/primera/season/traspasos';
-import { cardSale, tierOf, TIERS, type Pack } from '@/features/primera/season/packs';
+import { cardSale, cardTier, TIERS, type Pack } from '@/features/primera/season/packs';
 import { contrast } from '@/features/primera/render/figure';
 import { useEscala } from './escala';
 import Face from './Face';
 import { Icon } from './menu';
 import { Shield } from './Shield';
+import { teamFlag } from '@/features/primera/data/flags';
 import { useBack } from './ui';
 import s from './game.module.css';
 import g from './packs.module.css';
@@ -31,16 +32,19 @@ export function PackArt({ pack, sport }: { pack: Pack; sport: string }) {
 }
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
-/** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. */
+/** El país de una leyenda: en su carta va la camiseta de su selección. */
+export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
+/** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda tiene el suyo. */
 export function PlayerCard({ c, p, rep }: { c: Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> }; p: Player; rep?: boolean }) {
-    const see = useEscala(), id = useId(), v = ovr(p), club = p.club ? findClub(c.sport, p.club) : undefined, t = tierOf(see(v), c.sport), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
+    const see = useEscala(), id = useId(), v = ovr(p), club = p.leg ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, flag = p.leg && club ? teamFlag(club.id) : undefined, t = cardTier(p, see(v), c.sport), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
     return <span className={g.front} data-tier={t.id}>
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
             {[-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={kit} p={p} /></span>
         <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--k)" /><path d="M0 192h200v5H0z" fill="var(--e)" /></g></svg>
         <span className={g.rate}><b>{see(v)}</b></span>
-        {club && <span className={g.crest}><Shield name={club.name} kit={club.kit} size={64} big /></span>}
+        {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
+        {club && <span className={g.crest}>{flag ? <img src={flag} alt="" width={64} height={46} loading="lazy" decoding="async" /> : <Shield name={club.name} kit={club.kit} size={64} big />}</span>}
         {club && <span className={g.from}><span data-long={club.name.length > 15 || undefined}>{club.name}</span></span>}
         <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : POS_LABEL[p.pos]}</small></span>
     </span>;
@@ -114,7 +118,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         return () => { cancelAnimationFrame(raf); see.disconnect(); };
     }, [step, count]);
     const tear = () => { if (quieta()) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
-    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', mine = trOf(c).list.find((q) => q.p.id === p.id), pay = mine ? quickValue(mine) : cardSale(open.pack, p, shopOf(c)), full = mine ? null : cardBlock(c);
+    const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', mine = trOf(c).list.find((q) => q.p.id === p.id), pay = mine ? quickValue(mine) : cardSale(open.pack, p, shopOf(c)), full = mine ? null : cardBlock(c, p);
     /** Primero se ve adónde van las cartas y recién después pasa. */
     const ir = (a: Vuelo['a'], cards: Player[], then: () => void) => { setSure(null); if (vuelo) return; if (quieta() || !cards.length) { then(); return; } setLlegan(0); setVuelo({ a, at: cards.map((q) => l.indexOf(q)), pay: cards.map((q) => (q.id === p.id ? pay : cardSale(open.pack, q, shopOf(c)))), then }); };
     // Al plantel van de la más floja a la mejor: la buena se guarda última.
@@ -122,8 +126,8 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
     return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" data-vuela={vuelo?.a} aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : vuelo ? () => ya.current?.() : undefined}>
         <div ref={stage} className={g.stage}>
-            {best && <i className={g.halo} data-tier={tierOf(see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
-            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${tierOf(see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
+            {best && <i className={g.halo} data-tier={cardTier(l[0], see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
+            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${cardTier(q, see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
         {vuelo && <><i className={g.boca} aria-hidden="true" /><div ref={caja} className={g.caja} style={vuelo.a === 'plantel' ? { '--f': c.you.kit.a, '--t': contrast(c.you.kit.a) } as CSSProperties : undefined} aria-hidden="true">
@@ -134,7 +138,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltar</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure === 'una' ? ir('venta', [p], () => onSell(p.id)) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!vuelo} onClick={keep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>

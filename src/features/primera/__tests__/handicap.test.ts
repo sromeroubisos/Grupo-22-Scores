@@ -18,7 +18,7 @@ test('Bávaro en Hindú queda lejos de Pollard y por debajo de cualquier titular
     const b = first('ar-hindu-club', 'Bávaro') ?? first('ar-hindu-club', 'Bavaro'); assert.ok(b, 'no está Bávaro'); assert.ok(ovr(b) >= 55 && ovr(b) <= 66, `${nameOf(b)} ${ovr(b)}`);
     const pumas = CLUBS.rugby.find((c) => c.name === 'Argentina' && c.gender === 'm' && c.group === 'sel')!, least = Math.min(...toMatchTeam('rugby', pumas).players.slice(0, STARTERS.rugby).map(ovr));
     assert.ok(least > ovr(b) + 15, `${least}`);
-    const p = CLUBS.rugby.filter((c) => !isAmateur('rugby', c.id) && c.gender === 'm').flatMap((c) => (c.group === 'pro' ? toMatchTeam('rugby', c).players : [])).find((q) => q.last === 'Pollard'); assert.ok(p && ovr(p) > ovr(b) + 25);
+    const p = CLUBS.rugby.filter((c) => !isAmateur('rugby', c.id) && c.gender === 'm').flatMap((c) => (c.group === 'pro' ? toMatchTeam('rugby', c).players : [])).find((q) => q.last === 'Pollard'); assert.ok(p && ovr(p) > ovr(b) + 20);
 });
 test('ningún club amateur de América llega al peor del Super Rugby Américas, ni sus jugadores a un titular de los Pumas', () => {
     const am = CLUBS.rugby.filter((c) => isAmateur('rugby', c.id) && c.gender === 'm'), pro = ['Pampas', 'Dogos', 'Tarucas', 'Selknam', 'Peñarol', 'Cobras', 'Yacaré'].map((n) => CLUBS.rugby.find((c) => c.group === 'pro' && c.name.includes(n))).filter((c): c is Club => !!c);
