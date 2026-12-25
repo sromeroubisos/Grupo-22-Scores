@@ -562,6 +562,8 @@ export class RugbyMatch extends Match {
         this.ball = { x: x - at * 0.4, y: 0.2, z: 0, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
         this.ctl = team === this.human ? k.i : this.human >= 0 ? this.at(this.human as Side, 14).i : -1;
     }
+    /** Hasta dónde llega una salida larga: la cámara se abre para eso antes de cargar y no hace falta que corra detrás de la marca. */
+    longest: { x: number; z: number } | null = null;
     private stepRestart(inp: Input) {
         const r = this.restartInfo, at = this.att(r.team), k = this.at(r.team, 9);
         let shot = -1, aim = 0;
@@ -570,7 +572,7 @@ export class RugbyMatch extends Match {
             this.meter = { kind: 'power', v: r.power, label: 'Mantené Patear, apuntá y soltá' };
             this.steer(inp, at, 0.85);
             aim = this.aim;
-            const [mx, mz] = this.dropSpot(r.x, at, inp.b.down ? r.power : 0.45, aim); this.mark = { x: mx, z: mz, r: 1.7 };
+            const [mx, mz] = this.dropSpot(r.x, at, inp.b.down ? r.power : 0.45, aim), [fx, fz] = this.dropSpot(r.x, at, Math.max(0.9, r.power), aim); this.mark = { x: mx, z: mz, r: 1.7 }; this.longest = { x: fx, z: fz };
             if (inp.b.up && this.pt > 0.3) shot = Math.max(0.05, r.power);
             else if (this.pt > 14 && !inp.b.down) shot = 0.6;
         } else if (this.pt < 0.05 && this.human >= 0) this.say(`Patea ${this.teams[r.team].name}`, this.opt.start && this.made ? 'Ahora aguantá hasta el final' : 'Ubicate para recibirla', 'info');

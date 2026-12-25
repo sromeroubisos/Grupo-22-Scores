@@ -44,6 +44,19 @@ function reel(seed: number): Shot[] {
     }
     return out;
 }
+/** En la salida la cámara ya está abierta antes de cargar: la marca se ve hasta la fuerza máxima. */
+test('en la salida se ve dónde cae, desde que se empieza a cargar hasta el final', () => {
+    for (const id of ['tv', 'opuesta', 'esquina', 'detras', 'hombro'] as const) for (const [name, w, h] of SCREENS.slice(0, 2)) {
+        const i = emptyInput(), eye = lens(w, h); let n = 0, m = new RugbyMatch(A, B, { seed: 1, seconds: 90, difficulty: 'normal', human: 0 });
+        for (let seed = 2; !m.longest; seed++) { m = new RugbyMatch(A, B, { seed, seconds: 90, difficulty: 'normal', human: 0 }); m.step(i); }
+        for (let k = 0; k < 170 && m.phase === 'restart'; k++) {
+            i.b.hit = k === 110; if (k >= 110) { i.b.down = true; i.b.held += 1 / 60; }
+            m.step(i); if (!m.mark) break; const f = snap(m), VP = eye(f, { mode: m.cam, at: m.camAt, shake: 0, id, zoom: 1, attack: m.att(0), tight: false, me: m.ctl, aim: m.longest, defend: false }, k / 60); if (k < 90) continue;
+            for (const [what, at] of [['marca', [m.mark.x, 0, m.mark.z]], ['jugador', [m.bodies[m.ctl].x, 1, m.bodies[m.ctl].z]]] as [string, P3][]) { const p = seen(VP, at); assert.ok(p.w > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1, `${id} ${name}, cuadro ${k}, ${what}: ${p.x.toFixed(2)} ${p.y.toFixed(2)}`); } n++;
+        }
+        assert.ok(n > 60, `${id}: ${n}`);
+    }
+});
 const REELS = [1, 2, 3].map(reel);
 /** Al cambiar de jugador, la cámara tarda un momento en llegar. */
 const GRACE = 40;
@@ -63,7 +76,7 @@ test('en las patadas, el que manejás está siempre en pantalla: con todas las c
                 if (b.w > 0 && Math.abs(b.x) < 1 && Math.abs(b.y) < 1) ball++;
             });
         }
-        if (lost) bad.push(`${def.id} ${name}: ${lost} de ${n}, ${worst}`); if (w > h && ball / n < 0.85) bad.push(`${def.id} ${name}: la pelota se ve ${ball} de ${n}`);
+        if (lost) bad.push(`${def.id} ${name}: ${lost} de ${n}, ${worst}`); if (w > h && ball / n < 0.95) bad.push(`${def.id} ${name}: la pelota se ve ${ball} de ${n}`);
     }
     assert.deepEqual(bad, []);
 });

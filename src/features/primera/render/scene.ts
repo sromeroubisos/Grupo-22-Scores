@@ -412,6 +412,8 @@ export function density(cv: HTMLCanvasElement, top: number): number {
     const r = cv.getBoundingClientRect(), real = Math.max(r.width, r.height) / Math.max(1, cv.clientWidth, cv.clientHeight);
     return Math.min(devicePixelRatio || 1, top) * (real > 0.2 && real < 1 ? real : 1);
 }
+/** Con cuántos segundos de anticipación se abre la cámara para una patada que sube. */
+const AHEAD = 0.9;
 export type CamId = 'tv' | 'baja' | 'opuesta' | 'esquina' | 'detras' | 'frente' | 'hombro' | 'aerea';
 /** `dir` es hacia dónde mira: fijo, o según para dónde ataca tu equipo ('ataque' y 'contra'). */
 interface CamDef { id: CamId; label: string; hint: string; dir: [number, number] | 'ataque' | 'contra'; /** Cambia de rincón con el entretiempo: los palos del fondo son siempre los que atacás. */ turn?: boolean; d: number; h: number; ahead: number; fov: number; follow: number }
@@ -685,6 +687,8 @@ export class Scene {
                 // Patada en el aire o por salir: la cámara se aleja, sin girar, hasta que entran el que manejás, la pelota y el lugar donde cae. Si no alcanza, el jugador no se pierde nunca.
                 const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), to = aim ?? { x: b.x + b.vx * t, z: b.z + b.vz * t }, open = asp < 1 ? fov * 1.25 : fov;
                 const spots: Spot[] = [{ at: [Math.max(-62, Math.min(62, to.x)), 0, Math.max(-39, Math.min(39, to.z))], edge: [0.9, 0.86, 0.8] }, { at: [b.x, b.y, b.z], edge: [0.92, 0.9, 0.86] }];
+                // Subiendo, la cámara va adelante de la pelota: si la siguiera, se le escaparía por arriba.
+                if (b.vy > 0 && !aim) { const n = Math.min(AHEAD, b.vy / 9.8); spots.push({ at: [b.x + b.vx * n, b.y + (b.vy - 4.9 * n) * n, b.z + b.vz * n], edge: [0.92, 0.9, 0.86] }); }
                 if (me) for (const y of [0, 2.1]) spots.push({ at: [me.x, y, me.z], fixed: true, edge: [0.8, 0.78, 0.62] });
                 // Si justo quedó afuera (te tocó uno que estaba lejos), llega más rápido.
                 const late = !this.first && framing(this.eye as P3, this.look as P3, this.fov, asp, spots.filter((q) => q.fixed), 0).some((v) => Math.abs(v) > 0.05); if (late) this.air += (1 - this.air) * (1 - Math.exp(-dt * 8));
