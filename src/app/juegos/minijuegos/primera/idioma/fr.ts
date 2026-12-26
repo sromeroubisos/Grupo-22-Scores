@@ -3516,7 +3516,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': 'Six sélections de niveau proche.',
     'Seis zonas de cuatro, a una rueda.': 'Six poules de quatre, aller simple.',
     'Selec.': 'Sél.',
-    'Selecciones y torneos': 'Sélections et tournois',
     'Seleccionados de uniones': 'Sélections des unions',
     'Selecciones': 'Sélections',
     'Selección': 'Sélection',

@@ -3516,7 +3516,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': '六支水平相近的国家队。',
     'Seis zonas de cuatro, a una rueda.': '六组，每组四队，单循环。',
     'Selec.': '国家队',
-    'Selecciones y torneos': '国家队与赛事',
     'Seleccionados de uniones': '各协会选拔队',
     'Selecciones': '国家队',
     'Selección': '国家队',

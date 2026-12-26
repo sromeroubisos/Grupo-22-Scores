@@ -3516,7 +3516,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': 'Sechs Nationalteams auf ähnlichem Niveau.',
     'Seis zonas de cuatro, a una rueda.': 'Sechs Vierergruppen, eine Runde.',
     'Selec.': 'Nat.',
-    'Selecciones y torneos': 'Nationalteams und Turniere',
     'Seleccionados de uniones': 'Auswahlteams der Verbände',
     'Selecciones': 'Nationalteams',
     'Selección': 'Nationalteam',

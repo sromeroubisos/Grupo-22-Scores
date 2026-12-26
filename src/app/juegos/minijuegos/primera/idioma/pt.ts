@@ -3516,7 +3516,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': 'Seis seleções de nível parecido.',
     'Seis zonas de cuatro, a una rueda.': 'Seis grupos de quatro, turno único.',
     'Selec.': 'Sel.',
-    'Selecciones y torneos': 'Seleções e torneios',
     'Seleccionados de uniones': 'Seleções das uniões',
     'Selecciones': 'Seleções',
     'Selección': 'Seleção',

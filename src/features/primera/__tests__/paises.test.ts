@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { flagOf } from '../data/flags.ts';
 import { applyDivisions, LEAGUES } from '../data/leagues.ts';
 import { CLUBS, type Club } from '../data/model.ts';
-import { internacional, paisesDe, SELECCIONES, UNIONES } from '../data/paises.ts';
+import { internacional, paisesDe, SELECCIONES, torneos, UNIONES } from '../data/paises.ts';
 import { landOf } from '../data/regions.ts';
 import { uniones } from '../data/uniones.ts';
 
@@ -38,12 +38,15 @@ test('una división armada a mano queda en el país de sus clubes', () => {
         assert.deepEqual(where('mia-a'), ['FRA']); assert.deepEqual(where('mia-b'), ['FRA']);
     } finally { applyDivisions('rugby', []); }
 });
-test('Internacional: las selecciones, y los torneos de varios países con todos sus equipos', () => {
-    const l = internacional('rugby', 'm', CLUBS.rugby).cartas; assert.deepEqual(l.slice(0, 4).map((c) => c.id), [SELECCIONES, 'sra', 'super-rugby', 'urc']);
-    assert.ok(l[0].clubs!.length > 100 && l[0].clubs!.every((c) => c.group === 'sel' && c.gender === 'm'));
-    for (const c of l.slice(1)) { assert.equal(c.clubs, undefined, c.id); assert.ok(new Set(c.ligas[0].clubs.map(landOf)).size > 1, c.id); }
-    // En hockey no hay ninguno: queda una sola carta y se entra derecho.
-    for (const g of ['f', 'm'] as const) assert.deepEqual(internacional('hockey', g, CLUBS.hockey).cartas.map((c) => c.id), [SELECCIONES]);
+test('Internacional es solo de las selecciones', () => {
+    for (const [sport, gender] of CASES) { const { cartas, sueltos } = internacional(gender, CLUBS[sport]); assert.deepEqual([cartas.map((c) => c.id), sueltos], [[SELECCIONES], []]); assert.ok(cartas[0].clubs!.length > 100 && cartas[0].clubs!.every((c) => c.group === 'sel' && c.gender === gender)); }
+});
+test('cada torneo de varios países es una carta más, con todos sus equipos', () => {
+    const l = torneos('rugby', 'm', CLUBS.rugby); assert.deepEqual(l.map((p) => p.code), ['sra', 'super-rugby', 'urc', 'supercopa', 'ae-west-asia']); assert.deepEqual(torneos('rugby', 'f', CLUBS.rugby).map((p) => p.code), ['cef-celtic', 'auf-super']);
+    // Con una sola carta adentro se entra derecho a los clubes, y no se confunde con ningún país.
+    for (const p of l) { assert.equal(p.cartas.length, 1, p.code); assert.equal(p.cartas[0].clubs, undefined, p.code); assert.ok(new Set(p.cartas[0].ligas[0].clubs.map(landOf)).size > 1, p.code); }
+    const lands = new Set(paisesDe('rugby', 'm', CLUBS.rugby).map((p) => p.code)); assert.ok(!l.some((p) => lands.has(p.code)));
+    for (const g of ['f', 'm'] as const) assert.deepEqual(torneos('hockey', g, CLUBS.hockey), []);
 });
 test('los seleccionados de las uniones están en la Argentina, en su propio torneo', () => {
     const ar = paisesDe('rugby', 'm', [...CLUBS.rugby, ...uniones('rugby')])[0].cartas; assert.deepEqual(ar.slice(0, 3).map((c) => c.id), ['sra', UNIONES, 'ar-urba-top14']); assert.equal(ar[1].clubs!.length, 25);

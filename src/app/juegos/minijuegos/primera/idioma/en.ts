@@ -3438,7 +3438,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': 'Six national teams at a similar level.',
     'Seis zonas de cuatro, a una rueda.': 'Six pools of four, single round.',
     'Selec.': 'Int\'l',
-    'Selecciones y torneos': 'National teams and tournaments',
     'Seleccionados de uniones': 'Union representative teams',
     'Selecciones': 'National teams',
     'Selección': 'Selection',

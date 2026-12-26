@@ -1,6 +1,7 @@
 /*
  * Los equipos como se buscan: primero el país y adentro sus ligas. Los torneos de varios países (el Super Rugby Américas,
- * el URC) están enteros en Internacional, junto con las selecciones, y en cada país solo con los equipos de ahí. Puro.
+ * el URC) son una carta más, al lado de los países, y en cada país están solo con los equipos de ahí. Internacional es de
+ * las selecciones. Puro.
  */
 import { LEAGUES, partOf, systemOf, type RealLeague } from './leagues.ts';
 import { CLUBS, type Club, type Gender, type Sport } from './model.ts';
@@ -28,10 +29,12 @@ function landsIn(sport: Sport, l: RealLeague): string[] {
     const near = LEAGUES[sport].find((q) => q !== l && q.zone === l.zone && of(q).length); return near ? of(near) : [HOME];
 }
 
-/** Las selecciones y los torneos de varios países. */
-export function internacional(sport: Sport, gender: Gender, all: readonly Club[]): Pais {
-    const here = all.filter((c) => c.gender === gender), ids = new Set(here.map((c) => c.id)), ligas = ENTRE.flatMap((id) => LEAGUES[sport].filter((l) => l.id === id && l.gender === gender && l.clubs.some((q) => ids.has(q))));
-    return { code: MUNDO, name: 'Internacional', cartas: [{ id: SELECCIONES, porZona: false, ligas: [], clubs: here.filter((c) => c.group === 'sel') }, ...ligas.map((l): Carta => ({ id: l.id, porZona: false, ligas: [l] }))], sueltos: [] };
+/** Las selecciones. */
+export const internacional = (gender: Gender, all: readonly Club[]): Pais => ({ code: MUNDO, name: 'Internacional', cartas: [{ id: SELECCIONES, porZona: false, ligas: [], clubs: all.filter((c) => c.group === 'sel' && c.gender === gender) }], sueltos: [] });
+/** Los torneos de varios países, cada uno como si fuera un país más: el código es el de su liga. */
+export function torneos(sport: Sport, gender: Gender, all: readonly Club[]): Pais[] {
+    const ids = new Set(all.map((c) => c.id));
+    return ENTRE.flatMap((id) => LEAGUES[sport].filter((l) => l.id === id && l.gender === gender && l.clubs.some((q) => ids.has(q)))).map((l) => ({ code: l.id, name: l.name, cartas: [{ id: l.id, porZona: false, ligas: [l] }], sueltos: [] }));
 }
 /** Los países con clubes: la Argentina primero y después en el orden de sus selecciones, el mismo de la carta Internacional. */
 export function paisesDe(sport: Sport, gender: Gender, all: readonly Club[]): Pais[] {

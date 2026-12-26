@@ -3516,7 +3516,6 @@ export const DIC: Diccionario = {
     'Seis selecciones de nivel parecido.': '実力の近い6つの代表チーム。',
     'Seis zonas de cuatro, a una rueda.': '4チームずつの6プール、1回戦総当たり。',
     'Selec.': '代表',
-    'Selecciones y torneos': '代表チームと大会',
     'Seleccionados de uniones': '各協会の選抜チーム',
     'Selecciones': '代表チーム',
     'Selección': '代表招集',
