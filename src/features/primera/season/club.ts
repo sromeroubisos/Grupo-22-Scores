@@ -19,6 +19,7 @@ import type { Nat } from './nacional.ts';
 import type { Sev } from './sevens.ts';
 import type { Ico } from './iconos.ts';
 import { especial } from '../data/especiales.ts';
+import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros } from '../data/origen.ts';
 import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
 import { alive, cashOf, costOf, DILEMMAS, drawDilemma, type Ask, type Effect, type Thread, type When } from './decisions.ts';
@@ -120,7 +121,7 @@ export interface Career {
 }
 export type World = Partial<Record<Region, string[][]>>;
 /** Una partida guardada con una versión anterior, puesta al día; null si no se puede. */
-export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? greener(noMarket(byRating(q))) : q); }
+export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? greener(noMarket(homeward(byRating(q)))) : q); }
 const stageOf = (c: Pick<Career, 'fac' | 'works'>, id: Build) => (id === 'estadio' ? c.fac.estadio : c.works[id]);
 /** ¿Es una división de las más altas de su torneo? En el NOA lo son el Regional A, el Anual Tucumano y la Liga Norte Grande. */
 const topFlight = (c: Career, div: number) => (c.real ? (c.real.noa ? [0, 4, 5].includes(div) : (c.real.tiers[div]?.up ?? 0) < 0) : div === 0);
@@ -419,11 +420,12 @@ function keepGuests(c: Career) {
 /** La misma gente que ese club tiene en los demás modos, y tres más para completar el plantel. */
 function realSquad(sport: Sport, club: Club, level: number, formation: string, rng: Rng): Player[] {
     const from = origin(club), land = countryOf(club.id, club.group), at = (i: number) => (typeof from === 'string' ? from : from[i % from.length]);
-    const l = makeSquad(sport, club.id, level, club.gender, formation, 0, from), lasts = new Set(l.map((p) => p.last)), fulls = new Set(l.map((p) => `${p.first} ${p.last}`));
+    const off = sport === 'rugby' && club.gender === 'm' ? awayFrom(club.id) : undefined, l = makeSquad(sport, club.id, level, club.gender, formation, 0, from, off), lasts = new Set(l.map((p) => p.last)), fulls = new Set(l.map((p) => `${p.first} ${p.last}`));
     const out = l.map((p, i) => (at(i) === 'ARG' ? p : { ...p, from: at(i) }));
     const more = spare(club.id, l);
     for (let i = 0; i < 3; i++) { const p = makePlayer(rng, `${club.id}-x${i}`, more[i] ?? rng.pick(POSITIONS[sport]), level - 5, club.gender, rng.int(18, 22), land); if (land !== 'ARG') p.from = land; out.push(rename(rng, p, club.gender, lasts, fulls)); }
-    return realNames(club.id, out, 0);
+    // Si faltan los de la franquicia, los demás ya vienen con la fuerza del club: solo se les pone nombre a los tres del final.
+    return off ? [...out.slice(0, l.length), ...realNames(club.id, out, 0, off).slice(l.length)] : realNames(club.id, out, 0);
 }
 /** La copa que esa división comparte con otras, si la hay. */
 const commonOf = (c: Pick<Career, 'real'>, div: number) => c.real?.cups?.find((q) => q.in.includes(c.real!.tiers[div]?.id));
@@ -884,9 +886,12 @@ export const groundOf = (c: Career): Ground => ({ ...c.you.ground, size: c.fac.e
 export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c, id)): MatchTeam {
     const ground = id === ME ? playedOn(c) : undefined;
     if (ground) return { id: ME, name: c.you.name, short: c.you.short, kit: c.you.kit, players: c.squad.map((p) => { const up = loyalty(c.files[p.id]), sk = { ...p.sk }; if (up) for (const k of Object.keys(sk).sort() as SkillKey[]) sk[k] = clamp(sk[k] + up, 12, roof(c)); return { ...p, sk }; }), tactics: c.tactics, stadium: ground.size!, ground };
-    const club = clubOf(c, id), t = crossed(c, id) ? teamAs(c.sport, club, amateurs(c), level) : rawTeam(c.sport, club, level), slots = slotsOf(c.sport, t.tactics.formation), left = c.gone?.[id];
+    const club = clubOf(c, id), men = c.sport === 'rugby' && c.gender === 'm' && !club.squad, off = men && c.real ? awayFrom(id) : undefined;
+    const t = crossed(c, id) ? teamAs(c.sport, club, amateurs(c), level, off) : rawTeam(c.sport, club, level, undefined, off), slots = slotsOf(c.sport, t.tactics.formation), left = c.gone?.[id];
+    // El Super Rugby Américas es del Modo carrera: en Mi Club, su gente juega en su club.
+    if (men && !c.real) t.players = withPros(id, t.players, slots.length);
     if (topFlight(c, c.divs.findIndex((d) => d.includes(id)))) t.ground = { ...t.ground, turf: Math.max(LAWN, t.ground?.turf ?? t.stadium) };
-    if (left) t.players = without(t.players, left, id, c.gender, countryOf(id, club.group));
+    if (left) t.players = without(t.players, men && !c.real ? left.map((n) => prosOf(id).find((q) => q.was === n)?.key ?? n) : left, id, c.gender, countryOf(id, club.group));
     // El que se fue juega ahí de verdad, si le da para ser titular.
     const old = c.ex.filter((q) => q.club === id);
     if (old.length) {
@@ -1615,6 +1620,27 @@ function byRating(c: Career): Career {
     const own: Ut['own'] = {}; for (const size of ['bronce', 'plata', 'oro'] as const) { const n = c.ut.own[size] ?? 0, id = prizePack(c, size); if (n) own[id] = (own[id] ?? 0) + n; }
     return { ...c, ut: { ...c.ut, own, abs: 2 } };
 }
+/** En Mi Club ya no hay Super Rugby Américas: a los que salieron de una de esas franquicias les queda el club del que vienen. Nadie se va del plantel. */
+function homeward(c: Career): Career {
+    if (c.real || c.sport !== 'rugby' || c.gender !== 'm') return c;
+    const from = (p: Player) => !!p.club && isFranchise(p.club), l = [...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...(c.ut?.open?.cards ?? [])];
+    if (!l.some(from) && !c.ut?.album.some(isFranchise) && !Object.keys(c.gone ?? {}).some(isFranchise)) return c;
+    const at = (p: Player): Player => { if (!from(p)) return p; const { club, ...rest } = p, [first, last] = p.aka ?? [p.first, p.last], home = originOf(club!, `${first} ${last}`); return home ? { ...rest, club: home } : rest; };
+    const o: Career = { ...c, squad: c.squad.map(at) };
+    if (c.tr) o.tr = { ...c.tr, list: c.tr.list.map((q) => ({ ...q, p: at(q.p) })) };
+    if (c.ut) {
+        // En el álbum, cada franquicia deja su lugar al club de uno de los suyos: la cuenta no baja.
+        const album = c.ut.album.filter((id) => !isFranchise(id)), here = new Set([...album, ...o.squad.map((p) => p.club)]);
+        for (const id of c.ut.album.filter(isFranchise)) { const homes = [...new Set(proCards(id).map((p) => p.club!))].filter((q) => !album.includes(q)), q = homes.find((x) => here.has(x)) ?? homes[0]; if (q) album.push(q); }
+        o.ut = { ...c.ut, album, open: c.ut.open && { ...c.ut.open, cards: c.ut.open.cards.map(at) } };
+    }
+    if (c.gone) {
+        const gone: Record<string, string[]> = {};
+        for (const [id, names] of Object.entries(c.gone)) for (const n of names) { const to = isFranchise(id) ? originOf(id, n) : id; if (to) (gone[to] ??= []).push(n); }
+        o.gone = gone;
+    }
+    return o;
+}
 /** Por qué no se puede abrir, o null. */
 export function packBlock(c: Career, pack: Pack): string | null {
     if (!c.ut) return 'Los sobres son de Mi Club';
@@ -1633,10 +1659,16 @@ export function openPack(prev: Career, pack: Pack): Career {
     // Lo que trae cada sobre del año ya está decidido: volver a una copia de la partida no lo cambia.
     const rng = createRng(hashSeed(`sobre:${openSeed(c)}:${pack}:${nth}`)); ut.seen = { ...ut.seen, [pack]: nth + 1 };
     if (own > 0) ut.own[pack] = own - 1; else { ut.bought++; c.credits -= packCost(pack, shop); }
-    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(levelOf(at, q.id)), squad: (q) => teamFor(at, q.id).players, mine: c.squad.filter((p) => p.club), legends: legendsFor(c) });
+    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(levelOf(at, q.id)), squad: (q) => cardsFrom(at, q.id), mine: c.squad.filter((p) => p.club), legends: legendsFor(c) });
     ut.open = { pack, cards: out.cards, ...(out.rep.length ? { rep: out.rep } : {}) };
     if (out.rep.length) (c.tr ??= { list: [], buy: null }).list.push(...out.cards.filter((p) => out.rep.includes(p.id)).map((p) => ({ p: { ...p }, rep: true, cap: cardSale(pack, p, shop) })));
     return c;
+}
+/** Los que pueden salir en una carta de ese club. Los de una franquicia salen con el club del que vienen y lo que valen en ella, así que no se repiten entre los de su club. */
+function cardsFrom(c: Career, id: string): Player[] {
+    if (c.sport !== 'rugby' || c.gender !== 'm') return teamFor(c, id).players;
+    if (isFranchise(id)) return proCards(id).filter((p) => !c.gone?.[p.club!]?.includes(full(p))).map((p) => (amateurs(c) ? locally(p, LOCAL_TOP) : p));
+    const pros = new Set(prosOf(id).map((q) => q.key)); return teamFor(c, id).players.filter((p) => !pros.has(full(p)));
 }
 /** Las leyendas que todavía no están en el club, como se guardan en esta partida. */
 export function legendsFor(c: Career): Player[] {
@@ -1666,6 +1698,8 @@ export function join(c: Career, p: Player, bio?: Bio) {
     c.squad.push({ ...p }); c.files[p.id] = bio ? { ...bio, end: Math.max(bio.end, now) } : { since: now, yrs: 0, pj: 0, g: 0, end: now + 1 };
     if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return;
     const at = teamFor(c, p.club).players.findIndex((q) => nameOf(q) === nameOf(p));
+    // El de una franquicia que no entraba entre los del partido también deja su club: no vuelve a salir en un sobre.
+    if (at < 0 && prosOf(p.club).some((q) => q.key === full(p)) && !c.gone?.[p.club]?.includes(full(p))) c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(p)] };
     if (at >= 0) { c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(teamFor(c, p.club).players[at])] }; c.news.push(`${clubOf(c, p.club).name} pone en su lugar a ${nameOf(teamFor(c, p.club).players[at])}.`); }
 }
 /** Lo que devuelven por los que quedan en el sobre. */

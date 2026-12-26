@@ -6,6 +6,7 @@ import { CODES, known, lastNames } from '../data/names.ts';
 import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
 import { toLocal } from '../data/scale.ts';
 import { allSquads } from '../data/squads.ts';
+import { homeOf, isFranchise } from '../data/origen.ts';
 
 /** Las cartas van siempre en la valoración que se ve, venga de la liga que venga (`data/scale.ts`). Es la segunda forma: la primera las mandaba como estaban guardadas. */
 export const MARKET = 2;
@@ -57,7 +58,9 @@ export function readCard(sport: Sport, gender: Gender, raw: unknown): Card | nul
 }
 /** El jugador de una carta, listo para jugar. */
 export function playerOf(c: Card, id: string): Player {
-    return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(c.club ? { club: c.club } : {}), ...(c.from ? { from: c.from } : {}) };
+    // Una carta puesta en venta cuando el Super Rugby Américas estaba en Mi Club dice la franquicia: se lee con el club del que viene.
+    const club = c.club && isFranchise(c.club) ? homeOf(c.club, `${c.f} ${c.l}`) : c.club;
+    return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(club ? { club } : {}), ...(c.from ? { from: c.from } : {}) };
 }
 
 /* ---------- los topes por persona: los aplica el servidor ---------- */

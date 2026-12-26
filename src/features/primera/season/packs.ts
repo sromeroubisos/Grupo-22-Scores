@@ -83,7 +83,7 @@ export function cardSale(pack: Pack, p: Player, w: Shop): number {
     return Math.max(5, Math.round((packCost(pack, w) * (rare ? 1.2 : 0.04 + 0.16 * k)) / 5) * 5);
 }
 
-/** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel, el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */
+/** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel (si uno trae `club`, la carta dice ese), el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */
 export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[]; /** Las leyendas que pueden salir. */ legends?: Player[] }
 /** Cinco de los planteles de verdad: cada uno juega hoy en el club que dice la carta. */
 export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { cards: Player[]; rep: string[] } {
@@ -108,7 +108,7 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
             const off = Math.min(...l.map((p) => Math.abs(worth(p) - level)));
             if (!best || off < best.off) best = { p: rng.pick(l.filter((p) => Math.abs(worth(p) - level) === off)), club, off };
         }
-        const { p: was, club } = best ?? { p: makePlayer(rng, 'x', rng.pick(POSITIONS[sport]), Math.round(w.into(level)), gender), club: home }, from = was.from ?? countryOf(club.id, club.group);
+        const { p: was, club: seen } = best ?? { p: makePlayer(rng, 'x', rng.pick(POSITIONS[sport]), Math.round(w.into(level)), gender), club: home }, club = (was.club && CLUBS[sport].find((q) => q.id === was.club)) || seen, from = was.from ?? countryOf(club.id, club.group);
         const same = fresh(was, nextId());
         // En rugby vale lo que vale en su club. En hockey, o si nadie entra en el tramo, se lo lleva a la valoración que tocó.
         const p = sport === 'rugby' && fits(worth(was)) ? same : atLevel(same, Math.round(w.into(level)), w.top);
