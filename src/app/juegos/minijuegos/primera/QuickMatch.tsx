@@ -6,11 +6,13 @@ import { awayKit, CLUBS, faceOff, toMatchTeam, toSevenTeam, type Club, type Gend
 import { especiales } from '@/features/primera/data/especiales';
 import { zoneOf } from '@/features/primera/data/leagues';
 import { esClasico, rivalDe } from '@/features/primera/data/clasicos';
+import { norm } from '@/features/primera/data/paises';
 import { listed } from '@/features/primera/data/regions';
 import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
 import { Escala } from './escala';
 import MatchScreen from './MatchScreen';
 import { Arrow, Sheet, Stepper } from './menu';
+import { PaisPicker } from './Paises';
 import { pasar } from './paso';
 import type { Prefs } from './storage';
 import { teamFlag } from '@/features/primera/data/flags';
@@ -20,14 +22,13 @@ import s from './game.module.css';
 import k from './menu.module.css';
 
 export const SEVEN_TIME = [{ id: '120', label: '2 min' }, { id: '180', label: '3 min' }, { id: '240', label: '4 min' }];
-/** Un nombre para buscar: sin tildes y en minúscula. */
-export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export { norm };
 
 /** Buscador de equipos: el mismo para partido rápido y para armar ligas. */
-export function TeamPicker({ among, just, level, sport, gender, value, onPick, own, only, skip, tall, esp }: { /** También los que no juegan ninguna liga: las Leyendas, el World XV y los hemisferios. */ esp?: boolean; /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
+export function TeamPicker({ among, just, level, sport, gender, value, onPick, own, only, skip, tall }: { /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
     const [group, setGroup] = useState<Club['group'] | 'torneo'>(among ? 'torneo' : only ?? (skip === 'sel' ? 'club' : 'sel')), [q, setQ] = useState(''), [more, setMore] = useState(false);
-    const all = useMemo(() => [...own, ...CLUBS[sport], ...(esp ? especiales(sport) : [])].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip && (!just || just.includes(c.id))).map((c) => (level ? { ...c, level: level(c) } : c)), [sport, gender, own, only, skip, just, level, esp]);
-    const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['esp', 'Especiales'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
+    const all = useMemo(() => [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip && (!just || just.includes(c.id))).map((c) => (level ? { ...c, level: level(c) } : c)), [sport, gender, own, only, skip, just, level]);
+    const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
     const found = all.filter((c) => (q ? norm(`${c.name} ${zoneOf(c.id)}`).includes(norm(q)) : group === 'torneo' ? among?.includes(c.id) : c.group === (groups.some(([g]) => g === group) ? group : groups[0]?.[0]))).sort(listed(sport)), list = more ? found : found.slice(0, 120);
     const on = (id: string) => (Array.isArray(value) ? value.includes(id) : value === id);
     return <div className={s.picker} data-tall={tall || undefined}>
@@ -99,6 +100,6 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
             <Stepper label="Duración" value={String(secs)} onChange={(v) => set(seven ? { seven: Number(v) } : { seconds: Number(v) })} options={seven ? SEVEN_TIME : LENGTHS} />
         </div>
         <div className={k.play}><button type="button" className={s.go} disabled={same} onClick={() => { if (!prefs.met && !seven) onPrefs({ ...prefs, met: true, ...(fresh ? { difficulty: 'facil', seconds: 240 } : {}) }); again(); }}>{same ? 'Elegí dos equipos distintos' : 'Jugar'}</button></div>
-        {open !== null && <Sheet wide title={open ? 'Equipo visitante' : 'Equipo local'} onClose={() => setOpen(null)}><TeamPicker esp sport={sport} gender={gender} own={own} value={teams[open].id} onPick={(c) => { put(open, c); setOpen(null); }} /></Sheet>}
+        {open !== null && <Sheet wide title={open ? 'Equipo visitante' : 'Equipo local'} onClose={() => setOpen(null)}><PaisPicker sport={sport} gender={gender} own={own} value={teams[open].id} onPick={(c) => { put(open, c); setOpen(null); }} /></Sheet>}
     </section>;
 }

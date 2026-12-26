@@ -1,0 +1,20 @@
+/* Las cartas de países y ligas del partido rápido. Los renglones de equipos son los de `.picker`. */
+.box { height: 100%; gap: 8px; }
+.head { display: flex; align-items: center; gap: 10px; } .head button { flex: none; }
+.head h4 { flex: 0 1 auto; min-width: 0; margin: 0; display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 900; line-height: 1.1; letter-spacing: -.012em; } .head h4 > :first-child { flex: none; } .head h4 span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.head input { flex: 1 1 190px; min-width: 150px; min-height: 44px; padding: 0 14px; background: var(--card); border: 2px solid var(--line); border-radius: 7px; }
+/* Las divisiones van en un renglón: si no entran, se corren con el dedo. */
+.divs { flex: none; overflow-x: auto; scrollbar-width: none; } .divs > div > span { display: none; } .divs > div > div { flex-wrap: nowrap; width: max-content; } .divs button { white-space: nowrap; }
+/* El borde de más deja lugar para la marca del foco. */
+.view { flex: 1; min-height: 0; margin: 0 -4px -4px; padding: 4px; overflow: auto; overscroll-behavior: contain; }
+.box .view ul { max-height: none; overflow: visible; }
+.box ul.tiles { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; } .box ul.tiles[data-ligas] { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.box .tiles li { display: grid; }
+.box .tiles button { min-height: 112px; flex-direction: column; justify-content: flex-start; gap: 3px; padding: 11px 8px 9px; text-align: center; border-radius: 10px; }
+.box .tiles .art { flex: none; height: 52px; margin-bottom: 4px; display: grid; place-items: center; }
+.tiles strong { font-size: 15px; font-weight: 800; line-height: 1.12; } .tiles small { font-size: 12.5px; font-weight: 500; line-height: 1.2; color: var(--dim); }
+@container (min-width: 1000px) and (min-height: 560px) {
+    .box { gap: 12px; } .head h4 { font-size: 24px; }
+    .box ul.tiles { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; } .box ul.tiles[data-ligas] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    .box .tiles button { min-height: 138px; padding: 18px 10px 12px; } .tiles strong { font-size: 17px; } .tiles small { font-size: 14px; }
+}
