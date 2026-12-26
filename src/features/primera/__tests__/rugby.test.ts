@@ -297,7 +297,8 @@ test('chocar siempre sin pasarla se paga, y un pase limpia la memoria', () => {
 });
 test('los gestos se ven: cinco tackles con agarre, levantadores en el line, y el amague se termina solo', () => {
     const how = new Set<number>(), seen = new Set<string>(); let pairs = 0;
-    for (const seed of [2, 7, 11]) {
+    // El de los tobillos sale una vez cada dos o tres partidos: se sigue hasta verlo, con un tope.
+    for (let seed = 1; seed <= 14 && (seed < 4 || how.size < 5 || !pairs); seed++) {
         const m = new RugbyMatch(team('A'), team('B'), { seed, seconds: 360, difficulty: 'normal', human: -1 }), i = emptyInput();
         for (let k = 0; k < 60 * 400 && !m.over; k++) {
             m.step(i);
@@ -731,4 +732,32 @@ test('cuando se roba una pelota, el aviso dice por qué y los números son los d
         if (t === 'Nadie llegó a limpiar') assert.equal(men[0], 0);
     }
     for (const t of ['La pescó', 'Nadie llegó a limpiar', 'Eran # contra #']) assert.ok(why.has(t), `faltó «${t}»: ${[...why]}`);
+});
+
+test('con la pelota esperando, el ruck queda quieto: nadie sigue de largo ni se corre al costado', () => {
+    for (let s = 1; s <= 24; s++) for (const attack of [0, 1] as Side[]) {
+        const { m } = ruck(s, attack), i = emptyInput(), at = m.att(attack), sumar = s % 3;
+        // Se suma gente hasta el final: el último viene corriendo cuando la pelota ya está para salir.
+        for (let k = 0; k < 600 && m.phase === 'ruck'; k++) { feed(i.a, sumar > 0 && k % 40 === 39); m.step(i); }
+        if (m.phase !== 'base' || m.poss !== attack) continue;
+        feed(i.a, false); const r = m.ruck!, was = r.joined.map((j) => ({ ...m.bodies[j] }));
+        // El rival la juega cuando quiere: se mira mientras dure. La propia espera hasta cinco segundos.
+        for (let k = 0; k < 290 && m.phase === 'base'; k++) {
+            m.step(i); if (m.phase !== 'base') break;
+            r.joined.forEach((j, n) => {
+                const b = m.bodies[j]; if (b.lock > 0) return; const e = `semilla ${s}, ataca ${attack}, paso ${k}, el ${b.num + 1} de ${b.team}`;
+                if (was[n].anim === 'bind') assert.ok(Math.hypot(b.x - was[n].x, b.z - was[n].z) < 0.75, `${e}: agarrado y se corrió`);
+                assert.ok(Math.hypot(b.x - r.x, b.z - r.z) < 4, `${e}: se fue de largo`);
+                if (k > 60) assert.ok((b.x - r.x) * (b.team === attack ? at : -at) < 0.3, `${e}: quedó del otro lado`);
+            });
+        }
+    }
+});
+
+test('el que venía de lejos cuando la pelota ya salió vuelve a su línea', () => {
+    const { m } = ruck(5, 0), i = emptyInput(); until(m, i, () => m.phase === 'ruck' && m.pt > 0.5);
+    const late = m.bodies.find((b) => b.team === 0 && b.num < 8 && b.lock <= 0 && !m.ruck!.joined.includes(b.i))!; late.x = -m.att(0) * 9; late.z = 9; late.vx = m.att(0) * 6; late.vz = -6; m.ruck!.joined.push(late.i); m.ruck!.T = m.pt + 0.1;
+    until(m, i, () => m.phase === 'base', 30); assert.ok(!m.ruck!.joined.includes(late.i));
+    for (let k = 0; k < 120 && m.phase === 'base'; k++) m.step(i);
+    assert.equal(m.phase, 'base'); assert.ok((late.x - m.ball.x) * m.att(0) < -0.5, 'quedó adelantado'); assert.ok(Math.hypot(late.vx, late.vz) < 5);
 });
