@@ -72,6 +72,7 @@ const NEAR = 60;
 const DRAG = { free: 18, full: 74 };
 /** Cómo se reparten los botones: lo que más se usa en cada momento queda abajo, donde descansa el pulgar. */
 function gripOf(sport: Sport, h: Hud): string {
+    if (h.phase === 'ruck' && h.arrows) return 'mio';
     if (h.phase === 'ruck' || h.phase === 'maul') return h.labels[1] === 'Pescar' ? 'pesca' : 'ruck';
     if (h.labels.filter(Boolean).length === 1 && !h.arrows) return 'uno';
     if (h.labels[1] === 'Tackle' || h.labels[1] === 'Quite' || h.labels[1] === 'Barrer') return 'defensa';
@@ -542,7 +543,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             const boot = m.sport === 'rugby' && !rp && m.human >= 0 && (m as Extra).poss === m.human && m.mark && m.mark.y === undefined && (m.meter?.kind === 'power' || m.phase === 'restart' || m.phase === 'touch') ? (m.phase === 'restart' && (m as Extra).longest) || { x: m.mark.x, z: m.mark.z } : null;
             // Los que no entran en la imagen no se arman. Cuando la cámara cambia de golpe van todos, hasta que se sepa a quién se ve.
             const holder = view.ball.holder, inView = whole > 0 ? view : { ...view, views: aLaVista(view.views, view.ball, (x, y, z) => scene.project(x, y, z), (v) => v.i === holder || v.i === m.ctl || !!v.gk) }; whole--;
-            scene.draw(inView, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck', duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
+            scene.draw(inView, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck' && (sport !== 'rugby' || (m as Extra).poss !== m.human), duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
@@ -564,7 +565,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 // Con el tiempo cumplido, el reloj va en rojo: queda la última jugada.
                 const up = String(timeUp(m)); if (clockEl.current && clockEl.current.parentElement!.dataset.up !== up) clockEl.current.parentElement!.dataset.up = up;
                 const deg = (q: number) => Math.round((Math.atan2(-fz * q, fx * q) * 180) / Math.PI);
-                const arrows: Hud['arrows'] = m.sport === 'rugby' && (labels[0] === 'Pase' || labels[0] === 'Anular' || labels[0] === 'Maul') && !m.choices ? [deg(-z), deg(z)] : null, sd = arrows ? (m as Extra).sides ?? [true, true] : [true, true], can: Hud['can'] = z > 0 ? [sd[0], sd[1]] : [sd[1], sd[0]];
+                const mio = m.phase === 'ruck' && (m as Extra).poss === m.human && !(dev.current === 'touch' && vid.current.pass === 'stick'); // en tu ruck ya se puede pedir el lado
+                const arrows: Hud['arrows'] = m.sport === 'rugby' && (mio || labels[0] === 'Pase' || labels[0] === 'Anular' || labels[0] === 'Maul') && !m.choices ? [deg(-z), deg(z)] : null, sd = arrows ? (m as Extra).sides ?? [true, true] : [true, true], can: Hud['can'] = z > 0 ? [sd[0], sd[1]] : [sd[1], sd[0]];
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
                 const outs = outsOf(m);
                 // React solo se entera cuando cambia algo que se lee.
@@ -756,7 +758,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {human >= 0 && !hud.choices && !hud.over && !hud.replay && (hud.arrows || hud.labels.some(Boolean)) && <div ref={btnsEl} className={`${s.btns} ${coarse ? '' : s.keys}`} data-sport={sport} data-grip={coarse ? gripOf(sport, hud) : undefined} data-pass={coarse && passing ? video.pass : undefined} style={coarse ? { '--pad': video.pad } as CSSProperties : undefined}>
                     {!coarse && (sport === 'hockey' ? hud.phase === 'play' : hud.phase === 'play' || hud.phase === 'base') && <span><Kbd>{device === 'pad' ? rotulo('RT', marca) : 'Shift'}</Kbd>Correr</span>}
                     {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[k]} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
-                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows ? s.extra : ''}`} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
+                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
                     {device === 'pad' && (hud.en === 'ataque' || hud.en === 'armar') && ([['rastron', 'Rastrón'], ['globo', 'Globo']] as const).map(([id, label]) => <span key={id}><Kbd>{boton('b', id)}</Kbd>{label}</span>)}
                     {/* El lugar vacío de la finta. Con Anular no va: ese botón ocupa el mismo sitio y el hueco se quedaba con el toque. */}
                     {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}

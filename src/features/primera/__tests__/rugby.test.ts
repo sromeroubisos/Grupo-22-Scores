@@ -424,7 +424,7 @@ const near = (seed: number, far: number) => {
 };
 test('el drop se canta desde el ruck: el apertura se para atrás y la recibe para patear', () => {
     let got = 0, kicked = 0;
-    for (let s = 0; s < 12; s++) {
+    for (let s = 0; s < 60; s++) {
         const { m } = near(40 + s, 20), i = emptyInput(); assert.equal(m.buttons[3], 'Drop');
         feed(i.d, true); m.step(i); feed(i.d, false); m.step(i); assert.match(m.notice!.text, /Drop cantado/);
         const ten = m.bodies[9]; let k = 0, held = 0;
@@ -434,7 +434,7 @@ test('el drop se canta desde el ruck: el apertura se para atrás y la recibe par
         }
         if ((m as unknown as { kick: { kind: string } | null }).kick?.kind === 'drop') kicked++;
     }
-    assert.ok(got >= 9, `la recibe ${got} de 12`); assert.ok(kicked >= 7, `patea ${kicked} de 12`);
+    assert.ok(got >= 45, `la recibe ${got} de 60`); assert.ok(kicked >= 35, `patea ${kicked} de 60`);
 });
 test('de lejos el drop no se puede cantar', () => { const { m } = near(60, 62); assert.equal(m.buttons[3], ''); });
 test('el lastimado sale con el juego parado, no vuelve, y sin cambios el equipo queda con uno menos', () => {

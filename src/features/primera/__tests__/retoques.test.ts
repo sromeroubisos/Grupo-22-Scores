@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { leagueById } from '../data/leagues.ts';
 import { defaultTactics, findClub, makeSquad, nameOf, type MatchTeam } from '../data/model.ts';
 import { DT, emptyInput, feed, type Body, type Input, type Side } from '../match/core.ts';
-import { RugbyMatch } from '../match/rugby.ts';
+import { RugbyMatch, SALIDA } from '../match/rugby.ts';
 import { packCareer, unpackCareer } from '../season/backup.ts';
 import { newCareer, renamePlayer } from '../season/club.ts';
 import { calledAway } from '../season/windows.ts';
@@ -81,17 +81,17 @@ test('el que la levanta del ruck tiene por lo menos un segundo para correr por e
 });
 
 /** Partidos enteros en los que, ruck por medio, sale con la pelota: corre un rato por atrás de su línea y encara. Cuántas veces salió, cuántas se escapó (doce metros o try) y cuántas lo tocaron antes de cruzar. */
-const charges = (games: number, behind: number) => {
+const charges = (games: number, behind: number, gap = 0) => {
     const got = { n: 0, out: 0, back: 0 };
     for (let g = 0; g < games; g++) {
-        const m = new RugbyMatch(side('A'), side('B'), { seed: 1 + g * 101, seconds: 240, difficulty: 'normal', human: 0 }) as unknown as Inside & { over: boolean; picks: number; solo: number }, inp = emptyInput(); let wait = 0, r = 0, go: { t: number; x: number; s: number; far: number; tk: number } | null = null;
+        const m = new RugbyMatch(side('A'), side('B'), { seed: 1 + g * 101, seconds: 240, difficulty: 'normal', human: 0 }) as unknown as Inside & { over: boolean; picks: number; solo: number; hueco: number }, inp = emptyInput(); let wait = 0, r = 0, go: { t: number; x: number; s: number; far: number; tk: number } | null = null;
         for (let k = 0; k < 60 * 900 && m.phase !== 'end' && !m.over; k++) {
             const at = m.att(0), mine = m.poss === 0, base = mine && m.phase === 'base' && !!m.ruck; if (base) { if (!wait) r++; wait++; } else wait = 0;
             inp.mx = inp.mz = 0; inp.pass = false; inp.side = 0; feed(inp.a, false); feed(inp.b, false); feed(inp.c, false); inp.sprint = true;
-            if (base && wait === 12) { if (r % 2) { inp.pass = true; inp.side = 1; } else { m.picks = m.solo = 0; feed(inp.c, true); go = { t: -1, x: 0, s: m.ball.z > 0 ? -1 : 1, far: 0, tk: 0 }; } }
+            if (base && wait === 12) { if (r % 2) { inp.pass = true; inp.side = 1; } else { m.picks = m.solo = 0; feed(inp.c, true); go = { t: -1, x: 0, s: gap ? m.hueco * gap : m.ball.z > 0 ? -1 : 1, far: 0, tk: 0 }; } }
             else if (go && m.phase === 'play' && m.poss === 0 && m.ball.holder >= 0) {
                 const c = m.bodies[m.ball.holder]; if (go.t < 0) { go.t = 0; go.x = c.x; go.tk = m.stats[1].a; }
-                const back = go.t < behind; inp.mx = back ? -at * 0.15 : at; inp.mz = back ? go.s : 0; go.t += DT; go.far = Math.max(go.far, (c.x - go.x) * at);
+                const back = go.t < behind; inp.mx = back ? at * (gap ? 0.35 : -0.15) : at; inp.mz = back ? go.s : gap ? go.s * 0.3 : 0; go.t += DT; go.far = Math.max(go.far, (c.x - go.x) * at);
                 if (back && m.stats[1].a !== go.tk) { got.back++; go.tk = m.stats[1].a; }
             } else if (go && go.t >= 0) { got.n++; if (go.far >= 12) got.out++; go = null; } else if (mine && m.phase === 'play') inp.mx = at;
             m.step(inp);
@@ -101,8 +101,32 @@ const charges = (games: number, behind: number) => {
     return got;
 };
 test('salir del ruck con la pelota: por atrás de la línea se corre libre, y para adelante se escapa a veces, no siempre', () => {
-    const on = charges(5, 0), back = charges(3, 0.7); assert.ok(on.n > 14 && back.n > 6, `${on.n} y ${back.n} salidas`);
+    const on = charges(9, 0), back = charges(5, 0.7); assert.ok(on.n > 14 && back.n > 6, `${on.n} y ${back.n} salidas`);
     assert.ok(on.out > 0 && on.out < on.n * 0.45, `se escapa ${on.out} de ${on.n}`); assert.equal(back.back, 0, 'lo tocan antes de cruzar la línea');
+});
+
+test('el aro marca un costado que de verdad está libre: por ahí se escapa mucho más que por el otro', () => {
+    const was = SALIDA.hueco; SALIDA.hueco = { rapida: 1, media: 1, lenta: 1 };
+    try {
+        const yes = charges(8, 0.35, 1), no = charges(8, 0.35, -1); assert.ok(yes.n > 20 && no.n > 20, `${yes.n} y ${no.n} salidas`);
+        assert.ok(yes.out / yes.n > no.out / no.n + 0.12, `por el aro ${yes.out} de ${yes.n}; por el otro lado ${no.out} de ${no.n}`); assert.ok(yes.out < yes.n * 0.75, 'tampoco es siempre');
+    } finally { SALIDA.hueco = was; }
+});
+test('el que sale del ruck con la pelota lo rodea: no lo atraviesa', () => {
+    let past = 0;
+    for (let g = 0; g < 6; g++) {
+        const m = new RugbyMatch(side('A'), side('B'), { seed: 7 + g * 31, seconds: 240, difficulty: 'normal', human: 0 }) as unknown as Inside & { over: boolean; picking: boolean; base: { x: number; z: number } }, inp = emptyInput(); let wait = 0, go = false;
+        for (let k = 0; k < 60 * 500 && !m.over; k++) {
+            const at = m.att(0); inp.mx = m.poss === 0 ? at : 0; feed(inp.a, false); feed(inp.c, false); inp.sprint = true;
+            if (m.poss === 0 && m.phase === 'base' && m.ruck) { if (++wait === 12) { feed(inp.c, true); go = Math.abs(m.base.x) < 40; } } else wait = 0;
+            if (go && m.phase === 'play' && m.picking && m.ball.holder >= 0) {
+                // Cuando queda del otro lado, tiene que haber pasado por el costado.
+                const c = m.bodies[m.ball.holder], z = Math.abs(c.z - m.base.z); if ((c.x - m.base.x) * at > 0.3 && m.pt < 1) { assert.ok(z > 0.6, `pasó a ${z.toFixed(2)} m del medio`); go = false; past++; }
+            } else if (go && m.phase !== 'base' && m.phase !== 'play') go = false;
+            m.step(inp); if (k % 40 === 0 && !['play', 'ruck', 'base'].includes(m.phase)) { feed(inp.a, true); m.step(inp); }
+        }
+    }
+    assert.ok(past > 10, `${past} salidas`);
 });
 
 test('en un penal cerca del ingoal la defensa se para sobre la línea de goal, no atrás', () => {

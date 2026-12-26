@@ -111,15 +111,15 @@
 .btns kbd { display: none; }
 .kb { background: rgba(224, 58, 42, .78) !important; } .kd { background: rgba(178, 92, 12, .85) !important; } .btns .kc, .btns .kd { font-size: 13px; }
 /* Cinco lugares alrededor del pulgar. El primero es donde descansa; el resto se abre en arco, de más a menos usado. */
-.btns[data-grip='pases'] .pr, .btns[data-grip='bocha'] .ka { right: 0; bottom: 0; width: 86px; height: 86px; }
-.btns[data-grip='pases'] .pl, .btns[data-grip='bocha'] .kb { right: 94px; bottom: 0; width: 86px; height: 86px; }
-.btns[data-grip='pases'] .kc, .btns[data-grip='pases'] .ka, .btns[data-grip='bocha'] .kc { right: 52px; bottom: 88px; width: 78px; height: 78px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .pr, .btns[data-grip='bocha'] .ka { right: 0; bottom: 0; width: 86px; height: 86px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .pl, .btns[data-grip='bocha'] .kb { right: 94px; bottom: 0; width: 86px; height: 86px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .kc, .btns[data-grip='pases'] .ka, .btns[data-grip='bocha'] .kc { right: 52px; bottom: 88px; width: 78px; height: 78px; }
 .btns[data-grip='pases'] .kb, .btns[data-grip='bocha'] .kd { right: 142px; bottom: 92px; width: 72px; height: 72px; font-size: 13px; }
-.btns[data-grip='pases'] .kd { right: 0; bottom: 146px; width: 64px; height: 64px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .kd { right: 0; bottom: 146px; width: 64px; height: 64px; }
 /* El choque, al lado de la finta; el drop aparece arriba solo cerca de los palos. */
 .ke { background: rgba(28, 92, 150, .82) !important; } .btns .ke { right: 0; bottom: 98px; width: 70px; height: 70px; font-size: 12.5px; } .btns .ke[data-off] { opacity: .45; }
-.btns[data-grip='pases'] .kc { right: 78px; bottom: 90px; width: 74px; height: 74px; } .btns[data-grip='pases'] .kb { right: 160px; bottom: 84px; }
-.btns[data-grip='pases'] .kd { right: 22px; bottom: 176px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .kc { right: 78px; bottom: 90px; width: 74px; height: 74px; } .btns[data-grip='pases'] .kb { right: 160px; bottom: 84px; }
+.btns:is([data-grip='pases'], [data-grip='mio']) .kd { right: 22px; bottom: 176px; }
 /* Gatillos: una tecla alta en cada borde, a la altura del pulgar estirado. */
 .stage .btns[data-pass='gatillos'] .pr, .stage .btns[data-pass='gatillos'] .pl { width: 74px; height: 112px; bottom: 176px; border-radius: 18px; }
 .stage .btns[data-pass='gatillos'] .pr { right: 0; } .stage .btns[data-pass='gatillos'] .pl { right: calc((100cqw - max(14px, var(--sr)) - max(14px, var(--sl))) / var(--pad, 1) - 74px); }
@@ -149,7 +149,10 @@
 /* Ruck y maul: dos botones grandes, uno al lado del otro. */
 .btns[data-grip='ruck'] .ka { right: 0; bottom: 0; width: 108px; height: 108px; font-size: 16px; }
 .btns[data-grip='ruck'] .kd { right: 10px; bottom: 120px; width: 88px; height: 88px; font-size: 16px; }
-.btns[data-grip='ruck'] .kb { right: 120px; bottom: 0; width: 100px; height: 100px; font-size: 16px; }
+.btns[data-grip='ruck'] .kb, .btns[data-grip='ruck'] .kc { right: 120px; bottom: 0; width: 100px; height: 100px; font-size: 16px; }
+/* En tu ruck: los mismos lugares que con la pelota en la mano, y Sumar gente donde va Patear. */
+.btns[data-grip='mio'] .ka { right: 160px; bottom: 84px; width: 76px; height: 76px; padding: 0 9px; font-size: 13px; }
+.stage .btns[data-pass='gatillos'][data-grip='mio'] .ka { right: 0; bottom: 0; width: 92px; height: 92px; font-size: 14px; } .stage .btns[data-pass='paleta'][data-grip='mio'] .ka { right: 92px; bottom: 98px; font-size: 13px; }
 .btns[data-grip='uno'] button { right: 0; bottom: 0; width: 112px; height: 112px; font-size: 17px; }
 .stage .btns[data-grip='bocha'] .kd { font-size: 11.5px; letter-spacing: -.01em; }
 /* En hockey, un poco menos: la bocha y las compañeras quedan a la vista. */
