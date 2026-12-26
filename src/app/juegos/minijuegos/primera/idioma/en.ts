@@ -350,6 +350,8 @@ export const DIC: Diccionario = {
     'El stick derecho hacia un costado esquiva. Hacia adelante, choca. Hacia atrás, aparta con la mano.': 'Right stick sideways steps. Forward charges. Back hands off.',
     'Elegí tu camiseta': 'Choose your shirt',
     'Elegir la camiseta': 'Choose the shirt',
+    'Elegir titulares': 'Choose the starters',
+    'Equipo titular': 'Starting team',
     'Elegir tu leyenda': 'Choose your legend',
     'Elegí el archivo': 'Choose the file',
     'Elegí tu nombre de usuario antes de publicar.': 'Choose your username before publishing.',

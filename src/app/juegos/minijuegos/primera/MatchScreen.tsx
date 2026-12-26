@@ -2,7 +2,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
-import { awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, type MatchTeam, type Sport } from '@/features/primera/data/model';
+import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Side, type Stats } from '@/features/primera/match/core';
 import { createMatch } from '@/features/primera/match/run';
 import { contrast } from '@/features/primera/render/figure';
@@ -45,6 +45,7 @@ export interface MatchProps {
     /** La jugada que se repite. */ drill?: Practice;
     /** Primeros pasos: una cosa por vez. */ guide?: boolean; /** Por qué lección se empieza. */ first?: number;
     /** Un partido que ya viene jugado, con algo por conseguir. Con esto no se puede simular lo que falta. */ start?: LateStart; /** Una sola vez, al terminar. */ onLate?: (r: Late) => void; latePanel?: (r: Late) => ReactNode;
+    /** Dónde queda guardado el equipo que se elige en la previa. Sin esto, se recuerda hasta cerrar el juego. */ onTeam?: (ids: string[]) => void;
     /** El partido arranca de verdad: ya se eligió la camiseta. Hasta ahí, volver no cuesta nada. */ onStart?: () => void;
     /** Partido suelto: otra vez los mismos equipos. Con `easy`, en Fácil. */ onAgain?: (easy: boolean) => void;
 }
@@ -258,12 +259,18 @@ function clockOf(m: Match): [string, string] {
 const timeUp = (m: Match) => !seriesOf(m) && !m.over && m.phase !== 'half' && (m.sport === 'rugby' ? !!(m as Extra).endPending : m.clock >= (m.whole / 4) * m.period);
 /** Sin nadie en los mandos. */
 const IDLE = emptyInput();
-/** Primero se elige la camiseta y después se juega. En la práctica, el tutorial y el desafío del día no se elige nada. */
+/** El último equipo que se eligió para cada uno, en los partidos que no lo guardan. */
+const elegidos = new Map<string, string[]>();
+/** Primero se eligen la camiseta y los titulares, y después se juega. En la práctica, el tutorial y el desafío del día no se elige nada. */
 export default function MatchScreen(props: MatchProps) {
-    const { human, home, away, practice, guide, start, debut, onStart } = props, asks = human >= 0 && !practice && !guide && !start && !debut;
-    const [kits, setKits] = useState<[Kit, Kit] | null>(null);
-    if (asks && !kits) return <Vestuario sport={props.sport} female={props.female} mine={human ? away : home} rival={human ? home : away} local={!human} title={props.title ?? 'Amistoso'} onBack={props.onQuit} onPlay={(mine, rival) => { onStart?.(); setKits(human ? [rival, mine] : [mine, rival]); }} />;
-    return <Partido {...props} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
+    const { human, home, away, practice, guide, start, debut, onStart, onTeam } = props, asks = human >= 0 && !practice && !guide && !start && !debut;
+    const [kits, setKits] = useState<[Kit, Kit] | null>(null), own = human === 1 ? away : home, llave = `${props.sport}:${own.id}:${own.tactics.formation}`;
+    // Si el plantel ya no es el mismo, lo elegido antes no corre.
+    const [ids, setIds] = useState<string[] | null>(() => { const q = asks && !onTeam ? elegidos.get(llave) : undefined; return q?.length === own.players.length && own.players.every((p) => q.includes(p.id)) ? q : null; });
+    const [was] = useState(() => own.players.map((p) => p.id));
+    const mio = ids ? { ...own, players: enOrden(own.players, ids) } : own, elegir = (q: string[]) => { setIds(q); if (onTeam) onTeam(q); else elegidos.set(llave, q); };
+    if (asks && !kits) return <Vestuario sport={props.sport} female={props.female} mine={mio} was={was} onTeam={elegir} rival={human ? home : away} local={!human} title={props.title ?? 'Amistoso'} onBack={props.onQuit} onPlay={(mine, rival) => { onStart?.(); setKits(human ? [rival, mine] : [mine, rival]); }} />;
+    return <Partido {...props} home={human === 1 ? home : mio} away={human === 1 ? mio : away} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
 }
 function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
     const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip, manual } = props;

@@ -6,7 +6,7 @@ import { emblemOf } from '@/features/primera/data/emblems';
 import { LEYENDAS } from '@/features/primera/data/especiales';
 import { LEGENDS } from '@/features/primera/data/legends';
 import { ovr, POS_LABEL, type Player, nameOf, claveOf } from '@/features/primera/data/model';
-import { clubOf, facing, levelOf, ME, onPitch, shownIn, type Career } from '@/features/primera/season/club';
+import { alinear, clubOf, facing, levelOf, ME, onPitch, shownIn, type Career } from '@/features/primera/season/club';
 import { endIcons, iconBlock, iconPicks, ICONS_CUP, iconsNow, iconsReady, simulateIcons, startIcons, takeIcon } from '@/features/primera/season/iconos';
 import { Trophy } from './CupWon';
 import { Escala } from './escala';
@@ -28,7 +28,7 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
     useBack(playing ? null : onBack);
     if (playing && iconsReady(c)) {
         const { home, away, see: eye } = onPitch(c, ME, LEYENDAS);
-        return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
+        return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
     }
     const p = picks.find((q) => q.id === on) ?? picks[0], full = iconBlock(c), legends = clubOf(c, LEYENDAS), bar = <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Partido de las Leyendas</h2></header>;
     if (now?.r && now.won && p) return <section className={i.page}>

@@ -4,7 +4,7 @@
 import { useState, type CSSProperties } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { nameOf, ovr, POS_LABEL } from '@/features/primera/data/model';
-import { clubOf, levelOf, ME, shownIn, type Career } from '@/features/primera/season/club';
+import { alinear, clubOf, levelOf, ME, shownIn, type Career } from '@/features/primera/season/club';
 import { winnerOf } from '@/features/primera/season/league';
 import { endRival, prizeBlock, rivalBlock, rivalId, rivalLeft, rivalPending, rivalPicks, rivalPitch, rivalSeed, rivalStrength, takeRival } from '@/features/primera/season/rival';
 import { Escala } from './escala';
@@ -24,7 +24,7 @@ export default function RivalSemana({ c, week, prefs, onChange, onBack }: { c: C
     if (playing) {
         const { home, away, see: eye } = rivalPitch(c, week), out = () => { setTries(tries + 1); setPlaying(false); };
         // `manual`: hay que jugarlo entero, sin simular lo que falta.
-        return <Escala see={eye}><MatchScreen manual sport={c.sport} home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={rivalSeed(c, week, tries)} knockout female={c.gender === 'f'} title={TITLE} emblem={emblemOf({ sport: c.sport, name: TITLE })} quitNote="Si te vas no perdés nada: lo podés jugar de nuevo cuando quieras." onEnd={(r) => pasar(() => { const q = toResult(c.sport, ME, id, r, true); out(); setLast({ r: [q.hs, q.as], won: winnerOf(q) === ME }); onChange(endRival(c, week, q)); }, true)} onQuit={() => pasar(out, true)} /></Escala>;
+        return <Escala see={eye}><MatchScreen manual onTeam={(q) => onChange(alinear(c, q))} sport={c.sport} home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={rivalSeed(c, week, tries)} knockout female={c.gender === 'f'} title={TITLE} emblem={emblemOf({ sport: c.sport, name: TITLE })} quitNote="Si te vas no perdés nada: lo podés jugar de nuevo cuando quieras." onEnd={(r) => pasar(() => { const q = toResult(c.sport, ME, id, r, true); out(); setLast({ r: [q.hs, q.as], won: winnerOf(q) === ME }); onChange(endRival(c, week, q)); }, true)} onQuit={() => pasar(out, true)} /></Escala>;
     }
     const bar = <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{TITLE}</h2></header>;
     if (rivalPending(c)) {

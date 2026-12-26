@@ -5,7 +5,7 @@
  */
 import { ASKED, capacity, GRADE, LAWN, people, PERMIT, sizeHolding, SIZES, turnout, type Ground } from '../data/ground.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
-import { realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf } from '../data/model.ts';
+import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf } from '../data/model.ts';
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
 import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, toPlayer, turnKids, youthTour, type Kid, type Nursery, type Youth } from './inferiores.ts';
@@ -2253,6 +2253,8 @@ export function swap(prev: Career, i: number, j: number): Career {
     [c.squad[i], c.squad[j]] = [c.squad[j], c.squad[i]];
     return c;
 }
+/** El equipo que se eligió en la previa del partido, con los titulares primero. */
+export const alinear = (c: Career, ids: string[]): Career => ({ ...c, squad: enOrden(c.squad, ids) });
 /** El mejor equipo de hoy: los mejores de cada puesto, cuidando a los cansados. */
 export function autoLineup(prev: Career): Career {
     const c = copy(prev); c.squad = bestTeam(c.sport, c.squad, c.tactics.formation);

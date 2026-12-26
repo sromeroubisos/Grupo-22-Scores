@@ -349,6 +349,8 @@ export const DIC: Diccionario = {
     'El stick derecho hacia un costado esquiva. Hacia adelante, choca. Hacia atrás, aparta con la mano.': '右スティックを横でステップ、前で突進、後ろでハンドオフ。',
     'Elegí tu camiseta': 'ユニフォームを選ぼう',
     'Elegir la camiseta': 'ユニフォームを選択',
+    'Elegir titulares': '先発を選ぶ',
+    'Equipo titular': '先発メンバー',
     'Elegir tu leyenda': 'レジェンドを選ぶ',
     'Elegí el archivo': 'ファイルを選んでください',
     'Elegí tu nombre de usuario antes de publicar.': '公開する前にユーザー名を決めてください。',

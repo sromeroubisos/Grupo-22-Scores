@@ -474,6 +474,11 @@ export function bestTeam(sport: Sport, squad: Player[], formation: string): Play
     for (const pos of formation === SEVEN ? [] : BENCH_POS[sport]) { const p = take(pos, (q) => q.pos === pos && ready(q)); if (p) out.push(p); }
     return [...out, ...pool.sort((a, b) => Number(!!a.inj) - Number(!!b.inj) || ovr(b) - ovr(a) || a.id.localeCompare(b.id))];
 }
+/** Primero los de `ids`, en ese orden, y después los demás como estaban. Los ids que no están no cuentan. */
+export function enOrden<T extends { id: string }>(l: T[], ids: string[]): T[] {
+    const by = new Map(l.map((p) => [p.id, p])), first = [...new Set(ids)].flatMap((id) => by.get(id) ?? []), on = new Set(first.map((p) => p.id));
+    return [...first, ...l.filter((p) => !on.has(p.id))];
+}
 /** Los mismos jugadores en otro dibujo, sin mirar quién está cansado ni lastimado. */
 export function rearrange(sport: Sport, squad: Player[], formation: string): Player[] {
     const own = new Map(squad.map((p) => [p, p])), l = squad.map((p) => { const q = { ...p, energy: 100, inj: 0 }; own.set(q, p); return q; });

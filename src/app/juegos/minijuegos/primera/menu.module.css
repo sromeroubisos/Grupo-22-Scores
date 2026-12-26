@@ -127,6 +127,9 @@
 .close { width: 44px; height: 44px; display: grid; place-items: center; background: var(--card); border: 0; border-radius: 9px; }
 .sheetBody { min-height: 0; overflow: auto; padding: 4px 16px 16px; }
 
+/* Los titulares, en la previa. */
+.titulares { min-height: 0; grid-row: 2 / -1; } .match > header .end button { width: auto; min-width: 104px; min-height: 44px; padding: 0 20px; } @container (max-width: 560px) { .titulares { overflow: auto; } }
+
 /* Celular acostado: poca altura. */
 @container (max-height: 460px) {
     .home { --pb: max(8px, var(--sb)); gap: 6px; padding-top: max(4px, var(--st)); } .tiles, .foot { gap: 7px; } .tile { padding: 8px 12px; }

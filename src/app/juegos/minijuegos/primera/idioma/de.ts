@@ -349,6 +349,8 @@ export const DIC: Diccionario = {
     'El stick derecho hacia un costado esquiva. Hacia adelante, choca. Hacia atrás, aparta con la mano.': 'Rechter Stick zur Seite: Haken. Nach vorn: Rammen. Zurück: mit der Hand wegdrücken.',
     'Elegí tu camiseta': 'Wähle dein Trikot',
     'Elegir la camiseta': 'Trikot wählen',
+    'Elegir titulares': 'Startteam wählen',
+    'Equipo titular': 'Startaufstellung',
     'Elegir tu leyenda': 'Deine Legende wählen',
     'Elegí el archivo': 'Datei auswählen',
     'Elegí tu nombre de usuario antes de publicar.': 'Wähle vor dem Veröffentlichen deinen Benutzernamen.',

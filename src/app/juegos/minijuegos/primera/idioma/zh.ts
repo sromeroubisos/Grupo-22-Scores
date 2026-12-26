@@ -349,6 +349,8 @@ export const DIC: Diccionario = {
     'El stick derecho hacia un costado esquiva. Hacia adelante, choca. Hacia atrás, aparta con la mano.': '右摇杆向侧面变向，向前冲撞，向后用手推开。',
     'Elegí tu camiseta': '选择你的球衣',
     'Elegir la camiseta': '选择球衣',
+    'Elegir titulares': '选择首发',
+    'Equipo titular': '首发阵容',
     'Elegir tu leyenda': '选择你的传奇',
     'Elegí el archivo': '请选择文件',
     'Elegí tu nombre de usuario antes de publicar.': '发布前请先选择用户名。',

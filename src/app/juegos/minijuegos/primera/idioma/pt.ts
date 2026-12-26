@@ -349,6 +349,8 @@ export const DIC: Diccionario = {
     'El stick derecho hacia un costado esquiva. Hacia adelante, choca. Hacia atrás, aparta con la mano.': 'Analógico direito para o lado finta. Para a frente, choca. Para trás, afasta com a mão.',
     'Elegí tu camiseta': 'Escolha sua camisa',
     'Elegir la camiseta': 'Escolher a camisa',
+    'Elegir titulares': 'Escolher os titulares',
+    'Equipo titular': 'Time titular',
     'Elegir tu leyenda': 'Escolher sua lenda',
     'Elegí el archivo': 'Escolha o arquivo',
     'Elegí tu nombre de usuario antes de publicar.': 'Escolha seu nome de usuário antes de publicar.',
