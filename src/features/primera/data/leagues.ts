@@ -90,7 +90,7 @@ export function systemOf(sport: Sport, id: string): RealLeague[] {
 /** A qué liga vuelve cada club si desciende, donde de una misma cuelgan varias. */
 export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
     ['ar-patagonia-austral', 'ar-trelew-r-c ar-bigornia-r-c ar-chenque-r-c ar-deportivo-portugues'],
-    ['ar-patagonia-alto-valle', 'ar-neuquen-r-c ar-roca-r-c ar-marabunta-r-c'],
+    ['ar-patagonia-cordillerano', 'ar-neuquen-r-c ar-roca-r-c ar-marabunta-r-c'],
     ['ar-patagonia-tdf', 'ar-club-las-aguilas'],
     ['ar-centro-desarrollo-1', 'ar-baguales-r-c ar-cordoba-rugby-club ar-alta-gracia-r-c ar-san-francisco-r-c ar-santa-rosa-de-cordoba'],
     ['ar-centro-desarrollo-2', 'ar-los-cuervos-r-c ar-aero-club-rio-iv ar-rio-tercero-r-c ar-c-s-la-carlota'],

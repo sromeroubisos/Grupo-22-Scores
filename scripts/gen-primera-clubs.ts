@@ -50,6 +50,17 @@ const NOA_C = [
     'ar-tuc-cobras|Cobras|CBS|#1c1c20|#2f9a4a|#1c1c20|aros|38|m|club',
 ];
 /**
+ * El Torneo Cordillerano (temporada 2026 en nuestra base): lo juegan los clubes del Alto Valle y de los Lagos del Sur, y sus
+ * tres primeros van al Regional Patagónico. Marabunta, Neuquén y Roca ya están en el Regional; acá van los demás del
+ * torneo A y del B. La fuerza sale de cómo terminaron; los colores, del escudo. Los de Dina Huapi son supuestos.
+ */
+const CORDILLERA = [
+    'ar-san-martin-de-los-andes|San Martín de los Andes|SMA|#7a1420|#0a7a45|#f4f4f4|liso|48|m|club',
+    'ar-coihues|Coihues|COH|#141414|#f4f4f4|#141414|aros|45|m|club',
+    'ar-pehuenes|Pehuenes|PEH|#0a5c2f|#f4f4f4|#f4f4f4|liso|41|m|club',
+    'ar-dina-huapi|Dina Huapi|DIH|#1f6fb0|#f4f4f4|#14234a|aros|40|m|club',
+], CORDILLERANO = ['ar-san-martin-de-los-andes', 'ar-coihues', 'ar-patagonia-rugby-club', 'ar-catriel', 'ar-pehuenes', 'ar-los-patos', 'ar-dina-huapi'];
+/**
  * Los torneos de clubes de Uruguay, Chile, Brasil y Paraguay. Participantes y orden según las tablas de 2026 en nuestra
  * base (Uruguayo de Clubes, ARUSA y Super 12); el de Paraguay no tiene tabla cargada y es aproximado. La fuerza está
  * puesta a ojo en la escala de los clubes argentinos. Los colores salen de cada escudo; el dibujo de la camiseta es supuesto.
@@ -279,7 +290,7 @@ const abroad = ABROAD.map(([id, name, zone, up, top, low, only, as]) => {
 });
 const rugby = uniq([
     ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
-    ...NOA_C, ...TUC, ...worldRows, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
+    ...NOA_C, ...TUC, ...CORDILLERA, ...worldRows, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
     ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
@@ -345,6 +356,11 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
         const low = (id: string, name: string, up: string, rows: string[]): Lg => ({ id, name, zone: l.zone, g: 'm', up, swap: 1, est: true, clubs: rows.map((r) => r.split('|')[0]) });
         return [{ ...l, clubs: l.clubs.filter((id) => id !== 'ar-la-querencia') }, low('ar-noa-c', 'Regional del NOA C', d.id, [...NOA_C, 'ar-la-querencia']), low('ar-noa-desarrollo', 'Desarrollo de Tucumán', 'ar-noa-c', TUC)];
     }
+    // El Cordillerano está entre el torneo del Alto Valle y el Regional: el que juega uno no juega el otro.
+    if (d.id === 'ar-patagonia-alto-valle') return [
+        { id: 'ar-patagonia-cordillerano', name: 'Torneo Cordillerano', zone: l.zone, g: 'm', up: l.up, swap: 1, clubs: CORDILLERANO },
+        { ...l, up: 'ar-patagonia-cordillerano', clubs: l.clubs.filter((id) => !CORDILLERANO.includes(id)) },
+    ];
     return [l];
 });
 const near = (id: string, name: string, zone: string, up: string | null, rows: string[], est = false): Lg => ({ id, name, zone, g: 'm', up, swap: 1, est, clubs: rows.map((r) => r.split('|')[0]) });

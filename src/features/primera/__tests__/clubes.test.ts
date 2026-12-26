@@ -25,7 +25,7 @@ function season(c: Career, win: (kind: string, name: string) => boolean): Career
 }
 
 test('cada copa tiene sus clubes, sin repetir, y se juega entera', () => {
-    const size: Record<string, number> = { 'c-libertadores': 32, 'c-sudamericana': 32, 'c-mundo': 32, 'c-euro-cl': 32, 'c-euro-el': 32, 'c-euro-co': 32, 'c-champions': 24, 'c-challenge': 18, 'c-supercopa': 7, 'c-super-rugby': 11, 'c-currie': 8, 'c-sra': 7, 'c-europa': 16, 'c-america': 16, 'c-sudamericano': 8, 'c-nacional': 8, 'c-tdi-a': 16, 'c-tdi-b': 16, 'c-rey': 20, 'c-prem-cup': 10, 'c-italia': 12, 'c-gales': 16, 'c-escocia': 16, 'c-portugal': 16, 'cf-mundo': 16, 'cf-europa': 8, 'cf-nacional': 8, 'ch-nacional-f': 16, 'ch-nacional-m': 16 };
+    const size: Record<string, number> = { 'c-libertadores': 32, 'c-sudamericana': 32, 'c-mundo': 32, 'c-euro-cl': 32, 'c-euro-el': 32, 'c-euro-co': 32, 'c-champions': 24, 'c-challenge': 18, 'c-supercopa': 7, 'c-super-rugby': 11, 'c-currie': 8, 'c-sra': 7, 'c-europa': 16, 'c-america': 16, 'c-sudamericano': 8, 'c-nacional': 8, 'c-tdi-a': 16, 'c-tdi-b': 16, 'c-norte-grande': 8, 'c-cordillerano': 7, 'c-rey': 20, 'c-prem-cup': 10, 'c-italia': 12, 'c-gales': 16, 'c-escocia': 16, 'c-portugal': 16, 'cf-mundo': 16, 'cf-europa': 8, 'cf-nacional': 8, 'ch-nacional-f': 16, 'ch-nacional-m': 16 };
     assert.deepEqual(CLUB_CUPS.map((k) => k.id).sort(), Object.keys(size).sort());
     for (const k of CLUB_CUPS) {
         assert.equal(k.teams.length, size[k.id], k.id); assert.equal(new Set(k.teams).size, k.teams.length, k.id);
