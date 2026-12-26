@@ -5,7 +5,7 @@
 import { LAWN, sizeFor, type Ground } from './ground.ts';
 import { LEAGUES } from './leagues.ts';
 import type { Badge } from './badges.ts';
-import { PAST } from './past.ts';
+import { PAST, yaNoJuega } from './past.ts';
 import { VINTAGE_TEAMS } from './vintage-teams.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
@@ -13,7 +13,7 @@ import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
 import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from './scale.ts';
 import { REAL_KITS } from './kits.ts';
 import { SRA_KITS } from './sra2027.ts';
-import { BASE_YEAR, levelFrom, squadOf, type Known } from './squads.ts';
+import { BASE_YEAR, levelFrom, squadOf, type Known, type RealSquad } from './squads.ts';
 import { worldRows } from './world.ts';
 
 export type Sport = 'rugby' | 'hockey';
@@ -66,6 +66,11 @@ const W: Record<Pos, Skills> = {
     DL: { vel: 0.24, fue: 0.08, man: 0.26, pie: 0.34, def: 0.02, res: 0.06 },
 };
 const FORWARDS: Pos[] = ['PI', 'HO', 'SL', 'TL'];
+/** El Pie de un forward no cuenta en su valoración, así que no sube con ella: qué parte le queda del que tendría un tres cuartos de su nivel. */
+const FOOT: Partial<Record<Pos, number>> = { PI: 0.35, HO: 0.42, SL: 0.35, TL: 0.5 }, NO_FOOT = 16;
+export const footOf = (pos: Pos) => FOOT[pos] ?? 1;
+/** Un Pie como el de un tres cuartos, llevado a lo que patea ese puesto. */
+export const footIn = (pos: Pos, v: number) => NO_FOOT + (v - NO_FOOT) * footOf(pos);
 export const POSITIONS: Record<Sport, Pos[]> = {
     rugby: ['PI', 'HO', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'],
     hockey: ['AR', 'DF', 'VO', 'DL'],
@@ -90,7 +95,7 @@ export interface Player {
     /** Fechas que le quedan afuera, por lesión o por sanción. */
     inj: number;
     /** Lo que lo tiene afuera es una sanción. */ ban?: boolean;
-    /** Está con su selección: la sigla. */ sel?: string;
+    /** Está con su selección: la sigla. Con `SRA`, en su franquicia del Super Rugby Américas. */ sel?: string;
     /** Partidos con la selección desde que está en el club. */ caps?: number;
     look: Look;
     /** País, si vino de afuera. */
@@ -108,7 +113,7 @@ export const nameOf = (p: Pick<Player, 'first' | 'last'>) => { const i = initial
 /** Lo único del nombre de pila que se muestra. */
 export const initialOf = (p: Pick<Player, 'first'>) => ([...p.first.trim()][0] ?? '').toUpperCase();
 /** Por qué no puede jugar, en una palabra. */
-export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
+export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel === 'SRA' ? 'Super Rugby' : p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
 /** Para la pizarra, donde no entra un apellido doble: queda el primero, con su partícula (De Vértiz, Di Capua). */
 export const boardName = (p: Pick<Player, 'first' | 'last'>) => nameOf({ first: p.first, last: /^(?:(?:de|del|di|da|la|las|los|van|von|der|den|du|le|mac|san|santa|st\.?)\s+)*\S+/i.exec(p.last)?.[0] ?? p.last });
 
@@ -186,7 +191,7 @@ export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender
     // Cada puesto tira para lo suyo: lo que más pesa en su valoración sale más alto.
     for (const k of SKILL_KEYS) sk[k] = target + (W[pos][k] - 0.167) * 58 + rng.normal(0, 5, -10, 10);
     const shift = target - ovrIn(sk, pos);
-    for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + shift, 12, 99));
+    for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(k === 'pie' ? footIn(pos, sk[k] + shift) : sk[k] + shift, 12, 99));
     const now = Math.round(ovrIn(sk, pos));
     const first = rng.pick(folk[gender]), last = rng.pick(lastNames(from, gender));
     return {
@@ -199,11 +204,13 @@ export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender
 
 /** La gente de verdad, si el plantel del club es conocido: en cada puesto, en el orden de la lista, con su valoración y su edad. `more`: cuánto se corre el club de su nivel real. `off`: los que no están. */
 export function realNames(id: string, squad: Player[], more = 0, off?: Set<string>): Player[] {
-    const l = squadOf(id);
-    if (!l) return squad;
+    const l = squadOf(id), here = l && off ? Object.fromEntries(Object.entries(l).map(([pos, q]) => [pos, q?.filter((x) => !off.has(`${x.first} ${x.last}`))])) as RealSquad : l;
+    return here ? named(squad, here, countryOf(id, id.startsWith('nat-') ? 'sel' : 'pro'), more) : squad;
+}
+/** Le pone a cada uno el nombre del que sigue en su puesto. Donde la lista no alcanza queda el inventado. */
+export function named(squad: Player[], l: RealSquad, home: string, more = 0): Player[] {
     const at: Partial<Record<Pos, number>> = {};
-    const home = countryOf(id, id.startsWith('nat-') ? 'sel' : 'pro');
-    return squad.map((p) => { const n = at[p.pos] ?? 0, q = (off ? l[p.pos]?.filter((x) => !off.has(`${x.first} ${x.last}`)) : l[p.pos])?.[n]; at[p.pos] = n + 1; return q ? asKnown(p, q, home, more) : p; });
+    return squad.map((p) => { const n = at[p.pos] ?? 0, q = l[p.pos]?.[n]; at[p.pos] = n + 1; return q ? asKnown(p, q, home, more) : p; });
 }
 /** Un jugador de verdad suelto, con su valoración justa y los demás datos de su nombre: es siempre el mismo. */
 export function starPlayer(id: string, pos: Pos, q: Known, land: string): Player {
@@ -216,8 +223,9 @@ export function starPlayer(id: string, pos: Pos, q: Known, land: string): Player
 function asKnown(p: Player, q: Known, home: string, more: number): Player {
     const sk = { ...p.sk }, want = clamp(q.ovr + more, 20, 98), folk = folkOf(q.from ?? home), rng = createRng(hashSeed(`cara:${q.first} ${q.last}`));
     // Lo suyo: el que pateó a los palos patea mejor, y el que apoyó muchos tries corre más.
-    if (q.tag === 'k') sk.pie += 10; if (q.tag === 't') sk.vel += 6;
-    for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
+    const foot = q.tag === 'k' ? 1 : footOf(p.pos); // el forward que patea a los palos, patea
+    if (q.tag === 'k') sk.pie = NO_FOOT + (sk.pie - NO_FOOT) / footOf(p.pos) + 10; if (q.tag === 't') sk.vel += 6;
+    for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by * (s === 'pie' ? foot : 1), 12, 99); }
     for (const s of SKILL_KEYS) sk[s] = Math.round(sk[s]);
     const now = Math.round(ovrIn(sk, p.pos)), up = q.tag === 'J' ? 20 : q.tag === 'j' ? 14 : q.age <= 20 ? 10 : q.age <= 24 ? 6 : q.age <= 27 ? 2 : 0;
     const out: Player = { ...p, first: q.first, last: q.last, age: q.age, sk, pot: clamp(now + up, now, 98), look: { skin: rng.weighted(SKIN, (s) => folk.skin[SKIN.indexOf(s)]), hair: rng.pick(folk.dark ? DARK : HAIR), style: (p.look.style === 3 ? 3 : rng.int(0, 2)) as Look['style'], f: hashSeed(`cara:${q.first} ${q.last}`) } };
@@ -333,7 +341,7 @@ export function origin(club: Club): string | string[] {
     return Array.from({ length: 23 }, (_, i) => (i % 5 === 3 ? rng.pick(away) : home));
 }
 /** Lo que entra a la cancha. */
-export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number; ground?: Ground; /** El seleccionado de una unión: su gente es de clubes amateurs, aunque su id no lo diga. */ amateur?: true }
+export interface MatchTeam { id: string; name: string; short: string; kit: Kit; players: Player[]; tactics: Tactics; stadium: number; ground?: Ground; /** El seleccionado de una unión: su gente es de clubes amateurs, aunque su id no lo diga. */ amateur?: true; /** Cómo se lee en la ficha una habilidad de estos jugadores, si no es tal cual: lo que suma y por cuánto multiplica. */ ficha?: [number, number] }
 
 /* ---------- colores ---------- */
 export const rgb = (hex: string): [number, number, number] => {
@@ -370,8 +378,8 @@ export function applyEdits(sport: Sport, edits: Club[], own: Club[] = []) {
         CLUBS[sport][i] = use; INDEX[sport].set(c.id, use);
     });
 }
-/** Los que pueden llevar un logo de un pack: los del catálogo, menos las selecciones, y los de los torneos históricos. */
-export const conLogo = (sport: Sport): Club[] => [...CLUBS[sport].filter((c) => c.group !== 'sel'), ...(sport === 'rugby' ? Object.keys(VINTAGE_TEAMS).map((id) => INDEX.rugby.get(id)!) : [])];
+/** Los que pueden llevar un logo de un pack: los del catálogo, menos las selecciones, y los que ya no juegan. */
+export const conLogo = (sport: Sport): Club[] => [...CLUBS[sport].filter((c) => c.group !== 'sel'), ...(sport === 'rugby' ? [...INDEX.rugby.values()].filter((c) => yaNoJuega(c.id)) : [])];
 /** El club como viene en el catálogo, aunque esté retocado. */
 export const originalClub = (sport: Sport, id: string): Club | undefined => { const r = ROWS[sport].find((q) => q.startsWith(`${id}|`)); return r && parse(sport, [r])[0]; };
 const rawOf = (sport: Sport): [string, number][] => ROWS[sport].map((r) => [r.slice(0, r.indexOf('|')), rawIn(sport, r)]);
@@ -400,7 +408,7 @@ export function clubTactics(sport: Sport, club: Club): Tactics {
     return { formation: rng.pick(FORMATIONS[sport]).id, ancho: rng.pick(STYLES), ritmo: rng.pick(STYLES), presion: rng.pick(STYLES), pie: rng.pick(STYLES) };
 }
 /** El mismo plantel, `by` puntos más arriba o más abajo. */
-const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by, Math.min(12, sk[k]), top)); return { ...p, sk }; }));
+const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), Math.min(12, sk[k]), top)); return { ...p, sk }; }));
 /** Un jugador de la escala local, en la mundial: con la valoración justa que se ve en una carrera. */
 export function worldly(p: Player): Player {
     const sk = { ...p.sk }, want = shownLocal(ovr(p)), main = SKILL_KEYS.reduce((a, b) => (W[p.pos][b] > W[p.pos][a] ? b : a));
@@ -416,6 +424,8 @@ export function locally(p: Player, top = 99): Player {
     for (let n = 0; n < 6; n++) { const by = want - shownLocal(ovr({ ...p, sk })); if (!by) break; sk[main] = clamp(sk[main] + Math.sign(by), 1, top); }
     return { ...p, sk, pot: Math.round(clamp(toLocal(p.pot), ovr({ ...p, sk }), top)) };
 }
+/** Un forward guardado cuando pateaban como un tres cuartos, con el Pie de su puesto. Al que lo tiene más alto que su valoración se lo pusieron a propósito: queda igual. */
+export const feetOf = (p: Player): Player => (footOf(p.pos) < 1 && p.sk.pie <= ovr(p) + 6 ? { ...p, sk: { ...p.sk, pie: Math.round(footIn(p.pos, p.sk.pie)) } } : p);
 /** Un club amateur retocado cuando los retoques se guardaban en la escala local. */
 export const editToWorld = (sport: Sport, q: Club): Club => (isAmateur(sport, q.id) ? { ...q, level: clamp(shownLocal(q.level), 1, 99), ...(q.squad ? { squad: q.squad.map(worldly) } : {}) } : q);
 /**

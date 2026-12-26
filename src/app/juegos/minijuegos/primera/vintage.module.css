@@ -14,7 +14,8 @@ section.wide { max-width: 1180px; align-content: start; }
 .teams button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 8px; font-weight: 600; line-height: 1.1; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
 .teams button[aria-checked='true'] { color: #14201b; background: #ffe14d; }
 .teams span { min-width: 0; overflow-wrap: anywhere; }
-div.dock { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+div.dock { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .dock > :last-child { grid-column: 1 / -1; }
+@container (min-width: 600px) { div.dock { grid-template-columns: auto auto minmax(0, 1fr); } .dock > :last-child { grid-column: auto; } }
 @container (max-width: 700px) { .two { grid-template-columns: minmax(0, 1fr); gap: 16px; } .teams { grid-template-columns: repeat(2, minmax(0, 1fr)); } .teams section > div[data-cols] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .teams section:only-child { grid-column: 1 / -1; } .teams button { font-size: 14px; } }
 @container (max-height: 460px) {
     section.wide { gap: 10px; } .cards button { min-height: 58px; }

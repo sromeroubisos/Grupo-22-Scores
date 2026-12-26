@@ -12,14 +12,21 @@ export interface Known { /** Solo la inicial, con un número si hay otra persona
 export type RealSquad = Partial<Record<Pos, Known[]>>;
 /** El año al que corresponden las listas. */
 export const BASE_YEAR = 2027;
-const ORDER: Pos[] = ['PI', 'HO', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'], done = new Map<string, RealSquad>();
+/** El orden de los puestos en una lista de rugby. */
+export const RUGBY_ROWS: Pos[] = ['PI', 'HO', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'];
+const done = new Map<string, RealSquad>();
+/** Un plantel escrito en una línea: los puestos separados por punto y coma, y en cada uno los jugadores en su orden. */
+export function readRows(rows: string, order: Pos[]): RealSquad {
+    const l: RealSquad = {};
+    rows.split(';').forEach((row, i) => { l[order[i]] = row ? row.split(',').map((q) => { const [first, last, v, age, tag, from] = q.split('/'); return { first, last, ovr: Number(v), age: Number(age), ...(tag ? { tag: tag as Known['tag'] } : {}), ...(from ? { from } : {}) }; }) : []; });
+    return l;
+}
 export function squadOf(id: string): RealSquad | undefined {
     if (Object.hasOwn(SRA_SQUADS, id)) return SRA_SQUADS[id];
     const was = done.get(id);
     const rows = was ? '' : Object.hasOwn(WORLD_SQUADS, id) ? WORLD_SQUADS[id] : Object.hasOwn(PAST_SQUADS, id) ? PAST_SQUADS[id] : Object.hasOwn(CLUB_SQUADS, id) ? CLUB_SQUADS[id].slice(CLUB_SQUADS[id].indexOf(':') + 1) : '';
     if (!rows) return was;
-    const l: RealSquad = {};
-    rows.split(';').forEach((row, i) => { l[ORDER[i]] = row ? row.split(',').map((q) => { const [first, last, v, age, tag, from] = q.split('/'); return { first, last, ovr: Number(v), age: Number(age), ...(tag ? { tag: tag as Known['tag'] } : {}), ...(from ? { from } : {}) }; }) : []; });
+    const l = readRows(rows, RUGBY_ROWS);
     done.set(id, l);
     return l;
 }

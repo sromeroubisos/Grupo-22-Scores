@@ -38,7 +38,7 @@ export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; difficulty: Difficulty; seconds: number; seed: number;
-    knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** La imagen de la tele de antes. */ retro?: boolean; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; onEnd: (r: MatchResult) => void; onQuit: () => void;
+    knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; onEnd: (r: MatchResult) => void; onQuit: () => void;
     /** Qué pasa si abandonás. Se lee antes de confirmar. */ quitNote?: string;
     /** Nombre del ejercicio. En la práctica no hay reloj ni resultado, y salir no cuesta nada. */ practice?: string;
     /** La jugada que se repite. */ drill?: Practice;
@@ -265,7 +265,7 @@ export default function MatchScreen(props: MatchProps) {
     return <Partido {...props} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
 }
 function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
-    const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, retro, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
+    const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
     const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
@@ -724,7 +724,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     );
     return (
         <div ref={stage} tabIndex={-1} className={s.stage} style={vars} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined}>
-            <canvas ref={canvas} className={s.canvas} data-retro={retro || undefined} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
+            <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
             {human >= 0 && <div className={s.pad} onPointerDown={sdown} onPointerMove={smove} onPointerUp={sup} onPointerCancel={sup} aria-hidden="true">
             </div>}
             {human >= 0 && coarse && !shut && hud && !hud.choices && !hud.replay && !hud.over && <div className={s.grab} onPointerDown={grab} onPointerMove={slide} onContextMenu={(e) => e.preventDefault()} aria-hidden="true" />}

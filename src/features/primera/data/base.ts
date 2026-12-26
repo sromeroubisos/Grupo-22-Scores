@@ -18,7 +18,7 @@ const MAX_PLANTEL = 45, MAX_LIGA = 20;
 export interface Armado { edits: Club[]; teams: Club[]; divisions: OwnDivision[] }
 export interface Base extends Armado { nombre: string; sport: Sport }
 /** Lo que se muestra antes de bajarla. */
-export interface Cuenta { clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; /** Algunos nombres. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
+export interface Cuenta { clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; /** Los nombres: en la lista se busca por ellos. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
 /** La que está puesta: de qué partes se compone y lo que había antes en su lugar. */
 export interface Puesta { nombre: string; autor: string; edits: string[]; teams: string[]; divisions: string[]; antes: Club[] }
 
@@ -104,7 +104,7 @@ export function loMio(q: Armado, on: Puesta | null | undefined): Armado {
 }
 export function contar(b: Armado): Cuenta {
     const all = [...b.teams, ...b.edits];
-    return { clubes: b.edits.length, nuevos: b.teams.length, divisiones: b.divisions.length, jugadores: all.reduce((n, c) => n + (c.squad?.length ?? 0), 0), muestra: [...all.map((c) => c.name), ...b.divisions.map((d) => d.name)].slice(0, 40), caras: all.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit })) };
+    return { clubes: b.edits.length, nuevos: b.teams.length, divisiones: b.divisions.length, jugadores: all.reduce((n, c) => n + (c.squad?.length ?? 0), 0), muestra: [...all.map((c) => c.name), ...b.divisions.map((d) => d.name)].slice(0, MAX_CLUBES + MAX_DIVISIONES), caras: all.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit })) };
 }
 
 /* ---------- poner y sacar ---------- */

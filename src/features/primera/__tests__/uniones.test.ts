@@ -4,6 +4,7 @@ import { badgeOf, LOGO, vincularLogos } from '../data/badges.ts';
 import { rivalDe } from '../data/clasicos.ts';
 import { zoneOf } from '../data/leagues.ts';
 import { CLUBS, conLogo, faceOff, findClub, ovr, toMatchTeam, toSevenTeam } from '../data/model.ts';
+import { PAST } from '../data/past.ts';
 import { clubesDe, idDeUnion, uniones } from '../data/uniones.ts';
 
 const U = uniones('rugby'), of = (u: string) => U.find((c) => c.id === idDeUnion(u))!, corto = (c: { id: string }) => c.id.slice(5);
@@ -37,5 +38,14 @@ test('el logo de la unión no se mezcla con el de un club, y uno viejo sin logo 
         vincularLogos(conLogo('rugby'), { [club.id]: `${LOGO}club.png` }); assert.equal(img(club), 'pack:club.png'); assert.equal(img(ba), undefined, 'con un pack viejo sigue el escudo del juego');
         vincularLogos(conLogo('rugby'), { [club.id]: `${LOGO}club.png`, [ba.id]: `${LOGO}union.png`, [tacuru.id]: `${LOGO}tacuru.png` });
         assert.equal(img(club), 'pack:club.png'); assert.equal(img(ba), 'pack:union.png'); assert.equal(img({ name: tacuru.name, kit: { ...tacuru.kit, a: '#123456' } }), 'pack:tacuru.png');
+    } finally { vincularLogos([], undefined); }
+});
+test('los que ya no juegan también llevan su logo, y el club que se llama igual conserva el suyo', () => {
+    const l = conLogo('rugby'), ids = l.map((c) => c.id), old = Object.values(PAST).flatMap((q) => Object.keys(q)); assert.equal(new Set(ids).size, ids.length, 'ninguno repetido'); for (const id of old) assert.ok(ids.includes(id), id);
+    const pack = Object.fromEntries(l.map((c) => [c.id, `${LOGO}${c.id}.png`])), img = (id: string) => { const c = l.find((q) => q.id === id)!; return badgeOf(c.name, c.kit).img; };
+    try {
+        vincularLogos(l, pack); for (const id of [...old, 'co-jaguares', 'uy-ceibos', 'ie-corinthians']) assert.equal(img(id), pack[id], id);
+        // Con un pack que no trae a los que ya no juegan, los de hoy no pierden el suyo.
+        vincularLogos(l, Object.fromEntries(Object.entries(pack).filter(([id]) => !old.includes(id)))); for (const id of ['co-jaguares', 'uy-ceibos', 'ie-corinthians']) assert.equal(img(id), pack[id], id);
     } finally { vincularLogos([], undefined); }
 });

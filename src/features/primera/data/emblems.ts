@@ -93,6 +93,7 @@ const ZONES: [RegExp, Look][] = [
     [/Tierra del Fuego/, ['redondo', 'hoja', '#c8611a', '#fff4df', '#2b2b2b']],
     [/Santa Cruz|Comodoro|Chubut/, ['redondo', 'rosa', '#1b3f4f', '#eef4f3', '#4fb0a5']],
     [/Patagonia/, ['ovalo', 'picos', '#0f6a48', '#ffffff', '#1c1f22']],
+    [/^Universitario de Buenos Aires$/, ['redondo', 'obelisco', '#1f3f7a', '#f7f2e4', '#d3a63f']],
     [/Buenos Aires/, ['escudo', 'obelisco', '#74192a', '#f4e8cc', '#d3a63f']],
     [/Francia/, ['hexagono', 'estrella', '#15151a', '#f4ead0', '#c9a24b']],
     [/Inglaterra/, ['escudo', 'corona', '#17324d', '#ffffff', '#c63a3a']],

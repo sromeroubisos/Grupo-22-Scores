@@ -3,7 +3,7 @@
  * banco. No tiene una lista aparte: vive en el plantel donde juega y se lo reconoce por su id. Puro.
  */
 import type { Armado } from './base.ts';
-import { BENCH, clamp, clubTactics, genericSquad, makePlayer, originalClub, ovr, SKILL_KEYS, skillWeight, slotsOf, STARTERS, teamLevel, toMatchTeam, type Club, type Player, type Pos, type Skills, type Sport } from './model.ts';
+import { BENCH, clamp, clubTactics, footIn, genericSquad, makePlayer, originalClub, ovr, SKILL_KEYS, skillWeight, slotsOf, STARTERS, teamLevel, toMatchTeam, type Club, type Player, type Pos, type Skills, type Sport } from './model.ts';
 import { countryOf } from './names.ts';
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 
@@ -21,7 +21,7 @@ export const creados = (q: Listas): { club: Club; p: Player }[] => [...q.teams, 
 /** Las habilidades típicas de un puesto para una valoración: lo que más pesa, más alto. */
 export function perfil(pos: Pos, v: number): Skills {
     const sk = {} as Skills; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(v + (skillWeight(pos, k) - 0.167) * 58, MIN, MAX));
-    return ajustar(sk, pos, v);
+    const out = ajustar(sk, pos, v); return { ...out, pie: Math.round(clamp(footIn(pos, out.pie), MIN, MAX)) };
 }
 /** Corre las habilidades parejo hasta que la valoración sea `v`. */
 function ajustar(sk: Skills, pos: Pos, v: number): Skills {
@@ -49,10 +49,10 @@ export const paisDe = (club: Club) => (club.group === 'propio' ? club.land ?? 'A
 
 /* ---------- entrar y salir de un plantel ---------- */
 /** El club con su táctica y su plantel a la vista, como lo abre el editor. */
-const abrir = (sport: Sport, c: Club): Club & { squad: Player[] } => { const tactics = clubTactics(sport, c); return { ...c, tactics, squad: c.squad ?? (c.group === 'propio' ? genericSquad(sport, c.id, c.level, c.gender, tactics.formation, c.land) : toMatchTeam(sport, c).players) }; };
-/** Cambia el plantel y corre la valoración del club lo que cambió su equipo titular. */
-function plantel(sport: Sport, c: Club & { squad: Player[] }, squad: Player[]): Club & { squad: Player[] } {
-    const f = clubTactics(sport, c).formation, now = teamLevel(sport, squad, f); return { ...c, squad, level: clamp(Math.round(c.group === 'propio' ? now : c.level + now - teamLevel(sport, c.squad, f)), 1, 99) };
+export const abrir = (sport: Sport, c: Club): Club & { squad: Player[] } => { const tactics = clubTactics(sport, c); return { ...c, tactics, squad: c.squad ?? (c.group === 'propio' ? genericSquad(sport, c.id, c.level, c.gender, tactics.formation, c.land) : toMatchTeam(sport, c).players) }; };
+/** Cambia el plantel, y si hace falta el dibujo, y corre la valoración del club lo que cambió su equipo titular. */
+export function plantel(sport: Sport, c: Club & { squad: Player[] }, squad: Player[], tactics = c.tactics): Club & { squad: Player[] } {
+    const f = clubTactics(sport, c).formation, now = teamLevel(sport, squad, clubTactics(sport, { ...c, tactics }).formation); return { ...c, ...(tactics ? { tactics } : {}), squad, level: clamp(Math.round(c.group === 'propio' ? now : c.level + now - teamLevel(sport, c.squad, f)), 1, 99) };
 }
 /** El último de una lista que cumple. */
 const ultimo = (l: Player[], from: number, ok: (p: Player) => boolean) => { for (let i = l.length - 1; i >= from; i--) if (ok(l[i])) return i; return -1; };
@@ -74,7 +74,7 @@ function sale(sport: Sport, c: Club & { squad: Player[] }, id: string) {
 }
 const lleno = (c: Club) => (c.squad?.length ?? 0) >= TOPE;
 /** Guarda un club en su lista. El del juego que quedó como venía deja de contar como retocado. */
-function guardar(sport: Sport, q: Listas, c: Club): Listas {
+export function guardar(sport: Sport, q: Listas, c: Club): Listas {
     if (q.teams.some((x) => x.id === c.id)) return { ...q, teams: q.teams.map((x) => (x.id === c.id ? c : x)) };
     const real = originalClub(sport, c.id), igual = !!real && JSON.stringify({ ...abrir(sport, real), level: 0 }) === JSON.stringify({ ...c, level: 0 }), rest = q.edits.some((x) => x.id === c.id);
     return { ...q, edits: igual ? q.edits.filter((x) => x.id !== c.id) : rest ? q.edits.map((x) => (x.id === c.id ? c : x)) : [...q.edits, c] };

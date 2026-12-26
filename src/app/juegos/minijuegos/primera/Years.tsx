@@ -22,7 +22,7 @@ export const mineIn = (q: CupRec, pos?: number) => { const at = reached(q); retu
 /** La temporada en un renglón. */
 export function yearLine(c: Career, q: Season): string {
     const what = c.sport === 'rugby' ? 'tries' : 'goles';
-    return [q.pre && `${divisionName(q.pre.div, c)}: ${q.pre.cup === 'Campeón' ? 'campeón' : `${q.pre.pos}º`}`, c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `${cupName(c)}: ${q.cup.toLowerCase()}`, q.conti && `${contiName(c)}: ${q.conti.toLowerCase()}`, q.local && `${localName(c, q.div)}: ${q.local.toLowerCase()}`, ...(q.cups ?? []).map((t) => `${t}: campeón`), q.champs && `${q.extra ?? WORLD_CUP}: ${q.champs.toLowerCase()}`,
+    return [q.pre && `${divisionName(q.pre.div, c)}: ${q.pre.cup === 'Campeón' ? 'campeón' : `${q.pre.pos}º`}`, c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `${cupName(c)}: ${q.cup.toLowerCase()}`, q.asc && q.asc !== 'No jugó' && `Playoff por el ascenso: ${q.asc.toLowerCase()}`, q.conti && `${contiName(c)}: ${q.conti.toLowerCase()}`, q.local && `${localName(c, q.div)}: ${q.local.toLowerCase()}`, ...(q.cups ?? []).map((t) => `${t}: campeón`), q.champs && `${q.extra ?? WORLD_CUP}: ${q.champs.toLowerCase()}`,
         q.goals !== undefined && `Objetivos: ${q.goals} de 3`, q.top && `Más ${what}: ${q.top.name}, ${q.top.g}`, q.star && `Figura: ${q.star}`].filter(Boolean).join(' · ');
 }
 const Path = ({ l }: { l?: Step[] }) => (l?.length ? <ol className={m.path} aria-label="Tu camino">{l.map((q, i) => <li key={i} data-won={q.ok || undefined}><span>{q.r}</span><b>{q.s}</b><span>{q.vs[1]}</span></li>)}</ol> : null);

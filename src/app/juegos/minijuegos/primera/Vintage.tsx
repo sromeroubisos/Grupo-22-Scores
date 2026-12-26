@@ -3,14 +3,17 @@
 
 import { useState } from 'react';
 import { findClub, type Club, type Sport } from '@/features/primera/data/model';
+import { epocaCount } from '@/features/primera/data/epoca';
+import { yaNoJuega } from '@/features/primera/data/past';
 import { FAMILY, vintageById, vintageFor, type Family, type Vintage as Epoca } from '@/features/primera/data/vintage';
-import { clubIn, newLeague, nextGame, type League } from '@/features/primera/season/custom';
+import { clubIn, leagueTeam, newLeague, nextGame, type League } from '@/features/primera/season/custom';
 import { EditLeague } from './LeagueMode';
 import LeagueView from './LeagueView';
 import { Sheet, Stepper } from './menu';
 import { pasar } from './paso';
 import { SEVEN_TIME } from './QuickMatch';
 import type { Prefs } from './storage';
+import TeamSheet from './TeamSheet';
 import { Crest, MatchPrefs, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -28,8 +31,13 @@ const nombre = (v: Epoca, id: string) => findClub(v.sport, id)?.name ?? '';
 const fue = (v: Epoca) => (v.real.both ? `Lo compartieron ${nombre(v, v.real.champ)} y ${nombre(v, v.real.runner!)}: ${v.real.score!.replace('-', ' a ')} en la final.` : v.real.runner ? `Lo ganó ${nombre(v, v.real.champ)}: ${v.real.score} a ${nombre(v, v.real.runner)} en la final.` : `Lo ganó ${nombre(v, v.real.champ)}, primero en la tabla.`);
 /** Si terminó como en la realidad o si cambió la historia. */
 const historia = (v: Epoca, l: League) => (l.champion === v.real.champ || (v.real.both && l.champion === v.real.runner) ? `Igual que en ${v.year}: ganó ${nombre(v, l.champion)}.` : v.real.both ? `Cambió la historia: en ${v.year} lo habían compartido ${nombre(v, v.real.champ)} y ${nombre(v, v.real.runner!)}.` : `Cambió la historia: en ${v.year} lo había ganado ${nombre(v, v.real.champ)}.`);
+/** De dónde salen los jugadores de un equipo: si estaban de verdad ese año o si no se sabe quiénes eran. */
+function quienes(v: Epoca, id: string): string {
+    const n = epocaCount(v.sport, v.id, id), day = v.shape.seven ? 7 : v.sport === 'rugby' ? 15 : 11;
+    return n >= day ? `Son los jugadores que tenía en ${v.year}. Las valoraciones son una estimación nuestra.` : n ? `De ${v.year} conocemos a ${n}. Los demás son inventados.` : `No encontramos la lista de ${v.year}: los jugadores son inventados.`;
+}
 /** Se puede jugar con los equipos de hoy si todos siguen existiendo. */
-const siguen = (v: Epoca) => v.teams.every((id) => !id.startsWith('vint-') && !/^club-(jaguares|sunwolves|melbourne-rebels|southern-kings|cats)$/.test(id));
+const siguen = (v: Epoca) => !v.teams.some(yaNoJuega);
 
 export default function Vintage({ sport, leagues, own, prefs, onPrefs, onChange, onBack }: { sport: Sport; leagues: League[]; own: Club[]; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (l: League[]) => void; onBack: () => void }) {
     const list = leagues.filter((q) => q.shape?.old && !q.guests?.length), all = vintageFor(sport), fams = (Object.keys(FAMILY) as Family[]).filter((f) => all.some((v) => v.family === f));
@@ -53,9 +61,10 @@ export default function Vintage({ sport, leagues, own, prefs, onPrefs, onChange,
 
 /** Un torneo por dentro: cómo era, quiénes estaban y con quién jugarlo. */
 function Ficha({ v, prefs, onPrefs, onBack, onPlay }: { v: Epoca; prefs: Prefs; onPrefs: (p: Prefs) => void; onBack: () => void; onPlay: (l: League) => void }) {
-    const arg = v.teams.find((id) => /^(nat|nc|nd)-arg$|^club-jaguares$/.test(id)), [me, setMe] = useState(arg ?? v.real.champ), [hoy, setHoy] = useState(false), [tune, setTune] = useState(false);
+    const arg = v.teams.find((id) => /^(nat|nc|nd)-arg$|^club-jaguares$/.test(id)), [me, setMe] = useState(arg ?? v.real.champ), [hoy, setHoy] = useState(false), [tune, setTune] = useState(false), [look, setLook] = useState(false);
     const seconds = v.shape.seven ? prefs.seven ?? 180 : prefs.seconds, team = findClub(v.sport, me)!, groups = v.shape.zones ?? [{ name: '', ids: v.teams }];
-    const play = () => { const seed = freshSeed(), { lv, ...rest } = v.shape; onPlay(newLeague({ id: `epoca-${v.id}-${seed.toString(36)}`, name: `${v.name} ${v.year}`, sport: v.sport, gender: v.gender, teams: v.teams, humans: [me], legs: v.legs, playoff: v.playoff, difficulty: prefs.difficulty, seconds, shape: hoy ? { ...rest, look: false } : { ...rest, lv } }, seed)); };
+    const build = (seed: number) => { const { lv, ...rest } = v.shape; return newLeague({ id: `epoca-${v.id}-${seed.toString(36)}`, name: `${v.name} ${v.year}`, sport: v.sport, gender: v.gender, teams: v.teams, humans: [me], legs: v.legs, playoff: v.playoff, difficulty: prefs.difficulty, seconds, shape: hoy ? rest : { ...rest, lv } }, seed); };
+    const play = () => onPlay(build(freshSeed()));
     return <section className={`${s.form} ${n.wide} ${n.sheet}`}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{v.name} {v.year}</h2></header>
         <div className={n.two}>
@@ -63,7 +72,8 @@ function Ficha({ v, prefs, onPrefs, onBack, onPlay }: { v: Epoca; prefs: Prefs; 
                 {siguen(v) && <Stepper label="Planteles" value={hoy ? 'hoy' : 'epoca'} onChange={(x) => setHoy(x === 'hoy')} options={[{ id: 'epoca', label: 'De la época' }, { id: 'hoy', label: 'Los de hoy' }]} />}</div>
             <div className={n.teams} role="radiogroup" aria-label="Con quién jugás">{groups.map((z, i) => <section key={z.name || i} style={{ '--i': i } as React.CSSProperties}>{z.name && <h3>{z.name}</h3>}<div data-cols={groups.length === 1 || undefined}>{z.ids.map((id) => { const c = findClub(v.sport, id)!; return <button key={id} type="button" role="radio" aria-checked={me === id} onClick={() => setMe(id)}><Crest id={id} name={c.name} kit={c.kit} size={26} /><span>{c.name}</span></button>; })}</div></section>)}</div>
         </div>
-        <div className={`${s.dock} ${n.dock}`}><button type="button" className={s.alt} onClick={() => setTune(true)}>Dificultad y tiempo</button><button type="button" className={s.go} onClick={play}>Jugar con {team.name}</button></div>
+        <div className={`${s.dock} ${n.dock}`}><button type="button" className={s.alt} onClick={() => setLook(true)}>Ver el plantel</button><button type="button" className={s.alt} onClick={() => setTune(true)}>Dificultad y tiempo</button><button type="button" className={s.go} onClick={play}>Jugar con {team.name}</button></div>
+        {look && <TeamSheet sport={v.sport} female={v.gender === 'f'} team={leagueTeam(build(1), me, [])} level={hoy ? team.level : v.shape.lv![me]} note={hoy ? undefined : quienes(v, me)} onClose={() => setLook(false)} />}
         {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs prefs={{ ...prefs, seconds }} onChange={(q) => onPrefs({ ...prefs, difficulty: q.difficulty, ...(v.shape.seven ? { seven: q.seconds } : { seconds: q.seconds }) })} times={v.shape.seven ? SEVEN_TIME : undefined} /></Sheet>}
     </section>;
 }

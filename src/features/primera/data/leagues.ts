@@ -94,6 +94,13 @@ export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
     ['ar-patagonia-tdf', 'ar-club-las-aguilas'],
     ['ar-centro-desarrollo-1', 'ar-baguales-r-c ar-cordoba-rugby-club ar-alta-gracia-r-c ar-san-francisco-r-c ar-santa-rosa-de-cordoba'],
     ['ar-centro-desarrollo-2', 'ar-los-cuervos-r-c ar-aero-club-rio-iv ar-rio-tercero-r-c ar-c-s-la-carlota'],
+    ['ar-litoral-entre-rios', 'ar-club-tilcara'],
+    ['ar-litoral-santa-fe', 'ar-crar ar-alma-juniors ar-universitario-de-santa-fe ar-la-salle-jobson'],
+    ['ar-litoral-rosario', 'ar-logaritmo-rugby-club ar-los-caranchos ar-c-a-provincial ar-cha-roga-r-c ar-regatas-belgrano-san-nicolas ar-gimnasia-y-esgrima-de-pergamino ar-pampas-de-rufino'],
+    ['ar-pampeana-uroba-sur', 'ar-universitario-de-bahia-blanca ar-estudiantes-de-olavarria ar-los-miuras'],
+    ['ar-pampeana-mar-del-plata', 'ar-club-los-50 ar-bigua ar-union-del-sur ar-pueyrredon-de-mar-del-plata ar-uncas'],
+    ['ar-pampeana-uroba', 'ar-pico-rugby-club ar-kamikazes-de-colon ar-los-indios-de-bolivar'],
+    ['ar-pampeana-sur', 'ar-club-el-nacional ar-santa-rosa-r-c ar-punta-alta-rugby-club'],
 ] as const).flatMap(([l, ids]) => ids.split(' ').map((q) => [q, l])));
 /** Ligas largas que en la realidad se juegan a una sola rueda: así arranca la temporada, y se puede cambiar. */
-export const ONE_ROUND = ['nz-npc'];
+export const ONE_ROUND = ['nz-npc', 'ar-litoral-entre-rios'];

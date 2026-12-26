@@ -1,7 +1,7 @@
 /*
  * El modo vintage: torneos como se jugaban antes, con sus equipos, sus zonas, sus cruces y sus puntos. Los formatos, los
  * participantes y los finales salen de las memorias de la UAR, de World Rugby y de las páginas de cada torneo. Los
- * jugadores son inventados siempre. El nivel de cada equipo sale de cómo le fue ese año. Datos puros.
+ * jugadores que estaban ese año están en `epoca.ts`. El nivel de cada equipo sale de cómo le fue ese año. Datos puros.
  */
 import type { Cut, Laps } from '../season/custom.ts';
 import type { Shape } from '../season/formato.ts';

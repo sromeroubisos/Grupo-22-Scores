@@ -23,7 +23,7 @@ test('las ligas de Francia van del Top 14 para abajo y las argentinas, por zona'
     const l = paisesDe('rugby', 'm', CLUBS.rugby), of = (code: string) => l.find((p) => p.code === code)!;
     assert.deepEqual(of('FRA').cartas.slice(0, 3).map((c) => c.id), ['top14', 'prod2', 'fr-nacional']);
     const ar = of('ARG').cartas; assert.equal(ar[0].id, 'sra'); assert.equal(ar[1].id, 'ar-urba-top14');
-    assert.deepEqual(ar[1].ligas.map((q) => q.name), ['Top 14', 'Primera A', 'Primera B', 'Primera C', 'Segunda', 'Tercera', 'Desarrollo']);
+    assert.deepEqual(ar[1].ligas.map((q) => q.name), ['Top 14', 'Primera A', 'Primera B', 'Primera C', 'Segunda', 'Tercera', 'Desarrollo', 'Formativo', 'Formativo Primera División']);
     assert.deepEqual(l.slice(0, 6).map((p) => p.name), ['Argentina', 'Sudáfrica', 'Nueva Zelanda', 'Francia', 'Inglaterra', 'Irlanda']);
     // La de varios países está en cada uno, con los suyos; San José es paraguayo aunque juegue en el Nordeste.
     for (const code of ['ARG', 'URU', 'CHI', 'PAR']) { const c = of(code).cartas.find((x) => x.id === 'sra'); assert.ok(c?.clubs?.length && c.clubs.every((x) => landOf(x.id) === code), code); }

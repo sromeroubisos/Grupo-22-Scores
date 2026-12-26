@@ -16,7 +16,7 @@ export interface Tour {
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string;
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
-    /** De qué región es, en Mi Club. */ region?: Region; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
+    /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
 }
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];

@@ -278,6 +278,29 @@ const world = readFileSync('scripts/primera/fuente/ligas-mundo.txt', 'utf8').spl
 /** Las femeninas llevan una f al final del prefijo. */
 const WOMEN = /^[a-z]{2,3}f-|^(fen|ffr|ef)-/, sexOf = (id: string) => (WOMEN.test(id) ? 'f' as const : 'm' as const);
 const worldRows = world.flatMap((l) => l.clubs.map(([id, name, short, a, b, shorts, pattern, group], i) => [id, name, short, a, b, shorts, pattern, Math.round(l.top - (i / Math.max(1, l.clubs.length - 1)) * (l.top - l.low)), sexOf(l.id), group ?? l.group].join('|')));
+/** Los argentinos que juegan torneos de nuestra base y no están en Rugby Argento. `join`: se suman a una liga que ya está. */
+const criolla = readFileSync('scripts/primera/fuente/ligas-argentina.txt', 'utf8').split(/\r?\n/).reduce<{ id: string; join: boolean; name: string; zone: string; up: string; table: boolean; clubs: string[][] }[]>((l, line) => {
+    const q = line.split('|');
+    if (q[0] === 'L') l.push({ id: q[1], join: false, name: q[2], zone: q[3], up: q[4], table: q[5] === 'tabla', clubs: [] });
+    else if (q[0] === '+') l.push({ id: q[1], join: true, name: '', zone: '', up: '', table: true, clubs: [] });
+    else if (q[0] === 'C') l[l.length - 1].clubs.push(q.slice(1));
+    return l;
+}, []);
+const sexAr = (id: string) => (id.startsWith('af-') ? 'f' as const : 'm' as const);
+/** Las filas, con los colores ya resueltos: «=id» es la camiseta de otro club. `had`: las que ya están. */
+function criollos(g: 'f' | 'm', had: string[]): string[] {
+    const rows = new Map(had.map((r) => [r.split('|')[0], r.split('|')]));
+    return criolla.flatMap((l) => l.clubs).filter((q) => q.length > 1 && sexAr(q[0]) === g).map(([id, name, short, a, b, shorts, pattern, level]) => {
+        const like = a.startsWith('=') ? rows.get(a.slice(1)) : undefined;
+        if (a.startsWith('=') && !like) throw new Error(`${id} copia la camiseta de ${a.slice(1)}, que no está`);
+        const r = [id, name, short, ...(like ? like.slice(3, 7) : [a, b, shorts, pattern]), level, g, 'club']; rows.set(id, r); return r.join('|');
+    });
+}
+/** Los niveles corregidos a mano contra el resto del mundo (scripts/primera/top-mundial.mjs). Van acá para que volver a generar no los pise. */
+const RETOCADOS: Record<string, number> = {
+    'club-crusaders': 86, 'club-saitama-wild-knights': 86, 'club-chiefs': 86, 'club-toshiba-brave-lupus-tokyo': 85, 'club-blues': 85, 'club-tokyo-sungoliath': 84,
+    'club-kobelco-kobe-steelers': 83, 'club-reds': 83, 'club-urayasu-d-rocks': 80, 'club-highlanders': 79, 'club-mie-honda-heat': 79, 'club-waratahs': 79,
+};
 /** Ya no se juega así, y los que ahora juegan en la liga de al lado. Los clubes siguen en el juego. */
 const GONE = ['fr-federal-uno'], ABOARD = ['be-rc-luxembourg', 'be-rc-walferdange'];
 const AR_ID = new Map(AR_CLUBS.map((c) => [c.id, c]));
@@ -288,15 +311,16 @@ const abroad = ABROAD.map(([id, name, zone, up, top, low, only, as]) => {
     const clubs = use.map((c) => AR_ID.get(c)!).sort(by), max = clubs[0].rating ?? 0, min = clubs[clubs.length - 1].rating ?? 0, g = sexOf(id);
     return { league: { id: as ?? id, name, zone, g, up, swap: 1, est: true, clubs: clubs.map((c) => c.id) } as Lg, rows: clubs.map((c) => row({ ...c, kit: { ...c.kit, pattern: c.kit.pattern ?? '' }, rating: low + ((c.rating ?? 0) - min) / Math.max(1, max - min) * (top - low) }, g, 'club')) };
 });
+const AR_MEN = [...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')), ...NOA_C, ...TUC, ...CORDILLERA];
+const AR_NEW = criollos('m', AR_MEN);
 const rugby = uniq([
-    ...AR_CLUBS.filter((c) => ['urba', 'interior'].includes(branchOf.get(c.id) ?? '')).sort(by).map((c) => row(c, 'm', 'club')),
-    ...NOA_C, ...TUC, ...CORDILLERA, ...worldRows, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
-    ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')),
+    ...AR_MEN, ...AR_NEW, ...worldRows, ...URUGUAY, ...CHILE, ...CHILE_2, ...CHILE_3, ...BRASIL, ...BRASIL_2, ...PARAGUAY, ...PERU, ...COLOMBIA, ...BOLIVIA, ...ECUADOR, ...VENEZUELA, ...COSTA_RICA, ...MEXICO, ...CHILE_4X, ...abroad.flatMap((q) => q.rows), ...SUPERCUP,
+    ...AR_CLUBS.filter((c) => branchOf.get(c.id) === 'fem').sort(by).map((c) => row(c, 'f', 'club')), ...criollos('f', [...AR_MEN, ...AR_NEW]),
     ...PRO.slice().sort(by).slice(0, 60).map((c) => row(c, 'm', 'pro')),
     ...CLUB_LEAGUES.flatMap((l) => l.teams).sort(by).map((c) => row(c, 'm', 'pro')),
     ...NATIONS.slice().sort(by).filter((c, i) => i < 24 || ROAD.includes(c.short)).map((c) => row(c, 'm', 'sel')),
     ...FEM_NATIONS.slice().sort(by).filter((c, i) => i < 16 || FEM.includes(c.short)).map((c) => row(c, 'f', 'sel')),
-]);
+]).map((r) => { const q = r.split('|'); if (RETOCADOS[q[0]]) q[7] = String(RETOCADOS[q[0]]); return q.join('|'); });
 /** Selecciones de hockey que no están en Hockey Argento: sin ellas, al Mundial de 16 irían todas y no habría nada que clasificar. */
 const HROAD = [
     'nc-mas|Malasia|MAS|#f4c430|#1c1c20|#1c1c20|liso|71|m|sel',
@@ -347,7 +371,7 @@ const divs = AR_SEVEN_DIVISIONS.filter((d) => ['urba', 'interior', 'fem'].includ
 const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     const fem = d.branch === 'fem', c = arDivisionOf(d.id), cup = AR_SEVEN_CUPOS.find((q) => q.sourceCompetitionId === d.id);
     const l: Lg = { id: d.id, name: d.region === 'oeste' && d.branch === 'interior' ? plain(d.label).replace('Copa de', 'Cuyano de') : plain(d.label), zone: d.id === 'ar-noa-andina' ? 'Catamarca y La Rioja' : d.id === 'af-centro' ? 'Córdoba' : fem ? 'Buenos Aires' : ZONA[d.region] ?? d.region, g: fem ? 'f' : 'm', up: d.promotesTo, swap: c?.promotionSlots ?? 1, a: cup?.tdiA, b: cup?.tdiB, clubs: d.clubs };
-    // De la Copa de Bronce se conocen dos clubes: no alcanza para un torneo y juegan la de Plata.
+    // El canon conoce dos clubes de la Copa de Bronce y los de Plata son los de antes: la de hoy está en ligas-argentina.txt, que se lleva a los suyos.
     if (d.id === bronce.id) return [];
     if (d.id === 'ar-oeste-plata') return [{ ...l, clubs: [...d.clubs, ...bronce.clubs] }];
     // El Desarrollo de Córdoba son dos ligas.
@@ -381,6 +405,15 @@ for (const l of rugbyLeagues) l.clubs = l.clubs.filter((id) => !ABOARD.includes(
 for (const w of world) if (!w.id.startsWith('-')) {
     const l: Lg = { id: w.id, name: w.name, zone: w.zone, g: sexOf(w.id), up: w.up || null, swap: 1, est: !w.table, clubs: w.clubs.map(([id]) => id) }, i = rugbyLeagues.findIndex((q) => q.id === w.id);
     if (i < 0) rugbyLeagues.push(l); else rugbyLeagues[i] = l;
+}
+const LEVEL = new Map(rugby.map((r) => [r.split('|')[0], Number(r.split('|')[7])]));
+for (const w of criolla) {
+    const ids = w.clubs.map(([id]) => id), was = rugbyLeagues.find((q) => q.id === w.id), order = (l: string[]) => l.map((id, i) => ({ id, i })).sort((a, b) => LEVEL.get(b.id)! - LEVEL.get(a.id)! || a.i - b.i).map((q) => q.id);
+    // El que ya estaba en otra liga se muda.
+    for (const q of rugbyLeagues) q.clubs = q.clubs.filter((id) => !ids.includes(id));
+    if (w.join !== !!was) throw new Error(`${w.id}: ${was ? 'ya está, va con +' : 'no está en el catálogo'}`);
+    if (was) was.clubs = order([...was.clubs, ...ids]);
+    else rugbyLeagues.push({ id: w.id, name: w.name, zone: w.zone, g: sexAr(w.id), up: w.up || null, swap: 1, est: !w.table, clubs: order(ids) });
 }
 /** Donde no hay tabla publicada, el orden de fuerza es aproximado. */
 const LOOSE = ['tan-d', 'oes-d', 'cen-d', 'noo-d', 'sud-d', 'sal-ba-d', 'uru-d'];

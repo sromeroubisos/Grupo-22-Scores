@@ -5,6 +5,7 @@
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import type { Kit } from './model.ts';
+import { yaNoJuega } from './past.ts';
 
 export const SHAPES = [{ id: 'clasico', label: 'Clásico' }, { id: 'recto', label: 'Recto' }, { id: 'punta', label: 'En punta' }, { id: 'redondo', label: 'Redondo' }, { id: 'hexagono', label: 'Hexágono' }, { id: 'banderin', label: 'Banderín' }, { id: 'ovalo', label: 'Óvalo' }, { id: 'suizo', label: 'Suizo' }, { id: 'cuadrado', label: 'Cuadrado' }, { id: 'rombo', label: 'Rombo' }, { id: 'octogono', label: 'Octógono' }, { id: 'olas', label: 'Con puntas' }] as const;
 export const FIELDS = [{ id: 'liso', label: 'Liso' }, { id: 'mitades', label: 'Mitades' }, { id: 'bastones', label: 'Bastones' }, { id: 'aros', label: 'Aros' }, { id: 'banda', label: 'Banda' }, { id: 'cuartos', label: 'Cuartos' }, { id: 'faja', label: 'Faja' }] as const;
@@ -68,12 +69,12 @@ const LOGOS = new Map<string, string>(), sello = (name: string, k: Kit) => [name
 /**
  * Qué logo lleva cada equipo. El escudo se pide con el nombre y la camiseta, así que se anota por eso; y por el nombre solo,
  * para la camiseta alternativa. Si dos equipos coinciden y no llevan el mismo logo, ninguno: es peor mostrar el de otro.
- * Uno de los torneos históricos sin logo propio no cuenta: si se llama igual que un club de hoy, es ese mismo club.
+ * Uno que ya no juega y no tiene logo propio no cuenta: si se llama igual que un club de hoy, no le saca el suyo.
  */
 export function vincularLogos(clubs: readonly { id: string; name: string; kit: Kit; group: string }[], equipos: Readonly<Record<string, string>> | undefined) {
     LOGOS.clear(); if (!equipos) return;
     const seen = new Map<string, Set<string>>();
-    for (const c of clubs) if (c.group !== 'sel' && (equipos[c.id] || !c.id.startsWith('vint-'))) for (const key of [c.name, sello(c.name, c.kit)]) { const q = seen.get(key) ?? new Set(); q.add(equipos[c.id] ?? ''); seen.set(key, q); }
+    for (const c of clubs) if (c.group !== 'sel' && (equipos[c.id] || !yaNoJuega(c.id))) for (const key of [c.name, sello(c.name, c.kit)]) { const q = seen.get(key) ?? new Set(); q.add(equipos[c.id] ?? ''); seen.set(key, q); }
     for (const [key, q] of seen) { const [one] = q; if (q.size === 1 && one) LOGOS.set(key, one); }
 }
 /** El escudo listo para dibujar. Lo que venga roto de una partida guardada se reemplaza por lo que le toca. */

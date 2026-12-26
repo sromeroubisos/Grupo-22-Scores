@@ -4,7 +4,7 @@
  * Los juveniles son siempre inventados, también en los clubes reales. Puro y determinista.
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
-import { clamp, makePlayer, ovr, ovrIn, POSITIONS, SKILL_KEYS, skillLabel, type Gender, type Player, type Pos, type SkillKey, type Sport } from '../data/model.ts';
+import { clamp, footOf, makePlayer, ovr, ovrIn, POSITIONS, SKILL_KEYS, skillLabel, type Gender, type Player, type Pos, type SkillKey, type Sport } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
 import { playTour, type Around, type Tour } from './around.ts';
 import { rename } from './legacy.ts';
@@ -34,7 +34,7 @@ const AGES = [15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 21, 22], LAST_AGE = 22;
 /** Cuánto le falta a cada edad para el nivel de los 19. */
 const YOUNG: Record<number, number> = { 15: 14, 16: 10.5, 17: 7, 18: 3.5, 19: 1, 20: 0, 21: 0, 22: 0 };
 const wantAt = (base: number, fac: number, age: number) => base - 7 + fac * 2 - (YOUNG[age] ?? 0);
-const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by, 12, 99)); };
+const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
 
 export interface Nursery { sport: Sport; gender: Gender; /** El nivel de las instalaciones de juveniles. */ fac: number; /** De qué país es cada uno que entra. */ born: (rng: Rng) => string | undefined; }
 function newKid(o: Nursery, rng: Rng, n: number, pos: Pos, age: number, base: number, lasts: Set<string>, fulls: Set<string>): Kid {

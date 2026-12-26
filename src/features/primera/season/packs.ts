@@ -131,8 +131,8 @@ function atLevel(p: Player, level: number, top = 99): Player {
     for (let n = 0; n < 4; n++) { const by = level - ovr({ ...p, sk }); if (!by) break; for (const k of Object.keys(sk).sort() as (keyof typeof sk)[]) sk[k] = clamp(sk[k] + by, 12, top); }
     const out = { ...p, sk }, v = ovr(out); return { ...out, pot: clamp(Math.max(p.pot + v - now, v), 0, top) };
 }
-/** Un plantel sin los que se fueron con un sobre: en el lugar de cada uno hay otro del mismo puesto y la misma valoración. */
-export function without(squad: Player[], gone: string[], club: string, gender: Gender, land: string): Player[] {
+/** Un plantel sin los que se fueron con un sobre: en el lugar de cada uno hay otro del mismo puesto y la misma valoración, o `less` puntos menos. */
+export function without(squad: Player[], gone: string[], club: string, gender: Gender, land: string, less = 0): Player[] {
     if (!gone.length) return squad;
     const names = new Set(squad.map((p) => `${p.first} ${p.last}`));
     return squad.map((p) => {
@@ -141,7 +141,7 @@ export function without(squad: Player[], gone: string[], club: string, gender: G
         for (let n = 0; n <= gone.length && gone.includes(`${q.first} ${q.last}`); n++) {
             const rng = createRng(hashSeed(`reemplazo:${club}:${q.first} ${q.last}:${n}`)); let r = makePlayer(rng, p.id, p.pos, ovr(p), gender, undefined, land);
             for (let k = 0; k < 40 && (names.has(`${r.first} ${r.last}`) || gone.includes(`${r.first} ${r.last}`)); k++) r = makePlayer(rng, p.id, p.pos, ovr(p), gender, undefined, land);
-            names.add(`${r.first} ${r.last}`); q = atLevel(r, ovr(p), Math.max(99, ...Object.values(p.sk))); if (land !== 'ARG') q.from = land;
+            names.add(`${r.first} ${r.last}`); q = atLevel(r, ovr(p) - less, Math.max(99, ...Object.values(p.sk))); if (land !== 'ARG') q.from = land;
         }
         return q;
     });

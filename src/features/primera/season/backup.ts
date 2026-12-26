@@ -2,6 +2,7 @@
  * La copia de seguridad de un club: un texto que se guarda en un archivo o se copia, y que se revisa entero antes
  * de aceptarlo. Sin servidor. Puro: la pantalla se ocupa del archivo y del portapapeles.
  */
+import { GRUPOS, LEVELS, PER } from './grupos.ts';
 import { hashSeed } from '../../career/engine/random.ts';
 import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
 import { shapeOf } from '../data/regions.ts';
@@ -61,6 +62,8 @@ export function sound(c: Career): boolean {
     if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;
     if ((c.dev !== undefined && !(num(c.dev) && Array.isArray(c.divs[c.dev]))) || (c.devIn !== undefined && !(Array.isArray(c.devIn) && c.devIn.every(str)))) return false;
+    if (c.reg !== undefined && !(num(c.reg) && num(c.zona) && c.zona >= 0 && c.zona < GRUPOS.length && Array.from({ length: LEVELS }, (_, k) => c.divs[c.reg! + k]).every((l) => Array.isArray(l) && l.length === GRUPOS.length * PER))) return false;
+    if ((c.regIn !== undefined && !num(c.regIn)) || (c.asc && !(grid(c.asc.pairs) && Array.isArray(c.asc.byes) && grid(c.asc.ko)))) return false;
     if (c.real?.cups !== undefined && !(Array.isArray(c.real.cups) && c.real.cups.every((q) => str(q?.name) && Array.isArray(q.in) && Array.isArray(q.far)))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
     if (c.ico !== undefined && !(c.ico && num(c.ico.n) && (c.ico.r === undefined || (Array.isArray(c.ico.r) && c.ico.r.length === 2 && c.ico.r.every(num))) && (c.ico.got === undefined || str(c.ico.got)))) return false;

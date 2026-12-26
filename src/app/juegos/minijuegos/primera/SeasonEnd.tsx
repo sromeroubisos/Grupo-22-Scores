@@ -3,7 +3,7 @@
 
 import { tr } from './idioma/tr';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, HOW_MANY, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
+import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, isReg, leagueName, HOW_MANY, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
 import { inConti } from '@/features/primera/season/continental';
 import { Trophy } from './CupWon';
 import { Sheet } from './menu';
@@ -39,9 +39,9 @@ export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: 
 /** Empieza otro año: dónde se juega, qué copas hay y qué cambió en el club. */
 export function SeasonStart({ c, onClose }: { c: Career; onClose: () => void }) {
     const was = c.history.at(-1), cut = titleCut(c), days = rounds(c).length;
-    const list: [string, string][] = [[divisionName(c.div, c), `${days} fechas${hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? 'Compartida con otra liga, a un solo partido' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
+    const list: [string, string][] = [[leagueName(c), isReg(c, c.div) ? `${days} fechas y playoff por el ascenso` : `${days} fechas${hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? 'Compartida con otra liga, a un solo partido' : isReg(c, c.div) ? 'Con los clubes de tu grupo' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
     return <Sheet title={`Empieza la temporada ${c.season}`} onClose={onClose}><div className={`${s.stack} ${m.fresh}`}>
-        {was && <p className={s.lead}>{was.move < 0 ? 'Ascendiste: ' : was.move > 0 ? 'Descendiste: ' : 'Seguís en la misma división: '}este año jugás en {divisionName(c.div, c)}.</p>}
+        {was && <p className={s.lead}>{was.move < 0 ? 'Ascendiste: ' : was.move > 0 ? 'Descendiste: ' : 'Seguís en la misma división: '}este año jugás en {leagueName(c)}.</p>}
         <ul className={m.people} aria-label="Lo que jugás este año">{list.map(([t, q]) => <li key={t}><span>{t}<small>{q}</small></span></li>)}</ul>
         <button type="button" className={s.go} onClick={onClose}>Empezar</button>
         {c.news.length > 0 && <div><h3>Qué cambió</h3><ul className={s.news}>{c.news.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}

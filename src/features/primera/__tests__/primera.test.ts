@@ -4,7 +4,7 @@ import { CLUBS, defaultTactics, makeSquad, ovr, STARTERS, type MatchTeam, type S
 import { emptyInput, feed } from '../match/core.ts';
 import { createMatch, runMatch } from '../match/run.ts';
 import { RugbyMatch } from '../match/rugby.ts';
-import { advance, autoLineup, buy, ME, newCareer, nextMatch, nextSeason, price, pyramid, simulateMine, standings, teamFor, train, type Career } from '../season/club.ts';
+import { isReg, advance, autoLineup, buy, ME, newCareer, nextMatch, nextSeason, price, pyramid, simulateMine, standings, teamFor, train, type Career } from '../season/club.ts';
 import { newLeague, nextGame, playGame, problem } from '../season/custom.ts';
 import { fixture } from '../season/league.ts';
 
@@ -55,7 +55,7 @@ for (const sport of SPORTS) {
                     c = nextSeason(c);
                     const all = c.divs.flat();
                     assert.equal(new Set(all).size, all.length);
-                    assert.ok(c.divs.every((d) => d.length === 10));
+                    assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : 10)));
                     assert.ok(c.divs[c.div].includes(ME));
                     assert.equal(new Set(c.squad.map((p) => p.id)).size, c.squad.length);
                 }

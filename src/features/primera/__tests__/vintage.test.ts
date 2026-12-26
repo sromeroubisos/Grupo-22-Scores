@@ -4,7 +4,7 @@ import { findClub, ovrAt, type Sport } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { isAmateur } from '../data/scale.ts';
 import { VINTAGE } from '../data/vintage.ts';
-import { fate, leagueBracket, leagueRounds, leagueTables, leagueTeam, newLeague, nextGame, playGame, problem, sideBrackets, type League } from '../season/custom.ts';
+import { daySize, fate, leagueBracket, leagueRounds, leagueSquad, leagueTables, leagueTeam, lvl, newLeague, setLeagueSquad, nextGame, playGame, problem, sideBrackets, type League } from '../season/custom.ts';
 import { winnerOf } from '../season/league.ts';
 
 const open = (id: string, seed = 7): League => { const v = VINTAGE.find((q) => q.id === id)!; return newLeague({ id: `v-${id}`, name: v.name, sport: v.sport, gender: v.gender, teams: v.teams, humans: [], legs: v.legs, playoff: v.playoff, difficulty: 'normal', seconds: 240, shape: v.shape }, seed); };
@@ -64,7 +64,7 @@ test('vintage: los puntos y el try valen lo de esa época', () => {
     assert.equal(VINTAGE.find((v) => v.id === 'arg-1945')!.shape.tryPts, 3); assert.equal(VINTAGE.find((v) => v.id === 'rwc-1987')!.shape.tryPts, 4);
 });
 
-test('vintage: los planteles son inventados, del nivel de ese año y de su tierra', () => {
+test('vintage: los planteles son del nivel de ese año y de su tierra', () => {
     for (const [id, t] of [['arg-1988', 'vint-tucuman'], ['super-2016', 'club-jaguares'], ['rwc-1987', 'nat-nzl'], ['hw-2002', 'nd-arg'], ['rep-2015', 'vint-salta'], ['nac-1993', 'ar-san-isidro-club']]) {
         const l = open(id), m = leagueTeam(l, t, []), lv = l.shape!.lv![t], mean = m.players.slice(0, l.shape!.seven ? 7 : 15).reduce((v, p) => v + ovrAt(p, p.pos), 0) / (l.shape!.seven ? 7 : 15);
         assert.ok(Math.abs(mean - lv) < 7, `${id} ${t}: ${mean.toFixed(1)} contra ${lv}`); assert.deepEqual(leagueTeam(l, t, []), m);
@@ -85,4 +85,26 @@ test('el que queda afuera de la segunda fase se entera ahí, con el puesto de la
     let l = open('int-1998', 3); const v = l; while (!l.second) l = playGame(l, []);
     assert.equal(l.second.flatMap((z) => z.ids).length, 12); const out = v.teams.filter((id) => !l.second!.some((z) => z.ids.includes(id))); for (const id of out) assert.match(fate(l, id)!, /^\d\.º de Zona [AB]\d$/);
     for (const id of l.second.flatMap((z) => z.ids)) assert.equal(fate(l, id), null); assert.match(nextGame(l)!.label, /^Segunda fase · Fecha /);
+});
+
+const has = (id: string, t: string, first: string, last: string) => leagueSquad(open(id), t, []).players.find((p) => p.first === first && p.last === last);
+test('vintage: juegan los que estaban ese año, en su puesto y con la edad que tenían', () => {
+    for (const [id, t, first, last, pos, age] of [['rwc-1995', 'nat-nzl', 'J', 'Lomu', 'WI', 20], ['rwc-1987', 'nat-arg', 'H', 'Porta', 'AP', 36], ['super-2018', 'club-jaguares', 'P', 'Matera', 'TL', 25], ['super-2006', 'club-crusaders', 'D', 'Carter', 'AP', 24], ['hw-2002', 'nd-arg', 'L', 'Aymar', 'VO', 25], ['arg-1988', 'vint-buenos-aires', 'H', 'Porta', 'AP', 37], ['tri-1996', 'nat-nzl', 'C', 'Cullen', 'FB', 20]] as const) {
+        const p = has(id, t, first, last); assert.ok(p, `${id} ${t}: falta ${last}`); assert.equal(p.pos, pos, `${id}: ${last} juega de ${p.pos}`); assert.ok(Math.abs(p.age - age) < 2, `${id}: ${last} tiene ${p.age}`);
+    }
+    // El que no estaba, no está.
+    assert.equal(has('rwc-1987', 'nat-nzl', 'J', 'Lomu'), undefined); assert.equal(has('super-1996', 'club-crusaders', 'D', 'Carter'), undefined);
+});
+test('vintage: ningún equipo tiene a alguien repetido y todos llenan la planilla', () => {
+    for (const v of VINTAGE) { const l = open(v.id); for (const id of v.teams) { const all = leagueSquad(l, id, []).players; assert.ok(all.length >= daySize(l), `${v.id} ${id}: ${all.length}`); assert.equal(new Set(all.map((p) => p.id)).size, all.length, `${v.id} ${id}`); for (const p of all) assert.ok(p.age >= 16 && p.age <= 45 && ovrAt(p, p.pos) >= 12, `${v.id} ${id} ${p.last}`); } }
+});
+test('vintage: el que cambia un jugador lo ve en la cancha, y queda guardado', () => {
+    for (const [id, t] of [['super-2018', 'club-jaguares'], ['hw-2002', 'nd-arg'], ['rwc7-2001', 'nat-arg'], ['int-2015', VINTAGE.find((v) => v.id === 'int-2015')!.teams[0]]] as const) {
+        const l = open(id), all = leagueSquad(l, t, []).players, day = leagueTeam(l, t, []).players.length, ids = all.map((p) => p.id), last = ids.length - 1; [ids[0], ids[last]] = [ids[last], ids[0]];
+        const m = JSON.parse(JSON.stringify(setLeagueSquad(l, t, ids))) as League; assert.equal(leagueTeam(m, t, []).players[0].id, all[last].id, id); assert.equal(leagueTeam(m, t, []).players.length, day);
+        assert.deepEqual(new Set(leagueSquad(m, t, []).players.map((p) => p.id)), new Set(ids)); assert.deepEqual(leagueTeam(l, t, []).players.map((p) => p.id), all.slice(0, day).map((p) => p.id), 'el torneo de antes no se toca');
+        assert.deepEqual(leagueSquad(setLeagueSquad(m, t, null), t, []).players.map((p) => p.id), all.map((p) => p.id)); assert.ok(nextGame(whole(m)) === null || whole(m).champion);
+    }
+    // Poner a los peores se nota en los partidos simulados.
+    const l = open('super-2018'), t = 'club-jaguares', bad = [...leagueSquad(l, t, []).players].sort((a, b) => ovrAt(a, a.pos) - ovrAt(b, b.pos)).map((p) => p.id); assert.ok(lvl(setLeagueSquad(l, t, bad), t, []) < lvl(l, t, []));
 });

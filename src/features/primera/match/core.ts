@@ -41,6 +41,7 @@ export interface Body {
     out: number;
     st: number; /** Hasta dónde puede recuperar el aire: baja con el partido. */ cap: number; lift: number;
     vel: number; fue: number; man: number; pie: number; def: number; res: number;
+    /** El Pie que se lee en su ficha: de ahí sale hasta dónde patea. */ leg: number;
     side: number; // hacia qué lado se tira o esquiva
     /** Solo para el dibujo: a quién tiene agarrado (-1, a nadie), de qué manera y hacia dónde lo mira. En el que cae, `hug` 1 es que todavía tiene la pelota. */
     tie: number; how: number; hug: number;
@@ -205,7 +206,7 @@ export abstract class Match {
                 const b: Body = {
                     i: this.bodies.length, team: t, slot, num: s.num ?? slot, pos: s.pos, p: this.teams[t].players[slot],
                     x: 0, z: 0, vx: 0, vz: 0, dir: 0, tx: 0, tz: 0, run: 0.6, anim: 'move', at: 0, phase: slot * 0.7, lock: 0, cd: 0, out: 0,
-                    st: 1, cap: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, side: 1, tie: -1, how: 0, hug: 0, watch: false,
+                    st: 1, cap: 1, lift: 0, vel: 0, fue: 0, man: 0, pie: 0, def: 0, res: 0, leg: 0, side: 1, tie: -1, how: 0, hug: 0, watch: false,
                 };
                 this.dress(b);
                 this.bodies.push(b);
@@ -218,6 +219,7 @@ export abstract class Match {
         const pen = clamp((ovrAt(p, p.pos) - ovrAt(p, b.pos)) * (p.pos === b.pos ? 0 : 0.5), 0, 30);
         const tired = 1 - (100 - p.energy) * 0.0016;
         for (const k of ['vel', 'fue', 'man', 'pie', 'def', 'res'] as const) b[k] = clamp((p.sk[k] - pen) * tired, 8, 99) / 100;
+        const [plus, by] = this.teams[b.team].ficha ?? [0, 1]; b.leg = clamp((plus + p.sk.pie * by - pen) * tired, 1, 99) / 100;
         b.cap = 0.4 + 0.6 * this.fuelOf(p); b.st = Math.min(0.55 + 0.45 * (p.energy / 100), b.cap);
     }
     private hoja(p: Player): Planilla { return this.planilla[p.id] ??= { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0 }; }

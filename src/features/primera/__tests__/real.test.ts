@@ -28,7 +28,7 @@ test('las ligas reales están enteras: clubes del catálogo, sin repetir y con a
         }
         for (const g of ['f', 'm'] as const) assert.ok(tops(s, g).length > 0);
     }
-    assert.deepEqual(systemOf('rugby', 'ar-urba-desarrollo').map((l) => l.id), ['ar-urba-top14', 'ar-urba-primera-a', 'ar-urba-primera-b', 'ar-urba-primera-c', 'ar-urba-segunda', 'ar-urba-tercera', 'ar-urba-desarrollo']);
+    assert.deepEqual(systemOf('rugby', 'ar-urba-desarrollo').map((l) => l.id), ['ar-urba-top14', 'ar-urba-primera-a', 'ar-urba-primera-b', 'ar-urba-primera-c', 'ar-urba-segunda', 'ar-urba-tercera', 'ar-urba-desarrollo', 'ar-urba-formativo', 'ar-urba-formativo-primera']);
 });
 
 test('se puede arrancar y cerrar una temporada en cualquier liga real', () => {

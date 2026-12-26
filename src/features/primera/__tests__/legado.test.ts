@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ovr, STARTERS, type Sport } from '../data/model.ts';
+import { feetOf, ovr, STARTERS, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import {
+import { isReg,
     advance, answer, askText, autoLineup, buy, canChoose, careerOf, cheer, CAREER_VERSION, decide, derbyOf, expiring, farewell, levelOf, matchCost, MAX_SIGN, ME, migrateCareer, minSquad,
     newCareer, nextMatch, nextSeason, purse, renew, renewAll, renewAllCost, renewCost, sell, sign, simulateMine, startWork, teamFor, trophies, upgrade, workBlock, type Career,
 } from '../season/club.ts';
@@ -89,7 +89,7 @@ for (const sport of SPORTS) {
     test(`${sport}: el que se queda en Primera juega la Copa Continental, y no hay liga más arriba`, () => {
         const low = club(sport); assert.ok(low.div > 0 && low.conti && !low.conti.groups.flat().includes(ME)); assert.ok(!low.cal.some((d) => d.k === 'conti'));
         const far = season(low, free); assert.ok(far.conti!.champion); assert.equal(far.conti!.results.length, 24); assert.ok(far.closed!.rec!.otros.some(([t]) => t === 'Copa Continental')); assert.equal(far.closed!.conti, undefined);
-        let c = upstairs(sport); assert.equal(c.div, 0); assert.deepEqual(c.cont, []); assert.ok(c.divs.every((d) => d.length === 10)); round(c);
+        let c = upstairs(sport); assert.equal(c.div, 0); assert.deepEqual(c.cont, []); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : 10))); round(c);
         const q = c.conti!, all = q.groups.flat(); assert.equal(q.groups.length, 4); assert.equal(new Set(all).size, 16); assert.ok(all.includes(ME));
         for (const g of q.groups) { assert.equal(g.length, 4); assert.equal(g.filter((id) => c.divs[0].includes(id)).length, 2, 'dos de cada lado por grupo'); }
         assert.equal(c.cal.filter((d) => d.k === 'conti').length, 6); assert.equal(c.local, null, 'ese año no hay copa de la división');
@@ -134,7 +134,10 @@ test('las partidas de la versión 3 se abren, siguen y no pierden nada', () => {
     for (const f of ['rugby', 'hockey']) {
         const old = JSON.parse(readFileSync(new URL(`./fixtures/club-v3-${f}.json`, import.meta.url), 'utf8')) as Career; assert.equal(old.v, 3);
         const c = migrateCareer(structuredClone(old))!; assert.equal(c.v, CAREER_VERSION);
-        for (const k of ['credits', 'points', 'season', 'div', 'day', 'fans', 'history', 'squad', 'divs', 'results', 'fac', 'staff', 'sponsor'] as const) assert.deepEqual(c[k], old[k], k);
+        for (const k of ['credits', 'points', 'season', 'div', 'day', 'fans', 'history', 'results', 'fac', 'staff', 'sponsor'] as const) assert.deepEqual(c[k], old[k], k);
+        assert.deepEqual(c.squad, f === 'rugby' ? old.squad.map(feetOf) : old.squad); // los forwards pasan a patear como forwards
+        // Las de siempre quedan igual; en el rugby se suman las regionales abajo.
+        assert.deepEqual(c.divs.slice(0, old.divs.length), old.divs); assert.equal(c.divs.length, old.divs.length + (f === 'rugby' ? 2 : 0));
         assert.ok(sound(c)); round(c); assert.equal(expiring(c).length, 0);
         let n = c; for (let y = 0; y < 3; y++) n = nextSeason(renewAll(season(n, free), 2)); assert.ok(sound(n));
         const u = unpackCareer(packCareer(old), f as Sport); assert.ok(u.ok); assert.deepEqual(u.career, c);

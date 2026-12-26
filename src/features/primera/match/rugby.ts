@@ -23,7 +23,7 @@ export const RELOJ = {
     /** Cuánto gira la mira por segundo y hasta dónde, en radianes. */ turn: 0.26, max: 0.4, /** Segundos para apuntar. */ time: 15,
     /** Lo que sube la aguja por segundo, lo que vuelve y cuánto la frena un buen pie. */ up: 0.85, back: 1.3, calm: 0.5, /** Hasta dónde se pasa si nadie la clava. */ end: -0.2,
     /** Desde acá es rojo: llega más lejos, pero el verde se achica hasta esa parte. */ red: 0.82, squeeze: 0.5,
-    /** Los metros con toda la fuerza, y lo que suma el pie. */ reach: 46, foot: 22, /** Cuánto la acelera cada metro por segundo de viento. */ blow: 0.5,
+    /** Los metros con toda la fuerza, y lo que suma el pie. */ reach: 30, foot: 37, /** Cuánto la acelera cada metro por segundo de viento. */ blow: 0.5,
     /** Media zona verde. */ half: { facil: 0.11, normal: 0.082, dificil: 0.064, leyenda: 0.05 }, /** Con la pelota mojada. */ wet: 0.84,
 };
 const G = 9.8;
@@ -51,6 +51,12 @@ const FULL = 1.05;
 /** Cuánto cuenta lo apretado según la patada pedida: el rastrón nunca se levanta y las otras dos, siempre. */
 const loadOf = (i: Input) => (i.pie === 'rastron' ? Math.min(TAP, (i.b.held * TAP) / FULL) : i.pie ? Math.max(TAP + 0.001, i.b.held) : i.b.held);
 const HIGH = (i: Input) => i.pie === 'globo';
+/**
+ * Hasta dónde llega una patada: lo que hace cualquiera y lo que suma el Pie de la ficha, a fondo. Un pilar de una división baja la manda a unos veinte metros,
+ * un apertura de primera a cincuenta y los mejores del mundo pasan los sesenta. `drop` es desde dónde se puede buscar uno, y `soft` lo que hacen con un toque.
+ */
+const FAR = { soft: 9, punt: [7, 46], high: [6, 20], touch: [8, 42], start: [14, 24], drop: [24, 20] } as const;
+const metros = ([base, foot]: readonly [number, number], leg: number) => base + foot * leg;
 /** Cuánto se puede abrir una patada respecto de ir derecho, en radianes. */
 const WIDE = 1.2;
 /** Cuánto gira la mira por segundo, como mucho: a cuarenta metros, medio grado de más ya es un metro. */
@@ -652,7 +658,7 @@ export class RugbyMatch extends Match {
             this.meter = { kind: 'power', v: r.power, label: 'Mantené Patear, apuntá y soltá' };
             this.steer(inp, at, 0.85);
             aim = this.aim;
-            const [mx, mz] = this.dropSpot(r.x, at, inp.b.down ? r.power : 0.45, aim), [fx, fz] = this.dropSpot(r.x, at, Math.max(0.9, r.power), aim); this.mark = { x: mx, z: mz, r: 1.7 }; this.longest = { x: fx, z: fz };
+            const [mx, mz] = this.dropSpot(r.x, at, inp.b.down ? r.power : 0.45, aim, k.leg), [fx, fz] = this.dropSpot(r.x, at, Math.max(0.9, r.power), aim, k.leg); this.mark = { x: mx, z: mz, r: 1.7 }; this.longest = { x: fx, z: fz };
             if (inp.b.up && this.pt > 0.3) shot = Math.max(0.05, r.power);
             else if (this.pt > 14 && !inp.b.down) shot = 0.6;
         } else if (this.pt < 0.05 && this.human >= 0) this.say(`Patea ${this.teams[r.team].name}`, this.opt.start && this.made ? 'Ahora aguantá hasta el final' : windy ? this.breeze() : 'Ubicate para recibirla', 'info');
@@ -667,7 +673,7 @@ export class RugbyMatch extends Match {
         if (k.at < DROP) return;
         shot = r.go; aim = r.aim;
         this.play('kick');
-        const [lx, lz] = this.dropSpot(r.x, at, shot, aim);
+        const [lx, lz] = this.dropSpot(r.x, at, shot, aim, k.leg);
         this.launch('restart', r.team, lx, lz, 1.9 + shot * 1.1, k);
         this.enterPlay();
         this.phases = 0;
@@ -676,8 +682,8 @@ export class RugbyMatch extends Match {
     /** Cómo le sopla al que juega. */
     private breeze() { const { x, z } = this.wind, a = x * this.att(this.human as Side); return BREEZE[Math.hypot(x, z) > 4 ? 1 : 0][Math.abs(z) > Math.abs(x) ? 2 : a > 0 ? 0 : 1]; }
     /** Dónde cae la salida según fuerza y dirección. Nunca antes de los diez metros. */
-    private dropSpot(x: number, at: number, pw: number, aim: number): [number, number] {
-        const D = 13 + pw * 37;
+    private dropSpot(x: number, at: number, pw: number, aim: number, leg: number): [number, number] {
+        const D = 13 + pw * metros(FAR.start, leg);
         return [clamp(x + at * Math.max(12, D * Math.cos(aim)), -DEAD + 1, DEAD - 1), clamp(D * Math.sin(aim) * 1.1, -W - 2, W + 2)];
     }
     /** Hacia dónde se pide la patada: lo que se arrastró el botón o, si no, para donde va el stick. Nada si no pide nada o si va para atrás. */
@@ -814,8 +820,8 @@ export class RugbyMatch extends Match {
     }
 
     /** A tiro de drop: en campo rival y a menos de 42 metros de los palos. */
-    private canDrop(c: Body | undefined) { return !!c && this.inRange(c.x, c.z, this.att(c.team)); }
-    private inRange(x: number, z: number, at: number) { return Math.hypot(L * at - x, z) < 42 && x * at > 5 && x * at < L - 5; }
+    private canDrop(c: Body | undefined) { return !!c && this.inRange(c.x, c.z, this.att(c.team), c.leg); }
+    private inRange(x: number, z: number, at: number, leg: number) { return Math.hypot(L * at - x, z) < metros(FAR.drop, leg) && x * at > 5 && x * at < L - 5; }
 
     /* ---------- jugadas de los backs: se piden con la pelota en la formación y las suelta el que maneja (la pizarra, en jugadas-backs.ts) ---------- */
     private jug: Llamada | null = null;
@@ -918,7 +924,7 @@ export class RugbyMatch extends Match {
     /** Con el ruck armado y a tiro, se puede cantar. */
     private canCall() {
         const b = this.base; if (!b || (this.phase !== 'ruck' && this.phase !== 'base') || b.kind === 'lineout' || b.top !== undefined) return false;
-        return this.inRange(...this.pocketAt(), this.att(this.poss)) && !!this.kicker();
+        const k = this.kicker(); return !!k && this.inRange(...this.pocketAt(), this.att(this.poss), k.leg);
     }
     private callDrop() {
         if (this.pocket >= 0 || !this.canCall()) return; this.jug = null;
@@ -1031,7 +1037,7 @@ export class RugbyMatch extends Match {
         if (held <= TAP) this.grubber(c, this.aim, this.grubRun(c, this.aim, held)); else this.punt(c, Math.min(1, held / FULL), Math.cos(this.aim) * at, Math.sin(this.aim), high);
     }
     /** Cuántos metros hace. El globo va mucho más corto: se patea para llegar a disputarlo. */
-    private kickFar(c: Body, pw: number, high: boolean) { return high ? 10 + pw * (13 + c.pie * 11) : 9 + pw * (28 + c.pie * 24); }
+    private kickFar(c: Body, pw: number, high: boolean) { return high ? FAR.soft - 1 + pw * metros(FAR.high, c.leg) : FAR.soft + pw * metros(FAR.punt, c.leg); }
     /** Dónde va a caer si suelta ahora. */
     private landing(c: Body, pw: number, aim: number, high = false): [number, number] { const D = this.kickFar(c, pw, high); return [c.x + Math.cos(aim) * this.att(c.team) * D, c.z + Math.sin(aim) * D]; }
     /** Cuántos metros rueda: lo que se apretó más el impulso que trae para ese lado. */
@@ -1215,13 +1221,13 @@ export class RugbyMatch extends Match {
     /* ---------- patadas en juego ---------- */
     private punt(c: Body, pw: number, mx: number, mz: number, high = false) {
         const at = this.att(c.team);
-        const D = this.kickFar(c, pw, high), err = (1.05 - c.pie) * (high ? 2.6 : 4) * (this.wet ? WET.boot : 1);
+        const D = this.kickFar(c, pw, high), err = (1.05 - c.leg) * (high ? 2.6 : 4) * (this.wet ? WET.boot : 1);
         const m = Math.hypot(mx, mz);
         let ux = m > 0.25 ? mx / m : at, uz = m > 0.25 ? mz / m : 0;
         if (ux * at < 0.25) { ux = at * 0.25; const q = Math.hypot(ux, uz); ux /= q; uz /= q; }
         this.pose(c, 'kick', c.team === this.human ? 0 : 0.45); this.play('kick');
         this.ball.x = c.x + at * 0.6; this.ball.z = c.z;
-        this.launch('punt', c.team, c.x + ux * D + this.rng.normal(0, err, -9, 9), c.z + uz * D + this.rng.normal(0, err, -9, 9), high ? 2.5 + pw : 0.9 + pw * 2.1, c);
+        this.launch('punt', c.team, c.x + ux * D + this.rng.normal(0, err, -9, 9), c.z + uz * D + this.rng.normal(0, err, -9, 9), high ? (2.5 + pw) * (0.8 + c.leg * 0.2) : 0.9 + (D - FAR.soft) * 0.04, c); // la que va más corta también cae antes
     }
     /** Cuánto le falta a la pelota para llegar a las manos del que la recibió. */
     private grip: { x: number; y: number; z: number; t: number; T: number } | null = null;
@@ -2254,7 +2260,7 @@ export class RugbyMatch extends Match {
             }
             const toPosts = Math.hypot(L * at - c.x, c.z);
             if (this.pocket === c.i && this.canDrop(c)) { this.dropGoal(c, clamp(toPosts / 52, 0.3, 0.86) + this.rng.normal(0.065, 0.06)); return; }
-            if (this.phases > 6 && c.num === 9 && Math.abs(c.z) < 14 && c.x * at > L - 34 && c.x * at < L - 8 && near > 3.5 && this.rng.chance(0.05)) {
+            if (this.phases > 6 && c.num === 9 && Math.abs(c.z) < 14 && c.x * at > L - 34 && c.x * at < L - 8 && near > 3.5 && this.canDrop(c) && this.rng.chance(0.05)) {
                 this.dropGoal(c, clamp(toPosts / 52, 0.3, 0.86) + this.rng.normal(0.065, 0.05));
                 return;
             }
@@ -2337,7 +2343,7 @@ export class RugbyMatch extends Match {
         // Sin viento de partido queda la brisa de siempre, distinta en cada patada.
         const w = this.wind, calm = !w.x && !w.z, c = Math.cos(a), s = Math.sin(a);
         p.air = calm ? [Math.cos(p.wind * 40) * 1.6, p.wind * 4.5] : [w.x * c + w.z * s, w.z * c - w.x * s + p.wind * 0.8];
-        p.need = clamp((D / (RELOJ.reach + k.pie * RELOJ.foot)) * (1 - p.air[0] * 0.018), 0.26, 0.95);
+        p.need = clamp((D / (RELOJ.reach + k.leg * RELOJ.foot)) * (1 - p.air[0] * 0.018), 0.26, 0.95);
         p.half = RELOJ.half[this.opt.difficulty] * (0.7 + k.pie * 0.45) * clamp(1.15 - D / 140, 0.75, 1) * (this.wet ? RELOJ.wet : 1);
     }
     /** Dónde cruza la línea de los palos si sale derecho para donde apunta. */
@@ -2468,8 +2474,7 @@ export class RugbyMatch extends Match {
         this.fall = { team: bad, x: way * Math.min(p.x * way + 10, L) }; // vuelven mientras se acomoda la pelota
     }
     private stepPenalty(inp: Input) {
-        const p = this.pen!, at = this.att(p.team), D = Math.hypot(L * at - p.x, p.z), range = D < 52;
-        const pie = Math.max(...this.squad(p.team).map((b) => b.pie));
+        const p = this.pen!, at = this.att(p.team), D = Math.hypot(L * at - p.x, p.z), leg = Math.max(...this.squad(p.team).map((b) => b.leg)), range = D < Math.min(52, RELOJ.reach + leg * RELOJ.foot);
         this.base = { x: p.x, z: p.z, gap: 10, kind: 'ruck', think: 0 };
         this.align({ ...inp, mx: 0, mz: 0 });
         let ch = '';
@@ -2485,7 +2490,7 @@ export class RugbyMatch extends Match {
             else if (this.pt > 14) ch = range ? 'posts' : 'touch';
         } else if (this.pt > 0.9) {
             const d = this.score[p.team] - this.score[other(p.team)], late = this.done > 0.89;
-            const likely = D < 28 + pie * 24 && Math.abs(p.z) < 28;
+            const likely = D < 26 + leg * 26 && Math.abs(p.z) < 28;
             ch = this.closing(p.team) ? 'tap' : this.seven && !(d < 0 && d >= -3 && late) ? (this.rng.chance(0.7) ? 'tap' : 'touch') : likely && !(late && d < -3) && this.rng.chance(d > 14 ? 0.35 : 0.72) ? 'posts' : this.rng.chance(0.08) ? 'tap' : 'touch';
         }
         if (ch) {
@@ -2530,7 +2535,7 @@ export class RugbyMatch extends Match {
             return;
         }
         this.pose(k, 'kick', 0.5); this.play('kick');
-        this.launch('touch', p.team, clamp(p.x + at * (20 + k.pie * 24 + this.rng.float(-4, 4)), -L + 5, L - 5), (p.z >= 0 ? 1 : -1) * (W + 3), 2.1, k);
+        this.launch('touch', p.team, clamp(p.x + at * (10 + k.leg * 34 + this.rng.float(-4, 4)), -L + 5, L - 5), (p.z >= 0 ? 1 : -1) * (W + 3), 2.1, k);
     }
 
     /** Penal al touch, tuyo: apuntás con el stick y la fuerza la da cuánto lo mantenés. Si no sale, sigue el juego. */
@@ -2539,12 +2544,12 @@ export class RugbyMatch extends Match {
         for (const b of this.bodies) if (b.out <= 0) { b.vx *= 0.85; b.vz *= 0.85; }
         this.ball.x = k.x + at * 0.4; this.ball.z = k.z; this.ball.y = 1;
         this.steer(inp, at, 1.35);
-        const pw = Math.min(1, inp.b.held / FULL), D = 14 + (inp.b.down || inp.b.up ? pw : 0.5) * (26 + k.pie * 24), x = k.x + Math.cos(this.aim) * at * D, z = k.z + Math.sin(this.aim) * D;
+        const pw = Math.min(1, inp.b.held / FULL), D = 14 + (inp.b.down || inp.b.up ? pw : 0.5) * metros(FAR.touch, k.leg), x = k.x + Math.cos(this.aim) * at * D, z = k.z + Math.sin(this.aim) * D;
         this.mark = { x: clamp(x, -DEAD, DEAD), z: clamp(z, -W - 4, W + 4), r: 1.7 };
         this.meter = { kind: 'power', v: inp.b.down ? pw : 0, label: 'Mantené Patear, apuntá y soltá' };
         if (!(inp.b.up && this.pt > 0.3) && this.pt < 16) return;
         this.enterPlay(); this.pose(k, 'kick', 0.5); this.play('kick');
-        const err = (1.05 - k.pie) * 2.5 * (this.wet ? WET.boot : 1); this.launch('touch', p.team, x + this.rng.normal(0, err, -5, 5), z + this.rng.normal(0, err, -5, 5), 1.3 + D / 34, k);
+        const err = (1.05 - k.leg) * 2.5 * (this.wet ? WET.boot : 1); this.launch('touch', p.team, x + this.rng.normal(0, err, -5, 5), z + this.rng.normal(0, err, -5, 5), 1.3 + D / 34, k);
     }
 
     /* ================= touch y line ================= */

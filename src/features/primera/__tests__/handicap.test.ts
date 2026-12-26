@@ -81,8 +81,10 @@ test('una figura del mundo entra a la cancha entera: nadie se recorta, y se lee 
     }
 });
 test('con handicap cuesta más ganar con un equipo superior, y se sigue ganando más de la mitad', () => {
-    const wins = (c: Career) => { let w = 0; for (let i = 0; i < 300; i++) { const m = nextMatch(c)!, r = simulateMine({ ...c, rng: 1 + i * 7919 }).played.result; if (m.h === ME ? r.hs > r.as : r.as > r.hs) w++; } return w / 300; };
-    const c = strong(mine(), 14), off = setPar({ ...c, history: [{ n: 0, div: 0, pos: 3, cup: 'No jugó', move: 1 }] } as Career, true), a = wins(c), b = wins(off); assert.ok(a > 0.52 && b > a + 0.08, `${a} ${b}`);
+    const wins = (c: Career) => { let w = 0; for (let i = 0; i < 60; i++) { const m = nextMatch(c)!, r = simulateMine({ ...c, rng: 1 + i * 7919 }).played.result; if (m.h === ME ? r.hs > r.as : r.as > r.hs) w++; } return w / 60; };
+    // Con varios clubes nuevos: en la primera fecha a uno le toca el mejor del grupo de visitante y a otro el peor en su cancha.
+    let a = 0, b = 0; for (let seed = 1; seed <= 12; seed++) { const c = strong(mine(undefined, seed), 14), off = setPar({ ...c, history: [{ n: 0, div: 0, pos: 3, cup: 'No jugó', move: 1 }] } as Career, true); a += wins(c) / 12; b += wins(off) / 12; }
+    assert.ok(a > 0.52 && b > a + 0.08, `${a} ${b}`);
 });
 test('se puede sacar recién al llegar a Primera, y se vuelve a poner sin que cambie nada', () => {
     const c = mine(); assert.ok(c.div > 0); assert.match(parBlock(c)!, /Primera/); assert.equal(setPar(c, true), c);

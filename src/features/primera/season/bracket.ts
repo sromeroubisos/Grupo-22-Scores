@@ -8,7 +8,7 @@ export interface Cross { h: string | null; a: string | null; /** De dónde sale 
 export interface Stage { name: string; /** Cuántas fechas después de la última de la liga se juega. */ day: number; games: Cross[] }
 const NAME: Record<number, string> = { 1: 'Final', 2: 'Semifinales', 4: 'Cuartos de final' };
 /** El cuadro antes de que haya tabla: en lugar de clubes, los puestos. */
-export const emptyBracket = (cut: number): Stage[] => bracketOf(Array.from({ length: cut }, (_, i) => `${i + 1}`)).map((q) => ({ ...q, games: q.games.map((g) => ({ h: null, a: null, from: [g.h ? `${g.h}.º de la tabla` : g.from[0], g.a ? `${g.a}.º de la tabla` : g.from[1]], r: null })) }));
+export const emptyBracket = (cut: number, place = (n: number) => `${n}.º de la tabla`): Stage[] => bracketOf(Array.from({ length: cut }, (_, i) => `${i + 1}`)).map((q) => ({ ...q, games: q.games.map((g) => ({ h: null, a: null, from: [g.h ? place(Number(g.h)) : g.from[0], g.a ? place(Number(g.a)) : g.from[1]], r: null })) }));
 /** `seeds`: los clasificados, del primero al último. `ko`: las rondas jugadas; la última puede ir por la mitad. Con seis, los dos primeros esperan en la semifinal. */
 export function bracketOf(seeds: string[], ko: Result[][] = []): Stage[] {
     const six = seeds.length === 6, out: Stage[] = [];
@@ -18,7 +18,7 @@ export function bracketOf(seeds: string[], ko: Result[][] = []): Stage[] {
     else { const l = seeded(seeds); pairs = l.map(([h, a]) => [h, a]); }
     let from: [string, string][] = pairs.map(() => ['', '']);
     for (let i = 0; pairs.length; i++) {
-        const day = ko[i], first = six && !i, short = first ? 'cuartos' : pairs.length === 2 ? 'semifinal' : 'cuartos';
+        const day = ko[i], first = six && !i, short = first ? 'cuartos' : pairs.length === 2 ? 'semifinal' : pairs.length === 8 ? 'octavos' : 'cuartos';
         const games: Cross[] = day && day.length >= pairs.length ? day.map((r) => ({ h: r.h, a: r.a, from: ['', ''], r })) : pairs.map(([h, a], k) => ({ h, a, from: from[k], r: day?.find((r) => r.h === h && r.a === a) ?? null }));
         out.push({ name: first ? NAME[4] : NAME[pairs.length] ?? roundName(pairs.length * 2), day: i + 1, games });
         const won = games.map((g) => (g.r ? winnerOf(g.r) : null)), hint = games.map((_, k) => `Ganador de ${short} ${k + 1}`);

@@ -38,7 +38,7 @@ export interface Shape {
     /** Cuánto vale el try. */ tryPts?: 3 | 4 | 5;
     seven?: boolean;
     /** El nivel de cada uno en esa época, en la escala mundial. */ lv?: Record<string, number>;
-    /** El torneo de época del que salió: plantel inventado e imagen vieja. */ old?: string; /** La imagen de época se puede apagar. */ look?: boolean;
+    /** El torneo de época del que salió: sus planteles son los de ese año. */ old?: string; /** Lo traen las partidas de cuando la cancha se veía sepia. Ya no hace nada. */ look?: boolean;
 }
 export type Pair = [string, string];
 export interface Ko { pairs: Pair[]; results: Result[] }

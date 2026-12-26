@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CLUBS, findClub, nameOf, ovr, rawTeam, STARTERS, teamLevel, toMatchTeam, type Player } from '../data/model.ts';
+import { CLUBS, findClub, nameOf, ovr, rawTeam, STARTERS, teamAs, teamLevel, type Player } from '../data/model.ts';
 import { awayFrom, HOME_ROWS, homeOf, isFranchise, proCards, prosIn, prosOf, withPros } from '../data/origen.ts';
 import { shownLocal } from '../data/scale.ts';
 import { squadOf } from '../data/squads.ts';
 import { SRA_SQUADS } from '../data/sra2027.ts';
 import { playerOf } from '../season/carta.ts';
-import { join, keepCards, levelOf, migrateCareer, newCareer, openPack, teamFor, type Career } from '../season/club.ts';
+import { dayTeam, join, keepCards, lent, levelOf, migrateCareer, newCareer, openPack, teamFor, type Career } from '../season/club.ts';
 import type { Pack } from '../season/packs.ts';
 
 const full = (p: Pick<Player, 'first' | 'last'>) => `${p.first} ${p.last}`, homes = Object.keys(HOME_ROWS);
@@ -57,16 +57,27 @@ test('al que te llevás, su club deja de tenerlo', () => {
     assert.ok(!teamFor(c, 'ar-club-newman').players.some((q) => nameOf(q) === 'L. Marguery')); assert.deepEqual(c.gone, { 'ar-club-newman': ['L Marguery'] });
 });
 
-test('en el Modo carrera el de la franquicia no está en su club, y el club no pierde fuerza', () => {
-    const c = real('ar-urba-top14', 'ar-hindu-club');
+test('en la carrera de una franquicia, sus jugadores no están además en su club, y el club no pierde fuerza', () => {
+    const f = real('sra', 'club-pampas');
     for (const id of homes) {
-        const off = awayFrom(id)!, l = teamFor(c, id).players, was = rawTeam('rugby', findClub('rugby', id)!); assert.ok(!l.some((p) => off.has(full(p))), id);
-        assert.equal(new Set(l.map(full)).size, l.length, id); assert.ok(Math.abs(teamLevel('rugby', l, was.tactics.formation) - teamLevel('rugby', was.players, was.tactics.formation)) < 1.2, id);
+        const off = awayFrom(id)!, l = teamFor(f, id).players, was = teamAs('rugby', findClub('rugby', id)!, false), L = (p: Player[]) => teamLevel('rugby', p, was.tactics.formation); assert.ok(!l.some((p) => off.has(full(p))), id);
+        assert.equal(new Set(l.map(full)).size, l.length, id); assert.ok(Math.abs(L(l) - L(was.players)) < 1.5, `${id} ${L(l)} ${L(was.players)}`);
     }
-    const own = awayFrom('ar-hindu-club')!; assert.ok(!c.squad.some((p) => own.has(full(p)))); assert.equal(new Set(c.squad.map(full)).size, c.squad.length);
-    assert.ok(Math.abs(teamLevel('rugby', c.squad, c.tactics.formation) - teamLevel('rugby', toMatchTeam('rugby', findClub('rugby', 'ar-hindu-club')!).players, c.tactics.formation)) < 40);
-    // En la franquicia siguen todos.
-    const f = real('sra', 'club-pampas'); assert.ok(f.squad.some((p) => p.last === 'Marguery')); assert.ok(teamFor(f, 'club-dogos-xv').players.some((p) => p.last === 'Avaca'));
+    assert.ok(f.squad.some((p) => p.last === 'Marguery')); assert.ok(teamFor(f, 'club-dogos-xv').players.some((p) => p.last === 'Avaca'));
+});
+
+test('en la carrera de un club de la región son de su club, y faltan mientras se juega el Super Rugby Américas', () => {
+    const c = real('ar-urba-top14', 'ar-hindu-club'); let seen = 0, want = 0;
+    for (const id of homes) {
+        const l = teamFor(c, id).players, names = new Set(l.map(full)), off = awayFrom(id)!; assert.equal(names.size, l.length, id); if (id === 'ar-hindu-club') continue;
+        want += prosOf(id).length; seen += prosOf(id).filter((q) => names.has(q.key)).length;
+        assert.deepEqual(lent(c, id).map(full).sort(), l.filter((p) => off.has(full(p))).map(full).sort(), id);
+        assert.ok(!dayTeam(c, id).players.some((p) => off.has(full(p))), id);
+    }
+    assert.ok(seen / want > 0.85, `${seen} de ${want}`);
+    // Los propios: están en el plantel, con la franquicia, y nadie más se va.
+    const own = awayFrom('ar-hindu-club')!; assert.equal(c.squad.filter((p) => own.has(full(p))).length, prosOf('ar-hindu-club').length); assert.equal(new Set(c.squad.map(full)).size, c.squad.length);
+    for (const p of c.squad) assert.equal(p.sel === 'SRA', own.has(full(p)), full(p));
 });
 
 test('una partida de antes no pierde a nadie: cambia de dónde vino cada uno', () => {

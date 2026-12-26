@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { areaOf, LEAGUES } from '../data/leagues.ts';
-import { CLUBS, findClub, rawLevel, type Gender, type Sport } from '../data/model.ts';
-import { clubsOf, regionInfo, regionOf, REGIONS, regionsFor, type Region } from '../data/regions.ts';
+import { CLUBS, feetOf, findClub, rawLevel, type Gender, type Sport } from '../data/model.ts';
+import { clubsOf, regionInfo, regionOf, REGIONS, regionsFor, shapeOf, type Region } from '../data/regions.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, autoLineup, clubOf, contiName, cupName, homeName, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, others, pyramid, rivalLevel, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
+import { isReg, advance, autoLineup, clubOf, contiName, cupName, homeName, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, others, pyramid, rivalLevel, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
 import { foreignOf } from '../season/continental.ts';
 import { SCOUTED } from '../season/office.ts';
 import { withParts } from '../season/works.ts';
@@ -27,15 +27,16 @@ const clean = (c: Career) => { assert.deepEqual(mixed(c), []); assert.equal(new 
 test('cada región se ofrece donde le alcanzan los clubes', () => {
     const ids = (s: Sport, g: Gender) => regionsFor(s, g).map((r) => r.id).join(' ');
     assert.equal(ids('rugby', 'm'), 'ar sa eu na as oc af'); assert.equal(ids('rugby', 'f'), 'ar eu oc'); assert.equal(ids('hockey', 'm'), 'ar'); assert.equal(ids('hockey', 'f'), 'ar');
-    for (const { sport, gender, region } of EACH) { const l = pyramid(sport, gender, region); assert.ok(l.length >= 2 && l.every((d) => d.length === l[0].length && d.length >= 8)); assert.ok(clubsOf(sport, gender, region).length >= l.flat().length - 1 + 4, `${sport} ${gender} ${region}`); }
+    for (const { sport, gender, region } of EACH) { const l = pyramid(sport, gender, region); const nac = shapeOf(sport, gender, region)!.at.length; assert.ok(nac >= 2 && l.every((d, i) => d.length === (i < nac ? l[0].length : 100) && d.length >= 8)); assert.equal(l.length, nac + (sport === 'rugby' && gender === 'm' && region === 'ar' ? 2 : 0)); assert.ok(clubsOf(sport, gender, region).length >= l.flat().length - 1 + 4, `${sport} ${gender} ${region}`); }
     // Las que no se ofrecen no llegan a dos divisiones con suplentes.
     for (const { sport, gender } of ALL) for (const r of REGIONS) if (!regionsFor(sport, gender).includes(r)) assert.ok(clubsOf(sport, gender, r.id).length < 19, `${sport} ${gender} ${r.id}`);
 });
+const VECINOS = ['ar-san-jose-de-paraguay', 'af-mulitas-de-paysandu'];
 test('todos los clubes del catálogo caen en la región de su liga', () => {
     for (const sport of ['rugby', 'hockey'] as Sport[]) {
-        // Las que juntan países quedan afuera de la comparación, y San José, que es de Asunción y juega en el Nordeste.
-        for (const l of LEAGUES[sport]) if (!['urc', 'sra', 'supercopa', 'super-rugby'].includes(l.id)) for (const id of l.clubs) if (findClub(sport, id) && id !== 'ar-san-jose-de-paraguay') assert.equal(regionOf(id), areaOf(l.zone), `${id} en ${l.id}`);
-        for (const c of CLUBS[sport]) if (c.group === 'club') assert.equal(regionOf(c.id) === 'ar', HOME.test(c.id) && c.id !== 'ar-san-jose-de-paraguay', c.id);
+        // Las que juntan países quedan afuera de la comparación, y San José y Mulitas, que son de Asunción y de Paysandú y juegan acá.
+        for (const l of LEAGUES[sport]) if (!['urc', 'sra', 'supercopa', 'super-rugby'].includes(l.id)) for (const id of l.clubs) if (findClub(sport, id) && !VECINOS.includes(id)) assert.equal(regionOf(id), areaOf(l.zone), `${id} en ${l.id}`);
+        for (const c of CLUBS[sport]) if (c.group === 'club') assert.equal(regionOf(c.id) === 'ar', HOME.test(c.id) && !VECINOS.includes(c.id), c.id);
     }
 });
 test('Montevideo Cricket juega en Sudamérica y nunca en la Argentina', () => {
@@ -46,10 +47,10 @@ test('Montevideo Cricket juega en Sudamérica y nunca en la Argentina', () => {
 for (const { sport, gender, region } of EACH) test(`${sport} ${gender}, ${regionInfo(region).label}: la pirámide, la copa y los otros torneos no mezclan`, () => {
     const run = () => {
         let c = club(sport, gender, region, 9); const n = c.divs.length, size = c.divs[0].length;
-        assert.equal(c.div, n - 1); assert.equal(homeName(c), regionInfo(region).label);
+        assert.equal(c.div, c.reg ?? n - 1); assert.equal(homeName(c), regionInfo(region).label);
         for (let y = 0; y < 3; y++) {
             for (const id of inside(c)) assert.equal(regionOf(id), region, clubOf(c, id).name);
-            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d) => d.length === size)); assert.deepEqual(c.cont, []); assert.equal(new Set(c.divs.flat()).size, n * size);
+            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : size))); assert.deepEqual(c.cont, []); assert.equal(new Set(c.divs.flat()).size, c.divs.flat().length);
             // La Copa Continental junta a los de Primera con los de la región vecina. Norteamérica no la tiene.
             const q = c.conti?.groups.flat() ?? []; assert.equal(q.length, region === 'na' ? 0 : 16); assert.equal(new Set(q).size, q.length); assert.equal(q.filter((id) => c.divs[0].includes(id)).length, q.length / 2); assert.ok(q.every((id) => c.divs[0].includes(id) || foreignOf(id) || regionOf(id) !== region));
             assert.ok(c.cup.pairs.flat().every((id) => id === ME || regionOf(id) === region && !foreignOf(id)), 'copa');
@@ -99,7 +100,8 @@ test('una partida mezclada se arregla a mitad de temporada sin perder nada', () 
     assert.ok(mixed(raw).length > 15); clean(c); assert.equal(c.region, undefined); assert.ok(!JSON.stringify({ ...c, squad: [], open: null, ut: null }).includes('Montevideo Cricket'));
     // Una sola vez: abrirla de nuevo no cambia nada.
     assert.equal(migrateCareer(c), c); assert.deepEqual(migrateCareer(old('club-v5-mezcla-m')), c);
-    for (const k of ['squad', 'credits', 'points', 'fac', 'files', 'legends', 'history', 'cal', 'day', 'season', 'rng', 'goals', 'run', 'sponsor', 'staff', 'fans', 'trust', 'signed', 'week', 'you', 'div', 'live', 'closed'] as (keyof Career)[]) assert.deepEqual(c[k], raw[k], k); assert.deepEqual(c.works, withParts(raw.works, raw.fac.estadio)); assert.deepEqual(c.market, [], 'Mi Club no tiene mercado');
+    assert.deepEqual(c.squad, raw.squad.map(feetOf));
+    for (const k of ['credits', 'points', 'fac', 'files', 'legends', 'history', 'cal', 'day', 'season', 'rng', 'goals', 'run', 'sponsor', 'staff', 'fans', 'trust', 'signed', 'week', 'you', 'div', 'live', 'closed'] as (keyof Career)[]) assert.deepEqual(c[k], raw[k], k); assert.deepEqual(c.works, withParts(raw.works, raw.fac.estadio)); assert.deepEqual(c.market, [], 'Mi Club no tiene mercado');
     // Los sobres sin abrir son los mismos, cambiados por los que van por valoración.
     const packs = (q: Career) => Object.values(q.ut!.own).reduce((a, b) => a + b, 0); assert.equal(packs(c), packs(raw)); assert.equal(c.ut!.abs, 2); assert.deepEqual(c.ut!.album, raw.ut!.album);
     // Cada uno en su lugar, con el mismo nivel; los argentinos que ya estaban siguen siendo ellos.
@@ -117,7 +119,7 @@ test('una partida mezclada se arregla a mitad de temporada sin perder nada', () 
     assert.deepEqual(nextMatch(c), { ...nextMatch(raw)!, h: id(nextMatch(raw)!.h), a: id(nextMatch(raw)!.a), rival: id(nextMatch(raw)!.rival) }); assert.ok(teamFor(c, nextMatch(c)!.rival).players.length >= 15);
 });
 test('la partida arreglada termina el año, pasa al siguiente y siempre da lo mismo', () => {
-    const run = () => { let c = migrateCareer(old('club-v5-mezcla-m'))!; const at = c.season; for (let y = 0; y < 3; y++) { c = season(c); clean(c); const pos = c.closed!, d = c.div; c = nextSeason(c); clean(c); assert.equal(c.div, d + pos.move); assert.equal(c.open!.was, undefined); assert.ok(leagueOf(c).includes(ME)); assert.equal(c.divs.length, 5); } assert.equal(c.season, at + 3); return c; };
+    const run = () => { let c = migrateCareer(old('club-v5-mezcla-m'))!; const at = c.season; for (let y = 0; y < 3; y++) { c = season(c); clean(c); const pos = c.closed!, d = c.div; c = nextSeason(c); clean(c); assert.equal(c.div, d + pos.move); assert.equal(c.open!.was, undefined); assert.ok(leagueOf(c).includes(ME)); assert.equal(c.divs.length, 7); assert.equal(c.reg, 5); } assert.equal(c.season, at + 3); return c; };
     assert.deepEqual(run(), run());
 });
 test('una copia exportada antes del cambio se arregla al traerla', () => {
@@ -132,13 +134,17 @@ test('las partidas de versiones anteriores y las que no guardaban la semilla del
     assert.deepEqual(others(c, true).filter((t) => t.group === 'tuya').map((t) => rowsOf(t.rows)), others(raw, true).filter((t) => t.group === 'tuya').map((t) => rowsOf(t.rows))); clean(nextSeason(season(c)));
     clean(migrateCareer({ ...old('club-v5-mezcla-m'), v: 4 })!);
 });
-test('en el rugby femenino no alcanzan los clubes: el año termina igual y el siguiente ya es solo argentino', () => {
-    const raw = old('club-v5-mezcla-f'); assert.ok(mixed(raw).length > clubsOf('rugby', 'f', 'ar').length - inside(raw).filter((q) => HOME.test(q)).length);
-    let c = migrateCareer(raw)!; assert.deepEqual({ ...c, ut: null }, { ...raw, ut: null, market: [], works: withParts(raw.works, raw.fac.estadio) }); assert.equal(migrateCareer(c), c); assert.ok(sound(c)); c = season(c); const d = c.div + c.closed!.move, n = nextSeason(c); clean(n);
-    assert.equal(n.divs.length, 3); assert.ok(n.divs.every((q) => q.length === 10)); assert.equal(n.div, Math.max(0, d - Math.min(2, d))); assert.equal(n.season, c.season + 1); assert.equal(n.history.length, c.history.length + 1); assert.equal(n.credits, c.credits);
-    // Los rivales son otros, pero del nivel de los que le tocaban.
-    assert.ok(Math.abs(rivalLevel(n) - rivalLevel(c)) < 6, `${rivalLevel(c)} a ${rivalLevel(n)}`); assert.ok(n.ex.every((q) => n.divs.flat().includes(q.club) || n.cont.includes(q.club))); assert.ok(n.ex.length >= c.ex.filter((q) => q.p.age < 34).length);
-    assert.deepEqual(nextSeason(c), n); assert.deepEqual(migrateCareer(n), n); let k = n; for (let y = 0; y < 2; y++) { k = nextSeason(season(k)); clean(k); assert.equal(k.divs.length, 3); }
+test('en el rugby femenino ya alcanzan los clubes: la mezclada se arregla enseguida y sigue con sus cinco divisiones', () => {
+    const raw = old('club-v5-mezcla-f'); assert.ok(mixed(raw).length > 15);
+    let c = migrateCareer(raw)!; clean(c); assert.equal(migrateCareer(c), c); assert.deepEqual(rowsOf(standings(c)), rowsOf(standings(raw)));
+    for (let y = 0; y < 2; y++) { const d = c.div; c = season(c); const { move } = c.closed!; c = nextSeason(c); clean(c); assert.equal(c.div, d + move); assert.equal(c.divs.length, raw.divs.length); assert.ok(c.divs.every((q) => q.length === 10)); }
+});
+test('donde no alcanzan los clubes, el año termina igual y el siguiente ya es solo de la región', () => {
+    // Con un club de Oceanía: en el femenino hay pocos.
+    const raw: Career = { ...old('club-v5-mezcla-f'), ut: null }, nz = clubsOf('rugby', 'f', 'oc').find((q) => ![...raw.divs.flat(), ...raw.cont].includes(q.id))!; raw.you = { ...raw.you, name: nz.name, kit: nz.kit };
+    let c = migrateCareer(raw)!; const sinPie = (q: Career) => JSON.parse(JSON.stringify(q, (k, v) => (k === 'pie' ? 0 : v))); assert.deepEqual(sinPie({ ...c, ut: null }), sinPie({ ...raw, foot: 1, ut: null, works: withParts(raw.works, raw.fac.estadio) })); assert.equal(migrateCareer(c), c); assert.ok(sound(c)); c = season(c); const n = nextSeason(c);
+    assert.equal(n.region, 'oc'); assert.equal(n.season, c.season + 1); assert.equal(n.history.length, c.history.length + 1); assert.equal(n.credits, c.credits); for (const id of inside(n)) assert.equal(regionOf(id), 'oc', id);
+    assert.ok(n.ex.every((q) => n.divs.flat().includes(q.club) || n.cont.includes(q.club))); assert.deepEqual(nextSeason(c), n); assert.deepEqual(migrateCareer(n), n); assert.ok(sound(n));
 });
 test('la que se jugaba con un club real de otro país pasa a la región de ese club', () => {
     // Ese club era el propio, así que no estaba además como rival.

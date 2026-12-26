@@ -178,7 +178,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {save && screen === 'practice' && <PracticeMode sport={sport} onDebut={() => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setScreen('debut'); }} onPlay={() => setScreen('quick')} onBack={home} />}
         {save && screen === 'crear' && <Crear sport={sport} save={save} fav={dirige} nombre={(id) => LABEL[id]!} onOpen={enter} onBack={home} />}
         {save && screen === 'jugador' && <Jugador sport={sport} q={save} fav={dirige} onChange={({ edits, teams }) => armar({ edits, teams })} onBack={made} />}
-        {save && screen === 'comunidad' && <Comunidad sport={sport} uid={uid} q={save} base={save.base ?? null} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={made} />}
+        {save && screen === 'comunidad' && <Comunidad sport={sport} uid={uid} q={save} base={save.base ?? null} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} onParte={(n) => { const q = { edits: n.edits, teams: n.teams, divisions: save.divisions }; return cambiar({ ...q, base: apropiar(save.base, save, q) }); }} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={made} />}
         {save && screen === 'logos' && <Logos sport={sport} onBack={made} />}
         {save && screen === 'edits' && <ClubEdits sport={sport} own={save.teams} edits={save.edits} onChange={(edits) => armar({ edits })} onBack={made} />}
         {save && screen === 'leagues' && <LeagueMode sport={sport} leagues={save.leagues} own={save.teams} prefs={save.prefs} onChange={(leagues) => up({ leagues })} onBack={made} />}

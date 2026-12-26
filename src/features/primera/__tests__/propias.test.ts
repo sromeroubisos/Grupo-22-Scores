@@ -87,7 +87,7 @@ test('Mi Club suma la división de Desarrollo: arranca ahí o en la última de s
     const l = clubs(4); put(l, []);
     const base = { sport: 'rugby' as const, gender: 'm' as const, club: { id: ME, name: 'Prueba', short: 'PRU', kit: l[0].kit, level: 50, gender: 'm' as const, group: 'propio' as const }, seed: 21 };
     const plain = newCareer(base), low = newCareer({ ...base, dev: { clubs: l.map((q) => q.id), here: true } }), high = newCareer({ ...base, dev: { clubs: l.map((q) => q.id), here: false } });
-    assert.equal(low.divs.length, plain.divs.length + 1); assert.equal(low.div, plain.div + 1); assert.equal(high.div, plain.div); assert.equal(divisionName(low.div, low), 'División de Desarrollo');
+    assert.equal(low.divs.length, plain.divs.length + 1); assert.equal(low.div, plain.divs.length); assert.equal(low.dev, low.div); assert.equal(high.div, plain.div); assert.equal(divisionName(low.div, low), 'División de Desarrollo');
     for (const c of [low, high]) { assert.equal(c.divs[c.dev!].length, c.divs[0].length); for (const q of l) assert.ok(c.divs[c.dev!].includes(q.id)); for (const id of c.divs.flat()) assert.notEqual(clubOf(c, id).name, 'Club invitado', id); assert.ok(c.local || c.conti); assert.equal(purse(c) <= purse(plain), true); }
     assert.equal(purse(high), purse(plain));
     let c = low; const size = c.divs.map((d) => d.length); for (let y = 0; y < 3; y++) { c = nextSeason(year(c)); assert.deepEqual(c.divs.map((d) => d.length), size); }

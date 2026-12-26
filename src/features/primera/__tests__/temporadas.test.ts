@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEAGUES } from '../data/leagues.ts';
 import { findClub, type Sport } from '../data/model.ts';
-import { advance, ahead, cheer, clubOf, closedYear, divisionName, extraName, finalOrder, hasPlayoffs, heard, ME, newCareer, nextMatch, nextSeason, others, reopenTurn, seeTurn, simulateMine, standings, titleBracket, titleCut, turnOf, type Career } from '../season/club.ts';
+import { advance, ahead, cheer, clubOf, closedYear, extraName, finalOrder, hasPlayoffs, heard, leagueName, ME, newCareer, nextMatch, nextSeason, others, reopenTurn, seeTurn, simulateMine, standings, titleBracket, titleCut, turnOf, type Career, sraLeft } from '../season/club.ts';
 import { bracketOf, emptyBracket } from '../season/bracket.ts';
 import { KEEP_YEARS, soundCups, soundYear } from '../season/memory.ts';
 import { cupGame, cupWin, nations, newCup, playCup } from '../season/cups.ts';
@@ -21,9 +21,12 @@ const old = (c: Career): Career => { const o = json(c); for (const k of ['done',
 for (const [name, open] of [['top14', () => real('top14')], ['Córdoba', () => real('ar-centro-top10')], ['Mi Club', () => mine()], ['hockey', () => real(LEAGUES.hockey[0].id, 4, 'hockey')]] as const) test(`el cambio de temporada se avisa y queda anotado: ${name}`, () => {
     let c = finish(open());
     assert.equal(turnOf(json(c)), 'fin', 'recargar no lo saltea'); assert.equal(turnOf(seeTurn(c)), null); assert.equal(turnOf(reopenTurn(seeTurn(c))), 'fin');
-    const y = closedYear(c)!, order = finalOrder(c), next = ahead(c)!; assert.ok(y.liga.w[1]); assert.equal(y.liga.w[0], order[0]); assert.equal(!!y.liga.won, order[0] === ME); assert.ok(y.otros.length); assert.ok(soundYear(json(y)) && soundCups(y.copas));
+    const y = closedYear(c)!, order = finalOrder(c), next = ahead(c)!; assert.ok(y.liga.w[1]); 
+    // En una categoría regional el campeón sale del playoff por el ascenso y no de tu grupo.
+    if (c.closed!.asc === undefined) { assert.equal(y.liga.w[0], order[0]); assert.equal(!!y.liga.won, order[0] === ME); } else assert.equal(!!y.liga.won, c.closed!.asc === 'Campeón');
+    assert.ok(y.otros.length); assert.ok(soundYear(json(y)) && soundCups(y.copas));
     while (c.party.length) c = cheer(c);
-    c = nextSeason(c); assert.equal(divisionName(c.div, c), next.div); assert.equal(c.champs ? extraName(c) : undefined, next.cup);
+    c = nextSeason(c); assert.equal(leagueName(c), next.div); assert.equal(c.champs ? extraName(c) : undefined, next.cup);
     assert.equal(turnOf(json(c)), 'inicio'); assert.equal(turnOf(seeTurn(c)), null); const rec = c.history[0].rec!, extra = rec.otros.slice(0, rec.otros.length - y.otros.length); assert.deepEqual({ ...rec, otros: rec.otros.slice(extra.length) }, y);
     // La Libertadores y la Sudamericana que el club no jugó se definen al abrir el año que sigue: no se repiten con las que sí jugó.
     assert.ok(extra.every(([t, w]) => /^(Libertadores|Sudamericana)$/.test(t) && w && !y.copas.some((q) => q.t === t))); assert.equal(c.tell, undefined);
@@ -40,7 +43,8 @@ test('el detalle se guarda hasta KEEP_YEARS temporadas', () => {
     assert.equal(n.history.length, KEEP_YEARS + 6); assert.ok(n.history.filter((q) => q.rec).length <= KEEP_YEARS); assert.ok(n.history.at(-1)!.rec);
 });
 test('el cuadro: con la tabla de hoy antes, y lo que se jugó después', () => {
-    let c = real('ar-centro-top10'); assert.equal(titleBracket(c)!.stages[0].games[0].h, null); assert.equal(titleBracket(mine()), null);
+    let c = real('ar-centro-top10'); assert.equal(titleBracket(c)!.stages[0].games[0].h, null); const m = mine(), zonal = titleBracket(m)!; assert.equal(titleBracket({ ...m, div: m.reg! - 1 }), null);
+    assert.deepEqual(zonal.stages.map((q) => q.games.length), [8, 4, 2, 1]); assert.deepEqual(zonal.stages[0].games[0].from, ['1.º clasificado', '16.º clasificado']); assert.equal(zonal.stages[1].games[0].from[0], 'Ganador de octavos 1'); assert.equal(zonal.stages[2].games[0].from[0], 'Ganador de cuartos 1');
     c = step(step(c)); const cut = titleCut(c), b = titleBracket(c)!, ids = b.stages[0].games.flatMap((g) => [g.h, g.a]).sort(); assert.equal(b.on, false); assert.deepEqual(ids, standings(c).slice(0, cut).map((r) => r.id).sort());
     let seen = 0; c = finish(c, (q) => { const t = titleBracket(q)!; if (!t.on) return; seen++; const next = t.stages.flatMap((s) => s.games).filter((g) => !g.r && g.h && g.a).map((g) => [g.h, g.a].sort().join()); for (const p of q.cup.pairs) assert.ok(next.includes([...p].sort().join())); });
     const end = titleBracket(c)!; assert.ok(seen > 0); assert.equal(winnerOf(end.stages.at(-1)!.games[0].r!), finalOrder(c)[0]); assert.ok(end.stages.every((q) => q.games.every((g) => g.r)));
@@ -53,7 +57,9 @@ test('clasifica primero el campeón, después el finalista y el resto por la tab
     assert.deepEqual(titlePrizes(4, (p) => (p === 1 ? 'Libertadores' : p < 4 ? 'Sudamericana' : null)), ['Campeón: Libertadores', 'Finalista y 3.º: Sudamericana']); assert.deepEqual(titlePrizes(4, () => 'X'), ['X']);
 });
 for (const [name, open] of [['top14', () => real('top14')], ['Córdoba', () => real('ar-centro-top10')], ['Mi Club', () => mine()], ['hockey', () => real(LEAGUES.hockey[0].id, 4, 'hockey')]] as const) test(`los otros torneos van a la par: ${name}`, () => {
-    let last = 0; const c = finish(open(), (q) => { const l = others(q); assert.deepEqual(l.filter((t) => t.champion).map((t) => t.id), [], `fecha ${q.day}`); const now = l.reduce((v, t) => v + t.results.length + t.ko.flat().length, 0); assert.ok(now >= last); last = now; });
+    let last = 0; const c = finish(open(), (q) => { const l = others(q); const over = name === 'Córdoba' && !sraLeft(q), zonal = q.reg !== undefined && q.div >= q.reg && !q.cal.slice(q.day).some((d) => d.k === 'liga');
+        // Los otros grupos de tu categoría terminan con el tuyo: después se juega el playoff por el ascenso.
+        assert.deepEqual(l.filter((t) => t.champion && !(zonal && t.id.startsWith(`division-${q.div}-`))).map((t) => t.id), over ? ['sra'] : [], `fecha ${q.day}`); const now = l.reduce((v, t) => v + t.results.length + t.ko.flat().length, 0); assert.ok(now >= last); last = now; });
     assert.ok(others(c).every((t) => t.champion));
 });
 test('Mi Club mira ligas continentales, con ascensos, y no las nacionales', () => {

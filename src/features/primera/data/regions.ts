@@ -19,8 +19,8 @@ export const REGIONS: Info[] = [
 ];
 export const regionInfo = (id: Region) => REGIONS.find((r) => r.id === id)!;
 const BY_LAND = new Map(REGIONS.flatMap((r) => r.lands.map((q): [string, Region] => [q, r.id])));
-/** San José es de Asunción, aunque juegue el torneo del Nordeste argentino. */
-const MOVED: Record<string, string> = { 'ar-san-jose-de-paraguay': 'PAR' };
+/** San José es de Asunción, aunque juegue el torneo del Nordeste argentino, y Mulitas, de Paysandú, aunque juegue el del Litoral. */
+const MOVED: Record<string, string> = { 'ar-san-jose-de-paraguay': 'PAR', 'af-mulitas-de-paysandu': 'URU' };
 export const landOf = (id: string) => MOVED[id] ?? countryOf(id, 'club');
 export const regionOf = (id: string): Region => BY_LAND.get(landOf(id)) ?? 'ar';
 
@@ -37,12 +37,12 @@ export function clubsOf(sport: Sport, gender: Gender, region: Region): Club[] {
 
 /** Cuántos clubes por división y desde qué puesto del orden de la región arranca cada una. Donde el orden no
     empieza en 0, los que quedan afuera son mucho mejores que el resto. Los saltos están medidos: ninguno pasa los catorce puntos de nivel. */
-interface Shape { size: number; at: number[] }
+interface Shape { size: number; at: number[]; /** Debajo de esas sigue por grupos regionales (`season/grupos.ts`). */ grupos?: true }
 const WIDE: Shape = { size: 10, at: [0, 40, 80, 120, 160] };
 const SHAPES: Record<Sport, Record<Gender, Partial<Record<Region, Shape>>>> = {
     rugby: {
         m: {
-            ar: WIDE, sa: { size: 10, at: [0, 12, 30, 60, 110] }, eu: { size: 10, at: [0, 30, 80, 150, 240] }, na: { size: 10, at: [0, 15, 35, 58, 80] },
+            ar: { size: 10, at: [0, 10, 20, 30, 40], grupos: true }, sa: { size: 10, at: [0, 12, 30, 60, 110] }, eu: { size: 10, at: [0, 30, 80, 150, 240] }, na: { size: 10, at: [0, 15, 35, 58, 80] },
             as: { size: 8, at: [0, 8, 18, 30, 46] }, oc: { size: 8, at: [2, 14, 36, 90, 190] }, af: { size: 8, at: [3, 12, 34, 72, 130] },
         },
         f: { ar: { size: 10, at: [0, 10, 20] }, eu: { size: 10, at: [0, 21, 43, 64] }, oc: { size: 8, at: [0, 9] } },

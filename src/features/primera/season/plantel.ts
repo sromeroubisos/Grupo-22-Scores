@@ -5,7 +5,7 @@
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { leagueById, systemOf } from '../data/leagues.ts';
-import { clamp, findClub, makePlayer, ovr, ovrIn, rawTeam, rearrange, SKILL_KEYS, type Player, type Pos } from '../data/model.ts';
+import { clamp, findClub, footOf, makePlayer, ovr, ovrIn, rawTeam, rearrange, SKILL_KEYS, type Player, type Pos } from '../data/model.ts';
 import { clubOfKnown, squadOf } from '../data/squads.ts';
 
 export interface Zone { id: string; label: string; land: string; /** La liga más alta de cada sistema. Sin ligas, salen de las universidades. */ leagues: string[] }
@@ -53,7 +53,7 @@ export const proLevel = (v: number) => 36.4 + v * 0.4;
 /** El mismo jugador, con otra valoración. */
 export function at(p: Player, want: number, pot: number): Player {
     const sk = { ...p.sk };
-    for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by, 12, 99); }
+    for (let k = 0; k < 3; k++) { const by = want - ovrIn(sk, p.pos); for (const s of SKILL_KEYS) sk[s] = clamp(sk[s] + by * (s === 'pie' ? footOf(p.pos) : 1), 12, 99); }
     for (const s of SKILL_KEYS) sk[s] = Math.round(sk[s]);
     const now = Math.round(ovrIn(sk, p.pos));
     return { ...p, sk, pot: clamp(Math.round(pot), now, 98) };

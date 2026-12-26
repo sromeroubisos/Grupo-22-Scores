@@ -5,7 +5,8 @@
  */
 import type { Stage } from './bracket.ts';
 import { createRng, rngFromState, hashSeed, type Rng } from '../../career/engine/random.ts';
-import { clubTactics, findClub, makeSquad, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Sport } from '../data/model.ts';
+import { epocaSquad } from '../data/epoca.ts';
+import { BENCH, bestTeam, clubTactics, findClub, SEVEN, STARTERS, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Sport } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { duel } from '../data/scale.ts';
 import type { Difficulty } from '../match/core.ts';
@@ -27,6 +28,7 @@ export interface League {
     /** Las zonas de la segunda fase, desde que se sabe quién juega en cada una. */ second?: Area[];
     /** Las copas de consuelo, en el orden del formato. */ side?: Ko[][]; third?: Ko;
     /** Los equipos que solo existen en este torneo: el club de una carrera, un seleccionado armado. */ guests?: Club[];
+    /** El orden que el usuario les dio a los suyos, por equipo: los titulares, el banco y la reserva. */ xv?: Record<string, string[]>;
 }
 export const LEAGUE_MIN = 4, LEAGUE_MAX = 32;
 const NONE: Shape = {};
@@ -142,15 +144,34 @@ export function nextGame(l: League): Game | null {
 }
 /** El equipo, esté en el catálogo, sea del usuario o solo de este torneo. */
 export const clubIn = (l: Pick<League, 'sport' | 'guests'>, id: string, own: Club[]): Club | undefined => l.guests?.find((c) => c.id === id) ?? findClub(l.sport, id, own);
-const lvl = (l: League, id: string, own: Club[]) => {
-    const c = clubIn(l, id, own), old = l.shape?.lv?.[id];
-    return old !== undefined ? old : !c ? 50 : c.squad ? teamLevel(l.sport, c.squad, c.tactics?.formation ?? (l.sport === 'rugby' ? 'xv' : '433')) : c.level;
-};
-/** El equipo como entra a la cancha en este torneo. En uno de época los jugadores son inventados: los de hoy no jugaron ese año. */
-export function leagueTeam(l: League, id: string, own: Club[]): MatchTeam {
-    const c = clubIn(l, id, own)!, lv = l.shape?.lv?.[id] ?? c.level, old = l.shape?.old && l.shape.lv && !c.squad;
-    const club: Club = old ? { ...c, level: lv, squad: makeSquad(l.sport, `epoca:${l.shape!.old}:${id}`, lv, c.gender, clubTactics(l.sport, c).formation, 0, c.land ?? countryOf(c.id, c.group)) } : c;
-    return l.shape?.seven ? toSevenTeam(club, lv) : toMatchTeam(l.sport, club, l.shape?.lv?.[id] !== undefined ? lv : undefined);
+/** Cuántos entran en la planilla de un partido. */
+export const daySize = (l: Pick<League, 'sport' | 'shape'>) => (l.shape?.seven ? 12 : STARTERS[l.sport] + BENCH[l.sport]);
+/** Todos los que puede poner un equipo en este torneo: los del partido primero y después la reserva. En uno de época son los de ese año. */
+function wholeTeam(l: League, id: string, own: Club[]): MatchTeam {
+    const c = clubIn(l, id, own)!, lv = l.shape?.lv?.[id] ?? c.level, old = l.shape?.old && l.shape.lv && !c.squad, seven = !!l.shape?.seven;
+    const then = old ? epocaSquad(l.sport, l.shape!.old!, c, lv, clubTactics(l.sport, c).formation, c.land ?? countryOf(c.id, c.group), seven) : null, club: Club = then ? { ...c, level: lv, squad: then.team } : c;
+    const siete = seven ? toSevenTeam(club, lv) : null, t = siete ? (then ? { ...siete, players: bestTeam('rugby', siete.players, SEVEN) } : siete) : toMatchTeam(l.sport, club, l.shape?.lv?.[id] !== undefined ? lv : undefined), on = new Set(t.players.map((p) => p.id));
+    // Los que quedaron afuera de la planilla: los demás de ese año, o la reserva de un equipo armado a mano.
+    return { ...t, players: [...t.players, ...(then ? [...then.team, ...then.rest] : c.squad ?? []).filter((p) => !on.has(p.id))] };
+}
+/** El plantel entero, en el orden que eligió el usuario si lo tocó. */
+export function leagueSquad(l: League, id: string, own: Club[]): MatchTeam {
+    const t = wholeTeam(l, id, own), xv = l.xv?.[id]; if (!xv) return t;
+    const by = new Map(t.players.map((p) => [p.id, p])), first = xv.flatMap((q) => by.get(q) ?? []), on = new Set(first.map((p) => p.id));
+    return { ...t, players: [...first, ...t.players.filter((p) => !on.has(p.id))] };
+}
+/** El equipo como entra a la cancha en este torneo. */
+export function leagueTeam(l: League, id: string, own: Club[]): MatchTeam { const t = leagueSquad(l, id, own); return { ...t, players: t.players.slice(0, daySize(l)) }; }
+/** Guarda a quiénes pone un equipo, en orden. Con null vuelve al de siempre. */
+export function setLeagueSquad(l: League, id: string, ids: string[] | null): League {
+    const { [id]: _was, ...xv } = l.xv ?? {}; void _was;
+    return { ...l, xv: ids ? { ...xv, [id]: ids } : xv };
+}
+/** Lo que vale un equipo cuando el partido se simula. Si el usuario movió a su gente, vale lo que valen los que puso. */
+export function lvl(l: League, id: string, own: Club[]): number {
+    const c = clubIn(l, id, own), old = l.shape?.lv?.[id], f = l.shape?.seven ? SEVEN : c?.tactics?.formation ?? (l.sport === 'rugby' ? 'xv' : '433');
+    const base = old !== undefined ? old : !c ? 50 : c.squad ? teamLevel(l.sport, c.squad, c.tactics?.formation ?? (l.sport === 'rugby' ? 'xv' : '433')) : c.level;
+    return c && l.xv?.[id] ? base + teamLevel(l.sport, leagueTeam(l, id, own).players, f) - teamLevel(l.sport, wholeTeam(l, id, own).players, f) : base;
 }
 
 /** Anota el resultado del próximo partido (o lo simula) y arma lo que siga. */

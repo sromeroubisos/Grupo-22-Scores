@@ -102,7 +102,7 @@ test('el estadio no pasa del tamaño que habilita la división, y dice cuál lo 
 test('el primer año es de gracia, después se juega en una cancha prestada y al cumplir se vuelve en el momento', () => {
     // El club entra a Primera de golpe: cambia de lugar con uno de arriba.
     const c0 = club(), last = c0.divs.length - 1, up = c0.divs[0][0], done = year({ ...c0, credits: 99999, fac: { ...c0.fac, estadio: 1 } });
-    const moved = { ...done, divs: done.divs.map((l, i) => (i === 0 ? l.map((id) => (id === up ? ME : id)) : i === last ? l.map((id) => (id === ME ? up : id)) : l)) }, first = nextSeason(moved);
+    const moved: Career = { ...done, div: 0, results: done.divs[0].slice(1).map((a) => ({ h: ME, a, hs: 40, as: 0, ht: 6, at: 0 })), closed: { ...done.closed!, div: 0, pos: 1, move: -1 }, divs: done.divs.map((l, i) => (i === 0 ? l.map((id) => (id === up ? ME : id)) : i === last ? l.map((id) => (id === ME ? up : id)) : l)) }, first = nextSeason(moved);
     if (!seatsShort(first)) return assert.fail(`tenía que quedar corto en la división ${first.div}`);
     assert.equal(first.due, first.season); assert.ok(!lentOut(first)); assert.ok(first.news.some((q) => q.endsWith('Tenés esta temporada para llegar.')));
     const late = { ...first, season: first.season + 1 }; assert.ok(lentOut(late)); assert.equal(teamFor(late, ME).ground!.name, 'Cancha prestada'); assert.ok(capacity(teamFor(late, ME).stadium!) >= seatsAsked(late));

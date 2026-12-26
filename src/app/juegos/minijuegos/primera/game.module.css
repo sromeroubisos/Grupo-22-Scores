@@ -214,6 +214,8 @@
 .done:empty { display: none; } .done { margin: 0; font-weight: 700; color: var(--ok); }
 /* Celular chico: la tabla entra entera, sin la columna de empates. */
 .cols > * { min-width: 0; }
+/* En una hoja la altura sale de lo que tiene adentro: las filas se miden con la pantalla, no con un marco que todavía no tiene alto. */
+[role='dialog'] .fit { container-type: inline-size; height: auto; } [role='dialog'] .table { --row: clamp(26px, calc((100cqh - 100px - var(--z) * 4px) / var(--n)), 52px); }
 @container (max-width: 1000px) { .table [data-col='next'] { display: none; } .table .zone { width: 132px; } }
 @container (max-width: 780px) { .table tbody td, .table thead th:nth-child(n + 4) { padding-inline: 3.5px; } }
 @container (max-width: 700px) { .table [data-col='last'] { display: none; } }

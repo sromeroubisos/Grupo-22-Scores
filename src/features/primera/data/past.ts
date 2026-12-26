@@ -46,6 +46,9 @@ export const PAST: Record<string, Record<string, Past>> = {
         p('tel-aviv-heat', 'Tel Aviv Heat', 'TAH', '#f26a21', '#15181c', '#15181c', 'liso', 66, 'ISR', '2021 a 2023'),
     ]),
 };
+const ANTES = new Set(Object.values(PAST).flatMap((l) => Object.keys(l)));
+/** Un equipo que ya no juega: solo está en los torneos de antes o si se lo suma a mano. */
+export const yaNoJuega = (id: string) => id.startsWith('vint-') || ANTES.has(id);
 /** El más grande que entra: con menos de siete equipos, cuatro; de siete a nueve, seis; desde diez, ocho. */
 export const maxCut = (teams: number) => (teams < 7 ? 4 : teams < 10 ? 6 : 8);
 export const cuts = (teams: number) => [2, 4, 6, 8].filter((n) => n <= maxCut(teams) && n < teams);
