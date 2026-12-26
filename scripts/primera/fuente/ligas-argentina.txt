@@ -10,6 +10,15 @@
 # Vaimaca y Mulitas, de Uruguay, juegan el Provincial de Entre Ríos pero ya están en la Primera del Interior uruguaya: un club va en una sola liga.
 # Entran los clubes que jugaron de 2022 en adelante. No entran los equipos B, los combinados ni los del torneo Empresarial (son de empresas).
 
+# ---------- Córdoba ----------
+# Juegan la Preintermedia B del Torneo Cordobés 2026 y no tienen primera en ningún torneo: van uno a cada Desarrollo, y el que
+# sobra al que tiene menos clubes. Los Hurones de Arroyito no son los de Catamarca, que juegan el Andino.
++|ar-centro-desarrollo-1
+C|ar-cba-taborin|Taborín RC|TAB|#044c34|#f4f4f4|#044c34|aros|40
+C|ar-cba-hurones-de-arroyito|Hurones de Arroyito|HUA|#04a884|#f4f4f4|#2b292b|cuartos|39
++|ar-centro-desarrollo-2
+C|ar-cba-universidad-nacional|Universidad Nacional de Córdoba|UNC|#0c9cd8|#141414|#141414|mitades|40
+
 # ---------- Nordeste ----------
 +|ar-nea-bc
 C|ar-tacuru-de-posadas|Tacurú de Posadas|TPO|#fdc703|#15181c|#15181c|aros|53
