@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { inventClub } from '../data/invent.ts';
-import { applyDivisions, leagueById, spotsIn, systemOf, tops, zoneOf, type OwnDivision } from '../data/leagues.ts';
+import { applyDivisions, editOf, leagueById, LEAGUES, originalLeague, spotsIn, systemOf, tops, zoneOf, type OwnDivision } from '../data/leagues.ts';
 import { applyEdits, BENCH, defaultTactics, findClub, FULL, genericSquad, STARTERS, toMatchTeam, type Club, type Sport } from '../data/model.ts';
 import { advance as go, clubOf, devClubs, divisionName, editTour, hasTier, leagueOf, levelOf, localName, ME, newCareer, nextMatch, nextSeason, planDev, planDivision, purse, simulateMine, standings, teamFor, type Career } from '../season/club.ts';
 import { others } from '../season/club.ts';
@@ -120,4 +120,25 @@ test('un club creado entra a Mi Club con jugadores genéricos y nivel bajo, teng
         assert.ok(clubOf(c, own.id).squad === undefined);
         applyEdits(sport, [], []);
     }
+});
+
+/* ---------- las ligas del juego, cambiadas ---------- */
+const TOP = 'ar-centro-top10', LOW = 'ar-centro-super9b', cambiada = (id: string, o: Partial<OwnDivision> = {}): OwnDivision => ({ ...editOf(originalLeague('rugby', id)!), ...o });
+test('una liga del juego se cambia y, sin el cambio, vuelve a ser la original', () => {
+    const before = JSON.stringify(LEAGUES.rugby), l = clubs(1), was = originalLeague('rugby', TOP)!, up = originalLeague('rugby', LOW)!.clubs[0], ids = [...was.clubs.slice(1), up, l[0].id];
+    put(l, [cambiada(TOP, { name: 'Mi Top', clubs: ids })]);
+    const q = leagueById('rugby', TOP)!; assert.equal(q.name, 'Mi Top'); assert.deepEqual(q.clubs, ids); assert.equal(q.own, undefined); assert.ok(zoneOf(l[0].id));
+    assert.ok(!leagueById('rugby', LOW)!.clubs.includes(up), 'el que sube deja la suya'); assert.equal(leagueById('rugby', LOW)!.up, TOP);
+    const c = newCareer({ sport: 'rugby', gender: 'm', club: l[0], from: l[0].id, league: TOP, seed: 4 }); assert.equal(divisionName(c.div, c), 'Mi Top'); assert.equal(leagueOf(c).length, ids.length); assert.ok(sound(JSON.parse(JSON.stringify(nextSeason(year(c))))));
+    put(l, []); assert.equal(JSON.stringify(LEAGUES.rugby), before);
+});
+test('si dos ligas cambiadas quieren al mismo club, se queda con la última, y ninguna queda sin torneo', () => {
+    const x = originalLeague('rugby', LOW)!.clubs[0], a = cambiada(TOP, { clubs: [...originalLeague('rugby', TOP)!.clubs, x] }), b = cambiada(LOW), en = () => systemOf('rugby', TOP).filter((q) => q.clubs.includes(x)).map((q) => q.id);
+    put([], [b, a]); assert.deepEqual(en(), [TOP]); put([], [a, b]); assert.deepEqual(en(), [LOW]);
+    put([], [cambiada(TOP, { clubs: [...originalLeague('rugby', TOP)!.clubs, ...originalLeague('rugby', LOW)!.clubs] })]);
+    for (const q of systemOf('rugby', TOP)) assert.ok(q.clubs.length >= 4, q.id); const all = systemOf('rugby', TOP).flatMap((q) => q.clubs); assert.equal(new Set(all).size, all.length);
+});
+test('una división propia se cuelga igual de una liga cambiada', () => {
+    const l = clubs(6); put(l, [mine(l), cambiada(LOW, { name: 'Otra' })]);
+    assert.equal(leagueById('rugby', 'mia-1')!.up, LOW); assert.equal(leagueById('rugby', LOW)!.name, 'Otra');
 });

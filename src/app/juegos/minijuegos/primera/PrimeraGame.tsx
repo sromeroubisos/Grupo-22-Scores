@@ -138,7 +138,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     /** Dijo que no quiere el tutorial: no se le pide más. Queda en el menú por si cambia de idea. */
     const saltear = (id: Screen) => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setAsk(null); setScreen(id); };
     /** Guarda lo que se arma a mano. Lo que se retoca de una base de la Comunidad pasa a ser propio. */
-    const armar = (q: Partial<Armado>) => { const n = { ...save!, ...q }; if (q.teams || q.edits) applyEdits(sport, n.edits, n.teams); if (q.divisions) applyDivisions(sport, n.divisions); up({ ...q, ...(save!.base ? { base: apropiar(save!.base, save!, n) } : {}) }); };
+    const armar = (q: Partial<Armado>) => { const n = { ...save!, ...q }; if (q.teams || q.edits) applyEdits(sport, n.edits, n.teams); if (q.divisions) { applyDivisions(sport, n.divisions); sumarPropios(propios()); } up({ ...q, ...(save!.base ? { base: apropiar(save!.base, save!, n) } : {}) }); };
     /** Pone o quita un complemento de nombres. Lo guardado pasa a llamar a cada club como se llama ahora. */
     const nombrar = (lista: Lista | null) => {
         const antes = puestos(sport), poner = (n: Nombres, v: Save) => { ponerNombres(sport, n); applyEdits(sport, v.edits, v.teams); };

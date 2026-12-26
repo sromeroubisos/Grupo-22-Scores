@@ -104,8 +104,8 @@ export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onPart
         const r = leerBase(await b.text()); if (r.ok === false) return r.why; if (r.base.sport !== sport) return 'Esa base de datos es del otro deporte.';
         const clase = claseDe(r.base); if (clase) return ponerUno(r.base, clase, autor);
         const run = () => { setAsk(null); if (onBase(r.base, autor)) { void protect(); setVer(null); setSaid('La base de datos ya está puesta. Vale para todos los modos.'); } else setMal('No queda lugar en este dispositivo para guardar la base de datos.'); };
-        const pisa = r.base.edits.filter((x) => mio.edits.some((y) => y.id === x.id)).length;
-        if (base || pisa) setAsk({ title: 'Poner esta base de datos', text: base ? 'La que tenés puesta se quita. Lo que armaste vos se guarda.' : 'Trae clubes que vos también retocaste. Se ven como vienen en ella y, si la quitás, vuelven los tuyos.', yes: 'Ponerla', run }); else run();
+        const pisa = r.base.edits.filter((x) => mio.edits.some((y) => y.id === x.id)).length + r.base.divisions.filter((x) => mio.divisions.some((y) => y.id === x.id)).length;
+        if (base || pisa) setAsk({ title: 'Poner esta base de datos', text: base ? 'La que tenés puesta se quita. Lo que armaste vos se guarda.' : 'Trae clubes o ligas que vos también cambiaste. Se ven como vienen en ella y, si la quitás, vuelven los tuyos.', yes: 'Ponerla', run }); else run();
         return null;
     };
     /** La abre para elegir qué parte llevarse. Devuelve qué salió mal. */

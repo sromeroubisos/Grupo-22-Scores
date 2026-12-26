@@ -36,7 +36,7 @@ const GUIA: Record<Taller, { que: string; pasos: [string, string] }> = {
     teams: { que: 'Un club desde cero.', pasos: ['Ponele nombre y diseñá la camiseta.', 'Armá el plantel, jugador por jugador.'] },
     edits: { que: 'Los clubes del juego, a tu manera.', pasos: ['Buscá el club que quieras cambiar.', 'Cambiale el nombre y los jugadores.'] },
     leagues: { que: 'Un torneo como vos quieras.', pasos: ['Elegí los clubes y el formato.', 'Marcá cuáles manejás y jugalo.'] },
-    divisions: { que: 'El mapa de las competencias.', pasos: ['Armá una división y elegí sus clubes.', 'Decidí cuántos suben y cuántos bajan.'] },
+    divisions: { que: 'El mapa de las competencias.', pasos: ['Editá una liga del juego o armá una división nueva.', 'Decidí cuántos suben y cuántos bajan.'] },
     logos: { que: 'Nombres, jugadores y logos, como vos quieras.', pasos: ['Agregá un archivo con todo, o muchas imágenes con el nombre de cada club.', 'Queda solo en este dispositivo.'] },
     comunidad: { que: 'Para descargar y para compartir.', pasos: ['Descargá clubes, jugadores, torneos, nombres y logos.', 'Publicá lo que armaste vos.'] },
 };

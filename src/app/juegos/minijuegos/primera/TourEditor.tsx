@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { leagueById, type OwnDivision } from '@/features/primera/data/leagues';
+import { isOwn, leagueById, type OwnDivision } from '@/features/primera/data/leagues';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { findClub, type Club, type Player } from '@/features/primera/data/model';
 import { eraName, ERAS, hasPast, oldOf } from '@/features/primera/data/eras';
@@ -48,7 +48,7 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
     // Un equipo propio que entra al Super Rugby Américas puede armarse con gente de su región, como cualquier franquicia.
     const join = (t: Club) => { if (t.group === 'propio' && was.league === 'sra' && t.gender === 'm' && !here.includes(t.id) && !q.add.includes(t.id) && size < MAX_DIVISION) { setAdding(false); setAsk(t); } else add(t.id); };
     // Las divisiones propias que cuelgan de esta pirámide: las que ya se juegan y las que se pueden sumar.
-    const plan = c.real!.plan, tierIds = [...c.real!.tiers.filter((_, i) => c.divs[i].length).map((t) => t.id), ...(plan?.add ?? []).map((d) => d.id)], mine = taller.divisions.filter((d) => d.gender === c.gender && (hasTier(c, d.id) || (d.up && tierIds.includes(d.up))));
+    const plan = c.real!.plan, tierIds = [...c.real!.tiers.filter((_, i) => c.divs[i].length).map((t) => t.id), ...(plan?.add ?? []).map((d) => d.id)], mine = taller.divisions.filter((d) => isOwn(d.id) && d.gender === c.gender && (hasTier(c, d.id) || (d.up && tierIds.includes(d.up))));
     const row = (d: OwnDivision, i: number) => {
         const there = hasTier(c, d.id), coming = !!plan?.add.some((q) => q.id === d.id), going = !!plan?.out.includes(d.id), here = c.real!.tiers[c.div].id === d.id;
         return <li key={d.id} style={at(i)}><EmblemMark emblem={emblemOf({ sport: c.sport, name: d.name, zone: d.zone })} size={36} /><span><strong>{d.name}</strong><small>{here ? 'Jugás acá' : coming ? `Entra en la temporada ${c.season + 1}` : going ? `Sale al terminar la temporada ${c.season}` : there ? 'Se juega' : 'No se juega'}</small></span>{!here && <button type="button" className={s.alt} onClick={() => onChange(planDivision(c, d, (there && !going) || coming))}>{coming || going ? 'Dejarlo sin efecto' : there ? 'Sacar' : 'Sumar'}</button>}</li>;

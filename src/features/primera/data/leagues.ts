@@ -36,12 +36,26 @@ const ZONE: Record<string, string> = Object.fromEntries(Object.values(LEAGUES).f
 /** De qué zona es un club, o vacío si no juega ninguna liga del catálogo. */
 export const zoneOf = (id: string) => ZONE[id] ?? '';
 export const OWN_DIVISION = 'mia-';
+/** Si se armó a mano. Si no, es una liga del juego cambiada: lleva su mismo id y manda sobre ella. */
+export const isOwn = (id: string) => id.startsWith(OWN_DIVISION);
+/** Una liga como viene en el juego. */
+export const originalLeague = (sport: Sport, id: string) => BASE[sport].find((l) => l.id === id);
+/** Una liga del juego, lista para cambiarla. El lugar en la pirámide no se toca. */
+export const editOf = (l: RealLeague): OwnDivision => ({ id: l.id, name: l.name, zone: l.zone, gender: l.gender, up: l.up, swap: l.swap, down: null, clubs: l.clubs.slice(), ...(l.cup ? { cup: l.cup } : {}) });
 /** Las menos clubes con los que se puede jugar una división. */
 export const LEAST = 4;
-/** El catálogo con las divisiones armadas a mano. Lo que no está en la lista vuelve a ser como era. */
+/** El catálogo con las ligas cambiadas y las divisiones armadas a mano. Lo que no está en la lista vuelve a ser como era. */
 export function applyDivisions(sport: Sport, list: OwnDivision[]) {
     const l = copyOf(BASE[sport]), at = (id: string | null) => l.find((q) => q.id === id);
-    let left = list.slice();
+    // Las cambiadas, en el orden en que se guardaron: si dos quieren al mismo club, se queda con la última.
+    for (const d of list) {
+        const q = isOwn(d.id) ? undefined : at(d.id); if (!q || q.gender !== d.gender) continue;
+        // El club que llega deja la que tenía en esa pirámide, salvo que la deje sin torneo.
+        const rest = pyramid(l, d.id).filter((x) => x !== q).map((x) => ({ x, clubs: x.clubs.filter((id) => !d.clubs.includes(id)) })), stay = new Set(rest.filter((r) => r.clubs.length < LEAST).flatMap((r) => r.x.clubs)), clubs = d.clubs.filter((id) => !stay.has(id));
+        q.name = d.name; if (q.up) q.swap = d.swap; if (d.cup) q.cup = d.cup; else delete q.cup;
+        if (clubs.length >= LEAST) { q.clubs = clubs; for (const r of rest) if (r.clubs.length >= LEAST) r.x.clubs = r.clubs; }
+    }
+    let left = list.filter((d) => isOwn(d.id));
     const add = (d: OwnDivision, up: RealLeague | undefined) => {
         l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...(d.cup ? { cup: d.cup } : {}) });
         const kid = at(d.down); if (up && kid && kid.up === up.id) kid.up = d.id;
@@ -56,7 +70,7 @@ export function applyDivisions(sport: Sport, list: OwnDivision[]) {
     // El club que se pasó a una división nueva deja la que tenía en esa misma pirámide.
     for (const d of LEAGUES[sport].filter((q) => q.own)) for (const q of systemOf(sport, d.id)) if (q !== d && !q.own) { const rest = q.clubs.filter((id) => !d.clubs.includes(id)); if (rest.length >= LEAST) q.clubs = rest; else d.clubs = d.clubs.filter((id) => !q.clubs.includes(id)); }
     for (const id of Object.keys(ZONE)) if (id.startsWith('propio-')) delete ZONE[id];
-    for (const d of LEAGUES[sport]) if (d.own) for (const id of d.clubs) ZONE[id] ??= d.zone;
+    for (const d of LEAGUES[sport]) for (const id of d.clubs) ZONE[id] ??= d.zone;
 }
 /** Dónde se puede meter una división nueva en esa pirámide: debajo de una liga, o entre dos. */
 export const spotsIn = (sport: Sport, id: string): { up: RealLeague; down: RealLeague | null }[] => systemOf(sport, id).flatMap((up, _, all) => [...all.filter((q) => q.up === up.id).map((down) => ({ up, down })), { up, down: null }]);
@@ -79,12 +93,13 @@ export const partOf = (zone: string): Part => AREA.get(zone)?.part ?? 'Argentina
 /** La región de una liga. */
 export const areaOf = (zone: string): Region => AREA.get(zone)?.id ?? 'ar';
 /** La pirámide entera de una liga: primero la más alta y después las que cuelgan de ella, por escalón. */
-export function systemOf(sport: Sport, id: string): RealLeague[] {
-    let top = leagueById(sport, id);
-    while (top?.up) top = leagueById(sport, top.up);
+export const systemOf = (sport: Sport, id: string): RealLeague[] => pyramid(LEAGUES[sport], id);
+function pyramid(all: RealLeague[], id: string): RealLeague[] {
+    const at = (k: string) => all.find((l) => l.id === k); let top = at(id);
+    while (top?.up) top = at(top.up);
     if (!top) return [];
     const out = [top];
-    for (let i = 0; i < out.length; i++) out.push(...LEAGUES[sport].filter((l) => l.up === out[i].id));
+    for (let i = 0; i < out.length; i++) out.push(...all.filter((l) => l.up === out[i].id));
     return out;
 }
 /** A qué liga vuelve cada club si desciende, donde de una misma cuelgan varias. */

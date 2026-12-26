@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { apropiar, armarBase, contar, FORMATO_BASE, leerBase, loMio, MAX_BASE, ponerBase, sacarBase, type Armado, type Base } from '../data/base.ts';
-import { applyDivisions, LEAGUES, type OwnDivision } from '../data/leagues.ts';
+import { applyDivisions, editOf, LEAGUES, originalLeague, type OwnDivision } from '../data/leagues.ts';
 import { countryOf } from '../data/names.ts';
 import { applyEdits, CLUBS, clubTactics, defaultTactics, findClub, genericSquad, makeSquad, originalClub, type Club, type Sport } from '../data/model.ts';
 
@@ -92,4 +92,14 @@ describe('base de datos: poner y sacar', () => {
         assert.deepEqual(apropiar(on.base, on, { ...on, teams: [] })!.teams, []); assert.equal(apropiar(null, on, on), null);
     });
     it('cuenta lo que trae', () => { const n = contar(one); assert.deepEqual([n.clubes, n.nuevos, n.divisiones], [2, 1, 0]); assert.ok(n.jugadores! >= 60); assert.deepEqual(n.muestra, ['De la base', 'De Tomi', 'Otro']); });
+});
+
+it('una liga del juego cambiada viaja en la base, en su lugar de siempre, y al quitarla vuelve la propia', () => {
+    const was = originalLeague('rugby', 'ar-centro-super9b')!, d = { ...editOf(was), name: 'La de ellos' }, mia = { ...editOf(was), name: 'La mía' }, pack = (x: object) => leerBase(armarBase('rugby', 'x', { edits: [], teams: [], divisions: [x as OwnDivision] }));
+    const r = pack({ ...d, up: null, zone: 'Otra' }); assert.ok(r.ok); assert.deepEqual(r.base.divisions, [d]);
+    assert.ok(!pack({ ...d, id: 'no-existe' }).ok); assert.ok(!pack({ ...d, gender: 'f' }).ok);
+    const q = { edits: [], teams: [], divisions: [mia] }, on = ponerBase(q, null, r.base, 'otro', () => true); assert.deepEqual(on.divisions, [d]);
+    assert.deepEqual(sacarBase(on, on.base, () => true).divisions, [mia]);
+    // Cambiada encima, pasa a ser propia: al quitar la base queda esa sola.
+    const otra = { ...on, divisions: [{ ...d, name: 'Tocada' }] }; assert.deepEqual(sacarBase(otra, apropiar(on.base, on, otra), () => false).divisions.map((x) => x.name), ['Tocada']);
 });

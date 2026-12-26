@@ -6,7 +6,7 @@
 import type { Apodos } from './apellidos.ts';
 import { FIELDS, SHAPES, SYMBOLS, TONES, TOPS, type Badge } from './badges.ts';
 import type { Ground, Hour } from './ground.ts';
-import { LEAGUES, LEAST, OWN_DIVISION, type OwnDivision } from './leagues.ts';
+import { isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
 import { FORMATIONS, originalClub, ovr, PATTERNS, POSITIONS, SKILL_KEYS, STARTERS, type Club, type Kit, type Player, type Pos, type Skills, type Sport, type Tactics } from './model.ts';
 import { known } from './names.ts';
 import { leerMolde, type Molde } from './molde.ts';
@@ -14,7 +14,7 @@ import { seNombra, type Nombres } from './nombres.ts';
 
 export const FORMATO_BASE = 'g22-primera-base';
 /** Topes: el archivo tiene que entrar en el celular junto con las partidas. */
-export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 12, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
+export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 32, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
 const MAX_PLANTEL = 45, MAX_LIGA = 20;
 
 /** Lo armado a mano: es una parte de la partida. */
@@ -25,7 +25,7 @@ export type Clase = 'club' | 'jugador' | 'division' | 'torneo' | 'nombres';
 /** Lo que se muestra antes de bajarla. */
 export interface Cuenta { /** Si es una cosa sola. Sin esto, es una base entera. */ clase?: Clase; /** El que se comparte solo. */ jugador?: { pos: Pos; v: number }; /** Cuántos juegan esa división o ese torneo. */ equipos?: number; clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; nombres?: number; /** Los nombres: en la lista se busca por ellos. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
 /** La que está puesta: de qué partes se compone y lo que había antes en su lugar. */
-export interface Puesta { nombre: string; autor: string; edits: string[]; teams: string[]; divisions: string[]; antes: Club[] }
+export interface Puesta { nombre: string; autor: string; edits: string[]; teams: string[]; divisions: string[]; antes: Club[]; /** Lo mismo, de las ligas del juego que se habían cambiado. */ ligas?: OwnDivision[] }
 
 /* ---------- revisar ---------- */
 type Raw = Record<string, unknown>;
@@ -96,12 +96,13 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
         }
         const edits = uniq(list(q.edits ?? [], MAX_CLUBES).map((c) => readClub(sport, c, false))), teams = uniq(list(q.teams ?? [], MAX_CLUBES).map((c) => readClub(sport, c, true)));
         if (edits.length + teams.length > MAX_CLUBES) return no(`Una base de datos lleva hasta ${MAX_CLUBES} clubes.`);
-        const raws = list(q.divisions ?? [], MAX_DIVISIONES).map(obj), mine = raws.map((d) => id(d.id, MIA)), league = (v: unknown) => id(v, /^[\w-]{1,60}$/), real = new Set(LEAGUES[sport].filter((l) => !l.own).map((l) => l.id)), there = (v: string) => real.has(v) || mine.includes(v);
+        const raws = list(q.divisions ?? [], MAX_DIVISIONES).map(obj), league = (v: unknown) => id(v, /^[\w-]{1,60}$/), mine = raws.map((d) => { const k = league(d.id); return originalLeague(sport, k) ? k : id(k, MIA); }), there = (v: string) => !!originalLeague(sport, v) || mine.includes(v);
         const divisions = uniq(raws.map((d, i): OwnDivision => {
-            const gender = one(d.gender, ['m', 'f']), at = (v: unknown) => { if (v === null || v === undefined) return null; const l = league(v); if (!there(l) || l === mine[i]) throw new Mal(`liga ${l}`); return l; };
+            const real = originalLeague(sport, mine[i]), gender = one(d.gender, ['m', 'f']), at = (v: unknown) => { if (v === null || v === undefined) return null; const l = league(v); if (!there(l) || l === mine[i]) throw new Mal(`liga ${l}`); return l; };
             const clubs = [...new Set(list(d.clubs, MAX_LIGA).map((c) => { const key = id(c, /^[\w-]{1,90}$/), club = teams.find((x) => x.id === key) ?? originalClub(sport, key); if (!club || club.gender !== gender) throw new Mal(`club ${key} en división`); return key; }))];
-            if (clubs.length < LEAST) throw new Mal('división corta');
-            return { id: mine[i], name: text(d.name, 40), zone: text(d.zone, 40), gender, up: at(d.up), swap: Math.round(num(d.swap, 0, 6)), down: at(d.down), clubs, ...(d.cup ? { cup: { name: text(obj(d.cup).name, 40), with: list(obj(d.cup).with, 30).map(league).filter(there) } } : {}) };
+            if (clubs.length < LEAST) throw new Mal('división corta'); if (real && real.gender !== gender) throw new Mal('rama');
+            // Una liga del juego cambiada sigue en su lugar.
+            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: { name: text(obj(d.cup).name, 40), with: list(obj(d.cup).with, 30).map(league).filter(there) } } : {}) };
         }));
         const torneo = q.torneo === undefined ? undefined : leerMolde(sport, obj(q.torneo), (key) => [...teams, ...edits].find((x) => x.id === key) ?? originalClub(sport, key), (t) => text(t, 40)) ?? undefined; if (q.torneo !== undefined && !torneo) throw new Mal('torneo');
         const foco = q.foco === undefined ? undefined : id(q.foco, GENTE); if (foco !== undefined && (edits.length + teams.length !== 1 || !edits.concat(teams)[0].squad?.some((p) => p.id === foco))) throw new Mal('jugador');
@@ -124,7 +125,7 @@ export const armarBase = (sport: Sport, nombre: string, q: Pieza): string => JSO
 /** Lo que hizo uno, sin lo que vino en la base que tiene puesta. */
 export function loMio(q: Armado, on: Puesta | null | undefined): Armado {
     if (!on) return { edits: q.edits, teams: q.teams, divisions: q.divisions };
-    return { edits: [...q.edits.filter((c) => !on.edits.includes(c.id)), ...on.antes], teams: q.teams.filter((c) => !on.teams.includes(c.id)), divisions: q.divisions.filter((d) => !on.divisions.includes(d.id)) };
+    return { edits: [...q.edits.filter((c) => !on.edits.includes(c.id)), ...on.antes], teams: q.teams.filter((c) => !on.teams.includes(c.id)), divisions: [...q.divisions.filter((d) => !on.divisions.includes(d.id)), ...(on.ligas ?? [])] };
 }
 export function contar(b: Pieza, sport: Sport = 'rugby'): Cuenta {
     const all = [...b.teams, ...b.edits], clase = claseDe(b), p = b.foco ? all[0].squad!.find((x) => x.id === b.foco)! : undefined, caras = (l: Club[]) => l.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit }));
@@ -144,20 +145,20 @@ type Usa = (id: string) => boolean;
 export function apropiar(on: Puesta | null | undefined, was: Armado, now: Armado): Puesta | null {
     if (!on) return null;
     const de = (q: Armado, l: 'edits' | 'teams' | 'divisions', k: string) => (q[l] as { id: string }[]).find((x) => x.id === k), igual = (l: 'edits' | 'teams' | 'divisions') => on[l].filter((k) => { const a = de(was, l, k), b = de(now, l, k); return !!b && (a === b || JSON.stringify(a) === JSON.stringify(b)); });
-    const edits = igual('edits'); return { ...on, edits, teams: igual('teams'), divisions: igual('divisions'), antes: on.antes.filter((c) => edits.includes(c.id)) };
+    const edits = igual('edits'), divisions = igual('divisions'); return { ...on, edits, teams: igual('teams'), divisions, ...(on.ligas ? { ligas: on.ligas.filter((d) => divisions.includes(d.id)) } : {}), antes: on.antes.filter((c) => edits.includes(c.id)) };
 }
 /** La quita. Lo que `usa` alguna carrera se queda, como propio: la división con sus clubes, y los clubes que siguen en alguna. */
 export function sacarBase(q: Armado, on: Puesta | null | undefined, usa: Usa): Armado & { base: null } {
-    const own = loMio(q, on), divisions = [...own.divisions, ...q.divisions.filter((d) => on?.divisions.includes(d.id) && usa(d.id))];
+    const own = loMio(q, on), divisions = [...own.divisions, ...q.divisions.filter((d) => on?.divisions.includes(d.id) && isOwn(d.id) && usa(d.id))];
     return { edits: own.edits, teams: [...own.teams, ...q.teams.filter((c) => on?.teams.includes(c.id) && (usa(c.id) || divisions.some((d) => d.clubs.includes(c.id))))], divisions, base: null };
 }
 /** Suma una base a lo que hay. Si había otra, primero sale esa. Lo propio que coincide se guarda y vuelve al quitarla. */
 export function ponerBase(q: Armado, on: Puesta | null | undefined, b: Base, autor: string, usa: Usa): Armado & { base: Puesta } {
     // Lo que la base nueva trae de vuelta no hace falta dejarlo como propio.
     const own = sacarBase(q, on, (id) => usa(id) && ![...b.teams, ...b.divisions].some((x) => x.id === id));
-    const edits = b.edits.map((c) => c.id), teams = b.teams.filter((c) => !own.teams.some((x) => x.id === c.id)), divisions = b.divisions.filter((d) => !own.divisions.some((x) => x.id === d.id));
+    const edits = b.edits.map((c) => c.id), teams = b.teams.filter((c) => !own.teams.some((x) => x.id === c.id)), divisions = b.divisions.filter((d) => !isOwn(d.id) || !own.divisions.some((x) => x.id === d.id)), ligas = own.divisions.filter((d) => !isOwn(d.id) && divisions.some((x) => x.id === d.id));
     return {
-        edits: [...own.edits.filter((c) => !edits.includes(c.id)), ...b.edits], teams: [...own.teams, ...teams], divisions: [...own.divisions, ...divisions],
-        base: { nombre: b.nombre, autor, edits, teams: teams.map((c) => c.id), divisions: divisions.map((d) => d.id), antes: own.edits.filter((c) => edits.includes(c.id)) },
+        edits: [...own.edits.filter((c) => !edits.includes(c.id)), ...b.edits], teams: [...own.teams, ...teams], divisions: [...own.divisions.filter((d) => !ligas.includes(d)), ...divisions],
+        base: { nombre: b.nombre, autor, edits, teams: teams.map((c) => c.id), divisions: divisions.map((d) => d.id), antes: own.edits.filter((c) => edits.includes(c.id)), ...(ligas.length ? { ligas } : {}) },
     };
 }
