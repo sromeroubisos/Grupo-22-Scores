@@ -16,8 +16,10 @@ import { FEM_NATIONS, NATIONS } from '../src/app/juegos/minijuegos/rugby-seven/n
 import { CLUBS as HOCKEY, LEAGUES as HLEAGUES, NATIONS as HNATIONS } from '../src/app/juegos/minijuegos/hockey-argento/teams';
 
 type Src = { id: string; name: string; short: string; kit: { shirt: string; shirt2: string; shorts: string; pattern: string }; rating?: number };
+/** Los que en el otro catálogo tienen el nombre de otro equipo: "Buenos Aires" a secas es el seleccionado de la unión. */
+const NOMBRES: Record<string, [string, string]> = { 'ar-buenos-aires-crc': ['Buenos Aires Cricket', 'BAC'] };
 const row = (t: Src, gender: 'f' | 'm', group: 'club' | 'pro' | 'sel') =>
-    [t.id, t.name.replace(/\|/g, '/'), t.short, t.kit.shirt, t.kit.shirt2, t.kit.shorts, t.kit.pattern, Math.round(t.rating ?? 70), gender, group].join('|');
+    [t.id, (NOMBRES[t.id]?.[0] ?? t.name).replace(/\|/g, '/'), NOMBRES[t.id]?.[1] ?? t.short, t.kit.shirt, t.kit.shirt2, t.kit.shorts, t.kit.pattern, Math.round(t.rating ?? 70), gender, group].join('|');
 
 const branchOf = new Map(AR_SEVEN_CLUBS.map((c) => [c.id, AR_SEVEN_DIVISIONS.find((d) => d.id === c.division)?.branch]));
 const by = (a: Src, b: Src) => (b.rating ?? 0) - (a.rating ?? 0) || a.id.localeCompare(b.id);

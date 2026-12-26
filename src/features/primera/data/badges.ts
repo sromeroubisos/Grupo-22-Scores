@@ -68,11 +68,12 @@ const LOGOS = new Map<string, string>(), sello = (name: string, k: Kit) => [name
 /**
  * Qué logo lleva cada equipo. El escudo se pide con el nombre y la camiseta, así que se anota por eso; y por el nombre solo,
  * para la camiseta alternativa. Si dos equipos coinciden y no llevan el mismo logo, ninguno: es peor mostrar el de otro.
+ * Uno de los torneos históricos sin logo propio no cuenta: si se llama igual que un club de hoy, es ese mismo club.
  */
 export function vincularLogos(clubs: readonly { id: string; name: string; kit: Kit; group: string }[], equipos: Readonly<Record<string, string>> | undefined) {
     LOGOS.clear(); if (!equipos) return;
     const seen = new Map<string, Set<string>>();
-    for (const c of clubs) if (c.group !== 'sel') for (const key of [c.name, sello(c.name, c.kit)]) { const q = seen.get(key) ?? new Set(); q.add(equipos[c.id] ?? ''); seen.set(key, q); }
+    for (const c of clubs) if (c.group !== 'sel' && (equipos[c.id] || !c.id.startsWith('vint-'))) for (const key of [c.name, sello(c.name, c.kit)]) { const q = seen.get(key) ?? new Set(); q.add(equipos[c.id] ?? ''); seen.set(key, q); }
     for (const [key, q] of seen) { const [one] = q; if (q.size === 1 && one) LOGOS.set(key, one); }
 }
 /** El escudo listo para dibujar. Lo que venga roto de una partida guardada se reemplaza por lo que le toca. */

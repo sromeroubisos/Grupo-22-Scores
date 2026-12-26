@@ -3,7 +3,7 @@
  * partidas. No viaja a ningún servidor ni entra en la copia de seguridad. Cada logo se abre recién cuando hay que dibujarlo.
  */
 import { LOGO, vincularLogos } from '@/features/primera/data/badges';
-import { CLUBS, type Sport } from '@/features/primera/data/model';
+import { conLogo, type Sport } from '@/features/primera/data/model';
 import type { Pack } from '@/features/primera/data/pack';
 import { CRESTS, TRAER } from '@/features/primera/render/badge';
 import { avisar } from './escudos';
@@ -40,13 +40,13 @@ export const packInstalado = () => puesto;
 export async function cargarLogos(sport: Sport) {
     TRAER.crest = traer;
     leido ??= con<Instalado>('readonly', (o) => o.get(META)).then((q) => { puesto = q ?? null; }).catch(() => { /* Sin acceso (modo privado): se juega con los escudos del juego. */ });
-    await leido; vincularLogos(CLUBS[sport], puesto?.equipos); if (puesto) avisar();
+    await leido; vincularLogos(conLogo(sport), puesto?.equipos); if (puesto) avisar();
 }
 /** Guarda el pack en lugar del que haya. Devuelve si pudo. */
 export async function instalarLogos(p: Pack, sport: Sport): Promise<boolean> {
     const equipos = Object.fromEntries(Object.entries(p.equipos).map(([id, f]) => [id, LOGO + f])), q: Instalado = { nombre: p.nombre, equipos };
     try { await con('readwrite', (o) => { o.clear(); o.put(q, META); for (const [f, b] of p.logos) o.put(b.buffer, LOGO + f); }); } catch { return false; }
-    olvidar(); puesto = q; vincularLogos(CLUBS[sport], equipos); avisar(); return true;
+    olvidar(); puesto = q; vincularLogos(conLogo(sport), equipos); avisar(); return true;
 }
 export async function quitarLogos(): Promise<boolean> {
     try { await con('readwrite', (o) => { o.clear(); }); } catch { return false; }

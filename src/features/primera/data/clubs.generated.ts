@@ -16,7 +16,7 @@ export const RUGBY_ROWS: string[] = [
  "ar-jockey-club-cordoba|Jockey Club Córdoba|JOC|#ffffff|#ff0000|#ffffff|aros|77|m|club",
  "ar-los-tordos-rugby-club|Los Tordos|TOR|#a50c14|#132142|#ffffff|aros|77|m|club",
  "ar-tucuman-rugby-club|Tucumán Rugby|TUC|#009900|#000000|#ffffff|liso|77|m|club",
- "ar-buenos-aires-crc|Buenos Aires|BUE|#1a2d69|#ffffff|#1a2d69|liso|76|m|club",
+ "ar-buenos-aires-crc|Buenos Aires Cricket|BAC|#1a2d69|#ffffff|#1a2d69|liso|76|m|club",
  "ar-jockey-club-de-rosario|Jockey Club de Rosario|JOK|#337700|#ffffff|#ffffff|aros|76|m|club",
  "ar-la-plata|La Plata|PLT|#ffdd00|#000066|#000066|liso|76|m|club",
  "ar-regatas-de-bella-vista|Regatas Bella Vista|RBV|#f8c800|#000080|#ffffff|aros|76|m|club",

@@ -13,7 +13,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { contar, leerBase, type Cuenta } from '../../src/features/primera/data/base.ts';
 import { archivoDe, MIME, PESO, titulo, type Tipo } from '../../src/features/primera/data/comunidad.ts';
-import { CLUBS, type Sport } from '../../src/features/primera/data/model.ts';
+import { conLogo, type Sport } from '../../src/features/primera/data/model.ts';
 import { leerPack } from '../../src/features/primera/data/pack.ts';
 
 const [file, name, firma] = process.argv.slice(2).filter((q) => !q.startsWith('--')), seco = process.argv.includes('--seco');
@@ -23,7 +23,7 @@ const tipo: Tipo = /\.zip$/i.test(file) ? 'logos' : 'base', blob = await openAsB
 
 let summary: Cuenta, sport: Sport | null;
 if (tipo === 'base') { const r = leerBase(await blob.text()); if (r.ok === false) no(r.why); else { summary = contar(r.base); sport = r.base.sport; } } else {
-    const all = new Map((['rugby', 'hockey'] as const).flatMap((s) => CLUBS[s].filter((c) => c.group !== 'sel').map((c) => [c.id, { name: c.name, sport: s }] as const))), r = await leerPack(blob, (id) => all.has(id));
+    const all = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const))), r = await leerPack(blob, (id) => all.has(id));
     if (r.ok === false) no(r.why); else { const teams = Object.keys(r.pack.equipos).map((id) => all.get(id)!), sports = new Set(teams.map((t) => t.sport)); summary = { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }; sport = sports.size === 1 ? [...sports][0] : null; if (r.pack.malos) no(`Trae ${r.pack.malos} imágenes que no sirven.`); }
 }
 console.log({ tipo, title, firma, peso: blob.size, sport: sport! ?? 'los dos', logos: summary!.logos, clubes: summary!.clubes }); if (seco) process.exit(0);

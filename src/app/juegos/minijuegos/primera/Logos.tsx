@@ -2,7 +2,7 @@
 'use client';
 
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { CLUBS, type Sport } from '@/features/primera/data/model';
+import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack, type Pack } from '@/features/primera/data/pack';
 import { alCambiar, versionEscudos } from './escudos';
 import { instalarLogos, packInstalado, quitarLogos } from './packLogos';
@@ -12,7 +12,7 @@ import { Crest } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
-const de = (sport: Sport) => CLUBS[sport].filter((c) => c.group !== 'sel');
+const de = conLogo;
 const cuantos = (sport: Sport, equipos: Record<string, string>) => de(sport).filter((c) => equipos[c.id]).length;
 
 /** Traer un pack de logos desde un archivo, cambiarlo o sacarlo. A la derecha se ve cómo quedan los equipos. */

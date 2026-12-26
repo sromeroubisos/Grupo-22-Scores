@@ -17,7 +17,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { contar, leerBase, type Cuenta } from '@/features/primera/data/base';
 import { archivoDe, AVISOS, CUPO, PESO, POR_DIA, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
-import { CLUBS, type Sport } from '@/features/primera/data/model';
+import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack } from '@/features/primera/data/pack';
 import { isSuperAdmin } from '@/lib/auth/server';
 import { consumeRateLimit } from '@/lib/rateLimit';
@@ -62,7 +62,7 @@ async function revisar(file: Blob, tipo: Tipo, sport: Sport | null): Promise<{ c
         const r = leerBase(await file.text()); if (r.ok === false) return { why: r.why };
         return r.base.sport === sport ? { cuenta: contar(r.base), sport } : { why: 'Esa base de datos es del otro deporte.' };
     }
-    const name = new Map((['rugby', 'hockey'] as const).flatMap((s) => CLUBS[s].filter((c) => c.group !== 'sel').map((c) => [c.id, { name: c.name, sport: s }] as const)));
+    const name = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const)));
     const r = await leerPack(file, (id) => name.has(id)); if (r.ok === false) return { why: r.why };
     const teams = Object.keys(r.pack.equipos).map((id) => name.get(id)!), sports = new Set(teams.map((t) => t.sport));
     return { cuenta: { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }, sport: sports.size === 1 ? [...sports][0] : null };

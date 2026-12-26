@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { armarBase, contar, leerBase, loMio, MAX_BASE, type Armado, type Base, type Cuenta, type Puesta } from '@/features/primera/data/base';
 import { PESO, titulo as limpio, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
-import { CLUBS, type Sport } from '@/features/primera/data/model';
+import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack } from '@/features/primera/data/pack';
 import { avisar, bajar, borrar, listar, mias, publicar, type Vuelta } from './comunidadRed';
 import { Confirm, Icon, Sheet } from './menu';
@@ -19,7 +19,7 @@ import c from './comunidad.module.css';
 
 type Parte = Tipo | 'tuyo';
 const PARTES: [Parte, string][] = [['base', 'Bases de datos'], ['logos', 'Logos'], ['tuyo', 'Lo tuyo']];
-const esEquipo = () => { const all = new Set((['rugby', 'hockey'] as const).flatMap((q) => CLUBS[q].filter((x) => x.group !== 'sel').map((x) => x.id))); return (id: string) => all.has(id); };
+const esEquipo = () => { const all = new Set((['rugby', 'hockey'] as const).flatMap((q) => conLogo(q).map((x) => x.id))); return (id: string) => all.has(id); };
 const miles = (n: number) => n.toLocaleString('es-AR'), mega = (n: number) => (n < 1e5 ? 'menos de 0,1 MB' : `${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`);
 /** Qué trae, en pocas palabras. */
 const trae = (q: Cuenta) => ([[q.logos, 'logo', 'logos'], [q.clubes, 'club cambiado', 'clubes cambiados'], [q.nuevos, 'club nuevo', 'clubes nuevos'], [q.divisiones, 'división', 'divisiones']] as [number | undefined, string, string][]).filter(([n]) => n).map(([n, one, many]) => `${miles(n!)} ${n === 1 ? one : many}`);

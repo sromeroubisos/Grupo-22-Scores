@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { awayKit, CLUBS, faceOff, toMatchTeam, toSevenTeam, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
 import { especiales } from '@/features/primera/data/especiales';
+import { uniones } from '@/features/primera/data/uniones';
 import { zoneOf } from '@/features/primera/data/leagues';
 import { esClasico, rivalDe } from '@/features/primera/data/clasicos';
 import { norm } from '@/features/primera/data/paises';
@@ -61,7 +62,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     const [open, setOpen] = useState<0 | 1 | null>(null);
     const [seed, setSeed] = useState<number | null>(null);
     /** Los de al lado, por nivel, adentro del mismo grupo: a esos llevan las flechas. */
-    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...(teams[i].group === 'esp' ? especiales(sport) : CLUBS[sport])].filter((c) => c.gender === gender && c.group === teams[i].group).sort(listed(sport)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
+    const beside = (i: 0 | 1, by: number) => { const l = [...own, ...(teams[i].group === 'esp' ? especiales(sport) : teams[i].group === 'uni' ? uniones(sport) : CLUBS[sport])].filter((c) => c.gender === gender && c.group === teams[i].group).sort(listed(sport)); return l[(l.findIndex((c) => c.id === teams[i].id) + by + l.length) % l.length]; };
     const near = seed === null ? ([0, 1] as const).flatMap((i) => [-1, 1].map((by) => ({ i, c: beside(i, by) }))).filter((q) => q.c) : [];
     /** Al cambiar tu equipo, enfrente se pone su clásico, salvo que ya hayas elegido con quién. */
     const versus = (i: 0 | 1, c: Club) => (i === side && !eligio ? rivalDe(sport, c) : null);

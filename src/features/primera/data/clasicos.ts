@@ -2,6 +2,7 @@ import { LEAGUES } from './leagues.ts';
 import { enfrente } from './especiales.ts';
 import { findClub, rawFor, type Club, type Sport } from './model.ts';
 import { evenRival } from './regions.ts';
+import { otraUnion } from './uniones.ts';
 
 /*
  * Los clásicos, por id. El rival de cada uno es el de su primera aparición: Hindú y Newman se tienen entre sí, y
@@ -64,7 +65,7 @@ export const clasicoDe = (sport: Sport, id: string): Club | undefined => (sport 
 export const esClasico = (sport: Sport, a: string, b: string) => sport === 'rugby' && JUNTOS.has(`${a}/${b}`);
 /** Contra quién arranca un equipo: su clásico; si no tiene, el más parejo de su liga; si no juega ninguna, el más parejo de su región. */
 export function rivalDe(sport: Sport, c: Club): Club {
-    const r = enfrente(c.id) ?? clasicoDe(sport, c.id); if (r) return r;
+    const r = enfrente(c.id) ?? otraUnion(c) ?? clasicoDe(sport, c.id); if (r) return r;
     const gap = (q: Club) => Math.abs(rawFor(sport, q) - rawFor(sport, c));
     const mates = (LEAGUES[sport].find((l) => l.clubs.includes(c.id))?.clubs ?? []).filter((id) => id !== c.id).flatMap((id) => findClub(sport, id) ?? []);
     return mates.sort((a, b) => gap(a) - gap(b) || a.name.localeCompare(b.name))[0] ?? evenRival(sport, c);
