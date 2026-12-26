@@ -17,14 +17,14 @@ test('el partido parejo no se mueve, y perder afloja lo que ganar aprieta', () =
         assert.ok(nextLean(s, 0, -30) < nextLean(s, 0, -1) && nextLean(s, 0, -1) < 0 && nextLean(s, 0, 30) > 0);
     }
 });
-test('nunca llega a la dificultad de al lado, y sin corrimiento es la elegida, exacta', () => {
+test('las dificultades no se pisan: Difícil y Leyenda no aflojan, y la de abajo apretando no llega a la de arriba', () => {
     for (const s of ['rugby', 'seven', 'hockey'] as const) for (const k of ['speed', 'tackle', 'brain'] as const) {
         const T = { facil: CPU[s].facil[k], normal: CPU[s].normal[k], dificil: CPU[s].dificil[k], leyenda: CPU[s].leyenda[k] };
         DIFFICULTIES.forEach(({ id }, i) => {
             assert.equal(between(T, id, 0), T[id]);
             const up = DIFFICULTIES[i + 1], down = DIFFICULTIES[i - 1];
             if (up) assert.ok(between(T, id, 1) > T[id] && between(T, id, 1) < T[up.id]); else assert.equal(between(T, id, 1), T[id]);
-            assert.ok(between(T, id, -1) < T[id]); if (down) assert.ok(between(T, id, -1) > T[down.id]);
+            if (i >= 2) assert.equal(between(T, id, -1), T[id]); else assert.ok(between(T, id, -1) < T[id]); if (down) assert.ok(between(T, id, -1) > between(T, down.id, 1), `${s} ${id} ${k}`);
         });
     }
 });

@@ -47,7 +47,7 @@ function texts(file: string): Text[] {
             end();
         }
         const t = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text : ts.isTemplateExpression(n) ? n.head.text + n.templateSpans.map((q) => `{}${q.literal.text}`).join('') : null;
-        if (t !== null && / /.test(t.trim()) && /^[\s.,·(+−]*[\p{Lu}¿{]|[áéíóúñ]/u.test(t) && !/^([A-Z]{3}\d* ?)+$|[=;[\]<>]|^M\d|\bpx\b|\{\}:\{\}/.test(t)) say(n, t.trim());
+        if (t !== null && / /.test(t.trim()) && /^[\s.,·(+−]*[\p{Lu}¿{]|[áéíóúñ]/u.test(t) && !/^([A-Z]{3}\d* ?)+$|[=;[\]<>]|^M\d|\bpx\b|\{\}:\{\}|\|(anio|try|gol)\|/.test(t)) say(n, t.trim());
         ts.forEachChild(n, visit);
     };
     visit(src); return out;

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { LEAGUES, systemOf, tops } from '../data/leagues.ts';
 import { findClub, ovr, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, divisionName, hasPlayoffs, leagueOf, ME, migrateCareer, moves, newCareer, nextMatch, nextSeason, openPack, packBlock, keepCards, rounds, sellPack, shopOf, shownIn, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
-import { packRange, type Pack } from '../season/packs.ts';
+import { advance, divisionName, hasPlayoffs, leagueOf, ME, migrateCareer, moves, newCareer, rivalLevel, nextMatch, nextSeason, openPack, packBlock, keepCards, rounds, sellPack, shopOf, shownIn, simulateMine, standings, teamFor, trophies, type Career } from '../season/club.ts';
+import { bandOf, packRange, type Pack } from '../season/packs.ts';
 
 const SPORTS: Sport[] = ['rugby', 'hockey'];
 const start = (sport: Sport, league: string, i = 0, seed = 5, short = false) => { const l = LEAGUES[sport].find((q) => q.id === league)!, club = findClub(sport, l.clubs[i])!; return newCareer({ sport, gender: l.gender, club, from: club.id, league, short, seed }); };
@@ -97,8 +97,8 @@ test('una partida de la versión 4 sigue con sus divisiones', () => {
 test('sobres: cinco jugadores de clubes reales en el rango prometido, se elige uno y no se repite la suerte', () => {
     for (const s of SPORTS) {
         let c = newCareer({ sport: s, gender: 'f', club: { ...findClub(s, LEAGUES[s].find((l) => l.gender === 'f')!.clubs[0])!, name: 'Mío' }, seed: 3 });
-        // El primero viene de regalo: en rugby, el de la valoración de los rivales.
-        const id = (Object.keys(c.ut!.own) as Pack[]).find((k) => c.ut!.own[k])!, see = shownIn(c); assert.equal(id, s === 'rugby' ? 'basico' : 'bronce');
+        // El primero viene de regalo.
+        const id = (Object.keys(c.ut!.own) as Pack[]).find((k) => c.ut!.own[k])!, see = shownIn(c); assert.equal(id, s === 'rugby' ? bandOf(see(rivalLevel(c)), true) : 'bronce');
         assert.equal(packBlock(c, id), null); const n = c.squad.length, r = packRange(id, shopOf(c));
         c = openPack(c, id); const l = c.ut!.open!.cards; assert.equal(l.length, 5); assert.equal(c.ut!.own[id], 0); assert.ok(packBlock(c, id));
         for (const p of l) { assert.ok(see(ovr(p)) >= r.from - 1 && see(ovr(p)) <= r.to + 1, `${see(ovr(p))}`); assert.ok(findClub(s, p.club!)); assert.ok(p.pot >= ovr(p) - 1); }

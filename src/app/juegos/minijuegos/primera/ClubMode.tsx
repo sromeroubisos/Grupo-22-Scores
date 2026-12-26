@@ -8,10 +8,14 @@ import { regionsFor, shapeOf, type Region } from '@/features/primera/data/region
 import type { Side } from '@/features/primera/match/core';
 import {
     cruising, advance, commonWith, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
-    decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared
+    decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared
 } from '@/features/primera/season/club';
 import { budgetText, chances, DILEMMAS, effectText, fansWord, goalAt, goalDone, goalText, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffPay, trustWord, wageText, type Role } from '@/features/primera/season/office';
 import { PARTNER } from '@/features/primera/season/continental';
+import { copasDe, type Copa } from '@/features/primera/season/copas';
+import { mails } from '@/features/primera/season/ojeo';
+import { scorers, works } from '@/features/primera/season/scorers';
+import Ojeados, { OjeoCard } from './Ojeo';
 import { draftOver } from '@/features/primera/season/draft';
 import { rivalsIn } from '@/features/primera/season/plantel';
 import { weekOf } from '@/features/primera/season/weekly';
@@ -19,6 +23,7 @@ import { noaNote, noaZones } from '@/features/primera/season/noa';
 import { firstGroup, GRUPOS, LEVELS, ZONAS } from '@/features/primera/season/grupos';
 import { below, laps } from '@/features/primera/season/real';
 import { buildDays, MAX_STAGE, PLACE, workCost, workDays, WORKS } from '@/features/primera/season/works';
+import { packCareer } from '@/features/primera/season/backup';
 import ClubBackup from './ClubBackup';
 import type { Around } from '@/features/primera/season/around';
 import { leagueZone } from '@/features/primera/season/zones';
@@ -30,6 +35,13 @@ import Bracket from './Bracket';
 import DevEditor, { DevStart, NewTeam, newTeam, type Dev } from './Desarrollo';
 import type { Taller } from './DivisionEditor';
 import IconFin from './IconFin';
+import Regalo from './Regalo';
+import FiguraClub from './FiguraClub';
+import { figuraLabel } from '@/features/primera/season/figura';
+import RivalSemana from './RivalSemana';
+import { giftReady } from '@/features/primera/season/navidad';
+import { rivalLabel, rivalOn } from '@/features/primera/season/rival';
+import { leerPerfil } from './perfil';
 import SevenFin, { sevenLabel } from './SevenFin';
 import { iconsLabel, iconsOn } from '@/features/primera/season/iconos';
 import { sevensOn } from '@/features/primera/season/sevens';
@@ -55,11 +67,11 @@ import TourEditor from './TourEditor';
 import { BadgeEditor, Shield } from './Shield';
 import { Divisions, Prospects } from './Inferiores';
 import { Energy, PlayerName, TeamBoard } from './squad';
-import { protect, today, type Prefs } from './storage';
+import { keepOld, protect, today, type Prefs } from './storage';
 import { ShirtTurn } from './Shirt';
 import { BigCrest, Dial, KitColors, MatchPrefs, Radio, rivalIn, Table, TeamName, toResult, useBack } from './ui';
 import { useCamisetas } from './Vestuario';
-import { AroundList, AroundView, inPlayoffs, type View } from './Around';
+import { AroundList, AroundView, inPlayoffs, VIEW_NAME, viewsOf, type View } from './Around';
 import { pasar } from './paso';
 import { LastGames, StarCard, TacticView, useWide } from './Star';
 import Scorers from './Scorers';
@@ -74,26 +86,27 @@ import m from './modes.module.css';
 const toBracket = (c: Career) => hasPlayoffs(c) || isReg(c, c.div);
 /** Para arrancar sin escribir: en el celular el teclado sale parado. */
 const NAMES = ['Los Teros', 'Deportivo Ribera', 'La Loma', 'Club del Puerto', 'Los Ceibos', 'Unión del Norte', 'Barrio Jardín', 'El Molino', 'Los Horneros', 'San Telmo del Sur'];
-type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tactica' | 'liga' | 'objetivos' | 'partidos' | 'torneo' | 'otros' | 'copas' | 'editar' | 'mercado' | 'traspasos' | 'sobres' | 'contratos' | 'club' | 'estadio' | 'tecnicos' | 'historia';
+type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tactica' | 'liga' | 'objetivos' | 'partidos' | 'torneo' | 'otros' | 'copas' | 'editar' | 'mercado' | 'ojeados' | 'traspasos' | 'sobres' | 'contratos' | 'club' | 'estadio' | 'tecnicos' | 'historia';
+type Aparte = 'regalo' | 'rival' | 'figura';
 type Part = 'inicio' | 'plantel' | 'tactica' | 'fichajes' | 'liga' | 'club';
 const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
     { id: 'inicio', label: 'Inicio', icon: 'inicio', tabs: ['inicio'] }, { id: 'plantel', label: 'Plantel', icon: 'plantel', tabs: ['plantel', 'inferiores', 'prospectos'] }, { id: 'tactica', label: 'Táctica', icon: 'tactica', tabs: ['tactica'] },
-    { id: 'fichajes', label: 'Fichajes', icon: 'fichajes', tabs: ['mercado', 'traspasos', 'sobres', 'contratos'] }, { id: 'liga', label: 'Liga', icon: 'tabla', tabs: ['liga', 'partidos', 'goleo', 'copas', 'otros', 'objetivos', 'torneo', 'editar'] }, { id: 'club', label: 'Club', icon: 'club', tabs: ['club', 'estadio', 'tecnicos', 'historia'] },
+    { id: 'fichajes', label: 'Fichajes', icon: 'fichajes', tabs: ['mercado', 'ojeados', 'traspasos', 'sobres', 'contratos'] }, { id: 'liga', label: 'Liga', icon: 'tabla', tabs: ['liga', 'partidos', 'goleo', 'copas', 'otros', 'objetivos', 'torneo', 'editar'] }, { id: 'club', label: 'Club', icon: 'club', tabs: ['club', 'estadio', 'tecnicos', 'historia'] },
 ];
 const VIEWS: View[] = ['tabla', 'playoffs', 'partidos', 'goleo'];
-const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', mercado: 'Mercado', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', objetivos: 'Objetivos', partidos: 'Partidos', goleo: 'Goleadores', torneo: 'Torneo', copas: 'Copas', otros: 'Otros torneos', editar: 'Editar', estadio: 'Estadio y obras', club: 'Instalaciones', tecnicos: 'Cuerpo técnico', historia: 'Historia' };
+const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', mercado: 'Mercado', ojeados: 'Ojeados', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', objetivos: 'Objetivos', partidos: 'Partidos', goleo: 'Estadísticas', torneo: 'Torneo', copas: 'Copas', otros: 'Otros torneos', editar: 'Editar', estadio: 'Estadio y obras', club: 'Instalaciones', tecnicos: 'Cuerpo técnico', historia: 'Historia' };
 
 type Props = { /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
 /** Mi Club y el Modo carrera. En una liga amateur con handicap, las valoraciones se muestran en la escala mundial. */
 export default function ClubMode(p: Props) { return <Escala local={!!p.career && amateurs(p.career)}><Hub {...p} /></Escala>; }
 function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, onBack }: Props) {
-    const [tab, setTab] = useState<Tab>('inicio'), [playing, setPlaying] = useState(false), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false);
+    const [tab, setTab] = useState<Tab>('inicio'), [playing, setPlaying] = useState(false), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false), [aparte, setAparte] = useState<Aparte | null>(null), [hoy] = useState(today);
     /** El equipo que se está mirando, el otro torneo abierto y qué parte. */
-    const [team, setTeam] = useState<string | null>(null), [tour, setTour] = useState<string | null>(null), [view, setView] = useState<View>('tabla');
-    useBack(career && tab === 'otros' && tour && !team ? () => setTour(null) : null);
+    const [team, setTeamAt] = useState<string | null>(null), [pid, setPid] = useState<string | undefined>(), setTeam = (id: string | null, p?: string) => { setPid(p); setTeamAt(id); }, [lugar, setLugar] = useState<string | null>(null), [tour, setTour] = useState<string | null>(null), [view, setView] = useState<View>('tabla');
+    useBack(career && tab === 'otros' && (tour || lugar) && !team ? () => (tour ? setTour(null) : setLugar(null)) : null);
     // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
     useEffect(() => { if (career?.live && !playing) onChange(forfeit(career)); }, [career, playing, onChange]);
-    const around = useMemo(() => (career && (tab === 'otros' || team) ? others(career) : []), [career, tab, team]);
+    const around = useMemo(() => (career && (tab === 'otros' || team) ? [...others(career), ...copasDe(yearOf(career), (q) => !!career.champs && q === extraName(career))] : []), [career, tab, team]);
     // Lo que se vendió mientras no estabas se cobra al entrar.
     const red = useMercado(career, onChange, setSaid), { alDia } = red, waiting = !!career?.ut && !!career.tr && (!!career.tr.buy || career.tr.list.some((q) => q.net));
     useEffect(() => { if (waiting) void alDia(); }, [waiting, alDia]);
@@ -115,7 +128,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             const goals: Record<string, number> = {};
             for (const g of r.scores) if (g.team === side && (sport === 'hockey' || g.kind.startsWith('Try'))) goals[g.pid] = (goals[g.pid] ?? 0) + 1;
             const ids = [...new Set([...starters, ...Object.keys(r.mins ?? {}).filter((id) => c.squad.some((p) => p.id === id)), ...r.players[side].slice(0, STARTERS[sport]).map((p) => p.id)])];
-            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, planilla: r.planilla, difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined };
+            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, planilla: r.planilla, difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined, ...(r.cut ? { cut: true } : {}) };
             setPlaying(false); setTab('inicio'); after(played, c);
         };
         const { home, away, see } = onPitch(c, next.h, next.a);
@@ -127,6 +140,10 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     if (seven && nationalNow(c)) return <Nacional c={c} onChange={onChange} onBack={() => pasar(() => { setSeven(false); setTab('inicio'); }, true)} />;
     // El partido empezado también se abre solo: ahí se resuelve que se lo abandonó.
     if ((icons || c.ico?.live && !c.ico.r) && iconsOn(c)) return <IconFin c={c} prefs={prefs} onChange={onChange} onBack={() => pasar(() => { setIcons(false); setTab('inicio'); }, true)} />;
+    const inicio = () => pasar(() => { setAparte(null); setTab('inicio'); }, true), week = weekOf(hoy);
+    if (aparte === 'regalo' && giftReady(c, hoy)) return <Regalo c={c} fecha={hoy} fav={leerPerfil().club[sport]} onChange={onChange} onBack={inicio} />;
+    if (aparte === 'rival' && rivalOn(c) && week !== null) return <RivalSemana c={c} week={week} prefs={prefs} onChange={onChange} onBack={inicio} />;
+    if (aparte === 'figura' && c.ut) return <FiguraClub c={c} onChange={onChange} onBack={inicio} />;
     const open = (set: (v: boolean) => void) => () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); set(true); });
     const torneo: Extra | undefined = nationalOn(c) ? { label: nationalLabel(c, circuitIn(c)!.name), main: qualified(c) && !nationalNow(c)?.l.champion, onOpen: () => pasar(() => { onChange(openNational(turnOf(c) ? seeTurn(c) : c, prefs)); setSaid(null); setSeven(true); }) } : sevensOn(c) ? { label: sevenLabel(c), onOpen: open(setSeven) } : undefined;
     /** Lo que se puede jugar con la temporada cerrada: las Leyendas, si ganaste el Mundial de Clubes, y el nacional o los sevens. */
@@ -135,7 +152,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     const turn = turnOf(c), seen = () => { setSaid(null); setTab('inicio'); onChange(seeTurn(c)); };
     if (turn === 'fin') return <SeasonEnd c={c} extras={extras} onDraft={toDraft} due={expiring(c).length} onClose={seen} onNext={() => { setSaid(null); setTab('inicio'); onChange(nextSeason(sealNational(c))); }} />;
     // Donde hay playoffs, el cuadro va al lado de la tabla.
-    const tabs = (l: Tab[]) => { const q = l.filter((t) => (t === 'mercado' ? hasMarket(c) : (t !== 'sobres' && t !== 'traspasos') || c.ut)); return toBracket(c) && q.includes('torneo') ? [q[0], 'torneo' as const, ...q.slice(1).filter((t) => t !== 'torneo')] : q; };
+    const tabs = (l: Tab[]) => { const q = l.filter((t) => (t === 'mercado' || t === 'ojeados' ? hasMarket(c) : (t !== 'sobres' && t !== 'traspasos') || c.ut)); return toBracket(c) && q.includes('torneo') ? [q[0], 'torneo' as const, ...q.slice(1).filter((t) => t !== 'torneo')] : q; };
     // Lo que espera una respuesta antes de la próxima fecha.
     const wait = c.closed ? 0 : Number(!!c.bid && c.squad.some((p) => p.id === c.bid?.pid)) + Number(DILEMMAS.some((q) => q.id === c.ask?.id)) + Number(c.offers.length > 0);
     const part = PARTS.find((q) => q.tabs.includes(tab))!, packs = c.ut ? Object.values(c.ut.own).reduce((a, b) => a + b, 0) + Number(!!c.ut.open) : 0;
@@ -149,19 +166,22 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
         </header>
         <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(tabs(PARTS.find((q) => q.id === id)!.tabs)[0])} items={PARTS.map((q) => ({ id: q.id, label: q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'fichajes' ? (c.closed ? expiring(c).length : 0) + packs : 0 }))} />
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-tab={tab}>
-            {inTour ? <nav className={k.sub} aria-label={inTour.name}><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{!inTour.knockout && (['tabla', ...(inTour.cut > 1 ? ['playoffs' as const] : []), 'partidos', 'goleo'] as const).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{q === 'tabla' ? 'Tabla' : q === 'playoffs' ? 'Playoffs' : q === 'goleo' ? 'Goleadores' : 'Partidos'}</span></button>)}</nav> : part.tabs.length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
-            {tab === 'inicio' && <Home onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada|Están? en el Super Rugby Américas|Terminó el Super Rugby Américas)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
+            {inTour ? <nav className={k.sub} aria-label={inTour.name}><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}</nav> : part.tabs.length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
+            {tab === 'inicio' && <Home hoy={hoy} onAparte={(q) => pasar(() => { setSaid(null); setAparte(q); })} onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada|Están? en el Super Rugby Américas|Terminó el Super Rugby Américas)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
             {tab === 'plantel' && <Squad c={c} onChange={onChange} />}
             {tab === 'inferiores' && <Divisions c={c} />}
             {tab === 'prospectos' && <Prospects c={c} onChange={onChange} />}
             {tab === 'tactica' && <TacticsTab c={c} onChange={onChange} />}
             {(tab === 'liga' || tab === 'objetivos' || tab === 'partidos' || tab === 'torneo') && <League c={c} part={tab} onTeam={setTeam} onChange={onChange} />}
-            {tab === 'goleo' && <Scorers sport={sport} female={c.gender === 'f'} results={c.results} squad={(id) => teamFor(c, id)} seed={c.open?.seed ?? 0} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} />}
+            {tab === 'goleo' && <Scorers sport={sport} female={c.gender === 'f'} results={c.results} squad={(id) => teamFor(c, id)} seed={c.open?.seed ?? 0} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} onPlayer={setTeam} />}
             {tab === 'copas' && <Cups c={c} onTeam={setTeam} onEdit={c.real ? () => setTab('editar') : undefined} />}
             {tab === 'editar' && c.real && <TourEditor key={`${c.season}-${c.div}`} c={c} taller={taller} onChange={onChange} />}
             {tab === 'editar' && !c.real && <DevEditor key={`${c.season}-${c.dev ?? ''}`} c={c} taller={taller} onChange={onChange} />}
-            {tab === 'otros' && (inTour ? <AroundView places={placesOf(c)} sport={sport} t={inTour} part={view} female={c.gender === 'f'} seed={c.open?.seed ?? 0} squad={(id) => teamFor(c, id)} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={setTeam} /> : <AroundList sport={sport} home={c.real ? undefined : homeName(c)} list={around} name={(id) => clubOf(c, id).name} onPick={(id) => { const q = around.find((t) => t.id === id); setTour(id); setView(q && (inPlayoffs(q) || (q.cut > 1 && q.champion)) ? 'playoffs' : 'tabla'); }} />)}
+            {tab === 'otros' && (inTour ? <AroundView places={placesOf(c)} sport={sport} t={inTour} part={view} female={c.gender === 'f'} seed={c.open?.seed ?? 0} squad={(id) => teamFor(c, id)} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={setTeam} /> : <AroundList sport={sport} gender={c.gender} season={c.season} list={around} at={lugar} onAt={setLugar} crest={{ id: ME, name: c.you.name, kit: c.you.kit }} name={(id) => clubOf(c, id).name}
+                own={[{ id: 'liga', name: leagueName(c), detail: 'Tu liga', onOpen: () => setTab('liga') }, ...cupsOf(c).map((q) => ({ id: q.id, name: q.title, detail: q.state, onOpen: () => setTab('copas') })), ...(c.champs ? [{ id: 'extra', name: extraName(c), detail: 'Tu copa internacional', onOpen: () => setTab('copas') }] : [])]}
+                onPick={(id) => { const q = around.find((t) => t.id === id); setTour(id); setView(!q || q.knockout ? 'partidos' : inPlayoffs(q) || (q.cut > 1 && q.champion) ? 'playoffs' : 'tabla'); }} />)}
             {tab === 'mercado' && hasMarket(c) && <Market c={c} onChange={onChange} />}
+            {tab === 'ojeados' && hasMarket(c) && <Ojeados c={c} onChange={onChange} onTeam={setTeam} />}
             {tab === 'traspasos' && c.ut && <Traspasos c={c} onChange={onChange} red={red} />}
             {tab === 'sobres' && <ClubPacks c={c} red={red} onChange={onChange} />}
             {tab === 'contratos' && <ClubContracts c={c} onChange={onChange} />}
@@ -169,7 +189,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {tab === 'estadio' && <Estadio sport={sport} name={c.you.name} kit={c.you.kit} level={c.you.level} ground={c.you.ground} fixed={groundOf(c)} parts={partsOf(c, onChange)} credits={c.credits} rule={ruleOf(c)} onChange={(ground) => onChange({ ...c, you: { ...c.you, ground } })} />}
             {tab === 'historia' && <ClubHistory c={c} />}
         </Pane>
-        {team && <ClubSheet key={team} c={c} id={team} around={around} onClose={() => setTeam(null)} />}
+        {team && <ClubSheet key={`${team}-${pid}`} c={c} id={team} pid={pid} around={around} onChange={onChange} onClose={() => setTeam(null)} />}
         {setup && <Settings c={c} onChange={onChange} onClose={() => setSetup(false)} />}
         {turn === 'inicio' ? <SeasonStart c={c} onClose={seen} /> : !c.closed && !!c.tell?.length && <ChampionNote c={c} onClose={() => onChange(heard(c))} />}
     </section>;
@@ -228,7 +248,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
 }
 
 /* ---------- inicio ---------- */
-function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, onChange, onPlay, onTab }: { /** Falta elegir en el draft. */ onDraft?: () => void; /** Lo que se puede jugar con la temporada cerrada. */ extras: Extra[]; /** Lo último que pasó, en una línea. */ said: string | null; onSay: (t: string | null) => void; onSim: () => void; onTab: (t: Tab) => void; onTeam: (id: string) => void; c: Career; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Career) => void; onPlay: () => void }) {
+function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, onChange, onPlay, onTab }: { hoy: string; /** Lo que se juega aparte de la temporada. */ onAparte: (q: Aparte) => void; /** Falta elegir en el draft. */ onDraft?: () => void; /** Lo que se puede jugar con la temporada cerrada. */ extras: Extra[]; /** Lo último que pasó, en una línea. */ said: string | null; onSay: (t: string | null) => void; onSim: () => void; onTab: (t: Tab) => void; onTeam: (id: string) => void; c: Career; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Career) => void; onPlay: () => void }) {
     const n = nextMatch(c), rows = standings(c), name = (id: string) => clubOf(c, id).name;
     const S = STARTERS[c.sport], count = (q: Career) => q.squad.slice(0, S).filter((p) => p.energy < 60).length, tired = count(c), out = c.squad.slice(0, S).find((p) => p.inj), hurt = !!out;
     const f = c.gender === 'f', who = `${out?.sel ? 'convocad' : out?.ban ? 'suspendid' : 'lesionad'}${f ? 'a' : 'o'}`;
@@ -237,7 +257,7 @@ function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, 
     // Un segundo toque apurado no juega otra fecha.
     const last = useRef(0), sim = (e: MouseEvent) => { if (e.timeStamp - last.current < 700) return; last.current = e.timeStamp; onSim(); };
     const [sure, setSure] = useState(false), due = c.closed ? expiring(c).length : 0;
-    const [open, setOpen] = useState<'ask' | 'bid' | 'sponsor' | 'bye' | null>(null), close = () => setOpen(null);
+    const [open, setOpen] = useState<'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | null>(null), close = () => setOpen(null);
     const rest = c.cal[c.day]?.k, champ = !!closedYear(c)?.liga.won;
     const derby = n && derbyOf(c) === n.rival ? c.h2h[n.rival] : null, old = n ? c.ex.filter((q) => q.club === n.rival).map((q) => nameOf(q.p)) : [];
     const ask = c.closed ? undefined : DILEMMAS.find((q) => q.id === c.ask?.id), wants = c.closed ? undefined : c.squad.find((p) => p.id === c.bid?.pid);
@@ -246,13 +266,20 @@ function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, 
     const nat = useMemo(() => (c.closed ? null : nationalOf(c)), [c]);
     const cups = cupsOf(c), at = rows.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, rows.length - 5));
     const step = c.closed || seatsShort(c) > 0 ? null : nextStep(c);
-    const todo: { id: 'ask' | 'bid' | 'sponsor' | 'bye' | 'estadio' | 'club'; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean }[] = [
+    const semana = rivalLabel(c, weekOf(hoy)), figura = figuraLabel(c);
+    const mail = mails(c);
+    const todo: { id: 'mail' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Aparte; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
+        ...(canEven(c) ? [{ id: 'par' as const, label: 'Todas las regiones a la par', sub: 'Podés pasar tu club hasta que juegues la primera fecha' }] : []),
+        ...(mail.length ? [{ id: 'mail' as const, label: mail.length > 1 ? `Te llegaron ${mail.length} mails` : `Mail de ${name(mail[0].q.club)}`, sub: mail.length > 1 ? 'Contestaron por los que estás ojeando' : mail[0].q.ask ? `Piden ${mail[0].q.ask} créditos por ${nameOf(mail[0].p)}` : `Contestaron por ${nameOf(mail[0].p)}` }] : []),
         ...(ask ? [{ id: 'ask' as const, label: ask.title, sub: 'Si jugás sin decidir, la oportunidad pasa' }] : []),
         ...(wants && c.bid ? [{ id: 'bid' as const, label: `${name(c.bid.club)} quiere a ${nameOf(wants)}`, sub: `Ofrece ${c.bid.pay} créditos` }] : []),
         ...(c.byes.length ? [{ id: 'bye' as const, label: c.byes.length === 1 ? `Se retira ${c.byes[0].name}` : `Se retiran ${c.byes.length} jugadores`, sub: 'La despedida' }] : []),
         ...(!c.closed && c.offers.length > 0 ? [{ id: 'sponsor' as const, label: 'Elegí patrocinador', sub: `Hay ${c.offers.length} ofertas. Esperan ${SPONSOR_DAYS} fechas` }] : []),
         ...(!c.closed && seatsShort(c) > 0 ? [{ id: 'estadio' as const, label: lentOut(c) ? 'Jugás en una cancha prestada' : 'El estadio queda chico', sub: `Tu división pide lugar para ${people(seatsAsked(c))} y entran ${people(seatsOf(c))}` }] : []),
+        ...(giftReady(c, hoy) ? [{ id: 'regalo' as const, label: 'Tu regalo de Navidad', sub: 'Un jugador para tu club' }] : []),
         ...(step ? [{ id: step.at, label: `Próximo paso: ${step.label}`, sub: step.short ? `Te faltan ${step.short} créditos` : `Ya te alcanza: cuesta ${step.cost} créditos`, soft: step.short > 0 }] : []),
+        ...(semana ? [{ id: 'rival' as const, label: semana.title, sub: semana.sub, soft: semana.soft, half: true }] : []),
+        ...(figura ? [{ id: 'figura' as const, label: figura.title, sub: figura.sub, soft: !figura.hot, half: true }] : []),
     ];
     const extra = derby ? `Es el clásico. Historial: ${derby[0]}-${derby[1]}-${derby[2]}.` : old.length ? `Enfrente ${old.length === 1 ? 'juega' : 'juegan'} ${old.join(' y ')}, con pasado en tu club.` : cruising(c) && prefs.difficulty !== 'leyenda' ? 'Venís ganando con comodidad: una dificultad más paga mejor.' : c.credits > purse(c) * RESERVE ? 'Te sobra plata: al cerrar el año la dirigencia usa una parte. Invertila en el club o en jugadores.' : '';
     // Solo cuando se nota: con el handicap el rival juega a otro nivel que el que dice su ficha.
@@ -283,13 +310,14 @@ function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, 
         <div>
             {said && <p className={k.said} role="status">{said}</p>}
             {c.closed && due > 0 && <article className={k.due}><p><strong>{due === 1 ? 'Hay un jugador sin contrato' : `Hay ${due} jugadores sin contrato`}.</strong> Si empezás así, se {due === 1 ? 'va' : 'van'} gratis.</p><RenewAll c={c} onChange={onChange} /><button type="button" className={s.alt} onClick={() => onTab('contratos')}>Elegir uno por uno</button></article>}
-            {todo.length > 0 && <ul className={k.todo} aria-label="Para resolver">{todo.map((q) => <li key={q.id}><button type="button" data-soft={q.soft || undefined} onClick={() => (q.id === 'estadio' || q.id === 'club' ? onTab(q.id) : setOpen(q.id))}><strong>{q.label}<small>{q.sub}</small></strong><Arrow /></button></li>)}</ul>}
+            {todo.length > 0 && <ul className={k.todo} aria-label="Para resolver">{todo.map((q) => <li key={q.id} data-half={q.half || undefined}><button type="button" data-soft={q.soft || undefined} onClick={() => (q.id === 'mail' ? onTab('ojeados') : q.id === 'estadio' || q.id === 'club' ? onTab(q.id) : q.id === 'regalo' || q.id === 'rival' || q.id === 'figura' ? onAparte(q.id) : setOpen(q.id))}><strong>{q.label}<small>{q.sub}</small></strong><Arrow /></button></li>)}</ul>}
             {!c.closed && <TitleNow c={c} onOpen={() => onTab('torneo')} />}
             {wide && <StarCard title="La figura" sport={c.sport} female={f} kit={c.you.kit} p={star} />}
             <button type="button" className={k.mini} onClick={() => onTab('liga')}><strong>{leagueName(c)}<em>Ver todo</em></strong>
                 {rows.slice(from, from + 5).map((r, i) => <span key={r.id} data-me={r.id === ME || undefined}><u>{from + i + 1}</u><Shield name={clubOf(c, r.id).name} kit={clubOf(c, r.id).kit} size={22} />{name(r.id)}<b>{r.pts}</b></span>)}</button>
             {!c.closed && (cups.length > 0 || c.champs || nat) && <button type="button" className={m.cupsNow} onClick={() => onTab('copas')}><strong>Copas<em>Ver todo</em></strong>{nat && <span data-on={nat.inn.includes(ME) || undefined}>Top {nat.circuit.top}<b>{nat.rank.findIndex((r) => r.id === ME) + 1}.º</b></span>}{c.champs && <span data-on={!c.champs.out || undefined}>{extraName(c)}<b>{!c.champs.out ? 'En carrera' : c.champs.out === 'Campeón' ? 'Campeón' : 'Afuera'}</b></span>}{cups.map((q) => <span key={q.id} data-on={q.on || undefined}>{q.title}<b>{q.on ? q.next?.name ?? 'En carrera' : q.state.startsWith('Se juega') ? 'Al terminar la liga' : q.state.startsWith('La gan') ? 'Campeón' : 'Afuera'}</b></span>)}</button>}
         </div>
+        {open === 'par' && <Confirm title="Todas las regiones a la par" text="La Primera de cualquier región pasa a valer lo mismo que la de Europa. Ningún jugador tuyo baja y conservás créditos y sobres. Los sobres tienen otro precio. Antes se guarda una copia de tu club como está hoy." yes="Pasar mi club" no="Seguir como estoy" onClose={close} onYes={() => { if (keepOld(c.sport, packCareer(c))) { const q = toEven(c); onSay(q.news[0]); onChange(q); } else onSay('No hay lugar en este dispositivo para guardar la copia. Tu club sigue como estaba.'); close(); }} />}
         {open === 'ask' && <Sheet title="Para decidir" onClose={close}><Dilemma c={c} onChange={(q) => { onSay(q.news[0]); onChange(q); close(); }} /></Sheet>}
         {open === 'bid' && <Sheet title="Una oferta" onClose={close}><BidCard c={c} onChange={(q) => { onChange(q); close(); }} /></Sheet>}
         {open === 'sponsor' && <Sheet title="Elegí patrocinador" onClose={close}><ul className={k.offers}>{c.offers.map((o, i) => <li key={o.name}><div><strong>{o.name}</strong><small>{sponsorText(o)}</small></div><button type="button" className={s.alt} aria-label={`Firmar con ${o.name}`} onClick={() => { onChange(sign(c, i)); close(); }}>Firmar</button></li>)}</ul></Sheet>}
@@ -299,9 +327,14 @@ function Home({ onDraft, extras, onTeam, c, said, onSay, onSim, prefs, onPrefs, 
 }
 
 /** Un club por dentro, con el puesto que ocupa en su torneo. */
-function ClubSheet({ c, id, around, onClose }: { c: Career; id: string; around: Around[]; onClose: () => void }) {
-    const own = standings(c), t = own.some((r) => r.id === id) ? null : around.find((q) => q.ids.includes(id)), rows = t?.rows ?? own, i = rows.findIndex((r) => r.id === id), [where, ...zone] = (t ? t.name : leagueName(c)).split(' · '), h = id === ME ? undefined : c.h2h[id], away = id === ME ? [] : lent(c, id);
-    return <TeamSheet sport={c.sport} female={c.gender === 'f'} team={dayTeam(c, id)} level={levelOf(c, id)} row={rows[i]} place={i < 0 ? undefined : rows[i].pj ? [`${i + 1}.º de ${where}, con ${rows[i].pts} puntos`, ...zone].join(' · ') : [where, ...zone].join(' · ')} note={[away.length === 1 ? `Le falta ${away.length} por el Super Rugby Américas.` : away.length ? `Le faltan ${away.length} por el Super Rugby Américas.` : '', h ? `En el historial, tu club ganó ${h[0]}, empató ${h[1]} y perdió ${h[2]}.` : ''].filter(Boolean).join(' ')} onClose={onClose} />;
+function ClubSheet({ c, id, pid, around, onChange, onClose }: { pid?: string; onChange: (c: Career) => void; c: Career; id: string; around: Around[]; onClose: () => void }) {
+    const own = standings(c), t = own.some((r) => r.id === id) ? null : around.find((q) => q.ids.includes(id)), rows = t ? (t as Copa).tables?.find((l) => l.some((r) => r.id === id)) ?? t.rows : own, i = rows.findIndex((r) => r.id === id), h = id === ME ? undefined : c.h2h[id], [where, ...zone] = (t ? t.name : leagueName(c)).split(' · '), away = id === ME ? [] : lent(c, id);
+    // Lo que lleva cada uno en su torneo: solo los partidos de su equipo.
+    const club = teamFor(c, id), games = [...(t ? [...t.results, ...t.ko.flat()] : c.results)].filter((r) => r.h === id || r.a === id), seed = c.open?.seed ?? 0, squad = (q: string) => (q === id ? club : teamFor(c, q)), marks = scorers(c.sport, games, squad, seed).filter((q) => q.team === id), done = works(c.sport, games, squad, seed).filter((q) => q.team === id);
+    const extra = (p: Player) => { const a = marks.find((q) => q.id === p.id), b = done.find((q) => q.id === p.id); return <>
+        {games.length > 0 && <small>{t ? t.name : divisionName(c.div, c)}: {[...(c.sport === 'rugby' ? [`${a?.n ?? 0} tries`, `${a?.pts ?? 0} puntos`, `${b?.tackles ?? 0} tackles`] : [`${a?.n ?? 0} goles`, `${b?.tackles ?? 0} quites`]), `${b?.metros ?? 0} metros`].join(', ')}</small>}
+        {id !== ME && hasMarket(c) && <OjeoCard c={c} club={id} p={p} onChange={onChange} />}</>; };
+    return <TeamSheet pid={pid} extra={extra} sport={c.sport} female={c.gender === 'f'} team={dayTeam(c, id)} level={levelOf(c, id)} row={rows[i]} place={i < 0 ? undefined : rows[i].pj ? [`${i + 1}.º de ${where}, con ${rows[i].pts} puntos`, ...zone].join(' · ') : [where, ...zone].join(' · ')} note={[away.length === 1 ? `Le falta ${away.length} por el Super Rugby Américas.` : away.length ? `Le faltan ${away.length} por el Super Rugby Américas.` : '', h ? `En el historial, tu club ganó ${h[0]}, empató ${h[1]} y perdió ${h[2]}.` : ''].filter(Boolean).join(' ')} onClose={onClose} />;
 }
 /* ---------- liga ---------- */
 /** Con quién juega cada uno en la próxima fecha de la liga. */
@@ -480,7 +513,7 @@ function Settings({ c, onChange, onClose }: { c: Career; onChange: (c: Career | 
 /** Viene puesto. Al llegar a Primera se puede sacar, y volver a poner cuando se quiera. */
 function Handicap({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const why = parBlock(c);
-    return <><h3>Handicap</h3><p className={s.note}>{c.par ? 'Está sacado: cada rival te juega con su valoración.' : 'Está puesto: los clubes de tu división te juegan a mitad de camino entre su valoración y la tuya. Sin handicap, cada uno juega con la suya.'}</p>
+    return <><h3>Handicap</h3><p className={s.note}>{c.par ? 'Está sacado: cada rival te juega con su valoración.' : c.even ? 'Está puesto: en Primera, cada año los clubes que ya pasaste se acercan un poco a tu nivel. En las demás divisiones cada uno juega con lo suyo.' : 'Está puesto: el que vale menos que tu club te juega más cerca de tu valoración. El que vale más juega con la suya.'}</p>
         <button type="button" className={s.alt} disabled={!!why} onClick={() => onChange(setPar(c, !c.par))}>{why ?? (c.par ? 'Volver a poner el handicap' : 'Sacar el handicap')}</button></>;
 }
 

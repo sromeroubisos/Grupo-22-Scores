@@ -78,6 +78,7 @@ export const POSITIONS: Record<Sport, Pos[]> = {
 export const skillWeight = (pos: Pos, k: SkillKey) => W[pos][k];
 
 export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3; /** El número de la cara (faces.ts). */ f?: number }
+export type Esp = 'navidad' | 'figura' | 'mejor' | 'semana';
 export interface Player {
     id: string;
     first: string;
@@ -102,6 +103,7 @@ export interface Player {
     from?: string;
     /** Una leyenda del rugby (`legends.ts`): tiene su carta y no se vende en el mercado de traspasos. */
     leg?: 1;
+    /** Carta especial: el regalo de Navidad, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres. */ esp?: Esp;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
     /** Temporada en curso. */
     pj: number;
@@ -426,6 +428,12 @@ export function locally(p: Player, top = 99): Player {
 }
 /** Un forward guardado cuando pateaban como un tres cuartos, con el Pie de su puesto. Al que lo tiene más alto que su valoración se lo pusieron a propósito: queda igual. */
 export const feetOf = (p: Player): Player => (footOf(p.pos) < 1 && p.sk.pie <= ovr(p) + 6 ? { ...p, sk: { ...p.sk, pie: Math.round(footIn(p.pos, p.sk.pie)) } } : p);
+/** Lo deja en la valoración justa que se ve, de a una habilidad por vez: moverlas todas juntas puede saltearse un punto. */
+export function exact(p: Player, want: number, see: (v: number) => number, top: number): Player {
+    const sk = { ...p.sk }, keys = SKILL_KEYS.filter((k) => k !== 'pie' || footOf(p.pos) === 1);
+    for (let n = 0; n < 400; n++) { const by = Math.sign(want - see(ovr({ ...p, sk }))); if (!by) break; const k = keys[n % keys.length]; sk[k] = clamp(sk[k] + by, 1, top); }
+    return { ...p, sk };
+}
 /** Un club amateur retocado cuando los retoques se guardaban en la escala local. */
 export const editToWorld = (sport: Sport, q: Club): Club => (isAmateur(sport, q.id) ? { ...q, level: clamp(shownLocal(q.level), 1, 99), ...(q.squad ? { squad: q.squad.map(worldly) } : {}) } : q);
 /**

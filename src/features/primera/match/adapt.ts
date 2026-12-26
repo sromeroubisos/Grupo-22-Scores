@@ -8,8 +8,8 @@ export type Pace = 'rugby' | 'seven' | 'hockey';
 /** Diferencia que todavía es partido parejo, y desde cuál ya no lo es. */
 const GAP: Record<Pace, [number, number]> = { rugby: [4, 17], seven: [5, 21], hockey: [0.5, 3] };
 const ORDER: Difficulty[] = ['facil', 'normal', 'dificil', 'leyenda'];
-/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. Leyenda casi no afloja: se gana jugando mejor, no perdiendo. */
-const DOWN: Record<Difficulty, number> = { facil: 0.75, normal: 0.75, dificil: 0.75, leyenda: 0.1 }, UP = 0.6;
+/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. Difícil y Leyenda no aflojan: se ganan jugando mejor, no perdiendo. */
+const DOWN: Record<Difficulty, number> = { facil: 0.75, normal: 0.3, dificil: 0, leyenda: 0 }, UP = 0.35;
 const cap = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** Para dónde tendría que ir la máquina, de -1 (afloja del todo) a 1 (aprieta del todo). `lead` es lo que ganás; `lean`, cómo venís. */

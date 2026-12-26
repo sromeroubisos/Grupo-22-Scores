@@ -1,0 +1,11 @@
+/* El regalo de Navidad: la caja, y después la carta con sus datos al lado. */
+.page { height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: max(12px, var(--st)) max(20px, var(--sr)) max(14px, var(--sb)) max(20px, var(--sl)); }
+/* La cabeza asoma por arriba de la carta: por eso el aire. */
+.stage { --carta: min(34cqw, 40cqh, 380px); min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5cqw, 64px); padding-top: calc(var(--carta) * .1); }
+.caja { display: block; width: auto; height: min(52cqh, 420px); }
+.data { flex: 0 1 auto; min-width: 0; max-width: 420px; display: grid; gap: 6px; } .data strong { font-size: 32px; font-weight: 900; line-height: 1.05; } .data b { font-size: 20px; font-weight: 800; line-height: 1.15; } .data span { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.foot { display: flex; justify-content: center; gap: 10px; } .foot button { flex: 0 1 340px; } .foot button:first-child { flex: 0 1 170px; }
+@media (prefers-reduced-motion: no-preference) { .stage[data-open] > * { animation: llega .4s cubic-bezier(.2, .9, .3, 1) backwards; } .stage[data-open] > .data { animation-delay: .15s; } }
+@keyframes llega { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+@container (max-height: 460px) { .page .foot button { min-height: 48px; } .data { gap: 4px; } .data strong { font-size: 26px; } .data b { font-size: 18px; } .data span { font-size: 15px; } }
+@container (min-width: 1000px) and (min-height: 560px) { .data { max-width: 520px; gap: 10px; } .data strong { font-size: 46px; } .data b { font-size: 28px; } .data span { font-size: 20px; } }

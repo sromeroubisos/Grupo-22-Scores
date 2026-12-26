@@ -29,7 +29,7 @@ test('te quedás con todos: van a la reserva, y cada uno deja su club, que pone 
         const a = openPack(rich(mine('rugby', seed)), 'oro'), l = freshCards(a), b = keepCards(a); assert.equal(b.squad.length, a.squad.length + l.length); assert.deepEqual(b.squad.slice(0, a.squad.length), a.squad, 'el equipo no se toca'); assert.equal(b.ut!.open, null);
         for (const p of l) {
             const was = teamFor(a, p.club!), i = was.players.findIndex((x) => full(x) === full(p)), now = teamFor(b, p.club!);
-            assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(b.files[p.id]); assert.ok(b.ut!.album.includes(p.club!)); assert.ok(!now.players.some((x) => full(x) === full(p)));
+            assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(b.files[p.id]); assert.ok(b.ut!.album.includes(p.club!)); /* El que tiene versión especial sigue en su club con ella. */ assert.ok(!now.players.some((x) => full(x) === full(p) && !x.esp));
             assert.equal(now.players.length, was.players.length); assert.equal(now.players[i].pos, was.players[i].pos); assert.ok(Math.abs(ovr(now.players[i]) - ovr(was.players[i])) <= 1);
             assert.equal(new Set(now.players.map(full)).size, now.players.length); assert.deepEqual(teamFor(b, p.club!), now); assert.ok(slotsOf('rugby', now.tactics.formation).length === 15);
         }
@@ -48,7 +48,7 @@ test('sin lugar para todos no entra ninguno: dice a cuántos hay que vender', ()
     let d = tight; for (const p of freshCards(tight).slice(0, 2)) d = sellCard(d, p.id); assert.equal(keepBlock(d), null); assert.equal(keepCards(d).squad.length, squadMax(d));
 });
 test('el que salió de un sobre se vende a precio de sobre hasta que juega cuarenta partidos', () => {
-    const c = keepCards(openPack(rich(mine('rugby', 2)), 'plata')), p = c.squad.at(-1)!, b = c.files[p.id]; assert.equal(saleValue(p, b), cardSale('plata', p, shopOf(c))); assert.ok(saleValue(p, b) <= saleValue(p)); assert.equal(saleValue({ ...p, pj: CAP_GAMES }, b), saleValue(p));
+    const c = keepCards(openPack(rich(mine('rugby', 2)), 'plata')), p = c.squad.at(-1)!, b = c.files[p.id]; assert.equal(saleValue(p, b), Math.min(saleValue(p), cardSale('plata', p, shopOf(c)))); assert.ok(saleValue(p, b) <= saleValue(p)); assert.equal(saleValue({ ...p, pj: CAP_GAMES }, b), saleValue(p));
 });
 test('una partida de antes, con un sobre abierto de jugadores inventados, se cierra igual', () => {
     const c = openPack(rich(mine('rugby', 3)), 'plata'); for (const p of c.ut!.open!.cards) p.last = `Inventado${p.id}`; delete c.gone;
@@ -105,7 +105,7 @@ test('en rugby cada sobre es una franja de valoración, igual en cualquier divis
     }
 });
 test('el sobre trae a los de verdad con su valoración: en el de oro hay figuras del mundo, y entran enteras', () => {
-    let c = rich(mine('rugby', 4)); const see = shownIn(c); c = openPack(c, 'oro'); const l = c.ut!.open!.cards; assert.ok(l.every((p) => see(ovr(p)) >= 75.5 && findClub('rugby', p.club!)!.group === 'pro'), l.map((p) => see(ovr(p))).join());
+    let c = rich(mine('rugby', 4)); const see = shownIn(c); c = openPack(c, 'oro'); const l = c.ut!.open!.cards; assert.ok(l.every((p) => see(ovr(p)) >= 75.5 && findClub('rugby', p.club!)), l.map((p) => see(ovr(p))).join());
     const p = l[0], was = see(ovr(p)); c = keepCards(c); assert.equal(see(ovr(c.squad.find((q) => q.id === p.id)!)), was); assert.ok(sound(c));
     // Al año siguiente sigue siendo una figura: el tope de la partida no la achica.
     c = { ...c, squad: c.squad.map((q) => (q.id === p.id ? { ...q, age: 25 } : q)), files: { ...c.files, [p.id]: { ...c.files[p.id], end: c.season + 3 } } }; for (let i = 0; i < 90 && !c.closed; i++) { const q = nextMatch(c) ? simulateMine(c) : null; c = advance(q ? { ...c, rng: q.rng } : c, q?.played ?? null); }

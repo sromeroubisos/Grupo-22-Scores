@@ -20,7 +20,7 @@ export const MUNDO = 'INT';
 /** Las cartas que no son una liga: las selecciones y los seleccionados de las uniones argentinas. */
 export const SELECCIONES = 'sel', UNIONES = 'uniones';
 /** Los torneos de clubes de varios países, en el orden en que se muestran. La liga de un país con algún invitado no va. */
-const ENTRE = ['sra', 'super-rugby', 'urc', 'supercopa', 'ae-west-asia', 'cef-celtic', 'auf-super'];
+export const ENTRE = ['sra', 'super-rugby', 'urc', 'supercopa', 'ae-west-asia', 'cef-celtic', 'auf-super'];
 const propio = (id: string) => id.startsWith('propio-');
 /** De qué países es una liga: los de sus clubes. Una armada solo con equipos propios es del país de su zona. */
 function landsIn(sport: Sport, l: RealLeague): string[] {

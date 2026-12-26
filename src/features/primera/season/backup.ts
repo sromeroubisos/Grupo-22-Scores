@@ -3,6 +3,7 @@
  * de aceptarlo. Sin servidor. Puro: la pantalla se ocupa del archivo y del portapapeles.
  */
 import { GRUPOS, LEVELS, PER } from './grupos.ts';
+import { soundFig } from './figura.ts';
 import { hashSeed } from '../../career/engine/random.ts';
 import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
 import { shapeOf } from '../data/regions.ts';
@@ -10,7 +11,8 @@ import { soundYouth } from './inferiores.ts';
 import type { Bio } from './legacy.ts';
 import { soundCups, soundYear } from './memory.ts';
 import { sana } from './cuenta.ts';
-import { CAREER_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
+import { soundEyes } from './ojeo.ts';
+import { EVEN_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
 
 /** Cambia si cambia el formato del texto. La carrera de adentro tiene su propia versión. */
 const HEAD = 'G22CLUB1', MAX = 3_000_000;
@@ -34,7 +36,7 @@ export function unpackCareer(text: string, sport: Sport): Unpacked {
     if (!body || hashSeed(body).toString(36) !== sum) return no('La copia está incompleta o cambiada. Volvé a copiarla entera.');
     try {
         const raw = JSON.parse(new TextDecoder().decode(toBytes(body))) as Career;
-        if (typeof raw?.v === 'number' && raw.v > CAREER_VERSION) return no('La copia es de una versión más nueva del juego. Actualizá la página y probá de nuevo.');
+        if (typeof raw?.v === 'number' && raw.v > EVEN_VERSION) return no('La copia es de una versión más nueva del juego. Actualizá la página y probá de nuevo.');
         const c = migrateCareer(raw);
         return c && c.sport === sport && sound(c) ? { ok: true, career: c } : no('La copia no se puede abrir: le faltan datos.');
     } catch { return no('La copia no se puede abrir: le faltan datos.'); }
@@ -52,7 +54,7 @@ export function sound(c: Career): boolean {
     const y = c.you;
     if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
     if (c.inf !== undefined && (!soundYouth(c.inf) || c.inf.kids.some((k) => c.squad.some((p) => p.id === k.id)))) return false;
-    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
+    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(c.riv?.p ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= roof(c)))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
@@ -67,7 +69,10 @@ export function sound(c: Career): boolean {
     if (c.real?.cups !== undefined && !(Array.isArray(c.real.cups) && c.real.cups.every((q) => str(q?.name) && Array.isArray(q.in) && Array.isArray(q.far)))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
     if (c.ico !== undefined && !(c.ico && num(c.ico.n) && (c.ico.r === undefined || (Array.isArray(c.ico.r) && c.ico.r.length === 2 && c.ico.r.every(num))) && (c.ico.got === undefined || str(c.ico.got)))) return false;
+    if (!soundEyes(c.eyes) || !c.results.every((r) => r.nu === undefined || ((r.nu?.s === 0 || r.nu?.s === 1) && Array.isArray(r.nu.l) && r.nu.l.every((q) => Array.isArray(q) && str(q[0]) && num(q[1]) && num(q[2]))))) return false;
+    if ((c.nav !== undefined && !num(c.nav)) || !soundFig(c.fig)) return false;
     if ((c.par !== undefined && c.par !== true) || (c.due !== undefined && !num(c.due))) return false;
+    if ((c.even !== undefined && c.even !== true) || (c.near !== undefined && !(c.near && Object.values(c.near).every(num)))) return false;
     if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;
     const real = c.real;
     if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && real.home && str(real.zone) && str(real.land))) return false;

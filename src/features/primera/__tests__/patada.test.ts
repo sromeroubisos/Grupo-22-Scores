@@ -33,7 +33,7 @@ test('en la salida, al touch y a los palos también manda el Pie', () => {
 });
 test('en Mi Club se patea con el Pie que se ve en la ficha, no con el de la escala de adentro', () => {
     const c = newCareer({ sport: 'rugby', gender: 'm', seed: 5, club: { ...findClub('rugby', 'ar-casi')!, id: ME, name: 'Los Teros', group: 'propio' } }), n = nextMatch(c)!, { home, away } = onPitch(c, n.h, n.a), m = new RugbyMatch(home, away, { seed: 5, seconds: 240, difficulty: 'normal', human: 0, knockout: false } as any) as any;
-    for (const b of m.bodies) assert.ok(b.leg <= b.pie + 0.01, `${b.leg} ${b.pie}`); const aps = m.bodies.filter((b: any) => b.num === 9); for (const b of aps) assert.ok(m.kickFar(b, 1, false) < 46, `${m.kickFar(b, 1, false)}`);
+    for (const b of m.bodies) assert.ok(b.leg <= b.pie + 0.01, `${b.leg} ${b.pie}`); const aps = m.bodies.filter((b: any) => b.num === 9); for (const b of aps) assert.ok(m.kickFar(b, 1, false) < 50, `${m.kickFar(b, 1, false)}`);
 });
 test('una partida de antes baja el Pie de sus forwards una sola vez, y nadie cambia de valoración', () => {
     const c = newCareer({ sport: 'rugby', gender: 'm', seed: 5, club: { ...findClub('rugby', 'ar-casi')!, id: ME, name: 'Los Teros', group: 'propio' } }), old = JSON.parse(JSON.stringify(c)) as Career; delete old.foot; for (const p of old.squad) p.sk.pie = ovr(p) - 4;

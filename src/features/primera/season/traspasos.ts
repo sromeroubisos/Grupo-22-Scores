@@ -8,8 +8,8 @@
  */
 import { clamp, locally, nameOf, worldly, type Player } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
-import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, type Card } from './carta.ts';
-import { amateurs, copy, drop, freshCards, join, legendOf, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
+import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
+import { amateurs, copy, drop, freshCards, join, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
@@ -28,9 +28,9 @@ const open = (prev: Career) => { const c = copy(prev); return { c, tr: (c.tr ??=
 const find = (c: Career, pid: string) => trOf(c).list.findIndex((q) => q.p.id === pid);
 export const liveOf = (c: Career) => trOf(c).list.filter((q) => q.net);
 
-const NO_LEGEND = 'Las leyendas no van al mercado';
+const NO_LEGEND = 'Las leyendas no van al mercado', SPECIAL = 'Las cartas especiales no van al mercado';
 /** Por qué uno del plantel no puede pasar a la lista, o null. */
-export const listBlock = (c: Career, pid: string): string | null => (!c.ut ? 'Los traspasos son de Mi Club' : trOf(c).list.length >= LIST ? 'La lista está completa' : c.squad.find((q) => q.id === pid)?.leg ? NO_LEGEND : sellBlock(c, pid));
+export const listBlock = (c: Career, pid: string): string | null => (!c.ut ? 'Los traspasos son de Mi Club' : trOf(c).list.length >= LIST ? 'La lista está completa' : c.squad.find((q) => q.id === pid)?.leg ? NO_LEGEND : c.squad.find((q) => q.id === pid)?.esp ? SPECIAL : sellBlock(c, pid));
 export function toList(prev: Career, pid: string): Career {
     if (listBlock(prev, pid)) return prev;
     const { c, tr } = open(prev), bio = c.files[pid], p = drop(c, c.squad.findIndex((q) => q.id === pid));
@@ -62,7 +62,7 @@ export function quick(prev: Career, pid: string): Career {
 
 /* ---------- los del sobre abierto ---------- */
 /** Por qué uno del sobre no puede ir a la lista, o null. */
-export const cardBlock = (c: Career, p?: Pick<Player, 'leg'>): string | null => (p?.leg ? NO_LEGEND : trOf(c).list.length >= LIST ? 'La lista está completa' : null);
+export const cardBlock = (c: Career, p?: Pick<Player, 'leg' | 'esp'>): string | null => (p?.leg ? NO_LEGEND : p?.esp ? SPECIAL : trOf(c).list.length >= LIST ? 'La lista está completa' : null);
 /** Del sobre a la lista de traspasos, sin pasar por el plantel. Los repetidos ya están ahí. */
 export function listCard(prev: Career, pid: string): Career {
     if (cardBlock(prev, freshCards(prev).find((q) => q.id === pid)) || !freshCards(prev).some((q) => q.id === pid)) return prev;
@@ -85,7 +85,7 @@ export function quickCard(prev: Career, pid: string): Career {
 /* ---------- de la partida al mercado y al revés ---------- */
 const shown = (c: Career, p: Player) => (amateurs(c) ? worldly(p) : p);
 /** Cuántos créditos de esta partida son uno del mercado, para ese jugador como se ve. */
-const rate = (c: Career, p: Player) => (c.sport === 'rugby' && !amateurs(c) ? proRate(p) : 1);
+const rate = (c: Career, p: Player) => (c.sport === 'rugby' && !amateurs(c) && !c.even ? proRate(p) : 1);
 /** Lo que va a cobrar uno del mercado, si juega y en la reserva. */
 export const salaryIn = (c: Career, p: Player) => salaryOf(c, amateurs(c) ? locally(p, LOCAL_TOP) : p);
 export const cardIn = (c: Career, p: Player): Card | null => cardOf(p, amateurs(c));
@@ -94,6 +94,8 @@ export function rangeOf(c: Career, p: Player): { min: number; max: number } {
     const q = shown(c, p), r = askRange(c.sport, q), k = rate(c, q);
     return k === 1 ? r : { min: Math.max(5, Math.ceil((r.min * k) / 5) * 5), max: Math.max(10, Math.floor((r.max * k) / 5) * 5) };
 }
+/** Lo que se sugiere pedir por uno tuyo, siempre entre los límites. */
+export function askFor(c: Career, p: Player): number { const r = rangeOf(c, p); return Math.min(r.max, Math.max(r.min, c.even ? worthOf(c.sport, p) : price(p))); }
 /** Un precio tuyo, en créditos del mercado. */
 export function toMarket(c: Career, p: Player, ask: number): number { const q = shown(c, p), r = askRange(c.sport, q); return Math.min(r.max, Math.max(r.min, Math.round(ask / rate(c, q)))); }
 /** Un precio del mercado, en los créditos de esta partida. */

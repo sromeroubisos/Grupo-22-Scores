@@ -32,10 +32,11 @@ import { enIdioma } from './emblem';
 import { tr } from './idioma/tr';
 import s from './match.module.css';
 
-export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla> }
+export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
+    /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; difficulty: Difficulty; seconds: number; seed: number;
     knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; onEnd: (r: MatchResult) => void; onQuit: () => void;
@@ -265,8 +266,8 @@ export default function MatchScreen(props: MatchProps) {
     return <Partido {...props} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
 }
 function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
-    const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
-    const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
+    const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip, manual } = props;
+    const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), cut = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
     const keys = useRef(new Set<string>()), stick = useRef({ x: 0, y: 0, on: false }), touch = useRef(new Set<string>());
@@ -685,7 +686,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
 
     const finish = useCallback(() => {
         const m = match.current!;
-        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla });
+        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, cut: cut.current });
     }, [onEnd]);
 
     const closeHelp = () => { try { localStorage.setItem(helpKey(sport), '1'); } catch { /* se vuelve a mostrar */ } sound.current?.start(); setMenu(first ? 'none' : 'pause'); setFirst(false); setTable(false); };
@@ -712,7 +713,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     useBack(() => { if (error) onQuit(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
 
     /** Cierra la pausa y deja que lo que queda lo juegue la computadora. */
-    const rest = () => { sim.current = true; setSimming(true); setMenu('none'); };
+    const rest = () => { sim.current = cut.current = true; setSimming(true); setMenu('none'); };
     const m = match.current, shut = simming || menu !== 'none' || hud?.phase === 'half' || over;
     const marca = laMarca(), boton = (k: Key, pie?: Pie): string => (device !== 'pad' ? GLYPH[device][k] : nombreDe(hud?.en ?? (sport === 'rugby' ? 'uno' : 'bocha'), k, marca, pie));
     /** La finta va para los costados de la cancha y el choque, a lo largo: en qué sentido queda cada uno depende de la cámara. */
@@ -773,7 +774,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             </>}
             {guide && lesson >= STEPS[sport].length && menu === 'none' && <Learned next={debut} all={opening === 0 && missed.current >= STEPS[sport].length}><p>{GOAL[sport]}</p><div className={s.row}><button type="button" className={s.main} data-first onClick={finish}>{debut ? `Jugar contra ${away.name}` : 'Jugar un partido'}</button><button type="button" onClick={onSkip ?? onQuit}>{onSkip ? 'Saltear el partido' : 'Volver al menú'}</button></div></Learned>}
             {menu === 'pause' && <Panel label="Pausa"><h2>Pausa</h2>
-                <div className={s.col}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}>Seguir jugando</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}>{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}{human >= 0 && <button type="button" onClick={() => setMenu('help')}>Controles</button>}{human >= 0 && !practice && !late && !debut && <button type="button" onClick={() => { rest(); }}>Simular lo que falta</button>}<button type="button" onClick={() => setMenu('video')}>Ajustes</button>{canFull && <button type="button" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}<button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}>{mute ? 'Activar el sonido' : 'Silenciar'}</button>{onSkip && <button type="button" onClick={onSkip}>Saltear el tutorial</button>}<button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}>{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
+                <div className={s.col}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}>Seguir jugando</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}>{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}{human >= 0 && <button type="button" onClick={() => setMenu('help')}>Controles</button>}{human >= 0 && !practice && !late && !debut && !manual && <button type="button" onClick={() => { rest(); }}>Simular lo que falta</button>}<button type="button" onClick={() => setMenu('video')}>Ajustes</button>{canFull && <button type="button" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}<button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}>{mute ? 'Activar el sonido' : 'Silenciar'}</button>{onSkip && <button type="button" onClick={onSkip}>Saltear el tutorial</button>}<button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}>{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
             {menu === 'lineup' && <Lineup sport={sport} female={female} team={human === 1 ? away : home} rival={human === 1 ? home : away} kits={human === 1 ? [kits[1], kits[0]] : kits} title={props.title ?? 'Amistoso'} onDone={kickoff} />}
             {!practice && !guide && menu !== 'lineup' && <div className={s.intro} aria-hidden="true"><span><Crest id={home.id} name={home.name} kit={home.kit} size={84} /><b>{home.name}</b></span><span><Crest id={away.id} name={away.name} kit={away.kit} size={84} /><b>{away.name}</b></span></div>}
             {simming && <p className={s.simming} role="status">Simulando lo que falta</p>}

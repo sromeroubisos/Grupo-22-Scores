@@ -222,3 +222,8 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .badge > div:last-child > :is(p, h3) { grid-column: 1 / -1; margin: 0; } .badge > .badgeOwn { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; }
 /* El pack de logos: cómo quedan los equipos. */
 .logos { align-self: start; display: grid; grid-template-columns: repeat(auto-fill, 64px); justify-content: space-between; gap: 14px; padding: 16px; background: var(--card); border-radius: 12px; } .logosHas { margin: 0; font-size: 16px; line-height: 1.4; }
+/* Ojear y preguntar, en la ficha de un jugador. */
+.ojeo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .ojeo button { flex: 1 1 130px; min-height: 44px; }
+.link { padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; cursor: pointer; }
+.trato { display: grid; gap: 6px; } .trato button { min-width: 148px; min-height: 44px; padding: 0 16px; font-size: 16px; white-space: nowrap; }
+.deals li[data-hot] { box-shadow: inset 5px 0 0 var(--gold); }

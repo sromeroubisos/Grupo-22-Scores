@@ -32,7 +32,7 @@ export const REPUBLICA = 'Seven de la República';
 export const YOU = 'ar-yo';
 
 /** Hay sevens para jugar: un club argentino, con la temporada terminada. */
-export const sevensOn = (c: Career): boolean => c.sport === 'rugby' && c.gender === 'm' && !!c.closed && amateurs(c) && (c.real ? c.real.land === 'ARG' : (c.region ?? 'ar') === 'ar');
+export const sevensOn = (c: Career): boolean => c.sport === 'rugby' && c.gender === 'm' && !!c.closed && (amateurs(c) || !!c.even) && (c.real ? c.real.land === 'ARG' : (c.region ?? 'ar') === 'ar');
 export const sevenNow = (c: Career): Sev | null => (sevensOn(c) && c.sev?.n === c.closed!.n ? c.sev : null);
 /** La región del club, si juega en una liga de verdad. */
 export function homeZone(c: Career): string | null {
@@ -45,15 +45,15 @@ export const sevensFor = (c: Career): SevenTour[] => { const z = homeZone(c); re
 
 const seedOf = (c: Career, what: string) => hashSeed(`${c.open?.seed ?? c.season}:${c.closed!.n}:seven:${what}`);
 const SHAPE: Shape = { pass: 1, seven: true, pts: [2, 1, 0], plain: true, keys: [['A1-D1', 'B1-C1']], cups: [{ name: 'Copa de Plata', keys: [['A2-D2', 'B2-C2']] }, { name: 'Copa de Bronce', keys: [['A3-D3', 'B3-C3']] }] };
-const fresh = (p: Player): Player => { const q = { ...worldly(p), energy: 100, inj: 0 }; delete q.ban; delete q.sel; return q; };
+const fresh = (p: Player): Player => { const q = { ...p, energy: 100, inj: 0 }; delete q.ban; delete q.sel; return q; };
 /** El plantel propio con los titulares adelante, en la escala mundial. */
-const mine = (c: Career): Club => ({ ...c.you, id: YOU, level: shownIn(c)(levelOf(c, ME)), tactics: c.tactics, squad: c.squad.slice(0, 26).map(fresh) });
+const mine = (c: Career): Club => ({ ...c.you, id: YOU, level: shownIn(c)(levelOf(c, ME)), tactics: c.tactics, squad: c.squad.slice(0, 26).map((p) => fresh(c.even ? p : worldly(p))) });
 
 /** Abre el seven de una región: once clubes de ahí, los más parejos con el propio, y cuatro zonas. */
 export function openSeven(prev: Career, zone: string, prefs: Pick<League, 'difficulty' | 'seconds'>): Career {
     const t = SEVENS.find((q) => q.zone === zone); if (!sevensOn(prev) || sevenNow(prev) || !t) return prev;
     const c = copy(prev), seed = seedOf(c, zone), rng = createRng(seed), you = mine(c), inn = new Set(c.divs.flat()), see = shownIn(c);
-    const clubs = (ids: string[]) => ids.slice().sort().flatMap((id) => { const q = findClub('rugby', id); return q && q.name !== c.you.name ? [{ id, lv: Math.round(clamp(inn.has(id) ? see(levelOf(c, id)) : q.level, 8, 95)) }] : []; });
+    const clubs = (ids: string[]) => ids.slice().sort().flatMap((id) => { const q = findClub('rugby', id); return q && q.name !== c.you.name ? [{ id, lv: Math.round(clamp(inn.has(id) || c.even ? see(levelOf(c, id)) : q.level, 8, 95)) }] : []; });
     const closest = (l: { id: string; lv: number }[], n: number) => l.map((q) => ({ ...q, far: Math.abs(q.lv - you.level - 2) + rng.float(0, 8) })).sort((a, b) => a.far - b.far || a.id.localeCompare(b.id)).slice(0, n);
     const near = closest(clubs(clubsOfZone(zoneById(zone)!)), 11).sort((a, b) => b.lv - a.lv || a.id.localeCompare(b.id));
     // Si en la región no hay con quién, llegan cuatro invitados de las otras.

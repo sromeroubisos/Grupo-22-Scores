@@ -21,6 +21,8 @@ export const price = (p: Priced) => five(cost(ovr(p as Player), p.pot, p.age));
 export const salePrice = (p: Player) => Math.round((price(p) * 0.3) / 5) * 5;
 /** Lo que vale en el mercado, sin redondear. En rugby, lo mismo que en una liga amateur de América, que es donde empieza casi todo el mundo. */
 const fair = (sport: Sport, p: Priced) => { const v = ovr(p as Player); return sport === 'rugby' ? cost(toLocal(v), toLocal(p.pot), p.age) : cost(v, p.pot, p.age); };
+/** Lo que vale en el mercado, en créditos de ahí. */
+export const worthOf = (sport: Sport, p: Priced) => five(fair(sport, p));
 /** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. De 80 para arriba hay pocos: se puede pedir más. */
 export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.35)), max: Math.min(100_000, Math.max(100, v * (ovr(p as Player) >= 80 ? 5 : 2))) }; };
 /** En una liga profesional de rugby el mismo jugador vale menos créditos: cuántos de esos son uno del mercado. */
@@ -40,7 +42,7 @@ function isLast(l: string): boolean {
 /** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */
 export function cardOf(was: Player, local = false): Card | null {
     const p = local ? worldly(was) : was, [first, last] = p.aka ?? [p.first, p.last];
-    if (p.leg || !isLast(last)) return null;
+    if (p.leg || p.esp || !isLast(last)) return null;
     const f = initialOf({ first });
     return { f: /^\p{L}$/u.test(f) ? f : '', l: last, pos: p.pos, age: p.age, sk: SKILL_KEYS.map((k) => p.sk[k]), pot: p.pot, ...(p.club ? { club: p.club } : {}), ...(p.from ? { from: p.from } : {}), look: [p.look.skin, p.look.hair, p.look.style, p.look.f ?? 0] };
 }

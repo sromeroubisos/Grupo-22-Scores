@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hashSeed, createRng } from '../../career/engine/random.ts';
-import { enfrente, especial, especiales, LEYENDAS, MUNDO, NORTE, SUR } from '../data/especiales.ts';
+import { enfrente, especial, especiales, LEYENDAS, MEJORES, MUNDO, NORTE, SUR } from '../data/especiales.ts';
 import { rivalDe } from '../data/clasicos.ts';
 import { teamFlag } from '../data/flags.ts';
 import { LEGENDS, legendPlayer } from '../data/legends.ts';
@@ -34,13 +34,13 @@ test('la lista de los cien manda: el orden no se da vuelta y los demás no la pa
 });
 
 test('los cuatro equipos especiales están completos y no se meten en el catálogo', () => {
-    const l = especiales('rugby'); assert.deepEqual(l.map((c) => c.id), [LEYENDAS, MUNDO, NORTE, SUR]); assert.deepEqual(especiales('hockey'), []);
+    const l = especiales('rugby'); assert.deepEqual(l.map((c) => c.id), [LEYENDAS, MUNDO, NORTE, SUR, MEJORES]); assert.deepEqual(especiales('hockey'), []);
     for (const c of l) {
         assert.equal(c.squad!.length, 23); assert.equal(new Set(c.squad!.map((p) => `${p.first}/${p.last}`)).size, 23, c.name);
         assert.deepEqual(c.squad!.slice(0, STARTERS.rugby).map((p) => p.pos), ['PI', 'HO', 'PI', 'SL', 'SL', 'TL', 'TL', 'TL', 'MS', 'AP', 'WI', 'CE', 'CE', 'WI', 'FB']);
         assert.ok(!CLUBS.rugby.some((q) => q.id === c.id)); assert.equal(findClub('rugby', c.id), undefined);
         assert.equal(toMatchTeam('rugby', c).players.length, 23); assert.ok(toSevenTeam(c).players.length >= 7);
-        assert.equal(enfrente(enfrente(c.id)!.id)!.id, c.id); assert.equal(rivalDe('rugby', c).id, enfrente(c.id)!.id);
+        if (c.id !== MEJORES) assert.equal(enfrente(enfrente(c.id)!.id)!.id, c.id); assert.equal(rivalDe('rugby', c).id, enfrente(c.id)!.id);
     }
     const [ley, world, north, south] = l; assert.ok(ley.level > world.level && world.level >= Math.max(north.level, south.level));
     for (const n of ['J. Lomu', 'D. Carter', 'R. McCaw']) assert.ok(ley.squad!.slice(0, 15).some((p) => nameOf(p) === n), n);

@@ -137,10 +137,10 @@ const full = (p: Pick<Player, 'first' | 'last'>) => `${p.first} ${p.last}`;
  * Un club de Mi Club, con los suyos de la franquicia. El que ya figuraba en el plantel queda donde está; el que no, entra
  * por el titular más flojo de su puesto y juega como el mejor de ahí: la fuerza del club es la de siempre.
  */
-export function withPros(club: string, players: Player[], starters: number): Player[] {
+export function withPros(club: string, players: Player[], starters: number, /** Los que no le dejan su lugar a nadie. */ keep: string[] = []): Player[] {
     const l = prosOf(club); if (!l.length) return players;
     const out = players.map((p) => { const q = l.find((x) => x.was === full(p)); return q ? { ...p, first: q.first, last: q.last } : p; });
-    const here = new Set(out.map(full)), busy = new Set(l.map((q) => q.key));
+    const here = new Set(out.map(full)), busy = new Set([...l.map((q) => q.key), ...keep]);
     for (const q of l) {
         if (here.has(q.key)) continue;
         const spots = out.map((p, i) => ({ p, i })).filter(({ p }) => p.pos === q.pos && !busy.has(full(p))).sort((a, b) => Number(a.i >= starters) - Number(b.i >= starters) || ovr(a.p) - ovr(b.p) || a.i - b.i);

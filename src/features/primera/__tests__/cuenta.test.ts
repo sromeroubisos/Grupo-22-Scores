@@ -23,7 +23,7 @@ const day = (c: Career, cancha = false, planilla?: (ids: string[]) => Record<str
 const season = (c: Career, cancha: (n: number) => boolean) => { for (let n = 0; !c.closed && n < 80; n++) c = day(c, cancha(n)); assert.ok(c.closed); return c; };
 const json = <T,>(q: T): T => JSON.parse(JSON.stringify(q));
 /** La misma partida sin los campos nuevos, como la guardaba la versión anterior. */
-const antes = (c: Career): Career => { const o = json(c); for (const b of [...Object.values(o.files), ...o.ex.map((q) => q.bio as { yr?: unknown; st?: unknown } | undefined)]) if (b) { delete b.yr; delete b.st; } return o; };
+const antes = (c: Career): Career => { const o = json(c); for (const b of [...Object.values(o.files), ...o.ex.map((q) => q.bio as { yr?: unknown; st?: unknown } | undefined)]) if (b) { delete b.yr; delete b.st; } return JSON.parse(JSON.stringify(o, (k, v) => (k === 'nu' ? undefined : v))) as Career; };
 
 test('una cuenta suma partidos, redondea y aguanta lo que falta', () => {
     const a = sumar(undefined, { ...hoja(), metros: 31.6 }), b = sumar(a, undefined), c = sumar(b, { ...hoja(), metros: NaN, pases: -3 });

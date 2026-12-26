@@ -1,9 +1,10 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
+import { logroLabel, logroOf } from '@/features/primera/data/logros';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
+import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Esp, type Player } from '@/features/primera/data/model';
 import { freshCards, keepBlock, salaryOf, saleOf, shopOf, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
 import { cardBlock, quickValue, trOf } from '@/features/primera/season/traspasos';
@@ -32,23 +33,35 @@ export function PackArt({ pack, sport }: { pack: Pack; sport: string }) {
 }
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
+/** Lo que dice el pie de una carta especial, al lado del puesto: el color solo no alcanza. */
+const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · Semana' };
 /** El país de una leyenda: en su carta va la camiseta de su selección. */
 export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
-/** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda tiene el suyo. */
-export function PlayerCard({ c, p, rep }: { c: Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> }; p: Player; rep?: boolean }) {
-    const see = useEscala(), id = useId(), v = ovr(p), club = p.leg ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, flag = p.leg && club ? teamFlag(club.id) : undefined, t = cardTier(p, see(v), c.sport), kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
-    return <span className={g.front} data-tier={t.id}>
+/** De quién es la carta: sirve la partida entera. */
+export type CardOf = Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> };
+/** Un copo de seis puntas, con dos ramitas en cada una. */
+const copo = (x: number, y: number, r: number) => [0, 60, 120, 180, 240, 300].map((g) => { const at = (d: number, t: number) => `${(x + d * r * Math.cos(((g + t) * Math.PI) / 180)).toFixed(1)} ${(y + d * r * Math.sin(((g + t) * Math.PI) / 180)).toFixed(1)}`; return `M${x} ${y}L${at(1, 0)}M${at(0.52, 0)}L${at(0.86, 24)}M${at(0.52, 0)}L${at(0.86, -24)}`; }).join('');
+const COPOS = [[166, 36, 15], [181, 74, 10], [148, 62, 9], [50, 26, 10], [18, 134, 11], [187, 112, 9], [16, 166, 9]].map(([x, y, r]) => copo(x, y, r)).join('');
+/** La nieve que se junta sobre el pie. */
+const NIEVE = 'M0 188Q14 180 30 187T62 186T98 188T132 185T168 188T200 185V197Q184 203 170 197T138 198T104 197T70 200T36 197T0 199Z';
+/** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda y las especiales tienen el suyo. */
+export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean }) {
+    const see = useEscala(), id = useId(), v = ovr(p), land = p.leg || (p.esp === 'mejor' && !p.club), club = land ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, flag = land && club ? teamFlag(club.id) : undefined, t = cardTier(p, see(v), c.sport), logro = p.esp === 'mejor' ? logroOf(p.club, p) : undefined, kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
+    return <span className={g.front} data-tier={t.id} data-esp={p.esp}>
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
-            {[-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
+            {t.id === 'navidad' ? <path d={COPOS} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" /> : t.id === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : t.id === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : t.id === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />)
+                : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={kit} p={p} /></span>
-        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" /><path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" /></g></svg>
+        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" />{t.id === 'navidad' ? <path d={NIEVE} fill="#fff" /> : <path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" />}</g></svg>
         <span className={g.rate}><b>{see(v)}</b></span>
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
         {club && <span className={g.crest}>{flag ? <img src={flag} alt="" width={64} height={46} loading="lazy" decoding="async" /> : <Shield name={club.name} kit={club.kit} size={64} big />}</span>}
         {club && <span className={g.from}><span data-long={club.name.length > 15 || undefined}>{club.name}</span></span>}
-        <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : POS_LABEL[p.pos]}</small></span>
+        <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : <>{POS_LABEL[p.pos]}{logro ? <> · {logroLabel(logro)}</> : p.esp ? PIE[p.esp] : ''}</>}</small></span>
     </span>;
 }
+/** Una carta suelta, de `w` píxeles de ancho (o una medida de CSS). El color sale de su valoración o de `esp`. */
+export const Carta = ({ p, c, w = 150 }: { p: Player; c: CardOf; w?: number | string }) => <span className={g.suelta} style={{ '--w': typeof w === 'number' ? `${w}px` : w } as CSSProperties}><PlayerCard c={c} p={p} /></span>;
 const Back = ({ pack }: { pack: Pack }) => <span className={g.rear} data-p={pack}><svg viewBox="0 0 200 280" aria-hidden="true"><path d={SHAPE} fill="var(--c)" /><path d="M36 62h128v82c0 28-36 36-64 54-28-18-64-26-64-54Z" fill="var(--k)" /><text x="100" y="130" textAnchor="middle" fontSize="46" fontWeight="900" fill="var(--c)">G22</text><path d={SHAPE} fill="none" stroke="var(--c2)" strokeWidth="6" /></svg></span>;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v)), out = (v: number) => 1 - (1 - clamp01(v)) ** 3, both = (v: number) => { const x = clamp01(v); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -138,7 +151,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltear</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure === 'una' ? ir('venta', [p], () => onSell(p.id)) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!vuelo} onClick={keep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>

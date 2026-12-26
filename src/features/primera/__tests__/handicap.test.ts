@@ -3,12 +3,13 @@ import { test } from 'node:test';
 import { applyEdits, CLUBS, editToWorld, faceOff, findClub, makeSquad, nameOf, ovr, rawLevel, rawTeam, STARTERS, teamLevel, toMatchTeam, type Club } from '../data/model.ts';
 import { isAmateur, LOCAL_TOP, shownLocal, toLocal, toWorld } from '../data/scale.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { amateurs, advance, clubOf, facing, handicapped, hasPar, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, onPitch, parBlock, setPar, shownIn, simulateMine, teamFor, train, trainStep, type Career } from '../season/club.ts';
+import { amateurs, advance, clubOf, facing, LEAD, handicapped, hasPar, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, onPitch, parBlock, setPar, shownIn, simulateMine, teamFor, train, trainStep, type Career } from '../season/club.ts';
 import { evenRival, listed, regionOf, type Region } from '../data/regions.ts';
 import { systemOf } from '../data/leagues.ts';
 
 const at = (id: string) => findClub('rugby', id)!, KIT = { a: '#112233', b: '#ffffff', shorts: '#000000', pattern: 'bastones' as const };
-const mine = (region?: Region, seed = 7): Career => newCareer({ sport: 'rugby', gender: 'm', difficulty: 'normal', seconds: 240, seed, region, club: { id: 'nuevo', name: 'Los Teros', short: 'TER', kit: KIT, level: 40, gender: 'm', group: 'propio' } } as Parameters<typeof newCareer>[0]);
+/** Una partida de antes de que las regiones quedaran a la par: ahí el handicap sigue como estaba. */
+const mine = (region?: Region, seed = 7): Career => newCareer({ old: true, sport: 'rugby', gender: 'm', difficulty: 'normal', seconds: 240, seed, region, club: { id: 'nuevo', name: 'Los Teros', short: 'TER', kit: KIT, level: 40, gender: 'm', group: 'propio' } } as Parameters<typeof newCareer>[0]);
 const real = (from: string, league: string) => newCareer({ sport: 'rugby', gender: 'm', difficulty: 'normal', seconds: 240, from, league, club: at(from), seed: 5 } as Parameters<typeof newCareer>[0]);
 const day = (c: Career) => { const n = nextMatch(c); if (!n) return advance(c, null); const q = simulateMine(c); return advance({ ...c, rng: q.rng }, q.played); };
 const season = (c: Career) => { for (let i = 0; i < 90 && !c.closed; i++) c = day(c); assert.ok(c.closed); return c; };
@@ -57,10 +58,10 @@ test('el handicap es de Mi Club, en rugby y en cualquier región, y viene puesto
 });
 /** Un club con un equipo `by` puntos mejor. */
 const strong = (c: Career, by: number): Career => ({ ...c, squad: c.squad.map((p) => ({ ...p, sk: Object.fromEntries(Object.entries(p.sk).map(([k, v]) => [k, v + by])) as typeof p.sk })) });
-test('los de la división te juegan a mitad de camino entre su nivel y el tuyo; los de afuera, con el suyo', () => {
-    for (const r of [undefined, 'eu'] as const) for (const by of [0, 20]) {
+test('el que es peor te juega más cerca, nunca a más de LEAD; el que es mejor y los de afuera, con lo suyo', () => {
+    for (const r of [undefined, 'eu'] as const) for (const by of [0, 8, 20, 40]) {
         const c = strong(mine(r), by), me = levelOf(c, ME), l = leagueOf(c).filter((id) => id !== ME);
-        for (const id of l) assert.ok(Math.abs(facing(c, id) - (levelOf(c, id) + me) / 2) < 1e-9, id);
+        for (const id of l) { const v = levelOf(c, id), f = facing(c, id); assert.ok(f >= v, id); if (v >= me) assert.equal(f, v); else assert.ok(f < me && me - f <= LEAD + 1e-9 && f >= (v + me) / 2 - 1e-9, id); }
         // El orden de la división se respeta: el mejor sigue siendo el más difícil.
         const best = l.slice().sort((a, b) => levelOf(c, b) - levelOf(c, a)); for (let i = 1; i < best.length; i++) assert.ok(facing(c, best[i - 1]) >= facing(c, best[i]));
         const out = c.divs[0][0]; assert.equal(facing(c, out), levelOf(c, out)); assert.equal(facing(c, ME), me);

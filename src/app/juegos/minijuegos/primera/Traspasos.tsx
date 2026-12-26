@@ -9,7 +9,7 @@ import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season
 import { shownIn, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
 import { cardTier, TIERS } from '@/features/primera/season/packs';
-import { backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
+import { askFor, backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
 import { PlayerCard } from './PackOpening';
 import { Confirm, Sheet, Stepper } from './menu';
@@ -87,7 +87,7 @@ function Mine({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) =>
         {(said ?? red.dicho) && <p className={k.top} role="status">{said ?? red.dicho}</p>}
         {!tr.list.length ? <div className={t.empty}><strong>Tu lista está vacía.</strong><span>Acá caen solos los repetidos de los sobres. También podés sumar a los que te sobran y ponerles precio.</span></div>
             : <ul className={t.list} aria-label="Mi lista">{tr.list.map((x) => <Row key={x.p.id} c={c} p={x.p} onClick={() => { setSaid(null); setOn(x.p.id); }} side={x.net ? <><b data-ok="">{num(x.net.price)}</b><small>{x.net.live ? time(x) || 'En venta' : 'Sin señal'}</small></> : <small data-rep={x.rep || undefined}>{x.rep ? 'Repetido' : 'Sin precio'}</small>} />)}</ul>}
-        {add && <Sheet wide title="Sumar del plantel" onClose={() => setAdd(false)}><p>Solo suplentes que no te dejan un puesto sin cubrir. Mientras están en la lista no juegan.</p><ul className={t.list}>{bench.map((p) => <Row key={p.id} c={c} p={p} side={<b>{num(price(p))}</b>} onClick={() => { onChange(toList(c, p.id)); setAdd(false); setOn(p.id); }} />)}</ul></Sheet>}
+        {add && <Sheet wide title="Sumar del plantel" onClose={() => setAdd(false)}><p>Solo suplentes que no te dejan un puesto sin cubrir. Mientras están en la lista no juegan.</p><ul className={t.list}>{bench.map((p) => <Row key={p.id} c={c} p={p} side={<b>{num(askFor(c, p))}</b>} onClick={() => { onChange(toList(c, p.id)); setAdd(false); setOn(p.id); }} />)}</ul></Sheet>}
         {q && <Ponerle c={c} pid={q.p.id} red={red} onChange={onChange} onClose={(m) => { if (m) setSaid(m); setOn(null); }} />}
     </>;
 }
@@ -100,7 +100,7 @@ export function Ponerle({ c, pid, red, onChange, onClose }: { c: Career; pid: st
 const LABEL: Record<number, string> = { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' };
 /** Ponerle precio y tiempo a uno de la lista, o sacarlo. */
 function Sell({ c, q, red, time, onChange, onDone }: { c: Career; q: Offer; red: Mercado; time: string; onChange: (c: Career) => void; onDone: (said: string | null) => void }) {
-    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => Math.min(r.max, Math.max(r.min, price(q.p)))), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = quickValue(q), full = liveOf(c).length >= MAX_LIVE;
+    const signed = !!useAuth().user, r = rangeOf(c, q.p), [ask, setAsk] = useState(() => askFor(c, q.p)), [hours, setHours] = useState('24'), [sure, setSure] = useState(false), back = backBlock(c, q), fast = quickValue(q), full = liveOf(c).length >= MAX_LIVE;
     const step = (by: number) => setAsk((v) => Math.min(r.max, Math.max(r.min, Math.round((v * by) / 5) * 5 + (by > 1 ? 5 : -5))));
     if (q.net) return <><p>{q.net.live ? <>En venta por <b>{num(q.net.price)}</b>. {time && `Quedan ${time.toLowerCase()}. `}Si se vende, recibís {num(net(q.net.price))} créditos.</> : 'Falta señal para publicarlo. Se publica solo cuando vuelvas a entrar.'}</p>
         <button type="button" className={s.alt} disabled={red.ocupado} onClick={async () => { if (q.net!.live) onDone(await red.retirar(q.net!.id)); else { await red.alDia(); onDone(null); } }}>{red.ocupado ? 'Un momento' : q.net.live ? 'Sacarlo de la venta' : 'Probar de nuevo'}</button></>;

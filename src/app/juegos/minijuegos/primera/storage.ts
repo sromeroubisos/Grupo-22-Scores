@@ -71,3 +71,6 @@ export function today(): string {
     const d = new Date(), p = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+/** Mi Club como estaba antes de pasarlo a la escala pareja: una copia aparte, en este dispositivo. */
+export const keepOld = (sport: Sport, text: string): boolean => { try { localStorage.setItem(`${key(sport)}-antes`, text); return true; } catch { return false; } };
+export const oldCopy = (sport: Sport): string | null => { try { return localStorage.getItem(`${key(sport)}-antes`); } catch { return null; } };

@@ -10,7 +10,7 @@ import { dayTeam, join, keepCards, lent, levelOf, migrateCareer, newCareer, open
 import type { Pack } from '../season/packs.ts';
 
 const full = (p: Pick<Player, 'first' | 'last'>) => `${p.first} ${p.last}`, homes = Object.keys(HOME_ROWS);
-const mine = (seed = 5): Career => newCareer({ sport: 'rugby', gender: 'm', seed, club: { id: 'yo', name: 'Halcones', short: 'HAL', kit: { a: '#123456', b: '#ffffff', shorts: '#123456', pattern: 'liso' }, level: 50, gender: 'm', group: 'propio' } });
+const mine = (seed = 5, old?: true): Career => newCareer({ old, sport: 'rugby', gender: 'm', seed, club: { id: 'yo', name: 'Halcones', short: 'HAL', kit: { a: '#123456', b: '#ffffff', shorts: '#123456', pattern: 'liso' }, level: 50, gender: 'm', group: 'propio' } });
 const real = (league: string, id: string) => newCareer({ sport: 'rugby', gender: 'm', seed: 5, league, from: id, club: { ...findClub('rugby', id)! } });
 
 test('cada uno del Super Rugby Américas tiene un club que existe, y uno solo', () => {
@@ -25,29 +25,29 @@ test('cada uno del Super Rugby Américas tiene un club que existe, y uno solo', 
 });
 
 test('en Mi Club nadie sale de una franquicia: la carta dice su club y vale lo que vale el jugador', () => {
-    const worth = new Map(Object.keys(SRA_SQUADS).flatMap((id) => prosIn(id).map((q) => [q.key, q] as const))); let pros = 0;
-    for (let seed = 1; seed <= 24; seed++) {
-        let c = mine(seed); c.ut!.own = { basico: 0, bronce: 0, plata: 4, oro: 4 };
+    const worth = new Map(Object.keys(SRA_SQUADS).flatMap((id) => prosIn(id).map((q) => [q.key, q] as const))); 
+    for (const old of [true, undefined] as const) { let pros = 0; for (let seed = 1; seed <= 24; seed++) {
+        let c = mine(seed, old); c.ut!.own = { basico: 0, bronce: 0, plata: 4, oro: 4 };
         for (const pack of ['plata', 'oro', 'plata', 'oro', 'plata', 'oro'] as Pack[]) {
             c = openPack(c, pack); const l = c.ut!.open!.cards;
-            for (const p of l) { assert.ok(!p.club || !isFranchise(p.club), `${full(p)} ${p.club}`); const q = worth.get(full(p)); if (q && p.club === q.home) { pros++; assert.ok(Math.abs(shownLocal(ovr(p)) - q.q.ovr) <= 1, `${q.key} ${shownLocal(ovr(p))} ${q.q.ovr}`); } }
+            for (const p of l) { assert.ok(!p.club || !isFranchise(p.club), `${full(p)} ${p.club}`); const q = worth.get(full(p)); if (q && p.club === q.home) { pros++; const h = old ? undefined : teamFor({ ...c, gone: undefined }, q.home, levelOf(c, q.home), true).players.find((x) => full(x) === q.key && x.pos === p.pos); assert.ok(p.esp || Math.abs((old ? shownLocal(ovr(p)) : ovr(p)) - Math.max(q.q.ovr, h ? ovr(h) : 0)) <= 1, `${old ? 'de antes' : 'pareja'} ${q.key} ${p.club} ${p.pos} ${ovr(p)} ${shownLocal(ovr(p))} ${q.q.ovr} ${h && ovr(h)}`); } }
             // Con el primero se queda; los otros los deja pasar, que en el plantel no entran todos.
             if (!c.ut!.album.length) { c = keepCards(c); assert.ok(c.ut!.album.length && !c.ut!.album.some(isFranchise)); } else c.ut!.open = null;
         }
     }
-    assert.ok(pros > 5, `${pros}`);
+    assert.ok(pros > 5, `${pros}`); }
 });
 
 test('en Mi Club juegan en su club, que sigue con la misma fuerza', () => {
-    const c = mine(); let seen = 0, want = 0;
+    for (const old of [true, undefined] as const) { const c = mine(5, old); let seen = 0, want = 0;
     for (const id of homes) {
-        const t = teamFor(c, id), was = rawTeam('rugby', findClub('rugby', id)!), here = new Set(t.players.map(full)), n = STARTERS.rugby;
+        const t = teamFor(c, id, levelOf(c, id), true), was = rawTeam('rugby', findClub('rugby', id)!), here = new Set(t.players.map(full)), n = STARTERS.rugby;
         assert.equal(new Set(t.players.map(full)).size, t.players.length, id); assert.equal(t.players.length, was.players.length); t.players.forEach((p, i) => assert.equal(p.pos, was.players[i].pos));
-        assert.ok(Math.abs(teamLevel('rugby', t.players, t.tactics.formation) - teamLevel('rugby', was.players, was.tactics.formation)) < 2.5, `${id} ${teamLevel('rugby', t.players, t.tactics.formation)} ${levelOf(c, id)}`);
+        assert.ok(Math.abs(teamLevel('rugby', t.players, t.tactics.formation) - (old ? teamLevel('rugby', was.players, was.tactics.formation) : levelOf(c, id))) < 2.5, `${id} ${teamLevel('rugby', t.players, t.tactics.formation)} ${levelOf(c, id)}`);
         want += prosOf(id).length; seen += prosOf(id).filter((q) => here.has(q.key)).length; assert.ok(n > 0);
     }
     assert.ok(seen / want > 0.85, `${seen} de ${want}`);
-    assert.ok(teamFor(c, 'ar-sitas').players.slice(0, 15).some((p) => p.last === 'Osadczuk'));
+    assert.ok(teamFor(c, 'ar-sitas').players.slice(0, 15).some((p) => p.last === 'Osadczuk')); }
     // Un club sin nadie en las franquicias queda como estaba.
     const same = rawTeam('rugby', findClub('rugby', 'ar-los-tilos')!).players; assert.equal(withPros('ar-los-tilos', same, 15), same);
 });

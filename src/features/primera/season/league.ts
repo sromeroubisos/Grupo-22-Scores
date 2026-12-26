@@ -4,10 +4,10 @@
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { clamp, type Sport } from '../data/model.ts';
-import type { Sheet } from './scorers.ts';
+import type { Sheet, Tally } from './scorers.ts';
 
 /** Un partido. `ht` y `at` son los tries (rugby), para el bonus. `w` es quién pasa si fue mata-mata. */
-export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1; /** Quién anotó, de cada lado. Solo de los partidos propios. */ sc?: [Sheet | null, Sheet | null] }
+export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1; /** Quién anotó, de cada lado. Solo de los partidos propios. */ sc?: [Sheet | null, Sheet | null]; /** Tackles y metros de los tuyos, si se jugó en la cancha. */ nu?: Tally }
 export interface Row { id: string; pj: number; g: number; e: number; p: number; pf: number; pc: number; bonus: number; pts: number; form: ('G' | 'E' | 'P')[] }
 
 /** Todos contra todos por el método del círculo. Con número impar, alguien queda libre. */

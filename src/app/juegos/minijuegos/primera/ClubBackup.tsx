@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { Sport } from '@/features/primera/data/model';
 import { packCareer, unpackCareer } from '@/features/primera/season/backup';
 import { divisionName, type Career } from '@/features/primera/season/club';
-import { protect } from './storage';
+import { oldCopy, protect } from './storage';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -35,6 +35,7 @@ export default function ClubBackup({ sport, career: c, real, onImport }: { /** D
         <div className={s.actions}>
             {c && <><button type="button" className={s.alt} onClick={download}>Guardar en un archivo</button><button type="button" className={s.alt} onClick={copy}>Copiar el código</button></>}
             <button type="button" className={s.alt} aria-expanded={open} onClick={() => { setOpen((v) => !v); setFound(null); setBad(''); }}>Importar un club</button>
+            {c?.even && !real && <button type="button" className={s.alt} onClick={() => { const t = oldCopy(sport); if (t) check(t); else { setFound(null); setBad('En este dispositivo no hay una copia de antes del cambio.'); } }}>Ver la copia de antes del cambio</button>}
         </div>
         {shown && <label>Código del club<textarea readOnly rows={3} value={shown} onFocus={(e) => e.target.select()} /></label>}
         {open && <div className={m.backup}>

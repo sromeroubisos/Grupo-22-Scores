@@ -10,6 +10,12 @@
 /* La de una leyenda, blanca y dorada: también el pie, que en las otras es oscuro. */
 :is(.front, .halo)[data-tier='leyenda'] { --c: #fff; --c2: #f7e3a1; --k: #7d5600; --e: #dca61a; --t: #4a3400; --pie: #e3b02a; --linea: #fff; --nombre: #1f1700; }
 :is(.front, .halo)[data-tier='platino'] { --c: #8a5bff; --c2: #7443ec; --k: #180a3a; --e: #ffe14d; --t: #ffe14d; }
+/* Lo mejor de 2026: azul oscuro y dorado, con una diagonal ancha. La figura del club: celeste y amarillo, con franjas. */
+:is(.front, .halo)[data-tier='mejor'] { --c: #0b1f4b; --c2: #16306b; --k: #ffd766; --e: #e3b02a; --t: #ffd766; --pie: #06112b; } .halo[data-tier='mejor'] { --c: #e3b02a; }
+:is(.front, .halo)[data-tier='figura'] { --c: #38a8e8; --c2: #2496d8; --k: #06142e; --e: #ffe14d; --t: #ffe14d; --pie: #0a2a55; }
+/* El regalo de Navidad: rojo, con copos y nieve sobre el pie. El equipo de la semana: negro y amarillo. */
+:is(.front, .halo)[data-tier='navidad'] { --c: #c4202e; --c2: #a81824; --k: #fff; --e: #fff; --t: #ffd9dc; --pie: #7d0f1a; }
+:is(.front, .halo)[data-tier='semana'] { --c: #16181b; --c2: #26292e; --k: #ffe14d; --e: #ffe14d; --t: #ffe14d; --pie: #000; } .halo[data-tier='semana'] { --c: #ffe14d; }
 
 .full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
     background: #0d2416 repeating-linear-gradient(118deg, #0d2416 0 90px, #112c1b 90px 180px); animation: entra .25s ease-out; }
@@ -18,6 +24,8 @@
 .stage { position: relative; min-height: 0; }
 .card { position: absolute; top: 53%; left: 50%; width: var(--w); aspect-ratio: 200 / 280; padding: 0; background: none; border: 0; will-change: transform; }
 .full .card { color: #fff; cursor: pointer; } .full .card:disabled { cursor: default; } .full .card:focus-visible { outline: 3px solid #fff; outline-offset: 5px; border-radius: 12px; }
+/* Una carta suelta, fuera del sobre. */
+.suelta { position: relative; display: block; flex: none; width: var(--w); aspect-ratio: 200 / 280; }
 .front, .rear { position: absolute; inset: 0; display: block; font-size: var(--w); line-height: 1; text-align: left; }
 .front > svg, .rear > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: var(--font-primary, 'Outfit'), sans-serif; }
 .rear { transform: scaleX(-1); } .card[data-up='1'] .rear, .card[data-up='0'] .front { visibility: hidden; }
@@ -29,9 +37,11 @@
 .from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
 /* Sobre el blanco de una leyenda, el rótulo va dorado y la bandera lleva borde. */
 .front[data-tier='leyenda'] .from > span { background: var(--pie); color: var(--nombre); } .front[data-tier='leyenda'] .crest img { box-shadow: 0 0 0 1px rgba(31, 23, 0, .3); }
+/* Sobre el rojo de Navidad y el negro de la semana, el rótulo toma el color de la carta. */
+.front[data-tier='navidad'] .from > span { color: #b3202c; } .front[data-tier='semana'] .from > span { background: var(--e); }
 /* Uno que ya tenés: lo dice donde iría el puesto. */
 .name small[data-rep] { padding: .2em .7em .26em; background: #ffe14d; color: #14201b; border-radius: .3em; }
-.name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: var(--nombre, #fff); } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
+.name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: var(--nombre, #fff); } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { white-space: nowrap; margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
 .full[data-step='elegir'] .card:not([aria-pressed='true']) .front { filter: brightness(.82); } .full[data-step='elegir'] .card[aria-pressed='true'] .front > svg:first-of-type { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 9px #fff); }
 .card .front { transition: filter .18s ease-out; }
 /* Cuando una se va, las otras se corren. */

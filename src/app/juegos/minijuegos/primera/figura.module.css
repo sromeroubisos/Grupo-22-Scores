@@ -1,0 +1,25 @@
+/* La figura del club: elegirla, ver cómo va y darle su carta. */
+.page { height: 100cqh; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: max(12px, var(--st)) max(20px, var(--sr)) max(14px, var(--sb)) max(20px, var(--sl)); }
+.page:has(.cards) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.page p { margin: 0; }
+.now, .pair { --ancho: min(26cqw, 38cqh, 300px); min-height: 0; display: flex; justify-content: center; align-items: center; gap: 32px; }
+.pair { --ancho: min(21cqw, 38cqh, 300px); gap: 20px; } .pair > svg { flex: none; width: 44px; color: #ffe14d; }
+.side { flex: 0 1 460px; min-width: 0; display: grid; gap: 8px; font-size: 17px; font-weight: 600; line-height: 1.35; } .side > strong { font-size: 21px; font-weight: 900; line-height: 1.15; text-wrap: balance; } .side > ul + p { color: var(--dim); }
+.now[data-solo] .side { text-align: center; }
+.nueva { flex: none; animation: llega .5s cubic-bezier(.2, .9, .3, 1); } @keyframes llega { from { opacity: 0; transform: translateX(-30px) scale(.9); } }
+.goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.goals li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 9px 12px; font-size: 16px; font-weight: 700; line-height: 1.2; background: var(--card); border-radius: 10px; } .goals b { font-variant-numeric: tabular-nums; font-weight: 900; }
+.goals li > i { grid-column: 1 / -1; height: 6px; overflow: hidden; background: var(--up); border-radius: 3px; } .goals i > i { display: block; height: 100%; background: #ffe14d; }
+.goals li[data-done] b { color: var(--ok); } .goals li[data-done] i > i { background: var(--ok); }
+.cards { --ancho: min(17cqw, 33cqh, 260px); min-height: 0; padding-top: 12px; display: flex; justify-content: center; align-items: center; gap: calc(var(--ancho) * .1); }
+.cards button { width: var(--ancho); aspect-ratio: 200 / 280; padding: 0; background: none; border: 0; opacity: .62; transform: scale(.9); transition: transform .2s ease-out, opacity .2s ease-out; }
+.cards button[aria-checked='true'] { opacity: 1; transform: none; } .cards button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 12px; }
+.pick { display: grid; gap: 8px; } .pick > p { text-align: center; font-size: 16px; } .pick .goals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.foot { display: flex; justify-content: center; gap: 10px; } .foot button { flex: 0 1 340px; min-height: 58px; } .foot button:first-child:not(:only-child) { flex: 0 1 190px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.list button { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 54px; padding: 5px 12px 5px 5px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .list button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--gold); }
+.list b { display: grid; place-items: center; height: 44px; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; background: var(--up); border-radius: 7px; } .list em { font-style: normal; font-weight: 900; color: var(--ok); }
+.list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list strong { font-size: 16px; font-weight: 800; line-height: 1.2; } .list small { font-size: 13px; color: var(--dim); }
+@container (max-height: 460px) { .page { gap: 8px; } .foot button { min-height: 46px; } .goals { gap: 5px; } .goals li { padding: 6px 10px; font-size: 14px; } .side { gap: 6px; font-size: 15px; } .side > strong { font-size: 18px; } .pick { gap: 5px; } .pick > p { font-size: 15px; } }
+@container (max-width: 560px) { .now, .pair { gap: 12px; } .pair { flex-wrap: wrap; } .pick .goals { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .nueva { animation: none; } .cards button { transition: none; } }
