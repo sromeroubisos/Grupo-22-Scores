@@ -6,19 +6,22 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { armarBase, contar, leerBase, loMio, MAX_BASE, type Armado, type Base, type Cuenta, type Puesta } from '@/features/primera/data/base';
 import { PESO, titulo as limpio, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
 import { conLogo, type Sport } from '@/features/primera/data/model';
+import { Tabla } from './Crear';
 import { leerPack } from '@/features/primera/data/pack';
 import { avisar, bajar, borrar, listar, mias, publicar, type Vuelta } from './comunidadRed';
 import { Confirm, Icon, Sheet } from './menu';
 import { instalarLogos, packInstalado } from './packLogos';
 import { protect } from './storage';
 import { Shield } from './Shield';
+import { useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
 import c from './comunidad.module.css';
+import t from './crear.module.css';
 
 type Parte = Tipo | 'tuyo';
-const PARTES: [Parte, string][] = [['base', 'Bases de datos'], ['logos', 'Logos'], ['tuyo', 'Lo tuyo']];
+const PARTES: [Parte, string][] = [['logos', 'Logos'], ['base', 'Bases de datos'], ['tuyo', 'Lo tuyo']];
 const esEquipo = () => { const all = new Set((['rugby', 'hockey'] as const).flatMap((q) => conLogo(q).map((x) => x.id))); return (id: string) => all.has(id); };
 const miles = (n: number) => n.toLocaleString('es-AR'), mega = (n: number) => (n < 1e5 ? 'menos de 0,1 MB' : `${(n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`);
 /** Qué trae, en pocas palabras. */
@@ -27,18 +30,22 @@ const guardarArchivo = (b: Blob, name: string) => { const url = URL.createObject
 const archivo = (t: string, tipo: Tipo) => `${t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}.${tipo === 'base' ? 'json' : 'zip'}`;
 const Lista = ({ de }: { de: string[] }) => <>{de.map((q, i) => <span key={q}>{i > 0 && ' · '}<span className={c.cosa}>{q}</span></span>)}</>;
 
-/** Lo que comparten otros, para bajar e instalar, y lo propio, para publicar. Lo que se instala queda en el dispositivo. */
+/** Los ocho más fuertes, para el dibujo de la carta de los logos. */
+const fuertes = (sport: Sport) => conLogo(sport).filter((x) => x.gender === (sport === 'hockey' ? 'f' : 'm') && !x.id.startsWith('vint-')).sort((a, b) => b.level - a.level).filter((x, i, l) => l.findIndex((y) => y.name === x.name) === i).slice(0, 8);
+
+/** Lo que comparten otros, para bajar e instalar, y lo propio, para publicar. Al entrar se elige: logos o bases de datos. Lo que se instala queda en el dispositivo. */
 export default function Comunidad({ sport, uid, q, base, onBase, onQuitar, onBack }: { sport: Sport; /** La cuenta abierta. */ uid: string | null; /** Lo armado a mano, con lo de la base que esté puesta. */ q: Armado; base: Puesta | null; /** Falso si no entró en el dispositivo. */ onBase: (b: Base, autor: string) => boolean; onQuitar: () => void; onBack: () => void }) {
-    const [parte, setParte] = useState<Parte>('base'), [nuevas, setNuevas] = useState(false), [lista, setLista] = useState<Publicacion[] | null>(null), [mal, setMal] = useState(''), [ver, setVer] = useState<Publicacion | null>(null), [said, setSaid] = useState(''), [n, setN] = useState(0);
+    const [parte, setParte] = useState<Parte | null>(null), [nuevas, setNuevas] = useState(false), [lista, setLista] = useState<Publicacion[] | null>(null), [mal, setMal] = useState(''), [ver, setVer] = useState<Publicacion | null>(null), [said, setSaid] = useState(''), [n, setN] = useState(0);
     const [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void; danger?: boolean } | null>(null), [nueva, setNueva] = useState<Tipo | null>(null), file = useRef<HTMLInputElement>(null);
     const otra = useCallback(() => { setLista(null); setMal(''); setN((x) => x + 1); }, []);
     useEffect(() => {
-        if (parte === 'tuyo' && !uid) return;
+        if (!parte || (parte === 'tuyo' && !uid)) return;
         let on = true;
         void (parte === 'tuyo' ? mias() : listar(parte, sport, nuevas)).then((r: Vuelta<{ lista: Publicacion[] }>) => { if (!on) return; if (r.ok === false) setMal(r.why); else setLista(r.d.lista); });
         return () => { on = false; };
     }, [parte, sport, nuevas, uid, n]);
-    const go = (p: Parte) => { if (p === parte) return; setParte(p); setLista(null); setMal(''); setSaid(''); };
+    const go = (p: Parte | null) => { if (p === parte) return; setParte(p); setLista(null); setMal(''); setSaid(''); };
+    useBack(parte ? () => go(null) : null);
     const mio = loMio(q, base), hayMio = mio.edits.length + mio.teams.length + mio.divisions.length > 0;
     /** Instala, y antes pregunta si algo de lo que hay se va a reemplazar. Devuelve qué salió mal. */
     const poner = async (b: Blob, tipo: Tipo, autor: string): Promise<string | null> => {
@@ -57,8 +64,15 @@ export default function Comunidad({ sport, uid, q, base, onBase, onQuitar, onBac
     };
     const traer = async (f: File | undefined) => { if (!f) return; setMal(''); setSaid(''); const why = await poner(f, /\.zip$/i.test(f.name) ? 'logos' : 'base', ''); if (why) setMal(why); };
     const entrar = <Link className={`${s.go} ${c.entrar}`} href={`/login?returnTo=/juegos/minijuegos/primera-${sport}`}><>Entrar a tu cuenta</></Link>;
+    if (!parte) return <section className={c.pagina}>
+        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Comunidad</h2><button type="button" className={`${s.alt} ${c.propio}`} onClick={() => go('tuyo')}>Publicar lo tuyo</button></header>
+        <div className={c.puertas}>
+            <button type="button" data-main className={t.tile} onClick={() => go('logos')}><span className={t.art} aria-hidden="true"><span className={t.logos}>{fuertes(sport).map((x) => <Shield key={x.id} big name={x.name} kit={x.kit} size={110} />)}</span></span><strong>Descargar logos</strong><span>Los escudos de los equipos</span></button>
+            <button type="button" className={t.tile} onClick={() => go('base')}><span className={t.art} aria-hidden="true"><Tabla /></span><strong>Descargar bases de datos</strong><span>Clubes, planteles y divisiones</span></button>
+        </div>
+    </section>;
     return <section className={c.pagina}>
-        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Comunidad</h2>
+        <header className={s.bar}><button type="button" className={s.back} onClick={() => go(null)}>Volver</button><h2>Comunidad</h2>
             <nav className={k.two} aria-label="Partes de la Comunidad">{PARTES.map(([id, label]) => <button key={id} type="button" aria-current={parte === id ? 'page' : undefined} onClick={() => go(id)}>{label}</button>)}</nav></header>
         <div className={c.cuerpo}>
             {said && <p className={s.done} role="status">{said}</p>}
