@@ -108,11 +108,17 @@
 .pitch button[aria-pressed='true'] { background: rgba(0, 0, 0, .4); border-color: #ffe14d; } .pitch button:disabled { opacity: .45; }
 .pitch b { position: absolute; top: 0; right: 7px; padding: 0 5px; font-size: 13px; background: #0c1410; border-radius: 6px; } .pitch button > b { color: #fff; } .pitch button > b[data-off] { color: #14201b; background: #ffb3a8; }
 .pitch span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 1.6cqh, 18px); font-weight: 700; line-height: 1.1; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+/* Con cartas: la del plantel de Mi Club. */
+.mini { position: relative; display: block; width: var(--w); aspect-ratio: 200 / 280; } .pitch button > .mini { --w: clamp(29px, 10.5cqh, 92px); width: var(--w); height: auto; background: none; overflow: visible; border-radius: 0; } .mini > span { text-shadow: none; overflow: visible; max-width: none; }
 .bench { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 .bench ul { list-style: none; margin: 0; padding: 0; overflow: auto; display: grid; align-content: start; gap: 5px; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .dos button { padding: 0 4px; }
+.verCartas { flex: none; display: flex; align-items: center; gap: 14px; } .verCartas p { margin: 0; font-weight: 600; color: var(--dim); }
+.fichaCarta { display: grid; justify-items: center; margin-top: 14px; }
 .benchHead { display: grid; gap: 4px; } .benchHead p { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; } .benchHead .look { min-height: 44px; padding: 0 10px; font-weight: 800; line-height: 1.1; background: #ffe14d; color: #14201b; border: 0; border-radius: 10px; }
 .bench li button { width: 100%; min-height: 48px; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 2px 8px; padding: 4px 10px; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
 .bench li button[aria-pressed='true'] { border-color: var(--gold); } .bench li button:disabled { opacity: .5; }
+.bench ul[data-cartas] button { grid-template-columns: 34px 26px minmax(0, 1fr); padding: 5px 8px 4px 5px; } .bench .mini { --w: 34px; } .bench ul[data-cartas] button > :nth-child(3) { grid-column: auto; } .bench ul[data-cartas] button > :nth-child(4) { grid-column: 1 / -1; }
 .bench li b { font-size: 17px; font-weight: 900; } .bench li span { font-size: 15px; font-weight: 700; line-height: 1.1; } .bench li small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); } .bench li button > :nth-child(3) { grid-column: 1 / -1; }
 /* Ventana encima */
 .veil { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; padding: max(10px, var(--st)) max(16px, var(--sr)) max(10px, var(--sb)) max(16px, var(--sl)); background: rgba(4, 8, 6, calc(.74 * var(--shade, 1))); overflow: clip; }
@@ -154,6 +160,11 @@
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(13) { left: 26% !important; top: 66% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(14) { left: 23% !important; top: 90% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(15) { left: 8% !important; top: 50% !important; }
+/* Las cartas son más altas que las camisetas: los wines se corren para no cortarse y los centros, para no quedar tapados. */
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(11) { top: 14% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(14) { top: 86% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(12) { left: 31% !important; top: 38% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(13) { left: 27% !important; top: 62% !important; }
 .end { margin-left: auto; }
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 28px; }
 /* Celular chico. */

@@ -15,6 +15,9 @@ export interface Pais { code: string; name: string; cartas: Carta[]; /** Los que
 /** Un nombre para buscar: sin tildes y en minúscula. */
 export const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const HOME = 'ARG';
+let llamados: Map<string, string> | null = null;
+/** El nombre de un país, que es el de su selección. */
+export const nombreDePais = (code: string): string => (llamados ??= new Map([...CLUBS.hockey, ...CLUBS.rugby].filter((c) => c.group === 'sel').map((c) => [countryOf(c.id, 'sel'), c.name]))).get(code) ?? code;
 /** El código de la carta Internacional, que se abre como un país más. */
 export const MUNDO = 'INT';
 /** Las cartas que no son una liga: las selecciones y los seleccionados de las uniones argentinas. */

@@ -1,14 +1,13 @@
 /* La parte en línea de Mi Club: los pedidos al mercado de traspasos y su paso a la partida. */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sinRepetir, TANDAS, tanda, vueltaDe, type DeCasa } from '@/features/primera/season/casa';
 import { MARKET, type Card } from '@/features/primera/season/carta';
 import type { Career } from '@/features/primera/season/club';
 import { cardIn, endBuy, fromMarket, liveOf, publish, published, settleSales, startBuy, toMarket, trOf, type Offer, type State } from '@/features/primera/season/traspasos';
-import type { Tier } from '@/features/primera/season/packs';
 
 const API = '/api/juegos/traspasos';
 /** Uno en venta, de otro usuario. `precio`: en los créditos de esta partida. `quedan`: segundos. */
 export interface Venta { id: string; precio: number; quedan: number; carta: Card; apodo: string | null }
-export interface Filtro { pos: string; nivel: Tier | ''; orden: 'mejor' | 'barato' | 'cierra' }
 interface Dio<T> { ok: boolean; /** Solo si `ok`. */ data: T; /** 0: sin señal. */ code: number; error: string }
 async function pedir<T>(url: string, body?: object): Promise<Dio<T>> {
     try {
@@ -16,9 +15,28 @@ async function pedir<T>(url: string, body?: object): Promise<Dio<T>> {
         return { ok: r.ok && !!q, data: q as T, code: r.status, error: q?.error ?? 'El mercado no está disponible ahora.' };
     } catch { return { ok: false, data: null as T, code: 0, error: 'Estás sin conexión. El resto de Mi Club sigue andando.' }; }
 }
-export async function enVenta(c: Career, f: Filtro) {
-    const r = await pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: f.orden, ...(f.pos ? { pos: f.pos } : {}), ...(f.nivel ? { nivel: f.nivel } : {}) })}`);
+/** Los que venden otros usuarios. Se filtran acá, junto con los del juego. */
+export async function enVenta(c: Career) {
+    const r = await pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: 'mejor' })}`);
     return r.ok ? { ...r, data: { lista: r.data.lista.map((v) => ({ ...v, precio: fromMarket(c, v.carta, v.precio) })) } } : r;
+}
+/** Las tandas del juego que ya se armaron. Se guardan mientras la pestaña esté abierta. */
+const armadas = new Map<string, DeCasa[]>();
+/** Los que vende el juego ahora, o null mientras se arman. Va de a una tanda, para no trabar el celular. `now`: 0 hasta que haya reloj. */
+export function useCasa(c: Career, now: number): DeCasa[] | null {
+    const base = `${c.sport}:${c.gender}:${c.season}:${c.open?.seed ?? 0}:${c.you.name}`, turnos = now ? Array.from({ length: TANDAS }, (_, b) => vueltaDe(b, now)).join() : '', club = useRef(c), [listas, setListas] = useState<{ key: string; l: DeCasa[] } | null>(null), key = `${base}|${turnos}`;
+    useEffect(() => { club.current = c; });
+    useEffect(() => {
+        if (!turnos) return; let off = false;
+        void (async () => {
+            const l: DeCasa[] = [], keys = turnos.split(',').map((v, b) => `${base}:${b}:${v}`);
+            for (const [b, id] of keys.entries()) { let t = armadas.get(id); if (!t) { await new Promise((r) => setTimeout(r, 0)); if (off) return; t = tanda(club.current, b, Number(id.slice(id.lastIndexOf(':') + 1))); armadas.set(id, t); } l.push(...t); }
+            for (const id of [...armadas.keys()]) if (!keys.includes(id)) armadas.delete(id);
+            await Promise.resolve(); if (!off) setListas({ key, l });
+        })();
+        return () => { off = true; };
+    }, [base, turnos, key]);
+    const l = listas?.l; return useMemo(() => (l ? sinRepetir(c, l) : null), [l, c]);
 }
 /** El servidor contestó que no: lo que se pidió no pasó ni va a pasar. */
 const nunca = (code: number) => code === 400 || code === 409 || code === 428;

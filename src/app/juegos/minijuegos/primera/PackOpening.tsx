@@ -60,6 +60,15 @@ export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean 
         <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : <>{POS_LABEL[p.pos]}{logro ? <> · {logroLabel(logro)}</> : p.esp ? PIE[p.esp] : ''}</>}</small></span>
     </span>;
 }
+/** La carta en chico, para la cancha y el banco: el color y la cara. El nombre y la valoración van al lado, que ahí adentro no se leen. */
+export function CartaChica({ c, p }: { c: CardOf; p: Player }) {
+    const see = useEscala(), id = useId(), club = p.leg ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, t = cardTier(p, see(ovr(p)), c.sport);
+    return <span className={`${g.front} ${g.chica}`} data-tier={t.id} aria-hidden="true">
+        <svg viewBox="0 0 200 280"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={`url(#${id})`}><path d="M0 0h200v280H0z" fill="var(--c)" />{[-40, 60, 160].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 80} L100 ${y + 40} 0 ${y + 80}Z`} fill="var(--c2)" />)}</g></svg>
+        <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={club?.kit ?? c.you.kit} p={p} /></span>
+        <svg viewBox="0 0 200 280"><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="9" /></svg>
+    </span>;
+}
 /** Una carta suelta, de `w` píxeles de ancho (o una medida de CSS). El color sale de su valoración o de `esp`. */
 export const Carta = ({ p, c, w = 150 }: { p: Player; c: CardOf; w?: number | string }) => <span className={g.suelta} style={{ '--w': typeof w === 'number' ? `${w}px` : w } as CSSProperties}><PlayerCard c={c} p={p} /></span>;
 const Back = ({ pack }: { pack: Pack }) => <span className={g.rear} data-p={pack}><svg viewBox="0 0 200 280" aria-hidden="true"><path d={SHAPE} fill="var(--c)" /><path d="M36 62h128v82c0 28-36 36-64 54-28-18-64-26-64-54Z" fill="var(--k)" /><text x="100" y="130" textAnchor="middle" fontSize="46" fontWeight="900" fill="var(--c)">G22</text><path d={SHAPE} fill="none" stroke="var(--c2)" strokeWidth="6" /></svg></span>;

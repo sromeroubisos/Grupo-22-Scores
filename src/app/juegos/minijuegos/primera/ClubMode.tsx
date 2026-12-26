@@ -2,7 +2,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { nameOf, FORMATIONS, ovr, PATTERNS, type Pattern, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, findClub, type Club, type Gender, type Kit, type Player, type Sport, type Tactics } from '@/features/primera/data/model';
+import { nameOf, FORMATIONS, ovr, PATTERNS, type Pattern, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Club, type Gender, type Kit, type Player, type Sport, type Tactics } from '@/features/primera/data/model';
 import { suggest } from '@/features/primera/data/badges';
 import { regionsFor, shapeOf, type Region } from '@/features/primera/data/regions';
 import type { Side } from '@/features/primera/match/core';
@@ -59,6 +59,8 @@ import DraftRoom from './DraftRoom';
 import { people, SIZES } from '@/features/primera/data/ground';
 import { TOURS, tourOf } from './franquicias';
 import Estadio, { type Part as Built, type Rule } from './Estadio';
+import Mosaico from './Mosaico';
+import { Carta } from './PackOpening';
 import PickSquad from './PickSquad';
 import { Escala } from './escala';
 import RealStart from './RealStart';
@@ -399,7 +401,7 @@ const grown = (c: Career, p: Player) => { const see = shownIn(c); return see(ovr
 /** Cuánto aguanta y cuánto lleva jugado. */
 function legs(c: Career, p: Player) { const n = stamina(c, p), y = Math.round((p.min ?? 0) * 10) / 10; return `${n >= 12 ? 'Puede jugar todas las fechas sin bajar del 80%.' : `Descansado, aguanta ${n} ${n === 1 ? 'partido entero' : 'partidos enteros seguidos'} por encima del 80%.`}${y ? ` Este año lleva jugado el equivalente a ${String(y).replace('.', ',')} ${y === 1 ? 'partido entero' : 'partidos enteros'}.` : ''} Si sale antes, se cansa menos.`; }
 function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [part, setPart] = useState('juego');
+    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [cartas, setCartas] = useState(false), [part, setPart] = useState('juego');
     const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && founder(c, p), few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id) : null;
     const clear = () => { setSel(null); setFile(false); setSelling(false); };
     useBack(p && !file ? clear : null);
@@ -407,12 +409,14 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const tap = (j: number) => { if (i < 0) setSel(c.squad[j].id); else if (j === i) setFile(true); else { onChange(swap(c, i, j)); clear(); } };
     const blocked = (j: number) => i >= 0 && j !== i && ((i < S && !!c.squad[j].inj) || (j < S && !!p?.inj));
     return <>
-        <TeamBoard live sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} female={c.gender === 'f'} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
-            {p ? <><button type="button" className={k.look} onClick={() => setFile(true)}>Ficha de {nameOf(p)}</button><p role="status">Tocá a otro para cambiarlos.</p></> : <><button type="button" className={s.alt} onClick={() => onChange(autoLineup(c))}>Armar el mejor</button><button type="button" className={s.alt} onClick={() => setEvo(true)}>Evolución</button></>}
-        </TeamBoard>
+        {cartas ? <><div className={k.verCartas}><button type="button" className={s.alt} onClick={() => setCartas(false)}>Volver a la cancha</button><p>{c.squad.length} jugadores</p></div>
+            <Mosaico c={c} label="El plantel" l={c.squad.slice().sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id))} onOpen={(q) => { setSel(q.id); setFile(true); }} pie={(q) => <Energy p={q} />} /></>
+        : <TeamBoard live cartas={c} sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} female={c.gender === 'f'} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
+            {p ? <><button type="button" className={k.look} onClick={() => setFile(true)}>Ficha de {nameOf(p)}</button><p role="status">Tocá a otro para cambiarlos.</p></> : <><button type="button" className={s.alt} onClick={() => onChange(autoLineup(c))}>Armar el mejor</button><div className={k.dos}><button type="button" className={s.alt} onClick={() => setCartas(true)}>Cartas</button><button type="button" className={s.alt} onClick={() => setEvo(true)}>Evolución</button></div></>}
+        </TeamBoard>}
         {evo && <Sheet wide title="Evolución del plantel" onClose={() => setEvo(false)}><p className={s.note}>Cuánto cambió cada uno desde el cierre de la temporada anterior. El que juega seguido crece más.</p><ul className={m.evo}>{c.squad.map((q) => ({ q, by: grown(c, q) })).sort((a, b) => b.by - a.by || ovr(b.q) - ovr(a.q)).map(({ q, by }) => <li key={q.id}><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age} años · techo {see(q.pot)}</small></span><b>{see(ovr(q))}</b><em data-up={by > 0 || undefined}>{by > 0 ? `+${by}` : by < 0 ? `−${-by}` : '='}</em></li>)}</ul></Sheet>}
         {p && file && <Sheet wide title={nameOf(p)} onClose={clear}><div className={k.player}>
-            <div><StarCard sport={c.sport} female={c.gender === 'f'} kit={c.you.kit} p={p}>{p.club && <span>Viene de {findClub(c.sport, p.club)?.name ?? 'otro club'}</span>}</StarCard>
+            <div><div className={k.fichaCarta}><Carta c={c} p={p} w="clamp(140px, min(24cqw, 48cqh), 220px)" /></div><p className={s.note}>{p.age} años</p>
                 <div className={s.facts}><span><b>{see(p.pot)}</b>puede llegar</span><span><b>{p.pj}</b>partidos</span><span><b>{p.goals}</b>{c.sport === 'rugby' ? 'tries' : 'goles'}</span></div>
                 <PlayerName key={p.id} p={p} onSave={(a, b) => onChange(renamePlayer(c, p.id, a, b))} />
                 <Energy p={p} />

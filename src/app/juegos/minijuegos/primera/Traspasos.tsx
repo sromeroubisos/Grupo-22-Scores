@@ -2,40 +2,40 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { findClub, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
-import { HOURS, MAX_LIVE, net, playerOf, price } from '@/features/primera/season/carta';
+import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
+import { HOURS, MAX_LIVE, net } from '@/features/primera/season/carta';
 import { shownIn, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
-import { cardTier, TIERS } from '@/features/primera/season/packs';
-import { askFor, backBlock, buyBlock, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
+import { filtrar, GRUPOS, ordenar, puesta, type Filtros, type Orden, type Puesto } from '@/features/primera/season/filtros';
+import { askFor, backBlock, buyBlock, buyCasa, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
+import Carrusel from './Carrusel';
+import FiltrosMercado from './FiltrosMercado';
+import Mosaico from './Mosaico';
 import { PlayerCard } from './PackOpening';
-import { Confirm, Sheet, Stepper } from './menu';
-import { enVenta, falta, type Filtro, type Mercado, type Venta } from './traspasosRed';
+import { Confirm, Sheet } from './menu';
+import { enVenta, falta, useCasa, type Mercado, type Venta } from './traspasosRed';
 import { Radio } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import t from './traspasos.module.css';
 
+/** Al girar pasan muchas: la que no cambió no se dibuja de nuevo. */
+const Quieta = memo(PlayerCard);
 const num = (n: number) => n.toLocaleString('es-AR');
 /** El reloj de la pantalla: alcanza con que se mueva cada tanto. */
 function useAhora() { const [at, setAt] = useState(0); useEffect(() => { const tick = () => setAt(Date.now()), id = setInterval(tick, 20_000), first = setTimeout(tick, 0); return () => { clearInterval(id); clearTimeout(first); }; }, []); return at; }
 
-/** El mercado de traspasos de Mi Club: lo que venden otros usuarios y tu lista. Es lo único que usa internet. */
+/** El mercado de traspasos de Mi Club: lo que venden el juego y otros usuarios, y tu lista. Lo de los usuarios es lo único que usa internet. */
 export default function Traspasos({ c, onChange, red }: { c: Career; onChange: (c: Career) => void; red: Mercado }) {
     const [mine, setMine] = useState(false), n = trOf(c).list.length, { alDia } = red;
     useEffect(() => { void alDia(); }, [alDia]);
     const sides = <div className={t.sides} role="group" aria-label="Traspasos"><button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>Comprar</button><button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Mi lista{n > 0 && <b>{n}</b>}</button></div>;
-    return mine ? <Mine c={c} onChange={onChange} red={red} sides={sides} /> : <Buy c={c} red={red} sides={sides} />;
+    return mine ? <Mine c={c} onChange={onChange} red={red} sides={sides} /> : <Buy c={c} onChange={onChange} red={red} sides={sides} />;
 }
 
-/** Una línea: la valoración con el color de su nivel, quién es y a la derecha lo que haga falta. */
-function Row({ c, p, de, side, onClick }: { c: Career; p: Player; /** El usuario que lo vende. */ de?: string | null; side: ReactNode; onClick: () => void }) {
-    const see = useEscala(), club = p.club ? findClub(c.sport, p.club) : undefined, v = see(ovr(p)), t = cardTier(p, v, c.sport);
-    return <li><button type="button" onClick={onClick}><b data-tier={t.id} aria-label={`${v}, ${t.label}`}>{v}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años{club ? ` · ${club.name}` : ''}</small>{de && <small data-de>{`Lo vende ${de}`}</small>}</span><em>{side}</em></button></li>;
-}
 /** La carta a la izquierda, lo que tiene y lo que se puede hacer. */
 function File({ c, p, children }: { c: Career; p: Player; children: ReactNode }) {
     const see = useEscala();
@@ -46,33 +46,38 @@ function File({ c, p, children }: { c: Career; p: Player; children: ReactNode })
 const Enter = ({ c, children }: { c: Career; children: ReactNode }) => <Link className={`${s.go} ${t.enter}`} href={`/login?returnTo=/juegos/minijuegos/primera-${c.sport}`}><>{children}</></Link>;
 
 /* ---------- comprar ---------- */
-const ORDER: { id: Filtro['orden']; label: string }[] = [{ id: 'mejor', label: 'Mejores' }, { id: 'barato', label: 'Baratos' }, { id: 'cierra', label: 'Por vencer' }];
-function Buy({ c, red, sides }: { c: Career; red: Mercado; sides: ReactNode }) {
-    const signed = !!useAuth().user, [f, setF] = useState<Filtro>({ pos: '', nivel: '', orden: 'mejor' }), [got, setGot] = useState<{ at: number; l: Venta[] } | null>(null), [bad, setBad] = useState<string | null>(null), [wait, setWait] = useState(true), [on, setOn] = useState<Venta | null>(null), [said, setSaid] = useState<string | null>(null), now = useAhora();
+const ORDER: { id: Orden; label: string }[] = [{ id: 'mejor', label: 'Mejores' }, { id: 'barato', label: 'Baratos' }, { id: 'cierra', label: 'Por vencer' }];
+type Una = Puesto & { venta?: Venta };
+function Buy({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) => void; red: Mercado; sides: ReactNode }) {
+    const signed = !!useAuth().user, [f, setF] = useState<Filtros>({}), [orden, setOrden] = useState<Orden>('mejor'), [filtrando, setFiltrando] = useState(false), [got, setGot] = useState<{ at: number; l: Venta[] } | null>(null), [bad, setBad] = useState<string | null>(null), [on, setOn] = useState<Una | null>(null), [said, setSaid] = useState<string | null>(null), now = useAhora(), casa = useCasa(c, now);
     const club = useRef(c); useEffect(() => { club.current = c; });
-    const read = useCallback(async (q: Filtro) => { setWait(true); const r = await enVenta(club.current, q); setWait(false); setBad(r.ok ? null : r.error); if (r.ok) setGot({ at: Date.now(), l: r.data.lista }); }, []);
-    useEffect(() => { let off = false; void (async () => { await Promise.resolve(); if (!off) await read(f); })(); return () => { off = true; }; }, [read, f]);
-    const left = (v: Venta) => v.quedan - Math.max(0, now - (got?.at ?? now)) / 1000, list = (got?.l ?? []).filter((v) => left(v) > 0), p = on && playerOf(on.carta, on.id), pend = trOf(c).buy;
-    const best = p ? Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map((x) => shownIn(c)(ovr(x)))) : 0, why = on && buyBlock(c, on.precio), at = ORDER.findIndex((q) => q.id === f.orden);
-    // En rugby son siete: no entran como botones.
-    const levels = TIERS[c.sport];
+    const read = useCallback(async () => { const r = await enVenta(club.current); setBad(r.ok ? null : r.error); if (r.ok) setGot({ at: Date.now(), l: r.data.lista }); }, []);
+    useEffect(() => { let off = false; void (async () => { await Promise.resolve(); if (!off) await read(); })(); return () => { off = true; }; }, [read]);
+    const all = useMemo<Una[]>(() => [...(got?.l ?? []).map((v) => ({ ...puesta({ ...v, fin: got!.at + v.quedan * 1000 }), venta: v })), ...(casa ?? []).map(puesta)], [got, casa]);
+    const list = useMemo(() => ordenar(filtrar(all, f, c.sport, c.credits), orden).filter((q) => q.fin > now) as Una[], [all, f, orden, c.sport, c.credits, now]), left = (q: Una) => (q.fin - now) / 1000;
+    const p = on?.p, pend = trOf(c).buy, best = p ? Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map((x) => shownIn(c)(ovr(x)))) : 0, why = on && buyBlock(c, on.precio, on.casa), at = ORDER.findIndex((q) => q.id === orden), puestos = GRUPOS.filter((g) => f[g]), libre = !!on?.casa || signed;
+    const comprar = async (q: Una) => {
+        if (q.casa) { onChange(buyCasa(c, q.id, q.precio, q.carta)); setSaid(`${nameOf(q.p)} ya es de tu club.`); setOn(null); return; }
+        const err = await red.comprar(q.venta!); setSaid(err ?? `${nameOf(q.p)} ya es de tu club.`); setOn(null); void read();
+    };
     // Las cartas del mercado ya vienen como se ven.
     return <Escala>
         <div className={t.bar}>{sides}
-            {levels.length > 4 ? <Stepper label="Nivel" value={f.nivel} onChange={(id) => setF({ ...f, nivel: levels.find((q) => q.id === id)?.id ?? '' })} options={[{ id: '', label: 'Nivel' }, ...levels.map((q) => ({ id: q.id, label: `${q.label}, ${q.low} a ${q.to}` }))]} />
-                : <div className={t.tiers} role="group" aria-label="Nivel">{levels.map((q) => <button key={q.id} type="button" data-tier={q.id} aria-pressed={f.nivel === q.id} onClick={() => setF({ ...f, nivel: f.nivel === q.id ? '' : q.id })}>{q.label}</button>)}</div>}
-            <Stepper label="Puestos" value={f.pos} onChange={(pos) => setF({ ...f, pos })} options={[{ id: '', label: 'Puestos' }, ...POSITIONS[c.sport].map((q) => ({ id: q, label: POS_LABEL[q] }))]} />
-            <button type="button" className={t.order} aria-label={`Orden: ${ORDER[at].label}. Cambiar`} onClick={() => setF({ ...f, orden: ORDER[(at + 1) % ORDER.length].id })}>{ORDER[at].label}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg></button></div>
-        {(said || pend || red.dicho) && <p className={k.top} role="status">{said ?? (!pend ? red.dicho : null) ?? `Hay una compra de ${num(pend!.price)} créditos en curso. Se termina sola cuando haya señal.`}</p>}
-        {bad ? <div className={t.empty} role="status"><strong>{bad}</strong><button type="button" className={s.alt} onClick={() => void read(f)}>Probar de nuevo</button></div>
-            : !got ? <p className={t.empty} role="status">Buscando jugadores</p>
-                : !list.length ? <div className={t.empty} role="status"><strong>{f.pos || f.nivel ? 'Nadie vende algo así ahora.' : 'Todavía no hay nadie en venta.'}</strong><span>{f.pos || f.nivel ? 'Probá con otro nivel o con todos los puestos.' : 'Acá aparecen los jugadores que ponen en venta los demás. Podés publicar el primero.'}</span><button type="button" className={s.alt} disabled={wait} onClick={() => void read(f)}>Actualizar</button></div>
-                    : <ul className={t.list} aria-label="En venta" aria-busy={wait}>{list.map((v) => <Row key={v.id} c={c} p={playerOf(v.carta, v.id)} de={v.apodo} onClick={() => { setSaid(null); setOn(v); }} side={<><b data-ok={v.precio <= c.credits || undefined}>{num(v.precio)}</b><small>{falta(left(v))}</small></>} />)}</ul>}
+            <button type="button" className={t.order} data-on={puestos.length > 0 || undefined} onClick={() => setFiltrando(true)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filtros{puestos.length > 0 && <b>{puestos.length}</b>}</button>
+            <button type="button" className={t.order} aria-label={`Orden: ${ORDER[at].label}. Cambiar`} onClick={() => setOrden(ORDER[(at + 1) % ORDER.length].id)}>{ORDER[at].label}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg></button>
+            {casa && <p className={t.cuantos}>{list.length === 1 ? '1 jugador' : `${num(list.length)} jugadores`}</p>}<p className={t.caja}>{`${num(c.credits)} créditos`}</p></div>
+        {(said || pend || red.dicho || bad) && <p className={k.top} role="status">{said ?? (!pend ? red.dicho : null) ?? (pend ? `Hay una compra de ${num(pend.price)} créditos en curso. Se termina sola cuando haya señal.` : 'Sin conexión con los demás usuarios: se ven solo los que vende el juego.')}</p>}
+        {!casa ? <p className={t.empty} role="status">Buscando jugadores</p>
+            : !list.length ? <div className={t.empty} role="status"><strong>Nadie vende algo así ahora.</strong><span>Probá sacando algún filtro. Cada media hora entran jugadores nuevos.</span><button type="button" className={s.alt} onClick={() => setF({})}>Sacar los filtros</button></div>
+                : <Carrusel key={`${JSON.stringify(f)}${orden}`} items={list} label="En venta" name={(q) => nameOf(q.p)} card={(q) => <Quieta c={c} p={q.p} />} onOpen={(q) => { setSaid(null); setOn(q); }} pie={(q) => <div className={t.frente}>
+                    <div><b data-ok={q.precio <= c.credits || undefined}>{num(q.precio)}<small>créditos</small></b><span><i>{`${q.p.age} años`}</i> · <i>{falta(left(q))}</i></span>{q.apodo && <span data-de>{`Lo vende ${q.apodo}`}{q.casa && <em>Club del juego</em>}</span>}</div>
+                    <button type="button" className={s.go} onClick={() => { setSaid(null); setOn(q); }}>Ver y comprar</button></div>} />}
+        {filtrando && <FiltrosMercado sport={c.sport} l={all} f={f} credits={c.credits} onChange={setF} onClose={() => setFiltrando(false)} />}
         {on && p && <Sheet wide title={nameOf(p)} onClose={() => setOn(null)}><File c={c} p={p}>
-            {on.apodo && <p className={t.de}>{`Lo vende ${on.apodo}`}</p>}
-            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{signed && ` Tenés ${num(c.credits)} créditos.`}</p>
-            {signed ? <button type="button" className={s.go} disabled={!!why || red.ocupado} onClick={async () => { const err = await red.comprar(on); setSaid(err ?? `${nameOf(p)} ya es de tu club.`); setOn(null); void read(f); }}>{red.ocupado ? 'Un momento' : why ?? `Comprar por ${num(on.precio)}`}</button>
-                : <><p>Para comprar y vender hace falta una cuenta, así sabemos a quién pagarle.</p><Enter c={c}>Entrar a tu cuenta</Enter></>}
+            {on.apodo && <p className={t.de}>{`Lo vende ${on.apodo}`}{on.casa && <small>Club del juego</small>}</p>}
+            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{libre && ` Tenés ${num(c.credits)} créditos.`}</p>
+            {libre ? <button type="button" className={s.go} disabled={!!why || red.ocupado} onClick={() => void comprar(on)}>{red.ocupado ? 'Un momento' : why ?? `Comprar por ${num(on.precio)}`}</button>
+                : <><p>Para comprarle a otro usuario hace falta una cuenta, así sabemos a quién pagarle.</p><Enter c={c}>Entrar a tu cuenta</Enter></>}
         </File></Sheet>}
     </Escala>;
 }
@@ -86,8 +91,8 @@ function Mine({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) =>
         <div className={t.bar}>{sides}<p>{live ? `${live} de ${MAX_LIVE} en venta` : 'Nadie en venta'}</p><button type="button" className={s.alt} disabled={full || !bench.length} onClick={() => setAdd(true)}>{full ? 'La lista está completa' : bench.length ? 'Sumar del plantel' : 'No te sobra nadie'}</button></div>
         {(said ?? red.dicho) && <p className={k.top} role="status">{said ?? red.dicho}</p>}
         {!tr.list.length ? <div className={t.empty}><strong>Tu lista está vacía.</strong><span>Acá caen solos los repetidos de los sobres. También podés sumar a los que te sobran y ponerles precio.</span></div>
-            : <ul className={t.list} aria-label="Mi lista">{tr.list.map((x) => <Row key={x.p.id} c={c} p={x.p} onClick={() => { setSaid(null); setOn(x.p.id); }} side={x.net ? <><b data-ok="">{num(x.net.price)}</b><small>{x.net.live ? time(x) || 'En venta' : 'Sin señal'}</small></> : <small data-rep={x.rep || undefined}>{x.rep ? 'Repetido' : 'Sin precio'}</small>} />)}</ul>}
-        {add && <Sheet wide title="Sumar del plantel" onClose={() => setAdd(false)}><p>Solo suplentes que no te dejan un puesto sin cubrir. Mientras están en la lista no juegan.</p><ul className={t.list}>{bench.map((p) => <Row key={p.id} c={c} p={p} side={<b>{num(askFor(c, p))}</b>} onClick={() => { onChange(toList(c, p.id)); setAdd(false); setOn(p.id); }} />)}</ul></Sheet>}
+            : <Mosaico c={c} label="Mi lista" l={tr.list.map((x) => x.p)} onOpen={(p) => { setSaid(null); setOn(p.id); }} pie={(p) => { const x = tr.list.find((y) => y.p.id === p.id)!; return x.net ? <><b data-ok="">{num(x.net.price)}</b><small>{x.net.live ? time(x) || 'En venta' : 'Sin señal'}</small></> : <small data-rep={x.rep || undefined}>{x.rep ? 'Repetido' : 'Sin precio'}</small>; }} />}
+        {add && <Sheet wide title="Sumar del plantel" onClose={() => setAdd(false)}><p>Solo suplentes que no te dejan un puesto sin cubrir. Mientras están en la lista no juegan.</p><Mosaico c={c} label="Suplentes" l={bench} onOpen={(p) => { onChange(toList(c, p.id)); setAdd(false); setOn(p.id); }} pie={(p) => <b>{num(askFor(c, p))}</b>} /></Sheet>}
         {q && <Ponerle c={c} pid={q.p.id} red={red} onChange={onChange} onClose={(m) => { if (m) setSaid(m); setOn(null); }} />}
     </>;
 }

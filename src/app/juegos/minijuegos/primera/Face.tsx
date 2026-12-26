@@ -31,7 +31,7 @@ async function studio(female: boolean): Promise<Studio> {
 export const ready = (l: Who[]) => { for (const w of l) photo(w, 'busto').catch(() => { /* se vuelve a pedir al mostrarla */ }); };
 export interface Who { sport: Sport; female: boolean; kit: Kit; p: Pick<Player, 'id' | 'look' | 'pos' | 'sk'>; num?: number }
 const SIZE: Record<Shot, [number, number]> = { busto: [300, 330], cara: [132, 132] };
-function photo({ sport, female, kit, p, num = 9 }: Who, shot: Shot): Promise<HTMLCanvasElement> {
+function photo({ sport, female, kit, p, num = 9 }: Who, shot: Shot, /** Si todavía hace falta cuando le llega el turno. */ quiere?: () => boolean): Promise<HTMLCanvasElement> {
     const look = lookOf(p), key = JSON.stringify([shot, female, num, look, kit, p.pos === 'AR']), had = shots.get(key); if (had) return Promise.resolve(had);
     const take = async () => {
         const again = shots.get(key); if (again) return again;
@@ -40,7 +40,7 @@ function photo({ sport, female, kit, p, num = 9 }: Who, shot: Shot): Promise<HTM
         if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
-    return new Promise((ok, no) => { waiting.push({ shot, run: () => take().then(ok, no) }); void work(); });
+    return new Promise((ok, no) => { waiting.push({ shot, run: () => (!quiere || quiere() ? take().then(ok, no) : Promise.resolve(no(new Error('ya no hace falta')))) }); void work(); });
 }
 const escudo = (p: Shirt) => (p.name ? conImagen(badgeOf(p.name, p.kit)) : undefined);
 /** La camiseta sola, ya guardada si alguien la pidió antes. Entra en la misma fila que las caras. */
@@ -62,7 +62,7 @@ export default function Face({ shot, className, ...who }: Who & { shot: Shot; cl
     useEffect(() => { at.current = who; });
     useEffect(() => {
         let live = true;
-        photo(at.current, shot).then((c) => { const o = box.current; if (!live || !o) return; o.width = c.width; o.height = c.height; o.getContext('2d')?.drawImage(c, 0, 0); setOk(true); }).catch(() => { /* sin foto se ve igual quién es: el nombre está al lado */ });
+        photo(at.current, shot, () => live).then((c) => { const o = box.current; if (!live || !o) return; o.width = c.width; o.height = c.height; o.getContext('2d')?.drawImage(c, 0, 0); setOk(true); }).catch(() => { /* sin foto se ve igual quién es: el nombre está al lado */ });
         return () => { live = false; };
     }, [key, shot]);
     return <canvas ref={box} width={SIZE[shot][0]} height={SIZE[shot][1]} className={`${s.photo} ${className ?? ''}`} data-ok={ok || undefined} aria-hidden="true" />;

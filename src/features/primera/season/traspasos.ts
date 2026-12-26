@@ -133,12 +133,18 @@ export function settleSales(prev: Career, state: Record<string, State>): { c: Ca
 /* ---------- comprarle a otro usuario ---------- */
 /** Desde qué fecha de la primera temporada se le puede comprar a otro: un club recién fundado no es una billetera. */
 export const FIRST_BUY = 10;
-export const buyBlock = (c: Career, ask: number): string | null => (c.season === 1 && c.day < FIRST_BUY ? `Podés comprar desde la fecha ${FIRST_BUY + 1}` : trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
+export const buyBlock = (c: Career, ask: number, /** Lo vende el juego y no otro usuario: se puede desde el primer día. */ casa = false): string | null => (!casa && c.season === 1 && c.day < FIRST_BUY ? `Podés comprar desde la fecha ${FIRST_BUY + 1}` : trOf(c).buy ? 'Hay una compra en curso' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : ask > c.credits ? `Faltan ${ask - c.credits} créditos` : null);
 /** Aparta los créditos y anota la compra antes de pedirla. */
 export function startBuy(prev: Career, id: string, ask: number): Career {
     if (buyBlock(prev, ask) || !(ask > 0)) return prev;
     const { c, tr } = open(prev); c.credits -= ask; tr.buy = { id, price: ask };
     return c;
+}
+/** Le compra al juego: no hay a quién preguntarle, así que paga y firma en el mismo momento, también sin conexión. */
+export function buyCasa(prev: Career, id: string, ask: number, card: Card): Career {
+    if (buyBlock(prev, ask, true) || !(ask > 0)) return prev;
+    const { c, tr } = open(prev); c.credits -= ask; tr.buy = { id, price: ask };
+    return endBuy(c, id, card);
 }
 /** Llegó la respuesta: el jugador firma o, si no se pudo, vuelven los créditos. */
 export function endBuy(prev: Career, id: string, card: Card | null): Career {

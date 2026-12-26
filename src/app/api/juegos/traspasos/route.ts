@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
     const nivel = TIERS[sport].find((t) => t.id === q.get('nivel'));
     const { data, error } = await createAdminClient().rpc('game_transfer_list', {
         p_user: (await whoIs())?.id ?? null, p_sport: sport, p_gender: gender, p_pos: pos || null, p_from: nivel?.from ?? 0, p_to: !nivel || nivel === TIERS[sport].at(-1) ? 99 : nivel.to,
-        p_sort: orden === 'barato' || orden === 'mejor' ? orden : 'cierra', p_limit: 40,
+        p_sort: orden === 'barato' || orden === 'mejor' ? orden : 'cierra', p_limit: 60,
     });
     return error ? fail('lista', error.message) : reply({ lista: data ?? [] });
 }

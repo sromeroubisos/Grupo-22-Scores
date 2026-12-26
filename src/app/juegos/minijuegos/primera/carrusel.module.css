@@ -1,0 +1,13 @@
+/* Las cartas en ronda: la del frente entera y las otras de costado, más chicas. El tamaño sale del lugar que queda. */
+.ronda { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
+.stage { container-type: size; position: relative; min-width: 0; overflow: clip; overflow-clip-margin: 4px; perspective: 900px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .stage:active { cursor: grabbing; }
+/* La cabeza asoma por arriba de la carta: por eso va un poco abajo del medio. */
+.slot { --w: min(64cqh, 46cqw, 300px); position: absolute; top: 53%; left: 50%; width: var(--w); aspect-ratio: 200 / 280; padding: 0; background: none; border: 0; cursor: inherit; will-change: transform; -webkit-tap-highlight-color: transparent; } .slot:focus-visible { outline: 3px solid #ffe14d; outline-offset: 4px; border-radius: 12px; }
+.pie { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.go { width: 52px; min-height: 48px; display: grid; place-items: center; padding: 0; background: var(--card); border: 0; border-radius: 10px; } .go:disabled { opacity: .35; }
+/* Todas las cartas juntas. */
+.mosaico { flex: 1; min-height: 0; overflow: hidden auto; list-style: none; margin: 0; padding: 14px 2px 2px; display: grid; align-content: start; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 20px 10px; }
+/* La letra de la carta sale de su ancho: por eso cada lugar es un contenedor. */
+.mosaico li { container-type: inline-size; } .mosaico button { width: 100%; display: grid; justify-items: center; gap: 5px; padding: 0; background: none; border: 0; } .mosaico button:focus-visible { outline: 3px solid #ffe14d; outline-offset: 3px; border-radius: 10px; }
+.mosaico em { max-width: 100%; display: grid; justify-items: center; gap: 2px; font-size: 14px; font-style: normal; font-weight: 700; line-height: 1.15; text-align: center; } .mosaico em b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; } .mosaico em b[data-ok] { color: #ffe14d; } .mosaico em small { font-size: 13px; color: var(--dim); } .mosaico em small[data-rep] { color: var(--gold); font-weight: 700; } .mosaico em i { width: 64px; height: 6px; }
+@container (min-width: 1000px) and (min-height: 560px) { .mosaico { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 30px 16px; padding-top: 20px; } .mosaico em { font-size: 17px; } .mosaico em b { font-size: 21px; } .mosaico em small { font-size: 15px; } }

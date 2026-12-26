@@ -1917,6 +1917,8 @@ export function packBlock(c: Career, pack: Pack): string | null {
 /** Los clubes como son para todo el mundo: sin lo que subieron o bajaron en esta partida. De acá salen los sobres: el mismo
     jugador vale lo mismo en cualquier dispositivo, y recién crece cuando ya es tuyo. */
 const everywhere = (c: Career): Career => ({ ...c, adj: {}, conti: undefined, champs: null });
+/** El nivel y el plantel de cada club como son para todo el mundo: de acá salen los que vende el juego. */
+export const paraVender = (c: Career) => { const at = everywhere(c); return { nivel: (id: string) => shownIn(c)(levelOf(at, id)), plantel: (id: string) => cardsFrom(at, id) }; };
 export function openPack(prev: Career, pack: Pack): Career {
     if (packBlock(prev, pack)) return prev;
     const c = copy(prev), shop = shopOf(c), ut = c.ut!, own = ut.own[pack] ?? 0, nth = ut.seen?.[pack] ?? 0, at = everywhere(c);
@@ -2023,7 +2025,7 @@ export function legendOf(c: Career, p: Player, why: Legend['why']): Legend {
     const t = careerOf(c, p), from = c.files[p.id]?.since ?? c.season, to = c.closed?.n ?? c.season;
     return { id: p.id, name: nameOf(p), pos: p.pos, age: p.age, from, to, ...t, titles: trophies(c).filter((q) => q.n >= from && q.n <= to).length, why, idol: isIdol(t) };
 }
-const taken = (c: Career) => { const l = [...c.squad, ...c.market, ...(c.inf?.kids ?? []), ...(c.tr?.list ?? []).map((q) => q.p)]; return { lasts: new Set(l.map((p) => p.last)), fulls: new Set([...l, ...c.ex.map((q) => q.p)].flatMap((p) => [full(p), nameOf(p)])) }; };
+export const taken = (c: Career) => { const l = [...c.squad, ...c.market, ...(c.inf?.kids ?? []), ...(c.tr?.list ?? []).map((q) => q.p)]; return { lasts: new Set(l.map((p) => p.last)), fulls: new Set([...l, ...c.ex.map((q) => q.p)].flatMap((p) => [full(p), nameOf(p)])) }; };
 /** Saca a uno del plantel. Si era titular, entra el mejor que haya para el puesto. */
 export function drop(c: Career, i: number) {
     const S = STARTERS[c.sport];
