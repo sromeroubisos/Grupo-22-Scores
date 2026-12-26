@@ -471,9 +471,8 @@ export class RugbyMatch extends Match {
         const c = this.bodies[this.ball.holder];
         return c ? `Finta ${Math.round(stepOf(c) * 100)}` : '';
     }
-    /** El choque va en su propio botón. */
+    /** El choque va en su propio botón. La jugada de los backs no se anuncia: la pide quien tiene un botón para llamarla (O o el gatillo) y recién ahí aparece. */
     get bump() {
-        if (this.canJug()) return 'Jugada';
         const c = this.bodies[this.ball.holder];
         return this.phase === 'play' && this.poss === this.human && c && this.action?.id !== 'apoyar' && this.action?.id !== 'anular' ? `Choque ${Math.round(powerOf(c) * 100)}` : '';
     }

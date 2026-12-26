@@ -32,8 +32,8 @@ const juega = (s: S, id: Jugada, wait = 24) => {
 };
 const foto = (m: RugbyMatch) => JSON.stringify([m.phase, m.score, m.rng.state, m.ball, m.bodies.map((b) => [b.x, b.z, b.lock])]);
 
-test('jugadas: con la pelota propia hay un botón y abre tres opciones; elegir no pasa ni patea', () => {
-    const s = lista(4), { m, g } = s; assert.equal(m.bump, 'Jugada'); toca(s, 'e');
+test('jugadas: no se anuncian; con el botón se abren tres opciones y elegir no pasa ni patea', () => {
+    const s = lista(4), { m, g } = s; assert.equal(m.bump, ''); assert.equal(m.choices, null); toca(s, 'e');
     assert.deepEqual(m.choices!.map((c) => [c.label, c.key]), [['La cruz', 'a'], ['El redoble', 'b'], ['El salteo', 'c']]);
     toca(s, 'b'); assert.equal(g.jug!.id, 'redoble'); assert.equal(m.choices, null); assert.equal(m.phase, 'base'); assert.equal(m.pass, null); assert.equal(m.bump, '');
     // Con el dedo o el mouse es lo mismo.
@@ -48,8 +48,8 @@ test('jugadas: el menú se cierra solo, con el mismo botón o con un pase, y no 
 });
 
 test('jugadas: no se ofrecen en defensa, desde el line ni en el seven', () => {
-    assert.notEqual(lista(8, 'ruck', 1).m.bump, 'Jugada'); assert.notEqual(lista(8, 'lineout').m.bump, 'Jugada'); assert.notEqual(lista(8, 'ruck', 0, -8, true).m.bump, 'Jugada');
-    assert.equal(lista(8, 'scrum').m.bump, 'Jugada'); const s = lista(8, 'ruck', 1); toca(s, 'e'); assert.equal(s.m.choices, null);
+    const abre = (s: S) => { toca(s, 'e'); return !!s.m.choices; }; assert.ok(!abre(lista(8, 'ruck', 1))); assert.ok(!abre(lista(8, 'lineout'))); assert.ok(!abre(lista(8, 'ruck', 0, -8, true)));
+    assert.ok(abre(lista(8, 'scrum')));
 });
 
 test('jugadas: cada una hace sus pases', () => {

@@ -28,8 +28,9 @@ function Tecla({ id, device, sport, ayuda }: { id: Boton; device: Device; sport:
         {id === 'stick' || id === 'run' ? <><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></> : id === 'lados' ? <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" /> : id === 'opciones' ? <path d="M4 6h16M4 12h16M4 18h16" /> : <circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" />}
     </svg></span>;
 }
+/** Las jugadas de los backs se llaman con un botón de verdad: en la pantalla del celular no están. */
 export function Filas({ ayuda, device, sport }: { ayuda: Ayuda; device: Device; sport: Sport }) {
-    return <ul className={b.rows}>{((device === 'pad' && ayuda.pad) || ayuda.rows).map(([id, name, text], i) => <li key={i}><Tecla id={id} device={device} sport={sport} ayuda={ayuda.id} /><div><strong>{name}</strong><span>{text}</span></div></li>)}</ul>;
+    return <ul className={b.rows}>{((device === 'pad' && ayuda.pad) || ayuda.rows).filter((q) => device !== 'touch' || q[1] !== 'Jugada').map(([id, name, text], i) => <li key={i}><Tecla id={id} device={device} sport={sport} ayuda={ayuda.id} /><div><strong>{name}</strong><span>{text}</span></div></li>)}</ul>;
 }
 export const aparato = (): Device => (enUso() ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys');
 
