@@ -61,12 +61,13 @@ export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean 
     </span>;
 }
 /** La carta en chico, para la cancha y el banco: el color y la cara. El nombre y la valoración van al lado, que ahí adentro no se leen. */
-export function CartaChica({ c, p }: { c: CardOf; p: Player }) {
+export function CartaChica({ c, p, v, off }: { c: CardOf; p: Player; /** El puntaje que lleva escrito. */ v: number; /** Está fuera de su puesto: el puntaje va en rojo. */ off?: boolean }) {
     const see = useEscala(), id = useId(), club = p.leg ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, t = cardTier(p, see(ovr(p)), c.sport);
     return <span className={`${g.front} ${g.chica}`} data-tier={t.id} aria-hidden="true">
         <svg viewBox="0 0 200 280"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={`url(#${id})`}><path d="M0 0h200v280H0z" fill="var(--c)" />{[-40, 60, 160].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 80} L100 ${y + 40} 0 ${y + 80}Z`} fill="var(--c2)" />)}</g></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={club?.kit ?? c.you.kit} p={p} /></span>
         <svg viewBox="0 0 200 280"><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="9" /></svg>
+        <b className={g.vale} data-off={off || undefined}>{v}</b>
     </span>;
 }
 /** Una carta suelta, de `w` píxeles de ancho (o una medida de CSS). El color sale de su valoración o de `esp`. */

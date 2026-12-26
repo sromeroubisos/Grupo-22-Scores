@@ -106,10 +106,10 @@
 .pitch button svg { width: auto; height: clamp(26px, 8.6cqh, 92px); } .pitch button > span:first-child { --w: clamp(34px, 9.6cqh, 100px) !important; overflow: visible; } .pitch button:focus-visible { outline-color: #ffe14d; outline-offset: 0; }
 .pitch button > em { padding: 0 5px; font-size: 13px; font-style: normal; font-weight: 800; line-height: 1.2; background: #b3202c; border-radius: 4px; } .pitch button > i { width: 40px; height: 6px; background: rgba(0, 0, 0, .45); }
 .pitch button[aria-pressed='true'] { background: rgba(0, 0, 0, .4); border-color: #ffe14d; } .pitch button:disabled { opacity: .45; }
-.pitch b { position: absolute; top: 0; right: 7px; padding: 0 5px; font-size: 13px; background: #0c1410; border-radius: 6px; } .pitch button > b { color: #fff; } .pitch button > b[data-off] { color: #14201b; background: #ffb3a8; }
+.pitch button > b { position: absolute; top: 0; right: 7px; padding: 0 5px; font-size: 13px; background: #0c1410; border-radius: 6px; } .pitch button > b { color: #fff; } .pitch button > b[data-off] { color: #14201b; background: #ffb3a8; }
 .pitch span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(12px, 1.6cqh, 18px); font-weight: 700; line-height: 1.1; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 /* Con cartas: la del plantel de Mi Club. */
-.mini { position: relative; display: block; width: var(--w); aspect-ratio: 200 / 280; } .pitch button > .mini { --w: clamp(29px, 10.5cqh, 92px); width: var(--w); height: auto; background: none; overflow: visible; border-radius: 0; } .mini > span { text-shadow: none; overflow: visible; max-width: none; }
+.mini { position: relative; display: block; font-style: normal; width: var(--w); aspect-ratio: 200 / 280; } .pitch button > .mini { --w: clamp(34px, 11.4cqh, 104px); width: var(--w); height: auto; background: none; overflow: visible; border-radius: 0; } /* El alto de las camisetas de la cancha no corre para el marco de la carta. */ .pitch button > .mini svg { width: 100%; height: 100%; } .mini > span { text-shadow: none; overflow: visible; max-width: none; }
 .bench { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 .bench ul { list-style: none; margin: 0; padding: 0; overflow: auto; display: grid; align-content: start; gap: 5px; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .dos button { padding: 0 4px; }
@@ -118,8 +118,8 @@
 .benchHead { display: grid; gap: 4px; } .benchHead p { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; } .benchHead .look { min-height: 44px; padding: 0 10px; font-weight: 800; line-height: 1.1; background: #ffe14d; color: #14201b; border: 0; border-radius: 10px; }
 .bench li button { width: 100%; min-height: 48px; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 2px 8px; padding: 4px 10px; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
 .bench li button[aria-pressed='true'] { border-color: var(--gold); } .bench li button:disabled { opacity: .5; }
-.bench ul[data-cartas] button { grid-template-columns: 34px 26px minmax(0, 1fr); padding: 5px 8px 4px 5px; } .bench .mini { --w: 34px; } .bench ul[data-cartas] button > :nth-child(3) { grid-column: auto; } .bench ul[data-cartas] button > :nth-child(4) { grid-column: 1 / -1; }
-.bench li b { font-size: 17px; font-weight: 900; } .bench li span { font-size: 15px; font-weight: 700; line-height: 1.1; } .bench li small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); } .bench li button > :nth-child(3) { grid-column: 1 / -1; }
+.bench ul[data-cartas] button { grid-template-columns: 40px minmax(0, 1fr); padding: 5px 8px 4px 5px; } .bench .mini { --w: 40px; }
+.bench li button > b { font-size: 17px; font-weight: 900; } .bench li span { font-size: 15px; font-weight: 700; line-height: 1.1; } .bench li small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); } .bench li button > :nth-child(3) { grid-column: 1 / -1; }
 /* Ventana encima */
 .veil { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; padding: max(10px, var(--st)) max(16px, var(--sr)) max(10px, var(--sb)) max(16px, var(--sl)); background: rgba(4, 8, 6, calc(.74 * var(--shade, 1))); overflow: clip; }
 .sheet { box-shadow: inset 0 0 0 1px var(--line); width: min(640px, 100%); max-height: 100%; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--bg); border-radius: 14px; outline: none; } .sheet[data-wide] { width: min(1180px, 100%); }
@@ -136,7 +136,7 @@
     .rail { grid-auto-rows: minmax(44px, 1fr); gap: 0; padding-top: 2px; padding-bottom: max(2px, var(--sb)); } .rail svg { width: 21px; height: 21px; }
     .big { gap: 6px; padding: 8px 12px; } .big .step > span { display: none; }
 }
-@container (max-width: 700px) { .pitch button { width: 64px; } .pitch b { right: 3px; } .tiles { grid-template-columns: 5fr 4fr 3.4fr; } }
+@container (max-width: 700px) { .pitch button { width: 64px; } .pitch button > b { right: 3px; } .tiles { grid-template-columns: 5fr 4fr 3.4fr; } }
 /* Ventana angosta en la computadora: se apila y ahí sí se desliza. */
 @container (max-width: 560px) {
     .homeBar { flex-wrap: wrap; } .tiles { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 56px; } .tile[data-big] { grid-row: auto; grid-column: 1 / -1; }
@@ -161,12 +161,12 @@
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(14) { left: 23% !important; top: 90% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(15) { left: 8% !important; top: 50% !important; }
 /* Las cartas son más altas que las camisetas: los wines se corren para no cortarse y los centros, para no quedar tapados. */
-[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(11) { top: 14% !important; }
-[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(14) { top: 86% !important; }
-[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(12) { left: 31% !important; top: 38% !important; }
-[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(13) { left: 27% !important; top: 62% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(11) { left: 19% !important; top: 13% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(14) { left: 19% !important; top: 87% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(12) { left: 32% !important; top: 35% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(13) { left: 27% !important; top: 63% !important; }
 /* En hockey van cuatro defensoras en columna: con la carta entera, cada una tapa el nombre de la de arriba. */
-[data-sport='hockey'] .pitch button > .mini { --w: clamp(23px, 8.4cqh, 84px); }
+[data-sport='hockey'] .pitch button > .mini { --w: clamp(30px, 9.2cqh, 92px); }
 .end { margin-left: auto; }
 .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 28px; }
 /* Celular chico. */
@@ -229,7 +229,7 @@
 .page > div button { min-height: 0; }
 @container (max-width: 560px) { .page > div { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); } .page > div > button:first-child { grid-row: 1; grid-column: 1 / -1; } .shirt { grid-template-columns: auto 1fr; } }
 @container (max-height: 460px) { .sub { margin-bottom: 8px; } .cards li { padding: 7px 12px; } .sheet > header { padding: 3px 4px 3px 16px; } .sheetBody { padding-bottom: 12px; } .player { gap: 16px; } .tip { margin-top: 4px; } }
-@container (min-width: 1200px) { .fixture { max-width: 900px; justify-self: center; } .pitch button { width: 120px; } .pitch b { right: 10px; font-size: 16px; } .card span span { font-size: 18px; } .plan .dials > label { padding: 22px 24px; } }
+@container (min-width: 1200px) { .fixture { max-width: 900px; justify-self: center; } .pitch button { width: 120px; } .pitch button > b { right: 10px; font-size: 16px; } .card span span { font-size: 18px; } .plan .dials > label { padding: 22px 24px; } }
 /* En la computadora los escudos no se comen la pantalla. */
 @container (min-width: 1000px) and (min-height: 560px) { .fixture :is(svg, canvas, img) { max-height: 27cqh; } .fixture img[data-big] { height: auto; max-height: 20cqh; } .fixture > :is(div, span) { align-content: center; grid-template-rows: auto auto; gap: 12px; } .cards[data-short] { grid-template-columns: 1fr 1fr; gap: 12px; } .cards[data-short] li { padding: 18px 20px; gap: 12px; } .cards[data-short] strong { font-size: 21px; } .cards[data-short] small { font-size: 15px; } .cards[data-short] i { width: 20px; height: 20px; } .shop { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; } .shop button { min-height: 84px; grid-template-columns: 46px minmax(0, 1fr) auto; padding: 10px 18px; } .shop b { font-size: 30px; } .shop span { font-size: 18px; } .shop small { margin-top: 2px; font-size: 14px; } .shop em { font-size: 19px; } .hub .rail svg { width: 28px; height: 28px; } .rail button { gap: 5px; } .rail button > span { font-size: 14px; } }
 /* Con el resultado y algo para resolver, la tabla muestra solo lo de arriba y tu club. */

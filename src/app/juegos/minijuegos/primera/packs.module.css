@@ -33,7 +33,9 @@
 .shot { position: absolute; left: -2%; right: -6%; bottom: 29.5%; clip-path: inset(-12% 6.5% 0 2.8%); } .shot canvas { display: block; width: 100%; }
 .rate { position: absolute; top: 10.5%; left: 5%; display: grid; color: var(--k); } .rate b { font-size: .22em; font-weight: 900; letter-spacing: -.05em; }
 .crest { position: absolute; top: 29%; left: 6%; width: .18em; } .crest :is(canvas, img) { display: block; width: 100%; height: auto; }
-.chica .shot { bottom: 14%; left: -7%; right: -11%; clip-path: inset(-12% 11% 0 8%); }
+.chica .shot { bottom: 10%; left: 17%; right: -13%; clip-path: inset(-12% 15% 0 0); }
+/* El puntaje va escrito en la carta, como en la grande, pero a un tamaño que se lea en el celular. */
+.vale { position: absolute; top: 9%; left: 8%; font-size: max(13px, calc(var(--w) * .34)); font-weight: 900; line-height: 1; letter-spacing: -.05em; color: var(--k); } .vale[data-off] { color: #a80f1c; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 1px; }
 /* De qué club viene: un rótulo blanco sobre la foto, arriba del nombre. */
 .from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
 /* Sobre el blanco de una leyenda, el rótulo va dorado y la bandera lleva borde. */
