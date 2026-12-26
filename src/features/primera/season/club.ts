@@ -23,7 +23,7 @@ import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
 import { alive, cashOf, costOf, DILEMMAS, drawDilemma, type Ask, type Effect, type Thread, type When } from './decisions.ts';
 import { isIdol, loyalty, remember, rename, trophiesOf, worth, type Bio, type Ex, type Legend, type Party, type Trophy } from './legacy.ts';
-import { budgetOf, crowd, goalDone, goalsFor, goalText, MAX_STAFF, NEW_RUN, NO_STAFF, SCOUTED, sponsorsFor, staffCost, verdict, type Goal, type Role, type Run, type Sponsor } from './office.ts';
+import { budgetOf, crowd, goalDone, goalsFor, goalText, MAX_STAFF, NEW_RUN, NO_STAFF, SCOUTED, sponsorsFor, STAFF, staffCost, verdict, type Goal, type Role, type Run, type Sponsor } from './office.ts';
 import { ALBUM_STEP, bandOf, cards, cardSale, MAX_PACKS, NEW_UT, packCost, packsFor, without, type Pack, type Shop, type Ut } from './packs.ts';
 import { price, salePrice } from './carta.ts';
 import type { Tr } from './traspasos.ts';
@@ -120,7 +120,7 @@ export interface Career {
 }
 export type World = Partial<Record<Region, string[][]>>;
 /** Una partida guardada con una versión anterior, puesta al día; null si no se puede. */
-export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? greener(byRating(q)) : q); }
+export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? greener(noMarket(byRating(q))) : q); }
 const stageOf = (c: Pick<Career, 'fac' | 'works'>, id: Build) => (id === 'estadio' ? c.fac.estadio : c.works[id]);
 /** ¿Es una división de las más altas de su torneo? En el NOA lo son el Regional A, el Anual Tucumano y la Liga Norte Grande. */
 const topFlight = (c: Career, div: number) => (c.real ? (c.real.noa ? [0, 4, 5].includes(div) : (c.real.tiers[div]?.up ?? 0) < 0) : div === 0);
@@ -1354,7 +1354,7 @@ export function sign(prev: Career, i: number): Career {
 }
 /** Contrata, asciende o despide: lo que cambia es el sueldo por partido. */
 export function hire(prev: Career, r: Role, lv: number): Career {
-    if (lv < 0 || lv > MAX_STAFF || (lv > prev.staff[r] && prev.credits < 0)) return prev;
+    if (lv < 0 || lv > MAX_STAFF || (lv > prev.staff[r] && prev.credits < 0) || (lv > 0 && !staffIn(prev).some((q) => q.id === r))) return prev;
     // El ojeador nuevo trabaja desde la próxima renovación del mercado: contratarlo y despedirlo no lo cambia.
     const c = copy(prev); c.staff[r] = lv;
     return c;
@@ -1801,7 +1801,14 @@ export function workBlock(c: Career, id: Work): string | null {
 }
 
 /* ---------- plantel ---------- */
+/** Los jugadores que ofrece el juego son de Modo carrera. En Mi Club se ficha con sobres, inferiores y traspasos entre usuarios. */
+export const hasMarket = (c: Pick<Career, 'ut'>) => !c.ut;
+/** A quién se puede contratar: sin mercado, el ojeador no tiene qué hacer. */
+export const staffIn = (c: Pick<Career, 'ut'>) => STAFF.filter((q) => q.id !== 'ojeador' || hasMarket(c));
+/** Mi Club tenía mercado: en las partidas de antes se vacía, y el ojeador deja de cobrar. */
+function noMarket(c: Career): Career { return hasMarket(c) || (!c.market?.length && !c.staff?.ojeador) ? c : { ...c, market: [], staff: { ...c.staff, ojeador: 0 } }; }
 function refreshMarket(c: Career, rng: Rng) {
+    if (!hasMarket(c)) { c.market = []; return; }
     // El mercado es el de tu división: para fichar mejor hay que ascender.
     const base = rivalLevel(c), P = POSITIONS[c.sport], eye = c.staff.ojeador;
     c.market = [];

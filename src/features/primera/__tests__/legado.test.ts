@@ -47,11 +47,11 @@ for (const sport of SPORTS) {
         assert.equal(farewell({ ...c, byes: c.legends }).byes.length, 0); round(c);
     });
     test(`${sport}: nadie se llama igual en el mercado ni en el plantel`, () => {
-        let c = club(sport, 21); c = { ...c, staff: { fisico: 0, ojeador: 3, formador: 0 } };
+        let c = club(sport, 21), seen = 0; c = { ...c, ut: null, staff: { fisico: 0, ojeador: 3, formador: 0 } };
         for (let i = 0; i < 60; i++) {
             if (c.closed) c = nextSeason(renewAll({ ...c, credits: 9000 }, 2));
-            c = day(free(c)); const all = c.market.map((p) => `${p.first} ${p.last}`); assert.equal(new Set(all).size, all.length);
-            const mine = new Set(c.squad.map((p) => `${p.first} ${p.last}`)); assert.ok(all.every((q) => !mine.has(q)));
+            c = day(free(c)); const all = c.market.map((p) => `${p.first} ${p.last}`); assert.equal(new Set(all).size, all.length); seen += all.length;
+            const mine = new Set(c.squad.map((p) => `${p.first} ${p.last}`)); assert.ok(all.every((q) => !mine.has(q))); if (i === 59) assert.ok(seen > 300);
         }
     });
     test(`${sport}: los contratos vencen, se renuevan y sin firmar se van`, () => {
@@ -160,7 +160,7 @@ test('la dirigencia recorta si no se cumple y nunca echa a nadie', () => {
     let c = club('rugby', 14); const goals = c.goals.map((g) => ({ ...g, kind: 'racha' as const, n: 99 })); c = season({ ...c, goals }); assert.ok(c.trust < 55); assert.equal(c.closed!.goals, 0);
 });
 test('hay un cupo de fichajes, y vender o comprar deja el historial en orden', () => {
-    let c: Career = { ...club('hockey', 3), credits: 999999 }; for (let i = 0; i < MAX_SIGN + 2; i++) c = buy(c, c.market[0].id);
+    let c: Career = { ...club('hockey', 3), ut: null, credits: 999999 }; while (!c.market.length) c = day(c); for (let i = 0; i < MAX_SIGN + 2; i++) c = buy(c, c.market[0].id);
     assert.equal(c.signed, MAX_SIGN); const last = c.squad.at(-1)!; assert.equal(c.files[last.id].end, 2); c = sell(c, last.id); assert.equal(c.files[last.id], undefined); assert.ok(c.ex.some((q) => q.p.id === last.id));
 });
 test('el clásico sale del historial y el que lleva años rinde más', () => {

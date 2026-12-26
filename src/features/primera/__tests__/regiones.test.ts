@@ -99,7 +99,7 @@ test('una partida mezclada se arregla a mitad de temporada sin perder nada', () 
     assert.ok(mixed(raw).length > 15); clean(c); assert.equal(c.region, undefined); assert.ok(!JSON.stringify({ ...c, squad: [], open: null, ut: null }).includes('Montevideo Cricket'));
     // Una sola vez: abrirla de nuevo no cambia nada.
     assert.equal(migrateCareer(c), c); assert.deepEqual(migrateCareer(old('club-v5-mezcla-m')), c);
-    for (const k of ['squad', 'credits', 'points', 'fac', 'files', 'legends', 'history', 'cal', 'day', 'season', 'rng', 'market', 'goals', 'run', 'sponsor', 'staff', 'fans', 'trust', 'signed', 'week', 'you', 'div', 'live', 'closed'] as (keyof Career)[]) assert.deepEqual(c[k], raw[k], k); assert.deepEqual(c.works, withParts(raw.works, raw.fac.estadio));
+    for (const k of ['squad', 'credits', 'points', 'fac', 'files', 'legends', 'history', 'cal', 'day', 'season', 'rng', 'goals', 'run', 'sponsor', 'staff', 'fans', 'trust', 'signed', 'week', 'you', 'div', 'live', 'closed'] as (keyof Career)[]) assert.deepEqual(c[k], raw[k], k); assert.deepEqual(c.works, withParts(raw.works, raw.fac.estadio)); assert.deepEqual(c.market, [], 'Mi Club no tiene mercado');
     // Los sobres sin abrir son los mismos, cambiados por los que van por valoración.
     const packs = (q: Career) => Object.values(q.ut!.own).reduce((a, b) => a + b, 0); assert.equal(packs(c), packs(raw)); assert.equal(c.ut!.abs, 2); assert.deepEqual(c.ut!.album, raw.ut!.album);
     // Cada uno en su lugar, con el mismo nivel; los argentinos que ya estaban siguen siendo ellos.
@@ -134,7 +134,7 @@ test('las partidas de versiones anteriores y las que no guardaban la semilla del
 });
 test('en el rugby femenino no alcanzan los clubes: el año termina igual y el siguiente ya es solo argentino', () => {
     const raw = old('club-v5-mezcla-f'); assert.ok(mixed(raw).length > clubsOf('rugby', 'f', 'ar').length - inside(raw).filter((q) => HOME.test(q)).length);
-    let c = migrateCareer(raw)!; assert.deepEqual({ ...c, ut: null }, { ...raw, ut: null, works: withParts(raw.works, raw.fac.estadio) }); assert.equal(migrateCareer(c), c); assert.ok(sound(c)); c = season(c); const d = c.div + c.closed!.move, n = nextSeason(c); clean(n);
+    let c = migrateCareer(raw)!; assert.deepEqual({ ...c, ut: null }, { ...raw, ut: null, market: [], works: withParts(raw.works, raw.fac.estadio) }); assert.equal(migrateCareer(c), c); assert.ok(sound(c)); c = season(c); const d = c.div + c.closed!.move, n = nextSeason(c); clean(n);
     assert.equal(n.divs.length, 3); assert.ok(n.divs.every((q) => q.length === 10)); assert.equal(n.div, Math.max(0, d - Math.min(2, d))); assert.equal(n.season, c.season + 1); assert.equal(n.history.length, c.history.length + 1); assert.equal(n.credits, c.credits);
     // Los rivales son otros, pero del nivel de los que le tocaban.
     assert.ok(Math.abs(rivalLevel(n) - rivalLevel(c)) < 6, `${rivalLevel(c)} a ${rivalLevel(n)}`); assert.ok(n.ex.every((q) => n.divs.flat().includes(q.club) || n.cont.includes(q.club))); assert.ok(n.ex.length >= c.ex.filter((q) => q.p.age < 34).length);

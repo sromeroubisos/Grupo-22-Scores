@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ovr, type Sport } from '../data/model.ts';
-import { advance, autoLineup, CAREER_VERSION, decide, hire, ME, migrateCareer, newCareer, nextMatch, nextSeason, purse, sign, simulateMine, type Career } from '../season/club.ts';
+import { advance, autoLineup, CAREER_VERSION, decide, hasMarket, hire, ME, migrateCareer, newCareer, nextMatch, nextSeason, purse, sign, simulateMine, staffIn, type Career } from '../season/club.ts';
 import { chances, DILEMMAS, SCOUTED, staffCost } from '../season/office.ts';
 import { known } from '../data/names.ts';
 
@@ -23,7 +23,8 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) {
         assert.deepEqual(JSON.parse(JSON.stringify(n)), n);
     });
     test(`${sport}: el cuerpo técnico cuesta por partido y se nota`, () => {
-        const c = club(sport), all = hire(hire(hire(c, 'fisico', 3), 'ojeador', 3), 'formador', 3);
+        // Con mercado, como en Modo carrera: en Mi Club no hay ojeador.
+        const c: Career = { ...club(sport), ut: null }, all = hire(hire(hire(c, 'fisico', 3), 'ojeador', 3), 'formador', 3);
         assert.equal(c.credits, all.credits); assert.ok(staffCost(all.staff, purse(all)) > purse(all) * 0.8);
         // Contratar al ojeador no cambia el mercado de hoy: trabaja desde la próxima renovación.
         assert.deepEqual(all.market, c.market); assert.equal(all.rng, c.rng);
@@ -36,6 +37,14 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) {
         assert.equal(hire({ ...c, credits: -5 }, 'fisico', 1).staff.fisico, 0);
     });
 }
+for (const sport of ['rugby', 'hockey'] as Sport[]) test(`${sport}: Mi Club no tiene mercado ni ojeador, y las partidas de antes los pierden sin perder nada más`, () => {
+    let c = club(sport); assert.ok(c.ut); assert.equal(hasMarket(c), false); assert.deepEqual(c.market, []);
+    assert.deepEqual(staffIn(c).map((q) => q.id), ['fisico', 'formador']); assert.equal(hire(c, 'ojeador', 1), c); assert.equal(hire(c, 'fisico', 1).staff.fisico, 1);
+    for (let i = 0; i < 8; i++) { c = day(c); assert.equal(c.market.length, 0); } assert.equal(nextSeason(season(c)).market.length, 0);
+    const old: Career = { ...c, market: c.squad.slice(0, 2).map((p, i) => ({ ...p, id: `yo-m9${i}` })), staff: { fisico: 2, ojeador: 3, formador: 1 } }, m = migrateCareer(old)!;
+    assert.deepEqual(m.market, []); assert.deepEqual(m.staff, { fisico: 2, ojeador: 0, formador: 1 }); assert.equal(m.credits, old.credits); assert.deepEqual(m.squad, old.squad); assert.ok(staffCost(m.staff, purse(m)) < staffCost(old.staff, purse(old)));
+    const real: Career = { ...old, ut: null }; assert.equal(hasMarket(real), true); assert.equal(staffIn(real).length, 3); assert.deepEqual(migrateCareer(real)!.staff, real.staff); assert.equal(migrateCareer(real)!.market.length, 2);
+});
 test('una partida de la versión 2 sigue donde estaba, sin objetivos a mitad de camino', () => {
     let c = club('rugby'); for (let i = 0; i < 6; i++) c = day(c);
     const { sponsor, offers, goals, run, staff, fans, ask, asked, ...old } = c;

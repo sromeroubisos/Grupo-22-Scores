@@ -130,15 +130,15 @@ test('la dificultad paga y los sueldos se cobran', () => {
     assert.ok(wages(rich) > wages(c) * 1.5);
 });
 test('comprar no alcanza para despegarse: el mercado es el de la división y los rivales crecen', () => {
-    let c = club();
+    let c: Career = { ...club(), ut: null }, bought = 0;
     for (let s = 0; s < 8; s++) {
         while (!c.closed) {
-            for (const p of c.market.slice(0, 3)) c = buy(c, p.id);
+            for (const p of c.market.slice(0, 3)) { const q = buy(c, p.id); bought += Number(q !== c); c = q; }
             assert.ok(c.market.every((p) => Math.abs(p.sk.vel) <= 99));
             c = autoLineup(c);
             if (nextMatch(c)) { const r = simulateMine(c); c = advance({ ...c, rng: r.rng }, r.played); } else c = advance(c, null);
         }
-        assert.ok(levelOf(c, ME) < rivalLevel(c) + 11, `temporada ${s + 1}: ${levelOf(c, ME)} contra ${rivalLevel(c)}`);
+        assert.ok(bought > 0); assert.ok(levelOf(c, ME) < rivalLevel(c) + 11, `temporada ${s + 1}: ${levelOf(c, ME)} contra ${rivalLevel(c)}`);
         c = nextSeason(c);
     }
 });
