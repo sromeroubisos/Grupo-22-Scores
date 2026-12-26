@@ -19,11 +19,11 @@ type Listas = Pick<Armado, 'edits' | 'teams'>;
 interface Lleva { p: Player | null }
 
 /** Una base de datos por dentro, para descargar una parte: un club, su formación o un jugador. */
-export default function Partes({ sport, base, q, onPoner, onClose }: { sport: Sport; base: Base; /** Lo armado a mano que hay hoy. */ q: Listas; /** Falso si no entró en el dispositivo. */ onPoner: (q: Listas) => boolean; onClose: () => void }) {
-    const all = [...base.edits, ...base.teams], [club, setClub] = useState<Club | null>(all.length === 1 ? all[0] : null), [lleva, setLleva] = useState<Lleva | null>(null), [otro, setOtro] = useState(false);
+export default function Partes({ sport, base, foco, q, onPoner, onClose }: { sport: Sport; base: Base; /** El jugador, si se comparte uno solo. */ foco?: Player; /** Lo armado a mano que hay hoy. */ q: Listas; /** Falso si no entró en el dispositivo. */ onPoner: (q: Listas) => boolean; onClose: () => void }) {
+    const all = [...base.edits, ...base.teams], [club, setClub] = useState<Club | null>(all.length === 1 ? all[0] : null), [lleva, setLleva] = useState<Lleva | null>(foco ? { p: foco } : null), [otro, setOtro] = useState(false);
     const [word, setWord] = useState(''), [said, setSaid] = useState(''), [why, setWhy] = useState(''), [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void } | null>(null);
     const done = (n: Listas | null, ok: string) => {
-        setAsk(null); setOtro(false); setLleva(null); setSaid(''); setWhy('');
+        setAsk(null); setOtro(false); if (!foco) setLleva(null); setSaid(''); setWhy('');
         if (!n) setWhy(`En ese plantel ya hay ${TOPE} jugadores. Elegí otro club.`); else if (onPoner(n)) setSaid(ok); else setWhy('No queda lugar en este dispositivo para guardarlo.');
     };
     const entero = (x: Club) => { const run = () => done(traerClub(q, x), `${x.name} ya está en tu juego.`); if (tuyo(q, x.id)) setAsk({ title: 'Ese club ya lo cambiaste', text: 'El tuyo se borra y queda el que descargás.', yes: 'Reemplazarlo', run }); else run(); };
@@ -37,9 +37,10 @@ export default function Partes({ sport, base, q, onPoner, onClose }: { sport: Sp
     if (club && lleva) {
         // El mismo club, si está en el juego: uno inventado por otro hay que descargarlo primero.
         const here = tuyo(q, club.id) ?? findClub(sport, club.id);
-        return <><Sheet title="¿A qué club va?" onClose={() => setLleva(null)}>
+        return <><Sheet title="¿A qué club va?" onClose={() => (foco ? onClose() : setLleva(null))}>
+            <p role="alert" className={m.bad}>{why}</p><p role="status" className={s.done}>{said}</p>
             <p>{lleva.p ? <><span translate="no">{nameOf(lleva.p)}</span> · {POS_LABEL[lleva.p.pos]}</> : <>La formación de {club.name}</>}</p>
-            <div className={`${s.actions} ${c.pie}`}>{here && <button type="button" className={s.go} onClick={() => llevar(here)}>{here.name}</button>}<button type="button" className={here ? s.alt : s.go} onClick={() => setOtro(true)}>Elegir otro club</button></div>
+            <div className={`${s.actions} ${c.pie}`}>{here && <button type="button" className={s.go} onClick={() => llevar(here)}>{here.name}</button>}<button type="button" className={here ? s.alt : s.go} onClick={() => setOtro(true)}>{here ? 'Elegir otro club' : 'Elegir un club'}</button></div>
         </Sheet>{dialog}</>;
     }
     if (club) return <><Sheet wide title={club.name} onClose={() => { setSaid(''); setWhy(''); if (all.length === 1) onClose(); else setClub(null); }}>

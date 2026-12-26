@@ -1,5 +1,6 @@
 /* La Comunidad desde la pantalla: ver lo que comparten otros, bajarlo y publicar lo propio. */
 import { MIME, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
+import type { Clase } from '@/features/primera/data/base';
 import type { Sport } from '@/features/primera/data/model';
 
 const API = '/api/juegos/comunidad', SIN = 'Estás sin conexión.', MAL = 'La Comunidad no está disponible ahora.';
@@ -13,7 +14,7 @@ async function pedir<T>(q: string | object): Promise<Vuelta<T>> {
         return r.ok && d ? { ok: true, d } : { ok: false, why: d?.error ?? MAL, sin: r.status === 401 };
     } catch { return { ok: false, why: SIN }; }
 }
-export const listar = (tipo: Tipo, sport: Sport, nuevas: boolean) => pedir<{ lista: Publicacion[] }>(`tipo=${tipo}&sport=${sport}${nuevas ? '&orden=nuevas' : ''}`);
+export const listar = (tipo: Tipo, sport: Sport, nuevas: boolean, clase?: Clase) => pedir<{ lista: Publicacion[] }>(`tipo=${tipo}&sport=${sport}${clase ? `&clase=${clase}` : ''}${nuevas ? '&orden=nuevas' : ''}`);
 export const mias = () => pedir<{ lista: Publicacion[]; apodo: string | null }>('mias=1');
 export const puntuar = (id: string, estrellas: number) => pedir<{ votos: number; estrellas: number }>({ hacer: 'puntuar', id, estrellas });
 export const avisar = (id: string) => pedir<{ ok: true }>({ hacer: 'avisar', id });

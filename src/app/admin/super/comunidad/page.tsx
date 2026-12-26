@@ -12,7 +12,7 @@ interface Fila {
     state: 'revision' | 'publicado' | 'rechazado';
     why: string | null;
     size: number;
-    summary: { clubes?: number; nuevos?: number; divisiones?: number; logos?: number; muestra?: string[] };
+    summary: { clase?: keyof typeof CLASE; clubes?: number; nuevos?: number; divisiones?: number; logos?: number; muestra?: string[] };
     downloads: number;
     created_at: string;
     autor: { nick: string } | null;
@@ -21,6 +21,7 @@ interface Fila {
     avisos: { count: number }[];
 }
 
+const CLASE = { club: 'Club', jugador: 'Jugador', torneo: 'Torneo', division: 'División' } as const;
 const ESTADO = { revision: 'En revisión', publicado: 'Publicada', rechazado: 'Rechazada' } as const;
 const PILL = { revision: 'pillWarning', publicado: 'pillSuccess', rechazado: 'pillDanger' } as const;
 const trae = (q: Fila['summary']) =>
@@ -96,7 +97,7 @@ export default function ComunidadPage() {
                             <td>
                                 <strong>{q.title}</strong>
                                 <br />
-                                {q.signed ? `De la casa, firmado ${q.signed}` : (q.autor?.nick ?? 'Sin nombre')} · {q.kind === 'base' ? 'Base de datos' : 'Logos'} ·{' '}
+                                {q.signed ? `De la casa, firmado ${q.signed}` : (q.autor?.nick ?? 'Sin nombre')} · {q.kind === 'logos' ? 'Logos' : q.summary.clase ? CLASE[q.summary.clase] : 'Base de datos'} ·{' '}
                                 {q.sport === 'hockey' ? 'Hockey' : q.sport === 'rugby' ? 'Rugby' : 'Los dos deportes'}
                             </td>
                             <td>

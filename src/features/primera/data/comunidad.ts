@@ -1,12 +1,14 @@
 /* La Comunidad: las reglas de lo que se publica, iguales en la pantalla y en el servidor. Puro. */
-import type { Cuenta } from './base.ts';
+import type { Clase, Cuenta } from './base.ts';
 import type { Sport } from './model.ts';
 
 export type Tipo = 'base' | 'logos';
 export type Estado = 'subiendo' | 'revision' | 'publicado' | 'rechazado';
+/** Lo que se comparte de a uno, en el orden de la pantalla. Se guarda como una base chica: lo que es sale de lo que trae. */
+export const CLASES: readonly Clase[] = ['club', 'jugador', 'torneo', 'division'];
 /** Cuánto puede pesar lo que se publica, y cuántas de cada tipo tiene a la vez una persona. El depósito deja hasta 100 MB por
  *  pack, pero el límite general de Supabase corta en 50: subirlo acá recién cuando se suba allá. */
-export const PESO: Record<Tipo, number> = { base: 1.2e6, logos: 50e6 }, CUPO: Record<Tipo, number> = { base: 10, logos: 3 }, POR_DIA = 12;
+export const PESO: Record<Tipo, number> = { base: 1.2e6, logos: 50e6 }, CUPO: Record<Tipo, number> = { base: 40, logos: 3 }, POR_DIA = 40;
 /** Con cuántos avisos de cuentas distintas deja de verse hasta que se revise. */
 export const AVISOS = 3;
 export const MIME: Record<Tipo, string> = { base: 'application/json', logos: 'application/zip' };

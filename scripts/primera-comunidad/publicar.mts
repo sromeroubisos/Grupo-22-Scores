@@ -22,7 +22,7 @@ const title = titulo(name); if (!file || !title || !/^[\p{L}\p{N}_.-]{3,16}$/u.t
 const tipo: Tipo = /\.zip$/i.test(file) ? 'logos' : 'base', blob = await openAsBlob(file, { type: MIME[tipo] }); if (blob.size > PESO[tipo]) no(`Pesa ${blob.size}: el tope es ${PESO[tipo]}.`);
 
 let summary: Cuenta, sport: Sport | null;
-if (tipo === 'base') { const r = leerBase(await blob.text()); if (r.ok === false) no(r.why); else { summary = contar(r.base); sport = r.base.sport; } } else {
+if (tipo === 'base') { const r = leerBase(await blob.text()); if (r.ok === false) no(r.why); else { summary = contar(r.base, r.base.sport); sport = r.base.sport; } } else {
     const all = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const))), r = await leerPack(blob, (id) => all.has(id));
     if (r.ok === false) no(r.why); else { const teams = Object.keys(r.pack.equipos).map((id) => all.get(id)!), sports = new Set(teams.map((t) => t.sport)); summary = { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }; sport = sports.size === 1 ? [...sports][0] : null; if (r.pack.malos) no(`Trae ${r.pack.malos} imágenes que no sirven.`); }
 }

@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { apropiar, ponerBase, sacarBase, type Armado, type Puesta } from '@/features/primera/data/base';
 import { esClasico, rivalDe } from '@/features/primera/data/clasicos';
-import { applyEdits, CLUBS, findClub, type Sport } from '@/features/primera/data/model';
+import { applyEdits, CLUBS, findClub, originalClub, type Sport } from '@/features/primera/data/model';
+import { torneoDe } from '@/features/primera/data/molde';
+import type { League } from '@/features/primera/season/custom';
 import { clubOf, divisionName, nextMatch, type Career } from '@/features/primera/season/club';
 import { applyDivisions, LEAGUES } from '@/features/primera/data/leagues';
 import { introVista } from './ayudas';
@@ -130,7 +132,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     /** Guarda lo que se arma a mano. Lo que se retoca de una base de la Comunidad pasa a ser propio. */
     const armar = (q: Partial<Armado>) => { const n = { ...save!, ...q }; if (q.teams || q.edits) applyEdits(sport, n.edits, n.teams); if (q.divisions) applyDivisions(sport, n.divisions); up({ ...q, ...(save!.base ? { base: apropiar(save!.base, save!, n) } : {}) }); };
     /** Pone o quita una base de la Comunidad. Si no entra en el dispositivo, queda todo como estaba. */
-    const cambiar = (q: Armado & { base: Puesta | null }) => { const n = { ...save!, ...q }; if (!store(n)) { store(save!); return false; } applyEdits(sport, n.edits, n.teams); applyDivisions(sport, n.divisions); setSave(n); return true; };
+    const cambiar = (q: Armado & { base: Puesta | null; leagues?: League[] }) => { const n = { ...save!, ...q }; if (!store(n)) { store(save!); return false; } applyEdits(sport, n.edits, n.teams); applyDivisions(sport, n.divisions); setSave(n); return true; };
     const usa = (id: string) => [save!.career, ...save!.pros, ...save!.cups, ...save!.leagues].some((q) => q && JSON.stringify(q).includes(`"${id}"`));
     /** Lo armado a mano, a mano de todos los que lo usan. El catálogo se rehace antes de guardar: la pantalla que sigue ya lo ve. */
     const taller: Taller = {
@@ -178,7 +180,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {save && screen === 'practice' && <PracticeMode sport={sport} onDebut={() => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setScreen('debut'); }} onPlay={() => setScreen('quick')} onBack={home} />}
         {save && screen === 'crear' && <Crear sport={sport} save={save} fav={dirige} nombre={(id) => LABEL[id]!} onOpen={enter} onBack={home} />}
         {save && screen === 'jugador' && <Jugador sport={sport} q={save} fav={dirige} onChange={({ edits, teams }) => armar({ edits, teams })} onBack={made} />}
-        {save && screen === 'comunidad' && <Comunidad sport={sport} uid={uid} q={save} base={save.base ?? null} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} onParte={(n) => { const q = { edits: n.edits, teams: n.teams, divisions: save.divisions }; return cambiar({ ...q, base: apropiar(save.base, save, q) }); }} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={made} />}
+        {save && screen === 'comunidad' && <Comunidad sport={sport} uid={uid} q={save} base={save.base ?? null} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} leagues={save.leagues} onParte={(n, torneo) => { const q = { edits: n.edits, teams: n.teams, divisions: n.divisions ?? save.divisions }, club = (id: string) => [...q.teams, ...q.edits].find((x) => x.id === id) ?? originalClub(sport, id); return cambiar({ ...q, base: apropiar(save.base, save, q), ...(torneo ? { leagues: [torneoDe(sport, torneo, club, { difficulty: save.prefs.difficulty, seconds: torneo.form.seven ? save.prefs.seven ?? 180 : save.prefs.seconds }, Math.floor(Math.random() * 2 ** 31)), ...save.leagues] } : {}) }); }} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={made} />}
         {save && screen === 'logos' && <Logos sport={sport} onBack={made} />}
         {save && screen === 'edits' && <ClubEdits sport={sport} own={save.teams} edits={save.edits} onChange={(edits) => armar({ edits })} onBack={made} />}
         {save && screen === 'leagues' && <LeagueMode sport={sport} leagues={save.leagues} own={save.teams} prefs={save.prefs} onChange={(leagues) => up({ leagues })} onBack={made} />}

@@ -2,6 +2,7 @@
  * La Comunidad de Primera: bases de datos y packs de logos que publica un usuario y se bajan otros.
  *
  *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&orden=nuevas → { lista }   lo aprobado, sin sesión también
+ *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&clase=club → { lista }   solo clubes. También jugador, division y torneo
  *   GET  /api/juegos/comunidad?mias=1        → { lista, apodo }   lo de esta cuenta, en cualquier estado
  *   POST { hacer: 'empezar', tipo, sport, titulo, peso } → { id, url }   adónde subir el archivo
  *   POST { hacer: 'listo', id }              → { estado }   abre lo que se subió, lo revisa y lo deja esperando
@@ -17,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { contar, leerBase, type Cuenta } from '@/features/primera/data/base';
-import { archivoDe, AVISOS, CUPO, esPuntaje, PESO, POR_DIA, promedio, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
+import { archivoDe, AVISOS, CLASES, CUPO, esPuntaje, PESO, POR_DIA, promedio, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
 import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack } from '@/features/primera/data/pack';
 import { isSuperAdmin } from '@/lib/auth/server';
@@ -50,7 +51,10 @@ export async function GET(request: NextRequest) {
         return reply({ lista: (mine.data as unknown as Row[]).map(shape), apodo: (nick.data as { nick: string } | null)?.nick ?? null });
     }
     const tipo = q.get('tipo'), sport = q.get('sport'); if (!isTipo(tipo) || !isSport(sport)) return reply({ error: 'Ese pedido no se entiende.' }, 400);
-    const ask = db.from('game_packs').select(COLS).eq('state', 'publicado').eq('kind', tipo).or(`sport.is.null,sport.eq.${sport}`);
+    const clase = CLASES.find((c) => c === q.get('clase')); if (q.get('clase') && (!clase || tipo !== 'base')) return reply({ error: 'Ese pedido no se entiende.' }, 400);
+    const all = db.from('game_packs').select(COLS).eq('state', 'publicado').eq('kind', tipo).or(`sport.is.null,sport.eq.${sport}`);
+    // Sin pedir una clase van solo las bases enteras: lo suelto tiene su lugar.
+    const ask = tipo === 'logos' ? all : clase ? all.eq('summary->>clase', clase) : all.is('summary->>clase', null);
     const { data, error } = await (q.get('orden') === 'nuevas' ? ask : ask.order('downloads', { ascending: false })).order('published_at', { ascending: false }).limit(60);
     if (error) return fail('lista', error.message);
     const lista = (data as unknown as Row[]).map(shape), me = lista.length ? await userId() : null; if (!me) return reply({ lista });
@@ -64,7 +68,7 @@ async function revisar(file: Blob, tipo: Tipo, sport: Sport | null): Promise<{ c
     if (file.size > PESO[tipo]) return { why: 'El archivo pesa demasiado.' };
     if (tipo === 'base') {
         const r = leerBase(await file.text()); if (r.ok === false) return { why: r.why };
-        return r.base.sport === sport ? { cuenta: contar(r.base), sport } : { why: 'Esa base de datos es del otro deporte.' };
+        return r.base.sport === sport ? { cuenta: contar(r.base, r.base.sport), sport } : { why: 'Esa base de datos es del otro deporte.' };
     }
     const name = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const)));
     const r = await leerPack(file, (id) => name.has(id)); if (r.ok === false) return { why: r.why };
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
 
     if (b.hacer === 'bajar') {
         if (!id) return reply({ error: 'Esa publicación no existe.' }, 404);
-        const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'x', may = await consumeRateLimit(`comunidad:${ip}`, 20, 600);
+        const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'x', may = await consumeRateLimit(`comunidad:${ip}`, 40, 600);
         if (!may.allowed) return reply({ error: 'Bajaste muchas seguidas. Probá en unos minutos.' }, 429);
         const { data: tipo, error } = await db.rpc('game_pack_hit', { p_id: id }); if (error) return fail('bajar', error.message);
         if (!isTipo(tipo)) return reply({ error: 'Esa publicación ya no está.' }, 404);

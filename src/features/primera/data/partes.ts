@@ -3,9 +3,12 @@
  * jugador. Lo que se trae queda como propio, igual que si se hubiera hecho a mano: se cambia y se saca desde Crear. Puro.
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
-import type { Armado } from './base.ts';
-import { abrir, esCreado, guardar, paisDe, plantel, ponerJugador } from './creado.ts';
-import { STARTERS, type Club, type Player, type Sport } from './model.ts';
+import type { League } from '../season/custom.ts';
+import type { Armado, Base, Clase, Pieza } from './base.ts';
+import { abrir, creados, esCreado, guardar, paisDe, plantel, ponerJugador } from './creado.ts';
+import { OWN_DIVISION } from './leagues.ts';
+import { moldeDe } from './molde.ts';
+import { findClub, STARTERS, type Club, type Player, type Sport } from './model.ts';
 
 type Listas = Pick<Armado, 'edits' | 'teams'>;
 const suelto = (...de: string[]) => `creado-${(createRng(hashSeed(de.join(':'))).state >>> 0).toString(36)}`;
@@ -30,4 +33,24 @@ export function traerFormacion(sport: Sport, q: Listas, to: Club, de: Club): Lis
 /** Un jugador, de titular en `to`. Traerlo dos veces no lo repite: cambia de club. Null si en el plantel no entra nadie más. */
 export function traerJugador(sport: Sport, q: Listas, to: Club, p: Player, de: Club): Listas | null {
     return to.gender === de.gender ? ponerJugador(sport, q, tuyo(q, to.id) ?? to, { ...p, id: esCreado(p) ? p.id : suelto(de.id, p.id), from: p.from ?? paisDe(de) }) : null;
+}
+/** Todo lo que trae una división o un torneo: lo que coincide con algo de acá queda como llega. */
+export function traerTodo(q: Armado, b: Base): Armado {
+    const l = [...b.teams, ...b.edits].reduce((n: Listas, c) => traerClub(n, c), { edits: q.edits, teams: q.teams }), put = b.divisions.reduce((n, d) => (n.some((x) => x.id === d.id) ? n.map((x) => (x.id === d.id ? d : x)) : [...n, d]), q.divisions);
+    return { ...l, divisions: put };
+}
+
+/* ---------- publicar de a uno ---------- */
+export interface Suelto { clase: Clase; id: string; nombre: string; de: Pick<Club, 'id' | 'name' | 'kit'>; pieza: Pieza }
+/** Lo que se puede publicar por separado: cada club, jugador creado, división y torneo, con los clubes que necesita para andar igual. `mio` es lo propio; `q`, todo lo que hay puesto. */
+export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado = mio): Suelto[] {
+    const mine = [...mio.teams, ...mio.edits], club = (id: string) => [...q.teams, ...q.edits].find((c) => c.id === id) ?? findClub(sport, id), nada = { edits: [] as Club[], teams: [] as Club[], divisions: [] };
+    const con = (ids: string[]) => ({ edits: q.edits.filter((c) => ids.includes(c.id)), teams: q.teams.filter((c) => ids.includes(c.id)), divisions: [] }), real = (id: string | null) => (id?.startsWith(OWN_DIVISION) ? null : id);
+    return [
+        ...mine.map((c): Suelto => ({ clase: 'club', id: c.id, nombre: c.name, de: c, pieza: { ...nada, ...con([c.id]) } })),
+        ...creados(mio).map(({ club: c, p }): Suelto => ({ clase: 'jugador', id: p.id, nombre: `${p.first} ${p.last}`.trim(), de: c, pieza: { ...con([c.id]), foco: p.id } })),
+        // Si colgaba de otra división armada acá, del otro lado queda como una liga aparte.
+        ...mio.divisions.map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter(real) } } : {}) }] } })),
+        ...leagues.flatMap((l): Suelto[] => { const torneo = l.sport === sport ? moldeDe(l, club) : null; return torneo ? [{ clase: 'torneo', id: l.id, nombre: l.name, de: torneo.teams[0], pieza: { ...con(l.teams), torneo } }] : []; }),
+    ].filter((x) => x.de);
 }
