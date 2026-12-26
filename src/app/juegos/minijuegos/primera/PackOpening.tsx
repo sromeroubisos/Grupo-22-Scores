@@ -42,17 +42,21 @@ export type CardOf = Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'
 /** Un copo de seis puntas, con dos ramitas en cada una. */
 const copo = (x: number, y: number, r: number) => [0, 60, 120, 180, 240, 300].map((g) => { const at = (d: number, t: number) => `${(x + d * r * Math.cos(((g + t) * Math.PI) / 180)).toFixed(1)} ${(y + d * r * Math.sin(((g + t) * Math.PI) / 180)).toFixed(1)}`; return `M${x} ${y}L${at(1, 0)}M${at(0.52, 0)}L${at(0.86, 24)}M${at(0.52, 0)}L${at(0.86, -24)}`; }).join('');
 const COPOS = [[166, 36, 15], [181, 74, 10], [148, 62, 9], [50, 26, 10], [18, 134, 11], [187, 112, 9], [16, 166, 9]].map(([x, y, r]) => copo(x, y, r)).join('');
+const COPOS_CHICA = [[158, 48, 26], [32, 150, 22], [184, 112, 17]].map(([x, y, r]) => copo(x, y, r)).join('');
 /** La nieve que se junta sobre el pie. */
 const NIEVE = 'M0 188Q14 180 30 187T62 186T98 188T132 185T168 188T200 185V197Q184 203 170 197T138 198T104 197T70 200T36 197T0 199Z';
+/** El dibujo del fondo, uno por cada diseño. Es el mismo en la carta grande y en la chica, donde los copos van menos y más gruesos para que se distingan. */
+const Fondo = ({ de, chica }: { de: string; chica?: boolean }) => <>{de === 'navidad' ? <path d={chica ? COPOS_CHICA : COPOS} fill="none" stroke="#fff" strokeWidth={chica ? 6 : 2.2} strokeLinecap="round" /> : de === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : de === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : de === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />) : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</>;
+/** El color del pie y su borde: la nieve en Navidad, una línea en las otras. */
+const Pie = ({ de }: { de: string }) => <><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" />{de === 'navidad' ? <path d={NIEVE} fill="#fff" /> : <path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" />}</>;
 /** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda y las especiales tienen el suyo. */
 export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean }) {
     const see = useEscala(), id = useId(), v = ovr(p), land = p.leg || (p.esp === 'mejor' && !p.club), club = land ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, flag = land && club ? teamFlag(club.id) : undefined, t = cardTier(p, see(v), c.sport), logro = p.esp === 'mejor' ? logroOf(p.club, p) : undefined, kit = club?.kit ?? c.you.kit, clip = `url(#${id})`;
     return <span className={g.front} data-tier={t.id} data-esp={p.esp}>
         <svg viewBox="0 0 200 280" aria-hidden="true"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" />
-            {t.id === 'navidad' ? <path d={COPOS} fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" /> : t.id === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : t.id === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : t.id === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />)
-                : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
+            <Fondo de={t.id} /></g><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="5" /></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={kit} p={p} /></span>
-        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" />{t.id === 'navidad' ? <path d={NIEVE} fill="#fff" /> : <path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" />}</g></svg>
+        <svg viewBox="0 0 200 280" aria-hidden="true"><g clipPath={clip}><Pie de={t.id} /></g></svg>
         <span className={g.rate}><b>{see(v)}</b></span>
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
         {club && <span className={g.crest}>{flag ? <img src={flag} alt="" width={64} height={46} loading="lazy" decoding="async" /> : <Shield name={club.name} kit={club.kit} size={64} big />}</span>}
@@ -60,13 +64,13 @@ export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean 
         <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : <>{POS_LABEL[p.pos]}{logro ? <> · {logroLabel(logro)}</> : p.esp ? PIE[p.esp] : ''}</>}</small></span>
     </span>;
 }
-/** La carta en chico, para la cancha y el banco: el color y la cara. El nombre y la valoración van al lado, que ahí adentro no se leen. */
+/** La carta en chico, para la cancha y el banco: el mismo diseño, con la cara y el puntaje. El nombre va afuera, que ahí adentro no se lee. */
 export function CartaChica({ c, p, v, off }: { c: CardOf; p: Player; /** El puntaje que lleva escrito. */ v: number; /** Está fuera de su puesto: el puntaje va en rojo. */ off?: boolean }) {
-    const see = useEscala(), id = useId(), club = p.leg ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, t = cardTier(p, see(ovr(p)), c.sport);
+    const see = useEscala(), id = useId(), club = p.leg || (p.esp === 'mejor' && !p.club) ? landTeam(p) : p.club ? findClub(c.sport, p.club) : undefined, t = cardTier(p, see(ovr(p)), c.sport), clip = `url(#${id})`;
     return <span className={`${g.front} ${g.chica}`} data-tier={t.id} aria-hidden="true">
-        <svg viewBox="0 0 200 280"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={`url(#${id})`}><path d="M0 0h200v280H0z" fill="var(--c)" />{[-40, 60, 160].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 80} L100 ${y + 40} 0 ${y + 80}Z`} fill="var(--c2)" />)}</g></svg>
+        <svg viewBox="0 0 200 280"><clipPath id={id}><path d={SHAPE} /></clipPath><g clipPath={clip}><path d="M0 0h200v280H0z" fill="var(--c)" /><Fondo de={t.id} chica /></g></svg>
         <span className={g.shot}><Face shot="busto" sport={c.sport} female={c.gender === 'f'} kit={club?.kit ?? c.you.kit} p={p} /></span>
-        <svg viewBox="0 0 200 280"><path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="9" /></svg>
+        <svg viewBox="0 0 200 280">{(p.leg || p.esp) && <g clipPath={clip}><g transform="translate(0 34)"><Pie de={t.id} /></g></g>}<path d={SHAPE} fill="none" stroke="var(--e)" strokeWidth="9" /></svg>
         <b className={g.vale} data-off={off || undefined}>{v}</b>
     </span>;
 }
