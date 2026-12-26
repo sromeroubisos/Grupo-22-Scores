@@ -481,7 +481,7 @@ function realSquad(sport: Sport, club: Club, level: number, formation: string, r
     const out = l.map((p, i) => (at(i) === 'ARG' ? p : { ...p, from: at(i) }));
     const more = spare(club.id, l);
     for (let i = 0; i < 3; i++) { const p = makePlayer(rng, `${club.id}-x${i}`, more[i] ?? rng.pick(POSITIONS[sport]), level - 5, club.gender, rng.int(18, 22), land); if (land !== 'ARG') p.from = land; out.push(rename(rng, p, club.gender, lasts, fulls)); }
-    const all = realNames(club.id, out, 0); return sport === 'rugby' && club.gender === 'm' ? withPros(club.id, all, STARTERS.rugby) : all;
+    const all = realNames(club.id, out, 0); return sport === 'rugby' && club.gender === 'm' ? withPros(club.id, all, STARTERS.rugby).map((p) => (p.from || land === 'ARG' ? p : { ...p, from: land })) : all;
 }
 /** La copa que esa división comparte con otras, si la hay. */
 const commonOf = (c: Pick<Career, 'real'>, div: number) => c.real?.cups?.find((q) => q.in.includes(c.real!.tiers[div]?.id));

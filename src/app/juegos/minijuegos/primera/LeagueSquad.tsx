@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { bestTeam, nameOf, POS_LABEL } from '@/features/primera/data/model';
 import { clubIn, daySize, leagueSquad, setLeagueSquad, type League } from '@/features/primera/season/custom';
 import type { Club } from '@/features/primera/data/model';
@@ -14,7 +14,7 @@ import k from './menu.module.css';
 /** El plantel de los equipos que manejás en una liga o un torneo de época: quiénes juegan y quiénes esperan. Tocar uno y después otro los cambia. */
 export default function LeagueSquad({ l, own, onChange }: { l: League; own: Club[]; onChange: (l: League) => void }) {
     const mine = l.humans.filter((id) => clubIn(l, id, own)), [who, setWho] = useState(mine[0]), me = mine.includes(who) ? who : mine[0], [sel, setSel] = useState<string | null>(null), see = useEscala();
-    const team = useMemo(() => leagueSquad(l, me, own), [l, me, own]), list = team.players, i = list.findIndex((p) => p.id === sel), p = list[i], day = daySize(l);
+    const team = leagueSquad(l, me, own), list = team.players, i = list.findIndex((p) => p.id === sel), p = list[i], day = daySize(l);
     useBack(p ? () => setSel(null) : null);
     const save = (ids: string[] | null) => { onChange(setLeagueSquad(l, me, ids)); setSel(null); };
     const tap = (j: number) => {

@@ -76,7 +76,7 @@ test('desde las nacionales el playoff de la 6 se ve terminado y los que bajan va
     const next = nextSeason(c); assert.equal(next.div, 5); assert.equal(GRUPOS[myGroup(next)!].zona, 0); assert.ok([f.h, f.a].every((id) => next.divs[4].includes(id))); whole(next);
 });
 test('el último del grupo baja y el que termina antes se queda', () => {
-    let c = season(at(club(9, 14), 15)); assert.equal(c.closed!.pos, 10); assert.equal(c.closed!.move, 1); const next = nextSeason(c); assert.equal(next.div, 6); assert.equal(myGroup(next), 9); whole(next);
+    const c = season(at(club(9, 14), 15)); assert.equal(c.closed!.pos, 10); assert.equal(c.closed!.move, 1); const next = nextSeason(c); assert.equal(next.div, 6); assert.equal(myGroup(next), 9); whole(next);
     for (let seed = 1; seed <= 3; seed++) { const q = season(club(9, seed)); if (q.closed!.pos < 10) assert.ok(q.closed!.move <= 0, `${q.closed!.pos}.º`); }
 });
 test('los mejores segundos: se eligen por la tabla y completan dieciséis', () => {
