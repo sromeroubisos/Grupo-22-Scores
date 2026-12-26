@@ -19,6 +19,8 @@ const FRICTION = 2.7;
 /** El golpe del córner corto, a ras del piso. */
 const LOW = 0.2;
 const G = 9.8;
+/** Cuánto corre el viento a la bocha que va por el aire: poco, es chica y pesada. */
+const WIND = 0.1;
 
 /** ¿Está dentro del área que ataca quien va hacia `at`? */
 export const inD = (x: number, z: number, at: number) => { const dx = L - x * at, dz = Math.max(0, Math.abs(z) - GW); return dx >= 0 && dx * dx + dz * dz < D * D; };
@@ -506,6 +508,7 @@ export class HockeyMatch extends Match {
         const b = this.ball;
         if (b.holder >= 0) return;
         b.x += b.vx * DT; b.z += b.vz * DT; b.y += b.vy * DT;
+        if (this.air && b.y > 0.05) { b.vx += this.wind.x * WIND * DT; b.vz += this.wind.z * WIND * DT; }
         if (b.y > 0.05 || b.vy > 0) b.vy -= G * DT;
         if (b.y < 0.04 && b.vy < -1.5 && this.air) { b.vx *= 0.4; b.vz *= 0.4; } // al picar pierde casi todo el envión
         if (b.y < 0.04) { b.y = 0.04; b.vy = b.vy < -1.5 ? -b.vy * 0.35 : 0; }
@@ -1024,9 +1027,9 @@ export class HockeyMatch extends Match {
     }
     private lob(c: Body, o: { q: Body; x: number; z: number; T: number }) {
         const ux = o.x - c.x, uz = o.z - c.z, risky = this.closeBy(c, ux, uz), sd = 0.7 + (1 - c.man) * 3;
-        const x = clamp(o.x + this.rng.normal(0, sd, -4, 4), -L + 1, L - 1), z = clamp(o.z + this.rng.normal(0, sd, -4, 4), -W + 1, W - 1), b = this.ball;
+        let x = clamp(o.x + this.rng.normal(0, sd, -4, 4), -L + 1, L - 1), z = clamp(o.z + this.rng.normal(0, sd, -4, 4), -W + 1, W - 1); const b = this.ball, drift = (WIND * o.T * o.T) / 2;
         this.hit(c, x - c.x, z - c.z, 13, 0); this.back = -1;
-        b.vx = (x - b.x) / o.T; b.vz = (z - b.z) / o.T; b.vy = (G * o.T) / 2;
+        b.vx = (x - b.x) / o.T; b.vz = (z - b.z) / o.T; x += this.wind.x * drift; z += this.wind.z * drift; b.vy = (G * o.T) / 2;
         this.pose(c, 'scoop');
         if (risky) { this.foul(c, 'Bocha peligrosa', false); return; }
         // La máquina a veces se apura y se mete.

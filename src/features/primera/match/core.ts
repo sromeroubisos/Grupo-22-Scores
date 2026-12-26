@@ -3,7 +3,7 @@
  * x corre a lo largo de la cancha, z a lo ancho, y para arriba. Paso fijo de 1/60.
  */
 import { between, goalOf, type Pace } from './adapt.ts';
-import { createRng, type Rng } from '../../career/engine/random.ts';
+import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
 
 export const DT = 1 / 60;
@@ -131,6 +131,11 @@ export interface LateStart {
 }
 /** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
 export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }
+/** Con lluvia casi siempre sopla: suave, de 4 a 14 km/h, y uno de cada seis partidos medio, hasta 22. Tiene su propio azar: no mueve el del partido. */
+export function windOf(seed: number): { x: number; z: number } {
+    const r = createRng(hashSeed(`viento:${seed}`)), v = r.chance(1 / 6) ? r.float(4, 6) : r.float(1.2, 4), a = r.float(0, Math.PI * 2);
+    return { x: Math.cos(a) * v, z: Math.sin(a) * v };
+}
 export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
@@ -152,8 +157,6 @@ export abstract class Match {
      * `errados` queda en 0. Los metros van con decimales: se redondean al mostrarlos. Es solo contar: no decide nada.
      */
     planilla: Record<string, Planilla> = {};
-    /** El viento del partido, en metros por segundo sobre los ejes de la cancha. */
-    readonly wind: { x: number; z: number } = { x: 0, z: 0 };
     subs: [number, number] = [0, 0];
     phase = 'start';
     /** Segundos dentro de la fase. */
@@ -183,14 +186,16 @@ export abstract class Match {
         this.shake = Math.max(this.shake, 0.14 + 0.4 * this.blow.v);
     }
     human: Side | -1;
-    /** Llueve. */
+    /** Llueve: pelota y cancha mojadas durante todo el partido. */
     readonly wet: boolean;
+    /** El viento, en metros por segundo sobre los ejes de la cancha: el mismo todo el partido, así que un tiempo se juega a favor y el otro en contra. En seco no hay. */
+    readonly wind: { x: number; z: number };
 
     constructor(home: MatchTeam, away: MatchTeam, opt: MatchOptions) {
         this.teams = [home, away];
         this.opt = opt;
         this.human = opt.human;
-        this.wet = opt.weather === 'lluvia';
+        this.wet = opt.weather === 'lluvia'; this.wind = this.wet ? windOf(opt.seed) : { x: 0, z: 0 };
         this.rng = createRng(opt.seed);
     }
 

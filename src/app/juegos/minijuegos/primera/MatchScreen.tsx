@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
 import { awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Side, type Stats } from '@/features/primera/match/core';
 import { createMatch } from '@/features/primera/match/run';
@@ -48,7 +48,7 @@ export interface MatchProps {
     /** Partido suelto: otra vez los mismos equipos. Con `easy`, en Fácil. */ onAgain?: (easy: boolean) => void;
 }
 interface Hud {
-    sig: string; score: [number, number]; period: string; notice: Notice | null; meter: Match['meter']; choices: Match['choices'];
+    sig: string; score: [number, number]; period: string; notice: Notice | null; meter: Match['meter']; /** El viento del partido, en km/h. */ wind: number; choices: Match['choices'];
     labels: [string, string, string, string]; /** El choque, en rugby. */ bump: string; who: { n: string; name: string; st: number } | null; phase: string; en: Situacion; replay: boolean; over: boolean;
     /** Ventaja que se está jugando, para que quede a la vista mientras dure. */ adv: { team: Side; what: string } | null; /** Qué se cobró, mientras se decide o se patea. */ asking: string;
     /** Los que cumplen una tarjeta. */ outs: { id: string; team: Side; name: string; card: Card; left: number }[];
@@ -225,8 +225,9 @@ function Reloj({ m, r, aguja }: { m: NonNullable<Match['meter']>; r: NonNullable
             <svg viewBox="0 0 120 70" aria-hidden="true"><path d={tramo(-0.2, 1)} /><path d={tramo(r.red, 1)} data-t="rojo" /><path d={tramo(-r.half, r.half)} data-t="verde" />
                 {m.lo !== undefined && <path d={tramo(m.lo - 0.008, m.lo + 0.008)} data-t="justo" />}{r.pw !== undefined && <path d={tramo(r.pw - 0.008, r.pw + 0.008)} data-t="fija" />}
                 <g ref={aguja} transform={`rotate(${grados(m.v)} 60 62)`}><path d="M57.6 62L60 13l2.4 49z" data-t="aguja" /></g><circle cx="60" cy="62" r="5" /></svg>
-            <p><b>{r.wind} km/h</b><small><svg viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: `${r.to}deg` }}><path d="M12 2l7 9h-4.5v11h-5V11H5z" /></svg>viento</small></p></div></div>;
+            <p><b>{r.wind} km/h</b><small><Flecha to={r.to} />viento</small></p></div></div>;
 }
+const Flecha = ({ r, to }: { r?: RefObject<SVGSVGElement | null>; to?: number }) => <svg ref={r} viewBox="0 0 24 24" aria-hidden="true" style={to === undefined ? undefined : { rotate: `${to}deg` }}><path d="M12 2l7 9h-4.5v11h-5V11H5z" /></svg>;
 /** Lo que dura el golpe a los palos en cámara lenta, en segundos de partido. */
 const STRIKE = 0.22;
 type Extra = Match & { longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
@@ -264,7 +265,7 @@ export default function MatchScreen(props: MatchProps) {
 }
 function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
     const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, retro, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip } = props;
-    const meterBox = useRef<HTMLDivElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
+    const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
     const keys = useRef(new Set<string>()), stick = useRef({ x: 0, y: 0, on: false }), touch = useRef(new Set<string>());
@@ -547,6 +548,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
             const bar = m.meter && was && was.kind === m.meter.kind && was.label === m.meter.label && Math.abs(was.v - m.meter.v) < 0.3 ? mix(was.v, m.meter.v) : m.meter?.v ?? 0;
             if (meterEl.current && m.meter) { const v = `${(bar * 100).toFixed(1)}%`; if (m.meter.kind === 'reloj') meterEl.current.setAttribute('transform', `rotate(${grados(bar)} 60 62)`); else if (meterEl.current.tagName === 'I') meterEl.current.style.left = v; else meterEl.current.style.width = v; }
+            // La flecha del viento, como se ve desde la cámara: para arriba es para el fondo.
+            if (vientoEl.current) { const [fx, fz] = scene.fwd, { x, z } = m.wind; vientoEl.current.style.rotate = `${Math.round((Math.atan2(z * fx - x * fz, x * fx + z * fz) * 180) / Math.PI)}deg`; }
             // La barra del ruck, el maul y el scrum va arriba de la montonera, no en un rincón.
             const box = meterBox.current, pile = (m as Extra).ruck ?? (m as Extra).maul ?? (m.phase === 'scrum' ? m.camAt : null);
             if (box) { const at = pile && ['ruck', 'maul', 'scrum'].includes(m.phase) ? scene.project(pile.x, 2.7, pile.z) : null; if (at) { box.style.left = `${Math.min(0.72, Math.max(0.28, at[0])) * 100}%`; box.style.top = `${Math.min(0.6, Math.max(0.2, at[1])) * 100}%`; } else if (box.style.left) { box.style.left = ''; box.style.top = ''; } }
@@ -568,7 +571,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, u?.i, m.phase, !!rp, m.over, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), JSON.stringify(outs)].join('|');
                 if (sig !== hudSig) { hudSig = sig;
                 if (m.notice && m.notice.id !== told.current.id) told.current = { id: m.notice.id, why: WHY[sport][m.notice.text] && human >= 0 && !seriesOf(m) && firstTime(sport, m.notice.text) ? reason(sport, m.notice) : '' };
-                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, choices: m.choices, labels, bump: (m as Extra).bump ?? '', arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
+                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: (m as Extra).bump ?? '', arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
             }
         };
         raf = requestAnimationFrame(frame);
@@ -740,7 +743,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button> : null}
                 {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || hud.notice.sub) && <span>{hud.why || hud.notice.sub}</span>}</div>}
                 {hud.meter?.reloj && !hud.replay && <Reloj m={hud.meter} r={hud.meter.reloj} aguja={(q) => { meterEl.current = q as unknown as HTMLElement; }} />}
-                {hud.meter && !hud.meter.reloj && !hud.replay && <div ref={meterBox} className={s.meter} data-near={sport === 'rugby' && ['ruck', 'maul', 'scrum'].includes(hud.phase) ? '' : undefined} hidden={sport === 'hockey' && coarse && hud.meter.kind === 'power' && hud.phase !== 'place' && hud.phase !== 'set'} data-high={(sport === 'rugby' && hud.meter.kind === 'power') || hud.phase === 'place' || hud.phase === 'set' || (sport === 'hockey' && hud.meter.kind === 'timing') || undefined}><span>{hud.meter.alert ?? hud.meter.label}{hud.meter.left !== undefined && <b className={s.left} data-late={hud.meter.left <= 5 || undefined}>{hud.meter.left} s</b>}</span><div className={s.bar} data-men={hud.meter.men ? hud.meter.kind : undefined}>
+                {hud.meter && !hud.meter.reloj && !hud.replay && <div ref={meterBox} className={s.meter} data-near={sport === 'rugby' && ['ruck', 'maul', 'scrum'].includes(hud.phase) ? '' : undefined} hidden={sport === 'hockey' && coarse && hud.meter.kind === 'power' && hud.phase !== 'place' && hud.phase !== 'set'} data-high={(sport === 'rugby' && hud.meter.kind === 'power') || hud.phase === 'place' || hud.phase === 'set' || (sport === 'hockey' && hud.meter.kind === 'timing') || undefined}><span>{hud.meter.alert ?? hud.meter.label}{hud.meter.left !== undefined && <b className={s.left} data-late={hud.meter.left <= 5 || undefined}>{hud.meter.left} s</b>}{hud.wind > 0 && hud.meter.kind === 'power' && <small className={s.viento}><Flecha r={vientoEl} />{hud.wind} km/h</small>}</span><div className={s.bar} data-men={hud.meter.men ? hud.meter.kind : undefined}>
                     {hud.meter.lo !== undefined && <em style={{ left: `${Math.max(0, hud.meter.lo) * 100}%`, width: `${(Math.min(1, hud.meter.hi ?? 1) - Math.max(0, hud.meter.lo)) * 100}%` }} />}
                     {hud.meter.kind === 'aim' || hud.meter.lo !== undefined ? <i ref={meterEl} /> : <u ref={meterEl} />}
                 </div>{hud.meter.men && <><b className={`${s.men} ${s.ta}`}>{hud.meter.men[0]}</b><b className={`${s.men} ${s.tb}`}>{hud.meter.men[1]}</b></>}</div>}
