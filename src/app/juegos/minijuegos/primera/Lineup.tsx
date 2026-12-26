@@ -55,6 +55,6 @@ function One({ sport, female, team, rival, kits: [worn, theirs], title, onDone, 
         </div>
         <aside className={s.band}><small>{title}</small><Crest id={team.id} name={team.name} kit={team.kit} size={64} /><strong key={at} role="status">{line?.name ?? (at < 0 ? 'Formación' : 'El equipo')}</strong></aside>
         {onRival && <button type="button" className={s.toRival} onClick={(e) => { e.stopPropagation(); onRival(); }}>Ver rival</button>}
-        <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); onDone(); }}>Saltar</button>
+        <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); onDone(); }}>Saltear</button>
     </section>;
 }
