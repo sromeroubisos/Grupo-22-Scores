@@ -695,3 +695,40 @@ test('despacio se mueve mirando la pelota, y corriendo mira para donde va', () =
     }
     assert.ok(slow > 1000 && back / slow < 0.12, `de espaldas ${back / slow}`); assert.ok(fast > 1000 && ahead / fast > 0.9, `corriendo derecho ${ahead / fast}`);
 });
+
+test('la barra del ruck dice los hombres de cada uno y se inclina para el que empuja más', () => {
+    let seen = 0, lean = 0;
+    for (let s = 0; s < 40; s++) for (const human of [0, 1] as Side[]) {
+        const { m } = make(s, 'normal', human), g = m as unknown as Inside & { inRuck(t: Side): Body[]; weight(l: Body[]): number }, at = m.att(human), c = m.bodies[human * 15 + 11], d = m.bodies[(1 - human) * 15 + 12];
+        m.bodies.forEach((b, k) => { b.x = b.team === human ? -at * 3 : at * 4; b.z = ((k % 15) - 7) * 1.4; });
+        c.x = 0; c.z = 0; d.x = at * 0.5; d.z = 0; c.lock = d.lock = 1.6; m.poss = human; g.setRuck(c); m.ruck!.fish = 99;
+        // La barra se calcula en medio del paso: tiene que coincidir con lo que había justo antes o justo después.
+        const i = emptyInput(), look = () => { const a = g.inRuck(0), b = g.inRuck(1); return { men: [a.length, b.length], edge: g.weight(a) - g.weight(b) }; };
+        for (;;) {
+            const was = look(); m.step(i); if (m.phase !== 'ruck') break;
+            const q = m.meter!, now = [was, look()].find((x) => x.men.join() === q.men!.join() && Math.abs(Math.min(0.94, Math.max(0.06, 0.5 + x.edge * 0.13)) - q.v) < 1e-9);
+            assert.equal(q.kind, 'mash'); assert.ok(now, `${q.men} y ${q.v} no son los del ruck`); if (now.edge) lean++;
+            if (!q.men![human]) assert.equal(q.label, 'Sumá gente o te la roban');
+            seen++;
+        }
+    }
+    assert.ok(seen > 1000 && lean > 300, `${seen} y ${lean}`);
+});
+
+test('cuando se roba una pelota, el aviso dice por qué y los números son los de verdad', () => {
+    const why = new Set<string>();
+    for (let s = 0; s < 480; s++) {
+        const { m } = ruck(s, 0), g = m as unknown as Inside & { inRuck(t: Side): Body[] }, i = emptyInput();
+        // Según la vuelta llegan todos a limpiar, no llega nadie, o llega uno solo contra varios.
+        const own = m.ruck!.joined.filter((k) => m.bodies[k].team === 0), late = s % 3 === 0 ? [] : s % 3 === 1 ? own : own.slice(1);
+        for (const k of late) m.bodies[k].lock = 9;
+        if (s % 3 === 2) { m.ruck!.fish = 99; (g as unknown as { commit(t: Side): boolean }).commit(1); (g as unknown as { commit(t: Side): boolean }).commit(1); }
+        let men: [number, number] = [0, 0];
+        while (m.phase === 'ruck') { men = [g.inRuck(0).length, g.inRuck(1).length]; m.step(i); }
+        if (m.notice?.text !== 'Pelota robada') continue;
+        const t = m.notice.sub!; why.add(t.replace(/\d/g, '#').replace(/^La pescó .+/, 'La pescó'));
+        const n = /^Eran (\d) contra (\d)$/.exec(t); if (n) assert.ok(+n[1] > +n[2] && Math.abs(+n[1] - men[1]) <= 1 && Math.abs(+n[2] - men[0]) <= 1, `${t} con ${men}`);
+        if (t === 'Nadie llegó a limpiar') assert.equal(men[0], 0);
+    }
+    for (const t of ['La pescó', 'Nadie llegó a limpiar', 'Eran # contra #']) assert.ok(why.has(t), `faltó «${t}»: ${[...why]}`);
+});

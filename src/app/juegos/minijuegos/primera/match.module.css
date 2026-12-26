@@ -69,6 +69,10 @@
 
 /* La barra del ruck, el maul y el scrum se dibuja encima de la montonera: la pantalla le da el lugar en cada cuadro. */
 .stage .meter[data-near] { bottom: auto; top: 30%; translate: -50% -100%; width: 210px; font-size: 14px; } .meter[data-near] .bar { height: 16px; margin-top: 4px; }
+.bar[data-men='mash'] { background: var(--kb); } .bar[data-men='mash'] u { background: var(--ka); border-right: 3px solid #fff; box-sizing: border-box; }
+.bar[data-men='mash']::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .45); }
+/* Cuántos hombres metió cada equipo, con su color, a los costados de la barra. */
+.men { position: absolute; bottom: 0; right: calc(100% + 4px); box-sizing: border-box; min-width: 28px; height: 24px; margin-bottom: -4px; padding: 0 6px; display: grid; place-items: center; font-size: 16px; line-height: 1; text-shadow: none; font-variant-numeric: tabular-nums; border: 2px solid #fff; border-radius: 5px; } .men + .men { right: auto; left: calc(100% + 4px); }
 .stage .meter[hidden] { display: none; }
 .left { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 5px; color: #14181a; background: #fff; text-shadow: none; font-variant-numeric: tabular-nums; } .left[data-late] { background: #ffe14d; }
 .stage .alert { position: absolute; left: 50%; top: 22%; translate: -50% 0; margin: 0; padding: 5px 14px; font-weight: 800; font-size: 16px; background: rgba(10, 16, 18, .84); border-radius: 6px; pointer-events: none; }

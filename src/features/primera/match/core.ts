@@ -102,7 +102,7 @@ export interface Score { team: Side; kind: string; who: string; minute: number; 
 export interface Stats { poss: number; terr: number; a: number; b: number; c: number; d: number }
 export interface Choice { id: string; label: string; hint?: string; key: 'a' | 'b' | 'c' | 'd' }
 /** Lo que la pantalla tiene que dibujar encima de la cancha. */
-export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a'; /** Segundos que quedan para decidir. */ left?: number }
+export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a'; /** Segundos que quedan para decidir. */ left?: number; /** En el ruck, cuántos hombres metió cada equipo. */ men?: [number, number] }
 /** Práctica sin reloj: la cancha libre o una jugada que se repite hasta que salís. */
 export type Practice = 'cancha' | 'palos' | 'scrum' | 'line' | 'corto' | 'duelo' | 'atajar';
 export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: string }[]> = {
