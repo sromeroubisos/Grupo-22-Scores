@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quite, type Stick } from '../match/quite.ts';
+import { pulse, quite, REACH, SWEET, type Stick } from '../match/quite.ts';
 
 /** La rival corre para la derecha con la bocha adelante; la defensora está donde digan. */
 const c: Stick = { x: 0, z: 0, vx: 5, vz: 0, dir: 0 }, ball = { x: 0.6, z: 0.2 };
@@ -26,4 +26,9 @@ test('si llega lanzada y falla, queda más pasada', () => {
 });
 test('siempre da números sanos y la bocha sale con una fuerza creíble', () => {
     for (let a = 0; a < 6.3; a += 0.4) for (const d of [0.3, 1, 2.1]) for (const v of [0, 6]) for (const r of [-1, 0, 1]) { const q = quite({ x: Math.cos(a) * d, z: Math.sin(a) * d, vx: v, vz: 0, dir: a + 2 }, c, ball, r), s = Math.hypot(q.vx, q.vz); assert.ok(s > 1 && s < 5 && q.keep > 0.3 && q.keep < 0.8 && q.foul < 0.4 && q.lock < 1, `${a} ${d} ${v}`); }
+});
+test('el pulso premia entrar cerca y una vez: estirarse o apretar sin parar resta y es más falta', () => {
+    const ok = pulse(1, 0), far = pulse(REACH, 0), mash = pulse(1, 3);
+    assert.ok(ok.edge > 0 && ok.foul < 0); assert.deepEqual(pulse(SWEET, 0), ok, 'adentro del aro da lo mismo');
+    assert.ok(far.edge < ok.edge - 0.15 && far.foul > ok.foul); assert.ok(mash.edge < far.edge && mash.foul > far.foul); assert.deepEqual(pulse(1, 9), mash, 'tiene piso');
 });

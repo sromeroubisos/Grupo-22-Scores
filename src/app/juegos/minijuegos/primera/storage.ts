@@ -11,7 +11,7 @@ import type { League } from '@/features/primera/season/custom';
 const SCHEMA = 2;
 /** Carreras guardadas a la vez. */
 export const MAX_PROS = 4;
-export interface Prefs { difficulty: Difficulty; seconds: number; /** Duración del seven, que es más corto. */ seven?: number; /** Ya jugó su primer partido. */ met?: boolean }
+export interface Prefs { difficulty: Difficulty; seconds: number; /** Duración del seven, que es más corto. */ seven?: number; /** El partido rápido se juega con lluvia. */ lluvia?: boolean; /** Ya jugó su primer partido. */ met?: boolean }
 export interface Save {
     v: number; sport: Sport;
     /** Mi Club: el que fundaste. */ career: Career | null;

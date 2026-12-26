@@ -100,9 +100,13 @@ export type Sfx = 'whistle' | 'long' | 'kick' | 'hit' | 'pass' | 'roar' | 'ooh' 
 export interface Notice { text: string; sub?: string; tone: Tone; id: number }
 export interface Score { team: Side; kind: string; who: string; minute: number; points: number; pid: string }
 export interface Stats { poss: number; terr: number; a: number; b: number; c: number; d: number }
+/** Lo que hizo un jugador en un partido. */
+export interface Planilla { tackles: number; errados: number; metros: number; quiebres: number; pases: number; robos: number; perdidas: number; penales: number }
 export interface Choice { id: string; label: string; hint?: string; key: 'a' | 'b' | 'c' | 'd' }
 /** Lo que la pantalla tiene que dibujar encima de la cancha. */
-export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing'; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a'; /** Segundos que quedan para decidir. */ left?: number; /** En el ruck, cuántos hombres metió cada equipo. */ men?: [number, number] }
+/** El reloj de la patada a los palos: dónde empieza el rojo, media zona verde, la fuerza ya fijada, los metros y el viento (km/h y hacia dónde va, en grados desde adelante). */
+export interface Reloj { red: number; half: number; pw?: number; far: number; wind: number; to: number }
+export interface Meter { kind: 'power' | 'aim' | 'mash' | 'timing' | 'reloj'; reloj?: Reloj; v: number; lo?: number; hi?: number; label: string; /** Lo que hay que leer aunque la barra vaya en el botón. */ alert?: string; /** De qué botón es la carga. */ key?: 'a'; /** Segundos que quedan para decidir. */ left?: number; /** En el ruck, cuántos hombres metió cada equipo. */ men?: [number, number] }
 /** Práctica sin reloj: la cancha libre o una jugada que se repite hasta que salís. */
 export type Practice = 'cancha' | 'palos' | 'scrum' | 'line' | 'corto' | 'duelo' | 'atajar';
 export const PRACTICES: Record<Sport, { id: Practice; label: string; hint: string }[]> = {
@@ -127,7 +131,7 @@ export interface LateStart {
 }
 /** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
 export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }
-export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart }
+export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
 export interface Change { slot: number; bench: number }
@@ -142,6 +146,14 @@ export abstract class Match {
     score: [number, number] = [0, 0];
     scores: Score[] = [];
     stats: [Stats, Stats] = [{ poss: 0, terr: 0, a: 0, b: 0, c: 0, d: 0 }, { poss: 0, terr: 0, a: 0, b: 0, c: 0, d: 0 }];
+    /**
+     * Lo de cada uno, por `Player.id`: están todos los que pisaron la cancha, también los que no hicieron nada. `penales` son los que comete, no los que
+     * le hacen. En hockey `tackles` son los quites ganados, `quiebres` los regates (la rival fue al quite y falló), `penales` las faltas que comete y
+     * `errados` queda en 0. Los metros van con decimales: se redondean al mostrarlos. Es solo contar: no decide nada.
+     */
+    planilla: Record<string, Planilla> = {};
+    /** El viento del partido, en metros por segundo sobre los ejes de la cancha. */
+    readonly wind: { x: number; z: number } = { x: 0, z: 0 };
     subs: [number, number] = [0, 0];
     phase = 'start';
     /** Segundos dentro de la fase. */
@@ -171,11 +183,14 @@ export abstract class Match {
         this.shake = Math.max(this.shake, 0.14 + 0.4 * this.blow.v);
     }
     human: Side | -1;
+    /** Llueve. */
+    readonly wet: boolean;
 
     constructor(home: MatchTeam, away: MatchTeam, opt: MatchOptions) {
         this.teams = [home, away];
         this.opt = opt;
         this.human = opt.human;
+        this.wet = opt.weather === 'lluvia';
         this.rng = createRng(opt.seed);
     }
 
@@ -194,12 +209,27 @@ export abstract class Match {
     }
     /** Las habilidades que usa el cuerpo: las del jugador, con la pena de jugar fuera de puesto. */
     protected dress(b: Body) {
-        const p = b.p;
+        const p = b.p; this.hoja(p);
         const pen = clamp((ovrAt(p, p.pos) - ovrAt(p, b.pos)) * (p.pos === b.pos ? 0 : 0.5), 0, 30);
         const tired = 1 - (100 - p.energy) * 0.0016;
         for (const k of ['vel', 'fue', 'man', 'pie', 'def', 'res'] as const) b[k] = clamp((p.sk[k] - pen) * tired, 8, 99) / 100;
         b.cap = 0.4 + 0.6 * this.fuelOf(p); b.st = Math.min(0.55 + 0.45 * (p.energy / 100), b.cap);
     }
+    private hoja(p: Player): Planilla { return this.planilla[p.id] ??= { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0 }; }
+    /** Le anota algo a uno. */
+    protected anota(p: Player, k: keyof Planilla, n = 1) { this.hoja(p)[k] += n; }
+    /** Quién la lleva, desde dónde, hasta dónde llegó y para qué lado ataca: con eso salen los metros de cada corrida. */
+    private lleva: Player | null = null; private desde = 0; protected hasta = 0; private rumbo = 1;
+    /** Si lo que se corre ahora cuenta para la planilla. */
+    protected get cuenta() { return this.phase === 'play'; }
+    /** Una vez por paso, con todos ya ubicados: cuando cambia de manos cierra una corrida y abre otra. Si al que la lleva lo cambian, también. */
+    private corrida() {
+        const h = this.ball.holder, b = h >= 0 && this.cuenta ? this.bodies[h] : null, p = b ? b.p : null;
+        if (p !== this.lleva) { this.cierra(); if (b) { this.lleva = p; this.desde = b.x; this.rumbo = this.att(b.team); } }
+        if (b) this.hasta = b.x;
+    }
+    /** Terminó la corrida: valen los metros que ganó. El que terminó más atrás no resta. */
+    protected cierra() { const p = this.lleva; if (!p) return; this.lleva = null; const m = (this.hasta - this.desde) * this.rumbo; if (m > 0) this.anota(p, 'metros', m); }
     /** Cuánto le queda a cada uno para el resto del partido, de 0 a 1, por id. Arranca en su energía y no vuelve en la cancha. */
     private readonly fuel = new Map<string, number>();
     fuelOf(p: Player) { return this.fuel.get(p.id) ?? p.energy / 100; }
@@ -354,9 +384,9 @@ export abstract class Match {
     /** Mueve un cuerpo hacia su destino con aceleración; frena al llegar. */
     protected seek(b: Body, frac = b.run) {
         const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
-        // El que ya está parado no sale por un ajuste de medio metro: espera a que valga la pena. Lejos de la pelota, más todavía.
+        // El que ya está parado no sale por un ajuste de medio metro: espera a que valga la pena. Lejos de la pelota, más todavía. La arquera sí: medio metro es el gol.
         const sp = Math.hypot(b.vx, b.vz), mine = b.i === this.ctl || b.i === this.ball.holder, least = this.spring(b);
-        const idle = b.anim === 'move' && !mine && sp < 0.6 && d < 0.9 + clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 8) / 12, 0, 1) * 1.5;
+        const idle = b.anim === 'move' && !mine && sp < 0.6 && d < (b.pos === 'AR' ? 0.12 : 0.9 + clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 8) / 12, 0, 1) * 1.5);
         const calm = mine ? 0 : this.calm(b), v = idle ? 0 : Math.min(this.pace(b, d, frac), d * 2.4, Math.sqrt((11 - calm * 5) * d));
         // Nadie sale disparado: el primer paso es corto, y cuanto más rápido va, menos le queda para acelerar. Frenar cuesta menos.
         const up = v > sp ? (4.6 + Math.min(sp, 1.6) * 1.9) * (1 - clamp((sp - 4) / 10, 0, 0.45)) : 8.5;
@@ -419,6 +449,7 @@ export abstract class Match {
                 a.x -= (dx / d) * p; a.z -= (dz / d) * p; b.x += (dx / d) * p; b.z += (dz / d) * p;
             }
         }
+        this.corrida();
         this.blow.t += DT;
         if (this.shake > 0) this.shake = Math.max(0, this.shake - DT * 2);
     }

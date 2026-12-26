@@ -62,6 +62,7 @@ import { AroundList, AroundView, inPlayoffs, type View } from './Around';
 import { pasar } from './paso';
 import { LastGames, StarCard, TacticView, useWide } from './Star';
 import Scorers from './Scorers';
+import { Numeros, Solapas } from './Numeros';
 import Cups, { cupsOf } from './Cups';
 import TeamSheet from './TeamSheet';
 import s from './game.module.css';
@@ -111,7 +112,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             const goals: Record<string, number> = {};
             for (const g of r.scores) if (g.team === side && (sport === 'hockey' || g.kind.startsWith('Try'))) goals[g.pid] = (goals[g.pid] ?? 0) + 1;
             const ids = [...new Set([...starters, ...Object.keys(r.mins ?? {}).filter((id) => c.squad.some((p) => p.id === id)), ...r.players[side].slice(0, STARTERS[sport]).map((p) => p.id)])];
-            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined };
+            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, planilla: r.planilla, difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined };
             setPlaying(false); setTab('inicio'); after(played, c);
         };
         const { home, away, see } = onPitch(c, next.h, next.a);
@@ -347,7 +348,7 @@ const grown = (c: Career, p: Player) => { const see = shownIn(c); return see(ovr
 /** Cuánto aguanta y cuánto lleva jugado. */
 function legs(c: Career, p: Player) { const n = stamina(c, p), y = Math.round((p.min ?? 0) * 10) / 10; return `${n >= 12 ? 'Puede jugar todas las fechas sin bajar del 80%.' : `Descansado, aguanta ${n} ${n === 1 ? 'partido entero' : 'partidos enteros seguidos'} por encima del 80%.`}${y ? ` Este año lleva jugado el equivalente a ${String(y).replace('.', ',')} ${y === 1 ? 'partido entero' : 'partidos enteros'}.` : ''} Si sale antes, se cansa menos.`; }
 function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false);
+    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [part, setPart] = useState('juego');
     const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && founder(c, p), few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id) : null;
     const clear = () => { setSel(null); setFile(false); setSelling(false); };
     useBack(p && !file ? clear : null);
@@ -367,9 +368,10 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
                 <p className={s.note}>{legs(c, p)}</p>
                 <p className={s.note}>{tenure(c, p.id)}{p.caps ? ` ${p.caps} ${p.caps === 1 ? 'partido' : 'partidos'} con su selección.` : ''}{grown(c, p) !== 0 && ` Desde el año pasado: ${grown(c, p) > 0 ? '+' : '−'}${Math.abs(grown(c, p))}.`}</p>
                 {i >= S && <button type="button" className={s.alt} disabled={!!few} onClick={() => setSelling(true)}>{few ?? (own ? 'Dejar libre' : `Vender por ${saleValue(p, c.files[p.id])}`)}</button>}</div>
-            <div><ul className={k.skills}>{SKILL_KEYS.map((q) => { const t = trainStep(c, p, q), up = see(p.sk[q] + t.n) - see(p.sk[q]); return <li key={q} data-v={strong(p, q)}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i>
+            <div><Solapas value={part} onChange={setPart} />
+                {part === 'numeros' ? <Numeros c={c} id={p.id} /> : <><ul className={k.skills}>{SKILL_KEYS.map((q) => { const t = trainStep(c, p, q), up = see(p.sk[q] + t.n) - see(p.sk[q]); return <li key={q} data-v={strong(p, q)}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i>
                 <button type="button" disabled={!t.ok} onClick={() => onChange(train(c, p.id, q))} aria-label={`Entrenar ${skillLabel(c.sport, p.pos, q)}: cuesta ${t.cost}`}>+{up || '½'}<small>{t.cost} pts</small></button></li>; })}</ul>
-                <p className={s.note}>{ovr(p) >= p.pot ? `Está en su techo. Quedan ${c.points} puntos, que solo sirven para lo que menos pesa en su puesto.` : `Tenés ${c.points} puntos de entrenamiento.`}</p></div>
+                <p className={s.note}>{ovr(p) >= p.pot ? `Está en su techo. Quedan ${c.points} puntos, que solo sirven para lo que menos pesa en su puesto.` : `Tenés ${c.points} puntos de entrenamiento.`}</p></>}</div>
         </div></Sheet>}
         {p && selling && own && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text="Está desde que se fundó el club: no se vende. Se va sin dejar créditos y no vuelve." yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
         {p && selling && !own && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id])} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id])}`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}

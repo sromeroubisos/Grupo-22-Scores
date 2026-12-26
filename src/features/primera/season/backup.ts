@@ -6,7 +6,9 @@ import { hashSeed } from '../../career/engine/random.ts';
 import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
 import { shapeOf } from '../data/regions.ts';
 import { soundYouth } from './inferiores.ts';
+import type { Bio } from './legacy.ts';
 import { soundCups, soundYear } from './memory.ts';
+import { sana } from './cuenta.ts';
 import { CAREER_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
 
 /** Cambia si cambia el formato del texto. La carrera de adentro tiene su propia versión. */
@@ -53,6 +55,8 @@ export function sound(c: Career): boolean {
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= roof(c)))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
+    const bios: (Pick<Bio, 'yr' | 'st'> | undefined)[] = [...Object.values(c.files), ...c.ex.map((q) => q.bio), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.bio) : [])];
+    if (!bios.every((b) => !b || (sana(b.yr) && sana(b.st)))) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
     if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;

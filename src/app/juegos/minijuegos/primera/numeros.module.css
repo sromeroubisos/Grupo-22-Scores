@@ -1,0 +1,20 @@
+/* La ficha: habilidades o estadísticas, en el mismo lugar. */
+.solapas > div > span { display: none; } .solapas > div > div { display: grid; grid-template-columns: 1fr 1fr; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.tabla :is(th, td) { padding: 6px 0; } .tabla tbody tr { border-top: 1px solid var(--line); }
+.tabla thead th { padding-top: 0; text-align: right; font-size: 13px; font-weight: 600; color: var(--dim); }
+.tabla [scope='row'] { text-align: left; font-weight: 600; } .tabla tbody td { width: 24%; text-align: right; font-weight: 900; }
+
+/* Al terminar el partido: tres datos en un renglón, sin sumar altura para deslizar. */
+.mejores { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.mejores li { min-width: 0; display: grid; gap: 2px; padding: 7px 11px; background: #1c262c; border-radius: 7px; } .mejores small { font-size: 12px; line-height: 1.2; opacity: .8; }
+.mejores span { min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 1.2; } .mejores span > :first-child { flex: none; } .mejores b { min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.mejores em { margin-left: auto; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+@container (max-height: 460px) {
+    .solapas > div button { min-height: 40px; } .tabla { font-size: 14px; } .tabla :is(th, td) { padding: 1px 0; }
+    .mejores { margin-top: 6px; } .mejores li { gap: 0; padding: 4px 9px; } .mejores span { font-size: 13px; }
+}
+/* Parado, uno abajo del otro. */
+@container (max-width: 620px) { .mejores { grid-auto-flow: row; gap: 4px; } .mejores li { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 8px; } }
+@container (min-width: 1000px) and (min-height: 560px) { .tabla { font-size: 18px; } .tabla :is(th, td) { padding: 8px 0; } .tabla thead th { font-size: 14px; } }

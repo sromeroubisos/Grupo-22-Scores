@@ -9,9 +9,10 @@ void main(){ w = p*size; gl_Position = VP*vec4(w.x,0.,w.y,1.); }`;
 export const POOL = `
 uniform vec3 spread;
 float pool(vec3 p){ vec2 q = p.xz*spread.xy; return mix(1., .6+.5*exp(-dot(q,q)), spread.z); }`;
-export const gfs = (roof: string) => `#version 300 es
+/** `agua` es lo que agrega la lluvia (lluvia.ts): lo que pide, lo que le hace al piso y lo que brilla. En seco no va. */
+export const gfs = (roof: string, agua?: { pide: string; piso: string; brillo: string }) => `#version 300 es
 precision highp float; in vec2 w; out vec4 C;
-uniform sampler2D lines, badge, grain, shade, mir; uniform vec2 field, tex, face, view; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grass, wet, near, turf, haze; uniform vec3 L, L2, L3; uniform vec4 lampw;${roof}${POOL}
+uniform sampler2D lines, badge, grain, shade, mir; uniform vec2 field, tex, face, view; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grass, wet, near, turf, haze; uniform vec3 L, L2, L3; uniform vec4 lampw;${roof}${POOL}${agua?.pide ?? ''}
 const vec2 TAP[8] = vec2[8](vec2(0.), vec2(.93,.31), vec2(-.34,.9), vec2(-.88,-.4), vec2(.36,-.91), vec2(.6,.35), vec2(-.6,.35), vec2(0.,-.7));
 void main(){
   bool in_ = abs(w.x)<field.x && abs(w.y)<field.y;
@@ -44,7 +45,7 @@ void main(){
     float seam = abs(fract(w.x/4.)-.5)*2.; c *= 1.-.05*step(.5,fract(w.x/8.))-.12*smoothstep(.985,1.,seam)*(1.-smoothstep(20.,60.,d));
     if (bad > .02 && in_) { c *= 1.-bad*.3*smoothstep(.96,1.,seam); bare = smoothstep(0.,.2, (big.b*.5+mid.a*.35+fine.g*.15)*(.55+.45*exp(-w.y*w.y/420.))-(.29+turf*.22))*smoothstep(.4,.75,bad); c = mix(c, vec3(.55,.49,.36), bare*.62); }
   }
-  c = mix(c, vec3(dot(c,vec3(.3,.59,.11)))*.4+m.rgb/max(m.a,.01)*.6, m.a);
+${agua?.piso ?? ''}  c = mix(c, vec3(dot(c,vec3(.3,.59,.11)))*.4+m.rgb/max(m.a,.01)*.6, m.a);
   // La cal: blanco roto, más gastada donde se pisa, y con las hebras asomando.
   vec4 t = texture(lines, w/tex*.5+.5); float chalk = grass > .5 ? .62+.5*(mid.b-.2)-.55*(1.-blade)*(1.-smoothstep(20.,70.,d)*.5) : .97;
   c = mix(c, t.rgb*(grass > .5 ? vec3(.86,.87,.8) : vec3(.9,.92,.93)), t.a*clamp(chalk,0.,1.)*(1.-m.a*.8)*(1.-bad*(.06+.3*bare)));
@@ -73,5 +74,5 @@ void main(){
     if (lampw.w > .5) { vec3 h2 = normalize(L2+E), h3 = normalize(L3+E); H.yz = vec2(pow(max(dot(h2,nn),0.),110.), pow(max(dot(h3,nn),0.),110.)); S.yz = vec2(pow(max(h2.y,0.),14.), pow(max(h3.y,0.),14.)); }
     c += sun*dot(H*lamp, lampw.xyz)*(.35+.65*film)*.7*wet*fall; c += sun*dot(S*lamp, lampw.xyz)*vec3(.05,.06,.07)*(.4+film)*fall;
   }
-  C = vec4(mix(c,fog,max(smoothstep(90.,280.,d*haze)*.8, smoothstep(420.,1500.,d))),1.);
+${agua?.brillo ?? ''}  C = vec4(mix(c,fog,max(smoothstep(90.,280.,d*haze)*.8, smoothstep(420.,1500.,d))),1.);
 }`;

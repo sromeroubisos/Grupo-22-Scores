@@ -110,6 +110,6 @@ export const WORDS: Record<Sport, Card[]> = {
         ['Pie', 'La bocha le pega en el cuerpo a una jugadora de campo. Es falta.'],
         ['Quite', 'Sacarle la bocha a la rival con el palo, sin tocarla a ella.'],
         ['Regate', 'Pasar a la rival con la bocha dominada.'],
-        ['Tiro libre', 'El saque después de una falta. Las rivales, a cinco metros.'],
+        ['Tiro libre', 'El saque después de una falta. Las rivales, a cinco metros. Desde las 23 no entra directo al área.'],
     ],
 };

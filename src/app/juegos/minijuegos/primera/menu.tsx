@@ -39,7 +39,7 @@ export function Rail<T extends string>({ label, value, onChange, items }: { labe
 export function Stepper({ label, value, options, onChange }: { label: string; value: string; options: { id: string; label: string }[]; onChange: (v: string) => void }) {
     const i = Math.max(0, options.findIndex((o) => o.id === value)), go = (by: number) => onChange(options[(i + by + options.length) % options.length].id);
     const press = (e: Press) => { const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (by) { e.preventDefault(); go(by); } };
-    return <div className={k.step} role="group" aria-label={label} onKeyDown={press}><span aria-hidden="true">{label}</span>
+    return <div className={k.step} data-dos={options.length === 2 || undefined} role="group" aria-label={label} onKeyDown={press}><span aria-hidden="true">{label}</span>
         <div><button type="button" aria-label={`${label}: anterior`} onClick={() => go(-1)}><Arrow back /></button><b aria-live="polite">{options[i]?.label}</b><button type="button" aria-label={`${label}: siguiente`} onClick={() => go(1)}><Arrow /></button></div></div>;
 }
 export function Arrow({ back }: { back?: boolean }) { return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={back ? 'M15 5 8 12l7 7' : 'm9 5 7 7-7 7'} /></svg>; }

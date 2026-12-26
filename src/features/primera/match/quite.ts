@@ -43,3 +43,12 @@ export function quite(q: Stick, c: Stick, b: { x: number; z: number }, r = 0): T
     const m = Math.hypot(vx, vz) || 1, ca = Math.cos(a), sa = Math.sin(a); vx /= m; vz /= m;
     return { kind, side, rash, edge: o.edge - (rash ? 0.09 : 0) - (kind === 'jab' ? clamp((gap - 1.5) * 0.12, 0, 0.08) : 0), keep: o.keep, foul: o.foul + (rash ? 0.05 : 0) + (front < -0.35 ? 0.14 : 0), lock: o.lock + (rash ? 0.28 : 0), vx: (vx * ca - vz * sa) * v, vz: (vx * sa + vz * ca) * v };
 }
+/** Hasta dónde llega el palo estirado. Se mide a la bocha, no al cuerpo de la que la lleva: de frente está más cerca, y de atrás la tapa ella. */
+export const REACH = 1.75;
+/** Hasta dónde la bocha queda cómoda: ahí conviene entrar. */
+export const SWEET = 1.3;
+/** El pulso de una persona: `gap`, los metros a la bocha cuando apretó, y `rush`, cuántas veces más tocó en el último segundo. A tiempo y una sola vez rinde más; estirarse o apretar sin parar resta y es más falta. */
+export function pulse(gap: number, rush: number): { edge: number; foul: number } {
+    const far = clamp((gap - SWEET) / (REACH - SWEET), 0, 1), r = Math.min(3, rush);
+    return { edge: 0.12 - far * 0.2 - r * 0.13, foul: -0.04 + far * 0.05 + r * 0.06 };
+}

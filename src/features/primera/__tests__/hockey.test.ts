@@ -274,9 +274,12 @@ test('mantener Pase la levanta a espaldas de la defensa; un toque sigue yendo po
     }
     assert.ok(got > 30, `${got} de 40`);
 });
-test('levantarla encima de una rival es peligro', () => {
-    const { m, label } = lift(2, AIR + 0.06, 1.8);
-    assert.match(label ?? '', /^Peligro/); assert.equal(m.air, null); assert.equal(m.notice?.text, 'Bocha peligrosa'); assert.equal(m.stats[0].c, 1);
+test('levantarla hacia una rival que está a menos de cinco metros es peligro', () => {
+    for (const foe of [1.8, 4.3]) {
+        const { m, label } = lift(2, AIR + 0.06, foe);
+        assert.match(label ?? '', /^Peligro/); assert.equal(m.air, null); assert.equal(m.notice?.text, 'Bocha peligrosa'); assert.equal(m.stats[0].c, 1);
+    }
+    const far = lift(2, AIR + 0.06, 6.5); assert.equal(far.label, 'Por arriba'); assert.ok(far.m.air);
 });
 test('meterse a menos de cinco metros de la que recibe por arriba es falta, y correrse no', () => {
     const run = (invade: boolean) => {
@@ -339,4 +342,86 @@ test('misma semilla y mismos botones, mismo partido', () => {
         return JSON.stringify([m.score, m.stats, m.scores, m.clock, sum]);
     };
     assert.equal(run(), run());
+});
+
+/* ---------- que se sienta hockey: quite, arquera y tiros ---------- */
+type Raw = { give(b: unknown): void; positions(i: unknown): void; tryTackle(q: unknown, c: unknown, bonus: number, at: number): void; shoot(c: unknown, tz: number, pw: number): void; safe: number; think: number; time: number; meter: unknown };
+const raw = (m: HockeyMatch) => m as unknown as Raw, RIVAL = 19;
+/** Una rival encara y la que maneja la persona la espera de frente: las demás no están. */
+function faceOff(seed: number, difficulty: Difficulty = 'normal') {
+    const m = make(seed, { human: 0, difficulty }), at = m.att(0), u = m.bodies[5], c = m.bodies[RIVAL]; m.phase = 'play'; m.pt = 1;
+    for (const b of m.bodies) if (b !== u && b !== c && b.pos !== 'AR') b.out = 1e8;
+    c.x = at * 14; c.z = (seed % 7) - 3; c.vx = -at * 4; c.dir = at > 0 ? Math.PI : 0; u.x = c.x - at * 9; u.z = c.z + 0.4; u.dir = at > 0 ? 0 : Math.PI;
+    raw(m).give(c); m.ctl = u.i; raw(m).safe = 0;
+    return { m, at, u, c, gap: () => Math.hypot(m.ball.x - u.x, m.ball.z - u.z) };
+}
+/** La persona la espera y aprieta cuando `press` dice; devuelve cómo terminó. */
+function duelo(seed: number, press: (gap: number, k: number) => boolean) {
+    const { m, at, u, c, gap } = faceOff(seed), inp = emptyInput();
+    for (let k = 0; k < 400; k++) {
+        const gx = c.x + c.vx * 0.3 - at * 1.6, gz = c.z + c.vz * 0.3, l = Math.hypot(gx - u.x, gz - u.z) || 1, v = Math.min(1, l / 1.2);
+        inp.mx = ((gx - u.x) / l) * v; inp.mz = ((gz - u.z) / l) * v; feed(inp.b, press(gap(), k)); m.step(inp);
+        if (m.stats[0].c) return 'falta'; if (m.ball.holder !== c.i) return m.phase === 'play' ? 'gana' : 'nada'; if ((u.x - c.x) * at > 3) return 'nada';
+    }
+    return 'nada';
+}
+test('quite: se mide a la bocha, de frente a metro y medio ya llega y de atrás no la saca a través de la rival', () => {
+    let front = 0, back = 0;
+    for (let s = 1; s <= 40; s++) for (const side of [1, -1]) {
+        const { m, at, u, c, gap } = faceOff(s), inp = emptyInput(); c.vx = c.vz = 0; raw(m).think = 9; m.ball.x = c.x - at * 0.7; m.ball.z = c.z;
+        u.x = side > 0 ? m.ball.x - at * 1.5 : c.x + at * 1.6; u.z = c.z; feed(inp.b, true); assert.ok(side > 0 ? gap() < 1.55 : gap() > 2.2); m.step(inp);
+        // El que llega queda 1,25 s sin poder volver a entrar; el toque al aire, 0,7.
+        if (u.cd > 1) { if (side > 0) front++; else back++; }
+    }
+    assert.ok(front >= 38 && back === 0, `de frente ${front}, de atrás ${back}`);
+});
+test('quite: entrar a tiempo y una sola vez gana más y es menos falta que apretar sin parar', () => {
+    const run = (how: 'tiempo' | 'sin parar') => { const o = { gana: 0, falta: 0, nada: 0 }; for (let s = 1; s <= 200; s++) { let seen = 0; o[duelo(s, (g, k) => how === 'tiempo' ? (g < 1.3 || seen > 0) && ++seen === 10 : k % 8 < 3)]++; } return o; };
+    const a = run('tiempo'), b = run('sin parar'); assert.ok(a.gana > b.gana + 40 && a.falta < b.falta - 15, `${JSON.stringify(a)} contra ${JSON.stringify(b)}`);
+});
+test('quite: el toque que cae con la bocha recién cambiada de manos no se pierde, se juega apenas se puede', () => {
+    let n = 0;
+    for (let s = 1; s <= 40; s++) { const { m, at, u, c } = faceOff(s), inp = emptyInput(); c.vx = 0; raw(m).think = 9; m.ball.x = c.x - at * 0.7; m.ball.z = c.z; u.x = m.ball.x - at; u.z = c.z; raw(m).safe = 0.2; for (let k = 0; k < 24; k++) { c.vx = c.vz = 0; feed(inp.b, k < 3); m.step(inp); if (u.cd > 1) { n++; break; } } }
+    assert.ok(n >= 36, `${n} de 40`);
+});
+test('quite: el aro aparece en la bocha cuando está a tiro, y se va al entrar', () => {
+    const { m, at, u, c } = faceOff(3), inp = emptyInput(); raw(m).think = 9; m.step(inp); assert.equal(m.mark, null, 'de lejos no hay aro');
+    m.ball.x = c.x - at * 0.7; u.x = m.ball.x - at; u.z = c.z; m.step(inp); assert.ok(m.mark && Math.hypot(m.mark.x - m.ball.x, m.mark.z - m.ball.z) < 0.6, 'a un metro, sí');
+    feed(inp.b, true); m.step(inp); assert.equal(m.mark, null);
+});
+test('si te la sacan cargando el tiro, la barra se va con la bocha', () => {
+    let n = 0;
+    for (let s = 1; s <= 30; s++) { const m = make(s, { human: 0 }), at = m.att(0), inp = emptyInput(), c = m.bodies[9], q = m.bodies[RIVAL]; stage(m, c); c.x = 0; c.z = 0; for (let k = 0; k < 12; k++) { feed(inp.b, true); m.step(inp); } assert.ok(m.meter); q.x = m.ball.x + at; q.z = m.ball.z; raw(m).tryTackle(q, c, 1, at); if (m.ball.holder !== c.i && m.phase === 'play') { n++; assert.equal(m.meter, null); } }
+    assert.ok(n > 15, `${n} robos`);
+});
+/** Una atacante con la bocha a `r` metros del arco y la arquera ya acomodada; las demás, lejos. */
+function mouth(seed: number, r: number, cover = false) {
+    const m = make(seed), at = m.att(0), inp = emptyInput(), c = m.bodies[9], k = m.bodies[11]; m.phase = 'play'; m.pt = 5; raw(m).time = 10;
+    for (const b of m.bodies) if (b !== c && b.pos !== 'AR') { b.lock = 999; b.x = -at * 40; b.z = (b.slot - 5) * 4; }
+    if (cover) { const q = m.bodies[13]; q.lock = 0; q.x = at * (L - r / 2); q.z = 0; }
+    c.x = at * (L - r); c.z = 0; c.dir = at > 0 ? 0 : Math.PI; raw(m).give(c); k.x = at * (L - 1); k.z = 0;
+    for (let q = 0; q < 90; q++) { c.x = at * (L - r); c.z = 0; c.vx = c.vz = 0; if (cover) { const d = m.bodies[13]; d.x = at * (L - r / 2); d.z = 0; } raw(m).positions(inp); (m as unknown as { integrate(x: number, z: number): void }).integrate(L + 2, 30); m.ball.x = c.x + at * 0.7; m.ball.z = 0; }
+    return { m, at, c, k, inp, out: L - k.x * at };
+}
+test('arquera: sale a achicar a la que viene sola y se queda si hay quien la cruce', () => {
+    const a = mouth(5, 12), b = mouth(5, 12, true); assert.ok(a.out > 3.2 && b.out < 2.4, `sola ${a.out.toFixed(1)}, con cruce ${b.out.toFixed(1)}`);
+});
+test('arquera: sigue la bocha de a poco, no espera a estar corrida un metro', () => {
+    const { m, at, c, k, inp } = mouth(7, 10); c.z = 4; m.ball.z = 4;
+    for (let q = 0; q < 90; q++) { c.x = at * (L - 10); c.z = 4; c.vx = c.vz = 0; raw(m).positions(inp); (m as unknown as { integrate(x: number, z: number): void }).integrate(L + 2, 30); m.ball.x = c.x + at * 0.7; m.ball.z = 4; }
+    const r = Math.hypot(L - m.ball.x * at, m.ball.z), off = Math.abs((k.z * (L - m.ball.x * at) - (L - k.x * at) * m.ball.z) / r); assert.ok(off < 0.25, `a ${off.toFixed(2)} m de la línea`);
+});
+test('arquera: la que ya la pasó no la ataja de espaldas', () => {
+    let goals = 0;
+    for (let s = 1; s <= 100; s++) { const { m, at, c, k, inp } = mouth(s, 6); c.x = at * (L - 4); c.z = 1.6; k.x = at * (L - 6); k.z = 0.4; raw(m).give(c); raw(m).shoot(c, 0.3, 0.4); for (let q = 0; q < 60 && !m.score[0]; q++) m.step(inp); goals += m.score[0]; }
+    assert.ok(goals > 90, `${goals} de 100 al arco vacío`);
+});
+test('arquera: de cerca se la vence más que de lejos', () => {
+    const run = (r: number) => { let g = 0; for (let s = 1; s <= 250; s++) { const { m, c, inp } = mouth(s, r); raw(m).shoot(c, (s % 2 ? 1 : -1) * GW * 0.66, 0.55); for (let q = 0; q < 90 && !m.score[0] && m.phase === 'play'; q++) m.step(inp); g += m.score[0]; } return g / 250; };
+    const a = run(5), b = run(13); assert.ok(a > b + 0.12, `a 5 m ${a}, a 13 m ${b}`);
+});
+test('la máquina no tira apenas pisa el área: de lejos y sola, se acerca', () => {
+    let far = 0;
+    for (let s = 1; s <= 200; s++) { const { m, at, c, inp } = mouth(s, 13.5); raw(m).think = 0; for (let q = 0; q < 240 && !m.shot && m.phase === 'play' && m.ball.holder === c.i; q++) m.step(inp); if (m.shot && Math.hypot(L - c.x * at, c.z) > 11.5) far++; }
+    assert.ok(far < 70, `${far} de 200 tiran desde lejos`);
 });

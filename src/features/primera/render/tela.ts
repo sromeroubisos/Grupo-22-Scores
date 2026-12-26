@@ -49,13 +49,13 @@ const LOW = new Set<string>(['fall', 'dive', 'save', 'up']);
 interface Mark { who: string; dirt: number; sweat: number; down: boolean }
 export class Wear {
     private all = new Map<number, Mark>();
-    /** Pasa un rato de partido. `rough` es cuánta tierra hay en la cancha: 0 impecable, 1 pelada. */
-    feed(f: Frame, dt: number, rough: number) {
+    /** Pasa un rato de partido. `rough` es cuánta tierra hay en la cancha: 0 impecable, 1 pelada; con lluvia, más. `soak` es lo que empapa la lluvia por segundo. */
+    feed(f: Frame, dt: number, rough: number, soak = 0) {
         if (dt <= 0) return;
         for (const v of f.views) {
             const who = v.name ?? ''; let w = this.all.get(v.i); if (!w || w.who !== who) this.all.set(v.i, (w = { who, dirt: 0, sweat: 0, down: false })); // el que entra del banco entra limpio
             const down = LOW.has(v.anim), k = 0.8 + rough * 0.7;
-            w.sweat = Math.min(1, w.sweat + dt * (0.0012 + Math.hypot(v.vx, v.vz) * 0.00055));
+            w.sweat = Math.min(1, w.sweat + dt * (0.0012 + soak + Math.hypot(v.vx, v.vz) * 0.00055));
             w.dirt = Math.min(1, w.dirt + k * (dt * (0.0008 + (down ? 0.04 : 0)) + (down && !w.down ? 0.08 : 0))); w.down = down;
         }
     }

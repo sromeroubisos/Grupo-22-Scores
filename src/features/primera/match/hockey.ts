@@ -5,9 +5,9 @@
  * área dan córner corto, que se juega con dos toques (dirección y altura); el arco se defiende eligiendo lado.
  * Los mata-mata empatados se definen mano a mano: ocho segundos desde las 23 contra la arquera.
  */
-import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { quite, TOUCH } from './quite.ts';
-import { DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN } from './core.ts';
+import { nameOf, clamp, ovrAt, type MatchTeam, type Player } from '../data/model.ts';
+import { pulse, quite, REACH, SWEET, TOUCH } from './quite.ts';
+import { DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN, turn } from './core.ts';
 
 export const L = 45.7;
 export const W = 27.5;
@@ -38,12 +38,14 @@ export const DUEL = 8;
 const COVER = { facil: 0, normal: 0, dificil: 1, leyenda: 2 };
 /** Segundos con Pase apretado para que la bocha salga por arriba. Un toque normal dura la mitad o menos. */
 export const AIR = 0.38;
-/** Nadie se le acerca a menos de esto a la que espera un pase por arriba, hasta que la controla. */
+/** Nadie se le acerca a menos de esto a la que espera un pase por arriba, hasta que la toca. */
 export const ROOM = 5;
 /** Con cuántos segundos de bocha en el palo sale una segunda a cerrar, de Normal para arriba. */
 export const HOG = 2;
-/** Con una rival más cerca que esto y de frente, levantarla es peligro. */
-const RISK = 3;
+/** Con una rival más cerca que esto y en el camino de la bocha, levantarla es peligro (regla 9.9). */
+const RISK = 5;
+/** Un tiro que pega en el cuerpo por encima de esta altura no es pie: es peligro. */
+const KNEE = 0.5;
 /** Cuánto dura la ventaja de tirar apenas se recibe un pase. */
 const FRESH = 1.4;
 
@@ -57,7 +59,7 @@ const PLAYS: { id: CornerPlay; label: string; hint: string; key: Choice['key'] }
     { id: 'desvio', label: 'Desvío', hint: 'En el palo. Si no la toca, se va', key: 'c' },
 ];
 /** La regla de cada falta en una frase: `own` cuando la hizo la rival (te favorece) y `them` después del apellido. */
-const RULES: Record<string, [own: string, them: string]> = {
+export const RULES: Record<string, [own: string, them: string]> = {
     'Golpe al palo': ['Le pegó al palo de la tuya', 'le pegó al palo de la rival'],
     'Quite desde atrás': ['Entró desde atrás, sin llegar a la bocha', 'entró desde atrás, sin llegar a la bocha'],
     'Pie': ['La bocha le pegó en el pie', 'la tocó con el pie'],
@@ -67,6 +69,8 @@ const RULES: Record<string, [own: string, them: string]> = {
     'Bocha peligrosa': ['La levantó o le pegó fuerte con una tuya encima', 'la levantó o le pegó fuerte con una rival encima'],
     'Obstrucción': ['Tapó la bocha con el cuerpo', 'tapó la bocha con el cuerpo'],
     'Cinco metros': ['No dejó bajar tranquila la bocha que venía por arriba', 'se metió a menos de cinco metros de la que recibía'],
+    'Directa al área': ['La metió en el área directo desde el saque', 'la metió en el área directo desde el saque'],
+    'Afuera a propósito': ['La sacó por su fondo a propósito', 'la sacó por su fondo a propósito'],
 };
 interface Set { kind: 'pc' | 'stroke'; /** Cómo se juega el corto propio. */ play?: CornerPlay; /** Cuánto la espera la defensa, de 0 a 1: sube si repetís. */ read: number; /** La que recibe al costado o desvía. */ via: number; /** La segunda que sale, y si llega a cortar. */ second: number; cut: boolean; fly: number; team: Side; stage: number; t: number; aim: number; h: number; q: number; guess: number; /** Hacia dónde piensa tirar la máquina, para que se le note. */ tell?: number; s: number; taker: number; stop: number; inj: number; /** La defensora que sale primera: la única que tapa el tiro. */ runner: number }
 
@@ -82,6 +86,10 @@ export class HockeyMatch extends Match {
     /** Pase por arriba en vuelo: dónde y cuándo cae. `bold` es la rival que no respeta los cinco metros. */
     air: { team: Side; to: number; x: number; z: number; t: number; T: number; bold: number; judged: boolean } | null = null;
     fh: { team: Side; x: number; z: number; why: string } | null = null;
+    /** Un saque del ataque adentro de las 23: no entra al área hasta que recorre cinco metros y la vuelve a jugar el ataque, o la toca la defensa. */
+    private near: { team: Side; x: number; z: number; run: number } | null = null;
+    /** La que le apuntó a su propio fondo con un bochazo: si sale por ahí, fue a propósito. */
+    private back = -1;
     set: Set | null = null;
     /** Definición mano a mano en los mata-mata. */
     shootout: { turn: number; goals: [number, number]; taken: [number, number] } | null = null;
@@ -105,6 +113,10 @@ export class HockeyMatch extends Match {
     private firstPush: Side;
     private time = 0;
     private trapCd = new Map<number, number>();
+    /** La última que la tuvo: si se la queda una rival, la perdió ella. Después de un tiro o de una atajada no la perdió nadie. */
+    private tuvo: Player | null = null;
+    /** La definición mano a mano no va a la planilla: es otra cosa que el partido. */
+    protected override get cuenta() { return this.phase === 'play' && !this.shootout; }
     /** Desde cuándo la lleva la misma, y quién la acaba de recibir de un pase. */
     private since = 0;
     private fed = { who: -1, t: -9 };
@@ -226,8 +238,8 @@ export class HockeyMatch extends Match {
             case 'fh': this.stepFh(input); break;
             case 'set': this.stepSet(input); break;
             case 'dead': this.stepDead(); break;
-            // Dos saques para cada una: el segundo tiempo lo abre la que no abrió el partido.
-            case 'break': if (this.pt > 2.2) this.kickOff(this.period === 4 ? this.firstPush : other(this.firstPush)); break;
+            // La que abre el partido saca los dos primeros cuartos; la otra, los dos últimos (regla 6.3).
+            case 'break': if (this.pt > 2.2) this.kickOff(this.period === 2 ? this.firstPush : other(this.firstPush)); break;
         }
         this.integrate(L + 2.5, W + 2);
         const h = this.ball.holder;
@@ -249,6 +261,7 @@ export class HockeyMatch extends Match {
     }
     private liveFor: Side = 0;
     private endQuarter() {
+        this.cierra();
         this.meter = null; this.choices = null; this.shot = null; this.pass = null; this.ball.holder = -1; this.ball.vx = this.ball.vz = this.ball.vy = 0;
         this.clock = QUARTER * this.period;
         this.play('horn');
@@ -262,6 +275,7 @@ export class HockeyMatch extends Match {
             return;
         }
         if (this.opt.knockout && this.score[0] === this.score[1]) {
+            for (const b of this.bodies) if (b.out < 1e8) b.out = 0; // una verde o una amarilla sin terminar no impide patear; la roja, sí
             for (const t of [0, 1] as Side[]) if (this.empty[t]) this.toggleKeeper(t);
             this.shootout = { turn: this.rng.int(0, 1), goals: [0, 0], taken: [0, 0] };
             this.say('Definición mano a mano', `Cinco por lado, ${DUEL} segundos cada una`, 'info');
@@ -293,6 +307,8 @@ export class HockeyMatch extends Match {
             this.finish();
             return;
         }
+        // Cada serie de cinco la abre la que no abrió la anterior.
+        const n = s.taken[0] + s.taken[1]; if (n && n % 10 === 0) s.turn++;
         const t = (s.turn % 2) as Side;
         s.turn++; s.taken[t]++;
         this.startDuel(t);
@@ -304,7 +320,7 @@ export class HockeyMatch extends Match {
         for (const b of this.bodies) if (b.lock <= 0 && b.anim !== 'joy') { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); }
         if (this.pt >= this.wait) { const n = this.next; this.next = null; n?.(); }
     }
-    private clearBall(x: number, z: number) { this.ball = { x, y: 0.04, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 }; this.shot = null; this.pass = null; this.air = null; this.lastAtt.inD = false; }
+    private clearBall(x: number, z: number) { this.ball = { x, y: 0.04, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 }; this.shot = null; this.pass = null; this.air = null; this.lastAtt.inD = false; this.near = null; this.back = -1; }
 
     private kickOff(t: Side) {
         this.go('start');
@@ -336,7 +352,8 @@ export class HockeyMatch extends Match {
 
     /* ================= juego ================= */
     private give(b: Body) {
-        if (b.team !== this.poss) this.stats[b.team].d++;
+        if (b.team !== this.poss) { this.stats[b.team].d++; if (!this.shootout) { this.anota(b.p, 'robos'); if (this.tuvo) this.anota(this.tuvo, 'perdidas'); } }
+        this.tuvo = b.p;
         const high = !!this.air;
         if (high) { this.air = null; this.mark = null; }
         this.fed = !high && this.pass?.team === b.team && this.pass.to === b.i ? { who: b.i, t: this.time } : { who: -1, t: -9 };
@@ -383,6 +400,7 @@ export class HockeyMatch extends Match {
         const h = this.ball.holder;
         if (h >= 0) {
             const c = this.bodies[h];
+            if (this.straight()) return;
             this.last = { team: c.team, who: c.i, inD: inD(c.x, c.z, this.att(c.team)) };
             this.trackD();
             if (this.last.inD) this.lastAtt = { team: c.team, inD: true };
@@ -395,9 +413,24 @@ export class HockeyMatch extends Match {
             return;
         }
         this.roll();
+        if (this.straight()) return;
         this.trackD();
         this.positions(inp);
         this.touch(inp);
+    }
+    /** Sigue el saque del ataque adentro de las 23 y cobra si entra directo al área (regla 13.2 f). La que pasa por arriba, sin que nadie llegue, no cuenta. */
+    private straight(): boolean {
+        const n = this.near, b = this.ball; if (!n) return false;
+        n.run += Math.hypot(b.x - n.x, b.z - n.z); n.x = b.x; n.z = b.z;
+        if (b.holder >= 0 && (this.bodies[b.holder].team !== n.team || n.run >= 5)) { this.near = null; return false; }
+        if (b.y > 2 || !inD(b.x, b.z, this.att(n.team))) return false;
+        this.near = null; b.holder = -1; this.foul(this.bodies[this.last.who], 'Directa al área', false); return true;
+    }
+    /** ¿Ese pase metería el saque directo en el área? */
+    private barred(c: Body, q: Body): boolean {
+        const at = this.att(c.team); if (this.near?.team !== c.team) return false;
+        for (let k = 0.2; k < 1.01; k += 0.2) if (inD(c.x + (q.x - c.x) * k, c.z + (q.z - c.z) * k, at)) return true;
+        return false;
     }
     /** Si la pelota sale del área, el toque del ataque adentro ya no vale para un gol en contra. */
     private trackD() {
@@ -408,7 +441,7 @@ export class HockeyMatch extends Match {
     /* ================= definición mano a mano ================= */
     private startDuel(t: Side) {
         const at = this.att(t), s = this.shootout!, d = other(t), k = this.keeper(d);
-        const F = this.field(t).slice().sort((a, b) => b.pie + b.man - a.pie - a.man || a.i - b.i), c = F[(s.taken[t] - 1) % F.length];
+        const F = this.field(t).slice().sort((a, b) => b.pie + b.man - a.pie - a.man || a.i - b.i), c = F[(s.taken[t] - 1) % Math.min(5, F.length)]; // en la muerte súbita patean las mismas cinco
         this.set = null; this.fh = null; this.clearBall(0, 0);
         // Las demás esperan detrás de la mitad de la cancha.
         for (const q of this.bodies) if (q.out <= 0 && q !== c && q !== k) { q.x = -at * (6 + (q.slot % 4) * 1.6); q.z = (q.slot - 5) * 2 + (q.team ? 1 : 0); q.vx = q.vz = 0; q.lock = 0; this.pose(q, 'move'); }
@@ -514,7 +547,7 @@ export class HockeyMatch extends Match {
             if (d > (gk ? 1.1 : 0.95)) continue;
             if (gk && s) continue; // eso ya lo resolvió la atajada
             const mine = this.last.team === q.team, target = this.pass?.to === q.i;
-            if (this.air && !mine && !gk) { if (q.i === this.air.bold || q.i === this.ctl) { this.foul(q, 'Cinco metros', false); return; } continue; }
+            if (this.air && !mine && !gk && this.hers(this.air, q, b.x, b.z)) { if (q.i === this.air.bold || q.i === this.ctl) { this.foul(q, 'Cinco metros', false); return; } continue; }
             if (target && this.pass!.first && inD(q.x, q.z, this.att(q.team))) { this.firstTime(q, v, inp); return; }
             this.trapCd.set(q.i, this.time + 0.45);
             if (mine && s && q.i !== s.who && !this.rng.chance(0.1)) continue;
@@ -535,11 +568,17 @@ export class HockeyMatch extends Match {
             if (!(gk && area) && this.rng.chance(mine ? 0.08 : area ? 0.22 : 0.055)) { if (this.rng.chance(0.2)) this.foul(q, 'Revés del palo', false); else { this.pose(q, 'foot'); this.foul(q, 'Pie', false); } return; }
             if (this.rng.chance(0.55)) {
                 this.touchBy(q); this.shot = null;
+                if (this.air) { this.air = null; this.mark = null; } // ya la tocó: se la puede ir a buscar
                 b.vx = b.vx * 0.35 + this.rng.float(-2, 2); b.vz = b.vz * 0.35 + this.rng.float(-2.5, 2.5);
             }
         }
         if (inp.a.hit && this.poss !== this.human) this.pickCtl(true);
         if (!this.pass && !s && v < 3 && this.human >= 0) { const c = this.bodies[this.ctl]; if (!c || c.lock > 0 || Math.hypot(c.x - b.x, c.z - b.z) > 9) this.pickCtl(); }
+    }
+    /** ¿La bocha alta es de la que la espera? Está cerca de donde cae y la rival `q` no llegó claramente antes. */
+    private hers(a: NonNullable<HockeyMatch['air']>, q: Body, x: number, z: number): boolean {
+        const r = this.bodies[a.to], d = Math.hypot(r.x - x, r.z - z);
+        return r.out <= 0 && r.lock <= 0 && d < 3 && Math.hypot(q.x - x, q.z - z) > d - 1;
     }
     /** El pase por arriba en vuelo: marca dónde cae y cuida los cinco metros. Devuelve si se cobró. */
     private flight(a: NonNullable<HockeyMatch['air']>): boolean {
@@ -547,11 +586,10 @@ export class HockeyMatch extends Match {
         this.mark = this.human < 0 ? null : { x: a.x, z: a.z, r: a.team === this.human ? 0.9 : ROOM };
         if (a.t >= a.T - 0.18 && !a.judged) { // justo antes de que esté al alcance del palo
             a.judged = true;
-            const r = this.bodies[a.to];
-            if (r.lock <= 0 && Math.hypot(r.x - a.x, r.z - a.z) < 3) for (const q of this.field(other(a.team))) {
+            for (const q of this.field(other(a.team))) {
                 const dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz) || 1;
                 // La que ya se está yendo no molesta.
-                if (q.lock > 0 || d > ROOM - 0.5 || (d > ROOM / 2 && (q.vx * dx + q.vz * dz) / d > 0.6)) continue;
+                if (q.lock > 0 || !this.hers(a, q, a.x, a.z) || d > ROOM - 0.5 || (d > ROOM / 2 && (q.vx * dx + q.vz * dz) / d > 0.6)) continue;
                 if (q.i === a.bold || q.i === this.ctl) { this.foul(q, 'Cinco metros', false); return true; }
             }
         }
@@ -579,6 +617,7 @@ export class HockeyMatch extends Match {
     private lastAtt: { team: Side; inD: boolean } = { team: 0, inD: false };
     private touchBy(q: Body) {
         const at = this.att(q.team);
+        if (this.near && (q.team !== this.near.team || this.near.run >= 5)) this.near = null;
         if (inD(q.x, q.z, at)) this.lastAtt = { team: q.team, inD: true };
         this.last = { team: q.team, who: q.i, inD: inD(q.x, q.z, at) };
     }
@@ -593,6 +632,9 @@ export class HockeyMatch extends Match {
             if (this.set?.kind === 'pc' && q.i !== this.set.runner) continue;
             if (!this.rng.chance(this.set?.cut ? 0.92 : 0.3 + q.def * 0.2 + (this.set?.read ?? 0) * 0.35)) continue;
             if (this.rng.chance(0.33)) {
+                const from = this.bodies[s.who];
+                // Arriba de la rodilla y a menos de cinco metros, el peligro lo hizo la que tiró (regla 13.3 m).
+                if (b.y > KNEE && from.team !== t && Math.hypot(q.x - from.x, q.z - from.z) < 5) { this.foul(from, 'Bocha peligrosa', false); return true; }
                 // Si la arquera ya estaba vencida y la bocha iba adentro, el pie salvó un gol: es penal.
                 const way = Math.sign(b.vx) || 1, end = b.z + b.vz * Math.max(0, (L - b.x * way) / Math.max(1, Math.abs(b.vx)));
                 const sure = Math.abs(end) < GW && (this.empty[t] || k.out > 0 || (q.x - k.x) * way > 0);
@@ -606,13 +648,16 @@ export class HockeyMatch extends Match {
         if (k.out > 0 || s.tried.includes(k.i) || (this.empty[t] && !this.set)) return false;
         const dir = Math.sign(b.vx) || 1;
         if ((k.x - b.x) * dir > Math.max(0.5, v * 0.05)) return false;
+        if ((b.x - k.x) * dir > 0.4) return false; // ya la dejaron atrás: no la saca de espaldas
         s.tried.push(k.i);
         const cz = b.z + b.vz * Math.max(0, ((k.x - b.x) * dir) / Math.max(1, Math.abs(b.vx)));
         const gz = b.z + b.vz * Math.max(0, (L - b.x * dir) / Math.max(1, Math.abs(b.vx)));
         if (Math.abs(gz) > GW + 0.35) return false; // se va sola
         const dz = Math.abs(cz - k.z);
         const cpu = this.human !== -1 && t !== this.human ? (this.cpu.tackle - 1) * 0.35 : 0;
-        const p = clamp(0.99 - dz * (0.62 - k.def * 0.25) - Math.max(0, v - 18) * 0.02 - b.y * 0.07 + (k.def - 0.6) * 0.45 + cpu - (this.empty[t] ? 0.35 : 0) + (s.bonus === 9 ? 0 : s.bonus), 0.05, 0.95);
+        // De cerca y de frente no hay tiempo de reaccionar: conviene llegar hasta los siete metros. Pero la que le va al cuerpo no lo atraviesa.
+        const open = !this.set && !this.duel, quick = open ? Math.max(0, 0.3 - s.t) * 0.9 * Math.abs(b.vx) / Math.max(1, v) : 0;
+        const p = clamp(0.99 - quick - dz * (0.62 - k.def * 0.25) - Math.max(0, v - 18) * 0.02 - b.y * 0.07 + (k.def - 0.6) * 0.45 + cpu - (this.empty[t] ? 0.35 : 0) + (s.bonus === 9 ? 0 : s.bonus), open && dz < 0.42 && b.y < 1.2 ? 0.95 : 0.05, 0.95);
         k.side = Math.sign(cz - k.z) || 1;
         this.pose(k, dz > 0.55 ? 'save' : 'trap', dz > 0.55 ? 0.95 : 0.25);
         k.vz += k.side * Math.min(5, dz * 5);
@@ -631,7 +676,7 @@ export class HockeyMatch extends Match {
         if (s.late) { b.vx = -dir * this.rng.float(5, 9); b.vz = k.side * this.rng.float(9, 13); b.vy = 0; b.y = 0.05; }
         else if (this.rng.chance(0.34)) { b.vx = dir * 6; b.vz = k.side * 8; b.vy = 1; b.z = k.side * Math.max(Math.abs(b.z), GW + 0.3); } // desvía a un costado
         else { b.vx = -dir * this.rng.float(3, 8); b.vz = k.side * this.rng.float(2, 7); b.vy = 0; b.y = 0.05; }
-        this.poss = t;
+        this.poss = t; this.tuvo = null;
         return false;
     }
     private clearance(k: Body) {
@@ -679,6 +724,7 @@ export class HockeyMatch extends Match {
         if (Math.abs(b.x) > L - 0.05 && Math.abs(b.z) <= W) {
             const s = Math.sign(b.x), attacking = this.att(t) === s;
             if (this.shot) this.play('ooh');
+            if (!attacking && this.back === this.last.who) { this.stats[t].c++; this.shot = null; this.tell('Afuera a propósito', this.bodies[this.last.who], to, 'pc'); this.after(1.1, () => this.setPiece('pc', to)); return; }
             if (attacking) this.freeHit(to, s * (L - D), clamp(b.z, -W + 4, W - 4), 'Salida de la defensa', 0.9);
             else this.freeHit(to, s * (L - 22.9), clamp(b.z, -W + 3, W - 3), 'Córner largo', 0.9);
             return;
@@ -722,15 +768,18 @@ export class HockeyMatch extends Match {
         }
         this.phase = 'play'; this.pt = 0; this.mark = null; this.meter = null; this.fh = null;
         this.give(k); this.safe = 0.55;
+        if (L - f.x * at < 23) this.near = { team: f.team, x: this.ball.x, z: this.ball.z, run: 0 };
         if (mine && inp.a.up) this.userCarry(k, inp);
     }
 
     private foul(b: Body, why: string, hard: boolean, stroke = false) {
         const t = other(b.team), at = this.att(t);
-        this.stats[b.team].c++;
+        this.stats[b.team].c++; this.anota(b.p, 'penales');
         this.fouls[b.team]++;
         this.play('whistle');
-        const area = inD(b.x, b.z, at), kind = this.duel || (area && (stroke || (hard && this.rng.chance(0.12)))) ? 'stroke' : area ? 'pc' : null;
+        const area = inD(b.x, b.z, at), deep = L - b.x * at < 23; let kind: 'stroke' | 'pc' | null = this.duel || (area && (stroke || (hard && this.rng.chance(0.12)))) ? 'stroke' : area ? 'pc' : null;
+        // A propósito y adentro de sus 23, es corto aunque no sea en el área (regla 12.3 c): voltearla de atrás o una falta de tarjeta.
+        if (!kind && deep && why === 'Quite desde atrás') kind = 'pc';
         if (hard && this.rng.chance(0.16) && b.pos !== 'AR') {
             // Verde, dos minutos; amarilla, cinco; roja, no vuelve. La que reincide recibe la siguiente.
             const roll = this.rng.float(0, 1), level = Math.min(3, Math.max(roll < 0.02 ? 3 : roll < 0.25 ? 2 : 1, (this.booked.get(b.p.id) ?? 0) + 1));
@@ -738,6 +787,7 @@ export class HockeyMatch extends Match {
             this.cards.set(b.p.id, (['verde', 'amarilla', 'roja'] as const)[level - 1]);
             if (level === 3) this.bans.set(b.p.id, 2);
             b.out = [0, 120, 300, 1e9][level];
+            if (!kind && deep) kind = 'pc';
             this.say(['', 'Tarjeta verde', 'Tarjeta amarilla', 'Tarjeta roja'][level], `${nameOf(b.p)}${['', ', dos minutos afuera', ', cinco minutos afuera', ' no vuelve'][level]}. ${kind === 'pc' ? 'Córner corto' : kind ? 'Penal' : 'Bocha'} para ${this.teams[t].name}`, this.toneFor(t));
         }
         const carded = b.out > 0;
@@ -747,6 +797,11 @@ export class HockeyMatch extends Match {
         if (this.duel && b.team === this.duel.team) {
             this.duel = null; this.shot = null; this.meter = null;
             this.say(why, 'Falta de la que ataca: se terminó el intento.', this.toneFor(t)); this.after(1.4, () => this.nextStroke()); return;
+        }
+        // La falta de la arquera sin intención repite el intento; voltear a la que ya la había pasado es penal.
+        if (this.duel && why !== 'Quite desde atrás') {
+            this.duel = null; this.shot = null; this.meter = null;
+            this.say(why, 'Falta de la arquera, sin intención. Se repite el intento.', this.toneFor(t)); this.after(1.4, () => this.startDuel(t)); return;
         }
         if (!carded) this.tell(why, b, t, kind);
         if (this.duel) { this.duel = null; this.shot = null; this.meter = null; this.after(1.1, () => this.setPiece('stroke', t)); return; }
@@ -827,7 +882,7 @@ export class HockeyMatch extends Match {
             // Arco
             const k = this.keeper(t);
             if (!this.empty[t] && k.out <= 0 && k.lock <= 0 && k.i !== h) {
-                const gx = -at * L, dx = bx - gx, d = Math.hypot(dx, bz) || 1, outBy = Math.min(3, 0.7 + d * 0.09);
+                const gx = -at * L, dx = bx - gx, d = Math.hypot(dx, bz) || 1, outBy = this.alone(t, bx, bz) ? Math.max(1.6, Math.min(4.2, d * 0.36)) : Math.min(3, 0.7 + d * 0.09);
                 const free = loose && !this.shot && Math.hypot(bx - k.x, bz - k.z) < 3.2 && inD(bx, bz, -at);
                 k.tx = free ? bx : gx + (dx / d) * outBy; k.tz = free ? bz : (bz / d) * outBy;
                 this.seek(k, free ? 1 : 0.7);
@@ -835,6 +890,11 @@ export class HockeyMatch extends Match {
                 if (k.anim !== 'move' && k.at > (SPAN[k.anim] ?? 0.4)) this.pose(k, 'move');
             }
         }
+    }
+    /** Se le viene una sola, sin nadie que la cruce: la arquera sale a achicar en vez de esperarla en la línea. */
+    private alone(t: Side, bx: number, bz: number) {
+        const at = this.att(t), h = this.ball.holder; if (h < 0 || this.bodies[h].team === t || L + bx * at > 21) return false;
+        return !this.field(t).some((q) => q.lock <= 0 && (bx - q.x) * at > -0.5 && Math.abs(q.z - bz * clamp((L + q.x * at) / (L + bx * at), 0, 1)) < 4);
     }
     /** La máquina contra una persona: cuántas cubren a la que sale al cruce. */
     private covers(t: Side) { return this.human < 0 || t === this.human ? 0 : this.by(COVER); }
@@ -904,7 +964,7 @@ export class HockeyMatch extends Match {
         const m = Math.hypot(ux, uz), at = this.att(c.team);
         let best: Body | null = null, val = -1e9;
         for (const q of this.field(c.team)) {
-            if (q === c || q.lock > 0) continue;
+            if (q === c || q.lock > 0 || this.barred(c, q)) continue;
             const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz);
             if (d < 3 || d > 38) continue;
             const free = Math.min(8, this.pressure(q.team, q.x, q.z));
@@ -932,7 +992,8 @@ export class HockeyMatch extends Match {
         const t = d0 / (v0 * 0.8);
         const err = (1 - c.man) * 0.09;
         if (this.hit(c, q.x + q.vx * t - c.x, q.z + q.vz * t - c.z, v0, err)) return;
-        this.pass = { team: c.team, to: q.i, tried: [], t: 0 };
+        this.back = -1; // un pase que se va largo no es a propósito
+        this.pass = { team: c.team, to: q.i, tried: [], t: 0 }; this.anota(c.p, 'pases');
         if (c.team !== this.human && inD(q.x, q.z, this.att(q.team)) && this.rng.chance(0.1)) this.pass.first = true;
         this.pose(c, 'pass');
         if (c.team === this.human && q.team === this.human) this.ctl = q.i;
@@ -956,22 +1017,22 @@ export class HockeyMatch extends Match {
         }
         return best;
     }
-    /** ¿Tiene una rival de frente y encima? Levantarla así es peligro. */
+    /** ¿Hay una rival a menos de cinco metros en el camino de la bocha? Levantarla así es peligro. */
     private closeBy(c: Body, ux: number, uz: number) {
         const m = Math.hypot(ux, uz) || 1;
-        return this.field(other(c.team)).some((q) => { const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); return q.lock <= 0 && d < RISK && (dx * ux + dz * uz) / m > d * 0.3; });
+        return this.field(other(c.team)).some((q) => { const dx = q.x - c.x, dz = q.z - c.z, on = (dx * ux + dz * uz) / m; return q.lock <= 0 && on > 0 && Math.hypot(dx, dz) < RISK && Math.abs(dx * uz - dz * ux) / m < 1.5; });
     }
     private lob(c: Body, o: { q: Body; x: number; z: number; T: number }) {
         const ux = o.x - c.x, uz = o.z - c.z, risky = this.closeBy(c, ux, uz), sd = 0.7 + (1 - c.man) * 3;
         const x = clamp(o.x + this.rng.normal(0, sd, -4, 4), -L + 1, L - 1), z = clamp(o.z + this.rng.normal(0, sd, -4, 4), -W + 1, W - 1), b = this.ball;
-        this.hit(c, x - c.x, z - c.z, 13, 0);
+        this.hit(c, x - c.x, z - c.z, 13, 0); this.back = -1;
         b.vx = (x - b.x) / o.T; b.vz = (z - b.z) / o.T; b.vy = (G * o.T) / 2;
         this.pose(c, 'scoop');
         if (risky) { this.foul(c, 'Bocha peligrosa', false); return; }
         // La máquina a veces se apura y se mete.
         const near = this.nearest(other(c.team), x, z, (q) => q.pos !== 'AR' && q.lock <= 0);
         const bold = near && near.team !== this.human && Math.hypot(near.x - x, near.z - z) < 9 && this.rng.chance(0.14) ? near.i : -1;
-        this.pass = { team: c.team, to: o.q.i, tried: [], t: 0 };
+        this.pass = { team: c.team, to: o.q.i, tried: [], t: 0 }; this.anota(c.p, 'pases');
         this.air = { team: c.team, to: o.q.i, x, z, t: 0, T: o.T, bold, judged: false };
         if (c.team === this.human) this.ctl = o.q.i;
     }
@@ -979,6 +1040,8 @@ export class HockeyMatch extends Match {
     private hit(c: Body, ux: number, uz: number, v: number, err = 0.05): boolean {
         const a = Math.atan2(uz, ux) + this.rng.normal(0, err, -0.3, 0.3), s = v || 17 + c.fue * 8, b = this.ball;
         this.touchBy(c);
+        const deep = L + c.x * this.att(c.team), own = -ux * this.att(c.team);
+        this.back = own > 0 && Math.abs(c.z + (uz * deep) / own) < W ? c.i : -1;
         b.holder = -1; b.x = c.x + Math.cos(a) * 0.8; b.z = c.z + Math.sin(a) * 0.8; b.y = 0.05;
         b.vx = Math.cos(a) * s; b.vz = Math.sin(a) * s; b.vy = 0;
         c.dir = a;
@@ -1002,7 +1065,7 @@ export class HockeyMatch extends Match {
         this.ball.vy = y > 0 ? y / T + (G * T) / 2 : 0;
         this.last = { team: c.team, who: c.i, inD: inD(c.x, c.z, at) };
         this.shot = { team: c.team, who: c.i, t: 0, tried: [], bonus: this.duel ? -0.12 : 0.17 - (quick ? 0.25 : late ? -0.22 : how === 'Desvío' ? 0.34 : how ? 0.28 : 0), how, late };
-        this.stats[c.team].a++;
+        this.stats[c.team].a++; this.tuvo = null;
         // El gesto: arrastrada si se pidió; picada si va alta con la arquera encima; cruzada desde la izquierda, revés; si no, bochazo.
         const k = this.keeper(other(c.team)), left = (tz - c.z) * at > Math.max(1.5, Math.abs(dx) * 0.35);
         this.pose(c, drag ? 'flick' : y > 0.25 && Math.hypot(k.x - c.x, k.z - c.z) < 5 ? 'scoop' : left ? 'back' : 'swing', 0.35);
@@ -1076,7 +1139,7 @@ export class HockeyMatch extends Match {
             const dx = L - c.x * at, d = Math.hypot(dx, c.z);
             if (inD(c.x, c.z, at)) {
                 const angle = Math.abs(c.z) / Math.max(1, dx);
-                if (angle < 2.2 && this.rng.chance((d < 9 ? 0.42 : 0.2) + (near < 2 ? 0.15 : 0))) {
+                if (angle < 2.2 && this.rng.chance((d < 9 ? 0.42 : d < 11.5 ? 0.2 : 0.07) + (near < 2 ? 0.1 : 0))) {
                     const k = this.keeper(other(c.team));
                     const tz = (this.rng.chance(0.55 + brain * 0.2) ? (k.z > c.z * 0.1 ? -1 : 1) : this.rng.chance(0.5) ? 1 : -1) * GW * this.rng.float(0.5, 0.86), pw = this.rng.float(0.35, 0.95);
                     if (near > 2.8 && this.rng.chance(0.25)) this.startDrag(c, tz, pw); else this.shoot(c, tz, pw);
@@ -1087,7 +1150,7 @@ export class HockeyMatch extends Match {
             const settled = this.time - this.since > 0.75 || near < 2.2;
             let best: Body | null = null, val = 0;
             for (const q of this.field(c.team)) {
-                if (q === c || q.lock > 0) continue;
+                if (q === c || q.lock > 0 || this.barred(c, q)) continue;
                 const gx = (q.x - c.x) * at, dd = Math.hypot(q.x - c.x, q.z - c.z);
                 if (dd < 4 || dd > 24 + T.pie * 14) continue;
                 const free = Math.min(7, this.pressure(q.team, q.x, q.z));
@@ -1097,7 +1160,7 @@ export class HockeyMatch extends Match {
             const need = near < 2.6 ? 2.6 : near < 5 ? 3.7 : 5;
             if (settled && best && val > need && this.rng.chance((near < 2.6 ? 0.55 : 0.3) * (0.7 + T.ritmo * 0.6))) { this.passTo(c, best, this.rng.float(0.1, 0.6)); return; }
             // Cada tanto la levanta a espaldas de la defensa.
-            if (near > RISK && near < 7 && c.x * at < 12 && this.rng.chance(0.014)) { const o = this.lobTo(c, 0, 0); if (o && (o.x - c.x) * at > 8) { this.lob(c, o); return; } }
+            if (near > 3 && near < 7 && c.x * at < 12 && this.rng.chance(0.014)) { const o = this.lobTo(c, 0, 0); if (o && (o.x - c.x) * at > 8 && !this.closeBy(c, o.x - c.x, o.z - c.z)) { this.lob(c, o); return; } }
             // Conducción: hacia el arco, esquivando
             const goal = Math.atan2(-c.z * 0.9, dx * at);
             let s0 = -1e9, dir = goal;
@@ -1123,12 +1186,24 @@ export class HockeyMatch extends Match {
     }
 
     /* ---------- quites ---------- */
+    /** Cuándo apretó Quite la persona, en el último segundo, y el toque que todavía no se jugó. */
+    private taps: number[] = []; private ask = -9;
     private tackles(c: Body, inp: Input) {
         const t = other(c.team), at = this.att(c.team), u = t === this.human ? this.bodies[this.ctl] : null;
         if (t === this.human && inp.a.hit) this.pickCtl(true);
+        const gap = u ? Math.hypot(this.ball.x - u.x, this.ball.z - u.z) : 9, can = !!u && this.safe <= 0 && u.lock <= 0 && u.cd <= 0;
+        if (u && inp.b.hit) { this.taps = this.taps.filter((q) => this.time - q < 1); this.taps.push(this.time); this.ask = this.time; }
+        // El aro en la bocha avisa que está a tiro.
+        if (u && !this.duel) this.mark = can && gap < SWEET ? { x: this.ball.x, z: this.ball.z, r: 0.45 } : null;
         if (this.safe > 0) return;
-        if (u && inp.b.hit && u.lock <= 0 && u.cd <= 0) {
-            if (Math.hypot(u.x - c.x, u.z - c.z) < 2.1) { this.tryTackle(u, c, this.duel ? 0.05 : 0.2, at); return; }
+        // El toque que cayó con la bocha recién cambiada de manos no se pierde: se juega apenas se puede.
+        if (u && can && this.time - this.ask < 0.35) {
+            this.ask = -9;
+            if (this.duel ? Math.hypot(u.x - c.x, u.z - c.z) < 2.1 : gap < REACH) {
+                // Se da vuelta hacia la bocha para entrar, aunque venga retrocediendo.
+                if (!this.duel) u.dir = turn(u.dir, Math.atan2(this.ball.z - u.z, this.ball.x - u.x), 1.2);
+                this.tryTackle(u, c, this.duel ? 0.05 : 0.2, at, this.duel ? undefined : pulse(gap, this.taps.length - 1)); return;
+            }
             this.pose(u, 'trap', 0.35); u.how = TOUCH.jab; u.hug = Math.atan2(this.ball.z - u.z, this.ball.x - u.x); u.cd = 0.7;
         }
         for (const q of this.squad(t)) {
@@ -1137,18 +1212,20 @@ export class HockeyMatch extends Match {
             return;
         }
     }
-    private tryTackle(q: Body, c: Body, bonus: number, at: number) {
+    private tryTackle(q: Body, c: Body, bonus: number, at: number, tap = { edge: 0, foul: 0 }) {
         const behind = (c.x - q.x) * at > 0.6, Q = quite(q, c, this.ball, this.rng.float(-1, 1));
         const hard = this.cpu.tackle - 1;
         const cpu = this.human === -1 ? 0 : q.team !== this.human ? hard * 0.5 + this.covers(q.team) * 0.045 + Math.min(1, this.covers(q.team)) * 0.05 : -hard * 0.3;
-        let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0) + Q.edge;
+        let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0) + Q.edge + tap.edge;
         const two = this.hogging(q.team);
         if (two) p += 0.14 + Math.min(0.3, (this.time - this.since - HOG) * 0.15); // cuanto más la lleva, más se la leen
         if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) >= 0.5 || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25, 0.05, 0.68); }
-        q.cd = 1.25;
+        q.cd = 1.25; this.mark = null;
         // El gesto que se ve es el que se juega: palo acostado, toque adelantado, revés o acompañando de costado.
         this.pose(q, 'trap'); q.how = TOUCH[Q.kind]; q.side = Q.side; q.hug = Math.atan2(this.ball.z - q.z, this.ball.x - q.x);
         if (this.rng.chance(clamp(p, 0.06, 0.9))) {
+            if (!this.shootout) this.anota(q.p, 'tackles');
+            this.meter = null; // la carga del tiro se va con la bocha
             this.play('wood'); this.impact(q, 0.22 + clamp(Math.hypot(q.vx - c.vx, q.vz - c.vz) / 12, 0, 1) * 0.3, c.x - q.x, c.z - q.z);
             if (this.rng.chance(Q.keep)) { this.touchBy(q); this.give(q); this.safe = 0.5; c.cd = 0.8; return; }
             const b = this.ball;
@@ -1158,10 +1235,11 @@ export class HockeyMatch extends Match {
             this.pickCtl();
             return;
         }
-        if (this.rng.chance(Q.foul + (q === this.bodies[this.ctl] ? 0.03 : 0))) { this.ball.holder = -1; this.foul(q, behind ? 'Quite desde atrás' : 'Golpe al palo', true); return; }
+        if (this.rng.chance(Q.foul + tap.foul + (q === this.bodies[this.ctl] ? 0.03 : 0))) { this.ball.holder = -1; this.foul(q, behind ? 'Quite desde atrás' : 'Golpe al palo', true); return; }
         // Taparle la bocha con el cuerpo, de espaldas y retrocediendo.
         if (!this.duel && c.vx * at < -1.5 && this.rng.chance(0.12)) { this.ball.holder = -1; this.foul(c, 'Obstrucción', false); return; }
-        // Falló: cuanto más se jugó, más tarda en volver. La que llegó lanzada sigue de largo.
+        // Falló: cuanto más se jugó, más tarda en volver. La que llegó lanzada sigue de largo. Para la otra es un regate.
+        if (!this.shootout) this.anota(c.p, 'quiebres');
         q.lock = Math.max(q.lock, Q.lock);
         this.safe = 0.18;
     }
@@ -1320,7 +1398,7 @@ export class HockeyMatch extends Match {
     private loosen(t: Side, q: Body, text: string, sub: string) {
         const team = this.set!.team;
         this.say(text, sub, this.toneFor(other(team)));
-        this.last = { team: t, who: q.i, inD: t === team }; this.lastAtt = { team, inD: true };
+        this.last = { team: t, who: q.i, inD: t === team }; this.lastAtt = { team, inD: true }; this.tuvo = t === team ? q.p : null;
         this.trapCd.set(q.i, this.time + 0.4);
         this.set = null; this.meter = null; this.phase = 'play'; this.pt = 0; this.poss = t;
         this.pickCtl();
@@ -1344,7 +1422,7 @@ export class HockeyMatch extends Match {
         b.vx = Math.cos(a) * v; b.vz = Math.sin(a) * v; b.vy = (y - 0.05) / T + (G * T) / 2;
         this.pose(tk, s.via < 0 ? 'flick' : 'swing', s.via < 0 ? 0.5 : 0.3); if (s.kind === 'pc' && s.via < 0) tk.how = 1;
         this.play('kick'); this.play('wood');
-        this.stats[s.team].a++;
+        this.stats[s.team].a++; this.tuvo = null;
         // El que ataja se la juega a un lado: si acierta, llega; si no, queda a contrapierna.
         const side = s.aim < 0.35 ? 0 : s.aim > 0.65 ? 2 : 1, chose = defending && s.guess >= 0;
         if (s.guess < 0) s.guess = !defending && this.rng.chance(0.42 + k.def * 0.2 + s.read * 0.25) ? side : this.rng.int(0, 2);

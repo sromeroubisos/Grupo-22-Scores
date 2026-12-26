@@ -46,7 +46,9 @@
 .card { height: 100%; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; justify-items: center; gap: 6px 10px; padding: 12px 0; text-align: center; background: none; border: 0; }
 .card > :is(svg, canvas, img), .card > span:not(:last-child) { height: min(100%, 340px); max-height: 38cqh; width: auto; max-width: 100%; object-fit: contain; } .card > span:not(:last-child) { aspect-ratio: 1; } .card > span:last-child { grid-column: 1 / -1; max-width: 100%; } .who strong { display: block; font-size: clamp(18px, 2.5cqw, 34px); font-weight: 900; line-height: 1.05; overflow-wrap: anywhere; }
 .card span span { display: block; margin-top: 4px; font-size: 14px; } .who u { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; text-underline-offset: 3px; }
-.opts { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; gap: 10px; }
+.opts { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr 1fr; gap: 10px; }
+/* Con poco lugar, lo que tiene dos opciones lleva una flecha sola: va y vuelve con la misma. */
+@container (max-width: 1000px) { .opts { grid-template-columns: 1fr 1.2fr 1.35fr 1.3fr 1fr; } .opts .step[data-dos] > div { grid-template-columns: minmax(0, 1fr) auto; } .opts .step[data-dos] button:first-child { display: none; } .opts .step[data-dos] button { width: 44px; } }
 .play { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .play[data-pair] { grid-template-columns: auto minmax(0, 1fr); }
 .two { display: flex; gap: 4px; margin-left: auto; padding: 4px; background: var(--card); border-radius: 12px; }
 .two button { min-height: 44px; padding: 0 18px; font-weight: 700; background: none; border: 0; border-radius: 7px; } .two button:not([aria-current]) { color: var(--dim); } .two button[aria-current] { background: var(--turf); }
@@ -132,7 +134,7 @@
 /* Ventana angosta en la computadora: se apila y ahí sí se desliza. */
 @container (max-width: 560px) {
     .homeBar { flex-wrap: wrap; } .tiles { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 56px; } .tile[data-big] { grid-row: auto; grid-column: 1 / -1; }
-    .face { grid-template-columns: minmax(0, 1fr); justify-items: center; } .half { width: 100%; height: 150px; } .opts { grid-template-columns: 1fr 1fr; } .found { grid-template-columns: minmax(0, 1fr); } .found > span { height: min(100%, 420px); min-height: 0; display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); justify-items: center; gap: 8px; } .found > span > * { width: auto; height: 100%; min-height: 0; max-width: 100%; } .found > span { height: 200px; }
+    .face { grid-template-columns: minmax(0, 1fr); justify-items: center; } .half { width: 100%; height: 150px; } .opts { grid-template-columns: 1fr 1fr; } .opts > :last-child:nth-child(odd) { grid-column: 1 / -1; } .found { grid-template-columns: minmax(0, 1fr); } .found > span { height: min(100%, 420px); min-height: 0; display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); justify-items: center; gap: 8px; } .found > span > * { width: auto; height: 100%; min-height: 0; max-width: 100%; } .found > span { height: 200px; }
     .hub { grid-template: 'bar' auto 'pane' minmax(0, 1fr) 'rail' auto / minmax(0, 1fr); } .hubBar { flex-wrap: wrap; } .rail { grid-auto-flow: column; grid-auto-rows: 56px; grid-auto-columns: minmax(0, 1fr); border-radius: 0; }
     .start, .team { height: auto; grid-template-columns: minmax(0, 1fr); } .pane[data-fix] { overflow: auto; } .pitch { height: 420px; } .player, .shirtBig, .data { grid-template-columns: minmax(0, 1fr); }
 }

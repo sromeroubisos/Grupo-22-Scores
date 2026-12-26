@@ -58,7 +58,7 @@ test('pick and go y correr derecho no gana la mitad de los partidos en difícil'
             if (m.phase === 'ruck' || m.phase === 'scrum') a = k % 10 < 3;
             else if (m.phase === 'base' && m.poss === 0) c = k % 20 < 3;
             else if (m.phase === 'penalty' || m.phase === 'line') a = m.pt > 0.4;
-            else if (m.phase === 'place' && m.placeKick!.team === 0 && m.meter) b = m.meter.v > m.meter.lo! + 0.02 && m.meter.v < m.meter.hi! - 0.02 && m.placeKick!.t > 0.3;
+            else if (m.phase === 'place' && m.placeKick!.team === 0 && m.meter) b = ((q) => (q.stage === 0 ? q.t > 0.3 : q.pw === undefined ? m.meter!.v > q.need + 0.03 : Math.abs(m.meter!.v) < 0.03))(m.placeKick!);
             else if (m.phase === 'play' && me) {
                 if (h === m.ctl) i.mx = at;
                 else {
@@ -651,9 +651,9 @@ test('finta y choque son dos botones: la finta sin stick busca el lado libre', (
         feed(i[key]!, true); m.step(i); assert.equal(c.anim, key === 'c' ? 'step' : 'charge'); assert.equal(c.side !== 0, key === 'c');
     }
 });
-test('a los palos corre un reloj de quince segundos', () => {
+test('a los palos hay quince segundos para apuntar', () => {
     const { m } = make(2), i = emptyInput(); (m as unknown as { setPlace(k: string, t: Side, x: number, z: number): void }).setPlace('conv', 0, 20 * m.att(0), 5);
-    m.step(i); assert.equal(m.meter?.left, 15); for (let k = 0; k < 120; k++) m.step(i); assert.equal(m.meter?.left, 13);
+    m.step(i); assert.equal(m.meter?.left, 15); for (let k = 0; k < 120; k++) m.step(i); assert.equal(m.meter?.left, 13); for (let k = 0; k < 60 * 13 + 5; k++) m.step(i); assert.equal(m.placeKick!.stage, 1); assert.equal(m.meter?.left, undefined);
 });
 
 test('el scrum se arma en orden, queda trabado y se desarma de a poco, sin saltos', () => {

@@ -13,6 +13,7 @@ import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from 
 import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, type Human } from './human.ts';
 import { FINISH, Post } from './post.ts';
 import { gfs, GVS, POOL } from './cancha.ts';
+import { BRUMA, EMPAPA, FRIO, Lluvia, MANCHA, MOJADO, nublado, TAPADO } from './lluvia.ts';
 import { Sheet } from './lienzo.ts';
 import { clothGrain, GRAIN, turfGrain } from './materia.ts';
 import { cfs, CVS, paintCrowd } from './publico.ts';
@@ -326,7 +327,8 @@ export const HFS = hfs(false);
 const GFS = gfs(ROOF);
 const SVS = `#version 300 es
 layout(location=0) in vec2 p; out vec2 u; void main(){ u=p; gl_Position=vec4(p,.9999,1.); }`;
-const SFS = `#version 300 es
+/** El cielo. `gris` es el de la lluvia, en lugar del sol, las nubes y las estrellas. */
+export const sfs = (gris = '') => `#version 300 es
 precision highp float; in vec2 u; out vec4 C; uniform vec3 top, fog, ff, rr, uu, L, sun; uniform float wet, night, time;
 float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -334,18 +336,19 @@ void main(){
   vec3 d = normalize(ff+rr*u.x+uu*u.y); if (wet > .5) d.y = abs(d.y);
   if (d.y < -.01) { C = vec4(mix(fog, vec3(.13,.17,.18), clamp(-d.y*9.,0.,1.)),1.); return; }
   float k = max(d.y,0.), g = max(dot(d,L),0.); vec3 c = mix(fog, top, pow(min(k*1.5,1.),.6));
-  c += sun*(pow(g,6.)*.16 + pow(g,60.)*.3)*(1.-night);
+${gris || `  c += sun*(pow(g,6.)*.16 + pow(g,60.)*.3)*(1.-night);
   // Nubes: una sola capa que se aleja hacia el horizonte.
   vec2 q = d.xz/(k+.12)*1.1 + time*.004; float n = ns(q)*.5+ns(q*2.1+4.)*.27+ns(q*4.3+9.)*.15+ns(q*9.1)*.08, m = smoothstep(.5,.78,n)*smoothstep(.0,.14,k);
   float lit = clamp((n-(ns(q+L.xz*.25)*.5+ns((q+L.xz*.25)*2.1+4.)*.27+.12))*2.2+.62, 0., 1.);
   c = mix(c, mix(fog*.62+top*.12, vec3(.55)+sun*.45, lit)*(night > .5 ? .13 : 1.), m*(night > .5 ? .7 : .85));
-  if (wet > .5) { C = vec4(c,1.); return; } // en el reflejo, sin estrellas ni ciudad
-  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(floor(z)))*smoothstep(.42,.1,length(fract(z)-.5))*(1.-m)*.5; }
-  // La ciudad, lejos.
+`}  if (wet > .5) { C = vec4(c,1.); return; } // en el reflejo, sin estrellas ni ciudad
+${gris ? '' : `  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(floor(z)))*smoothstep(.42,.1,length(fract(z)-.5))*(1.-m)*.5; }
+`}  // La ciudad, lejos.
   float az = atan(d.z,d.x)*42., b = floor(az), t = .012+.05*pow(h(vec2(b,1.)),3.)+.012*h(vec2(floor(az*3.),2.));
   if (d.y < t) { vec3 e = mix(fog*.72, top*.5+.04, .35)*(.86+.2*h(vec2(b,5.))); vec2 w = vec2(az*9., d.y*420.); c = e*(night > .5 ? .5 : 1.) + (night > .5 ? step(.8, h(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*vec3(1.,.75,.42)*.5 : vec3(0.)); }
   C = vec4(c,1.);
 }`;
+const SFS = sfs();
 /** Los carteles: una sola textura con cuatro leyendas. */
 const AVS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 uv; uniform mat4 VP; out vec2 u; out vec3 P; void main(){ u=uv; P=p; gl_Position=VP*vec4(p,1.); }`;
@@ -410,7 +413,7 @@ const GEO: Record<MeshId, () => Geo> = {
 };
 
 /* ---------- escena ---------- */
-interface Light { L: [number, number, number]; sun: RGB; amb: RGB; fog: RGB; top: RGB }
+export interface Light { L: [number, number, number]; sun: RGB; amb: RGB; fog: RGB; top: RGB }
 const DAY: Light = { L: [0.46, 0.7, 0.5], sun: [1.3, 1.17, 0.94], amb: [0.56, 0.63, 0.74], fog: [0.74, 0.84, 0.92], top: [0.2, 0.44, 0.78] };
 const DUSK: Light = { L: [-0.52, 0.46, 0.6], sun: [1.5, 1.0, 0.62], amb: [0.54, 0.56, 0.7], fog: [0.95, 0.68, 0.5], top: [0.22, 0.3, 0.55] };
 const NIGHT: Light = { L: [0.62, 0.8, 0.55], sun: [1.22, 1.22, 1.2], amb: [0.58, 0.61, 0.68], fog: [0.07, 0.1, 0.19], top: [0.015, 0.025, 0.07] };
@@ -475,14 +478,16 @@ export class Scene {
     /** La máscara de sombras, el reflejo del piso mojado y el grano del pasto. */ private cast: Sheet; private mir: Sheet; private grain: WebGLTexture;
     /** Tierra y transpiración de cada uno. */ private wear = new Wear(); private laid = new Laid();
     /** Partido jugado sin dibujar: el que salta minutos igual llega sucio. */
-    vive(f: Frame, dt: number) { this.wear.feed(f, dt, 1 - this.turf); }
+    vive(f: Frame, dt: number) { this.rain?.pasa(dt); this.wear.feed(f, dt, 1 - this.turf + (this.rain ? MANCHA : 0), this.rain ? EMPAPA : 0); }
+    /** Lo que agrega la lluvia. En seco no existe. */ private rain: Lluvia | null = null;
     private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }[] = []; private spat = 0;
 
-    constructor(canvas: HTMLCanvasElement, m: Pick<Match, 'sport' | 'teams'>, opt: { female: boolean; quality: Quality; /** Los nombres de los equipos en los carteles. */ signs?: [string, string]; human?: Human | null; /** Con todo el club alrededor. */ outside?: boolean }) {
+    constructor(canvas: HTMLCanvasElement, m: Pick<Match, 'sport' | 'teams'> & { /** Llueve. */ wet?: boolean }, opt: { /** Menos movimiento: llueve sin gotas. */ calm?: boolean; female: boolean; quality: Quality; /** Los nombres de los equipos en los carteles. */ signs?: [string, string]; human?: Human | null; /** Con todo el club alrededor. */ outside?: boolean }) {
         const gl = canvas.getContext('webgl2', { antialias: false, stencil: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) throw new Error('webgl2');
         this.gl = gl; this.canvas = canvas; this.outside = !!opt.outside; this.sport = m.sport; this.female = opt.female; this.quality = opt.quality;
-        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, GFS); this.sky = program(gl, SVS, SFS); this.signs = program(gl, AVS, AFS); this.crowd = program(gl, CVS, CFS); this.human = null;
+        if (m.wet) this.rain = new Lluvia(gl, (v, f) => program(gl, v, f), opt.calm);
+        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, this.rain ? gfs(ROOF, MOJADO) : GFS); this.sky = program(gl, SVS, this.rain ? sfs(TAPADO) : SFS); this.signs = program(gl, AVS, AFS); this.crowd = program(gl, CVS, CFS); this.human = null;
         for (const id of Object.keys(GEO) as MeshId[]) this.meshes[id] = this.mesh(id);
         this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -518,8 +523,9 @@ export class Scene {
         const green = A.ground?.turf ?? st, sown = A.ground?.site?.at === 'pasto' ? A.ground.site.done * 0.85 : 0, soon = GRADE.find((q) => q > green) ?? 5; this.turf = (TURF[green - 1] ?? 1) * (1 - sown) + (TURF[soon - 1] ?? 1) * sown; // con la obra en marcha, el pasto va creciendo
         const glow = hour === 'noche' ? [0.74, 0.84, 0.94, 1, 1.05][(A.ground?.lights ?? st) - 1] ?? 1 : 1; // con pocas luces, la noche se juega más oscura
         this.light = { ...base, L: unit(base.L), sun: base.sun.map((v) => v * glow) as RGB, amb: base.amb.map((v) => v * (0.5 + glow * 0.5)) as RGB }; this.bright = hour === 'noche'; this.roofs.fill(0);
-        // De día, las tribunas con techo le hacen sombra a la cancha.
-        if (!this.bright) roofsOf(this.sport, st, more).filter(([x, z]) => x * this.light.L[0] + z * this.light.L[2] > 0.05).slice(0, 2).forEach((r, i) => this.roofs.set(r, i * 4));
+        if (this.rain) this.light = nublado(this.light, this.bright);
+        // De día, las tribunas con techo le hacen sombra a la cancha. Con el cielo tapado, no.
+        if (!this.bright && !this.rain) roofsOf(this.sport, st, more).filter(([x, z]) => x * this.light.L[0] + z * this.light.L[2] > 0.05).slice(0, 2).forEach((r, i) => this.roofs.set(r, i * 4));
         // De noche hay una sombra por torre de luz.
         this.lamps = this.bright ? [this.light.L, unit([-0.85, 0.72, 0.5]), unit([0.5, 0.72, -0.9])] : [this.light.L];
         for (const s of this.statics) { gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.buf); }
@@ -626,17 +632,17 @@ export class Scene {
     private felt = 0;
     /** Gotas de la cancha mojada y pasto que salta: poca cosa y chica, para que se note el golpe. */
     private spray(f: Frame, dt: number, out: Batches, hit?: Blow) {
-        const rugby = this.sport === 'rugby', b = f.ball, sp = Math.hypot(b.vx, b.vz); this.spat += dt;
+        const rugby = this.sport === 'rugby', dry = rugby && !this.rain, b = f.ball, sp = Math.hypot(b.vx, b.vz); this.spat += dt;
         const put = (x: number, z: number, vx: number, vz: number, n: number) => { for (let i = 0; i < n && this.bits.length < 60; i++) { const a = Math.random() * 6.28, q = 0.4 + Math.random(); this.bits.push({ x, y: 0.05, z, vx: vx + Math.cos(a) * q, vy: 1 + Math.random() * 1.6, vz: vz + Math.sin(a) * q, t: 0 }); } };
         if (hit && hit.id !== this.felt) { this.felt = hit.id; if (rugby && hit.v > 0.4) put(hit.x, hit.z, hit.dx * 1.6 * hit.v, hit.dz * 1.6 * hit.v, Math.round(4 + hit.v * 14)); }
         if (this.spat > 0.03 && dt > 0) {
             this.spat = 0;
-            if (!rugby && b.y < 0.2 && sp > 9) put(b.x, b.z, b.vx * 0.22, b.vz * 0.22, 2);
+            if (!dry && b.y < 0.2 && sp > (this.rain ? 5 : 9)) put(b.x, b.z, b.vx * 0.22, b.vz * 0.22, 2);
             if (rugby) for (const v of f.views) if (v.anim === 'fall' && v.at < 0.16) put(v.x, v.z, v.vx * 0.3, v.vz * 0.3, 1);
         }
         for (const q of this.bits) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vy -= 9 * dt; }
         this.bits = this.bits.filter((q) => q.y > 0 && q.t < 0.8);
-        for (const q of this.bits) { const m = ident(); move(m, q.x, q.y, q.z); const r = (rugby ? 0.02 : 0.011) * (1 - q.t); out.ball.add(scale(m, r, r, r), rugby ? [0.16, 0.34, 0.12] : [0.82, 0.92, 1], rugby ? 0 : 8); }
+        for (const q of this.bits) { const m = ident(); move(m, q.x, q.y, q.z); const r = (dry ? 0.02 : 0.011) * (1 - q.t); out.ball.add(scale(m, r, r, r), dry ? [0.16, 0.34, 0.12] : [0.82, 0.92, 1], dry ? 0 : 8); }
     }
     dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 
@@ -727,7 +733,7 @@ export class Scene {
         return { VP: mul(perspective(this.fov * (1 - push * 0.07), asp, this.flying ? 1 : 0.5, this.flying ? 4000 : 420), lookAt(ey, this.look)), ey, asp };
     }
 
-    draw(f: Frame, cam: CamAsk, marks: { x: number; /** Con altura, la marca va parada: es un lugar del arco. */ y?: number; z: number; r: number; c: string }[], time: number, dt: number, replay = false) {
+    draw(f: Frame, cam: CamAsk, marks: { x: number; /** Con altura, la marca va parada: es un lugar del arco. */ y?: number; z: number; r: number; c: string; /** Grosor del aro parado, en metros. */ w?: number }[], time: number, dt: number, replay = false) {
         const gl = this.gl, c = this.canvas, li = this.light;
         const { VP, ey } = this.camera(f, cam, dt, time, replay); this.vp = VP;
         const out = this.out, rig = this.crew ?? this.rig, rugby = this.sport === 'rugby', b = drag(f), tier = TIER[this.quality];
@@ -745,7 +751,7 @@ export class Scene {
             if (rugby && own && b.holder < 0 && rig.held) this.laid.hold(v.i, v.at, rig.held);
             if (this.crew) this.wear.put(rig.data, ((rig.n - 1) * HROW + HBONES * 3) * 4, v, rugby);
         }
-        if (!replay) this.wear.feed(f, dt, 1 - this.turf);
+        if (!replay) this.vive(f, dt);
         if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
         if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
@@ -760,15 +766,15 @@ export class Scene {
             if (k.y === undefined) { const r = ident(); move(r, k.x, 0.03, k.z); out.ring.add(scale(r, k.r, 1, k.r), rgb(k.c), 9, rgb(k.c), 0.9); continue; }
             // En el arco va parada y maciza: los aros del piso se pintan antes que los carteles y quedarían tapados.
             const n = 16, at = (i: number): [number, number, number] => [k.x, k.y! + Math.cos((i / n) * 2 * Math.PI) * k.r, k.z + Math.sin((i / n) * 2 * Math.PI) * k.r];
-            for (let i = 0; i < n; i++) beam(out, ...at(i), ...at(i + 1), 0.04, rgb(k.c), 8);
-            const r = ident(); move(r, k.x, k.y, k.z); out.ball.add(scale(r, 0.08, 0.08, 0.08), rgb(k.c), 8);
+            for (let i = 0; i < n; i++) beam(out, ...at(i), ...at(i + 1), k.w ?? 0.04, rgb(k.c), 8);
+            const r = ident(), d = (k.w ?? 0.04) * 2; move(r, k.x, k.y, k.z); out.ball.add(scale(r, d, d, d), rgb(k.c), 8);
         }
 
         // Huesos: una fila por jugador.
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.bones);
         if (rig.n) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.crew ? HROW : ROW, rig.n, gl.RGBA, gl.FLOAT, rig.data);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.nums);
-        const P = this.main, D = this.skinned ?? this.body, parts = ['limb', 'ball', 'box'] as MeshId[], outside = this.outside && this.flying, haze = outside ? 0.42 : 1; // de lejos, sin tanta bruma
+        const P = this.main, D = this.skinned ?? this.body, parts = ['limb', 'ball', 'box'] as MeshId[], outside = this.outside && this.flying, haze = outside ? 0.42 : this.rain ? BRUMA : 1; // de lejos, sin tanta bruma
         // De noche alumbran varias torres, cada una con su parte; de día, el sol solo.
         const lamps = this.lamps.slice(0, tier.shadows), parted = this.bright ? (lamps.length > 2 ? [0.62, 0.23, 0.15, 1] : [0.66, 0.34, 0, 1]) : [1, 0, 0, 0], other = (i: number) => this.lamps[i] ?? li.L;
         const lights = (g: Prog) => { gl.uniform4fv(g.u('lampw'), parted); gl.uniform3fv(g.u('L2'), other(1)); gl.uniform3fv(g.u('L3'), other(2)); gl.uniform3f(g.u('spread'), rugby ? 0.0125 : 0.016, rugby ? 0.0165 : 0.021, this.bright && !outside ? 1 : 0); };
@@ -861,7 +867,7 @@ export class Scene {
         gl.uniform1f(G.u('stripe'), rugby ? 10 : 11.4); gl.uniform1f(G.u('grass'), rugby ? 1 : 0); gl.uniform1i(G.u('grain'), 6); gl.uniform1i(G.u('shade'), 8); gl.uniform1i(G.u('mir'), 9); gl.uniform2f(G.u('view'), 1 / c.width, 1 / c.height); lights(G);
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lines); gl.uniform1i(G.u('lines'), 0);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.uniform1i(G.u('badge'), 3); gl.uniform2fv(G.u('face'), this.face); gl.uniform1f(G.u('logo'), rugby ? 4.16 : 3.68); gl.activeTexture(gl.TEXTURE0);
-        gl.uniform1f(G.u('wet'), wet); gl.uniform1f(G.u('near'), mask ? tier.fine : 0); gl.uniform3fv(G.u('L'), li.L); gl.uniform4fv(G.u('roofs'), outside ? NO_ROOFS : this.roofs); gl.bindVertexArray(this.quad);
+        if (this.rain) gl.uniform1f(G.u('agua'), this.rain.barro); gl.uniform1f(G.u('wet'), wet); gl.uniform1f(G.u('near'), mask ? tier.fine : 0); gl.uniform3fv(G.u('L'), li.L); gl.uniform4fv(G.u('roofs'), outside ? NO_ROOFS : this.roofs); gl.bindVertexArray(this.quad);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindTexture(gl.TEXTURE_2D, this.nums);
 
         if (outside) {
@@ -895,7 +901,8 @@ export class Scene {
             if (ghost) { gl.disable(gl.BLEND); gl.depthMask(true); }
         }
         gl.uniform1f(P.u('dusk'), 1); fans(VP);
-        if (post) this.post.end(tan, this.bright, this.bright ? [1.02, 1, 0.97] : [1.06, 1, 0.93], replay && !this.flying ? sl : 0);
+        this.rain?.dibuja(this.quality, { VP, ojo: ey, ff, rr, tan, w: c.width, h: c.height, pelota: b, mira: this.look, noche: this.bright, liso: !rugby }, replay ? dt * 0.62 : dt); // la repetición va a 0,62
+        if (post) this.post.end(tan, this.bright, this.rain ? FRIO : this.bright ? [1.02, 1, 0.97] : [1.06, 1, 0.93], replay && !this.flying ? sl : 0);
         gl.bindVertexArray(null);
         return VP;
     }

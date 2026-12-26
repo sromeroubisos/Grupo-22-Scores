@@ -34,7 +34,7 @@ function played(g: number): RugbyMatch {
         else if (m.phase === 'ruck' || m.phase === 'maul') press.a = s % 30 === 0;
         else if (m.phase === 'scrum') press.a = !!m.meter && m.meter.v > 0.66 && m.meter.v < 0.9;
         else if (m.phase === 'line' && m.meter) press.a = m.meter.v > (m.meter.lo ?? 0) + 0.04 && m.meter.v < (m.meter.hi ?? 1);
-        else if (m.phase === 'place' && m.meter) press.b = Math.abs(m.meter.v - ((m.meter.lo ?? 0) + (m.meter.hi ?? 1)) / 2) < 0.03;
+        else if (m.phase === 'place' && m.meter) press.b = m.placeKick!.team === m.human && ((q) => (q.stage === 0 ? q.t > 0.3 : q.pw === undefined ? m.meter!.v > q.need + 0.03 : Math.abs(m.meter!.v) < 0.03))(m.placeKick!);
         else if (m.phase === 'restart' || m.phase === 'touch') press.b = s % 80 < 34;
         for (const k of ['a', 'b', 'c', 'd'] as const) feed(inp[k], press[k]);
         m.step(inp);

@@ -11,7 +11,9 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) test(`${sport}: cada situaci
     for (const id of INTRO[sport]) assert.ok(ids.includes(id), id);
     for (const a of AYUDAS[sport]) assert.doesNotMatch(JSON.stringify(a), /[!¡]/);
     const l = CLUBS[sport].filter((c) => c.group === 'sel').slice(0, 2).map((c) => toMatchTeam(sport, c));
-    for (let seed = 1; seed < 8; seed++) {
+    // Este jugador no pasa nunca: en hockey pisa el área en dos de cada cinco partidos. Con siete justos, la suerte sola alcanzaba para que no llegara.
+    const want = ['ataque', 'defensa', ...(sport === 'rugby' ? ['scrum', 'salida'] : ['area'])];
+    for (let seed = 1; seed < 8 || (seed < 30 && !want.every((id) => seen.has(id))); seed++) {
         const m = createMatch(sport, l[0], l[1], { seed, seconds: 240, difficulty: 'normal', human: 0 }), inp = emptyInput(), x = m as unknown as { buttons: string[]; poss: number };
         for (let n = 0; n < 60 * 500 && !m.over; n++) {
             if (m.phase === 'half') m.resume();
@@ -22,5 +24,5 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) test(`${sport}: cada situaci
         }
     }
     for (const id of seen) assert.ok(ids.includes(id), id);
-    for (const id of ['ataque', 'defensa', ...(sport === 'rugby' ? ['scrum', 'salida'] : ['area'])]) assert.ok(seen.has(id), `no apareció ${id}`);
+    for (const id of want) assert.ok(seen.has(id), `no apareció ${id}`);
 });

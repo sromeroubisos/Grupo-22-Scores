@@ -5,13 +5,14 @@
 import type { Rng } from '../../career/engine/random.ts';
 import { folkOf, lastNames } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
+import type { Cuenta } from './cuenta.ts';
 
 /** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
-export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number }
+export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number; /** Lo que hizo en la cancha este año, y desde que está en el club con este año adentro. Faltan en las partidas de antes y hasta que juega uno. */ yr?: Cuenta; st?: Cuenta }
 /** El que ya no está. */
 export interface Legend { id: string; name: string; pos: Pos; age: number; from: number; to: number; yrs: number; pj: number; g: number; titles: number; why: 'retiro' | 'venta' | 'libre'; idol: boolean }
 /** Uno que se fue a otro club y puede volver a cruzarse. */
-export interface Ex { p: Player; club: string; season: number; /** Lo que había hecho en el club. */ bio?: Pick<Bio, 'yrs' | 'pj' | 'g'> }
+export interface Ex { p: Player; club: string; season: number; /** Lo que había hecho en el club. */ bio?: Pick<Bio, 'yrs' | 'pj' | 'g' | 'st'> }
 
 export const isIdol = (b: Pick<Bio, 'yrs' | 'pj'>) => b.pj >= 110 && b.yrs >= 6;
 /** Cuánto rinde de más el que hace años que está en el club: se nota en la cancha. */

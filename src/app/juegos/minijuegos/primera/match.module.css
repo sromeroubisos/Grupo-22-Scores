@@ -253,6 +253,17 @@
     .help tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } .help thead { display: none; }
     .help tbody tr { display: grid; grid-template-columns: 1fr 130px 130px; }
 }
+/* El reloj de la patada: a la derecha, arriba del botón. En el medio tapaba al que patea, y los palos quedan siempre al centro. */
+.reloj { position: absolute; right: max(14px, var(--sr)); bottom: calc(max(12px, var(--sb)) + 4.6em); display: grid; justify-items: end; gap: .35em; color: #fff; font-weight: 700; font-size: clamp(13px, 1.55cqw, 30px); text-align: center; pointer-events: none; }
+[data-device='touch'] .reloj { bottom: calc(max(12px, var(--sb)) + 100px); }
+.reloj > span { padding: .3em .85em; border-radius: 999px; background: #0b1512; white-space: nowrap; }
+.reloj > div { display: grid; grid-template-columns: 4.9em 7.6em 4.9em; align-items: end; gap: .2em; padding: .5em .4em .35em; border-radius: 1.1em; background: #0b1512; }
+.reloj p { display: grid; gap: .1em; margin: 0; padding-bottom: .3em; } .reloj p b { font-size: 1.2em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; } .reloj small { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: .9em; color: #c4d2cb; }
+.reloj small svg { width: 1.7em; height: 1.7em; fill: #ffe14d; }
+.reloj div > svg { display: block; width: 100%; } .reloj div > svg path { fill: none; stroke: #45544d; stroke-width: 11; } .reloj div > svg circle { fill: #fff; }
+.reloj div > svg [data-t='rojo'] { stroke: #e5484d; } .reloj div > svg [data-t='verde'] { stroke: #2fbf5b; } .reloj div > svg [data-t='justo'] { stroke: #fff; stroke-width: 15; } .reloj div > svg [data-t='fija'] { stroke: #ffe14d; stroke-width: 15; } .reloj div > svg [data-t='aguja'] { fill: #fff; stroke: none; }
+/* Parado hay lugar abajo de los palos: va al medio. */
+@container (max-aspect-ratio: 1/1) { .reloj { right: 50%; translate: 50% 0; bottom: calc(max(12px, var(--sb)) + 210px); } }
 /* A los palos, la barra va arriba: abajo están la pelota y el que patea. */
 .stage .meter[data-high] { bottom: auto; top: 22%; }
 /* Con la barra arriba, el cartel baja para no pisarla. */

@@ -9,7 +9,8 @@ import { nameOf, realNames, spare,
     BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, findClub, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel,
     type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics,
 } from '../data/model.ts';
-import type { Difficulty } from '../match/core.ts';
+import type { Difficulty, Planilla } from '../match/core.ts';
+import { sumar } from './cuenta.ts';
 import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, toPlayer, turnKids, youthTour, type Kid, type Nursery, type Youth } from './inferiores.ts';
 import type { Conf } from '../data/eras.ts';
 import { evened, zoneRounds } from './formato.ts';
@@ -485,6 +486,7 @@ function openSeason(c: Career, rng: Rng) {
     if (!c.real) { for (const r of Object.keys(c.mundo!).sort() as Region[]) c.mundo![r] = c.mundo![r]!.map((d) => shuffle(d, lot)); }
     c.day = 0; c.results = []; c.closed = null; delete c.done; delete c.tell; delete c.sev; delete c.nat; delete c.ico; if (c.ut) c.ut.bought = 0;
     for (const p of c.squad) { p.pj = 0; p.goals = 0; delete p.min; p.energy = 100; p.inj = 0; delete p.ban; delete p.sel; }
+    for (const b of [...Object.values(c.files), ...(c.tr?.list ?? []).map((q) => q.bio)]) if (b) delete b.yr;
     c.signed = 0; c.bid = null; c.threads = c.threads.filter((t) => alive(t, scene(c)));
     refreshMarket(c, rng);
     const rank = strength(c); if (c.real?.noa) total += 9; // falta el Regional
@@ -896,7 +898,7 @@ export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c
 
 /* ---------- jugar la fecha ---------- */
 /** Lo que deja el partido propio: quién jugó y quién anotó. */
-export interface Played { result: Result; ids: string[]; /** Qué parte del partido jugó cada uno, de 0 a 1. Sin el dato, los titulares lo jugaron entero. */ mins?: Record<string, number>; goals: Record<string, number>; /** Los que se lastimaron en la cancha. */ injured?: string[]; /** Fechas de suspensión por las rojas del partido, por id. */ bans?: Record<string, number>; /** A qué dificultad se jugó. Simulado, no va. */ difficulty?: Difficulty; /** No se presentó o lo abandonó: ni recaudación ni puntos. */ forfeit?: boolean; /** La semana en que se jugó, para el desafío. */ week?: number; /** Algo para contar del partido. */ note?: string }
+export interface Played { result: Result; ids: string[]; /** Qué parte del partido jugó cada uno, de 0 a 1. Sin el dato, los titulares lo jugaron entero. */ mins?: Record<string, number>; goals: Record<string, number>; /** Lo que hizo cada uno, por id. Solo de lo que se jugó en la cancha: simulado, no va. */ planilla?: Record<string, Planilla>; /** Los que se lastimaron en la cancha. */ injured?: string[]; /** Fechas de suspensión por las rojas del partido, por id. */ bans?: Record<string, number>; /** A qué dificultad se jugó. Simulado, no va. */ difficulty?: Difficulty; /** No se presentó o lo abandonó: ni recaudación ni puntos. */ forfeit?: boolean; /** La semana en que se jugó, para el desafío. */ week?: number; /** Algo para contar del partido. */ note?: string }
 /** Cuánto pagan los partidos jugados a mano según la dificultad. Lo simulado paga como lo normal. */
 export const DIFFICULTY_PAY: Record<Difficulty, number> = { facil: 0.85, normal: 1, dificil: 1.15, leyenda: 1.3 };
 /** Lo que deja un partido según cómo termina, en lo que mueve una fecha. */
@@ -1148,10 +1150,12 @@ export function advance(prev: Career, played: Played | null): Career {
                 }
             }
         }
+        const hojas = played.planilla && Object.keys(played.planilla).length ? played.planilla : null;
         for (const p of c.squad) {
             p.goals += played.goals[p.id] ?? 0;
             if (!played.ids.includes(p.id)) continue;
             p.pj++;
+            const b = c.files[p.id]; if (hojas && b) { b.yr = sumar(b.yr, hojas[p.id]); b.st = sumar(b.st, hojas[p.id]); }
             if (played.injured?.includes(p.id) || rng.chance((0.012 + (100 - p.energy) * 0.0006) * (played.mins?.[p.id] ?? 1))) {
                 const out = Math.max(1, Math.round(rng.int(1, 6) * (1 - 0.13 * (c.fac.medico - 1))));
                 p.inj = out + 1; delete p.ban;
@@ -1705,7 +1709,7 @@ export function drop(c: Career, i: number) {
 }
 /** Un jugador deja el club. Si no se retira, sigue en otro y se lo puede volver a cruzar. */
 function leave(c: Career, p: Player, why: Legend['why'], rng: Rng, to?: string) {
-    const l = legendOf(c, p, why), bio = { yrs: l.yrs, pj: l.pj, g: l.g };
+    const l = legendOf(c, p, why), st = c.files[p.id]?.st, bio = { yrs: l.yrs, pj: l.pj, g: l.g, ...(st ? { st } : {}) };
     if (worth(l)) c.legends = remember(c.legends, l);
     if (l.idol) c.fans = clamp(c.fans - 6, 0, 100);
     drop(c, c.squad.findIndex((q) => q.id === p.id)); delete c.files[p.id];

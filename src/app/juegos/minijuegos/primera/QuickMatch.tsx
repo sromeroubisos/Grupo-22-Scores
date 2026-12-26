@@ -72,7 +72,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     }, [teams, gender, sport]);
     const clasico = !seven && esClasico(sport, teams[0].id, teams[1].id);
     const again = () => pasar(() => setSeed(Math.floor(Math.random() * 2 ** 31))), team = (c: Club) => (seven ? toSevenTeam(c) : toMatchTeam(sport, c)), seconds = seven ? prefs.seven ?? 180 : prefs.seconds;
-    if (seed !== null) { const f = faceOff(sport, team(teams[0]), team(teams[1])); return <Escala local={f.local}><MatchScreen key={seed} sport={sport} home={f.home} away={f.away} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : clasico ? 'El clásico' : undefined} seed={seed} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} /></Escala>; }
+    if (seed !== null) { const f = faceOff(sport, team(teams[0]), team(teams[1])); return <Escala local={f.local}><MatchScreen key={seed} sport={sport} home={f.home} away={f.away} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : clasico ? 'El clásico' : undefined} seed={seed} weather={prefs.lluvia ? 'lluvia' : 'seco'} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} /></Escala>; }
     const same = teams[0].id === teams[1].id;
     const diff = fresh ? 'facil' : prefs.difficulty, secs = fresh ? 240 : seconds;
     const set = (p: Partial<Prefs>) => { onPrefs({ ...prefs, ...(fresh ? { difficulty: 'facil' as const, seconds: 240 } : {}), ...p }); setFresh(false); };
@@ -99,6 +99,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); const a = pick(g as Gender, 0); setGone([null, null]); setTeams([a, seven ? pick(g as Gender, 1) : rivalDe(sport, a)]); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />
             <Stepper label="Dificultad" value={diff} onChange={(v) => set({ difficulty: v as Difficulty })} options={DIFFICULTIES} />
             <Stepper label="Duración" value={String(secs)} onChange={(v) => set(seven ? { seven: Number(v) } : { seconds: Number(v) })} options={seven ? SEVEN_TIME : LENGTHS} />
+            <Stepper label="Clima" value={prefs.lluvia ? 'lluvia' : 'seco'} onChange={(v) => onPrefs({ ...prefs, lluvia: v === 'lluvia' })} options={[{ id: 'seco', label: 'Seco' }, { id: 'lluvia', label: 'Lluvia' }]} />
         </div>
         <div className={k.play}><button type="button" className={s.go} disabled={same} onClick={() => { if (!prefs.met && !seven) onPrefs({ ...prefs, met: true, ...(fresh ? { difficulty: 'facil', seconds: 240 } : {}) }); again(); }}>{same ? 'Elegí dos equipos distintos' : 'Jugar'}</button></div>
         {open !== null && <Sheet wide title={open ? 'Equipo visitante' : 'Equipo local'} onClose={() => setOpen(null)}><PaisPicker sport={sport} gender={gender} own={own} value={teams[open].id} onPick={(c) => { put(open, c); setOpen(null); }} /></Sheet>}
