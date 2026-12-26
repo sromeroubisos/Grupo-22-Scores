@@ -6,6 +6,7 @@
  *   POST { hacer: 'empezar', tipo, sport, titulo, peso } → { id, url }   adónde subir el archivo
  *   POST { hacer: 'listo', id }              → { estado }   abre lo que se subió, lo revisa y lo deja esperando
  *   POST { hacer: 'bajar', id }              → { url }   sirve un minuto. Sin sesión también
+ *   POST { hacer: 'puntuar', id, estrellas } → { votos, estrellas }   de 1 a 5, un voto por cuenta que se puede cambiar
  *   POST { hacer: 'avisar', id }             → { ok }   hay algo mal
  *   POST { hacer: 'borrar', id }             → { ok }   solo quien la publicó
  *
@@ -16,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { contar, leerBase, type Cuenta } from '@/features/primera/data/base';
-import { archivoDe, AVISOS, CUPO, PESO, POR_DIA, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
+import { archivoDe, AVISOS, CUPO, esPuntaje, PESO, POR_DIA, promedio, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
 import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack } from '@/features/primera/data/pack';
 import { isSuperAdmin } from '@/lib/auth/server';
@@ -36,9 +37,9 @@ const isSport = (v: unknown): v is Sport => v === 'rugby' || v === 'hockey', isT
 
 async function userId(): Promise<string | null> { const supabase = await createClient(); return (await supabase.auth.getUser()).data.user?.id ?? null; }
 
-const COLS = 'id, kind, sport, title, size, summary, downloads, signed, autor:game_challenge_players(nick)';
-interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; /** La firma de lo que publica la casa, que no es de ninguna cuenta. */ signed: string | null; autor: { nick: string } | null; state?: Estado; why?: string | null }
-const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.signed ?? r.autor?.nick ?? '', cuenta: r.summary, peso: r.size, bajadas: r.downloads, ...(r.state ? { estado: r.state, porque: r.why } : {}) });
+const COLS = 'id, kind, sport, title, size, summary, downloads, stars_n, stars_sum, signed, autor:game_challenge_players(nick)';
+interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; stars_n: number; stars_sum: number; /** La firma de lo que publica la casa, que no es de ninguna cuenta. */ signed: string | null; autor: { nick: string } | null; state?: Estado; why?: string | null }
+const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.signed ?? r.autor?.nick ?? '', cuenta: r.summary, peso: r.size, bajadas: r.downloads, votos: r.stars_n, estrellas: promedio(r.stars_n, r.stars_sum), ...(r.state ? { estado: r.state, porque: r.why } : {}) });
 
 export async function GET(request: NextRequest) {
     const q = request.nextUrl.searchParams, db = createAdminClient();
@@ -52,7 +53,10 @@ export async function GET(request: NextRequest) {
     const ask = db.from('game_packs').select(COLS).eq('state', 'publicado').eq('kind', tipo).or(`sport.is.null,sport.eq.${sport}`);
     const { data, error } = await (q.get('orden') === 'nuevas' ? ask : ask.order('downloads', { ascending: false })).order('published_at', { ascending: false }).limit(60);
     if (error) return fail('lista', error.message);
-    return reply({ lista: (data as unknown as Row[]).map(shape) });
+    const lista = (data as unknown as Row[]).map(shape), me = lista.length ? await userId() : null; if (!me) return reply({ lista });
+    const votos = await db.from('game_pack_ratings').select('pack_id, stars').eq('user_id', me).in('pack_id', lista.map((x) => x.id)); if (votos.error) return fail('votos', votos.error.message);
+    const mio = new Map((votos.data as { pack_id: string; stars: number }[]).map((v) => [v.pack_id, v.stars]));
+    return reply({ lista: lista.map((x) => ({ ...x, mio: mio.get(x.id) })) });
 }
 
 /** Abre lo que se subió. Devuelve lo que trae, o por qué no sirve. */
@@ -102,6 +106,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (!id) return reply({ error: 'Esa publicación no existe.' }, 404);
+    if (b.hacer === 'puntuar') {
+        if (!esPuntaje(b.estrellas)) return reply({ error: 'Elegí de 1 a 5 estrellas.' }, 400);
+        const { data, error } = await db.rpc('game_pack_rate', { p_id: id, p_user: me, p_stars: b.estrellas }); if (error) return fail('puntuar', error.message);
+        const q = (data as { estado: string; votos: number; suma: number }[] | null)?.[0];
+        if (q?.estado === 'propia') return reply({ error: 'No podés puntuar lo tuyo.' }, 409);
+        return q?.estado === 'ok' ? reply({ votos: q.votos, estrellas: promedio(q.votos, q.suma) }) : reply({ error: 'Esa publicación ya no está.' }, 404);
+    }
     if (b.hacer === 'avisar') { const { error } = await db.rpc('game_pack_report', { p_id: id, p_user: me, p_max: AVISOS }); return error ? fail('avisar', error.message) : reply({ ok: true }); }
 
     const one = await db.from('game_packs').select('kind, sport, state').eq('id', id).eq('user_id', me).maybeSingle(); if (one.error) return fail('una', one.error.message);

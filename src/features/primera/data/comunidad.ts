@@ -12,7 +12,12 @@ export const AVISOS = 3;
 export const MIME: Record<Tipo, string> = { base: 'application/json', logos: 'application/zip' };
 export const archivoDe = (id: string, tipo: Tipo) => `${id}.${tipo === 'base' ? 'json' : 'zip'}`;
 
-export interface Publicacion { id: string; tipo: Tipo; /** Null: logos de los dos deportes. */ sport: Sport | null; titulo: string; autor: string; cuenta: Cuenta; peso: number; bajadas: number; /** Las propias. */ estado?: Estado; porque?: string | null }
+export interface Publicacion { id: string; tipo: Tipo; /** Null: logos de los dos deportes. */ sport: Sport | null; titulo: string; autor: string; cuenta: Cuenta; peso: number; bajadas: number; /** Cuántos la puntuaron. */ votos: number; /** El promedio, de 1 a 5 con un decimal. 0: nadie todavía. */ estrellas: number; /** Las que le puso quien mira. */ mio?: number; /** Las propias. */ estado?: Estado; porque?: string | null }
+
+/** El promedio que se muestra, con un decimal. */
+export const promedio = (votos: number, suma: number) => (votos > 0 ? Math.round((suma / votos) * 10) / 10 : 0);
+/** Un puntaje: de 1 a 5, entero. */
+export const esPuntaje = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5;
 
 /** El título: letras, números y la puntuación común, de 3 a 40. */
 export const titulo = (v: unknown): string | null => { if (typeof v !== 'string') return null; const t = v.normalize('NFC').trim().replace(/\s+/g, ' '); return t.length >= 3 && t.length <= 40 && /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,:;'’"“”&+/()ºª°#_-]*$/u.test(t) ? t : null; };

@@ -21,7 +21,7 @@ export async function enVenta(c: Career, f: Filtro) {
     return r.ok ? { ...r, data: { lista: r.data.lista.map((v) => ({ ...v, precio: fromMarket(c, v.carta, v.precio) })) } } : r;
 }
 /** El servidor contestó que no: lo que se pidió no pasó ni va a pasar. */
-const nunca = (code: number) => code === 400 || code === 409;
+const nunca = (code: number) => code === 400 || code === 409 || code === 428;
 
 const par = (a: number, ua: string, b: number, ub: string) => `${Math.floor(a)} ${ua}${b >= 1 ? ` ${Math.floor(b)} ${ub}` : ''}`;
 /** Cuánto falta, en palabras cortas. */

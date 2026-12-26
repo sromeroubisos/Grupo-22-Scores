@@ -2,7 +2,7 @@
  * Los traspasos de Mi Club: jugadores del juego que los usuarios se venden entre ellos por créditos del juego.
  *
  *   GET  /api/juegos/traspasos?sport=rugby&gender=m&pos=AP&nivel=oro&orden=barato → { lista }   (sin sesión también)
- *   POST { hacer: 'publicar', v, id, sport, gender, precio, horas, carta } → { ok }   409 si no hay lugar
+ *   POST { hacer: 'publicar', v, id, sport, gender, precio, horas, carta } → { ok }   409 si no hay lugar, 428 si no eligió su nombre
  *   POST { hacer: 'comprar', v, id } → { carta, precio }   409 si ya no está
  *   POST { hacer: 'estado', ids }    → { estados: { id: { estado, quedan } } }
  *   POST { hacer: 'retirar', ids }   → lo mismo, después de sacarlos de la venta
@@ -80,6 +80,10 @@ export async function POST(request: NextRequest) {
         if (!card) return bad();
         const p = playerOf(card, 'x'), r = askRange(b.sport, p);
         if (b.precio < r.min || b.precio > r.max) return reply({ error: `El precio va de ${r.min} a ${r.max}.` }, 400);
+        // En la lista se ve quién vende: sin nombre de usuario no se publica.
+        const yo = await db.from('game_challenge_players').select('nick').eq('user_id', id).maybeSingle();
+        if (yo.error) return fail('nombre', yo.error.message);
+        if (!yo.data) return reply({ error: 'Para vender, elegí antes tu nombre de usuario en Tu perfil.' }, 428);
         const can = await canSell(db, id, one, b.sport, b.gender, card, ovr(p));
         if (can.bad) return fail('topes de venta', can.bad);
         if (can.stop) return reply({ error: can.stop }, 409);

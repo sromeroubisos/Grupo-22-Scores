@@ -8,7 +8,7 @@ import { PESO, titulo as limpio, type Publicacion, type Tipo } from '@/features/
 import { conLogo, type Sport } from '@/features/primera/data/model';
 import { Tabla } from './Crear';
 import { leerPack } from '@/features/primera/data/pack';
-import { avisar, bajar, borrar, listar, mias, publicar, type Vuelta } from './comunidadRed';
+import { avisar, bajar, borrar, listar, mias, publicar, puntuar, type Vuelta } from './comunidadRed';
 import { Confirm, Icon, Sheet } from './menu';
 import { instalarLogos, packInstalado } from './packLogos';
 import { protect } from './storage';
@@ -87,7 +87,7 @@ export default function Comunidad({ sport, uid, q, base, onBase, onQuitar, onBac
                     : lista.length ? <>{parte === 'tuyo' && <h3>Publicado</h3>}<ul className={c.lista}>{lista.map((x) => <li key={x.id}><Tarjeta x={x} onClick={() => setVer(x)} /></li>)}</ul></>
                         : !mal && <div className={c.vacio}><p>{parte === 'tuyo' ? 'Todavía no publicaste nada.' : 'Todavía no hay nada publicado. Lo primero puede ser tuyo.'}</p></div>}
         </div>
-        {ver && <Detalle key={ver.id} x={ver} sport={sport} mia={parte === 'tuyo'} firmado={!!uid} onPoner={(b) => poner(b, ver.tipo, ver.autor)} onBorrar={() => setAsk({ title: 'Borrar la publicación', text: 'Deja de estar en la Comunidad. Los que ya la bajaron la siguen teniendo.', yes: 'Borrarla', danger: true, run: () => { setAsk(null); void borrar(ver.id).then((r) => { setVer(null); if (r.ok === false) setMal(r.why); else otra(); }); } })} onClose={() => setVer(null)} />}
+        {ver && <Detalle key={ver.id} x={ver} sport={sport} mia={parte === 'tuyo'} firmado={!!uid} onPoner={(b) => poner(b, ver.tipo, ver.autor)} onBorrar={() => setAsk({ title: 'Borrar la publicación', text: 'Deja de estar en la Comunidad. Los que ya la bajaron la siguen teniendo.', yes: 'Borrarla', danger: true, run: () => { setAsk(null); void borrar(ver.id).then((r) => { setVer(null); if (r.ok === false) setMal(r.why); else otra(); }); } })} onVoto={(d) => { setVer((v) => v && { ...v, ...d }); setLista((l) => l && l.map((y) => (y.id === ver.id ? { ...y, ...d } : y))); }} onClose={() => setVer(null)} />}
         {nueva && <Publicar tipo={nueva} sport={sport} mio={mio} onListo={(estado) => { setNueva(null); setSaid(estado === 'publicado' ? 'Ya está en la Comunidad.' : 'Se subió. La revisamos y después la ven todos.'); otra(); }} onClose={() => setNueva(null)} />}
         {ask && <Confirm title={ask.title} text={ask.text} yes={ask.yes} danger={ask.danger} onYes={ask.run} onClose={() => setAsk(null)} />}
     </section>;
@@ -97,25 +97,35 @@ const ESTADO = { subiendo: 'Subiendo', revision: 'En revisión', publicado: 'Pub
 /** Quién la hizo. El nombre de usuario es de cada uno: no se traduce. */
 const Autor = ({ x }: { x: Publicacion }) => <><>Subido por</> <span translate="no">{x.autor}</span></>;
 const Caras = ({ x }: { x: Publicacion }): ReactNode => (x.cuenta.caras?.length ? <span className={c.caras} aria-hidden="true">{x.cuenta.caras.slice(0, 3).map((q, i) => <Shield key={i} name={q.name} kit={q.kit} size={36} />)}</span> : <span className={c.caras} data-ico aria-hidden="true"><Icon name={x.tipo === 'logos' ? 'escudo' : 'tabla'} size={32} /></span>);
-const Tarjeta = ({ x, onClick }: { x: Publicacion; onClick: () => void }) => <button type="button" className={c.tarjeta} onClick={onClick}><Caras x={x} /><strong translate="no">{x.titulo}</strong><span className={c.quien}><Autor x={x} /></span><span><Lista de={trae(x.cuenta)} /></span>{x.estado ? <em data-e={x.estado}>{ESTADO[x.estado]}</em> : <em>{miles(x.bajadas)} {x.bajadas === 1 ? 'descarga' : 'descargas'}</em>}</button>;
+/** Cinco estrellas en fila, pintadas hasta el promedio. */
+const CINCO = Array.from({ length: 5 }, (_, i) => `M${i * 24 + 12} 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z`).join('');
+const Estrellas = ({ v }: { v: number }) => <span className={c.estrellas} aria-hidden="true"><svg viewBox="0 0 120 24"><path d={CINCO} /></svg><span style={{ width: `${v * 20}%` }}><svg viewBox="0 0 120 24"><path d={CINCO} /></svg></span></span>;
+/** El puntaje de la gente y cuántas veces se bajó. */
+const Numeros = ({ x }: { x: Publicacion }) => <span className={c.numeros}><span><Estrellas v={x.estrellas} />{x.votos ? <><b>{x.estrellas.toLocaleString('es-AR', { minimumFractionDigits: 1 })}</b> <small>{miles(x.votos)} {x.votos === 1 ? 'voto' : 'votos'}</small></> : <small>Sin votos</small>}</span><span><b>{miles(x.bajadas)}</b> <small>{x.bajadas === 1 ? 'descarga' : 'descargas'}</small></span></span>;
+/** Se ve para todos lo que ya está publicado. */
+const alAire = (x: Publicacion) => !x.estado || x.estado === 'publicado';
+const Tarjeta = ({ x, onClick }: { x: Publicacion; onClick: () => void }) => <button type="button" className={c.tarjeta} onClick={onClick}><Caras x={x} /><strong translate="no">{x.titulo}</strong>{x.estado ? <em data-e={x.estado}>{ESTADO[x.estado]}</em> : <span className={c.quien}><Autor x={x} /></span>}<span><Lista de={trae(x.cuenta)} /></span>{alAire(x) && <Numeros x={x} />}</button>;
 
 /** Una publicación por dentro: qué trae y qué hacer con ella. */
-function Detalle({ x, sport, mia, firmado, onPoner, onBorrar, onClose }: { x: Publicacion; sport: Sport; mia: boolean; firmado: boolean; onPoner: (b: Blob) => Promise<string | null>; onBorrar: () => void; onClose: () => void }) {
+function Detalle({ x, sport, mia, firmado, onPoner, onBorrar, onVoto, onClose }: { x: Publicacion; sport: Sport; mia: boolean; firmado: boolean; onPoner: (b: Blob) => Promise<string | null>; onBorrar: () => void; onVoto: (d: { votos: number; estrellas: number; mio: number }) => void; onClose: () => void }) {
+    const [vota, setVota] = useState(0);
+    const votar = async (n: number) => { if (vota || n === x.mio) return; setWhy(''); setVota(n); const r = await puntuar(x.id, n); setVota(0); if (r.ok === false) setWhy(r.why); else onVoto({ ...r.d, mio: n }); };
     const [va, setVa] = useState<number | null>(null), [why, setWhy] = useState(''), [ok, setOk] = useState(''), got = useRef<Blob | null>(null);
     const con = async (f: (b: Blob) => Promise<string | null>) => {
         if (va !== null) return; setWhy(''); setOk(''); setVa(0);
         const r: Vuelta<Blob> = got.current ? { ok: true, d: got.current } : await bajar(x, setVa); if (r.ok) got.current = r.d;
         const bad = r.ok === false ? r.why : await f(r.d); setVa(null); if (bad) setWhy(bad);
     };
-    const muestra = x.cuenta.muestra.slice(0, 12), total = (x.cuenta.logos ?? 0) || (x.cuenta.clubes ?? 0) + (x.cuenta.nuevos ?? 0) + (x.cuenta.divisiones ?? 0), libre = !x.estado || x.estado === 'publicado', otro = !!x.sport && x.sport !== sport;
+    const muestra = x.cuenta.muestra.slice(0, 12), total = (x.cuenta.logos ?? 0) || (x.cuenta.clubes ?? 0) + (x.cuenta.nuevos ?? 0) + (x.cuenta.divisiones ?? 0), libre = alAire(x), otro = !!x.sport && x.sport !== sport;
     return <Sheet title={x.tipo === 'base' ? 'Base de datos' : 'Pack de logos'} onClose={onClose}>
-        <div className={c.detalle}><Caras x={x} /><div><strong translate="no">{x.titulo}</strong><span><Autor x={x} /></span></div></div>
+        <div className={c.detalle}><Caras x={x} /><div><strong translate="no">{x.titulo}</strong><span><Autor x={x} /></span>{libre && <Numeros x={x} />}</div></div>
         <p><Lista de={[...trae(x.cuenta), mega(x.peso)]} /></p>
         {muestra.length > 0 && <p className={s.note}><span translate="no">{muestra.join(', ')}</span>{total > muestra.length && <> <>y {miles(total - muestra.length)} más</></>}</p>}
         {x.estado === 'revision' && <p className={s.note}>La estamos revisando. Cuando esté aprobada la ven todos.</p>}
         {x.estado === 'rechazado' && <p className={m.bad}>No se publicó: <span translate="no">{x.porque}</span></p>}
         <p role="alert" className={m.bad}>{why}</p><p role="status" className={s.done}>{ok}</p>
         {libre && <div className={`${s.actions} ${c.pie}`}><button type="button" className={s.go} disabled={va !== null || otro} onClick={() => void con(onPoner)}>{otro ? 'Es del otro deporte' : va === null ? 'Descargar e instalar' : `Descargando ${Math.round(va * 100)}%`}</button><button type="button" className={s.alt} disabled={va !== null} onClick={() => void con(async (b) => { guardarArchivo(b, archivo(x.titulo, x.tipo)); return null; })}>Guardar el archivo</button></div>}
+        {libre && !mia && <div className={c.votar}><strong>Tu puntaje</strong>{firmado ? <div role="radiogroup" aria-label="Tu puntaje">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={x.mio === n} aria-label={n === 1 ? '1 estrella' : `${n} estrellas`} data-on={n <= (vota || (x.mio ?? 0)) || undefined} disabled={!!vota} onClick={() => void votar(n)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7-6-3.4-6 3.4 1.3-6.7-5-4.6 6.8-.8z" /></svg></button>)}</div> : <Link href={`/login?returnTo=/juegos/minijuegos/primera-${sport}`}><>Entrá con tu cuenta para puntuar</></Link>}</div>}
         {mia ? <button type="button" className={`${s.alt} ${c.pie}`} onClick={onBorrar}>Borrar la publicación</button> : firmado && <button type="button" className={`${s.alt} ${c.pie}`} disabled={!!ok} onClick={() => void avisar(x.id).then((r) => { if (r.ok === false) setWhy(r.why); else setOk('Gracias. Lo vamos a mirar.'); })}>Avisar que hay algo mal</button>}
     </Sheet>;
 }

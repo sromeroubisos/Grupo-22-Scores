@@ -15,6 +15,7 @@ async function pedir<T>(q: string | object): Promise<Vuelta<T>> {
 }
 export const listar = (tipo: Tipo, sport: Sport, nuevas: boolean) => pedir<{ lista: Publicacion[] }>(`tipo=${tipo}&sport=${sport}${nuevas ? '&orden=nuevas' : ''}`);
 export const mias = () => pedir<{ lista: Publicacion[]; apodo: string | null }>('mias=1');
+export const puntuar = (id: string, estrellas: number) => pedir<{ votos: number; estrellas: number }>({ hacer: 'puntuar', id, estrellas });
 export const avisar = (id: string) => pedir<{ ok: true }>({ hacer: 'avisar', id });
 export const borrar = (id: string) => pedir<{ ok: true }>({ hacer: 'borrar', id });
 

@@ -32,9 +32,9 @@ export default function Traspasos({ c, onChange, red }: { c: Career; onChange: (
 }
 
 /** Una línea: la valoración con el color de su nivel, quién es y a la derecha lo que haga falta. */
-function Row({ c, p, side, onClick }: { c: Career; p: Player; side: ReactNode; onClick: () => void }) {
+function Row({ c, p, de, side, onClick }: { c: Career; p: Player; /** El usuario que lo vende. */ de?: string | null; side: ReactNode; onClick: () => void }) {
     const see = useEscala(), club = p.club ? findClub(c.sport, p.club) : undefined, v = see(ovr(p)), t = cardTier(p, v, c.sport);
-    return <li><button type="button" onClick={onClick}><b data-tier={t.id} aria-label={`${v}, ${t.label}`}>{v}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años{club ? ` · ${club.name}` : ''}</small></span><em>{side}</em></button></li>;
+    return <li><button type="button" onClick={onClick}><b data-tier={t.id} aria-label={`${v}, ${t.label}`}>{v}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años{club ? ` · ${club.name}` : ''}</small>{de && <small data-de>{`Lo vende ${de}`}</small>}</span><em>{side}</em></button></li>;
 }
 /** La carta a la izquierda, lo que tiene y lo que se puede hacer. */
 function File({ c, p, children }: { c: Career; p: Player; children: ReactNode }) {
@@ -67,9 +67,10 @@ function Buy({ c, red, sides }: { c: Career; red: Mercado; sides: ReactNode }) {
         {bad ? <div className={t.empty} role="status"><strong>{bad}</strong><button type="button" className={s.alt} onClick={() => void read(f)}>Probar de nuevo</button></div>
             : !got ? <p className={t.empty} role="status">Buscando jugadores</p>
                 : !list.length ? <div className={t.empty} role="status"><strong>{f.pos || f.nivel ? 'Nadie vende algo así ahora.' : 'Todavía no hay nadie en venta.'}</strong><span>{f.pos || f.nivel ? 'Probá con otro nivel o con todos los puestos.' : 'Acá aparecen los jugadores que ponen en venta los demás. Podés publicar el primero.'}</span><button type="button" className={s.alt} disabled={wait} onClick={() => void read(f)}>Actualizar</button></div>
-                    : <ul className={t.list} aria-label="En venta" aria-busy={wait}>{list.map((v) => <Row key={v.id} c={c} p={playerOf(v.carta, v.id)} onClick={() => { setSaid(null); setOn(v); }} side={<><b data-ok={v.precio <= c.credits || undefined}>{num(v.precio)}</b><small>{falta(left(v))}</small></>} />)}</ul>}
+                    : <ul className={t.list} aria-label="En venta" aria-busy={wait}>{list.map((v) => <Row key={v.id} c={c} p={playerOf(v.carta, v.id)} de={v.apodo} onClick={() => { setSaid(null); setOn(v); }} side={<><b data-ok={v.precio <= c.credits || undefined}>{num(v.precio)}</b><small>{falta(left(v))}</small></>} />)}</ul>}
         {on && p && <Sheet wide title={nameOf(p)} onClose={() => setOn(null)}><File c={c} p={p}>
-            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} {on.apodo ? `Lo vende ${on.apodo}. ` : ''}Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{signed && ` Tenés ${num(c.credits)} créditos.`}</p>
+            {on.apodo && <p className={t.de}>{`Lo vende ${on.apodo}`}</p>}
+            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{signed && ` Tenés ${num(c.credits)} créditos.`}</p>
             {signed ? <button type="button" className={s.go} disabled={!!why || red.ocupado} onClick={async () => { const err = await red.comprar(on); setSaid(err ?? `${nameOf(p)} ya es de tu club.`); setOn(null); void read(f); }}>{red.ocupado ? 'Un momento' : why ?? `Comprar por ${num(on.precio)}`}</button>
                 : <><p>Para comprar y vender hace falta una cuenta, así sabemos a quién pagarle.</p><Enter c={c}>Entrar a tu cuenta</Enter></>}
         </File></Sheet>}

@@ -14,10 +14,12 @@
 .list button { width: 100%; min-height: 58px; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 6px 12px 6px 6px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
 .list button > b { display: grid; place-items: center; height: 46px; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--k); background: var(--c); border-radius: 7px; }
 .list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list strong { font-size: 16px; font-weight: 800; line-height: 1.2; } .list small { font-size: 13px; line-height: 1.25; color: var(--dim); }
+.list small[data-de] { font-weight: 700; color: var(--gold); }
 .list em { text-align: right; font-style: normal; } .list em b { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; } .list em b[data-ok] { color: #ffe14d; } .list em small[data-rep] { color: var(--gold); font-weight: 700; }
 .empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; margin: 0; padding: 0 12px; text-align: center; font-size: 15px; line-height: 1.35; } .empty strong { font-size: 19px; font-weight: 900; } .empty span { max-width: 46ch; } .empty button { padding: 0 24px; }
 
 .file { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: start; } .file > div:last-child { display: grid; gap: 10px; } .file p { margin: 0; line-height: 1.35; }
+.file .de { font-size: 17px; font-weight: 800; color: var(--gold); }
 .card { --w: clamp(140px, min(24cqw, 48cqh), 250px); position: relative; width: var(--w); aspect-ratio: 200 / 280; margin-top: 10px; }
 .skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; } .skills li { display: flex; justify-content: space-between; padding: 5px 0; box-shadow: inset 0 -1px 0 var(--line); } .skills b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px 16px; } .ask > div:first-child > span { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 600; color: var(--dim); }
