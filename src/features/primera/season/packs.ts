@@ -5,7 +5,7 @@
 import { regionOf } from '../data/regions.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { countryOf } from '../data/names.ts';
-import { clamp, CLUBS, makePlayer, nameOf, ovr, POSITIONS, type Club, type Gender, type Player, type Sport } from '../data/model.ts';
+import { clamp, CLUBS, makePlayer, ovr, POSITIONS, type Club, type Gender, type Player, type Sport, claveOf } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
 export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad';
@@ -108,9 +108,9 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
     const stars = logrosIn(pack, w).sort((a, b) => a.id.localeCompare(b.id));
     const out = Array.from({ length: CARDS }, () => {
         // Más raro todavía: la versión especial. Vale aunque tengas la de siempre, pero no las dos en el mismo sobre.
-        if (stars.length && rng.int(1, 10000) <= LOGRO_RATE) { const l = stars.filter((p) => !fulls.has(nameOf(p)) || w.fulls.has(nameOf(p))); if (l.length) { const q = rng.pick(l); stars.splice(stars.indexOf(q), 1); lasts.add(q.last); fulls.add(nameOf(q)); return { ...q, id: nextId() }; } }
+        if (stars.length && rng.int(1, 10000) <= LOGRO_RATE) { const l = stars.filter((p) => !fulls.has(claveOf(p)) || w.fulls.has(claveOf(p))); if (l.length) { const q = rng.pick(l); stars.splice(stars.indexOf(q), 1); lasts.add(q.last); fulls.add(claveOf(q)); return { ...q, id: nextId() }; } }
         // Muy de vez en cuando, una leyenda o uno de lo mejor de 2026, si no salió ya en este sobre con su carta de siempre.
-        if (greats.length && rng.int(1, 10000) <= LEGEND_RATE) { const l = greats.filter((p) => !p.esp || !fulls.has(nameOf(p))); if (l.length) { const q = rng.weighted(l, (p) => legendWeight(worth(p))); greats.splice(greats.indexOf(q), 1); lasts.add(q.last); fulls.add(nameOf(q)); return { ...q, id: nextId() }; } }
+        if (greats.length && rng.int(1, 10000) <= LEGEND_RATE) { const l = greats.filter((p) => !p.esp || !fulls.has(claveOf(p))); if (l.length) { const q = rng.weighted(l, (p) => legendWeight(worth(p))); greats.splice(greats.indexOf(q), 1); lasts.add(q.last); fulls.add(claveOf(q)); return { ...q, id: nextId() }; } }
         const level = draw(rng, pack, w), [lo, hi] = bandsOf(infoOf(w, pack)).find(([a, b]) => level >= a && level <= b)!, fits = (v: number) => Math.round(v) >= lo && Math.round(v) <= hi, again = own.filter((p) => fits(worth(p)));
         // A veces sale uno que ya tenés.
         if (rep.length < MAX_REPEAT && again.length && rng.chance(REPEAT / 100)) {
@@ -124,7 +124,7 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
         let best: { p: Player; club: Club; off: number } | null = null;
         // En rugby no se le cambia la valoración a nadie: si ninguno entra en el tramo, se sigue buscando más lejos.
         for (let n = 0; near.length + rest.length && best?.off !== 0 && (n < tries || (sport === 'rugby' && !(best && fits(worth(best.p))))); n++) {
-            const { club } = near.length ? near.splice(rng.int(0, near.length - 1), 1)[0] : rest.shift()!, all = w.squad(club).filter((p) => !fulls.has(nameOf(p))), other = all.filter((p) => !lasts.has(p.last)), l = other.length ? other : all;
+            const { club } = near.length ? near.splice(rng.int(0, near.length - 1), 1)[0] : rest.shift()!, all = w.squad(club).filter((p) => !fulls.has(claveOf(p))), other = all.filter((p) => !lasts.has(p.last)), l = other.length ? other : all;
             if (!l.length) continue;
             const off = Math.min(...l.map((p) => Math.abs(worth(p) - level)));
             if (!best || off < best.off) best = { p: rng.pick(l.filter((p) => Math.abs(worth(p) - level) === off)), club, off };
@@ -134,7 +134,7 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
         // En rugby vale lo que vale en su club. En hockey, o si nadie entra en el tramo, se lo lleva a la valoración que tocó.
         const p = sport === 'rugby' && fits(worth(was)) ? same : atLevel(same, Math.round(w.into(level)), w.top);
         if (from !== 'ARG') p.from = from;
-        p.club = club.id; lasts.add(p.last); fulls.add(nameOf(p));
+        p.club = club.id; lasts.add(p.last); fulls.add(claveOf(p));
         return p;
     });
     return { cards: out, rep };

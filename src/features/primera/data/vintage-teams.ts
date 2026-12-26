@@ -5,7 +5,7 @@
  */
 import type { Past } from './past.ts';
 
-const t = (id: string, name: string, short: string, a: string, b: string, shorts: string, pattern = 'liso', land = 'ARG'): [string, Past] => [`vint-${id}`, { row: `vint-${id}|${name}|${short}|${a}|${b}|${shorts}|${pattern}|60|m|${land === 'ARG' ? 'club' : 'pro'}`, land, years: '' }];
+const t = (id: string, name: string, short: string, a: string, b: string, shorts: string, pattern = 'liso', land = 'ARG', q?: { was: number }): [string, Past] => [`vint-${id}`, { row: `vint-${id}|${name}|${short}|${a}|${b}|${shorts}|${pattern}|60|m|${land === 'ARG' ? 'club' : 'pro'}${q ? `|${q.was}` : ''}`, land, years: '' }];
 export const VINTAGE_TEAMS: Record<string, Past> = Object.fromEntries([
     // Las uniones.
     t('buenos-aires', 'Buenos Aires', 'BUE', '#8f1d24', '#1f3f8f', '#14264f'),
@@ -40,15 +40,15 @@ export const VINTAGE_TEAMS: Record<string, Past> = Object.fromEntries([
     t('norte', 'Norte', 'NTE', '#f47b20', '#ffffff', '#14205c'),
     t('valle-de-lerma', 'Valle de Lerma', 'VDL', '#b3151d', '#ffffff', '#15181c'),
     // Los clubes que jugaron un Interior, un Nacional o un regional y hoy no están en ninguna liga del juego.
-    t('encarnacion', 'Encarnación RC', 'ENC', '#c8202f', '#ffffff', '#1b3f94', 'liso', 'PAR'),
-    t('jockey-mdp', 'Jockey Club Mar del Plata', 'JMP', '#1b3f94', '#ffd400', '#1b3f94'),
-    t('social-la-rioja', 'Social La Rioja', 'SLR', '#e40001', '#ffffff', '#15181c'),
-    t('paraiso', 'Paraíso RC', 'PAR', '#2e7d3a', '#ffffff', '#ffffff'),
-    t('tacuru', 'Tacurú', 'TAC', '#fdc703', '#15181c', '#15181c', 'aros'),
-    t('bajo-hondo', 'Bajo Hondo', 'BHO', '#fe7c11', '#15181c', '#15181c'),
-    t('lomas-posadas', 'Lomas de Posadas', 'LOM', '#fd6702', '#ffffff', '#15181c'),
-    t('pehuenes', 'Pehuenes RC', 'PEH', '#2e7d3a', '#f2c230', '#15181c'),
-    t('coihues', 'Coihues RC', 'COI', '#6b3a22', '#ffffff', '#ffffff'),
+    t('encarnacion', 'Encarnación Rojo', 'ENR', '#c8202f', '#ffffff', '#1b3f94', 'liso', 'PAR', { was: 3799861855 }),
+    t('jockey-mdp', 'Mar del Plata Auriazul', 'MPA', '#1b3f94', '#ffd400', '#1b3f94', 'liso', 'ARG', { was: 3697671279 }),
+    t('social-la-rioja', 'La Rioja Rojiazul', 'RRA', '#e40001', '#ffffff', '#15181c', 'liso', 'ARG', { was: 1008807938 }),
+    t('paraiso', 'Paraíso Verde', 'PVE', '#2e7d3a', '#ffffff', '#ffffff', 'liso', 'ARG', { was: 289755883 }),
+    t('tacuru', 'Posadas Negro y Oro', 'PNO', '#fdc703', '#15181c', '#15181c', 'aros', 'ARG', { was: 4052759930 }),
+    t('bajo-hondo', 'Tucumán Naranja y Negro', 'TNN', '#fe7c11', '#15181c', '#15181c', 'liso', 'ARG', { was: 452340055 }),
+    t('lomas-posadas', 'Posadas Naranja', 'POJ', '#fd6702', '#ffffff', '#15181c', 'liso', 'ARG', { was: 1901446505 }),
+    t('pehuenes', 'Bariloche Verde', 'BAE', '#2e7d3a', '#f2c230', '#15181c', 'liso', 'ARG', { was: 295862229 }),
+    t('coihues', 'Villa La Angostura Blanquinegro', 'VAB', '#6b3a22', '#ffffff', '#ffffff', 'liso', 'ARG', { was: 1811782860 }),
     // Las regiones del seven de 2011.
     t('noa', 'NOA', 'NOA', '#f47b20', '#b3151d', '#ffffff', 'mitades'),
     t('centro', 'Centro', 'CEN', '#2f8fdc', '#15181c', '#15181c'),
@@ -63,9 +63,9 @@ export const VINTAGE_TEAMS: Record<string, Past> = Object.fromEntries([
     t('transvaal', 'Transvaal', 'TVL', '#ffffff', '#c8102e', '#15181c', 'aros', 'RSA'),
     t('northern-transvaal', 'Northern Transvaal', 'NTV', '#6cace4', '#14284b', '#ffffff', 'liso', 'RSA'),
     // Clubes y franquicias de Europa.
-    t('wasps', 'Wasps', 'WAS', '#15181c', '#f2c230', '#15181c', 'liso', 'ENG'),
-    t('leeds', 'Leeds Tykes', 'LEE', '#1b3f94', '#f2c230', '#1b3f94', 'aros', 'ENG'),
+    t('wasps', 'Acton', 'ACT', '#15181c', '#f2c230', '#15181c', 'liso', 'ENG', { was: 2540015 }),
+    t('leeds', 'Leeds', 'LEE', '#1b3f94', '#f2c230', '#1b3f94', 'aros', 'ENG', { was: 1217383312 }),
     t('borders', 'The Borders', 'BOR', '#14264f', '#c8202f', '#14264f', 'liso', 'SCO'),
     t('bourgoin', 'Bourgoin', 'BOU', '#7cc0ea', '#7a1f2b', '#7a1f2b', 'mitades', 'FRA'),
-    t('celtic-warriors', 'Celtic Warriors', 'CWA', '#1b3f94', '#15181c', '#15181c', 'liso', 'WAL'),
+    t('celtic-warriors', 'Pontypridd', 'POT', '#1b3f94', '#15181c', '#15181c', 'liso', 'WAL', { was: 2090543936 }),
 ]);

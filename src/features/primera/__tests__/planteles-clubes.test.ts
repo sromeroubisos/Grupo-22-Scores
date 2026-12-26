@@ -24,20 +24,20 @@ test('los clubes con formaciones en la base salen con su gente, al nivel de siem
         for (const p of Object.values(squadOf(id)!).flat()) assert.ok(p.last && !/[\d[\]{}|:]/.test(p.last) && p.age >= 18 && p.age <= 41, `${id} ${p.first} ${p.last} ${p.age}`);
     }
 });
-test('en los de la URBA de arriba nadie del plantel es inventado, y se nombra con inicial y apellido', () => {
+test('en los de la URBA de arriba nadie del plantel es inventado, y se nombra con el apellido', () => {
     const t = toMatchTeam('rugby', at('ar-casi')), known = new Set(Object.values(squadOf('ar-casi')!).flat().map((p) => `${p.first} ${p.last}`));
-    for (const p of t.players) { assert.ok(known.has(`${p.first} ${p.last}`)); assert.match(nameOf(p), /^\p{L}\. \p{L}/u); }
+    for (const p of t.players) { assert.ok(known.has(`${p.first} ${p.last}`)); assert.match(nameOf(p), /^\p{L}[^.]*$/u); }
 });
 test('si el club sube o baja de nivel, su gente acompaña', () => {
     const c = at('ar-casi'), a = toMatchTeam('rugby', c), b = toMatchTeam('rugby', { ...c, level: c.level - 8 });
     assert.equal(a.players[0].last, b.players[0].last); assert.ok(ovr(a.players[0]) - ovr(b.players[0]) >= 6);
 });
-test('el que jugó la Currie Cup y el URC figura en su franquicia', () => { assert.equal(clubOfKnown('A', 'Dupont'), 'club-stade-toulousain'); assert.ok(clubOfKnown('C', 'Taylor') === 'club-crusaders'); });
+test('el que jugó la Currie Cup y el URC figura en su franquicia', () => { assert.equal(clubOfKnown('A', 'Dipont'), 'club-stade-toulousain'); assert.ok(clubOfKnown('C', 'Toylor') === 'club-crusaders'); });
 test('la carrera arranca con el plantel real del club elegido', () => {
     const c = newCareer({ sport: 'rugby', gender: 'm', difficulty: 'normal', seconds: 240, from: 'ar-tucuman-rugby-club', league: 'ar-noa-a', club: at('ar-tucuman-rugby-club'), seed: 5 }), known = new Set(Object.values(squadOf('ar-tucuman-rugby-club')!).flat().map((p) => p.last));
     assert.ok(c.squad.filter((p) => known.has(p.last)).length >= 23, String(c.squad.filter((p) => known.has(p.last)).length));
 });
 test('de la gente de verdad solo viaja la inicial, nunca el nombre', () => {
     for (const id of [...Object.keys(SRA_SQUADS), ...Object.keys(WORLD_SQUADS), ...Object.keys(CLUB_SQUADS)]) for (const p of Object.values(squadOf(id)!).flat()) assert.match(p.first, /^\p{Lu}\d*$/u, `${id} ${p.first} ${p.last}`);
-    for (const p of toSevenTeam(findClub('rugby', 'nat-arg')!).players) assert.match(p.first, /^\p{Lu}\d*$/u); assert.equal(nameOf({ first: 'J2', last: 'Gómez' }), 'J. Gómez');
+    for (const p of toSevenTeam(findClub('rugby', 'nat-arg')!).players) assert.match(p.first, /^\p{Lu}\d*$/u); assert.equal(nameOf({ first: 'J2', last: 'Gómez' }), 'Gómez');
 });

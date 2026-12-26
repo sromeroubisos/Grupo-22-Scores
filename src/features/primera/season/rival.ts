@@ -6,7 +6,7 @@
  */
 import { hashSeed } from '../../career/engine/random.ts';
 import { LEYENDAS, MUNDO, NORTE, SUR } from '../data/especiales.ts';
-import { nameOf, ovr, teamLevel, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
+import { ovr, teamLevel, type Gender, type MatchTeam, type Player, type Sport, nameOf, claveOf } from '../data/model.ts';
 import { clubOf, copy, gift, levelOf, ME, onPitch, openPack, roof, squadMax, welcome, type Career } from './club.ts';
 import { winnerOf, type Result } from './league.ts';
 import type { Pack } from './packs.ts';
@@ -72,8 +72,8 @@ export function endRival(prev: Career, week: number, r: Result): Career {
 }
 /** Los que se ofrecen: quedan fijos hasta elegir, salvo que uno haya llegado por otro lado. */
 export function rivalPicks(c: Career): Player[] {
-    const mine = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...(c.ut?.open?.cards ?? [])].map(nameOf));
-    return (c.riv?.p ?? []).filter((p) => !mine.has(nameOf(p))).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id));
+    const mine = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...(c.ut?.open?.cards ?? [])].map(claveOf));
+    return (c.riv?.p ?? []).filter((p) => !mine.has(claveOf(p))).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id));
 }
 /** Le ganaste y falta elegir. No vence. */
 export const rivalPending = (c: Career): boolean => rivalOn(c) && rivalPicks(c).length > 0;

@@ -39,7 +39,7 @@ export function TeamPicker({ among, just, level, sport, gender, value, onPick, o
         </div>
         <ul>{list.map((c) => <li key={c.id}><button type="button" aria-pressed={on(c.id)} onClick={() => onPick(c)}><Crest id={c.id} name={c.name} kit={c.kit} size={34} /><span>{c.name}</span><b>{c.level}</b></button></li>)}</ul>
         {found.length > list.length && <button type="button" className={s.alt} onClick={() => setMore(true)}>Ver los {found.length - list.length} que faltan</button>}
-        {!list.length && <p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p>}
+        {!list.length && <><p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p><p className={s.empty}>En Crear podés cambiarles el nombre a los clubes.</p></>}
     </div>;
 }
 

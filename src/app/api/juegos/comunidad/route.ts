@@ -2,7 +2,7 @@
  * La Comunidad de Primera: bases de datos y packs de logos que publica un usuario y se bajan otros.
  *
  *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&orden=nuevas → { lista }   lo aprobado, sin sesión también
- *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&clase=club → { lista }   solo clubes. También jugador, division y torneo
+ *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&clase=club → { lista }   solo clubes. También jugador, division, torneo y nombres
  *   GET  /api/juegos/comunidad?mias=1        → { lista, apodo }   lo de esta cuenta, en cualquier estado
  *   POST { hacer: 'empezar', tipo, sport, titulo, peso } → { id, url }   adónde subir el archivo
  *   POST { hacer: 'listo', id }              → { estado }   abre lo que se subió, lo revisa y lo deja esperando

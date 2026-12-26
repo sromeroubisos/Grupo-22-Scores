@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sinRepetir, TANDAS, tanda, vueltaDe, type DeCasa } from '@/features/primera/season/casa';
 import { MARKET, type Card } from '@/features/primera/season/carta';
-import type { Career } from '@/features/primera/season/club';
+import { cuna, type Career } from '@/features/primera/season/club';
 import { cardIn, endBuy, fromMarket, liveOf, publish, published, settleSales, startBuy, toMarket, trOf, type Offer, type State } from '@/features/primera/season/traspasos';
 
 const API = '/api/juegos/traspasos';
@@ -24,7 +24,7 @@ export async function enVenta(c: Career) {
 const armadas = new Map<string, DeCasa[]>();
 /** Los que vende el juego ahora, o null mientras se arman. Va de a una tanda, para no trabar el celular. `now`: 0 hasta que haya reloj. */
 export function useCasa(c: Career, now: number): DeCasa[] | null {
-    const base = `${c.sport}:${c.gender}:${c.season}:${c.open?.seed ?? 0}:${c.you.name}`, turnos = now ? Array.from({ length: TANDAS }, (_, b) => vueltaDe(b, now)).join() : '', club = useRef(c), [listas, setListas] = useState<{ key: string; l: DeCasa[] } | null>(null), key = `${base}|${turnos}`;
+    const base = `${c.sport}:${c.gender}:${c.season}:${c.open?.seed ?? 0}:${cuna(c)}`, turnos = now ? Array.from({ length: TANDAS }, (_, b) => vueltaDe(b, now)).join() : '', club = useRef(c), [listas, setListas] = useState<{ key: string; l: DeCasa[] } | null>(null), key = `${base}|${turnos}`;
     useEffect(() => { club.current = c; });
     useEffect(() => {
         if (!turnos) return; let off = false;

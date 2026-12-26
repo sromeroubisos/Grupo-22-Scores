@@ -54,7 +54,7 @@ test('cada liga sabe a qué copa lleva y siempre hay rivales', () => {
     }
 });
 test('de campeón de Perú a la Sudamericana y la Libertadores, con todo en la vitrina', () => {
-    let c = nextSeason(season(start('pe-liga'), () => true));
+    let c = nextSeason(season(start('pe-liga', 1), () => true));
     assert.equal(c.champs!.name, 'Sudamericana'); assert.equal(c.champs!.rivals.length, 3);
     // Los rivales quedan a tiro: ni un paseo ni una pared.
     const top = rivalLevel(c); c.champs!.rivals.forEach((id, i) => { const v = levelOf(c, id) - top; assert.ok(v >= -14 && v <= 24, `${id} ${i} ${v}`); });

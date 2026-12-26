@@ -39,8 +39,8 @@ test('todos los clubes del catálogo caen en la región de su liga', () => {
         for (const c of CLUBS[sport]) if (c.group === 'club') assert.equal(regionOf(c.id) === 'ar', HOME.test(c.id) && !VECINOS.includes(c.id), c.id);
     }
 });
-test('Montevideo Cricket juega en Sudamérica y nunca en la Argentina', () => {
-    const uy = CLUBS.rugby.find((c) => c.name === 'Montevideo Cricket')!; assert.equal(regionOf(uy.id), 'sa');
+test('un club de Montevideo juega en Sudamérica y nunca en la Argentina', () => {
+    const uy = CLUBS.rugby.find((c) => c.id === 'uy-montevideo-cricket')!; assert.equal(regionOf(uy.id), 'sa');
     assert.ok(clubsOf('rugby', 'm', 'sa').includes(uy)); assert.ok(!clubsOf('rugby', 'm', 'ar').includes(uy));
     for (const { sport, gender } of ALL) for (let seed = 1; seed <= 4; seed++) { let c = club(sport, gender, undefined, seed); clean(c); assert.equal(c.region, undefined); if (seed === 1) for (let y = 0; y < 3; y++) { c = nextSeason(season(c)); clean(c); assert.ok(c.divs.length >= 3); } }
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { badgeOf, LOGO, suggest, vincularLogos } from '../data/badges.ts';
 import { CLUBS, type Kit } from '../data/model.ts';
-import { FORMATO, leerPack, medidasPng } from '../data/pack.ts';
+import { FORMATO, imagenesZip, leerPack, medidasPng } from '../data/pack.ts';
 
 /** La cabecera de un PNG con esas medidas: es lo único que se mira. */
 const png = (w: number, h: number, extra = 0) => { const b = Buffer.alloc(40 + extra, 7); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
@@ -61,3 +61,7 @@ test('el logo va al equipo del pack, y el que no está sigue con el escudo del j
     vincularLogos([], undefined); assert.deepEqual(l.map((c) => badgeOf(c.name, c.kit).key), antes, 'al quitarlo queda todo como estaba');
 });
 test('el juego no trae ningún logo puesto', () => { for (const sport of ['rugby', 'hockey'] as const) for (const c of CLUBS[sport]) assert.equal(badgeOf(c.name, c.kit).img, undefined, c.id); });
+test('un solo archivo puede traer los nombres al lado de los logos', async () => {
+    const r = await imagenesZip(zip({ 'pack.json': index({ 'ar-uno': 'logos/a.png' }), 'nombres-rugby.json': '{"a":1}', 'nombres-hockey.json': '{"b":2}', 'logos/a.png': png(500, 500) }, true));
+    assert.ok(r.ok); assert.equal(r.indice, true); assert.equal(r.fotos.length, 1); assert.deepEqual(await Promise.all(r.textos.map((q) => q())), ['{"a":1}', '{"b":2}']);
+});

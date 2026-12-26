@@ -76,3 +76,16 @@ export async function leerPack(z: Blob, es: (id: string) => boolean, entero = MA
         return { ok: true, pack: { nombre, equipos: Object.fromEntries(want.filter(([, e]) => logos.has(e.name)).map(([id, e]) => [id, e.name])), logos, malos } };
     } catch { return no('No se pudo abrir el pack. Puede estar cortado o dañado.'); }
 }
+
+/* ---------- imágenes sueltas ---------- */
+/** Lo que puede pesar una imagen cualquiera: después se achica. */
+export const MAX_FOTO = 8e6;
+/** Lo que puede pesar un complemento de nombres. */
+export const MAX_TEXTO = 1.2e6;
+/** Las imágenes de un .zip cualquiera, se llamen como se llamen. Se abren de a una, cuando hacen falta. `indice`: trae `pack.json` y se abre con `leerPack`. */
+export async function imagenesZip(z: Blob): Promise<{ ok: true; indice: boolean; fotos: { name: string; abrir: () => Promise<Blob | null> }[]; /** Los complementos de nombres que trae al lado de las imágenes, sin abrir. */ textos: (() => Promise<string | null>)[] } | { ok: false; why: string }> {
+    if (z.size > MAX_PACK) return { ok: false, why: 'El archivo pesa demasiado: hasta 150 MB.' };
+    const list = await entries(z).catch(() => null); if (!list) return { ok: false, why: 'No se pudo abrir ese archivo .zip.' };
+    return { ok: true, indice: list.some((e) => /(^|\/)pack\.json$/.test(e.name)), fotos: list.filter((e) => /\.(png|jpe?g|webp)$/i.test(e.name)).slice(0, MAX_LOGOS).map((e) => ({ name: e.name, abrir: async () => { const b = await read(z, e, MAX_FOTO).catch(() => null); return b && new Blob([b]); } })),
+        textos: list.filter((e) => /\.json$/i.test(e.name) && !/(^|\/)pack\.json$/.test(e.name)).slice(0, 4).map((e) => async () => { const b = await read(z, e, MAX_TEXTO).catch(() => null); return b && new TextDecoder().decode(b); }) };
+}

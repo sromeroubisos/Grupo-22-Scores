@@ -3,7 +3,9 @@ import type { Puesta } from '@/features/primera/data/base';
 import type { OwnDivision } from '@/features/primera/data/leagues';
 import { editToWorld, feetOf, type Club, type Sport } from '@/features/primera/data/model';
 import type { Difficulty } from '@/features/primera/match/core';
-import { migrateCareer, type Career } from '@/features/primera/season/club';
+import { genteAlDia } from '@/features/primera/data/gente';
+import { rebautizar, type Nombres } from '@/features/primera/data/nombres';
+import { bautizar, migrateCareer, type Career } from '@/features/primera/season/club';
 import { migrateCup, type Cup } from '@/features/primera/season/cups';
 import type { League } from '@/features/primera/season/custom';
 
@@ -24,12 +26,13 @@ export interface Save {
     /** La base de datos de la Comunidad que está puesta: qué parte de lo de arriba vino de ahí. */ base?: Puesta | null;
     /** Los retoques ya están en la escala mundial. Antes, los de clubes amateurs se guardaban en la local. */ esc?: 1;
     /** Los forwards de los equipos guardados ya tienen el Pie de su puesto. */ foot?: 1;
+    /** Los clubes retocados ya siguen al nombre del catálogo. Se hace una vez: después, el que alguien escribe a mano queda. */ nom?: 1;
     prefs: Prefs;
 }
 export type Loaded = { kind: 'none' } | { kind: 'ok'; save: Save } | { kind: 'outdated' };
 
 const key = (sport: Sport) => `g22-primera-${sport}`;
-export const emptySave = (sport: Sport): Save => ({ v: SCHEMA, sport, career: null, pros: [], pro: null, cups: [], leagues: [], teams: [], edits: [], divisions: [], esc: 1, foot: 1, prefs: { difficulty: 'normal', seconds: 360 } });
+export const emptySave = (sport: Sport): Save => ({ v: SCHEMA, sport, career: null, pros: [], pro: null, cups: [], leagues: [], teams: [], edits: [], divisions: [], esc: 1, foot: 1, nom: 1, prefs: { difficulty: 'normal', seconds: 360 } });
 
 export function load(sport: Sport): Loaded {
     const l = read(sport);
@@ -41,7 +44,7 @@ function read(sport: Sport): Loaded {
     try {
         const raw = localStorage.getItem(key(sport));
         if (!raw) return { kind: 'none' };
-        let s = JSON.parse(raw) as Save;
+        let s = genteAlDia(JSON.parse(raw) as Save);
         // La versión 1 no tenía copas, modo carrera ni equipos retocados: se completa y sigue.
         if (s?.v === 1) s = { ...s, v: SCHEMA, pro: null, cups: [], edits: [] };
         const ok = s?.v === SCHEMA && s.sport === sport && Array.isArray(s.leagues) && Array.isArray(s.teams) && Array.isArray(s.cups) && Array.isArray(s.edits) && !!s.prefs;
@@ -51,9 +54,12 @@ function read(sport: Sport): Loaded {
         for (const c of pros) c.ut = null; // Los sobres son de Mi Club.
         if ((s.career && !career) || pros.length < was.length) return { kind: 'outdated' };
         const feet = (l: Club[]) => (s.foot || sport !== 'rugby' ? l : l.map((q) => (q.squad ? { ...q, squad: q.squad.map(feetOf) } : q)));
-        return { kind: 'ok', save: { ...s, teams: feet(s.teams), edits: feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q))), esc: 1, foot: 1, career, pros, pro: null, cups: s.cups.map(migrateCup).filter((c) => c !== null), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
+        const hoy = <T,>(v: T): T => (s.nom ? v : rebautizar(sport, v));
+        return { kind: 'ok', save: { ...s, teams: feet(s.teams), edits: hoy(feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)))), ...(s.base ? { base: { ...s.base, antes: hoy(s.base.antes) } } : {}), leagues: rebautizar(sport, s.leagues), esc: 1, foot: 1, nom: 1, career, pros, pro: null, cups: rebautizar(sport, s.cups.map(migrateCup).filter((c) => c !== null)), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
     } catch { return { kind: 'outdated' }; }
 }
+/** Lo guardado, con cada club como se llama ahora. `antes`: los nombres que se acaban de sacar. */
+export const conNombres = ({ career, pros, ...rest }: Save, antes: Nombres): Save => ({ ...rebautizar(rest.sport, rest, antes), career: career && bautizar(career, antes), pros: pros.map((c) => bautizar(c, antes)) });
 /** Devuelve si pudo guardar: sin acceso o con la cuota llena, la partida sigue en memoria. */
 export function store(s: Save): boolean {
     try { localStorage.setItem(key(s.sport), JSON.stringify(s)); return true; } catch { return false; }

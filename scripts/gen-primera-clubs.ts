@@ -6,8 +6,11 @@
  * Toma los catálogos que ya usan Rugby Argento y Hockey Argento (clubes reales, colores y fuerza) y los
  * congela en un renglón por equipo. El juego 3D lee solo ese archivo: ni la base ni los otros juegos.
  *
+ * Primera no usa el nombre de ningún club: al final corre `primera/nombres.mts`, que pone el de su ciudad y sus colores.
+ *
  *   npx tsx scripts/gen-primera-clubs.ts
  */
+import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { arDivisionOf } from '../src/features/career/data/clubs2026/arSystem2026';
 import { AR_CLUBS, AR_SEVEN_CLUBS, AR_SEVEN_CUPOS, AR_SEVEN_DIVISIONS, CBA_DESARROLLO_ZONES } from '../src/app/juegos/minijuegos/rugby-seven/arClubs';
@@ -428,6 +431,8 @@ writeFileSync('src/features/primera/data/leagues.generated.ts',
 export const RUGBY_LEAGUES: string[] = ${JSON.stringify(rugbyLeagues.map(lrow), null, 1)};
 export const HOCKEY_LEAGUES: string[] = ${JSON.stringify(hockeyLeagues.map(lrow), null, 1)};
 `);
+// Los nombres van al final: la sigla de cada uno depende de con quiénes juega.
+execSync('npx tsx scripts/primera/nombres.mts --escribir', { stdio: 'inherit' });
 console.log('ligas', rugbyLeagues.length, hockeyLeagues.length);
 const count = (l: string[]) => Object.entries(l.reduce<Record<string, number>>((m, r) => { const p = r.split('|'); const k = p[8] + '-' + p[9]; m[k] = (m[k] ?? 0) + 1; return m; }, {}));
 console.log('rugby', count(rugby), 'hockey', count(hockey));

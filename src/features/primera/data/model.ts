@@ -1,3 +1,5 @@
+/* Apellidos cambiados: scripts/primera/jugadores.mts */
+/* Apellidos cambiados: scripts/primera/jugadores.mts */
 /*
  * El modelo compartido de Primera Rugby y Primera Hockey: jugadores, puestos, camisetas y equipos.
  * Puro: sin React, sin DOM y sin azar propio (todo sale de una semilla).
@@ -13,6 +15,8 @@ import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
 import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from './scale.ts';
 import { REAL_KITS } from './kits.ts';
 import { SRA_KITS } from './sra2027.ts';
+import { anotar, anotarPuestos, puesto, type Nombres } from './nombres.ts';
+import { apodo } from './apellidos.ts';
 import { BASE_YEAR, levelFrom, squadOf, type Known, type RealSquad } from './squads.ts';
 import { worldRows } from './world.ts';
 
@@ -105,19 +109,27 @@ export interface Player {
     leg?: 1;
     /** Carta especial: el regalo de Navidad, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres. */ esp?: Esp;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
+    /** El nombre lo escribió alguien: se muestra con la inicial. */ ini?: 1;
     /** Temporada en curso. */
     pj: number;
     goals: number;
 }
 
-/** Cómo se lo nombra en todo el juego: inicial y apellido. */
-export const nameOf = (p: Pick<Player, 'first' | 'last'>) => { const i = initialOf(p); return i ? `${i}. ${p.last}` : p.last; };
+/** Quién es, para no repetir gente: inicial y apellido. No se muestra: para eso está `nameOf`. */
+export const claveOf = (p: Pick<Player, 'first' | 'last'>) => { const i = initialOf(p); return i ? `${i}. ${p.last}` : p.last; };
+type Nombrado = Pick<Player, 'first' | 'last'> & Partial<Pick<Player, 'id' | 'aka' | 'ini'>>;
+/** Si el nombre lo escribió una persona: ahí la inicial se ve. */
+const escrito = (p: Nombrado) => !!p.ini || !!p.aka || !!p.id?.startsWith('creado-');
+/** Inicial y apellido que se leen. La inicial falta si es uno del juego. */
+export function leido(p: Nombrado): readonly [string, string] { return escrito(p) ? [initialOf(p), p.last] : apodo(p.first, p.last) ?? ['', p.last]; }
+/** Cómo se lo nombra en todo el juego: el apellido. Con la inicial, si el nombre lo puso alguien. */
+export const nameOf = (p: Nombrado) => { const [i, last] = leido(p); return i ? `${i}. ${last}` : last; };
 /** Lo único del nombre de pila que se muestra. */
 export const initialOf = (p: Pick<Player, 'first'>) => ([...p.first.trim()][0] ?? '').toUpperCase();
 /** Por qué no puede jugar, en una palabra. */
 export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel === 'SRA' ? 'Super Rugby' : p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
 /** Para la pizarra, donde no entra un apellido doble: queda el primero, con su partícula (De Vértiz, Di Capua). */
-export const boardName = (p: Pick<Player, 'first' | 'last'>) => nameOf({ first: p.first, last: /^(?:(?:de|del|di|da|la|las|los|van|von|der|den|du|le|mac|san|santa|st\.?)\s+)*\S+/i.exec(p.last)?.[0] ?? p.last });
+export const boardName = (p: Nombrado) => { const [i, all] = leido(p), last = /^(?:(?:de|del|di|da|la|las|los|van|von|der|den|du|le|mac|san|santa|st\.?)\s+)*\S+/i.exec(all)?.[0] ?? all; return i ? `${i}. ${last}` : last; };
 
 export function ovrIn(sk: Skills, pos: Pos): number {
     let v = 0;
@@ -358,18 +370,22 @@ const FIXED: Record<string, number> = { 'ar-tala-rugby-club': 89 };
 /** El nivel como está en los datos. */
 const rawIn = (sport: Sport, r: string) => { const id = r.slice(0, r.indexOf('|')); return (sport === 'rugby' ? FIXED[id] ?? levelFrom(id) : undefined) ?? Number(r.split('|')[7]); };
 const parse = (sport: Sport, rows: string[]): Club[] => rows.map((r) => {
-    const [id, name, short, a, b, shorts, pattern, , gender, group] = r.split('|'), raw = rawIn(sport, r);
-    return { id, name, short, kit: SRA_KITS[id] ?? REAL_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
+    const [id, name, short, a, b, shorts, pattern, , gender, group] = r.split('|'), raw = rawIn(sport, r), otro = group === 'sel' ? undefined : puesto(sport, id);
+    return { id, name: otro?.[0] ?? name, short: otro?.[1] ?? short, kit: SRA_KITS[id] ?? REAL_KITS[id] ?? { a, b, shorts, pattern: (pattern || 'liso') as Pattern, ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
 });
 const withWorld = (sport: Sport, rows: string[]) => [...rows, ...worldRows(sport, new Set(rows.map((r) => r.slice(0, r.indexOf('|')))))];
 const ROWS: Record<Sport, string[]> = { rugby: withWorld('rugby', RUGBY_ROWS), hockey: withWorld('hockey', HOCKEY_ROWS) };
 export const CLUBS: Record<Sport, Club[]> = { rugby: parse('rugby', ROWS.rugby), hockey: parse('hockey', ROWS.hockey) };
+for (const s of ['rugby', 'hockey'] as const) anotar(s, ROWS[s]);
 const INDEX: Record<Sport, Map<string, Club>> = {
     rugby: new Map(CLUBS.rugby.map((c) => [c.id, c])),
     hockey: new Map(CLUBS.hockey.map((c) => [c.id, c])),
 };
 // Los que ya no juegan no salen en las listas: solo entran si se los suma al armar el torneo.
-for (const l of [...Object.values(PAST), VINTAGE_TEAMS]) for (const c of parse('rugby', Object.values(l).map((q) => q.row))) INDEX.rugby.set(c.id, c);
+const IDOS = [...Object.values(PAST), VINTAGE_TEAMS].flatMap((l) => Object.values(l).map((q) => q.row)), sumarIdos = () => { for (const c of parse('rugby', IDOS)) INDEX.rugby.set(c.id, c); };
+anotar('rugby', IDOS); sumarIdos();
+/** Pone otros nombres, o los saca. Después hay que volver a aplicar lo retocado a mano (`applyEdits`), que manda sobre esto. */
+export function ponerNombres(sport: Sport, n: Nombres = {}) { anotarPuestos(sport, n); if (sport === 'rugby') sumarIdos(); applyEdits(sport, []); }
 /** Los equipos retocados a mano reemplazan al del catálogo en todo el juego. Lo que no está en la lista vuelve al original. */
 export function applyEdits(sport: Sport, edits: Club[], own: Club[] = []) {
     // Los equipos creados también se encuentran por su id: así pueden jugar en una carrera.
@@ -384,6 +400,8 @@ export function applyEdits(sport: Sport, edits: Club[], own: Club[] = []) {
 export const conLogo = (sport: Sport): Club[] => [...CLUBS[sport].filter((c) => c.group !== 'sel'), ...(sport === 'rugby' ? [...INDEX.rugby.values()].filter((c) => yaNoJuega(c.id)) : [])];
 /** El club como viene en el catálogo, aunque esté retocado. */
 export const originalClub = (sport: Sport, id: string): Club | undefined => { const r = ROWS[sport].find((q) => q.startsWith(`${id}|`)); return r && parse(sport, [r])[0]; };
+/** Cómo lo llama el juego, sin ningún complemento. */
+export const nombreDelJuego = (sport: Sport, id: string): string | undefined => ROWS[sport].find((q) => q.startsWith(`${id}|`))?.split('|')[1];
 const rawOf = (sport: Sport): [string, number][] => ROWS[sport].map((r) => [r.slice(0, r.indexOf('|')), rawIn(sport, r)]);
 const RAW: Record<Sport, Map<string, number>> = { rugby: new Map(rawOf('rugby')), hockey: new Map(rawOf('hockey')) };
 /** El nivel de un club como está en los datos, aunque esté retocado: el de los amateurs de América, en la escala local. Es el que usan las carreras. */
@@ -424,6 +442,8 @@ export function locally(p: Player, top = 99): Player {
     const sk = { ...p.sk }, want = ovr(p), main = SKILL_KEYS.reduce((a, b) => (W[p.pos][b] > W[p.pos][a] ? b : a));
     for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(toLocal(sk[k]), 1, top));
     for (let n = 0; n < 6; n++) { const by = want - shownLocal(ovr({ ...p, sk })); if (!by) break; sk[main] = clamp(sk[main] + Math.sign(by), 1, top); }
+    // Si esa ya está en el tope, lo completan las demás.
+    if (shownLocal(ovr({ ...p, sk })) !== want) Object.assign(sk, exact({ ...p, sk }, want, shownLocal, top).sk);
     return { ...p, sk, pot: Math.round(clamp(toLocal(p.pot), ovr({ ...p, sk }), top)) };
 }
 /** Un forward guardado cuando pateaban como un tres cuartos, con el Pie de su puesto. Al que lo tiene más alto que su valoración se lo pusieron a propósito: queda igual. */
@@ -487,7 +507,7 @@ export function teamAs(sport: Sport, club: Club, local: boolean, level = levelAs
 }
 const SEVEN_BENCH: Pos[] = ['TL', 'HO', 'MS', 'CE', 'WI'];
 /** Los del seven argentino, en el orden de los puestos: en esa cancha no juegan los del quince. */
-const PUMAS7 = ['M/Osadczuk', 'A/Fraga', 'M/Graziano', 'S/Vera Feld', 'J/Pellandini', 'S/Mare', 'M/Moneta', 'P/De Haro', 'G/Pérez Pardo', 'T/Elizalde', 'L/González', 'T/Wade'];
+const PUMAS7 = ['M/Esadczuk', 'A/Friga', 'M/Griziano', 'S/Vora Feld', 'J/Pollandini', 'S/Mire', 'M/Meneta', 'P/De Hiro', 'G/Pórez Pardo', 'T/Olizalde', 'L/Genzález', 'T/Wide'];
 /** El plantel de seven de un equipo: siete y cinco. Si el equipo se armó a mano, sale de su propia gente. */
 export function toSevenTeam(club: Club, level = club.level): MatchTeam {
     if (!isAmateur('rugby', club.id)) return rawSeven(club, level);

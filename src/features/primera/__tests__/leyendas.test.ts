@@ -6,7 +6,7 @@ import { enfrente, especial, especiales, LEYENDAS, MEJORES, MUNDO, NORTE, SUR } 
 import { rivalDe } from '../data/clasicos.ts';
 import { teamFlag } from '../data/flags.ts';
 import { LEGENDS, legendPlayer } from '../data/legends.ts';
-import { CLUBS, findClub, nameOf, ovr, POSITIONS, STARTERS, teamLevel, toMatchTeam, toSevenTeam } from '../data/model.ts';
+import { CLUBS, findClub, claveOf, ovr, POSITIONS, STARTERS, teamLevel, toMatchTeam, toSevenTeam } from '../data/model.ts';
 import { squadOf } from '../data/squads.ts';
 import { REST, TOP_100, topOf } from '../data/top.ts';
 import { cardOf } from '../season/carta.ts';
@@ -16,8 +16,8 @@ import { endIcons, iconBlock, iconPending, iconPicks, ICONS_CUP, iconsNow, icons
 import { cards, cardTier, LEGEND_EVERY, LEGEND_RATE } from '../season/packs.ts';
 import { cardBlock, listBlock } from '../season/traspasos.ts';
 
-test('Lomu y Carter son los mejores, con 98, y nadie más los alcanza', () => {
-    assert.deepEqual(LEGENDS.filter((q) => q.ovr >= 98).map(nameOf).sort(), ['D. Carter', 'J. Lomu']);
+test('Limu y Corter son los mejores, con 98, y nadie más los alcanza', () => {
+    assert.deepEqual(LEGENDS.filter((q) => q.ovr >= 98).map(claveOf).sort(), ['D. Corter', 'J. Limu']);
     assert.equal(new Set(LEGENDS.map((q) => q.id)).size, LEGENDS.length);
     for (const q of LEGENDS) { const p = legendPlayer(q); assert.equal(ovr(p), q.ovr, q.last); assert.ok(p.pot >= q.ovr && p.pot <= 99, q.last); assert.equal(p.leg, 1); assert.ok(teamFlag(`nat-${q.land.toLowerCase()}`), q.land); }
     for (const pos of POSITIONS.rugby) assert.ok(LEGENDS.filter((q) => q.pos === pos).length >= 7, pos);
@@ -43,7 +43,7 @@ test('los cuatro equipos especiales están completos y no se meten en el catálo
         if (c.id !== MEJORES) assert.equal(enfrente(enfrente(c.id)!.id)!.id, c.id); assert.equal(rivalDe('rugby', c).id, enfrente(c.id)!.id);
     }
     const [ley, world, north, south] = l; assert.ok(ley.level > world.level && world.level >= Math.max(north.level, south.level));
-    for (const n of ['J. Lomu', 'D. Carter', 'R. McCaw']) assert.ok(ley.squad!.slice(0, 15).some((p) => nameOf(p) === n), n);
+    for (const n of ['J. Limu', 'D. Corter', 'R. McCow']) assert.ok(ley.squad!.slice(0, 15).some((p) => claveOf(p) === n), n);
     // Nadie juega para los dos hemisferios, y los del World XV salen de ahí.
     const of = (c: typeof ley) => new Set(c.squad!.map((p) => `${p.first}/${p.last}`)); assert.ok(![...of(north)].some((q) => of(south).has(q)));
     assert.ok(north.squad!.every((p) => ['ENG', 'FRA', 'IRL', 'SCO', 'WAL', 'ITA', 'GEO', 'JPN', 'POR', 'ESP', 'ROU', 'USA', 'CAN'].includes(p.from!)));
@@ -68,7 +68,7 @@ test('el campeón del mundo juega una sola vez contra las Leyendas, y no cambia 
 test('ganarles da un título, créditos y una de tres leyendas', () => {
     const c = champion(), won = endIcons(startIcons(c), { h: ME, a: LEYENDAS, hs: 24, as: 19, ht: 3, at: 3 }), l = iconPicks(won);
     assert.ok(won.credits > c.credits && won.closed!.cups!.includes(ICONS_CUP) && iconPending(won)); assert.equal(l.length, 3); assert.equal(new Set(l.map((p) => p.pos)).size, 3); assert.deepEqual(iconPicks(won), l);
-    const got = takeIcon(won, l[1].id), p = got.squad.at(-1)!; assert.equal(nameOf(p), nameOf(l[1])); assert.equal(p.leg, 1); assert.ok(sound(got), 'la copia se puede guardar'); assert.ok(!iconPending(got)); assert.equal(takeIcon(got, l[0].id), got);
+    const got = takeIcon(won, l[1].id), p = got.squad.at(-1)!; assert.equal(claveOf(p), claveOf(l[1])); assert.equal(p.leg, 1); assert.ok(sound(got), 'la copia se puede guardar'); assert.ok(!iconPending(got)); assert.equal(takeIcon(got, l[0].id), got);
     // No se vende en el mercado de traspasos, y no vuelve a salir.
     assert.equal(cardOf(p), null); assert.ok(cardBlock(got, p)); assert.ok(listBlock(got, p.id));
     const full = { ...won, squad: [...won.squad, ...Array.from({ length: squadMax(won) - won.squad.length }, (_, i) => ({ ...won.squad[0], id: `x${i}` }))] }; assert.ok(iconBlock(full)); assert.equal(takeIcon(full, l[0].id), full);
@@ -85,7 +85,7 @@ test('las Leyendas juegan con su valoración, haya o no handicap', () => {
 test('las leyendas salen de a poco en el sobre de oro, y en ningún otro', () => {
     const id = (v: number) => v, w = { sport: 'rugby' as const, gender: 'm' as const, into: id, see: id, level: () => 80, squad: () => [], top: 99, lasts: new Set<string>(), fulls: new Set<string>(), legends: LEGENDS.map((q) => legendPlayer(q)) };
     const rng = createRng(hashSeed('sobres de oro')); let n = 0, hit = 0; const N = 1500, great = new Map<string, number>();
-    for (let i = 0; i < N; i++) { let k = 0; const l = cards(rng, 'oro', () => `s${++k}`, w).cards.filter((p) => p.leg); n += l.length; hit += Number(l.length > 0); for (const p of l) { great.set(nameOf(p), (great.get(nameOf(p)) ?? 0) + 1); assert.equal(cardTier(p, 50, 'rugby').id, 'leyenda'); } }
+    for (let i = 0; i < N; i++) { let k = 0; const l = cards(rng, 'oro', () => `s${++k}`, w).cards.filter((p) => p.leg); n += l.length; hit += Number(l.length > 0); for (const p of l) { great.set(claveOf(p), (great.get(claveOf(p)) ?? 0) + 1); assert.equal(cardTier(p, 50, 'rugby').id, 'leyenda'); } }
     assert.ok(Math.abs(n / (N * 5) - LEGEND_RATE / 10000) < 0.002, `${n}`); assert.ok(Math.abs(N / hit - LEGEND_EVERY) < 20, `${N / hit}`); assert.ok(great.size > 5);
     for (const pack of ['bronce', 'plata'] as const) for (let i = 0; i < 100; i++) assert.ok(cards(rng, pack, () => 'z', w).cards.every((p) => !p.leg));
 });

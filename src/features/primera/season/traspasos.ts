@@ -6,7 +6,7 @@
  * Cada partida guarda a sus jugadores en la escala de su liga; en el mercado van siempre como se ven. Y el que juega en
  * una liga profesional de rugby lee los precios en sus créditos, que rinden más.
  */
-import { clamp, locally, nameOf, worldly, type Player } from '../data/model.ts';
+import { clamp, locally, worldly, type Player, nameOf, claveOf } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
 import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
 import { amateurs, copy, drop, freshCards, join, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
@@ -151,7 +151,7 @@ export function endBuy(prev: Career, id: string, card: Card | null): Career {
     if (trOf(prev).buy?.id !== id) return prev;
     const { c, tr } = open(prev), ask = tr.buy!.price; tr.buy = null;
     if (!card) { c.credits += ask; return c; }
-    const got = playerOf(card, `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => nameOf(q) === nameOf(p) && q.club === p.club);
+    const got = playerOf(card, `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => claveOf(q) === claveOf(p) && q.club === p.club);
     if (have || c.squad.length >= squadMax(c)) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
     c.news.push(`Compraste a ${nameOf(p)} por ${ask} créditos.`);
     return c;

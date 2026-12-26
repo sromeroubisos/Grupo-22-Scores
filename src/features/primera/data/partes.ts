@@ -8,7 +8,8 @@ import type { Armado, Base, Clase, Pieza } from './base.ts';
 import { abrir, creados, esCreado, guardar, paisDe, plantel, ponerJugador } from './creado.ts';
 import { OWN_DIVISION } from './leagues.ts';
 import { moldeDe } from './molde.ts';
-import { findClub, STARTERS, type Club, type Player, type Sport } from './model.ts';
+import { seNombra, type Nombres } from './nombres.ts';
+import { findClub, originalClub, STARTERS, type Club, type Player, type Sport } from './model.ts';
 
 type Listas = Pick<Armado, 'edits' | 'teams'>;
 const suelto = (...de: string[]) => `creado-${(createRng(hashSeed(de.join(':'))).state >>> 0).toString(36)}`;
@@ -42,8 +43,10 @@ export function traerTodo(q: Armado, b: Base): Armado {
 
 /* ---------- publicar de a uno ---------- */
 export interface Suelto { clase: Clase; id: string; nombre: string; de: Pick<Club, 'id' | 'name' | 'kit'>; pieza: Pieza }
-/** Lo que se puede publicar por separado: cada club, jugador creado, división y torneo, con los clubes que necesita para andar igual. `mio` es lo propio; `q`, todo lo que hay puesto. */
-export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado = mio): Suelto[] {
+/** Lo que se puede publicar por separado: cada club, jugador creado, división y torneo, con los clubes que necesita para andar igual. `mio` es lo propio; `q`, todo lo que hay puesto; `lista`, los nombres que se trajeron de un archivo. */
+export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado = mio, lista: Nombres = {}): Suelto[] {
+    // Los clubes del catálogo que se llaman distinto: los de la lista y los que se cambiaron a mano, que mandan.
+    const nombres: Nombres = { ...lista, ...Object.fromEntries(mio.edits.filter((c) => c.name && seNombra(sport, c.id) && c.name !== originalClub(sport, c.id)?.name).map((c) => [c.id, [c.name, c.short]] as const)) }, uno = Object.keys(nombres)[0];
     const mine = [...mio.teams, ...mio.edits], club = (id: string) => [...q.teams, ...q.edits].find((c) => c.id === id) ?? findClub(sport, id), nada = { edits: [] as Club[], teams: [] as Club[], divisions: [] };
     const con = (ids: string[]) => ({ edits: q.edits.filter((c) => ids.includes(c.id)), teams: q.teams.filter((c) => ids.includes(c.id)), divisions: [] }), real = (id: string | null) => (id?.startsWith(OWN_DIVISION) ? null : id);
     return [
@@ -52,5 +55,6 @@ export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado 
         // Si colgaba de otra división armada acá, del otro lado queda como una liga aparte.
         ...mio.divisions.map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter(real) } } : {}) }] } })),
         ...leagues.flatMap((l): Suelto[] => { const torneo = l.sport === sport ? moldeDe(l, club) : null; return torneo ? [{ clase: 'torneo', id: l.id, nombre: l.name, de: torneo.teams[0], pieza: { ...con(l.teams), torneo } }] : []; }),
+        ...(uno ? [{ clase: 'nombres', id: 'nombres', nombre: '', de: club(uno)!, pieza: { ...nada, nombres } } satisfies Suelto] : []),
     ].filter((x) => x.de);
 }

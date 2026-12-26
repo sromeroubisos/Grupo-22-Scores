@@ -87,7 +87,7 @@ import m from './modes.module.css';
 /** La liga termina en un cuadro: los playoffs por el título, o por el ascenso en los grupos regionales. */
 const toBracket = (c: Career) => hasPlayoffs(c) || isReg(c, c.div);
 /** Para arrancar sin escribir: en el celular el teclado sale parado. */
-const NAMES = ['Los Teros', 'Deportivo Ribera', 'La Loma', 'Club del Puerto', 'Los Ceibos', 'Unión del Norte', 'Barrio Jardín', 'El Molino', 'Los Horneros', 'San Telmo del Sur'];
+const NAMES = ['Los Zorzales', 'Deportivo Ribera', 'La Loma', 'Club del Puerto', 'Los Jacarandás', 'Defensores del Norte', 'Barrio Jardín', 'El Molino', 'Los Horneros', 'San Telmo del Sur'];
 type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tactica' | 'liga' | 'objetivos' | 'partidos' | 'torneo' | 'otros' | 'copas' | 'editar' | 'mercado' | 'ojeados' | 'traspasos' | 'sobres' | 'contratos' | 'club' | 'estadio' | 'tecnicos' | 'historia';
 type Aparte = 'regalo' | 'rival' | 'figura';
 type Part = 'inicio' | 'plantel' | 'tactica' | 'fichajes' | 'liga' | 'club';

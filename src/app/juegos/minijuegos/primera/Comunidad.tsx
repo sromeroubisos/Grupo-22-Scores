@@ -18,6 +18,7 @@ import { Shirt } from './Shirt';
 import { leerPack } from '@/features/primera/data/pack';
 import { avisar, bajar, borrar, listar, mias, publicar, puntuar, type Vuelta } from './comunidadRed';
 import { Confirm, Icon, Sheet } from './menu';
+import type { Lista as Nombrados } from './nombres';
 import { instalarLogos, packInstalado } from './packLogos';
 import Partes from './Partes';
 import { protect } from './storage';
@@ -29,13 +30,19 @@ import c from './comunidad.module.css';
 import t from './crear.module.css';
 
 type Parte = Tipo | Clase | 'tuyo';
-const PARTES: Record<Parte, string> = { logos: 'Logos', club: 'Clubes', jugador: 'Jugadores', torneo: 'Torneos', division: 'Ligas y divisiones', base: 'Bases de datos', tuyo: 'Lo tuyo' };
+const PARTES: Record<Parte, string> = { logos: 'Nombres y logos', club: 'Clubes', jugador: 'Jugadores', torneo: 'Torneos', division: 'Ligas y divisiones', nombres: 'Nombres de los clubes', base: 'Bases de datos', tuyo: 'Lo tuyo' };
 /** Cómo se habla de cada cosa que se comparte de a una. */
 const DE: Record<Clase, { uno: string; publicar: string; nada: string; como: string }> = {
     club: { uno: 'Club', publicar: 'Publicar un club', nada: 'Todavía nadie publicó un club. El primero puede ser tuyo.', como: 'Acá van los clubes que retocaste y los que armaste en Crear.' },
     jugador: { uno: 'Jugador', publicar: 'Publicar un jugador', nada: 'Todavía nadie publicó un jugador. El primero puede ser tuyo.', como: 'Acá van los jugadores que creaste en Crear.' },
     torneo: { uno: 'Torneo', publicar: 'Publicar un torneo', nada: 'Todavía nadie publicó un torneo. El primero puede ser tuyo.', como: 'Acá van las ligas propias que armaste en Crear. Viajan sin los resultados.' },
     division: { uno: 'División', publicar: 'Publicar una división', nada: 'Todavía nadie publicó una división. La primera puede ser tuya.', como: 'Acá van las divisiones que armaste en Crear.' },
+    nombres: { uno: 'Nombres de los clubes', publicar: 'Publicar tus nombres', nada: 'Todavía nadie publicó nombres. Los primeros pueden ser tuyos.', como: 'Acá van los nombres que cambiaste en Editar clubes y los que trajiste de un archivo.' },
+};
+/** Los nombres y los logos se buscan juntos: primero los nombres. Si una de las dos no llega, va la otra. */
+const nombresYLogos = async (sport: Sport, nuevas: boolean): Promise<Vuelta<{ lista: Publicacion[] }>> => {
+    const [n, l] = await Promise.all([listar('base', sport, nuevas, 'nombres'), listar('logos', sport, nuevas)]);
+    return n.ok === false ? l : l.ok === false ? n : { ok: true, d: { lista: [...n.d.lista, ...l.d.lista] } };
 };
 const claseEn = (p: Parte | null) => CLASES.find((x) => x === p);
 const esEquipo = () => { const all = new Set((['rugby', 'hockey'] as const).flatMap((q) => conLogo(q).map((x) => x.id))); return (id: string) => all.has(id); };
@@ -43,7 +50,7 @@ const miles = (n: number) => n.toLocaleString('es-AR'), mega = (n: number) => (n
 /** Qué trae, en pocas palabras. */
 const todas = (q: Cuenta) => ([[q.logos, 'logo', 'logos'], [q.clubes, 'club cambiado', 'clubes cambiados'], [q.nuevos, 'club nuevo', 'clubes nuevos'], [q.divisiones, 'división', 'divisiones']] as [number | undefined, string, string][]).filter(([n]) => n).map(([n, one, many]) => `${miles(n!)} ${n === 1 ? one : many}`);
 const equipos = (n: number) => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
-const trae = (q: Cuenta): string[] => q.clase === 'jugador' && q.jugador ? [POS_LABEL[q.jugador.pos], `${q.jugador.v} de valoración`] : q.clase === 'club' ? [q.nuevos ? 'Club nuevo' : 'Club retocado', ...(q.jugadores ? [`${q.jugadores} jugadores`] : [])] : q.equipos ? [equipos(q.equipos)] : todas(q);
+const trae = (q: Cuenta): string[] => q.clase === 'jugador' && q.jugador ? [POS_LABEL[q.jugador.pos], `${q.jugador.v} de valoración`] : q.clase === 'club' ? [q.nuevos ? 'Club nuevo' : 'Club retocado', ...(q.jugadores ? [`${q.jugadores} jugadores`] : [])] : q.nombres ? [`${miles(q.nombres)} nombres`] : q.equipos ? [equipos(q.equipos)] : todas(q);
 const guardarArchivo = (b: Blob, name: string) => { const url = URL.createObjectURL(b), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
 const archivo = (t: string, tipo: Tipo) => `${t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}.${tipo === 'base' ? 'json' : 'zip'}`;
 const Lista = ({ de }: { de: string[] }) => <>{de.map((q, i) => <span key={q}>{i > 0 && ' · '}<span className={c.cosa}>{q}</span></span>)}</>;
@@ -52,21 +59,26 @@ const Lista = ({ de }: { de: string[] }) => <>{de.map((q, i) => <span key={q}>{i
 const fuertes = (sport: Sport) => conLogo(sport).filter((x) => x.gender === (sport === 'hockey' ? 'f' : 'm') && !yaNoJuega(x.id)).sort((a, b) => b.level - a.level).filter((x, i, l) => l.findIndex((y) => y.name === x.name) === i).slice(0, 8);
 
 /** Lo que comparten otros, para bajar e instalar, y lo propio, para publicar. Al entrar se elige qué: cada cosa tiene su lugar. Lo que se instala queda en el dispositivo. */
-export default function Comunidad({ sport, uid, q, base, onBase, onParte, onQuitar, onBack, leagues }: { sport: Sport; /** Los torneos armados a mano. */ leagues: League[]; /** La cuenta abierta. */ uid: string | null; /** Lo armado a mano, con lo de la base que esté puesta. */ q: Armado; base: Puesta | null; /** Falso si no entró en el dispositivo. */ onBase: (b: Base, autor: string) => boolean; /** Suma una parte de una base: un club, una formación, un jugador, una división o un torneo. */ onParte: (q: Pick<Armado, 'edits' | 'teams'> & Partial<Armado>, torneo?: Molde) => boolean; onQuitar: () => void; onBack: () => void }) {
+export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onParte, onQuitar, onBack, leagues, nombres, onNombres }: { /** Abre la pantalla para ponerles logo. */ onLogos: () => void; /** El complemento de nombres que está puesto. */ nombres: Nombrados | null; /** Lo cambia o lo quita. Falso si no entró en el dispositivo. */ onNombres: (n: Nombrados | null) => boolean; sport: Sport; /** Los torneos armados a mano. */ leagues: League[]; /** La cuenta abierta. */ uid: string | null; /** Lo armado a mano, con lo de la base que esté puesta. */ q: Armado; base: Puesta | null; /** Falso si no entró en el dispositivo. */ onBase: (b: Base, autor: string) => boolean; /** Suma una parte de una base: un club, una formación, un jugador, una división o un torneo. */ onParte: (q: Pick<Armado, 'edits' | 'teams'> & Partial<Armado>, torneo?: Molde) => boolean; onQuitar: () => void; onBack: () => void }) {
     const [parte, setParte] = useState<Parte | null>(null), [nuevas, setNuevas] = useState(false), [lista, setLista] = useState<Publicacion[] | null>(null), [mal, setMal] = useState(''), [ver, setVer] = useState<Publicacion | null>(null), [said, setSaid] = useState(''), [n, setN] = useState(0);
     const [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void; danger?: boolean } | null>(null), [nueva, setNueva] = useState<Tipo | Suelto | null>(null), /** Qué se vino a publicar: solo eso se muestra. */ [solo, setSolo] = useState<Clase | null>(null), file = useRef<HTMLInputElement>(null), [abierta, setAbierta] = useState<Base | null>(null), [word, setWord] = useState('');
     const otra = useCallback(() => { setLista(null); setMal(''); setN((x) => x + 1); }, []);
     useEffect(() => {
         if (!parte || (parte === 'tuyo' && !uid)) return;
         let on = true;
-        void (parte === 'tuyo' ? mias() : claseEn(parte) ? listar('base', sport, nuevas, claseEn(parte)) : listar(parte as Tipo, sport, nuevas)).then((r: Vuelta<{ lista: Publicacion[] }>) => { if (!on) return; if (r.ok === false) setMal(r.why); else setLista(r.d.lista); });
+        void (parte === 'tuyo' ? mias() : claseEn(parte) ? listar('base', sport, nuevas, claseEn(parte)) : parte === 'logos' ? nombresYLogos(sport, nuevas) : listar(parte as Tipo, sport, nuevas)).then((r: Vuelta<{ lista: Publicacion[] }>) => { if (!on) return; if (r.ok === false) setMal(r.why); else setLista(r.d.lista); });
         return () => { on = false; };
     }, [parte, sport, nuevas, uid, n]);
     const go = (p: Parte | null, que: Clase | null = null) => { if (p === parte) return; setParte(p); setSolo(que); setLista(null); setMal(''); setSaid(''); setWord(''); };
     const atras = () => go(solo); useBack(parte ? atras : null);
-    const mio = loMio(q, base), hayMio = mio.edits.length + mio.teams.length + mio.divisions.length > 0, unos = parte === 'tuyo' && uid ? sueltos(sport, mio, leagues, q).filter((x) => !solo || x.clase === solo) : [];
+    const mio = loMio(q, base), hayMio = mio.edits.length + mio.teams.length + mio.divisions.length > 0, unos = parte === 'tuyo' && uid ? sueltos(sport, mio, leagues, q, nombres && !nombres.autor ? nombres.nombres : undefined).filter((x) => !solo || x.clase === solo) : [];
     /** Un club, un jugador, una división o un torneo sueltos: entran como propios y reemplazan al que había. */
-    const ponerUno = (b: Base, clase: Clase): string | null => {
+    const ponerUno = (b: Base, clase: Clase, autor: string): string | null => {
+        if (clase === 'nombres') {
+            const run = () => { setAsk(null); if (onNombres({ nombre: b.nombre, autor, nombres: b.nombres!, ...(b.jugadores ? { jugadores: b.jugadores } : {}) })) { void protect(); setVer(null); setMal(''); setSaid('Los clubes ya tienen esos nombres. Se ven solo en este dispositivo.'); } else setMal('No queda lugar en este dispositivo para guardarlo.'); };
+            if (nombres) setAsk({ title: 'Cambiar los nombres', text: 'Los que tenés puestos se quitan y quedan los nuevos.', yes: 'Cambiarlos', run }); else run();
+            return null;
+        }
         const all = [...b.edits, ...b.teams], x = all[0]; if (clase === 'jugador') { setVer(null); setAbierta(b); return null; }
         const nombre = clase === 'club' ? x.name : clase === 'division' ? b.divisions[0].name : b.torneo!.name;
         const run = () => {
@@ -90,7 +102,7 @@ export default function Comunidad({ sport, uid, q, base, onBase, onParte, onQuit
         }
         if (b.size > MAX_BASE) return 'Esa base de datos es demasiado grande.';
         const r = leerBase(await b.text()); if (r.ok === false) return r.why; if (r.base.sport !== sport) return 'Esa base de datos es del otro deporte.';
-        const clase = claseDe(r.base); if (clase) return ponerUno(r.base, clase);
+        const clase = claseDe(r.base); if (clase) return ponerUno(r.base, clase, autor);
         const run = () => { setAsk(null); if (onBase(r.base, autor)) { void protect(); setVer(null); setSaid('La base de datos ya está puesta. Vale para todos los modos.'); } else setMal('No queda lugar en este dispositivo para guardar la base de datos.'); };
         const pisa = r.base.edits.filter((x) => mio.edits.some((y) => y.id === x.id)).length;
         if (base || pisa) setAsk({ title: 'Poner esta base de datos', text: base ? 'La que tenés puesta se quita. Lo que armaste vos se guarda.' : 'Trae clubes que vos también retocaste. Se ven como vienen en ella y, si la quitás, vuelven los tuyos.', yes: 'Ponerla', run }); else run();
@@ -110,7 +122,7 @@ export default function Comunidad({ sport, uid, q, base, onBase, onParte, onQuit
     if (!parte) return <section className={c.pagina}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Comunidad</h2><button type="button" className={`${s.alt} ${c.propio}`} onClick={() => go('tuyo')}>Publicar lo tuyo</button></header>
         <div className={c.puertas}>
-            {puerta('logos', 'Los escudos de los equipos', <span className={t.logos}>{top.map((x) => <Shield key={x.id} big name={x.name} kit={x.kit} size={110} />)}</span>)}
+            {puerta('logos', 'Los escudos y los nombres de los equipos', <span className={t.logos}>{top.map((x) => <Shield key={x.id} big name={x.name} kit={x.kit} size={110} />)}</span>)}
             {puerta('club', 'Con su camiseta y su plantel', <span className={t.ropa}><Shirt sport={sport} kit={top[0].kit} female={top[0].gender === 'f'} name={top[0].name} size={150} /></span>)}
             {puerta('jugador', 'Para el club que quieras', <><Fondo>{[-60, 10, 80, 150].map((y) => <path key={y} d={`M-20 ${y + 110} 200 ${y} 420 ${y + 110} V${y + 146} L200 ${y + 36} -20 ${y + 146}Z`} opacity=".06" />)}</Fondo><span className={t.cara}><Face shot="busto" sport={sport} female={top[1].gender === 'f'} kit={top[1].kit} p={nuevoJugador(sport, top[1], sport === 'rugby' ? 'AP' : 'DL', 22)} /></span></>)}
             {puerta('torneo', 'Armados y listos para jugar', <Tabla />)}
@@ -123,11 +135,14 @@ export default function Comunidad({ sport, uid, q, base, onBase, onParte, onQuit
         <div className={c.cuerpo}>
             {said && <p className={s.done} role="status">{said}</p>}
             {base && (parte === 'base' || (parte === 'tuyo' && !solo)) && <div className={c.puesta}><p>Tenés puesta <b translate="no">{base.nombre || 'una base de datos'}</b>{base.autor && <> · <>Subido por</> <b translate="no">{base.autor}</b></>}</p><button type="button" className={s.alt} onClick={() => setAsk({ title: 'Quitar la base de datos', text: 'Los clubes vuelven a como los tenías. Lo que usa una carrera se queda.', yes: 'Quitarla', danger: true, run: () => { setAsk(null); onQuitar(); setSaid('Se quitó la base de datos.'); } })}>Quitarla</button></div>}
+            {(parte === 'logos' || parte === 'base' || parte === 'nombres') && (nombres ? <div className={c.puesta}><p>Tenés puestos los nombres <b translate="no">{nombres.nombre || 'de un archivo'}</b>{nombres.autor && <> · <>Subido por</> <b translate="no">{nombres.autor}</b></>}</p>{parte === 'base' && <button type="button" className={s.alt} onClick={() => go('logos')}>Ver otros</button>}<button type="button" className={s.alt} onClick={() => setAsk({ title: 'Quitar los nombres', text: 'Los clubes vuelven a llamarse como en el juego. Tus partidas siguen igual.', yes: 'Quitarlos', danger: true, run: () => { setAsk(null); if (onNombres(null)) setSaid('Los clubes volvieron a sus nombres del juego.'); } })}>Quitarlos</button></div>
+                : <div className={c.puesta}><p><b>Nombres de los clubes</b><br /><>El juego los llama por su ciudad y sus colores. Con un complemento les ponés otros nombres, solo en este dispositivo.</></p>{parte === 'base' && <button type="button" className={s.go} onClick={() => go('logos')}>Ver los nombres</button>}</div>)}
+            {parte === 'logos' && nombres && !packInstalado() && <div className={c.puesta}><p><b>Ahora, los logos</b><br /><>Elegí muchas imágenes juntas de tu dispositivo y cada club se queda con la suya.</></p><button type="button" className={s.go} onClick={onLogos}>Poner los logos</button></div>}
             {parte === 'tuyo' ? !solo && <div className={c.hacer}>
                 <div><h3>Tu base de datos</h3>{hayMio ? <><p><Lista de={todas(contar(mio, sport))} /></p><div className={s.actions}>{uid && <button type="button" className={s.go} onClick={() => setNueva('base')}>Publicarla</button>}<button type="button" className={s.alt} onClick={() => guardarArchivo(new Blob([armarBase(sport, '', mio)], { type: 'application/json' }), `base-de-datos-${sport}.json`)}>Guardar en un archivo</button></div></> : <p>Se arma sola con lo que hacés en Crear: clubes retocados, equipos nuevos, jugadores y divisiones.</p>}</div>
                 <div><h3>Tus logos</h3><p>Un .zip de hasta {PESO.logos / 1e6} MB con un PNG de 500 × 500 por equipo.</p><div className={s.actions}>{uid ? <button type="button" className={s.alt} onClick={() => setNueva('logos')}>Publicar un pack</button> : null}<button type="button" className={s.alt} onClick={() => file.current?.click()}>Traer un archivo</button><input ref={file} type="file" accept=".json,.zip,application/json,application/zip" hidden onChange={(e) => { void traer(e.target.files?.[0]); e.target.value = ''; }} /></div></div>
             </div> : <div className={c.orden}><div role="radiogroup" aria-label="Orden" className={c.pildoras}>{([[false, 'Lo más bajado'], [true, 'Lo más nuevo']] as const).map(([v, label]) => <button key={label} type="button" role="radio" aria-checked={nuevas === v} onClick={() => { if (nuevas !== v) { setNuevas(v); setLista(null); setMal(''); } }}>{label}</button>)}</div>{parte !== 'logos' && !!lista?.length && <input type="search" className={c.busca} value={word} placeholder={parte === 'base' ? 'Buscar un club' : 'Buscar por nombre'} aria-label={parte === 'base' ? 'Buscar un club' : 'Buscar por nombre'} autoComplete="off" onChange={(e) => setWord(e.target.value)} />}</div>}
-            {parte === 'tuyo' && uid && CLASES.filter((x) => (solo ? x === solo : unos.some((y) => y.clase === x))).map((x) => { const l = unos.filter((y) => y.clase === x); return <div key={x}><h3>{solo ? 'Elegí cuál' : DE[x].publicar}</h3>{l.length ? <ul className={c.gente}>{l.map((y) => <li key={y.id}><button type="button" onClick={() => { setSaid(''); setNueva(y); }}><Crest id={y.de.id} name={y.de.name} kit={y.de.kit} size={34} /><strong translate="no">{y.nombre}</strong></button></li>)}</ul> : <p>{DE[x].como}</p>}</div>; })}
+            {parte === 'tuyo' && uid && CLASES.filter((x) => (solo ? x === solo : unos.some((y) => y.clase === x))).map((x) => { const l = unos.filter((y) => y.clase === x); return <div key={x}><h3>{solo ? 'Elegí cuál' : DE[x].publicar}</h3>{l.length ? <ul className={c.gente}>{l.map((y) => <li key={y.id}><button type="button" onClick={() => { setSaid(''); setNueva(y); }}><Crest id={y.de.id} name={y.de.name} kit={y.de.kit} size={34} />{y.nombre ? <strong translate="no">{y.nombre}</strong> : <strong>Los nombres que pusiste</strong>}</button></li>)}</ul> : <p>{DE[x].como}</p>}</div>; })}
             {mal && <div className={c.vacio}><p role="alert">{mal}</p><button type="button" className={s.alt} onClick={otra}>Probar de nuevo</button></div>}
             {parte === 'tuyo' && !uid ? <div className={c.vacio}><p>Para publicar hace falta una cuenta. Para bajar, no.</p>{entrar}</div>
                 : !lista ? !mal && <p className={c.vacio} role="status">Buscando</p>
@@ -167,7 +182,7 @@ function Detalle({ x, sport, mia, firmado, onPoner, onElegir, onBorrar, onVoto, 
         const r: Vuelta<Blob> = got.current ? { ok: true, d: got.current } : await bajar(x, setVa); if (r.ok) got.current = r.d;
         const bad = r.ok === false ? r.why : await f(r.d); setVa(null); if (bad) setWhy(bad);
     };
-    const clase = x.cuenta.clase, muestra = x.cuenta.muestra.slice(clase ? 1 : 0, 13), total = clase ? Math.max(0, x.cuenta.muestra.length - 1) : (x.cuenta.logos ?? 0) || (x.cuenta.clubes ?? 0) + (x.cuenta.nuevos ?? 0) + (x.cuenta.divisiones ?? 0), libre = alAire(x), otro = !!x.sport && x.sport !== sport;
+    const clase = x.cuenta.clase, muestra = x.cuenta.muestra.slice(clase && clase !== 'nombres' ? 1 : 0, 13), total = clase === 'nombres' ? x.cuenta.nombres ?? 0 : clase ? Math.max(0, x.cuenta.muestra.length - 1) : (x.cuenta.logos ?? 0) || (x.cuenta.clubes ?? 0) + (x.cuenta.nuevos ?? 0) + (x.cuenta.divisiones ?? 0), libre = alAire(x), otro = !!x.sport && x.sport !== sport;
     return <Sheet title={clase ? DE[clase].uno : x.tipo === 'base' ? 'Base de datos' : 'Pack de logos'} onClose={onClose}>
         <div className={c.detalle}><Caras x={x} /><div><strong translate="no">{x.titulo}</strong><span><Autor x={x} /></span>{libre && <Numeros x={x} />}</div></div>
         <p><Lista de={[...trae(x.cuenta), mega(x.peso)]} /></p>
@@ -197,7 +212,7 @@ function Publicar({ tipo, uno, sport, mio, onListo, onClose }: { tipo: Tipo; /**
     return <Sheet title={uno ? DE[uno.clase].publicar : tipo === 'base' ? 'Publicar tu base de datos' : 'Publicar un pack de logos'} onClose={() => { if (va === null) onClose(); }}>
         {tipo === 'base' ? <p><Lista de={trae(contar(que, sport))} /></p> : <div className={s.actions}><button type="button" className={s.alt} disabled={mira || va !== null} onClick={() => file.current?.click()}>{mira ? 'Abriendo el pack' : zip ? `${miles(zip.n)} logos. Cambiar el archivo` : 'Elegir el archivo'}</button><input ref={file} type="file" accept=".zip,application/zip" hidden onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></div>}
         <label className={c.nombre}>Nombre<input value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
-        <p className={s.note}>{tipo === 'base' ? 'Sale con tu nombre de usuario. La revisamos antes de que la vean los demás. Los escudos que subiste como imagen no viajan.' : 'Sale con tu nombre de usuario. Lo revisamos antes de que lo vean los demás. Subí solo logos que puedas compartir.'}</p>
+        <p className={s.note}>{uno?.clase === 'nombres' ? 'Sale con tu nombre de usuario. Lo revisamos antes de que lo vean los demás. Subí solo nombres que puedas compartir.' : tipo === 'base' ? 'Sale con tu nombre de usuario. La revisamos antes de que la vean los demás. Los escudos que subiste como imagen no viajan.' : 'Sale con tu nombre de usuario. Lo revisamos antes de que lo vean los demás. Subí solo logos que puedas compartir.'}</p>
         <p role="alert" className={m.bad}>{why}</p>
         <div className={`${s.actions} ${c.pie}`}><button type="button" className={s.go} disabled={!!falta || va !== null || mira} onClick={() => void send()}>{va === null ? falta ?? 'Publicar' : va < 1 ? `Subiendo ${Math.round(va * 100)}%` : 'Revisando el archivo'}</button></div>
     </Sheet>;

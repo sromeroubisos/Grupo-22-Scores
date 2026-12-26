@@ -5,10 +5,7 @@
  */
 import { ASKED, capacity, GRADE, LAWN, people, PERMIT, sizeHolding, SIZES, turnout, type Ground } from '../data/ground.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
-import { nameOf, realNames, spare,
-    BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel,
-    type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics,
-} from '../data/model.ts';
+import { realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf } from '../data/model.ts';
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
 import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, toPlayer, turnKids, youthTour, type Kid, type Nursery, type Youth } from './inferiores.ts';
@@ -56,6 +53,8 @@ import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, ty
 import { fullName, roundOut, SIZE } from './plantel.ts';
 import { buildDays, kept, placeOf, MAX_STAGE, NO_WORKS, stands, withParts, workCost, workDays, WORKS, type Build, type Work } from './works.ts';
 import { countryOf } from '../data/names.ts';
+import { genteAlDia } from '../data/gente.ts';
+import { alDia, rebautizar, type Nombres } from '../data/nombres.ts';
 import { evenLevel, evenMap, evenSteps } from './parejo.ts';
 import { fixture, quick, splitRounds, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { bracketOf, emptyBracket, type Stage } from './bracket.ts';
@@ -137,11 +136,25 @@ export interface Career {
     /** Quién tenía el Ranfurly Shield al empezar el año. */ shield?: string;
     /** Desde qué división se juega por grupos regionales (`grupos.ts`), en qué grupo está o caería el club, y la temporada en la que se sumaron si ya estaba empezada: esa vez el club no baja. */ reg?: number; zona?: number; regIn?: number;
     /** El Pie de los forwards ya es el de su puesto. */ foot?: 1;
+    /** El club real que se dirige. Falta en las partidas de antes y en los clubes nuevos. */ from?: string; /** Cómo se llamaba el club al arrancar, si después cambió de nombre. */ cuna?: string;
     /** El playoff por el ascenso de una categoría regional, desde que terminan los grupos. */ asc?: { pairs: [string, string][]; byes: string[]; ko: Result[][]; out: string | null } | null;
 }
 export type World = Partial<Record<Region, string[][]>>;
+/** El club real que se dirige, aunque la partida lo tenga con un nombre de antes. Las que no lo anotaban se reconocen por el nombre y la camiseta. */
+function realOf(c: Career, antes?: Nombres): Club | undefined {
+    if (c.from) return findClub(c.sport, c.from);
+    return CLUBS[c.sport].find((x) => x.group !== 'sel' && x.gender === c.gender && x.kit.a === c.you.kit.a && x.kit.b === c.you.kit.b && (x.name === c.you.name || !!alDia(c.sport, x.id, c.you.name, antes)));
+}
+/** Los clubes de una partida, con el nombre que tienen hoy. El propio también, si es uno real; el que fundaste se llama como le pusiste. */
+export function bautizar(c: Career, antes?: Nombres): Career {
+    const o = rebautizar(c.sport, c, antes), was = c.you.name, q = c.real || !c.ut ? realOf(c, antes) : undefined, now = q && alDia(c.sport, q.id, was, antes); if (!now) return o;
+    const mine = (v: unknown): unknown => (Array.isArray(v) ? (v.length === 2 && v[0] === ME && v[1] === was ? [ME, now[0]] : v.map(mine)) : v && typeof v === 'object' && !('sk' in v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mine(x)])) : v);
+    return { ...(mine(o) as Career), you: { ...o.you, name: now[0], short: now[1] }, cuna: cuna(c) };
+}
+/** De qué nombre salen las semillas de la partida: el que tenía el club cuando arrancó. */
+export const cuna = (c: Pick<Career, 'you' | 'cuna'>) => c.cuna ?? c.you.name;
 /** Una partida guardada con una versión anterior, puesta al día; null si no se puede. */
-export function migrateCareer(prev: Career): Career | null { const old = migrate(prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? wider(greener(noMarket(homeward(byRating(feet(q)))))) : q); }
+export function migrateCareer(prev: Career): Career | null { const old = migrate(prev && Array.isArray(prev.divs) && prev.you ? bautizar(genteAlDia(prev)) : prev), q = old?.works && old.fac && (old.works.cesped === undefined || old.works.luces === undefined) ? { ...old, works: withParts(old.works, old.fac.estadio) } : old; return sooner(q && Array.isArray(q.divs) && leagueOf(q) ? wider(greener(noMarket(homeward(byRating(feet(q)))))) : q); }
 /** Una partida de cuando los forwards pateaban como un tres cuartos: se les baja el Pie a todos los que estén guardados, por única vez. */
 function feet(c: Career): Career {
     if (c.foot || c.sport !== 'rugby') return c;
@@ -183,7 +196,7 @@ const strangers = (c: Career, home: Region) => [...c.divs.flat(), ...c.cont].fil
 /** De qué región es una partida que no lo dice: de la Argentina, salvo que se juegue con un club real de otra. */
 function homeOf(c: Career): Region {
     if (c.region) return c.region;
-    const q = CLUBS[c.sport].find((x) => x.group !== 'sel' && x.gender === c.gender && x.name === c.you.name && x.kit.a === c.you.kit.a && x.kit.b === c.you.kit.b), r = q ? regionOf(q.id) : 'ar';
+    const q = CLUBS[c.sport].find((x) => x.group !== 'sel' && x.gender === c.gender && (x.name === c.you.name || !!alDia(c.sport, x.id, c.you.name)) && x.kit.a === c.you.kit.a && x.kit.b === c.you.kit.b), r = q ? regionOf(q.id) : 'ar';
     return shapeOf(c.sport, c.gender, r) ? r : 'ar';
 }
 /** Cambia unos clubes por otros en toda la partida: el que entra queda con el nivel, los puntos y el historial del que se va. */
@@ -441,7 +454,7 @@ export function newCareer(opt: { /** Con división de Desarrollo en Mi Club: qu�
         fac: { estadio: opt.from ? clamp(Math.round((level - 42) / 10), 1, 4) : open ? clamp(Math.round((level - 42) / 10) - 1, 1, 3) : 1, entrenamiento: 1, inferiores: 1, medico: 1 },
         divs, div, results: [], cal: [], day: 0,
         cup: { size: 0, pairs: [], results: [], out: null }, market: [], adj: {}, history: [], news: [], nextId: 1, closed: null, live: false, ...office(), ...depth(),
-        ...(dev ? { dev: divs.length - 1, guests: dev.made } : {}), ...(open ? { real: open.real } : {}), ...(open || opt.from ? { ut: null } : {}), ...(region !== 'ar' ? { region } : {}), ...(reg !== undefined ? { reg, zona } : {}), ...(even ? { even: true } : {}),
+        ...(dev ? { dev: divs.length - 1, guests: dev.made } : {}), ...(open ? { real: open.real } : {}), ...(open || opt.from ? { ut: null } : {}), ...(region !== 'ar' ? { region } : {}), ...(reg !== undefined ? { reg, zona } : {}), ...(even ? { even: true } : {}), ...(opt.from ? { from: opt.from } : {}),
     };
     // Una franquicia nueva sin plantel elegido completa el suyo con inventados: tiene el mismo largo que uno elegido.
     if (fresh && !opt.club.squad) c.squad = roundOut(`${opt.club.name}:${seed}`, c.squad, level - 6, land);
@@ -579,7 +592,7 @@ function openSeason(c: Career, rng: Rng) {
         if (c.real.path) c.real.on = c.real.path; else delete c.real.on;
         const x = last ? extraFor(c.sport, c.gender, c.real.tiers[last.div].id, last.place ?? last.pos, wonLeague(c, last), ME, rng, wonCups(last).find((q) => Object.values(SIDE_NAME).includes(q)) ?? (last.champs === 'Campeón' ? last.extra : undefined), cuposOf(c), c.real.path, euroOf(c)) : null;
         // La final contra la otra liga es con el que la ganó de verdad ese año.
-        if (x?.name === FINAL) { const far = leagueById(c.sport, c.real.tiers[last!.div].id === 'sra' ? 'us-mlr' : 'sra'), won = last!.rec?.otros.find(([t]) => t === far?.name)?.[1], id = far?.clubs.find((q) => clubOf(c, q).name === won); if (id) x.rivals = [id]; }
+        if (x?.name === FINAL) { const far = leagueById(c.sport, c.real.tiers[last!.div].id === 'sra' ? 'us-mlr' : 'sra'), won = last!.rec?.otros.find(([t]) => t === far?.name)?.[1], id = far?.clubs.find((q) => clubOf(c, q).name === won || !!alDia(c.sport, q, won ?? '')); if (id) x.rivals = [id]; }
         if (x) enterCup(c, x);
     } else if (last && (last.conti === 'Campeón' || (last.pos === 1 && (last.div < 0 || (last.div === 0 && !PARTNER[c.region ?? 'ar']))))) {
         const near = regionInfo(c.region ?? 'ar').lands;
@@ -907,7 +920,7 @@ const abroadTours = (c: Career, all: (ids: string[]) => [string, string][][], mi
     return { id: l.id, name: l.name, zone: l.zone, group: c.sport === 'hockey' || /^a[rf]-/.test(l.id) ? 'pais' : 'mundo', tier: -1, ids, rounds: all(ids), cut: ids.length >= 6 ? 4 : 0, up: 0, down: relegated(c.sport, l.id, ids.length) };
 }).filter((t) => t.ids.length > 2);
 /** La semilla del año en las partidas que no la guardaban. */
-const yearSeed = (c: Career) => hashSeed(`${c.you.name}:${c.season}`);
+const yearSeed = (c: Career) => hashSeed(`${cuna(c)}:${c.season}`);
 /** Cuánto del torneo propio pasó, de 0 a 1: las fechas de la liga y, donde hay final, las de los playoffs. */
 function paceOf(c: Career, extra = false): number {
     const on = (d: Career['cal'][number]) => d.k === 'liga' || (!!c.real && d.k === 'copa') || (extra && d.k === 'reclas');
@@ -1714,9 +1727,9 @@ export function nextSeason(prev: Career): Career {
     // Una temporada cerrada antes de que existiera el lugar por la final: todavía se puede saber.
     const spot = finalOrder(prev).indexOf(ME) + 1; if (spot > 0 && spot !== c.closed!.pos) c.closed!.place = spot;
     const cupos = cuposOf(c);
-    if (cupos) { c.real!.cupos = rollYear(cupos, c.season, `${c.you.name}:${c.open?.seed ?? 0}`, c.real!.land, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.cupos.news.filter((q) => q.includes('suma'))); }
+    if (cupos) { c.real!.cupos = rollYear(cupos, c.season, `${cuna(c)}:${c.open?.seed ?? 0}`, c.real!.land, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.cupos.news.filter((q) => q.includes('suma'))); }
     const euro = euroOf(c), home = c.real?.tiers.find((t) => t.id in EURO_LAND)?.id;
-    if (euro && home) { c.real!.euro = rollEuro(euro, c.season, `${c.you.name}:${c.open?.seed ?? 0}`, home, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.euro.news.filter((q) => q.includes('suma'))); }
+    if (euro && home) { c.real!.euro = rollEuro(euro, c.season, `${cuna(c)}:${c.open?.seed ?? 0}`, home, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.euro.news.filter((q) => q.includes('suma'))); }
     const rec = c.closed!.rec ??= yearRec(prev), year = c.real?.cupos?.champs[0], crowned = euro && c.real!.euro!.champs[0];
     // La Libertadores y la Sudamericana que el club no jugó también tienen campeón; la que jugó, el que se vio.
     if (cupos && year) for (const side of ['lib', 'sud'] as const) { const mine = rec.copas.find((q) => q.t === SIDE_NAME[side]); if (mine) year[side] = mine.w[1]; else rec.otros.unshift([SIDE_NAME[side], year[side]]); }
@@ -1946,19 +1959,19 @@ function cardsFrom(c: Career, id: string): Player[] {
 /** Las leyendas que todavía no están en el club, como se guardan en esta partida. */
 export function legendsFor(c: Career): Player[] {
     if (c.sport !== 'rugby' || c.gender !== 'm') return [];
-    const { fulls } = taken(c), up = amateurs(c); return legendsLeft((f, l) => fulls.has(nameOf({ first: f, last: l }))).map((q) => (up ? locally(legendPlayer(q), LOCAL_TOP) : legendPlayer(q)));
+    const { fulls } = taken(c), up = amateurs(c); return legendsLeft((f, l) => fulls.has(claveOf({ first: f, last: l }))).map((q) => (up ? locally(legendPlayer(q), LOCAL_TOP) : legendPlayer(q)));
 }
 /** Las versiones especiales que todavía no tiene tu club. */
 export function logrosFor(c: Career): Player[] {
     if (!c.even || c.gender !== 'm') return [];
-    const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...c.ex.map((q) => q.p)].filter((p) => p.esp).map(nameOf));
-    return LOGROS.filter((q) => q.club !== c.you.id && !got.has(nameOf(q))).flatMap((q) => { const is = (x: Player) => x.first === q.first && x.last === q.last, pro = prosOf(q.club).find((x) => x.first === q.first && x.last === q.last), p = (pro ? evenPros(at, pro.from) : teamFor(at, q.club, levelOf(at, q.club), true).players).find(is); return p ? [{ ...fresh(p, `logro-${q.club}-${p.last}`), esp: 'mejor' as const, club: q.club }] : []; }).map((p) => lograda(p, logroOf(p.club, p)!));
+    const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...c.ex.map((q) => q.p)].filter((p) => p.esp).map(claveOf));
+    return LOGROS.filter((q) => q.club !== c.you.id && !got.has(claveOf(q))).flatMap((q) => { const is = (x: Player) => x.first === q.first && x.last === q.last, pro = prosOf(q.club).find((x) => x.first === q.first && x.last === q.last), p = (pro ? evenPros(at, pro.from) : teamFor(at, q.club, levelOf(at, q.club), true).players).find(is); return p ? [{ ...fresh(p, `logro-${q.club}-${p.last}`), esp: 'mejor' as const, club: q.club }] : []; }).map((p) => lograda(p, logroOf(p.club, p)!));
 }
 /** Los de lo mejor de 2026 que no están en el club, ni con su carta de siempre ni con otro nombre puesto. */
 export function bestsFor(c: Career): Player[] {
     if (c.sport !== 'rugby' || c.gender !== 'm') return [];
-    const { fulls } = taken(c), up = amateurs(c), was = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p)].flatMap((p) => (p.aka ? [nameOf({ first: p.aka[0], last: p.aka[1] })] : [])));
-    return mejoresLeft((f, l) => { const n = nameOf({ first: f, last: l }); return fulls.has(n) || was.has(n); }).map((q) => (up ? locally(mejorPlayer(q), LOCAL_TOP) : mejorPlayer(q)));
+    const { fulls } = taken(c), up = amateurs(c), was = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p)].flatMap((p) => (p.aka ? [claveOf({ first: p.aka[0], last: p.aka[1] })] : [])));
+    return mejoresLeft((f, l) => { const n = claveOf({ first: f, last: l }); return fulls.has(n) || was.has(n); }).map((q) => (up ? locally(mejorPlayer(q), LOCAL_TOP) : mejorPlayer(q)));
 }
 /** Los del sobre abierto que todavía son para decidir: los repetidos ya están en la lista de traspasos. */
 export const freshCards = (c: Career): Player[] => { const o = c.ut?.open; return o ? o.cards.filter((p) => !o.rep?.includes(p.id)) : []; };
@@ -1982,13 +1995,13 @@ export function join(c: Career, p: Player, bio?: Bio) {
     const now = c.season + (c.closed ? 1 : 0);
     c.squad.push({ ...p }); c.files[p.id] = bio ? { ...bio, end: Math.max(bio.end, now) } : { since: now, yrs: 0, pj: 0, g: 0, end: now + 1 };
     // La versión especial ocupa el lugar de la que ya tenías: es el mismo jugador.
-    const was = c.even && p.esp === 'mejor' && p.club ? c.squad.findIndex((q) => q.id !== p.id && !q.esp && q.club === p.club && nameOf(q) === nameOf(p)) : -1;
+    const was = c.even && p.esp === 'mejor' && p.club ? c.squad.findIndex((q) => q.id !== p.id && !q.esp && q.club === p.club && claveOf(q) === claveOf(p)) : -1;
     if (was >= 0) { const old = c.squad[was]; c.squad[was] = c.squad.pop()!; c.files[p.id] = { ...c.files[old.id], end: Math.max(c.files[old.id].end, now + 1) }; delete c.files[old.id]; }
     if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return;
     // El club no pierde a su figura: sigue con la especial.
     if (c.even && logroOf(p.club, p)) return;
     // Puede haber dos con la misma inicial y el mismo apellido: primero el que es, y si no aparece, el que se lee igual.
-    const l = teamFor(c, p.club).players, exactly = l.findIndex((q) => full(q) === full(p)), at = exactly >= 0 ? exactly : l.findIndex((q) => nameOf(q) === nameOf(p));
+    const l = teamFor(c, p.club).players, exactly = l.findIndex((q) => full(q) === full(p)), at = exactly >= 0 ? exactly : l.findIndex((q) => claveOf(q) === claveOf(p));
     // El de una franquicia que no entraba entre los del partido también deja su club: no vuelve a salir en un sobre.
     if (at < 0 && prosOf(p.club).some((q) => q.key === full(p)) && !c.gone?.[p.club]?.includes(full(p))) c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(p)] };
     if (at >= 0) { c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(teamFor(c, p.club).players[at])] }; c.news.push(`${clubOf(c, p.club).name} pone en su lugar a ${nameOf(teamFor(c, p.club).players[at])}.`); }
@@ -2025,7 +2038,7 @@ export function legendOf(c: Career, p: Player, why: Legend['why']): Legend {
     const t = careerOf(c, p), from = c.files[p.id]?.since ?? c.season, to = c.closed?.n ?? c.season;
     return { id: p.id, name: nameOf(p), pos: p.pos, age: p.age, from, to, ...t, titles: trophies(c).filter((q) => q.n >= from && q.n <= to).length, why, idol: isIdol(t) };
 }
-export const taken = (c: Career) => { const l = [...c.squad, ...c.market, ...(c.inf?.kids ?? []), ...(c.tr?.list ?? []).map((q) => q.p)]; return { lasts: new Set(l.map((p) => p.last)), fulls: new Set([...l, ...c.ex.map((q) => q.p)].flatMap((p) => [full(p), nameOf(p)])) }; };
+export const taken = (c: Career) => { const l = [...c.squad, ...c.market, ...(c.inf?.kids ?? []), ...(c.tr?.list ?? []).map((q) => q.p)]; return { lasts: new Set(l.map((p) => p.last)), fulls: new Set([...l, ...c.ex.map((q) => q.p)].flatMap((p) => [full(p), claveOf(p)])) }; };
 /** Saca a uno del plantel. Si era titular, entra el mejor que haya para el puesto. */
 export function drop(c: Career, i: number) {
     const S = STARTERS[c.sport];

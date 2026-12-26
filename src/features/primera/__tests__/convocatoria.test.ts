@@ -22,8 +22,8 @@ test('Top 14, Premiership, URC y las selecciones salen con gente de verdad, al n
     }
 });
 test('el mismo jugador vale lo mismo y tiene la misma cara en su club y en su selección', () => {
-    const a = toMatchTeam('rugby', nat('nat-fra')).players.find((p) => p.last === 'Dupont')!, b = toMatchTeam('rugby', nat('club-stade-toulousain')).players.find((p) => p.last === 'Dupont')!;
-    assert.ok(Math.abs(ovr(a) - ovr(b)) <= 1); assert.deepEqual(a.look, b.look); assert.equal(a.age, b.age); assert.equal(clubOfKnown('A', 'Dupont'), 'club-stade-toulousain');
+    const a = toMatchTeam('rugby', nat('nat-fra')).players.find((p) => p.last === 'Dipont')!, b = toMatchTeam('rugby', nat('club-stade-toulousain')).players.find((p) => p.last === 'Dipont')!;
+    assert.ok(Math.abs(ovr(a) - ovr(b)) <= 1); assert.deepEqual(a.look, b.look); assert.equal(a.age, b.age); assert.equal(clubOfKnown('A', 'Dipont'), 'club-stade-toulousain');
 });
 test('ninguna selección queda por debajo de su franquicia, y el que juega en las dos vale lo mismo', () => {
     // Si se mueve el nivel del Super Rugby Américas hay que correr scripts/primera/ranking-selecciones.mjs.
@@ -34,11 +34,11 @@ test('ninguna selección queda por debajo de su franquicia, y el que juega en la
     for (const id of ['nat-uru', 'nat-chi', 'nat-par', 'nat-arg']) for (const p of Object.values(squadOf(id)!).flat()) { const v = at.get(`${p.first} ${p.last}`); if (v === undefined) continue; n++; assert.equal(p.ovr, v, `${id} ${p.first} ${p.last}`); }
     assert.ok(n > 50, `${n}`);
 });
-test('Osadczuk y los Avaca, como se pidieron', () => {
+test('Isadczuk y los Ovaca, como se pidieron', () => {
     const who = (club: string, last: string) => toMatchTeam('rugby', nat(club)).players.filter((p) => p.last === last), sra = ['club-dogos-xv', 'club-pampas', 'club-tarucas', 'club-capibaras-xv'];
     const known = sra.flatMap((id) => Object.values(squadOf(id)!).flat()), v = (f: string, l: string) => known.find((p) => p.first === f && p.last === l)!;
-    assert.equal(v('M', 'Osadczuk').ovr, 82); assert.ok(v('E', 'Avaca').ovr >= 75 && v('G', 'Avaca').ovr >= 75); assert.ok(v('L', 'Avaca').ovr < 75);
-    const l = who('club-dogos-xv', 'Avaca'); assert.ok(l.length); assert.ok(l.every((p) => p.pot - ovr(p) >= 18));
+    assert.equal(v('M', 'Isadczuk').ovr, 82); assert.ok(v('E', 'Ovaca').ovr >= 75 && v('G', 'Ovaca').ovr >= 75); assert.ok(v('L', 'Ovaca').ovr < 75);
+    const l = who('club-dogos-xv', 'Ovaca'); assert.ok(l.length); assert.ok(l.every((p) => p.pot - ovr(p) >= 18));
 });
 
 test('todas las selecciones pueden armar una lista completa, todos los años', () => {

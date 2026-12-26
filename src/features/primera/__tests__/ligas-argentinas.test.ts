@@ -9,8 +9,8 @@ const NEW = ['ar-nea-desarrollo', 'ar-litoral-entre-rios', 'ar-litoral-santa-fe'
     'af-urba-desarrollo', 'af-litoral', 'af-nea', 'af-noa', 'af-noa-santiago', 'af-cuyo', 'af-pampeana', 'af-patagonia'];
 const day = (c: Career) => { const m = nextMatch(c), s = m && (m.h === ME || m.a === ME) ? simulateMine(c) : null; return advance(s ? { ...c, rng: s.rng } : c, s?.played ?? null); };
 
-test('Tacurú de Posadas está en el Regional del Nordeste, y no es el equipo histórico', () => {
-    const c = findClub('rugby', 'ar-tacuru-de-posadas')!; assert.ok(c); assert.match(c.name, /Tacurú/); assert.equal(c.gender, 'm'); assert.ok(leagueById('rugby', 'ar-nea-bc')!.clubs.includes(c.id)); assert.ok(findClub('rugby', 'vint-tacuru'));
+test('el segundo club de Posadas está en el Regional del Nordeste, y no es el equipo histórico', () => {
+    const c = findClub('rugby', 'ar-tacuru-de-posadas')!; assert.ok(c); assert.match(c.name, /^Posadas /); assert.equal(c.gender, 'm'); assert.ok(leagueById('rugby', 'ar-nea-bc')!.clubs.includes(c.id)); assert.ok(findClub('rugby', 'vint-tacuru'));
 });
 test('cada liga nueva tiene con quién jugar y ningún club está en dos', () => {
     const at = new Map<string, string>();

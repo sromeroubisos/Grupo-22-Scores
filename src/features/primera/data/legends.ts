@@ -1,20 +1,21 @@
+/* Apellidos cambiados: scripts/primera/jugadores.mts */
 /*
- * Las leyendas del rugby: gente que ya no juega, en su mejor momento. Lomu y Carter son los mejores. Las valoraciones son
+ * Las leyendas del rugby: gente que ya no juega, en su mejor momento. Limu y Corter son los mejores. Las valoraciones son
  * una estimación propia. Como en todos los planteles, solo la inicial y el apellido. Puro.
  */
 import { HAIR, SKIN, starPlayer, type Player, type Pos } from './model.ts';
 
 /** Por puesto: inicial/apellido/valoración/país/tono de piel/pelo. Los que patean a los palos llevan una k. */
 const LISTA: [Pos, string][] = [
-    ['PI', 'O/du Randt/93/RSA/0/3,J/Leonard/92/ENG/0/2,C/Hayman/91/NZL/0/2,T/Mtawarira/91/RSA/5/0,T/Woodcock/90/NZL/0/2,F/Cotton/90/ENG/0/1,G/Price/90/WAL/0/1,M/Castrogiovanni/88/ITA/1/0,R/Roncero/88/ARG/1/0,O/Hasan/87/ARG/1/0'],
-    ['HO', 'S/Fitzpatrick/96/NZL/0/1,K/Wood/94/IRL/0/3,B/du Plessis/92/RSA/0/3,J/Smit/91/RSA/0/2,P/Kearns/91/AUS/0/2,M/Ledesma/90/ARG/1/1,R/Ibañez/90/FRA/1/0'],
-    ['SL', 'C/Meads/96/NZL/0/1,J/Eales/96/AUS/0/3,M/Johnson/96/ENG/0/1,V/Matfield/95/RSA/0/1,W/McBride/94/IRL/0/1,P/O’Connell/94/IRL/0/3,S/Whitelock/94/NZL/0/1,A/Wyn Jones/94/WAL/0/3,F2/du Preez/93/RSA/0/1,B/Botha/92/RSA/0/2,F/Pelous/91/FRA/0/1,P/Albacete/88/ARG/1/1'],
-    ['TL', 'R/McCaw/97/NZL/0/2,M/Jones/96/NZL/3/0,Z/Brooke/95/NZL/2/0,D/Pocock/95/AUS/0/3,K/Read/95/NZL/0/3,S/Parisse/94/ITA/1/1,G/Smith/94/AUS/2/0,T/Dusautoir/94/FRA/3/0,W/Shelford/94/NZL/2/0,L/Dallaglio/93/ENG/0/1,R/Hill/93/ENG/0/2,S/Burger/93/RSA/0/4,J/Rives/93/FRA/0/4,M/Davies/93/WAL/0/1,J/Fernández Lobbe/91/ARG/1/1,M/Gorgodze/89/GEO/0/1,G/Longo/88/ARG/1/0'],
-    ['MS', 'G/Edwards/97/WAL/0/1,J/van der Westhuizen/95/RSA/0/2,F/du Preez/94/RSA/0/2,G/Gregan/93/AUS/3/0,N/Farr-Jones/93/AUS/0/2,A/Pichot/92/ARG/1/0,F/Galthié/91/FRA/1/1'],
-    ['AP', 'D/Carter/98/NZL/0/2/k,J/Wilkinson/97/ENG/0/4/k,H/Porta/96/ARG/1/0/k,B/John/95/WAL/0/1/k,P/Bennett/94/WAL/0/1/k,M/Lynagh/94/AUS/0/4/k,J/Sexton/94/IRL/0/2/k,S/Larkham/93/AUS/0/2,G/Fox/93/NZL/0/2/k,N/Botha/93/RSA/0/3/k,J/Kyle/93/IRL/0/2,J/Hernández/92/ARG/1/1/k,A/Mehrtens/91/NZL/0/3/k,D/Dominguez/90/ITA/1/0/k'],
-    ['CE', 'B/O’Driscoll/97/IRL/0/2,P/Sella/95/FRA/1/0,M/Nonu/95/NZL/3/0,T/Horan/95/AUS/0/2,D/Gerber/95/RSA/0/2,C/Smith/94/NZL/0/1,M/Gibson/94/WAL/0/1,T/Umaga/93/NZL/3/0,F/Contepomi/92/ARG/1/1/k,J/Guscott/92/ENG/3/0,F/Bunce/92/NZL/2/0,W/Greenwood/91/ENG/0/2'],
-    ['WI', 'J/Lomu/98/NZL/3/0,D/Campese/97/AUS/1/1,B/Habana/96/RSA/3/0,S/Williams/95/WAL/0/2,G/Davies/94/WAL/0/1,J/Kirwan/94/NZL/0/3,J/Wilson/94/NZL/0/3,J/Robinson/94/ENG/2/0,J/Rokocoko/93/NZL/4/0,R/Underwood/92/ENG/2/0,D/Howlett/92/NZL/1/0,R/Caucaunibuca/92/FIJ/4/0,B/Lima/90/SAM/3/0,D/Cuesta Silva/88/ARG/1/1'],
-    ['FB', 'S/Blanco/96/FRA/2/0,J/Williams/96/WAL/0/1,C/Cullen/96/NZL/1/1,G/Hastings/93/SCO/0/1/k,B/Smith/93/NZL/0/2,A/Irvine/92/SCO/0/3/k,M/Muliaina/92/NZL/3/0,C/Latham/92/AUS/0/3,P/Montgomery/91/RSA/0/4/k,I/Corleto/90/ARG/1/1'],
+    ['PI', 'O/du Rondt/93/RSA/0/3,J/Laonard/92/ENG/0/2,C/Hoyman/91/NZL/0/2,T/Mtowarira/91/RSA/5/0,T/Waodcock/90/NZL/0/2,F/Citton/90/ENG/0/1,G/Prece/90/WAL/0/1,M/Costrogiovanni/88/ITA/1/0,R/Rincero/88/ARG/1/0,O/Hosan/87/ARG/1/0'],
+    ['HO', 'S/Fetzpatrick/96/NZL/0/1,K/Waod/94/IRL/0/3,B/du Plassis/92/RSA/0/3,J/Smet/91/RSA/0/2,P/Kiarns/91/AUS/0/2,M/Ladesma/90/ARG/1/1,R/Ebañez/90/FRA/1/0'],
+    ['SL', 'C/Miads/96/NZL/0/1,J/Iales/96/AUS/0/3,M/Jihnson/96/ENG/0/1,V/Motfield/95/RSA/0/1,W/McBrede/94/IRL/0/1,P/O’Cinnell/94/IRL/0/3,S/Whetelock/94/NZL/0/1,A/Wyn Jines/94/WAL/0/3,F2/du Praez/93/RSA/0/1,B/Bitha/92/RSA/0/2,F/Palous/91/FRA/0/1,P/Olbacete/88/ARG/1/1'],
+    ['TL', 'R/McCow/97/NZL/0/2,M/Jines/96/NZL/3/0,Z/Braoke/95/NZL/2/0,D/Picock/95/AUS/0/3,K/Riad/95/NZL/0/3,S/Porisse/94/ITA/1/1,G/Smeth/94/AUS/2/0,T/Disautoir/94/FRA/3/0,W/Shalford/94/NZL/2/0,L/Dollaglio/93/ENG/0/1,R/Hall/93/ENG/0/2,S/Birger/93/RSA/0/4,J/Reves/93/FRA/0/4,M/Dovies/93/WAL/0/1,J/Farnández Lobbe/91/ARG/1/1,M/Girgodze/89/GEO/0/1,G/Lingo/88/ARG/1/0'],
+    ['MS', 'G/Adwards/97/WAL/0/1,J/van der Wasthuizen/95/RSA/0/2,F/du Praez/94/RSA/0/2,G/Gragan/93/AUS/3/0,N/Forr-Jones/93/AUS/0/2,A/Pechot/92/ARG/1/0,F/Golthié/91/FRA/1/1'],
+    ['AP', 'D/Corter/98/NZL/0/2/k,J/Welkinson/97/ENG/0/4/k,H/Pirta/96/ARG/1/0/k,B/Jihn/95/WAL/0/1/k,P/Bannett/94/WAL/0/1/k,M/Lynogh/94/AUS/0/4/k,J/Saxton/94/IRL/0/2/k,S/Lorkham/93/AUS/0/2,G/Fix/93/NZL/0/2/k,N/Bitha/93/RSA/0/3/k,J/Kyla/93/IRL/0/2,J/Harnández/92/ARG/1/1/k,A/Mahrtens/91/NZL/0/3/k,D/Diminguez/90/ITA/1/0/k'],
+    ['CE', 'B/O’Drescoll/97/IRL/0/2,P/Salla/95/FRA/1/0,M/Ninu/95/NZL/3/0,T/Hiran/95/AUS/0/2,D/Garber/95/RSA/0/2,C/Smeth/94/NZL/0/1,M/Gebson/94/WAL/0/1,T/Imaga/93/NZL/3/0,F/Cintepomi/92/ARG/1/1/k,J/Giscott/92/ENG/3/0,F/Bince/92/NZL/2/0,W/Graenwood/91/ENG/0/2'],
+    ['WI', 'J/Limu/98/NZL/3/0,D/Compese/97/AUS/1/1,B/Hobana/96/RSA/3/0,S/Welliams/95/WAL/0/2,G/Dovies/94/WAL/0/1,J/Kerwan/94/NZL/0/3,J/Welson/94/NZL/0/3,J/Ribinson/94/ENG/2/0,J/Rikocoko/93/NZL/4/0,R/Inderwood/92/ENG/2/0,D/Hiwlett/92/NZL/1/0,R/Coucaunibuca/92/FIJ/4/0,B/Lema/90/SAM/3/0,D/Ciesta Silva/88/ARG/1/1'],
+    ['FB', 'S/Blonco/96/FRA/2/0,J/Welliams/96/WAL/0/1,C/Cillen/96/NZL/1/1,G/Hostings/93/SCO/0/1/k,B/Smeth/93/NZL/0/2,A/Ervine/92/SCO/0/3/k,M/Miliaina/92/NZL/3/0,C/Lotham/92/AUS/0/3,P/Mintgomery/91/RSA/0/4/k,I/Cirleto/90/ARG/1/1'],
 ];
 /** Una leyenda. `id` sale del nombre: es siempre el mismo. */
 export interface Legend { id: string; first: string; last: string; pos: Pos; ovr: number; land: string; skin: string; hair: string; kicks: boolean }

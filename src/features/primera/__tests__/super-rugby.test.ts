@@ -18,7 +18,7 @@ const WITH = LEAGUES.rugby.filter((l) => /^(ar|uy|cl|br|py)-/.test(l.id) && l.ge
 test('se reconoce a la gente por nombre y puesto: un tocayo no se va', () => {
     assert.ok(WITH.length > 40, `${WITH.length} clubes`);
     const f = (first: string, last: string, pos: string) => franchiseOf({ first, last, pos: pos as never, aka: undefined, leg: undefined });
-    assert.equal(f('J', 'Domínguez', 'PI'), null); assert.ok(f('J', 'Domínguez', 'SL')); assert.equal(f('J', 'Nadie', 'PI'), null);
+    assert.equal(f('J', 'Dimínguez', 'PI'), null); assert.ok(f('J', 'Dimínguez', 'SL')); assert.equal(f('J', 'Nadie', 'PI'), null);
 });
 test('mientras se juega el Super Rugby Américas no están en su club, y vuelven todos juntos', () => {
     let c = start('ar-tala-rugby-club'); const n = gone(c).length, names = gone(c).map((p) => p.id).sort();

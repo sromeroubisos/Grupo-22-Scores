@@ -25,7 +25,7 @@ const FILL = ['7', 'Xeneize'], holes = (t: string, v: string) => t.replace(/\{\}
 /** Palabras que solo están en español: si quedan, falta traducir. */
 const LEFT = /[¿ñ]|(?<![\p{L}’'])(el|los|las|del|que|con|para|por|una|uno|tu|tus|sus|más|año|está|son|hay|sin|desde|hasta|cuando|donde|partido|partidos|fecha|fechas|jugadores|equipo|equipos|torneo|temporada|elegí|podés|tenés|jugás)(?![\p{L}])/iu;
 /** Nombres que quedan como son. */
-const NAMES = /Torneo del Interior( [AB])?|Tafí del Valle|Las Leonas|Los Leones|Los Pumas|Los Teros|Los Ceibos|Unión del Norte|Barrio Jardín|San Telmo del Sur|Club del Puerto|Los Horneros|El Molino|La Loma|Halcones del Sur|Titanes del Plata|Vientos del Sur|Toros del Litoral|Transportes del Litoral|Aguas del Valle|Molinos del Sur|Lácteos El Ombú|Mar del Plata|El Rugby Championship|Costa Oriental/g;
+const NAMES = /Torneo del Interior( [AB])?|Tafí del Valle|Los Zorzales|Los Jacarandás|Defensores del Norte|Barrio Jardín|San Telmo del Sur|Club del Puerto|Los Horneros|El Molino|La Loma|Halcones del Sur|Titanes del Plata|Vientos del Sur|Toros del Litoral|Transportes del Litoral|Aguas del Valle|Molinos del Sur|Lácteos El Ombú|Mar del Plata|El Rugby Championship|Costa Oriental/g;
 const spanish = (t: string) => LEFT.test(t.replace(NAMES, ''));
 const fine = (t: string) => FILL.some((v) => !spanish(tr(holes(t, v))));
 /** Lo que viene en pedazos se traduce como en la pantalla: junto si se puede, y si no, cada pedazo por su lado. Un hueco pegado a una mayúscula es una oración optativa. */

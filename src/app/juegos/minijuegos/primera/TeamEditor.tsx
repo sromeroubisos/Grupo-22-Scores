@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BENCH, clamp, CLUBS, clubTactics, defaultTactics, FORMATIONS, FULL, genericSquad, initialOf, makeSquad, origin, ovr, PATTERNS, rawFor, rearrange, POS_LABEL, SKILL_KEYS, nameOf, skillLabel, STARTERS, teamLevel, type Club, type Gender, type Pattern, type Player, type SkillKey, type Skills, type Sport } from '@/features/primera/data/model';
+import { BENCH, clamp, CLUBS, clubTactics, defaultTactics, FORMATIONS, FULL, genericSquad, leido, makeSquad, origin, ovr, PATTERNS, rawFor, rearrange, POS_LABEL, SKILL_KEYS, nameOf, skillLabel, STARTERS, teamLevel, type Club, type Gender, type Pattern, type Player, type SkillKey, type Skills, type Sport } from '@/features/primera/data/model';
 import { countryOf } from '@/features/primera/data/names';
 import type { League } from '@/features/primera/season/custom';
 import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
@@ -95,7 +95,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
             </div>}
         </div>
         {p && <Sheet wide title={`${on! < S ? 'Titular' : on! < day ? 'Suplente' : 'Reserva'} · ${POS_LABEL[p.pos]}`} onClose={() => setOn(null)}><div className={k.data}>
-            <label>Inicial<input value={initialOf(p)} maxLength={1} onChange={(e) => player(on!, { ...p, first: e.target.value })} /></label><label>Apellido<input value={p.last} maxLength={18} onChange={(e) => player(on!, { ...p, last: e.target.value })} /></label>
+            <label>Inicial<input value={leido(p)[0]} maxLength={1} onChange={(e) => player(on!, { ...p, first: e.target.value, last: leido(p)[1], ini: 1 })} /></label><label>Apellido<input value={leido(p)[1]} maxLength={18} onChange={(e) => player(on!, { ...p, first: leido(p)[0], last: e.target.value, ini: 1 })} /></label>
             <div className={k.level}><button type="button" className={s.alt} aria-label="Bajar la valoración" onClick={() => player(on!, shift(p, -1))}>−</button><b aria-live="polite">{ovr(p)}<small>valoración</small></b><button type="button" className={s.alt} aria-label="Subir la valoración" onClick={() => player(on!, shift(p, 1))}>+</button></div>
             <ul className={k.six}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(sport, p.pos, q)}</span><button type="button" aria-label={`Bajar ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] <= LOW} onClick={() => player(on!, skill(p, q, p.sk[q] - 1))}>−</button><b aria-live="polite">{p.sk[q]}</b><button type="button" aria-label={`Subir ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] >= 99} onClick={() => player(on!, skill(p, q, p.sk[q] + 1))}>+</button></li>)}</ul>
             {own(p) && !alike(own(p)!, p) && <button type="button" className={s.alt} onClick={() => player(on!, back(p))}>Volver a la {word}: {ovr(own(p)!)}</button>}

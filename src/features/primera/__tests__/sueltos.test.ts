@@ -22,8 +22,8 @@ afterEach(() => { applyEdits('rugby', [], []); applyDivisions('rugby', []); });
 
 test('cada cosa sale sola, y del otro lado se sabe qué es', () => {
     const p = { ...teams[0].squad![9], id: 'creado-z', first: 'Beto', last: 'Nuevo' }, con = ponerJugador('rugby', { edits: [casi], teams }, real('ar-hindu-club'), p)!, q: Armado = { ...con, divisions: [mia] }; applyEdits('rugby', q.edits, q.teams);
-    const all = sueltos('rugby', q, [liga(F, OCHO)]); assert.deepEqual([...new Set(all.map((x) => x.clase))], ['club', 'jugador', 'division', 'torneo']); assert.equal(all.filter((x) => x.clase === 'club').length, 6);
-    for (const x of all) { const b = viaja(x.pieza), n = contar(b); assert.equal(claseDe(b), x.clase, x.nombre); assert.equal(n.clase, x.clase); assert.equal(n.muestra[0], x.nombre); assert.ok(JSON.stringify(n).length < 6000); }
+    const all = sueltos('rugby', q, [liga(F, OCHO)]); assert.deepEqual([...new Set(all.map((x) => x.clase))], ['club', 'jugador', 'division', 'torneo', 'nombres']); assert.equal(all.filter((x) => x.clase === 'club').length, 6);
+    for (const x of all) { const b = viaja(x.pieza), n = contar(b); assert.equal(claseDe(b), x.clase, x.nombre); assert.equal(n.clase, x.clase); if (x.clase !== 'nombres') assert.equal(n.muestra[0], x.nombre); assert.ok(JSON.stringify(n).length < 6000); }
     assert.equal(contar(viaja(all.find((x) => x.clase === 'jugador')!.pieza)).jugador!.pos, p.pos);
     assert.equal(claseDe(viaja({ ...q, divisions: [{ ...mia, up: null }] })), undefined, 'todo junto sigue siendo una base entera');
 });

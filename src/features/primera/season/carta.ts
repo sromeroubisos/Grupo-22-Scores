@@ -3,6 +3,7 @@
  * pantalla y el servidor, que no confía en lo que le mandan: arma la carta de nuevo con lo que reconoce. Puro.
  */
 import { CODES, known, lastNames } from '../data/names.ts';
+import { limar } from '../data/apellidos.ts';
 import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
 import { toLocal } from '../data/scale.ts';
 import { allSquads } from '../data/squads.ts';
@@ -50,7 +51,9 @@ const int = (v: unknown, a: number, b: number): v is number => typeof v === 'num
 const hex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /** Una carta que llega de afuera, armada de nuevo con lo que se reconoce; null si algo no es del juego. */
 export function readCard(sport: Sport, gender: Gender, raw: unknown): Card | null {
-    const c = raw as Partial<Card> | null; if (!c || typeof c !== 'object') return null;
+    let c = raw as Partial<Card> | null; if (!c || typeof c !== 'object') return null;
+    // Una carta publicada cuando ese apellido se escribía de otra forma.
+    if (typeof c.l === 'string' && c.l.length < 60 && !isLast(c.l) && isLast(limar(c.l))) c = { ...c, l: limar(c.l) };
     const sk = c.sk, look = c.look, club = c.club === undefined ? undefined : typeof c.club === 'string' ? findClub(sport, c.club) ?? null : null;
     if (typeof c.f !== 'string' || !/^\p{L}?$/u.test(c.f) || typeof c.l !== 'string' || !isLast(c.l) || !POSITIONS[sport].includes(c.pos as Pos) || !int(c.age, 16, 45) || !int(c.pot, 1, 99)) return null;
     if (!Array.isArray(sk) || sk.length !== SKILL_KEYS.length || !sk.every((v) => int(v, 1, 99)) || club === null || (club && (club.gender !== gender || club.group === 'sel'))) return null;

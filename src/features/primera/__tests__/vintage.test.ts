@@ -89,11 +89,11 @@ test('el que queda afuera de la segunda fase se entera ahí, con el puesto de la
 
 const has = (id: string, t: string, first: string, last: string) => leagueSquad(open(id), t, []).players.find((p) => p.first === first && p.last === last);
 test('vintage: juegan los que estaban ese año, en su puesto y con la edad que tenían', () => {
-    for (const [id, t, first, last, pos, age] of [['rwc-1995', 'nat-nzl', 'J', 'Lomu', 'WI', 20], ['rwc-1987', 'nat-arg', 'H', 'Porta', 'AP', 36], ['super-2018', 'club-jaguares', 'P', 'Matera', 'TL', 25], ['super-2006', 'club-crusaders', 'D', 'Carter', 'AP', 24], ['hw-2002', 'nd-arg', 'L', 'Aymar', 'VO', 25], ['arg-1988', 'vint-buenos-aires', 'H', 'Porta', 'AP', 37], ['tri-1996', 'nat-nzl', 'C', 'Cullen', 'FB', 20]] as const) {
+    for (const [id, t, first, last, pos, age] of [['rwc-1995', 'nat-nzl', 'J', 'Limu', 'WI', 20], ['rwc-1987', 'nat-arg', 'H', 'Pirta', 'AP', 36], ['super-2018', 'club-jaguares', 'P', 'Motera', 'TL', 25], ['super-2006', 'club-crusaders', 'D', 'Corter', 'AP', 24], ['hw-2002', 'nd-arg', 'L', 'Oymar', 'VO', 25], ['arg-1988', 'vint-buenos-aires', 'H', 'Pirta', 'AP', 37], ['tri-1996', 'nat-nzl', 'C', 'Cillen', 'FB', 20]] as const) {
         const p = has(id, t, first, last); assert.ok(p, `${id} ${t}: falta ${last}`); assert.equal(p.pos, pos, `${id}: ${last} juega de ${p.pos}`); assert.ok(Math.abs(p.age - age) < 2, `${id}: ${last} tiene ${p.age}`);
     }
     // El que no estaba, no está.
-    assert.equal(has('rwc-1987', 'nat-nzl', 'J', 'Lomu'), undefined); assert.equal(has('super-1996', 'club-crusaders', 'D', 'Carter'), undefined);
+    assert.equal(has('rwc-1987', 'nat-nzl', 'J', 'Limu'), undefined); assert.equal(has('super-1996', 'club-crusaders', 'D', 'Corter'), undefined);
 });
 test('vintage: ningún equipo tiene a alguien repetido y todos llenan la planilla', () => {
     for (const v of VINTAGE) { const l = open(v.id); for (const id of v.teams) { const all = leagueSquad(l, id, []).players; assert.ok(all.length >= daySize(l), `${v.id} ${id}: ${all.length}`); assert.equal(new Set(all.map((p) => p.id)).size, all.length, `${v.id} ${id}`); for (const p of all) assert.ok(p.age >= 16 && p.age <= 45 && ovrAt(p, p.pos) >= 12, `${v.id} ${id} ${p.last}`); } }

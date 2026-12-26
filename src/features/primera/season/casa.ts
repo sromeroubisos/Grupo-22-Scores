@@ -5,7 +5,7 @@
  * mismos en todos los dispositivos. Puro: la hora llega de afuera.
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
-import { CLUBS, nameOf, ovr, type Player } from '../data/model.ts';
+import { CLUBS, ovr, type Player, claveOf } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { regionOf } from '../data/regions.ts';
 import { DE, QUIENES } from '../data/vendedores.ts';
@@ -39,7 +39,7 @@ export function tanda(c: Career, b: number, vuelta: number): DeCasa[] {
         const n = i % NIVELES.length; if (!pools[n].length) continue;
         for (let k = 0; k < 40; k++) {
             const { q } = rng.pick(rng.pick(pools[n])), l = plantel(q.id).filter((p) => tierOf(see(ovr(p)), sport).id === NIVELES[n].id); if (!l.length) continue;
-            const was = rng.pick(l), club = was.club ?? q.id, from = was.from ?? countryOf(q.id, q.group), key = `${nameOf(was)}|${club}`; if (ya.has(key)) continue;
+            const was = rng.pick(l), club = was.club ?? q.id, from = was.from ?? countryOf(q.id, q.group), key = `${claveOf(was)}|${club}`; if (ya.has(key)) continue;
             const carta = cardOf({ ...was, club, from: from === 'ARG' ? undefined : from }, amateurs(c)); if (!carta) continue;
             const p = playerOf(carta, 'x'), r = askRange(sport, p), ask = Math.min(r.max, Math.max(r.min, Math.round((worthOf(sport, p) * rng.int(85, 140)) / 500) * 5));
             ya.add(key); out.push({ id: `casa-${b}-${vuelta}-${i}`, precio: fromMarket(c, carta, ask), fin, carta, apodo: vendedor(rng), casa: true }); break;
@@ -50,5 +50,5 @@ export function tanda(c: Career, b: number, vuelta: number): DeCasa[] {
 /** Las tandas juntas, sin los que ya tenés ni el mismo dos veces. */
 export function sinRepetir(c: Career, l: DeCasa[]): DeCasa[] {
     const { fulls } = taken(c), ya = new Set<string>();
-    return l.filter(({ carta }) => { const name = nameOf(playerOf(carta, 'x') as Player), key = `${name}|${carta.club}`; if (fulls.has(name) || ya.has(key)) return false; ya.add(key); return true; });
+    return l.filter(({ carta }) => { const name = claveOf(playerOf(carta, 'x') as Player), key = `${name}|${carta.club}`; if (fulls.has(name) || ya.has(key)) return false; ya.add(key); return true; });
 }

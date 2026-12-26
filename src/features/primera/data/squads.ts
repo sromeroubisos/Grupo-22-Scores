@@ -1,3 +1,4 @@
+/* Apellidos cambiados: scripts/primera/jugadores.mts */
 /*
  * Los planteles de verdad, vengan de donde vengan: el Super Rugby Américas (`sra2027.ts`) y Top 14, Premiership, URC y
  * las selecciones (`squads.generated.ts`), y los clubes con formaciones en nuestra base (`squads.clubs.generated.ts`). Se arman recién cuando alguien los pide.
@@ -15,7 +16,7 @@ export const BASE_YEAR = 2027;
 /** Valoraciones puestas a mano, por club, en la escala del archivo generado: regenerarlo no las pisa. */
 const FIXED: Record<string, Record<string, number>> = {
     // 86 se ve como 63.
-    'ar-club-la-tablada': { 'E/Gomez Fernandez': 86 },
+    'ar-club-la-tablada': { 'E/Gimez Fernandez': 86 },
 };
 /** El orden de los puestos en una lista de rugby. */
 export const RUGBY_ROWS: Pos[] = ['PI', 'HO', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'];

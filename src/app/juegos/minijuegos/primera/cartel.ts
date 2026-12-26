@@ -33,3 +33,8 @@ export function tiempos(bloques: string[]): number[] {
 const KEY = 'g22-primera-bienvenida';
 export function saludado(): boolean { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 export function marcarSaludo() { try { localStorage.setItem(KEY, '1'); } catch { /* se vuelve a mostrar */ } }
+
+/** El recorrido de Crear: si ya se avisó que existe, y si ya se vio entero. */
+const GUIA = 'g22-primera-crear';
+export function guiaVista(): 'aviso' | 'listo' | null { try { const v = localStorage.getItem(GUIA); return v === 'aviso' || v === 'listo' ? v : null; } catch { return null; } }
+export function marcarGuia(v: 'aviso' | 'listo') { try { localStorage.setItem(GUIA, v); } catch { /* se vuelve a mostrar */ } }

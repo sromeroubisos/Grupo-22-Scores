@@ -1,9 +1,11 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { creados, nuevoJugador } from '@/features/primera/data/creado';
 import { CLUBS, type Club, type Kit, type Sport } from '@/features/primera/data/model';
+import { guiaVista, marcarGuia } from './cartel';
+import { Paginas, Pasos } from './Debut';
 import Face from './Face';
 import { packInstalado } from './packLogos';
 import { Shirt } from './Shirt';
@@ -28,22 +30,42 @@ export const Escalera = () => <svg className={c.dibujo} viewBox="160 14 256 160"
 </svg>;
 const Flecha = () => <svg className={c.baja} viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#ffe14d" /><path d="M50 22v38M32 45l18 18 18-18M30 76h40" fill="none" stroke="#14201b" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-/** Todo lo que se arma a mano, en un solo lugar. Cada cosa que se abre desde acá vuelve acá. */
+/** Qué se hace en cada sección, en el orden en que están. */
+const GUIA: Record<Taller, { que: string; pasos: [string, string] }> = {
+    jugador: { que: 'Un jugador a tu medida.', pasos: ['Elegí el nombre, el país, el puesto y la cara.', 'Ponelo en el club que quieras.'] },
+    teams: { que: 'Un club desde cero.', pasos: ['Ponele nombre y diseñá la camiseta.', 'Armá el plantel, jugador por jugador.'] },
+    edits: { que: 'Los clubes del juego, a tu manera.', pasos: ['Buscá el club que quieras cambiar.', 'Cambiale el nombre y los jugadores.'] },
+    leagues: { que: 'Un torneo como vos quieras.', pasos: ['Elegí los clubes y el formato.', 'Marcá cuáles manejás y jugalo.'] },
+    divisions: { que: 'El mapa de las competencias.', pasos: ['Armá una división y elegí sus clubes.', 'Decidí cuántos suben y cuántos bajan.'] },
+    logos: { que: 'Nombres, jugadores y logos, como vos quieras.', pasos: ['Agregá un archivo con todo, o muchas imágenes con el nombre de cada club.', 'Queda solo en este dispositivo.'] },
+    comunidad: { que: 'Para descargar y para compartir.', pasos: ['Descargá clubes, jugadores, torneos, nombres y logos.', 'Publicá lo que armaste vos.'] },
+};
+const ORDEN = Object.keys(GUIA) as Taller[];
+
+/** Todo lo que se arma a mano, en un solo lugar. La primera vez explica cada sección, y no se saltea: el que vuelve al menú antes de terminar la ve de nuevo. Cada cosa que se abre desde acá vuelve acá. */
 export default function Crear({ sport, save, fav, nombre, onOpen, onBack }: { sport: Sport; save: Save; /** El club que dirigís, o tu favorito. */ fav?: Club; nombre: (id: Taller) => string; onOpen: (id: Taller) => void; onBack: () => void }) {
     const gender = sport === 'hockey' ? 'f' : 'm', clubs = CLUBS[sport].filter((q) => q.group !== 'sel' && q.gender === gender).sort((a, b) => b.level - a.level), mine = creados(save), of = mine[0]?.club ?? fav ?? clubs[0], team = save.teams[0], edit = save.edits[0] ?? fav ?? clubs[0];
     const hay = packInstalado(), logos = (hay ? clubs.filter((q) => hay.equipos[q.id]) : clubs).filter((q, i, l) => l.findIndex((x) => x.name === q.name) === i).slice(0, 8);
     const n = (l: number, one: string, many: string) => (l ? `${l} ${l === 1 ? one : many}` : null), who = mine[0]?.p ?? nuevoJugador(sport, of, sport === 'rugby' ? 'AP' : 'DL', 22);
-    const tile = (id: Taller, sub: string, art: ReactNode, alta?: boolean) => <button type="button" className={c.tile} data-alta={alta || undefined} onClick={() => onOpen(id)}><span className={c.art} aria-hidden="true">{art}</span><strong>{nombre(id)}</strong><span>{sub}</span></button>;
-    return <section className={k.match} data-crear>
+    const [paso, setPaso] = useState(() => (guiaVista() === 'listo' ? -1 : 0)), arte = {} as Record<Taller, ReactNode>;
+    const tile = (id: Taller, sub: string, art: ReactNode, alta?: boolean) => { arte[id] = art; return <button type="button" className={c.tile} data-alta={alta || undefined} onClick={() => onOpen(id)}><span className={c.art} aria-hidden="true">{art}</span><strong>{nombre(id)}</strong><span>{sub}</span></button>; };
+    const todo = <section className={k.match} data-crear>
         <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Crear</h2></header>
         <div className={c.tiles}>
             {tile('jugador', n(mine.length, 'creado', 'creados') ?? 'Nombre, puesto, cara y club', <><Fondo>{[-60, 10, 80, 150].map((y) => <path key={y} d={`M-20 ${y + 110} 200 ${y} 420 ${y + 110} V${y + 146} L200 ${y + 36} -20 ${y + 146}Z`} opacity=".06" />)}</Fondo><span className={c.cara}><Face shot="busto" sport={sport} female={of.gender === 'f'} kit={of.kit} p={who} /></span></>)}
-            {tile('teams', n(save.teams.length, 'armado', 'armados') ?? 'Camiseta y plantel', <><Fondo><path d="M-20 30h440v8H-20z" opacity=".16" />{[20, 80, 140, 200, 260, 320, 380].map((x) => <path key={x} d={`M${x - 26} 68 ${x} 42 ${x + 26} 68v150h-52Z`} opacity=".05" />)}</Fondo><span className={c.ropa}><Shirt sport={sport} kit={team?.kit ?? MIA} female={(team?.gender ?? gender) === 'f'} name={team?.name ?? 'Los Teros'} size={150} /></span></>)}
+            {tile('teams', n(save.teams.length, 'armado', 'armados') ?? 'Camiseta y plantel', <><Fondo><path d="M-20 30h440v8H-20z" opacity=".16" />{[20, 80, 140, 200, 260, 320, 380].map((x) => <path key={x} d={`M${x - 26} 68 ${x} 42 ${x + 26} 68v150h-52Z`} opacity=".05" />)}</Fondo><span className={c.ropa}><Shirt sport={sport} kit={team?.kit ?? MIA} female={(team?.gender ?? gender) === 'f'} name={team?.name ?? 'Los Zorzales'} size={150} /></span></>)}
             {tile('edits', n(save.edits.length, 'retocado', 'retocados') ?? 'Nombres y jugadores', <><Fondo>{Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${i * 40} 0v240M0 ${i * 40}h400`} stroke="currentColor" opacity=".07" />)}</Fondo><span className={c.pieza}><BigCrest id={edit.id} name={edit.name} kit={edit.kit} /><Lapiz /></span></>)}
             {tile('leagues', n(save.leagues.filter((q) => !q.shape?.old).length, 'guardada', 'guardadas') ?? 'Con los equipos que quieras', <Tabla />)}
             {tile('divisions', n(save.divisions.length, 'armada', 'armadas') ?? 'Con ascensos y copas', <Escalera />)}
-            {tile('logos', hay ? 'Puesto en este dispositivo' : 'Desde un archivo', <span className={c.logos}>{logos.map((q) => <Shield key={q.id} big name={q.name} kit={q.kit} size={80} />)}</span>)}
-            {tile('comunidad', 'Logos, clubes, jugadores y torneos de otros', <span className={c.mazo}>{[[-15, -26], [13, 26], [-2, 0]].map(([r, x], i) => <span key={i} style={{ '--r': `${r}deg`, '--x': `${x}%` } as CSSProperties}><Shield big name={clubs[(i + 3) % clubs.length].name} kit={clubs[(i + 3) % clubs.length].kit} size={120} /></span>)}<Flecha /></span>, true)}
+            {tile('logos', hay ? 'Puesto en este dispositivo' : 'Nombres, jugadores y logos', <span className={c.logos}>{logos.map((q) => <Shield key={q.id} big name={q.name} kit={q.kit} size={80} />)}</span>)}
+            {tile('comunidad', 'Nombres, logos, clubes y jugadores de otros', <span className={c.mazo}>{[[-15, -26], [13, 26], [-2, 0]].map(([r, x], i) => <span key={i} style={{ '--r': `${r}deg`, '--x': `${x}%` } as CSSProperties}><Shield big name={clubs[(i + 3) % clubs.length].name} kit={clubs[(i + 3) % clubs.length].kit} size={120} /></span>)}<Flecha /></span>, true)}
         </div>
     </section>;
+    const id = ORDEN[paso], last = paso === ORDEN.length - 1, fin = () => { marcarGuia('listo'); setPaso(-1); };
+    if (!id) return todo;
+    return <Paginas title="Qué hay en Crear" n={paso} of={ORDEN.length} side={<><span className={c.guia} aria-hidden="true"><span className={c.art}>{arte[id]}</span></span><h3>{nombre(id)}</h3><p>{GUIA[id].que}</p></>} foot={<>
+        {paso > 0 && <button type="button" className={s.alt} onClick={() => setPaso(paso - 1)}>Anterior</button>}
+        {last && <button type="button" className={s.alt} onClick={fin}>Ver todo Crear</button>}
+        <button type="button" className={s.go} onClick={() => { if (last) { fin(); onOpen('comunidad'); } else setPaso(paso + 1); }}>{last ? 'Ir a la Comunidad' : 'Siguiente'}</button></>}>
+        <Pasos modo={{ steps: GUIA[id].pasos }} /></Paginas>;
 }

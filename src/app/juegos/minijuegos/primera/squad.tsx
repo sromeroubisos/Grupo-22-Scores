@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { awayWord, boardName, initialOf, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import { awayWord, boardName, leido, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
 import { useEscala } from './escala';
 import { CartaChica, type CardOf } from './PackOpening';
 import { Shirt } from './Shirt';
@@ -15,10 +15,10 @@ export function Energy({ p }: { p: Player }) { return p.inj ? <em className={s.h
 
 /** El nombre de un jugador, para cambiarlo sin salir de la ficha: la inicial y el apellido. */
 export function PlayerName({ p, onSave }: { p: Player; onSave: (first: string, last: string) => void }) {
-    const [on, setOn] = useState(false), [first, setFirst] = useState(initialOf(p)), [last, setLast] = useState(p.last), was = p.aka;
-    const open = () => { setFirst(initialOf(p)); setLast(p.last); setOn(true); }, save = (a: string, b: string) => { onSave(a, b); setOn(false); };
+    const [on, setOn] = useState(false), [first, setFirst] = useState(''), [last, setLast] = useState(''), was = p.aka, [inicial, apellido] = leido(p);
+    const open = () => { setFirst(inicial); setLast(apellido); setOn(true); }, save = (a: string, b: string) => { onSave(a, b); setOn(false); };
     if (!on) return <button type="button" className={s.alt} onClick={open}>Cambiar el nombre</button>;
-    return <form className={`${s.fields} ${m.rename}`} onSubmit={(e) => { e.preventDefault(); if (last.trim()) save(first === initialOf(p) ? p.first : first, last); }}>
+    return <form className={`${s.fields} ${m.rename}`} onSubmit={(e) => { e.preventDefault(); if (first === inicial && last === apellido) setOn(false); else if (last.trim()) save(first, last); }}>
         <label>Inicial<input value={first} maxLength={1} autoComplete="off" onChange={(e) => setFirst(e.target.value)} /></label>
         <label>Apellido<input value={last} maxLength={20} autoComplete="off" onChange={(e) => setLast(e.target.value)} /></label>
         <button type="submit" className={s.go} disabled={!last.trim()}>{last.trim() ? 'Guardar' : 'Falta el apellido'}</button>

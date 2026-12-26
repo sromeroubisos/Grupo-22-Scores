@@ -82,9 +82,9 @@ test('los que se destacaron en el año: su club juega con la especial, en el sob
     assert.ok(teamFor(mine('ar', 7, { old: true }), 'ar-club-newman').players.every((p) => !p.esp));
 });
 test('con la de siempre en tu club, el suyo conserva la especial; si te toca la especial, ocupa el lugar de la otra', () => {
-    const c = structuredClone(mine()), id = 'ar-club-newman', p = teamFor(c, id, levelOf(c, id), true).players.find((x) => x.last === 'Salese')!; join(c, { ...p, id: 'yo-900', club: id }); assert.equal(c.squad.at(-1)!.id, 'yo-900');
-    assert.ok(teamFor(c, id).players.some((x) => x.last === 'Salese' && x.esp)); const s = logrosFor(c).find((x) => x.last === 'Salese')!, n = c.squad.length; assert.ok(ovr(s) > ovr(p));
-    c.ut!.open = { pack: 'oro', cards: [{ ...s, id: 'yo-901' }] }; const k = keepCards(c); assert.equal(k.squad.length, n); assert.deepEqual(k.squad.filter((x) => x.last === 'Salese').map((x) => [x.id, x.esp]), [['yo-901', 'mejor']]); assert.equal(k.files['yo-900'], undefined); assert.ok(sound({ ...k, nextId: 950 })); assert.ok(!logrosFor(k).some((x) => x.last === 'Salese'));
+    const c = structuredClone(mine()), id = 'ar-club-newman', p = teamFor(c, id, levelOf(c, id), true).players.find((x) => x.last === 'Solese')!; join(c, { ...p, id: 'yo-900', club: id }); assert.equal(c.squad.at(-1)!.id, 'yo-900');
+    assert.ok(teamFor(c, id).players.some((x) => x.last === 'Solese' && x.esp)); const s = logrosFor(c).find((x) => x.last === 'Solese')!, n = c.squad.length; assert.ok(ovr(s) > ovr(p));
+    c.ut!.open = { pack: 'oro', cards: [{ ...s, id: 'yo-901' }] }; const k = keepCards(c); assert.equal(k.squad.length, n); assert.deepEqual(k.squad.filter((x) => x.last === 'Solese').map((x) => [x.id, x.esp]), [['yo-901', 'mejor']]); assert.equal(k.files['yo-900'], undefined); assert.ok(sound({ ...k, nextId: 950 })); assert.ok(!logrosFor(k).some((x) => x.last === 'Solese'));
 });
 test('un jugador sale del sobre con la misma valoración para todos, suba o baje su club en cada partida', () => {
     const a = { ...mine(), credits: 1e6 }, id = 'ar-club-newman', all = new Set(CLUBS.rugby.map((q) => q.id)), b: Career = { ...a, adj: Object.fromEntries([...all].map((q, i) => [q, i % 2 ? -9 : 9])) };

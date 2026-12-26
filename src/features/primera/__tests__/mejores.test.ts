@@ -5,7 +5,7 @@ import { hashSeed, createRng } from '../../career/engine/random.ts';
 import { enfrente, especiales, LEYENDAS, MEJORES } from '../data/especiales.ts';
 import { LEGENDS, legendPlayer } from '../data/legends.ts';
 import { mejores, mejoresLeft, mejorPlayer, siguientes } from '../data/mejores.ts';
-import { CLUBS, findClub, locally, nameOf, ovr, toMatchTeam, toSevenTeam, type Player } from '../data/model.ts';
+import { CLUBS, findClub, locally, claveOf, ovr, toMatchTeam, toSevenTeam, type Player } from '../data/model.ts';
 import { LOCAL_TOP, shownLocal } from '../data/scale.ts';
 import { TOP_100 } from '../data/top.ts';
 import { cardOf } from '../season/carta.ts';
@@ -24,15 +24,15 @@ test('son el primero de cada puesto de la lista, con un punto más y 97 como muc
         // En una liga amateur se guarda en su escala y se ve igual.
         const down = locally(p, LOCAL_TOP); assert.equal(shownLocal(ovr(down)), ovr(p), q.id); assert.ok(Object.values(down.sk).every((v) => v <= LOCAL_TOP)); assert.equal(down.esp, 'mejor');
     }
-    assert.deepEqual(l.map((q) => nameOf(q.top)), ['O. Nché', 'W. Louw', 'M. Marx', 'T. Beirne', 'F. Holland', 'A. Savea', 'P. du Toit', 'J. Willis', 'A. Dupont', 'M. Jalibert', 'J. Barrett', 'J. Kriel', 'L. Bielle-Biarrey', 'C. Kolbe', 'W. Jordan']);
-    assert.ok(!mejoresLeft((f, x) => `${f} ${x}` === 'A Dupont').some((q) => q.top.last === 'Dupont'));
+    assert.deepEqual(l.map((q) => claveOf(q.top)), ['O. Nchá', 'W. Lauw', 'M. Morx', 'T. Bairne', 'F. Hilland', 'A. Sovea', 'P. du Tait', 'J. Wellis', 'A. Dipont', 'M. Jolibert', 'J. Borrett', 'J. Krael', 'L. Baelle-Biarrey', 'C. Kilbe', 'W. Jirdan']);
+    assert.ok(!mejoresLeft((f, x) => `${f} ${x}` === 'A Dipont').some((q) => q.top.last === 'Dipont'));
 });
 
 test('el equipo del partido rápido: los quince de titulares y los que siguen en la lista de suplentes', () => {
     const l = especiales('rugby'), c = l[4]; assert.equal(l.length, 5); assert.equal(c.id, MEJORES); assert.equal(c.name, 'Lo mejor de 2026'); assert.equal(enfrente(MEJORES)!.id, LEYENDAS);
-    assert.deepEqual(especiales('hockey'), []); assert.equal(c.squad!.length, 23); assert.equal(new Set(c.squad!.map(nameOf)).size, 23);
+    assert.deepEqual(especiales('hockey'), []); assert.equal(c.squad!.length, 23); assert.equal(new Set(c.squad!.map(claveOf)).size, 23);
     assert.deepEqual(c.squad!.slice(0, 15).map((p) => p.pos), XV); assert.ok(c.squad!.slice(0, 15).every((p) => p.esp === 'mejor')); assert.ok(c.squad!.slice(15).every((p) => !p.esp));
-    const bench = c.squad!.slice(15), next = siguientes(); for (const p of bench) { const n = bench.filter((q) => q.pos === p.pos).length; assert.ok(next.filter((q) => q.pos === p.pos).slice(0, n).some((q) => nameOf(q) === nameOf(p)), nameOf(p)); }
+    const bench = c.squad!.slice(15), next = siguientes(); for (const p of bench) { const n = bench.filter((q) => q.pos === p.pos).length; assert.ok(next.filter((q) => q.pos === p.pos).slice(0, n).some((q) => claveOf(q) === claveOf(p)), claveOf(p)); }
     assert.ok(!CLUBS.rugby.some((q) => q.id === MEJORES)); assert.equal(toMatchTeam('rugby', c).players.length, 23); assert.ok(toSevenTeam(c).players.length >= 7);
 });
 
@@ -59,7 +59,7 @@ test('comparten la suerte de las leyendas: el total no cambia y un sobre sin nin
 test('en un mismo sobre no vienen los dos: ni el de siempre y el mejorado, ni al revés', () => {
     // Un mundo en el que todos los clubes tienen a los quince de siempre: es lo peor que puede pasar.
     const plain = mejores().map((q): Player => { const p = { ...mejorPlayer(q) }; delete p.esp; return p; }), w = at({ legends: [], squad: () => plain }); let both = 0;
-    for (let i = 0; i < 250; i++) { const l = lucky(i, w); if (l.some((p) => p.esp)) { both++; assert.equal(new Set(l.map(nameOf)).size, l.length, l.map(nameOf).join()); } }
+    for (let i = 0; i < 250; i++) { const l = lucky(i, w); if (l.some((p) => p.esp)) { both++; assert.equal(new Set(l.map(claveOf)).size, l.length, l.map(claveOf).join()); } }
     assert.ok(both > 20, `${both}`);
     // Y uno especial del plantel no vuelve como repetido.
     const mine = bests.map((p, i) => ({ ...p, id: `yo-${i}` })); for (let i = 0; i < 80; i++) { const { rep } = cards(createRng(i), 'oro', () => 'z', at({ mine, bests: [], legends: [] })); assert.deepEqual(rep, []); }

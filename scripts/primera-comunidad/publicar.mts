@@ -26,7 +26,7 @@ if (tipo === 'base') { const r = leerBase(await blob.text()); if (r.ok === false
     const all = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const))), r = await leerPack(blob, (id) => all.has(id));
     if (r.ok === false) no(r.why); else { const teams = Object.keys(r.pack.equipos).map((id) => all.get(id)!), sports = new Set(teams.map((t) => t.sport)); summary = { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }; sport = sports.size === 1 ? [...sports][0] : null; if (r.pack.malos) no(`Trae ${r.pack.malos} imágenes que no sirven.`); }
 }
-console.log({ tipo, title, firma, peso: blob.size, sport: sport! ?? 'los dos', logos: summary!.logos, clubes: summary!.clubes }); if (seco) process.exit(0);
+console.log({ tipo, title, firma, peso: blob.size, sport: sport! ?? 'los dos', logos: summary!.logos, clubes: summary!.clubes, nombres: summary!.nombres }); if (seco) process.exit(0);
 
 const env = Object.fromEntries(readFileSync('.env.local', 'utf8').split(/\r?\n/).flatMap((l) => { const m = /^([A-Z_]+)=(.*)$/.exec(l); return m ? [[m[1], m[2].trim().replace(/^"|"$/g, '')]] : []; }));
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });

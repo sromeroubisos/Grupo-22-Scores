@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CLUBS, findClub, nameOf, ovr, rawTeam, STARTERS, teamAs, teamLevel, type Player } from '../data/model.ts';
+import { CLUBS, findClub, claveOf, ovr, rawTeam, STARTERS, teamAs, teamLevel, type Player } from '../data/model.ts';
 import { awayFrom, HOME_ROWS, homeOf, isFranchise, proCards, prosIn, prosOf, withPros } from '../data/origen.ts';
 import { shownLocal } from '../data/scale.ts';
 import { squadOf } from '../data/squads.ts';
@@ -20,8 +20,8 @@ test('cada uno del Super Rugby Américas tiene un club que existe, y uno solo', 
     // El que figura con otro nombre en su club, figura.
     for (const id of homes) for (const q of prosOf(id)) if (q.was) assert.ok(Object.values(squadOf(id) ?? {}).flat().some((k) => full(k) === q.was), `${id}: ${q.was}`);
     // Los que quedan sin club son los que no jugaron en ninguno de los del juego.
-    assert.deepEqual(all.filter((n) => !rows.includes(n)).sort(), ['E Fryer', 'J Thiel', 'J2 Rodríguez', 'N Flesch']);
-    assert.equal(homeOf('club-pampas', 'L Marguery'), 'ar-club-newman'); assert.equal(homeOf('club-dogos-xv', 'L Marguery'), undefined);
+    assert.deepEqual(all.filter((n) => !rows.includes(n)).sort(), ['E Fryar', 'J Thael', 'J2 Ridríguez', 'N Flasch']);
+    assert.equal(homeOf('club-pampas', 'L Morguery'), 'ar-club-newman'); assert.equal(homeOf('club-dogos-xv', 'L Morguery'), undefined);
 });
 
 test('en Mi Club nadie sale de una franquicia: la carta dice su club y vale lo que vale el jugador', () => {
@@ -47,14 +47,14 @@ test('en Mi Club juegan en su club, que sigue con la misma fuerza', () => {
         want += prosOf(id).length; seen += prosOf(id).filter((q) => here.has(q.key)).length; assert.ok(n > 0);
     }
     assert.ok(seen / want > 0.85, `${seen} de ${want}`);
-    assert.ok(teamFor(c, 'ar-sitas').players.slice(0, 15).some((p) => p.last === 'Osadczuk')); }
+    assert.ok(teamFor(c, 'ar-sitas').players.slice(0, 15).some((p) => p.last === 'Isadczuk')); }
     // Un club sin nadie en las franquicias queda como estaba.
     const same = rawTeam('rugby', findClub('rugby', 'ar-los-tilos')!).players; assert.equal(withPros('ar-los-tilos', same, 15), same);
 });
 
 test('al que te llevás, su club deja de tenerlo', () => {
-    const c = mine(), p = { ...proCards('club-pampas').find((q) => q.last === 'Marguery')!, id: 'yo-900' }; join(c, p);
-    assert.ok(!teamFor(c, 'ar-club-newman').players.some((q) => nameOf(q) === 'L. Marguery')); assert.deepEqual(c.gone, { 'ar-club-newman': ['L Marguery'] });
+    const c = mine(), p = { ...proCards('club-pampas').find((q) => q.last === 'Morguery')!, id: 'yo-900' }; join(c, p);
+    assert.ok(!teamFor(c, 'ar-club-newman').players.some((q) => claveOf(q) === 'L. Morguery')); assert.deepEqual(c.gone, { 'ar-club-newman': ['L Morguery'] });
 });
 
 test('en la carrera de una franquicia, sus jugadores no están además en su club, y el club no pierde fuerza', () => {
@@ -63,7 +63,7 @@ test('en la carrera de una franquicia, sus jugadores no están además en su clu
         const off = awayFrom(id)!, l = teamFor(f, id).players, was = teamAs('rugby', findClub('rugby', id)!, false), L = (p: Player[]) => teamLevel('rugby', p, was.tactics.formation); assert.ok(!l.some((p) => off.has(full(p))), id);
         assert.equal(new Set(l.map(full)).size, l.length, id); assert.ok(Math.abs(L(l) - L(was.players)) < 1.5, `${id} ${L(l)} ${L(was.players)}`);
     }
-    assert.ok(f.squad.some((p) => p.last === 'Marguery')); assert.ok(teamFor(f, 'club-dogos-xv').players.some((p) => p.last === 'Avaca'));
+    assert.ok(f.squad.some((p) => p.last === 'Morguery')); assert.ok(teamFor(f, 'club-dogos-xv').players.some((p) => p.last === 'Ovaca'));
 });
 
 test('en la carrera de un club de la región son de su club, y faltan mientras se juega el Super Rugby Américas', () => {
@@ -82,14 +82,14 @@ test('en la carrera de un club de la región son de su club, y faltan mientras s
 
 test('una partida de antes no pierde a nadie: cambia de dónde vino cada uno', () => {
     const c = mine(), card = (fr: string, last: string, id: string): Player => ({ ...proCards(fr).find((q) => q.last === last)!, id, club: fr });
-    const thiel: Player = { ...card('club-penarol-rugby', 'Ardao', 'yo-903'), first: 'J', last: 'Thiel' };
-    c.squad.push(card('club-pampas', 'Marguery', 'yo-901'), card('club-selknam', 'Pedrero', 'yo-902'), thiel); for (const id of ['yo-901', 'yo-902', 'yo-903']) c.files[id] = { since: 1, yrs: 0, pj: 0, g: 0, end: 3 };
-    c.ut!.album = ['club-pampas', 'ar-casi', 'club-selknam']; c.ut!.open = { pack: 'plata', cards: [card('club-dogos-xv', 'Bazán Vélez', 'yo-904')] }; c.gone = { 'club-pampas': ['L Marguery'], 'ar-casi': ['X Y'] };
+    const thiel: Player = { ...card('club-penarol-rugby', 'Ordao', 'yo-903'), first: 'J', last: 'Thael' };
+    c.squad.push(card('club-pampas', 'Morguery', 'yo-901'), card('club-selknam', 'Padrero', 'yo-902'), thiel); for (const id of ['yo-901', 'yo-902', 'yo-903']) c.files[id] = { since: 1, yrs: 0, pj: 0, g: 0, end: 3 };
+    c.ut!.album = ['club-pampas', 'ar-casi', 'club-selknam']; c.ut!.open = { pack: 'plata', cards: [card('club-dogos-xv', 'Bozán Vélez', 'yo-904')] }; c.gone = { 'club-pampas': ['L Morguery'], 'ar-casi': ['X Y'] };
     const o = migrateCareer(structuredClone(c))!, at = (id: string) => o.squad.find((p) => p.id === id)!;
     assert.equal(o.squad.length, c.squad.length); assert.equal(at('yo-901').club, 'ar-club-newman'); assert.equal(at('yo-902').club, 'cl-cobs'); assert.equal(at('yo-903').club, undefined); assert.equal(ovr(at('yo-901')), ovr(c.squad.find((p) => p.id === 'yo-901')!));
     assert.equal(o.ut!.album.length, 3); assert.equal(new Set(o.ut!.album).size, 3); assert.ok(o.ut!.album.includes('ar-club-newman') && o.ut!.album.includes('cl-cobs')); assert.equal(o.ut!.open!.cards[0].club, 'ar-cordoba-athletic-club');
-    assert.deepEqual(o.gone, { 'ar-club-newman': ['L Marguery'], 'ar-casi': ['X Y'] }); assert.deepEqual(migrateCareer(structuredClone(o)), o);
+    assert.deepEqual(o.gone, { 'ar-club-newman': ['L Morguery'], 'ar-casi': ['X Y'] }); assert.deepEqual(migrateCareer(structuredClone(o)), o);
     // En una carrera, la franquicia es la franquicia.
     const f = real('sra', 'club-pampas'); f.squad[0] = { ...f.squad[0], club: 'club-pampas' }; assert.equal(migrateCareer(structuredClone(f))!.squad[0].club, 'club-pampas');
-    assert.equal(playerOf({ f: 'L', l: 'Marguery', pos: 'MS', age: 28, sk: [], pot: 80, club: 'club-pampas', look: ['#000000', '#000000', 0, 0] }, 'x').club, 'ar-club-newman');
+    assert.equal(playerOf({ f: 'L', l: 'Morguery', pos: 'MS', age: 28, sk: [], pot: 80, club: 'club-pampas', look: ['#000000', '#000000', 0, 0] }, 'x').club, 'ar-club-newman');
 });

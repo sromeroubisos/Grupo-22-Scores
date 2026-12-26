@@ -97,7 +97,7 @@ export function PaisPicker({ sport, gender, value, own, onPick }: { sport: Sport
                         {/* La Argentina, los torneos de varios países y después el resto. */}
                         {[...paises.slice(0, 1), ...entre, ...paises.slice(1)].map((x) => { if (entre.includes(x)) return <Carton key={x.code} id={x.code} on={tiene(x.cartas[0])} art={emblema(x.cartas[0], 52)} name={x.name} detail={detalle(x.cartas[0])} onOpen={entrar} />; const n = x.cartas.reduce((a, y) => a + (y.ligas.length || 1), 0); return <Carton key={x.code} id={x.code} on={!!here && (here.group === 'club' || here.group === 'pro' || here.group === 'uni') && landOf(here.id) === x.code} art={<Bandera code={x.code} h={46} />} name={x.name} detail={n === 1 ? x.cartas[0].ligas[0].name : `${n} ligas`} onOpen={entrar} />; })}</ul>}
             {found && list && found.length > list.length && <button type="button" className={s.alt} onClick={() => setMore(true)}>Ver los {found.length - list.length} que faltan</button>}
-            {list && !list.length && <p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p>}
+            {list && !list.length && <><p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p><p className={s.empty}>En Crear podés cambiarles el nombre a los clubes.</p></>}
         </div>
     </div>;
 }

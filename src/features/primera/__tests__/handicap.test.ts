@@ -5,7 +5,7 @@ import { isAmateur, LOCAL_TOP, shownLocal, toLocal, toWorld } from '../data/scal
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import { amateurs, advance, clubOf, facing, LEAD, handicapped, hasPar, leagueOf, levelOf, ME, migrateCareer, newCareer, nextMatch, nextSeason, onPitch, parBlock, setPar, shownIn, simulateMine, teamFor, train, trainStep, type Career } from '../season/club.ts';
 import { evenRival, listed, regionOf, type Region } from '../data/regions.ts';
-import { systemOf } from '../data/leagues.ts';
+import { leagueById, systemOf } from '../data/leagues.ts';
 
 const at = (id: string) => findClub('rugby', id)!, KIT = { a: '#112233', b: '#ffffff', shorts: '#000000', pattern: 'bastones' as const };
 /** Una partida de antes de que las regiones quedaran a la par: ahí el handicap sigue como estaba. */
@@ -15,14 +15,14 @@ const day = (c: Career) => { const n = nextMatch(c); if (!n) return advance(c, n
 const season = (c: Career) => { for (let i = 0; i < 90 && !c.closed; i++) c = day(c); assert.ok(c.closed); return c; };
 const first = (id: string, last: string) => toMatchTeam('rugby', at(id)).players.find((p) => p.last.includes(last));
 
-test('Bávaro en Hindú queda lejos de Pollard y por debajo de cualquier titular de los Pumas', () => {
-    const b = first('ar-hindu-club', 'Bávaro') ?? first('ar-hindu-club', 'Bavaro'); assert.ok(b, 'no está Bávaro'); assert.ok(ovr(b) >= 55 && ovr(b) <= 66, `${nameOf(b)} ${ovr(b)}`);
+test('Bóvaro en Hindú queda lejos de Pillard y por debajo de cualquier titular de los Pumas', () => {
+    const b = first('ar-hindu-club', 'Bóvaro') ?? first('ar-hindu-club', 'Bovaro'); assert.ok(b, 'no está Bóvaro'); assert.ok(ovr(b) >= 55 && ovr(b) <= 66, `${nameOf(b)} ${ovr(b)}`);
     const pumas = CLUBS.rugby.find((c) => c.name === 'Argentina' && c.gender === 'm' && c.group === 'sel')!, least = Math.min(...toMatchTeam('rugby', pumas).players.slice(0, STARTERS.rugby).map(ovr));
     assert.ok(least > ovr(b) + 15, `${least}`);
-    const p = CLUBS.rugby.filter((c) => !isAmateur('rugby', c.id) && c.gender === 'm').flatMap((c) => (c.group === 'pro' ? toMatchTeam('rugby', c).players : [])).find((q) => q.last === 'Pollard'); assert.ok(p && ovr(p) > ovr(b) + 20);
+    const p = CLUBS.rugby.filter((c) => !isAmateur('rugby', c.id) && c.gender === 'm').flatMap((c) => (c.group === 'pro' ? toMatchTeam('rugby', c).players : [])).find((q) => q.last === 'Pillard'); assert.ok(p && ovr(p) > ovr(b) + 20);
 });
 test('ningún club amateur de América llega al peor del Super Rugby Américas, ni sus jugadores a un titular de los Pumas', () => {
-    const am = CLUBS.rugby.filter((c) => isAmateur('rugby', c.id) && c.gender === 'm'), pro = ['Pampas', 'Dogos', 'Tarucas', 'Selknam', 'Peñarol', 'Cobras', 'Yacaré'].map((n) => CLUBS.rugby.find((c) => c.group === 'pro' && c.name.includes(n))).filter((c): c is Club => !!c);
+    const am = CLUBS.rugby.filter((c) => isAmateur('rugby', c.id) && c.gender === 'm'), pro = leagueById('rugby', 'sra')!.clubs.map((id) => CLUBS.rugby.find((c) => c.id === id)).filter((c): c is Club => !!c);
     assert.ok(am.length > 300 && pro.length >= 5, `${am.length} ${pro.length}`);
     const top = Math.max(...am.map((c) => c.level)), low = Math.min(...pro.map((c) => c.level)); assert.ok(top < low, `${top} ${low}`);
     const pumas = toMatchTeam('rugby', CLUBS.rugby.find((c) => c.name === 'Argentina' && c.gender === 'm' && c.group === 'sel')!).players.slice(0, 15), least = Math.min(...pumas.map(ovr));

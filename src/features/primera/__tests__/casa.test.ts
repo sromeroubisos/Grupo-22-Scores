@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findClub, nameOf, ovr, type Gender, type Sport } from '../data/model.ts';
+import { findClub, claveOf, ovr, type Gender, type Sport } from '../data/model.ts';
 import { nombreDePais } from '../data/paises.ts';
 import { sound } from '../season/backup.ts';
 import { askRange, playerOf, readCard } from '../season/carta.ts';
@@ -33,8 +33,8 @@ test('son los mismos para la misma hora, y cambian de a una tanda', () => {
 test('comprarle al juego: paga, firma, y ya no está en venta', () => {
     const q = L[7], si = buyCasa(M, q.id, q.precio, q.carta), p = si.squad.at(-1)!;
     assert.equal(buyBlock(M, q.precio, true), null, 'desde el primer día'); assert.ok(buyBlock(M, q.precio));
-    assert.equal(si.credits, M.credits - q.precio); assert.equal(si.squad.length, M.squad.length + 1); assert.equal(nameOf(p), nameOf(playerOf(q.carta, 'x'))); assert.equal(trOf(si).buy, null); assert.ok(sound(si));
-    assert.ok(!todo(si).some((x) => nameOf(playerOf(x.carta, 'x')) === nameOf(p) && x.carta.club === q.carta.club));
+    assert.equal(si.credits, M.credits - q.precio); assert.equal(si.squad.length, M.squad.length + 1); assert.equal(claveOf(p), claveOf(playerOf(q.carta, 'x'))); assert.equal(trOf(si).buy, null); assert.ok(sound(si));
+    assert.ok(!todo(si).some((x) => claveOf(playerOf(x.carta, 'x')) === claveOf(p) && x.carta.club === q.carta.club));
     const poor = { ...M, credits: q.precio - 1 }; assert.equal(buyCasa(poor, q.id, q.precio, q.carta), poor);
 });
 test('comprar y vender rápido nunca deja ganancia', () => {

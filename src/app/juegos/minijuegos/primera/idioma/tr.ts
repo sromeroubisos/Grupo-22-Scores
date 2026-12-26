@@ -20,8 +20,11 @@ export const idioma = () => now;
 /** `propios`: los nombres de clubes y torneos, que quedan como son ("Tiro Federal de Salta"), salvo que el diccionario tenga uno. */
 export function usar(lang: Idioma, dic: Diccionario | null, propios: Iterable<string> = []) {
     now = lang; L = LENGUAS[lang]; if (!dic || sabe === lang) return;
-    aprender(dic); sabe = lang; for (const n of propios) if (!exact.has(n) && !/^División \d/.test(n)) exact.set(n, n);
+    aprender(dic); sabe = lang; dejar(propios);
 }
+const dejar = (l: Iterable<string>) => { for (const n of l) if (!exact.has(n) && !/^División \d/.test(n)) exact.set(n, n); };
+/** Los clubes cambiaron de nombre con el juego abierto: los nuevos también quedan como son. */
+export const sumarPropios = (l: Iterable<string>) => { if (sabe === 'es') return; memo.clear(); dejar(l); };
 
 const up = (t: string) => t[0].toUpperCase() + t.slice(1), low = (t: string) => (L.minuscula ? t[0].toLowerCase() + t.slice(1) : t);
 

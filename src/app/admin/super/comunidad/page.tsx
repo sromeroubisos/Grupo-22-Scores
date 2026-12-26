@@ -12,7 +12,7 @@ interface Fila {
     state: 'revision' | 'publicado' | 'rechazado';
     why: string | null;
     size: number;
-    summary: { clase?: keyof typeof CLASE; clubes?: number; nuevos?: number; divisiones?: number; logos?: number; muestra?: string[] };
+    summary: { clase?: keyof typeof CLASE; clubes?: number; nuevos?: number; divisiones?: number; logos?: number; nombres?: number; muestra?: string[] };
     downloads: number;
     created_at: string;
     autor: { nick: string } | null;
@@ -21,12 +21,13 @@ interface Fila {
     avisos: { count: number }[];
 }
 
-const CLASE = { club: 'Club', jugador: 'Jugador', torneo: 'Torneo', division: 'División' } as const;
+const CLASE = { club: 'Club', jugador: 'Jugador', torneo: 'Torneo', division: 'División', nombres: 'Nombres' } as const;
 const ESTADO = { revision: 'En revisión', publicado: 'Publicada', rechazado: 'Rechazada' } as const;
 const PILL = { revision: 'pillWarning', publicado: 'pillSuccess', rechazado: 'pillDanger' } as const;
 const trae = (q: Fila['summary']) =>
     [
         q.logos && `${q.logos} logos`,
+        q.nombres && `${q.nombres} nombres de clubes`,
         q.clubes && `${q.clubes} clubes cambiados`,
         q.nuevos && `${q.nuevos} clubes nuevos`,
         q.divisiones && `${q.divisiones} divisiones`,

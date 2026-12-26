@@ -41,7 +41,7 @@ export function PerfilForm({ sport, perfil, uid, tomado, idioma, onSave, onBack 
     </section>;
 }
 
-function Paginas({ title, n, of, side, children, foot }: { title: string; n: number; of: number; side: ReactNode; children: ReactNode; foot: ReactNode }) {
+export function Paginas({ title, n, of, side, children, foot }: { title: string; n: number; of: number; side: ReactNode; children: ReactNode; foot: ReactNode }) {
     return <section className={b.intro}>
         <header><h2>{title}</h2><span>{n + 1} de {of}</span></header>
         <div key={n} className={b.page} aria-live="polite"><div>{side}</div>{children}</div>
@@ -76,7 +76,7 @@ export function PartidoTutorial({ sport, lecciones, otra, onPartido, onDone, onQ
         : <MatchScreen key="partido" {...base} seconds={180} seed={1987} title="Partido tutorial" onEnd={onDone} onQuit={onQuit} />;
 }
 
-export function Pasos({ modo }: { modo: Modo }) { return <ol className={b.steps}>{modo.steps.map((q) => <li key={q}>{q}</li>)}</ol>; }
+export function Pasos({ modo }: { modo: Pick<Modo, 'steps'> }) { return <ol className={b.steps}>{modo.steps.map((q) => <li key={q}>{q}</li>)}</ol>; }
 /** Qué tiene el juego, de a un modo. Sale al terminar el partido tutorial. */
 export function Recorrido({ sport, art, onDone }: { sport: Sport; art: (id: Modo['id']) => ReactNode; onDone: () => void }) {
     const l = PORTADA.map((id) => MODOS[sport].find((q) => q.id === id)).filter((q) => q !== undefined), [i, setI] = useState(0), q = l[i], last = i === l.length - 1;

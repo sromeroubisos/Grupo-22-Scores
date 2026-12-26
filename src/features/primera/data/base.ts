@@ -3,25 +3,27 @@
  * un archivo para compartir. Puro. El archivo viene de afuera: se arma todo de nuevo con lo que se reconoce, y si algo no
  * es del juego no entra ninguna parte.
  */
+import type { Apodos } from './apellidos.ts';
 import { FIELDS, SHAPES, SYMBOLS, TONES, TOPS, type Badge } from './badges.ts';
 import type { Ground, Hour } from './ground.ts';
 import { LEAGUES, LEAST, OWN_DIVISION, type OwnDivision } from './leagues.ts';
 import { FORMATIONS, originalClub, ovr, PATTERNS, POSITIONS, SKILL_KEYS, STARTERS, type Club, type Kit, type Player, type Pos, type Skills, type Sport, type Tactics } from './model.ts';
 import { known } from './names.ts';
 import { leerMolde, type Molde } from './molde.ts';
+import { seNombra, type Nombres } from './nombres.ts';
 
 export const FORMATO_BASE = 'g22-primera-base';
 /** Topes: el archivo tiene que entrar en el celular junto con las partidas. */
-export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 12;
+export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 12, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
 const MAX_PLANTEL = 45, MAX_LIGA = 20;
 
 /** Lo armado a mano: es una parte de la partida. */
 export interface Armado { edits: Club[]; teams: Club[]; divisions: OwnDivision[] }
-export interface Base extends Armado { nombre: string; sport: Sport; /** Un torneo suelto, sin jugar. */ torneo?: Molde; /** El jugador que se comparte: viaja con su club. */ foco?: string }
+export interface Base extends Armado { nombre: string; sport: Sport; /** Un torneo suelto, sin jugar. */ torneo?: Molde; /** El jugador que se comparte: viaja con su club. */ foco?: string; /** Un complemento de nombres: cómo se llama cada club. Va solo. */ nombres?: Nombres; /** Con ellos, cómo se lee cada jugador de los planteles. */ jugadores?: Apodos }
 /** Lo que se comparte de a uno. */
-export type Clase = 'club' | 'jugador' | 'division' | 'torneo';
+export type Clase = 'club' | 'jugador' | 'division' | 'torneo' | 'nombres';
 /** Lo que se muestra antes de bajarla. */
-export interface Cuenta { /** Si es una cosa sola. Sin esto, es una base entera. */ clase?: Clase; /** El que se comparte solo. */ jugador?: { pos: Pos; v: number }; /** Cuántos juegan esa división o ese torneo. */ equipos?: number; clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; /** Los nombres: en la lista se busca por ellos. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
+export interface Cuenta { /** Si es una cosa sola. Sin esto, es una base entera. */ clase?: Clase; /** El que se comparte solo. */ jugador?: { pos: Pos; v: number }; /** Cuántos juegan esa división o ese torneo. */ equipos?: number; clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; nombres?: number; /** Los nombres: en la lista se busca por ellos. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
 /** La que está puesta: de qué partes se compone y lo que había antes en su lugar. */
 export interface Puesta { nombre: string; autor: string; edits: string[]; teams: string[]; divisions: string[]; antes: Club[] }
 
@@ -55,7 +57,7 @@ function readPlayer(sport: Sport, v: unknown): Player {
     return {
         id: id(q.id, GENTE), first: q.first === '' ? '' : text(q.first, 40), last: text(q.last, 40), pos: one(q.pos, POSITIONS[sport]), age: Math.round(num(q.age, 14, 60)), sk: Object.fromEntries(SKILL_KEYS.map((k) => [k, pct(sk[k])])) as unknown as Skills, pot: pct(q.pot),
         energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: hex(look.skin), hair: hex(look.hair), style: num(look.style, 0, 3) as Player['look']['style'], ...some<Player['look']>(look, { f: (n) => num(n, 0, 0xffffffff) }) },
-        ...some<Player>(q, { from: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; } }),
+        ...some<Player>(q, { from: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, ini: () => 1 as const }),
     };
 }
 const HORAS: Hour[] = ['auto', 'dia', 'tarde', 'noche'];
@@ -72,6 +74,7 @@ function readClub(sport: Sport, v: unknown, own: boolean): Club {
 }
 const uniq = <T extends { id: string }>(l: T[]) => { if (new Set(l.map((q) => q.id)).size !== l.length) throw new Mal('repetido'); return l; };
 
+const titular = (v: unknown) => (typeof v === 'string' && NOMBRE.test(v) ? v.slice(0, 40) : '');
 /** Abre una base. O entra entera o no entra. */
 export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why: string } {
     const no = (why: string) => ({ ok: false as const, why });
@@ -82,6 +85,15 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
     if (typeof q.version !== 'number' || q.version > 1) return no('Esa base de datos es de una versión más nueva del juego.');
     const sport: Sport = q.sport;
     try {
+        if (q.nombres !== undefined) {
+            if ([q.edits, q.teams, q.divisions].some((l) => l !== undefined && list(l, 0).length) || q.torneo !== undefined || q.foco !== undefined) throw new Mal('nombres con otra cosa');
+            const all = Object.entries(obj(q.nombres)); if (all.length > MAX_NOMBRES) throw new Mal('nombres');
+            // El que acá no existe se saltea: la lista puede ser de otra versión del catálogo.
+            const nombres: Nombres = Object.fromEntries(all.map(([k, v]) => { const l = list(v, 2); return [id(k, /^[\w-]{1,90}$/), [text(l[0], 40), l[1] === '' ? '' : text(l[1], 5)]] as const; }).filter(([k]) => seNombra(sport, k)));
+            const gente = q.jugadores === undefined ? [] : Object.entries(obj(q.jugadores)); if (gente.length > MAX_APODOS) throw new Mal('jugadores');
+            const jugadores: Apodos = Object.fromEntries(gente.map(([k, v]) => { if (k.length > 60 || typeof v !== 'string' || !/^\p{L}?\//u.test(v)) throw new Mal('jugador'); const at = v.indexOf('/') + 1; return [k, v.slice(0, at) + text(v.slice(at), 40)]; }));
+            return Object.keys(nombres).length ? { ok: true, base: { nombre: titular(q.nombre), sport, edits: [], teams: [], divisions: [], nombres, ...(gente.length ? { jugadores } : {}) } } : no('Esa base de datos está vacía.');
+        }
         const edits = uniq(list(q.edits ?? [], MAX_CLUBES).map((c) => readClub(sport, c, false))), teams = uniq(list(q.teams ?? [], MAX_CLUBES).map((c) => readClub(sport, c, true)));
         if (edits.length + teams.length > MAX_CLUBES) return no(`Una base de datos lleva hasta ${MAX_CLUBES} clubes.`);
         const raws = list(q.divisions ?? [], MAX_DIVISIONES).map(obj), mine = raws.map((d) => id(d.id, MIA)), league = (v: unknown) => id(v, /^[\w-]{1,60}$/), real = new Set(LEAGUES[sport].filter((l) => !l.own).map((l) => l.id)), there = (v: string) => real.has(v) || mine.includes(v);
@@ -94,22 +106,21 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
         const torneo = q.torneo === undefined ? undefined : leerMolde(sport, obj(q.torneo), (key) => [...teams, ...edits].find((x) => x.id === key) ?? originalClub(sport, key), (t) => text(t, 40)) ?? undefined; if (q.torneo !== undefined && !torneo) throw new Mal('torneo');
         const foco = q.foco === undefined ? undefined : id(q.foco, GENTE); if (foco !== undefined && (edits.length + teams.length !== 1 || !edits.concat(teams)[0].squad?.some((p) => p.id === foco))) throw new Mal('jugador');
         if (!edits.length && !teams.length && !divisions.length && !torneo) return no('Esa base de datos está vacía.');
-        const nombre = typeof q.nombre === 'string' && NOMBRE.test(q.nombre) ? q.nombre.slice(0, 40) : '';
-        return { ok: true, base: { nombre, sport, edits, teams, divisions, ...(torneo ? { torneo } : {}), ...(foco ? { foco } : {}) } };
+        return { ok: true, base: { nombre: titular(q.nombre), sport, edits, teams, divisions, ...(torneo ? { torneo } : {}), ...(foco ? { foco } : {}) } };
     } catch (e) { if (!(e instanceof Mal)) throw e; return no('Esa base de datos tiene algo que el juego no reconoce.'); }
 }
 
 /* ---------- armar ---------- */
 /** Lo que se publica: todo lo armado o una cosa sola. */
-export type Pieza = Armado & Pick<Base, 'torneo' | 'foco'>;
+export type Pieza = Armado & Pick<Base, 'torneo' | 'foco' | 'nombres' | 'jugadores'>;
 /** Qué es, por lo que trae: nadie lo declara. Undefined: una base entera. */
 export function claseDe(b: Pieza): Clase | undefined {
     const all = [...b.teams, ...b.edits], d = b.divisions;
-    if (b.torneo) return 'torneo'; if (b.foco) return 'jugador'; if (!d.length) return all.length === 1 ? 'club' : undefined;
+    if (b.nombres) return 'nombres'; if (b.torneo) return 'torneo'; if (b.foco) return 'jugador'; if (!d.length) return all.length === 1 ? 'club' : undefined;
     return d.length === 1 && all.every((c) => d[0].clubs.includes(c.id)) ? 'division' : undefined;
 }
 /** El archivo con lo armado a mano. */
-export const armarBase = (sport: Sport, nombre: string, q: Pieza): string => JSON.stringify({ formato: FORMATO_BASE, version: 1, nombre, sport, edits: q.edits, teams: q.teams, divisions: q.divisions, torneo: q.torneo, foco: q.foco });
+export const armarBase = (sport: Sport, nombre: string, q: Pieza): string => JSON.stringify({ formato: FORMATO_BASE, version: 1, nombre, sport, edits: q.edits, teams: q.teams, divisions: q.divisions, torneo: q.torneo, foco: q.foco, nombres: q.nombres, jugadores: q.jugadores });
 /** Lo que hizo uno, sin lo que vino en la base que tiene puesta. */
 export function loMio(q: Armado, on: Puesta | null | undefined): Armado {
     if (!on) return { edits: q.edits, teams: q.teams, divisions: q.divisions };
@@ -117,6 +128,10 @@ export function loMio(q: Armado, on: Puesta | null | undefined): Armado {
 }
 export function contar(b: Pieza, sport: Sport = 'rugby'): Cuenta {
     const all = [...b.teams, ...b.edits], clase = claseDe(b), p = b.foco ? all[0].squad!.find((x) => x.id === b.foco)! : undefined, caras = (l: Club[]) => l.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit }));
+    if (b.nombres) {
+        const l = Object.entries(b.nombres).flatMap(([id, [name]]) => { const c = originalClub(sport, id); return c ? [{ name, kit: c.kit, level: c.level }] : []; }).sort((x, y) => y.level - x.level);
+        return { clase, nombres: Object.keys(b.nombres).length, muestra: [...new Set(l.map((x) => x.name))].slice(0, MAX_CLUBES + MAX_DIVISIONES), caras: l.slice(0, 3).map(({ name, kit }) => ({ name, kit })) };
+    }
     if (p) return { clase, jugador: { pos: p.pos, v: ovr(p) }, muestra: [`${p.first} ${p.last}`.trim(), all[0].name], caras: caras(all) };
     if (b.torneo) return { clase, equipos: b.torneo.teams.length, clubes: b.edits.length, nuevos: b.teams.length, muestra: [b.torneo.name, ...b.torneo.teams.map((t) => t.name)], caras: b.torneo.teams.slice(0, 3).map((t) => ({ name: t.name, kit: t.kit })) };
     if (clase === 'division') { const l = b.divisions[0].clubs.flatMap((x) => all.find((q) => q.id === x) ?? originalClub(sport, x) ?? []); return { clase, equipos: l.length, clubes: b.edits.length, nuevos: b.teams.length, muestra: [b.divisions[0].name, ...l.map((x) => x.name)], caras: caras(l) }; }

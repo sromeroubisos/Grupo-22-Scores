@@ -5,7 +5,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { LEYENDAS } from '@/features/primera/data/especiales';
 import { LEGENDS } from '@/features/primera/data/legends';
-import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
+import { ovr, POS_LABEL, type Player, nameOf, claveOf } from '@/features/primera/data/model';
 import { clubOf, facing, levelOf, ME, onPitch, shownIn, type Career } from '@/features/primera/season/club';
 import { endIcons, iconBlock, iconPicks, ICONS_CUP, iconsNow, iconsReady, simulateIcons, startIcons, takeIcon } from '@/features/primera/season/iconos';
 import { Trophy } from './CupWon';
@@ -55,6 +55,6 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
 /** Todas las leyendas, de la mejor a la última, y cuáles ya están en tu club. */
 export function LegendList({ c, onClose }: { c: Pick<Career, 'squad'>; onClose: () => void }) {
     const mine = legendsIn(c), l = LEGENDS.slice().sort((a, b) => b.ovr - a.ovr || a.last.localeCompare(b.last));
-    return <Sheet wide title="Leyendas del rugby" onClose={onClose}><ul className={i.list}>{l.map((q) => { const land = landTeam({ from: q.land }), got = mine.has(nameOf(q)); return <li key={q.id} data-me={got || undefined}><b>{q.ovr}</b>{land && <Flag id={land.id} h={20} />}<span><strong translate="no">{nameOf(q)}</strong><small>{POS_LABEL[q.pos]}{got ? ' · En tu club' : ''}</small></span></li>; })}</ul></Sheet>;
+    return <Sheet wide title="Leyendas del rugby" onClose={onClose}><ul className={i.list}>{l.map((q) => { const land = landTeam({ from: q.land }), got = mine.has(claveOf(q)); return <li key={q.id} data-me={got || undefined}><b>{q.ovr}</b>{land && <Flag id={land.id} h={20} />}<span><strong translate="no">{claveOf(q)}</strong><small>{POS_LABEL[q.pos]}{got ? ' · En tu club' : ''}</small></span></li>; })}</ul></Sheet>;
 }
-export const legendsIn = (c: Pick<Career, 'squad'>): Set<string> => new Set(c.squad.filter((p: Player) => p.leg).map(nameOf));
+export const legendsIn = (c: Pick<Career, 'squad'>): Set<string> => new Set(c.squad.filter((p: Player) => p.leg).map(claveOf));

@@ -1,3 +1,4 @@
+/* Apellidos cambiados: scripts/primera/jugadores.mts */
 /*
  * Los que se destacaron en 2026: el jugador del año y los que más tries y más puntos hicieron en cada torneo argentino.
  * En Mi Club, su club los pone siempre en la versión especial, con unos puntos más. En un sobre sale casi siempre la de
@@ -11,50 +12,50 @@ export interface Logro { club: string; first: string; last: string; why: Porque;
 /** Hasta dónde llega una carta especial, y cuánto puede sumar un mismo club: entre todos, 20 puntos. */
 export const LOGRO_TOP = 95, LOGRO_MAX = 4, LOGRO_SUM = 20;
 const LISTA = `
-ar-club-newman|G|Gutiérrez Taboada|anio|Top 14|10
-ar-club-newman|B|Salese|try|Top 14|5
-ar-atletico-del-rosario|M|Nogués|gol|Top 14|5
-ar-asoc-alumni|T|Bivort|try|Top 14|2
-ar-casi|J|Akemeier|gol|Top 14|2
-ar-curupayti|T|Diaz|try|Primera A|5
-ar-san-fernando|J|Gregnanin|gol|Primera A|5
-ar-san-luis|F4|Hernandez|try|Primera A|2
-ar-delta-r-c|B2|Carranza|gol|Primera B|5
-ar-banco-nacion|T|Oviedo|gol|Primera B|2
-ar-club-universitario-de-cordoba|C|Iglesias|try|Top 10 del Centro|5
-ar-san-martin-de-villa-maria|G|Russo|gol|Top 10 del Centro|5
-ar-tala-rugby-club|G|Vittar|try|Top 10 del Centro|2
-ar-cordoba-athletic-club|G|Keller|gol|Top 10 del Centro|2
-ar-parana-rowing|A|Bourdin|gol|Litoral A|2
-ar-alma-juniors|R|Perroud|try|Litoral B|5
-ar-alma-juniors|T|Burna|gol|Litoral B|5
-ar-logaritmo-rugby-club|M|Santacreu|try|Litoral B|2
-ar-logaritmo-rugby-club|V|Gonzalez Ansaldi|try|Litoral B|2
-ar-logaritmo-rugby-club|M4|Diaz|gol|Litoral B|2
-ar-sociedad-sportiva-de-bahia-blanca|P|Zorzano|try|Pampeano|5
-ar-universitario-de-mar-del-plata|F|Barreca|try|Pampeano|5
-ar-universitario-de-mar-del-plata|B|Soler|gol|Pampeano|5
-ar-ipr-sporting|R|Abad|gol|Pampeano|2
-ar-taraguy-r-c|J|Meabe|try|NEA|5
-ar-san-jose-de-paraguay|J|Lamas|gol|NEA|5
-ar-san-patricio|E|Alvarez Rodriguez|gol|NEA|2
-ar-san-patricio|R|Núñez Huel|try|NEA|2
-ar-huirapuca|J|Molinuevo|gol|NOA|5
-ar-lince-rugby-club|E|Perez|try|NOA|2
-ar-jockey-club-salta|T|Juárez Hernández|try|NOA|2
-ar-los-tordos-rugby-club|F|Tonón|try|Copa Oro del Oeste|5
-ar-san-juan-rugby-club|E|Battezzati|gol|Copa Oro del Oeste|5
-ar-mendoza-rugby-club|J|Cossutta|try|Copa Oro del Oeste|2
-ar-baguales-r-c|T|Liendo|try|Súper 9 B|5
-ar-baguales-r-c|B|Moyano|gol|Súper 9 B|5
-ar-baguales-r-c|M|Cadamuro|try|Súper 9 B|2
-ar-alta-gracia-r-c|S|Cesaroni|gol|Súper 9 B|2
-ar-chenque-r-c|M|Ortega|try|Torneo Austral|5
-ar-calafate-r-c|L|De La Paz|gol|Torneo Austral|5
-ar-patoruzu-r-c|J|Cardoso|gol|Torneo Austral|2
-ar-club-la-tablada|J|Greising Revol|try|Super Rugby Américas|5
-cl-universidad-catolica|A|Böhme|try|Super Rugby Américas|2
-cl-cobs|M|Garafulic|gol|Super Rugby Américas|2`;
+ar-club-newman|G|Gitiérrez Taboada|anio|Top 14|10
+ar-club-newman|B|Solese|try|Top 14|5
+ar-atletico-del-rosario|M|Nagués|gol|Top 14|5
+ar-asoc-alumni|T|Bevort|try|Top 14|2
+ar-casi|J|Okemeier|gol|Top 14|2
+ar-curupayti|T|Deaz|try|Primera A|5
+ar-san-fernando|J|Gragnanin|gol|Primera A|5
+ar-san-luis|F4|Harnandez|try|Primera A|2
+ar-delta-r-c|B2|Corranza|gol|Primera B|5
+ar-banco-nacion|T|Iviedo|gol|Primera B|2
+ar-club-universitario-de-cordoba|C|Eglesias|try|Top 10 del Centro|5
+ar-san-martin-de-villa-maria|G|Risso|gol|Top 10 del Centro|5
+ar-tala-rugby-club|G|Vettar|try|Top 10 del Centro|2
+ar-cordoba-athletic-club|G|Kaller|gol|Top 10 del Centro|2
+ar-parana-rowing|A|Baurdin|gol|Litoral A|2
+ar-alma-juniors|R|Parroud|try|Litoral B|5
+ar-alma-juniors|T|Birna|gol|Litoral B|5
+ar-logaritmo-rugby-club|M|Sontacreu|try|Litoral B|2
+ar-logaritmo-rugby-club|V|Ginzalez Ansaldi|try|Litoral B|2
+ar-logaritmo-rugby-club|M4|Deaz|gol|Litoral B|2
+ar-sociedad-sportiva-de-bahia-blanca|P|Zirzano|try|Pampeano|5
+ar-universitario-de-mar-del-plata|F|Borreca|try|Pampeano|5
+ar-universitario-de-mar-del-plata|B|Siler|gol|Pampeano|5
+ar-ipr-sporting|R|Obad|gol|Pampeano|2
+ar-taraguy-r-c|J|Miabe|try|NEA|5
+ar-san-jose-de-paraguay|J|Lomas|gol|NEA|5
+ar-san-patricio|E|Olvarez Rodriguez|gol|NEA|2
+ar-san-patricio|R|Níñez Huel|try|NEA|2
+ar-huirapuca|J|Milinuevo|gol|NOA|5
+ar-lince-rugby-club|E|Parez|try|NOA|2
+ar-jockey-club-salta|T|Jiárez Hernández|try|NOA|2
+ar-los-tordos-rugby-club|F|Tinón|try|Copa Oro del Oeste|5
+ar-san-juan-rugby-club|E|Bottezzati|gol|Copa Oro del Oeste|5
+ar-mendoza-rugby-club|J|Cissutta|try|Copa Oro del Oeste|2
+ar-baguales-r-c|T|Laendo|try|Súper 9 B|5
+ar-baguales-r-c|B|Miyano|gol|Súper 9 B|5
+ar-baguales-r-c|M|Codamuro|try|Súper 9 B|2
+ar-alta-gracia-r-c|S|Casaroni|gol|Súper 9 B|2
+ar-chenque-r-c|M|Irtega|try|Torneo Austral|5
+ar-calafate-r-c|L|De La Poz|gol|Torneo Austral|5
+ar-patoruzu-r-c|J|Cordoso|gol|Torneo Austral|2
+ar-club-la-tablada|J|Graising Revol|try|Super Rugby Américas|5
+cl-universidad-catolica|A|Bahme|try|Super Rugby Américas|2
+cl-cobs|M|Gorafulic|gol|Super Rugby Américas|2`;
 export const LOGROS: Logro[] = LISTA.trim().split('\n').map((l) => { const [club, first, last, why, of, by] = l.split('|'); return { club, first, last, why: why as Porque, of, by: Number(by) }; });
 const BY = new Map<string, Logro[]>();
 for (const q of LOGROS) BY.set(q.club, [...(BY.get(q.club) ?? []), q]);

@@ -1,0 +1,433 @@
+# LOS NOMBRES DEL JUEGO. Los clubes de verdad son dueños del suyo (marca registrada o designación, ley 22.362):
+# en el juego van con su ciudad y sus colores. Lo aplica scripts/primera/nombres.mts, que explica el formato.
+#   Original>Ciudad      la ciudad y el color de su camiseta        Original>Nombre=     tal cual
+#   Original>@Otro       el mismo club que Otro, escrito distinto
+# El que no figura queda como está: es el nombre de su ciudad, su barrio o su provincia, o una selección.
+
+[pro en]
+Hino Red Dolphins>Hino Red=; Kamaishi Seawaves>Kamaishi Red=; Hanazono Kintetsu Liners>Higashiosaka Maroon=; Toyota Industries Shuttles Aichi>Kariya Sky=
+Green Rockets Tokatsu>Abiko Green=; Shimizu Koto Blue Sharks>Koto Blue=; Kyuden Voltex>Fukuoka Maroon=; RedHurricanes Osaka>Osaka Red=; Black Lion>Tbilisi Black=
+Iberos>Madrid Rojo y Oro=; Lusitanos>Lisboa Rubro-Verde=; Lobos de Rumania>Bucarest Tricolor=; Delta>Ámsterdam Naranja=; Diablos de Bruselas>Bruselas Rojo=; Guerreros de Bohemia>Praga Albirrojo=
+Stade Toulousain>Toulouse Rouge et Noir=; Leinster>Dublin Blue=; Crusaders>Christchurch Red=; Saitama Wild Knights>Kumagaya Blue=; Saracens>North London Black=
+Union Bordeaux-Bègles>Bordeaux Grenat=; Chiefs>Hamilton Red=; Northampton Saints>Northampton Green=; Bath>Bath Blue=; Stade Rochelais>La Rochelle Jaune et Noir=
+Toshiba Brave Lupus Tokyo>Fuchu Red=; Glasgow Warriors>Glasgow Blue=; Hurricanes>Wellington Gold=; Blues>Auckland Blue=; Munster>Limerick Red=; RC Toulon>Toulon Rouge et Noir=
+Bristol Bears>Bristol Blue=; Bulls>Pretoria Navy=; Kubota Spears>Funabashi Orange=; Leicester Tigers>Leicester Green=; Brumbies>Canberra White=; Harlequins>Twickenham Quarters=
+Racing 92>Nanterre Ciel et Blanc=; Sale Sharks>Salford Blue=; Stormers>Cape Town Blue=; Yokohama Canon Eagles>Yokohama Red=; ASM Clermont>Clermont Jaune et Bleu=
+Exeter Chiefs>Exeter Black=; Sharks>Durban Black=; Tokyo Sungoliath>Fuchu Gold=; Castres Olympique>Castres Bleu=; Kobelco Kobe Steelers>Kobe Red=; Stade Français>Paris Rose=
+Toyota Verblitz>Nagoya Green=; Ulster>Belfast White=; Edinburgh Rugby>Edinburgh Navy=; LOU Rugby>Lyon Rouge et Noir=; Montpellier>Montpellier Bleu=; Reds>Brisbane Red=
+Gloucester>Gloucester Cherry=; Section Paloise>Pau Vert et Blanc=; Shizuoka BlueRevs>Iwata Blue=; Aviron Bayonnais>Bayonne Ciel et Blanc=; Urayasu D-Rocks>Urayasu Navy=
+BlackRams Tokyo>Setagaya Black=; Connacht>Galway Green=; Highlanders>Dunedin Navy=; Mie Honda Heat>Suzuka Black=; Newcastle Red Bulls>Newcastle Blue=; Waratahs>Sydney Sky=
+Mitsubishi Sagamihara Dynaboars>Sagamihara Green=; Ospreys>Swansea Black=; Cardiff Rugby>Cardiff Sky=; Lions>Johannesburg Red=; Provence Rugby>Aix Noir et Blanc=; Western Force>Perth Blue=
+Oyonnax>Oyonnax Rouge et Noir=; Scarlets>Llanelli Red=; Benetton Treviso>Treviso Biancoverde=; Blue Bulls>Pretoria Sky=; CA Brive>Brive Blanc et Noir=; Colomiers Rugby>Colomiers Bleu=
+Fijian Drua>Suva Blue=; USA Perpignan>Perpignan Ciel=; FC Grenoble>Grenoble Bleu et Rouge=; Western Province>Cape Town Hoops=; Biarritz Olympique>Biarritz Rouge et Blanc=
+Natal Sharks>Durban Black & White=; RC Vannes>Vannes Bleu=; AS Béziers>Béziers Rouge et Bleu=; Golden Lions>Johannesburg Red & White=; SU Agen>Agen Bleu et Blanc=
+Valence Romans>Valence Noir et Blanc=; Free State Cheetahs>Bloemfontein Orange=; Moana Pasifika>South Auckland Sky=; RC Narbonnais>Narbonne Noir et Orange=; US Montauban>Montauban Vert=
+US Dax>Dax Rouge et Blanc=; USON Nevers>Nevers Jaune et Bleu=; Chicago Hounds>Chicago Green=; Dogos XV>Córdoba Rojo y Negro=; Dragons>Newport Gold=; Soyaux-Angoulême XV>Angoulême Violet=
+Stade Aurillacois>Aurillac Rouge et Bleu=; Nissa Rugby>Nice Rouge et Noir=; Peñarol Rugby>Montevideo Aurinegro=; Pumas>Nelspruit Silver=; California Legion>Orange County Black=
+Griquas>Kimberley Blue=; New England Free Jacks>Boston White=; Pampas>Buenos Aires Azul y Cielo=; Zebre Parma>Parma Gialloblu=; Selknam>Santiago Negro y Rojo=; Old Glory DC>Washington Navy=
+Boland Kavaliers>Paarl Black=; Seattle Seawolves>Seattle Navy=; Tarucas>Tucumán Naranja=; Yacaré XV>Asunción Albiazul=; Capibaras XV>Litoral Cuarteado=
+Cobras Brasil>São Paulo Auriverde=; American Raptors>Glendale Navy=; Cafeteros Pro>Medellín Café=; Jaguares XV>Buenos Aires Negro y Naranja=; Olimpia Lions>Asunción Blanquinegro=
+Ceibos>Córdoba Colorado=; Corinthians>São Paulo Alvinegro=; Jaguares>Buenos Aires Naranja=; Sunwolves>Tokyo Red=; Melbourne Rebels>Melbourne Navy=; Southern Kings>Port Elizabeth Black=
+Cats>Johannesburg Navy=; Utah Warriors>Salt Lake Black=; Houston SaberCats>Houston Black=; NOLA Gold>New Orleans Black=; Miami Sharks>Miami Teal=; Anthem RC>Charlotte Navy=
+Dallas Jackals>Dallas Red=; RFC Los Angeles>Los Angeles Blue=; Rugby ATL>Atlanta Black=; Toronto Arrows>Toronto Blue=; Rugby New York>New York Orange=; Austin Gilgronis>Austin Orange=
+LA Giltinis>Los Angeles Pink=; Colorado Raptors>Glendale Maroon=; Tel Aviv Heat>Tel Aviv Orange=; Queensland Reds>@Reds
+
+[ar es]
+Newman>Benavídez; Hindú Club>Don Torcuato Celeste=; Hindú>@Hindú Club; Tala>Villa Warcalde; Alumni>Tortuguitas; CASI>San Isidro; SIC>San Isidro; Los Tilos>La Plata; Duendes>Rosario Verdinegro=; Belgrano Athletic>Belgrano Marrón=
+La Tablada>Córdoba; Córdoba RC / La Tablada>@La Tablada; CUBA>Villa de Mayo; Estudiantes de Paraná>Paraná; Jockey Club Córdoba>Córdoba; Los Tordos>Mendoza; Tucumán Rugby>Tucumán Verdinegro=; Buenos Aires Cricket>Los Polvorines
+Jockey Club de Rosario>Rosario; Jockey Club Rosario>@Jockey Club de Rosario; Jockey de Rosario>@Jockey Club de Rosario; Regatas Bella Vista>Bella Vista; Atlético del Rosario>Rosario; Córdoba Athletic>Córdoba
+Huirapuca>Concepción; Marista>Mendoza; Natación y Gimnasia>Tucumán; Natación>@Natación y Gimnasia; Universitario de Córdoba>Córdoba; Los Matreros>Morón; Santa Fe Rugby Club>Santa Fe; Santa Fe Rugby>@Santa Fe Rugby Club
+Tucumán Lawn Tennis>Tucumán; Lawn Tennis>@Tucumán Lawn Tennis; Gimnasia y Esgrima de Rosario>Rosario; GER>@Gimnasia y Esgrima de Rosario; Paraná Rowing Club>Paraná; Paraná Rowing>@Paraná Rowing Club; Rowing>@Paraná Rowing Club
+Sociedad Sportiva de Bahía Blanca>Bahía Blanca; Sociedad Sportiva>@Sociedad Sportiva de Bahía Blanca; CPBM>Mendoza; Banco Mendoza>@CPBM; CRAI>Santa Fe; CURNE>Resistencia; Taragüy>Corrientes; Taraguy>@Taragüy
+Cardenales>Tucumán; Champagnat>Pilar; San Juan Rugby Club>San Juan; San Juan Rugby>@San Juan Rugby Club; Urú Curé>Río Cuarto; Palermo Bajo>Córdoba; Palermo Bajo / Carlos Paz>@Palermo Bajo; Liceo>Mendoza
+Mar del Plata Club>Mar del Plata; Mendoza Rugby Club>Mendoza; Old Resian>Rosario; Universitario de Tucumán>Tucumán; IPR Sporting>Mar del Plata; Los Tarcos>Tucumán; Tarcos>@Los Tarcos; Tigres>Salta
+Universitario de Mar del Plata>Mar del Plata; Universitario MdP>@Universitario de Mar del Plata; Universitario de Rosario>Rosario; Universitario Rosario>@Universitario de Rosario; Universitario de San Juan>San Juan
+Comercial Rugby Club>Mar del Plata; Comercial>@Comercial Rugby Club; Aranduroga>Corrientes; Jockey Club de Tucumán>Tucumán; Jockey de Tucumán>@Jockey Club de Tucumán; San Luis>La Plata; Marabunta>Cipolletti
+San Cirano>Villa Celina; Jockey Club de Venado Tuerto>Venado Tuerto; Jockey de Venado Tuerto>@Jockey Club de Venado Tuerto; Jockey Club de Salta>Salta; Jockey de Salta>@Jockey Club de Salta
+Teqüe Rugby Club>Guaymallén; Teqüe>@Teqüe Rugby Club; Universitario de Salta>Salta; Los Cardos>Tandil; San Patricio de Corrientes>Corrientes; Pucará>Burzaco; Curupaytí>Hurlingham; Lomas Athletic>Lomas de Zamora
+Old Lions>Santiago del Estero; Regatas Resistencia>Resistencia; Regatas de Resistencia>@Regatas Resistencia; Sixty>Resistencia; Aguará>Formosa; Gimnasia y Tiro>Salta; Lince>Tucumán; Pueyrredón>Buenos Aires
+San Ignacio>Mar del Plata; Santiago Lawn Tennis>Santiago del Estero; Deportiva Francesa>Del Viso; GEBA>Palermo; Hurling>Hurlingham; San Andrés>Punta Chica; Universitario de Santa Fe>Santa Fe; Baguales>Jesús María
+Los Teros>Catamarca; San Albano>Burzaco; Alma Juniors>Santa Fe; Los 50>Tandil; Los Cincuenta>@Los 50; Huazihul>San Juan; Argentino de Bahía Blanca>Bahía Blanca; Unión del Sur>Mar del Plata
+Universitario de La Plata>La Plata; Banco Nación>Vicente López; Universitario de Quilmes>Quilmes; CUQ>@Universitario de Quilmes; Manuel Belgrano>Buenos Aires; Argentino>Buenos Aires; CAPRI>Posadas; Italiano>Bajo Flores
+Club Italiano>@Italiano; San Patricio>Buenos Aires; Córdoba Rugby Club>Córdoba; Córdoba Rugby>@Córdoba Rugby Club; CRAR>Rafaela; Liceo Naval>Núñez; Mariano Moreno>Moreno; Universitario de Mendoza>Mendoza
+Liceo Militar>San Martín; Logaritmo>Rosario; Los Cuervos>Bell Ville; Los Hurones>Catamarca; Vicentinos>Buenos Aires; Chenque>Comodoro; Peumayén>Mendoza; SITAS>El Palomar; Tiro Federal de Salta>Salta
+Provincial>Rosario; Centro Naval>Núñez; Ciudad de Buenos Aires>Núñez; Ciudad>@Ciudad de Buenos Aires; Tilcara>Paraná; El Retiro>Buenos Aires; Jockey Club Villa María>Villa María; Jockey Villa María>@Jockey Club Villa María
+Los Caranchos>Rosario; Los Molinos>Buenos Aires; San Martín de Villa María>Villa María; Tacurú>Posadas; Abipones>Resistencia; Alfiles>San Juan; Atlético y Progreso>Brandsen; Bigornia Club>Rawson; Bigornia>@Bigornia Club
+Daom>Flores; Deportivo Portugués>Comodoro; Patoruzú>Trelew; St. Brendan's>Pilar; Aguará Guazú>Tucumán; Atlético Chascomús>Chascomús=; Banco Rugby Club>Mendoza; CASA de Padua>Padua; Jockey Club de San Juan>San Juan
+Jockey Club San Juan>@Jockey Club de San Juan; Old Georgian>Quilmes; Los Pampas de Rufino>Rufino; Arsenal Zárate>Zárate; Caza y Pesca>Formosa; La Salle Jobson>Santa Fe; Las Cañas>Buenos Aires; Los Cedros>Buenos Aires
+Los Chelcos>La Rioja; Los Miuras>Junín; San Nicolás Rugby>San Nicolás=; San Jorge de Mendoza>Mendoza; San Marcos>Esteban Echeverría; Santiago Rugby>Santiago del Estero; Tiro Federal de San Pedro>San Pedro
+Varela Jr.>Florencio Varela; Ciudad de Campana>Campana; Gimnasia y Esgrima de Ituzaingó>Ituzaingó; GyE de Ituzaingó>@Gimnasia y Esgrima de Ituzaingó; Gimnasia y Esgrima de Pergamino>Pergamino; La Salle>Córdoba
+Los Pinos>Buenos Aires; Santa Rosa Rugby>Santa Rosa de La Pampa=; Albatros>La Plata; Almafuerte>Buenos Aires; Banco Hipotecario>Buenos Aires; Beromama>Buenos Aires; Social La Carlota>La Carlota; Cha Roga>Santa Fe
+Pay Ubre>Mercedes; Porteño>General Rodríguez; Universitario de Bahía Blanca>Bahía Blanca; Aero Club Río Cuarto>Río Cuarto; Carayá>Eldorado; Las Águilas>Ushuaia; Obras Sanitarias>Núñez; PAC General Rodríguez>General Rodríguez
+Tiro Federal de Baradero>Baradero; Defensores de Glew>Glew; Atlético San Andrés>San Andrés; Centro Cazadores>Posadas; Centro de Cazadores>@Centro Cazadores; Rivadavia de Lobos>Lobos; Belgrano Rugby Club>San Rafael
+Jockey Club Río Cuarto>Río Cuarto; Jockey de Río Cuarto>@Jockey Club Río Cuarto; Universidad Siglo 21>Córdoba; Universitario de Villa María>Villa María; Draig Goch>Rawson; Estudiantes de Olavarría>Olavarría
+San José de Paraguay>Asunción; Sociedad Hebraica>Pilar; Trébol>Paysandú; Biguá>Mar del Plata; Águilas de General Deheza>General Deheza; Conas>La Falda; Los Patriotas de Ucacha>Ucacha; Náutico Fitz Simon>Embalse; Rosedal>Córdoba
+El Nacional>Bahía Blanca; CUC>Córdoba; CURDA>Paraná; Italiana de Charata>Charata; Los Cóndores>Buenos Aires; Los Jabalíes>El Bolsón; Macá Tobiano>El Calafate; Patagonia Rugby Club>Patagonia; Rivadavia>Mendoza; UNCAUS>Sáenz Peña
+Universitario de Comodoro>Comodoro; Universitario de Río Grande>Río Grande; Cazones>Puerto Madryn; Chelcos de Villa del Rosario>Villa del Rosario; Las Iguanas>Santa Fe; Mañke>La Calera; Mirage>Buenos Aires; Unión Oncativo>Oncativo
+Unión de Oncativo>@Unión Oncativo; Chajá>Formosa; Coseba>Buenos Aires; Dinos>Neuquén; Huergo>Comodoro; Los Gallos>Buenos Aires; Los Patos>Cipolletti; Pueyrredón de Mar del Plata>Mar del Plata; Uncas>Tandil
+Ushuaia Rugby Club>Ushuaia; Ushuaia Rugby>@Ushuaia Rugby Club; Aguará del Alto Valle>Alto Valle; Asociación Cordobesa Volantes>Córdoba; Los Toros de Brinkmann>Brinkmann; Ranqueles>La Pampa; Club Riojano Amigos del Rugby>La Rioja
+El Calafate Rugby & Hockey>El Calafate; La Querencia>Tucumán; Punta Alta Rugby Club>Punta Alta; Río Grande Rugby & Hockey>Río Grande; Zorros>Rada Tilly; Catamarca Rugby Club>Catamarca; Catamarca Rugby>@Catamarca Rugby Club
+Ajedrez Cosquín>Cosquín; Cuises Porteña>Porteña; Los Tordos de Hernando>Hernando; Colegio del Sur>Ushuaia; Kamikazes de Colón>Colón; Los Guanacos>Santa Cruz; Los Matacos>Chamical; Orcas>Puerto Madryn; Pico Rugby Club>General Pico
+Turu>Río Gallegos; UMAG>Punta Arenas; Albatros del Chubut>Chubut; Club Social Rugby>La Rioja; Social La Rioja>@Club Social Rugby; Social de La Rioja>@Club Social Rugby; Los Indios de Bolívar>Bolívar; San Jorge de la Austral>Caleta Olivia
+The British School>Punta Arenas; Suri>Jujuy; Bajo Hondo>Tucumán; Gimnasia de Jujuy>Jujuy; San Martín de Tucumán>Tucumán; Corsarios>Tafí Viejo; Coipú>Famaillá; Liceo de Tucumán>Tucumán; Los Alisos>Tucumán; Cobras>Tucumán
+Coihues>Villa La Angostura; Coihues RC>@Coihues; Pehuenes>Bariloche; Pehuenes RC>@Pehuenes; Los Pehuenes>@Pehuenes; Tacurú de Posadas>Posadas Aurinegro=; vint-tacuru>Posadas Negro y Oro=; Lomas de Posadas>Posadas; Cataratas>Iguazú; Qompi>Formosa
+Fundación Aborigen>Formosa; Cotton>Chaco; Unión de Machagay>Machagay; Águilas de Sáenz Peña>Sáenz Peña; San Cipriano>Formosa; Los Toros del Chaco>Chaco; Los Leones del Chaco>Chaco
+Universitario de Concepción del Uruguay>Concepción del Uruguay; Camatí de Viale>Viale; Central Entrerriano>Gualeguaychú; Capibá>Paraná; Carpinchos>Gualeguaychú; Jockey Club de Gualeguay>Gualeguay; Echagüe>Paraná
+Salto Grande>Concordia; Los Espinillos>Concordia; Gualeguay Central>Gualeguay; Unión de Crespo>Crespo; Curiyú>Chajarí; Aurora Polo>Paraná; Deportivo Libertad>Nogoyá; Atlético Brown de San Vicente>San Vicente
+Querandí>Santa Fe; San Carlos de Santa Fe>San Carlos Centro=; Atlético San Jorge>San Jorge; Jorge Newbery de Gálvez>Gálvez; Pucará de Reconquista>Reconquista; Guaycurúes de Sunchales>Sunchales
+Municipal de Marcos Juárez>Marcos Juárez; Talleres de Arroyo Seco>Arroyo Seco; Almafuerte de Rosario>Rosario; Totoras Juniors>Totoras; Sportivo Rivadavia>San Genaro; Olímpico de La Banda>La Banda; UNSE>Santiago del Estero
+Sanavirones>Santiago del Estero; Vikingos de Salta>Salta; Zenta de Orán>Orán; Wayra Toro>Salta; Cava>Cafayate; San José de Jujuy>Jujuy; Matungos>Salta; Los Perales>Jujuy; Vallistos>Valles Calchaquíes; Nevado de Chilecito>Chilecito
+Obreros de San Isidro>Catamarca; Wiracocha>La Rioja; Uturuncos>La Rioja; Los Zorros>La Rioja; Awkas>San Luis; Chancay>San Luis; Pumai>Maipú; Los Teros de San Luis>San Luis; Onas de Benito Juárez>Benito Juárez
+América / Mapuche>América; Remo>Azul Ribera=; Argentino de Trenque Lauquen>Trenque Lauquen; Huracán del Oeste>Carlos Casares; Yaguá Pitá>Lincoln; Atlético 9 de Julio>Nueve de Julio; El Fortín>Olavarría; SORUC>Chacabuco; Tacuara>Chivilcoy
+Marabunta del Oeste>Pehuajó; Marabuntas>@Marabunta del Oeste; Zorros del Oeste>Pehuajó; Candeleros>Necochea; Cazadores de Tres Arroyos>Tres Arroyos; UNS>Bahía Blanca; Puerto Belgrano>Punta Alta; Sol de Mayo>Viedma
+Palihue>Bahía Blanca; Campo de Pato>Balcarce; Gnomos>Tandil; Pampas de Mar del Plata>Mar del Plata; New Lions>Buenos Aires; Aguiluchos>Buenos Aires
+Municipalidad de Moreno>Moreno; Espartanos>San Martín; Municipalidad de Avellaneda>Avellaneda; Patriotas>Buenos Aires; Old Bankers>Buenos Aires; Blue XV>Buenos Aires; Handoff>Buenos Aires; Lomas Social>Lomas de Zamora
+Policía de la Ciudad>Villa Soldati; Camioneros>Buenos Aires; Banco Central>Buenos Aires; Universidad de Quilmes>Bernal; Tizal>Villa Urquiza; Tehuelches>Buenos Aires; Picapiedras>Buenos Aires; Ruda Macho>Buenos Aires; Ciervos Pampas>Buenos Aires
+Universidad de La Plata>La Plata; Fundación Barceló>Buenos Aires; UBA Agronomía>Agronomía Porteña=; UCA La Plata>La Plata; Universidad de Lomas de Zamora>Lomas de Zamora; UBA Ingeniería>Ingeniería Porteña=; UTN Medrano>Almagro
+UBA Medicina>Medicina Porteña=; Universidad de La Matanza>San Justo; Univ. de La Matanza>@Universidad de La Matanza; UBA Veterinaria>Veterinaria Porteña=; UNSAM>San Martín; UNTREF>Tres de Febrero; CUNE>Corrientes
+Taborín>Córdoba; Municipalidad de Berazategui>Berazategui; Mulitas de Paysandú>Paysandú; Pirañas>Concordia; Aguará de Jardín América>Jardín América; Alberdi>Alberdi; Tucanes>San Pedro de Jujuy; 9 de Julio de San Juan>San Juan
+Panteras de Trenque Lauquen>Trenque Lauquen; Las Indias>Pehuajó; Rinos>General Villegas; Patagonia>Patagonia; San Jorge>Caleta Olivia; Encarnación RC>Encarnación; Paraíso RC>Paraíso; Jockey Club Mar del Plata>Mar del Plata
+Talleres de Paraná>Paraná; Paracao>Paraná; Neuquén Rugby>Neuquén=; Roca Rugby>Roca=; Comodoro Rugby>Comodoro=; Trelew Rugby>Trelew=; Puerto Madryn Rugby>Puerto Madryn=; Luján Rugby>Luján=; Alta Gracia Rugby>Alta Gracia=; Talleres>Barrio Jardín
+Universidad de San Juan>San Juan; Unión Oncativo>Oncativo; Alianza Jesús María>Jesús María; Almafuerte de San Luis>San Luis; Estudiantes>Ushuaia
+
+[met es]
+Santa Bárbara>Zona Norte; River Plate>Núñez; Banco Provincia>Vicente López; Saint Catherine’s>Tortuguitas; Arquitectura>Núñez; San Lorenzo>Boedo; Mitre>Buenos Aires; Ducilo>Berazategui; Lomas>@Lomas Athletic
+SAG>Los Polvorines; Ferro>Caballito; Hacoaj>Tigre; Vélez>Liniers; Puerto Nizuc>Zona Sur; Macabi>San Miguel; Banco Ciudad>Buenos Aires; CISSAB>Boulogne; Andersen>Zona Norte; Banade>Zona Norte; SAG Lomas de Zamora>Lomas de Zamora
+Municipalidad de Vicente López>Vicente López; AACF Quilmes>Quilmes; Quilmes High School>Quilmes; Martín Güemes>Zona Oeste; Cerro Pilar>Pilar; Estudiantes de La Plata>La Plata; Boca Juniors>La Boca; Gimnasia de La Plata>La Plata
+San Luis>@San Luis
+
+[cba ctr es]
+La Tablada Azulgrana>@La Tablada; Barrio Parque>Barrio Parque; Universidad de Río Cuarto>Río Cuarto; Universitario>@Universitario de Córdoba; El Carmen>El Carmen; Antártida Argentina>Córdoba; Sporting Alta Gracia>Alta Gracia
+Las Verdes>Córdoba; Jockey Club>@Jockey Club Córdoba; 9 de Julio de Río Tercero>Río Tercero; Gigantes de Pilar>Río Segundo; Independiente de Oliva>Oliva; Lion>Córdoba; Racing de Córdoba>Nueva Italia; Belgrano>Alberdi Cordobés; Calera>La Calera=
+
+[lit es]
+Regatas>Rosario; Somisa>San Nicolás; Newell’s>Parque Rojinegro=; Universitario>@Universitario de Rosario; Municipal>Rosario; Sportivo>Rosario; Bancario>Rosario; Unión Casildense>Casilda; Susanense>Santa Isabel; Central>Arroyito
+Rosario Central>@Central; ADEO>Rosario; Almafuerte>@Almafuerte de Rosario; Alumni>Casilda; CGR>Rosario; Cosmopolita>San Lorenzo; Talleres de Rosario>Rosario; Belgrano de Rosario>Rosario; Sirio Libanés de Pergamino>Pergamino
+Regatas de San Nicolás>San Nicolás
+
+[tuc es]
+San Martín>@San Martín de Tucumán; Atlético Tucumán>Tucumán; Universitario>@Universitario de Tucumán; Villa Mitre>Villa Mitre; Jockey>@Jockey Club de Tucumán
+
+[mdp es]
+Trinity>Mar del Plata; Banco Provincia MdP>Mar del Plata; IDRA>Mar del Plata; Albert Einstein>Mar del Plata; Once Unidos>Mar del Plata; Sporting>@IPR Sporting; Del Valle Necochea>Necochea; Náutico MdP>Mar del Plata; Pato Balcarce>Balcarce
+Talleres MdP>Mar del Plata; MDQ 06>Mar del Plata; Libertad>Mar del Plata; CET Pinamar>Pinamar; River de Mar del Plata>Mar del Plata; Pueyrredón>@Pueyrredón de Mar del Plata
+
+[pat com brc scr scn tdf chu es]
+Hispano Americano>Río Gallegos; Boxing Club>Río Gallegos; San Esteban>Bariloche; Hualas Patagónico>Bariloche; Lagartos>Santa Cruz Norte; Deportivo Chaltén>El Chaltén; Andino>Santa Cruz Norte; Calafate>El Calafate=; El Calafate>El Calafate=
+Cauquén>Las Heras; Los Ñires>Río Grande; Municipal Bariloche>Bariloche; Barrio Sur>Caleta Olivia; Adefu>Ushuaia; Panteras>Tierra del Fuego; Colegio del Sur>@Colegio del Sur; Vuriclub>Bariloche; Náutico Rada Tilly>Rada Tilly
+Eventos del Sur>Bariloche; Independiente de Esquel>Esquel; Santa Lucía Golf>Comodoro; Santa Lucía>@Santa Lucía Golf; Estudiantes Unidos>Bariloche; Cordillerano>Bariloche; San Esteban La Vieja Guardia>Bariloche; Huemules>Bariloche
+Williches>Bariloche; Lácar>San Martín de los Andes; New Lawn>Bariloche; Patagon>Bariloche; Amigos>Caleta Olivia; San Jorge de Santa Cruz>Caleta Olivia; Empleados de Comercio>Trelew; Germinal>Rawson; Deportivo Madryn>Puerto Madryn
+
+[mza es]
+Murialdo>Mendoza; Regatas Andino>Mendoza; Maristas de San Rafael>San Rafael; Universidad de Cuyo>Mendoza; Obras>Mendoza; Alemán>Mendoza; Tacurú de Mendoza>Mendoza; Banco Nación de Mendoza>Mendoza
+
+[sju es]
+Lomas de Rivadavia>Rivadavia; UVT>San Juan; Richet y Zapata>San Juan
+
+[slu es]
+GEPU>San Luis; Los Caldenes>San Luis; Aviador>Villa Mercedes; La Torre>San Luis; Juventud Unida>San Luis; La Fraternidad>San Luis; San Vicente>San Luis; Las Águilas de San Luis>San Luis
+
+[rio es]
+DARD>La Rioja; Independiente de La Rioja>La Rioja; UNLaR>La Rioja; Polideportivo Vargas>La Rioja; Jockey de Chilecito>Chilecito; Riachuelo>La Rioja; Unión de La Rioja>La Rioja
+
+[sal es]
+Popeye>Salta; Sirio Libanesa>Salta; Lobos Athletic>Lobos; Municipal de Monte>Monte=; Los Cachorros>Salta
+
+[juj es]
+Jujuy Hockey>Jujuy; La Esperanza Golf>La Esperanza=; Olimpo de Jujuy>Jujuy; Atlético Ledesma>Libertador San Martín; 23 de Agosto>Jujuy
+
+[sgo es]
+Mishqui Mayu>Santiago del Estero; Lomas del Golf>Las Termas; Hockey Social>Santiago del Estero; Athenas>Santiago del Estero; Estrella Roja>Santiago del Estero; SEHC>Santiago del Estero; Amaupcn>Santiago del Estero; Sanidad>Santiago del Estero
+Casa del Docente>Santiago del Estero; Roma>Santiago del Estero; ATSA>Santiago del Estero
+
+[cat es]
+Deportivo Moro>Catamarca; Moro>@Deportivo Moro; Poli 250>Catamarca; Tesorieri>Catamarca; UNCA>Catamarca; Villa Cubas>Villa Cubas; San Martín de Catamarca>Catamarca; Defensores del Norte>Catamarca; Defensores de Esquiú>Esquiú
+Sarmiento de Catamarca>Catamarca; Muni>Catamarca; Movimiento Evita>Catamarca; Interior Catamarca>Interior Catamarqueño=; Obreros>@Obreros de San Isidro
+
+[nea cha cor mis es]
+Sarmiento de Resistencia>Resistencia; Estudiantes de Resistencia>Resistencia; San Fernando de Resistencia>Resistencia; Banco del Chaco>Resistencia; Jaguareté>Corrientes; Boca Unidos>Corrientes; San Patricio>@San Patricio de Corrientes
+Guaraní Antonio Franco>Posadas; Corrientes Hockey>Corrientes; Don Orione>Barranqueras
+
+[alv nqn vie es]
+Independiente de Neuquén>Neuquén; Los Perales>Neuquén; San Jorge>Neuquén; Integración Deportiva>Neuquén; Limay>Neuquén; Círculo Italiano>Villa Regina; Universitarios del Comahue>Neuquén; Tiro Federal de Zapala>Zapala; Bicicross>Neuquén
+Bancarios>Neuquén; Conejos>Neuquén; ADCP>Carmen de Patagones; Deportivo Viedma>Viedma; Jorge Newbery>Viedma; Municipalidad de Viedma>Viedma
+
+[lpa es]
+Estudiantes de Santa Rosa>Santa Rosa; Sportivo Independiente>General Pico; La Barranca>Santa Rosa; Ferro de Pico>General Pico; Estudiantil>Eduardo Castex; Nelson Page>Santa Rosa; Agrario Argentino>La Pampa; Sportivo Realicó>Realicó
+
+[bah es]
+Pacífico>Bahía Blanca; Villa Mitre de Bahía Blanca>Villa Mitre; Independiente de Bahía Blanca>Bahía Blanca; Tiro Federal>Bahía Blanca; Sporting de Punta Alta>Punta Alta; Unión de Bahía Blanca>Bahía Blanca
+
+[tan es]
+Independiente de Tandil>Tandil; Remo de Azul>@Remo; Municipal de Azul>Azul Plaza=; Lilán>Azul Centro=
+
+[oes es]
+Viajantes>Pergamino; Argentino de Pergamino>Pergamino; Sirio Libanés de Pergamino>Pergamino; Náutico>Junín; Ricardo Gutiérrez>Junín; Racing>Chivilcoy; Porteño>Chivilcoy
+
+[cen es]
+Club Social>Bragado; Huracán>Pampa Centro; El Linqueño>Lincoln; Rivadavia>Pampa Centro; San Martín del Centro>Pampa Centro; Sarmiento>Pampa Centro
+
+[noo es]
+Atlético Pellegrini>Pellegrini; Argentino del Noroeste>@Argentino de Trenque Lauquen; Atlético Rivadavia>Rivadavia; Barrio Norte>Barrio Norte; Atlético Villegas>General Villegas; Santa María>Santa María; Estudiantes del Noroeste>Noroeste
+Municipal Daireaux>Daireaux
+
+[sud es]
+Blanco y Negro>Coronel Suárez; Sarmiento del Sudoeste>Pigüé; Leandro N. Alem>Sudoeste; Independiente del Sudoeste>Sudoeste; Peñarol>Pigüé; Deportivo Sarmiento>Coronel Suárez; Boca del Sudoeste>Sudoeste
+Alumni del Sudoeste>Sudoeste
+
+[sfe raf dor es]
+El Quilla>Santa Fe; Banco Provincial>Santa Fe; La Salle de Santa Fe>@La Salle Jobson; Colón de San Justo>San Justo Santafesino=; Argentino de San Carlos>San Carlos Centro; Atlético Franck>Franck; Colón>Santa Fe; Unión>Santa Fe; Antártida Argentina>Santa Fe
+9 de Julio de Rafaela>Rafaela; Sarmiento de Rafaela>Rafaela; Charabones>Rafaela; Adelante>Reconquista; Almafuerte de Rafaela>Rafaela
+
+[par es]
+Unión Agrarios Cerrito>Cerrito
+
+[uru es]
+Hípico Concordia>Concordia; Hípico de Concepción>Concepción del Uruguay; Regatas Uruguay>Concepción del Uruguay; Profesionales>Concordia; Golf Paysandú>Paysandú; Achirense>Colón; Recreativo San Jorge>Concordia
+
+[ven es]
+Sportsman>Venado Tuerto; Ben Hur>Venado Tuerto; Nueva Era>Venado Tuerto; CEF 54>Venado Tuerto
+
+[uy es]
+Vaimaca>Montevideo; Escuela Militar>Toledo; La Olla>Salto; Salto Rugby>Salto=; Arlequines>Durazno; Remeros>Mercedes; Titanes>Fray Bentos; Artigas Rugby>Artigas=; Caranchos>Montevideo; Dolores Rugby>Dolores=; Robles>Florida; Cardos>Tacuarembó
+Búfalos de Young>Young; Mulitas>Paysandú; Cimarrones de Libertad>Libertad; Old Christians>Carrasco; Old Boys & Old Girls>Carrasco; Carrasco Polo>Carrasco; Los Cuervos>Montevideo; Lobos de Punta del Este>Punta del Este; Trébol de Paysandú>Paysandú
+Montevideo Cricket>Montevideo; Champagnat de Montevideo>Montevideo; Ceibos>Montevideo; Club Seminario>Montevideo; Pucarú Stade Gaulois>Montevideo; Círculo de Tenis>El Prado; Lions de Montevideo>Montevideo
+
+[cl clf es]
+Rucamanque>Temuco; Nómades>Concepción; Austral>Valdivia; Traukos>Concepción; Toros Biobío>Biobío; UFRO>Temuco; Los Lobos>Chillán; Potros>Talca; Curicó RC>Curicó=; Old Gergel>Rancagua; Jabalíes>Osorno; Camahuetos>Chiloé; Antapacay>Calama
+Old Lions>Iquique; JOBS>Iquique; Armored>Antofagasta; Coyotes UCN>Antofagasta; Sporting de Arica>Arica; ARUA Antofagasta>Antofagasta; Perros RC>Copiapó; Old Green>Santiago; Santo Tomás>Santiago; Toros de Quillota>Quillota; URMA>Santiago
+Universidad de Chile>Santiago; Chunchos>Santiago; RC Francés>Santiago; Escuela Militar>Las Condes; COBS>Las Condes; Old Boys>La Reina; Old Reds>Santiago; Prince of Wales>La Reina; Stade Français de Chile>Las Condes; Old Johns>Concepción
+Old Mackayans>Viña del Mar; Universidad Católica>San Carlos de Apoquindo; DOBS>La Dehesa; Sporting>Viña del Mar; All Brads>Ñuñoa; Alumni>Santiago; Old Georgians>Santiago; Old Gabs>Santiago; Old Newlanders>Santiago; Gauchos>Santiago; Lagartos>Santiago
+Tabancura>Vitacura; Old Locks>Lo Barnechea; Los Troncos>Santiago; Trapiales>Santiago; Halcones>Santiago; IRC>Iquique; Lions>Viña del Mar; Mano Rugby>Santiago; Old Navy>Viña del Mar; Viña RC>Viña del Mar=; Galas San Felipe>San Felipe
+
+[py es]
+Santa Clara>Lambaré; Cristo Rey>Asunción; Presidente Hayes>Asunción
+
+[pe es]
+Lima Rugby>Lima=; Alumni>Lima; Cruzados>Lima; Old Markhamians>Miraflores; Leones de San Marcos>Lima; Blues>Lima; Dragones>Lima; Navy Warriors>La Punta; Flaming Lions>Lima; Toros>Lima; Unión>Lima; Zuma>Lima; Mochikas>Chiclayo; Sharks>Callao
+Sea Wolf>Callao; Vikingos>Arequipa
+
+[co es]
+Tucanes>Cali; Bogotá Rugby>Bogotá=; Carneros>Bogotá; Cali Rugby>Cali=; Gatos>Medellín; Universidad del Valle>Valle del Cauca; Lions>Bogotá; Búhos>Medellín; Magníficos>Cali; Alianza>Bogotá; Barbarians>Bogotá; Cachacas>Bogotá; Coyotes>Bogotá
+Jaguares>Montería; Manoba>Medellín; Minotauros>Medellín; Salamandras>Medellín; Zeppelin>Bogotá
+
+[bo es]
+Jenecherú>Santa Cruz; Universitario>Sucre; Supay>Oruro; Aranjuez>Tarija; Tigres>La Paz
+
+[ec es]
+Jíbaros>Quito; Tiburones>Guayaquil; Carneros de Cuenca>Cuenca; Nómadas>Quito; Gladiadores>Quito; Cerberos>Guayaquil
+
+[ve es]
+Alcatraz>El Consejo; UCAB>Caracas; UCV>Caracas; Rugby Club Caracas>Caracas=; CRUM>Mérida; Guerreros>Maracaibo; Tigres de Cabimas>Cabimas
+
+[cr es]
+Cadejos>San José; Universitarios>San Pedro; Stag>San José; Wák>Cartago
+
+[mx es]
+Pumas UNAM>Coyoacán; Wallabies>Ciudad de México; Tazmania>Ciudad de México; Black Thunder>Ciudad de México; Koalas>Ciudad de México; Rhinos>Guadalajara; Cumiyais>Tijuana; Tigres UANL>San Nicolás de los Garza; Templarios>Cuernavaca
+Legión de Cuervos>Monterrey; Bisontes>Saltillo; Coyotes>Querétaro; Axolotl>Xochimilco; Leones>Puebla
+
+[br brf pt]
+URA>Londrina; Templários>São Bernardo; Cougars>Vinhedo; União Pernambucana>Recife; Siará>Fortaleza; Sem Fronteiras>São Paulo; FGV/PUC>São Paulo; UNIP>São Paulo; Direito Mackenzie>São Paulo; FEA/Poli USP>São Paulo; Farrapos>Bento Gonçalves
+Poli>São Paulo; Poli-USP>@Poli; SPAC>São Paulo; Charrua>Porto Alegre; Pasteur>São Paulo; Tornados Indaiatuba>Indaiatuba; Rio Branco>São Paulo; Desterro>Florianópolis; Joaca>Lagoa da Conceição; Brummers>Vale do Itajaí; Pé Vermelho>Maringá
+Leões de Paraisópolis>Paraisópolis; Rio Rugby>Rio de Janeiro; Colonos>Caxias do Sul; Iguanas>São José dos Campos; Carioca>Rio de Janeiro; Urutu>Campinas; Melina>Cuiabá
+
+[tt en]
+Caribs>Port of Spain; Harvard Trinidad>Port of Spain; Royalians>Tunapuna
+
+[pt pt]
+Direito>Lisboa; Belenenses>Belém; Agronomia>Tapada da Ajuda; Benfica>Lisboa; Técnico>Lisboa; CDUP>Porto; Académica de Coimbra>Coimbra; Dragon Force>Porto; Sporting>Lisboa; Marítimo>Funchal; CDUL>Lisboa
+
+[es ef es]
+VRAC Valladolid>Valladolid; Complutense Cisneros>Ciudad Universitaria; Cisneros Zeta>Ciudad Universitaria Rojo=; Liceo Francés>Madrid; CR La Vila>Villajoyosa=; AMPO Ordizia>Ordizia=; El Salvador>Valladolid; Real Ciencias Sevilla>Sevilla
+UE Santboiana>Sant Boi; Barça Rugbi>Barcelona; Les Abelles>Valencia; Belenos>Avilés; Ingenieros Industriales>Madrid; CR Sant Cugat>Sant Cugat=; Bizkaia Gernika>Gernika=; Valencia RC>Valencia=; Fénix Rugby>Zaragoza; Getxo Rugby>Getxo=
+Universitario Bilbao>Bilbao; Gaztedi>Vitoria; Real Oviedo Rugby>Oviedo; Cormorán Santander>Santander; La Única>Pamplona; Rugby Aranda>Aranda=; Rugby Majadahonda>Majadahonda=; CAR Sevilla>Sevilla; CR Alcalá>Alcalá=; Arquitectura>Madrid
+Jaén Rugby>Jaén=; BUC Barcelona>Barcelona; CAU Valencia>Valencia; CN Poble Nou>Poble Nou=; RC Sitges>Sitges=; El Toro>Calvià; VPC Andorra>Andorra=; CRAT Coruña>A Coruña; Gijón Rugby Club>Gijón=; Donostia Rugby>Donostia=
+Universidade de Vigo>Vigo; Os Ingleses>Ferrol; Bera Bera>San Sebastián; Uribealdea>Mungia; Akra Bárbara>Alicante; Tatami>Valencia; GEiEG Girona>Girona; Gòtics>Barcelona; CAR Cáceres>Cáceres; Atlético Portuense>El Puerto; Canoe>Madrid
+Universitario Sevilla>Sevilla; Turia>Valencia; Olímpico de Pozuelo>Pozuelo; Pozuelo>Pozuelo=
+
+[fr ffr fr]
+TOEC TOAC>Toulouse; 4 Cantons>Lille; Nafarroa>Saint-Étienne-de-Baïgorry; Avenir Valencien>Valence-d’Agen; Servette Genève>Genève; Stade Métropolitain>Villeurbanne; Stade Bordelais>Bordeaux; Stade Rennais>Rennes
+
+[it itf it]
+Petrarca Padova>Padova; Valorugby Emilia>Reggio Emilia; Fiamme Oro>Roma; Lyons Piacenza>Piacenza; Lazio>Roma; Rugby Parma>Parma=; Valsugana>Padova; Capitolina>Roma; Rugby Paese>Paese=; Reggio>Reggio=; CUS Torino>Torino; Amatori Milano>Milano
+Amatori Napoli>Napoli; Amatori Catania>Catania; CUS Milano>Milano; Neapolis>Napoli
+
+[de de solo]
+SC 1880 Frankfurt>Frankfurt; SC Neuenheim>Neuenheim; RG Heidelberg>Heidelberg; TSV Handschuhsheim>Handschuhsheim; Hannover 78>Hannover; Heidelberger RK>Heidelberg; Münchner RC>München; Germania List>Hannover-List; Berliner RC>Berlin
+RC Luxembourg>Luxembourg=; Heidelberger TV>Heidelberg; RC Walferdange>Walferdange=; ESV München>München; Stuttgarter RC>Stuttgart=; RK 03 Berlin>Berlin; DRC Hannover>Hannover; Hamburger RC>Hamburg=; Victoria Linden>Hannover-Linden
+Berliner SV 92>Berlin; St. Pauli>Hamburg-Hafen; RC Leipzig>Leipzig=; Dresdner RC>Dresden=; TV Pforzheim>Pforzheim=; RC Aachen>Aachen=; Düsseldorfer RK>Düsseldorf=; Rheinbrüder Karlsruhe>Karlsruhe; Eintracht Frankfurt>Frankfurt
+
+[ch fr solo]
+Stade Lausanne>Lausanne; Grasshopper Zürich>Zürich; Lausanne UC>Lausanne; Genève PLO>Plan-les-Ouates=; Albaladejo Lausanne>Lausanne; Rugby Union Zürich>Zürich
+
+[be fr solo]
+Kituro>Schaerbeek; ASUB Waterloo>Waterloo=; Coq Mosan>Liège; RC Luxembourg>Luxembourg=; RC Walferdange>Walferdange=; Antwerp RC>Antwerpen=; Brussels Celtic>Bruxelles; Brussels Barbarians>Bruxelles
+
+[nl nl solo]
+The Dukes>Den Bosch; Haagsche RC>Den Haag; ’t Gooi>Naarden; Rotterdamse RC>Rotterdam=; Diok>Leiden; AAC Amsterdam>Amsterdam; Oisterwijk Oysters>Oisterwijk; Ascrum>Amsterdam; BRC>Breda; The Wasps>Nijmegen; URC Utrecht>Utrecht
+The Bassets>Sassenheim; USRS>Utrecht; The Rams>Bergen op Zoom; Bulldogs>Almere; Feanster>Friesland; The Wild Rovers>Heemskerk; Pickwick Players>Etten-Leur; Zaanse RC>Zaandam=; The Pigs>Arnhem; GSRC>Groningen; The Elephants>Eindhoven
+RCT>Tilburg; Oemoemenoe>Middelburg; RCC>Cuijk; LSRG>Leiden; Octopus>Uithoorn; The Pink Panthers>Enschede
+
+[se en solo]
+Stockholm Exiles>Stockholm; Lugi Lions>Lund; Hammarby>Stockholm; Spartacus>Göteborg; Erikslunds>Malmö; Pingvin>Trelleborg; IKSU>Umeå
+
+[dk en solo]
+Speed>Copenhagen; CSR-Nanok>Copenhagen; Exiles>Copenhagen
+
+[no en solo]
+Sagene>Oslo; NTNUI>Trondheim; BSI>Bergen
+
+[at en solo]
+Vienna Celtic>Vienna; Donau Wien>Vienna
+
+[hu en solo]
+Esztergomi Vitézek>Esztergom=; Budapest Exiles>Budapest; Honfoglalók>Budapest
+
+[ua en solo]
+Olimp Járkov>Járkov; Kredo-63 Odesa>Odesa; Podillia Jmelnitski>Jmelnitski=; Sokil Lviv>Lviv=; Polytejnik Kyiv>Kyiv
+
+[hr en solo]
+Mladost Zagreb>Zagreb; Nada Split>Split=; Makarska Rivijera>Makarska=
+
+[rs en solo]
+Rad>Belgrado; Partizan>Belgrado; Dinamo 1954>Pančevo
+
+[lt en solo]
+Geležinis Vilkas>Vilnius; Baltrex Šiauliai>Šiauliai; Vairas Šiauliai>Šiauliai; Šiauliai-Exto>Šiauliai; Ąžuolas Kaunas>Kaunas
+
+[il en solo]
+Maccabi Tel Aviv>Tel Aviv; Mamtot>Rehovot; Mountain Eagles>Jerusalén; Hadarim>Ra’anana; Ashkelim>Ashkelon; Rosters>Galilea; Maccabi Haifa>Haifa
+
+[pl en solo]
+Arka Gdynia>Gdynia=; Lechia Gdańsk>Gdańsk=; Budowlani Łódź>Łódź; Ogniwo Sopot>Sopot=; Juvenia Kraków>Kraków=; Pogoń Siedlce>Siedlce=; Orkan Sochaczew>Sochaczew=; Master Pharm Łódź>Łódź; Posnania Poznań>Poznań=; Skra Warszawa>Warszawa
+Legia Warszawa>Warszawa; Rugby Białystok>Białystok=; Tatra Zakopane>Zakopane=; AZS AWF Warszawa>Warszawa; Śląsk Wrocław>Wrocław=
+
+[ge en solo]
+Lelo Tbilisi>Tbilisi; Armazi>Marneuli; Locomotive Tbilisi>Tbilisi; Aia Kutaisi>Kutaisi=; Khvamli>Tskaltubo; Kochebi Bolnisi>Bolnisi=; Tbilisi Academy>Tbilisi
+
+[ro en solo]
+Steaua București>București; Dinamo București>București; CSM Știința Baia Mare>Baia Mare=; SCM Timișoara>Timișoara=; Universitatea Cluj>Cluj=; Rapid București>București; CSM București>București; Gloria Buzău>Buzău=; Știința Petroșani>Petroșani=
+Politehnica Iași>Iași=; Sportul Studențesc>București; Farul Constanța>Constanța=; Olimpia București>București
+
+[cz en solo]
+Tatra Smíchov>Smíchov; Slavia Praga>Praga; Donau Viena>Viena; Dragon Brno>Brno; Sparta Praga>Praga; Olymp>Praga; Praga>Praga=
+
+[ru en solo]
+Enisey-STM>Krasnoyarsk; Krasny Yar>Krasnoyarsk; VVA Podmoskovye>Monino; Slava Moscú>Moscú; Lokomotiv Penza>Penza; Dinamo Moscú>Moscú; CSKA Moscú>Moscú; Spartak Moscú>Moscú; Imperia Kazán>Kazán; Fili Moscú>Fili=
+Dinamo Sverdlovsk>Ekaterimburgo; Strela Kazán>Kazán; Ladoga San Petersburgo>San Petersburgo=; Olimp Krasnodar>Krasnodar=; Sibir Novosibirsk>Novosibirsk=
+
+[jp en solo]
+Kurita Water Gush>Akishima; Chugoku Red Regulions>Hiroshima; LeRIRO Fukuoka>Fukuoka; Yakult Levins Toda>Toda; Maruwa Momotaro's>Fukuoka; Meiji>Setagaya; Waseda>Shinjuku; Teikyo>Hachioji; Keio>Hiyoshi; Nippon Sport Science>Yokohama
+Aoyama Gakuin>Shibuya; Rikkyo>Ikebukuro; Tokai>Hiratsuka; Toyo>Bunkyo; Kanto Gakuin>Yokosuka; Ryutsu Keizai>Ryugasaki; Rissho>Kumagaya; Hosei>Machida; Daito Bunka>Higashimatsuyama; Nihon>Inagi; Kyoto Sangyo>Kyoto; Kwansei Gakuin>Nishinomiya
+Doshisha>Kyotanabe; Kansai Univ>Suita; Kindai>Higashiosaka; Ritsumeikan>Kusatsu; Setsunan>Neyagawa; Hiroshima Skyactivs>Hiroshima; Sayama Rugguts>Sayama
+
+[hk en solo]
+HKFC>Happy Valley; Valley>Aberdeen Harbour; USRC Tigers>King’s Park; HK Scottish>Hong Kong
+
+[lk en solo]
+CR & FC>Colombo; Kandy SC>Kandy; CH & FC>Colombo; Havelock>Havelock Town; Air Force Colombo>Ratmalana; Police Colombo>Colombo; Army Colombo>Colombo; Navy Colombo>Welisara; Sri Lions>Colombo
+
+[ae en solo]
+Abu Dhabi Harlequins>Abu Dhabi; Dubai Dragons>Dubai; Dubai Hurricanes>Dubai; Dubai Sharks>Dubai; Dubai Exiles>Dubai
+
+[kr es solo]
+Hyundai Glovis>Incheon; KEPCO>Naju; Okman>Seúl; POSCO>Pohang
+
+[fj en]
+Malolo>Malolo=
+
+# De acá para abajo alcanza con la ciudad: el color va solo cuando hay más de uno del mismo lugar.
+[en fen en solo]
+Ealing Trailfinders>Ealing; Bedford Blues>Bedford; Worcester Warriors>Worcester; Cornish Pirates>Penzance; Doncaster Knights>Doncaster; London Scottish>Richmond; Rotherham Titans>Rotherham; Plymouth Albion>Plymouth; Rosslyn Park>Roehampton; Sale FC>Sale
+Rams>Reading; Tonbridge Juddians>Tonbridge; Leeds Tykes>Leeds; Celtic Warriors>Pontypridd; Dings Crusaders>Bristol; Birmingham Moseley>Birmingham; Sedgley Park>Whitefield; Leicester Lions>Leicester; Old Albanian>St Albans; Westcombe Park>Orpington; London Welsh>Kew
+Guernsey Raiders>Guernsey; Henley Hawks>Henley; Oxford Harlequins>Oxford; Hull Ionians>Hull; Sheffield Tigers>Sheffield; Preston Grasshoppers>Preston; Luctonians>Kingsland; Taunton Titans>Taunton; Hornets>Weston-super-Mare; Old Redcliffians>Brislington
+Exeter University>Exeter; University of Exeter>Exeter; Loughborough Students>Loughborough; Bath University>Claverton Down; Loughborough University>Loughborough; Loughborough II>Loughborough; Nottingham University>Nottingham; Durham University>Durham
+Cardiff Metropolitan>Cyncoed; Hartpury University>Hartpury; Cardiff University>Cathays; Leeds Beckett>Headingley; Swansea University>Swansea; Newcastle University>Newcastle; Edinburgh University>Edinburgh; Nottingham Trent>Nottingham; Strathclyde>Glasgow
+Manchester Met>Manchester; Leeds University>Leeds; Northumbria>Newcastle; Jersey Reds>Jersey; Gloucester-Hartpury>Gloucester; Loughborough Lightning>Loughborough; Firwood Waterloo>Blundellsands; Cheltenham Tigers>Cheltenham; Wasps FC>Acton; Wasps>Acton
+
+[sc en solo]
+Currie Chieftains>Currie; Heriot’s>Goldenacre; Watsonians>Myreside; GHA>Giffnock; Glasgow Hawks>Glasgow; Edinburgh Academicals>Stockbridge; Glasgow Academicals>Anniesland; Marr>Troon; Jed-Forest>Jedburgh; Gala>Galashiels; Gordonians>Aberdeen
+Glasgow High Kelvinside>Glasgow; Highland>Inverness; Stewart’s Melville>Inverleith; Howe of Fife>Cupar; Preston Lodge>Prestonpans; Dumfries Saints>Dumfries; West of Scotland>Milngavie; Allan Glen’s>Bishopbriggs; Aberdeen Grammar>Rubislaw; Strathmore>Forfar
+Hillhead Jordanhill>Jordanhill; Cartha Queens Park>Pollok; Ardrossan Academicals>Ardrossan; Strathendrick>Fintry; Dalziel>Motherwell; Oban Lorne>Oban; Greenock Wanderers>Greenock; Murrayfield Wanderers>Roseburn; Ross High>Tranent; Portobello FP>Portobello
+Grangemouth Stags>Grangemouth; Mackie>Stonehaven; Howe Crusaders>Cupar; Panmure>Broughty Ferry; Boroughmuir>Meggetland; Edinburgh Northern>Edinburgh; Hawick>Hawick=
+
+[wa en solo]
+Cardiff RFC>Cardiff; Newport RFC>Newport; RGC 1404>Colwyn Bay; Carmarthen Quins>Carmarthen; Bridgend Ravens>Bridgend; Llanelli Wanderers>Llanelli; Cardiff Met>Cyncoed; Glamorgan Wanderers>Ely; St Peter’s>Roath; St Joseph’s>Gabalfa; Bridgend Athletic>Bridgend
+Tata Steel>Margam; Newport HSOB>Newport; CR Cymry Caerdydd>Pontcanna; Cambrian Welfare>Clydach Vale; Aberavon Quins>Port Talbot; Neath Athletic>Neath; Aberavon Green Stars>Aberavon; Carmarthen Athletic>Carmarthen; Tenby United>Tenby; Swansea Uplands>Swansea
+Lampeter Town>Lampeter; Maesteg Quins>Maesteg; Llanelli RFC>Llanelli Red & White=; Abertillery BG>Abertillery; St Albans>Tremorfa
+
+[ie ief en solo]
+St Mary’s College>Templeogue; Lansdowne>Ballsbridge; Terenure College>Terenure; Cork Constitution>Cork; Young Munster>Limerick; Old Belvedere>Donnybrook; UCD>Belfield; Nenagh Ormond>Nenagh; Old Wesley>Donnybrook; Dublin University>College Park
+Instonians>Shaw’s Bridge; Garryowen>Dooradoyle; Highfield>Bishopstown; Blackrock College>Stradbrook; City of Armagh>Armagh; UCC>Mardyke; Queen’s University>Upper Malone; MU Barnhall>Leixlip; Shannon>Limerick; Corinthians>Galway; Wanderers>Merrion
+Old Crescent>Rosbrien; Galwegians>Galway; UL Bohemian>Annacotty; Rainey Old Boys>Magherafelt; Buccaneers>Athlone; Bective Rangers>Donnybrook; Thomond>Limerick; Dolphin>Cork; Belfast Harlequins>Belfast; Railway Union>Sandymount; Cooke>Belfast
+
+[cef en solo]
+Wolfhounds>East Ireland=; Clovers>West Ireland=; Gwalia Lightning>South Wales=; Brython Thunder>West Wales=
+
+[au auf en solo]
+Sydney University>Camperdown; Western Sydney Two Blues>Parramatta; Hunter Wildfires>Newcastle; Colleagues>Woollahra; UNSW>Kensington; St Patrick's Sydney>Strathfield; Forest>Frenchs Forest; Sydney Irish>Sydney; Briars>Concord; Brothers Brisbane>Albion
+Easts Brisbane>Coorparoo; Norths Brisbane>Nundah; Wests Brisbane>Toowong; University of Queensland>St Lucia; Bond University>Robina; Souths Brisbane>Annerley; GPS Brisbane>Ashgrove; Tuggeranong Vikings>Tuggeranong; Canberra Royals>Canberra
+Queanbeyan Whites>Queanbeyan; Gungahlin Eagles>Gungahlin; Uni-Norths Owls>Canberra; Wests Canberra>Jamison; Southern Lions>Cockburn; Associates Perth>Swanbourne; UWA>Crawley; Wests Scarborough>Scarborough; Joondalup Brothers>Joondalup
+Perth Bayswater>Bayswater; Power House>Albert Park; Melbourne Harlequins>Melbourne; Melbourne Unicorns>Port Melbourne; Melbourne University>Parkville; Kiwi Hawthorn>Hawthorn; Brighton Adelaida>Brighton; Southern Suburbs Adelaida>South Adelaide
+Old Collegians>Adelaide; Barossa Rams>Barossa; University of Newcastle>Callaghan; Merewether Carlton>Merewether; Wanderers Newcastle>Newcastle; Hamilton Hawks>Hamilton; Maitland Blacks>Maitland; University Pirates>Darwin; Casuarina Cougars>Casuarina
+Darwin Dragons>Darwin; South Darwin Rabbitohs>South Darwin; Palmerston Crocs>Palmerston; Penrith Emus>Penrith
+
+[nz nzf en solo]
+Auckland University>Auckland City; Grammar TEC>Remuera; Marist Auckland>Mount Wellington; Pakuranga United>Pakuranga; College Rifles>Remuera; Suburbs Auckland>Avondale; Manukau Rovers>Māngere; Hutt Old Boys Marist>Lower Hutt; Upper Hutt Rams>Upper Hutt
+Old Boys University>Kelburn; Oriental-Rongotai>Kilbirnie; Marist St Pats>Hataitai; Wellington FC>Wellington City; Northern United>Porirua; Marist Albion>Edgeware; Canterbury University>Ilam; Lincoln University>Lincoln; HSOB>Hagley Park
+Burnside Christchurch>Burnside; Christchurch FC>Christchurch; Hamilton Marist>Hamilton; Hamilton Old Boys>Hamilton; Waikato University>Hillcrest; Fraser Tech>Hamilton; Morrinsville Sports>Morrinsville; Te Awamutu Sports>Te Awamutu; Greerton Marist>Greerton
+Te Puke Sports>Te Puke; Tauranga Sports>Tauranga; Ardmore Marist>Ardmore; Harbour Dunedin>Port Chalmers; Southern Dunedin>South Dunedin; Dunedin FC>Dunedin; Otago University>North Dunedin; Zingari-Richmond>Dunedin; Alhambra-Union>Dunedin
+Napier Old Boys Marist>Napier; Napier Pirate>Napier; Napier Tech>Napier; MAC>Flaxmere; Kia Toa>Palmerston North; Massey University>Palmerston North; Old Boys Marist Palmerston>Palmerston North; College Old Boys>Palmerston North; Feilding OB-Oroua>Feilding
+Bulls Manawatū>Sanson; New Plymouth Old Boys>New Plymouth; Tukapa>Westown; Inglewood United>Inglewood; Eastern Northern>Gore; Pirates-Old Boys>Invercargill; Marist Invercargill>Invercargill; Star Invercargill>Invercargill; Blues Invercargill>Invercargill
+Western Sharks>Dargaville; Old Boys Marist Whangārei>Whangārei; Nelson Marist>Nelson; Waimea Old Boys>Richmond; Matatū>Christchurch; Hurricanes Poua>Wellington City; Chiefs Manawa>Hamilton
+
+[us usf en solo]
+Saint Mary's>Moraga; Cal Poly>San Luis Obispo; Long Beach State>Long Beach; Sacramento State>Sacramento; San Diego State>San Diego; UC Santa Barbara>Santa Barbara; UC Santa Cruz>Santa Cruz; UC Davis>Davis; BYU>Provo; Utah>Salt Lake City; Colorado>Boulder
+Air Force>Colorado Springs; Colorado State>Fort Collins; Utah State>Logan; Wyoming>Laramie; Utah Valley>Orem; Navy>Annapolis; Army>West Point; Life University>Marietta; Mary Washington>Fredericksburg; St. Thomas>Houston; Penn State>State College
+Southern Virginia>Buena Vista; Mount St. Mary's>Emmitsburg; California>Berkeley; Arizona>Tucson; Grand Canyon>Phoenix; UCLA>Westwood; Western Washington>Bellingham; St. Bonaventure>Olean; Queens>Charlotte; Walsh>North Canton; Belmont Abbey>Belmont
+Brown>Providence; Dartmouth>Hanover; American International>Springfield; Fordham>The Bronx; Siena>Loudonville; Harvard>Cambridge; Iona>New Rochelle; Marian>Indianapolis; Thomas More>Crestview Hills; Southern Nazarene>Bethany; Aquinas>Grand Rapids
+Indiana Tech>Fort Wayne; Iowa Central>Fort Dodge; Drury>Springfield; Old Blue>Manhattan; Mystic River>Malden; NYAC>Pelham; Life>Marietta; Life West>Hayward; Olympic Club>San Francisco; Boise United>Boise; OMBAC>Mission Bay; Old Aztecs>San Diego
+Oceanside Chiefs>Oceanside; Austin Blacks>Austin; Austin Huns>Austin; Dallas Harlequins>Dallas; Houston Athletic>Houston; Rocky Gorge>Laurel; Schuylkill River>Philadelphia; NOVA>Northern Virginia; Potomac Exiles>Potomac; Washington Irish>Washington DC
+Baltimore Chesapeake>Baltimore; St. Louis Bombers>St. Louis; Detroit Tradesmen>Detroit; Chicago Lions>Chicago; Chicago Griffins>Chicago; Chicago Blaze>Chicago; Indianapolis Impalas>Indianapolis; Metropolis>Minneapolis; Cincinnati Wolfhounds>Cincinnati
+Kansas City Blues>Kansas City; Pittsburgh Forge>Pittsburgh; Lindenwood>St. Charles; Arkansas State>Jonesboro; Ohio State>Columbus; Davenport>Caledonia; McKendree>Lebanon; Indiana>Bloomington; Notre Dame>South Bend; Michigan>Ann Arbor
+Purdue>West Lafayette; Wisconsin>Madison; Illinois>Champaign; Michigan State>East Lansing; Arizona State>Tempe; USC>Los Angeles; Northern Arizona>Flagstaff; Loyola Marymount>Westchester; Claremont Colleges>Claremont; UTEP>El Paso; San José State>San José
+Cal Poly Humboldt>Arcata; Chico State>Chico; Fresno State>Fresno; Nevada>Reno; San Francisco State>San Francisco; American River>Carmichael; Washington>Seattle; Washington State>Pullman; Oregon State>Corvallis; Oregon>Eugene; Central Washington>Ellensburg
+Iowa State>Ames; Iowa>Iowa City; Wayne State>Wayne; Principia>Elsah; Minnesota>Minneapolis; Loyola New Orleans>New Orleans; Texas A&M>College Station; Tulane>New Orleans; Florida State>Tallahassee; LSU>Baton Rouge; Florida>Gainesville
+Florida Atlantic>Boca Raton; Millennia Atlantic>Doral; UCF>Orlando; South Florida>Tampa; Embry-Riddle>Daytona Beach; Virginia Tech>Blacksburg; Duke>Durham; App State>Boone; NC State>Raleigh; North Carolina>Chapel Hill; Denver Onyx>Denver
+Bay Breakers>San Francisco; Twin Cities Gemini>Minneapolis; New York Exiles>New York; Boston Banshees>Boston; Chicago Tempest>Chicago; Stanford>Palo Alto; Gonzaga>Spokane; Cal State Monterey Bay>Seaside
+
+[ca en solo]
+UBCOB Ravens>Vancouver; UVic Victoria>Victoria; UBC Vancouver>Point Grey; Meraloma>Kitsilano; Castaway Wanderers>Oak Bay; Pacific Pride>Langford; Brantford Harlequins>Brantford; Burlington Centaurs>Burlington; Aurora Barbarians>Aurora; Crusaders>Oakville
+Toronto Scottish>Toronto; London St. George's>London Ontario; Rugby Club de Montréal>Montréal; Club de Québec>Québec; Montreal Irish>Montréal; Queen's>Kingston; Western>London Ontario; Brock>St. Catharines; McMaster>Hamilton; ÉTS>Griffintown
+McGill>Montréal; Bishop's>Lennoxville; Concordia>Montréal
+
+[za zaf en solo]
+Tuks>Pretoria; NWU>Potchefstroom; Maties>Stellenbosch; UJ>Johannesburg; UCT>Rondebosch; Shimlas>Bloemfontein; Emeris>Johannesburg Crimson=; CUT>Bloemfontein; Wits>Braamfontein; WSU>Mthatha; UWC>Bellville; NMU>Gqeberha; UKZN>Pietermaritzburg; CPUT>Cape Town
+UFH>Alice; SBU Mbombela>Mbombela; Villager>Claremont; Hamiltons>Green Point; SK Walmers>Camps Bay; Cape Town University>Rondebosch; Primrose>Kenilworth; Western Cape University>Bellville; Van der Stel-Evergreens>Stellenbosch; Pretoria University>Hatfield
+Naka Bulls>Pretoria; Pretoria Harlequins>Groenkloof; Grizzlies>Pretoria; TUT>Pretoria; Northam Rhinos>Northam; Pirates Johannesburgo>Greenside; Pukke>Potchefstroom; Raiders Johannesburgo>Robertsham; Wanderers Johannesburgo>Illovo
+Kruisfontein United>Kruisfontein; PE Harlequins>Gqeberha; Gardens>Kirkwood; Trying Stars>Somerset East; Park>Gqeberha; Brumbies EP>Gqeberha; Progress>Uitenhage; Madibaz>Summerstrand; Star of Hope>Paterson; Hankey Villagers>Hankey
+Walter Sisulu University>Mthatha; East London Police>East London; Fort Hare University>Alice; Young Leopards>East London; Swallows>East London; Komga United>Komga; Buffs>East London; Breakers East London>East London; Moonlight>Eastern Cape
+Fort Beaufort United>Fort Beaufort; Old Boys East London>East London; Walter Sisulu Eagles>Mthatha; Roses United>Wellington; Robertson Town>Robertson; Villagers Worcester>Worcester; Safcol United>Grabouw; Hillcrest United>Hillcrest; Delicious>Ceres
+Vanrhynsdorp Eagles>Vanrhynsdorp; Bloemfontein Police>Bloemfontein; Bloemfontein Collegians>Bloemfontein; Aliwal Buffels>Aliwal North; Free State Agriculture>Bloemfontein; SWD Eagles>George; Valke>Kempton Park; Griffons>Welkom
+Eastern Province Elephants>Gqeberha; Leopards>Potchefstroom; Border Bulldogs>East London; Northam Wolves>Northam; Welkom RC>Welkom; Welkom Rovers>Welkom; College Rovers>Durban; Durban Crusaders>Durban; Falcons>Kempton Park; Kings de Port Elizabeth>Gqeberha
+Bulls Daisies>Pretoria; Boland Dames>Paarl; Eastern Province Queens>Gqeberha; Border Ladies>East London; Limpopo Blue Bulls>Polokwane; SWD Eagirls>George
+
+[ke en solo]
+Kabras>Kakamega; KCB>Ruaraka; Menengai Oilers>Menengai; Strathmore Leos>Madaraka; KU Blak Blad>Kahawa; Daystar Falcons>Athi River; Kenya Harlequin>Ngong Road; Nondescripts>Jamhuri Park; Impala Nairobi>Nairobi; Mwamba>Nairobi; JKUAT Cougars>Juja
+MMUST>Kakamega; Pirates Nairobi>Nairobi; Catholic Monks>Lang’ata; NYS Spades>Ruaraka; Homeboyz>Nairobi; Mean Machine>Nairobi; Zetech Oaks>Ruiru; AP Warriors>Embakasi; Kenya Prisons>Nairobi
+
+[ug en solo]
+Black Pirates>Kampala; Buffaloes Kampala>Kampala; Heathens>Kampala; Impis>Kampala; Kobs>Kampala; Victoria Sharks>Entebbe; Mongers>Entebbe; Walukuba Barbarians>Walukuba; Hippos>Jinja; Rhinos Kampala>Kampala; Kakira Simbas>Kakira; Warriors Kampala>Kampala
+
+[na en solo]
+Wanderers Windhoek>Windhoek; United Windhoek>Windhoek; Kudus>Walvis Bay; UNAM>Windhoek; Dolphins>Walvis Bay; Reho Falcon>Rehoboth
+
+[mg fr]
+Cosfa>Antananarivo; Uscar>Antananarivo; CEA Andranomanalina>Andranomanalina; FTM Manjakaray>Manjakaray; TFMA>Antananarivo; TFA>Antananarivo; FFFB>Antananarivo; UASC>Antananarivo; Mang'art>Antananarivo; TAM>Antananarivo; STM>Antananarivo
+
+[zm en solo]
+Mufulira Leopards>Mufulira; Green Buffaloes>Lusaka; Red Arrows>Lusaka; Diggers>Kitwe; Green Eagles>Choma; Kansanshi>Solwezi; Nkwazi>Lusaka; Kitwe Playing Fields>Kitwe
+
+[bw en solo]
+BDF Cheetahs>Gaborone; Jwaneng Wildebeests>Jwaneng; Gaborone Hogs>Gaborone; UB Rhinos>Gaborone; Canon Jaguars>Gaborone; BIUST>Palapye; BU Ryders>Gaborone

@@ -13,7 +13,7 @@ test('las franquicias argentinas salen con su plantel 2027, cada uno en su puest
         const all = t.players.map((p) => `${p.first} ${p.last}`); assert.equal(new Set(all).size, all.length, id);
         for (const p of t.players) { assert.ok(real(id).has(`${p.first} ${p.last}`), `${id}: ${p.first} ${p.last}`); assert.ok(SRA_SQUADS[id][p.pos]!.some((q) => q.last === p.last && q.first === p.first)); assert.ok(!Array.isArray(p.from)); }
     }
-    assert.equal(toMatchTeam('rugby', club('club-dogos-xv')).players[14].last, 'Soler');
+    assert.equal(toMatchTeam('rugby', club('club-dogos-xv')).players[14].last, 'Siler');
 });
 
 test('los equipos quedan parejos, con el campeón arriba, y cada jugador con su valoración', () => {
@@ -36,9 +36,9 @@ test('el Modo carrera con una franquicia arranca con 26 jugadores de verdad y se
     }
 });
 
-test('se nombra con inicial y apellido', () => {
-    assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel' }), 'J. Pérez Rachel'); assert.equal(nameOf({ first: '', last: 'Soler' }), 'Soler'); assert.equal(nameOf({ first: 'ángel', last: 'Ríos' }), 'Á. Ríos');
-    assert.deepEqual([['Nicolás', 'Revol Pitt'], ['Gino', 'Di Capua'], ['Ana', 'De la Torre Gómez'], ['Mateo', 'Soler']].map(([first, last]) => boardName({ first, last })), ['N. Revol', 'G. Di Capua', 'A. De la Torre', 'M. Soler']);
+test('se nombra con el apellido, y con la inicial si el nombre lo puso alguien', () => {
+    assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel' }), 'Pérez Rachel'); assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel', ini: 1 }), 'J. Pérez Rachel'); assert.equal(nameOf({ first: '', last: 'Soler' }), 'Soler'); assert.equal(nameOf({ first: 'ángel', last: 'Ríos', ini: 1 }), 'Á. Ríos');
+    assert.deepEqual([['Nicolás', 'Revol Pitt'], ['Gino', 'Di Capua'], ['Ana', 'De la Torre Gómez'], ['Mateo', 'Soler']].map(([first, last]) => boardName({ first, last, ini: 1 })), ['N. Revol', 'G. Di Capua', 'A. De la Torre', 'M. Soler']);
 });
 
 test('las siete llevan su camiseta y la alternativa de verdad cuando se confunden', () => {
