@@ -18,3 +18,8 @@
 .art { display: block; height: clamp(64px, 20cqh, 170px); margin-bottom: 14px; } .art > * { height: 100% !important; width: auto !important; max-width: 100%; }
 @container (min-width: 1000px) and (min-height: 560px) { .page .rows { gap: 22px; } .page .rows li { grid-template-columns: 120px minmax(0, 1fr); gap: 22px; } .page .rows strong { font-size: 24px; } .page .rows div > span { font-size: 19px; } .page .keys kbd { min-width: 46px; padding: 11px 12px; font-size: 20px; } .page .steps { gap: 24px; } .page .steps li { font-size: 22px; grid-template-columns: 48px minmax(0, 1fr); gap: 20px; } .page .steps li::before { width: 48px; height: 48px; font-size: 22px; } }
 .lang { margin-left: auto; } .lang button { min-height: 44px; padding: 0 14px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 10px; }
+
+.mando { display: grid; gap: 12px; margin-bottom: 12px; padding: 14px; background: var(--card); border-radius: 12px; } .mando p { margin: 0; font-weight: 700; }
+.mando > div:not([role]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .mando strong { font-size: 19px; font-weight: 900; }
+.mando > div > button { min-height: 44px; padding: 0 14px; font-weight: 800; color: #14201b; background: #ffe14d; border: 0; border-radius: 8px; } .mando > div > button:first-of-type { margin-left: auto; }
+.paso { display: grid; justify-items: center; gap: 12px; margin-bottom: 14px; padding: 22px 14px; text-align: center; color: #14201b; background: #fff; border-radius: 12px; } .paso strong { font-size: 28px; font-weight: 900; line-height: 1.05; } .paso small { font-size: 15px; font-weight: 700; }

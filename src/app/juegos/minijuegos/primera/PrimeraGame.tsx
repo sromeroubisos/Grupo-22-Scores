@@ -41,6 +41,7 @@ import TeamEditor from './TeamEditor';
 import Vintage from './Vintage';
 import { onBand, pasar } from './paso';
 import { useJoystick } from './joystick';
+import { AvisoJoystick } from './ConfigurarJoystick';
 import { BigCrest, Crest, useBack, useBackRoot, useNoPull } from './ui';
 import { Shield } from './Shield';
 import s from './game.module.css';
@@ -141,7 +142,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     const LABEL: Partial<Record<Screen, string>> = { hola: 'Bienvenida', quick: 'Partido rápido', cup: 'Copas', practice: 'Tutorial', seven: 'Seven', tour: 'Circuito de seven', club: 'Mi Club', pro: 'Modo carrera', nations: 'Selecciones', vintage: 'Vintage', leagues: 'Ligas propias', teams: 'Mis equipos', edits: 'Editar clubes', divisions: 'Ligas y divisiones', logos: 'Pack de logos', crear: 'Crear', jugador: 'Crear un jugador', comunidad: 'Comunidad', daily: 'Desafío del día', intro: 'Cómo se juega', perfil: 'Tu perfil', debut: 'Partido tutorial', recorrido: 'Qué tiene el juego' };
     const tile = (id: Screen, sub: string, art?: ReactNode, main?: boolean) => <button type="button" className={k.tile} data-main={main || undefined} data-side={art ? true : undefined} disabled={!save} onClick={() => enter(id)}>{art && <span className={k.art} aria-hidden="true">{art}</span>}<strong>{LABEL[id]}</strong>{sub && <span>{sub}</span>}</button>;
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
-    return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' ? { visibility: 'hidden' } : undefined}>{raro && <p className={s.raro} role="status">Este joystick no se reconoce. Probá con uno de Xbox o de PlayStation.</p>}
+    return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' ? { visibility: 'hidden' } : undefined}><AvisoJoystick raro={raro} />
         {wipe && <span key={wipe.n} className={s.wipe} data-franja data-back={wipe.back || undefined} aria-hidden="true" onAnimationEnd={() => setWipe(null)} />}
         {lista}
         {screen !== 'home' && <h1 className={s.sr}><span translate="no">Primera {sport === 'rugby' ? 'Rugby' : 'Hockey'}</span>: <span>{LABEL[screen]}</span></h1>}

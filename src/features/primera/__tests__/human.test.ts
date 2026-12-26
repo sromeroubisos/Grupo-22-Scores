@@ -40,7 +40,7 @@ test('la mano que lleva la pelota no la atraviesa', () => {
 
 test('toda pose da números finitos', () => {
     const { meta } = read(humanFiles('f', 0).bodies[0]);
-    for (const anim of ['move', 'pass', 'kick', 'dive', 'save', 'fall', 'bind', 'jump', 'grab', 'joy', 'sad', 'swing', 'trap', 'ready'] as View['anim'][]) for (const at of [0, 0.1, 0.4, 1]) {
+    for (const anim of ['move', 'pass', 'kick', 'dive', 'save', 'fall', 'bind', 'jump', 'grab', 'joy', 'sad', 'swing', 'trap', 'ready', 'amague', 'fend'] as View['anim'][]) for (const at of [0, 0.1, 0.4, 1]) {
         const c = new Crew(meta); c.begin(1); c.add(batches(), view({ anim, at, vx: 3 }), 'hockey', dress, false, true, null);
         assert.equal(c.n, 1); assert.ok(c.data.subarray(0, HROW * 4).every(Number.isFinite), `${anim} ${at}`);
     }

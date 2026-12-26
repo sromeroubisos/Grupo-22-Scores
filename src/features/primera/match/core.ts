@@ -9,10 +9,10 @@ import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, t
 export const DT = 1 / 60;
 export type Side = 0 | 1;
 export type Anim = 'move' | 'pass' | 'kick' | 'dive' | 'fall' | 'bind' | 'jump' | 'joy' | 'sad' | 'swing' | 'trap' | 'save' | 'grab' | 'ready'
-    | 'step' | 'fend' | 'charge' | 'lift' | 'drop' | 'up' // rugby: amague, mano en la cara, levantador del line, levantarse del piso
+    | 'step' | 'amague' | 'fend' | 'charge' | 'lift' | 'drop' | 'up' // rugby: amague, mano en la cara, levantador del line, levantarse del piso
     | 'dribble' | 'boot' | 'foot' | 'flick' | 'back' | 'scoop' | 'drag'; // hockey: regate, patada de la arquera, pie, arrastrada, revés, picada
 /** Los gestos cortos se terminan solos. En segundos. */
-export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, fend: 0.62, charge: 0.6, dribble: 0.46, boot: 0.55, foot: 0.9, pass: 0.5, kick: 0.75, flick: 0.55, back: 0.5, scoop: 0.6, drag: 0.5, drop: 0.95 };
+export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, amague: 0.5, fend: 0.62, charge: 0.6, dribble: 0.46, boot: 0.55, foot: 0.9, pass: 0.5, kick: 0.75, flick: 0.55, back: 0.5, scoop: 0.6, drag: 0.5, drop: 0.95 };
 /** Cuánto antes de volver a jugar empieza a levantarse el que está en el piso, en segundos: el que tackleó, más rápido que el que cayó. */
 export const UP = { dive: 0.5, fall: 0.74 };
 /** El que cayó agarrado sigue con el otro hasta tocar el piso (`t`, en segundos) y ahí lo frena el pasto: cuánta velocidad conserva por paso antes y después, y cuántos metros hace en total por cada metro por segundo. */
@@ -56,6 +56,7 @@ export interface Input {
     side?: number; far?: boolean; pass?: boolean;
     /** Qué patada pide el joystick, que tiene un botón para cada una. Sin esto decide cuánto se apretó. */ pie?: Pie;
     /** La finta con el stick derecho: para qué lado de la cancha, en z. */ paso?: number;
+    /** Amague de pase: para qué lado, en z; 0 deja que elija el juego. */ amague?: number; /** El golpe de `e` es con la mano, no con el hombro. */ mano?: boolean;
     /** Cuánto se abre la patada al arrastrar el botón, de -1 a 1 en z. Sin esto, manda el stick. */
     az?: number;
 }

@@ -7,7 +7,8 @@ export type Accion = 'a' | 'b' | 'c' | 'x2' | 'x3' | 'pl' | 'pr';
 /** Las tres patadas de juego. Sin pedir ninguna, un toque es rastrón y mantenido va al aire. */
 export type Pie = 'aire' | 'rastron' | 'globo';
 export type Situacion = 'ataque' | 'armar' | 'ingoal' | 'suelta' | 'defensa' | 'ruck' | 'pesca' | 'salida' | 'maul' | 'saque' | 'opciones' | 'uno' | 'patear' | 'bocha';
-export type Marca = 'xbox' | 'ps';
+/** Los botones se llaman distinto en cada PlayStation: `ps` es el DualShock 4. */
+export type Marca = 'xbox' | 'ps3' | 'ps' | 'ps5';
 type Mapa = Partial<Record<number, [Accion, Pie?]>>;
 
 const PASES: Mapa = { 4: ['pl'], 5: ['pr'] };
@@ -47,7 +48,8 @@ export function situacionDe(sport: Sport, q: { phase: string; labels: string[]; 
     }
 }
 
-const NOMBRE: Record<Marca, string[]> = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'LS', 'RS'], ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3'] };
+const PS = (select: string, start: string) => ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', select, start, 'L3', 'R3'];
+const NOMBRE: Record<Marca, string[]> = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'LS', 'RS'], ps3: PS('Select', 'Start'), ps: PS('Share', 'Options'), ps5: PS('Create', 'Options') };
 /** Cómo se llama el botón que hace eso ahora. Vacío si en ese momento no lo hace ninguno. */
 export function nombreDe(en: Situacion, que: Accion, marca: Marca, pie?: Pie): string {
     const i = Object.keys(MANDO[en]).map(Number).find((k) => { const q = MANDO[en][k]!; return q[0] === que && (!pie || q[1] === pie); });
@@ -56,7 +58,7 @@ export function nombreDe(en: Situacion, que: Accion, marca: Marca, pie?: Pie): s
 /** Un cartel escrito con los nombres de Xbox, con los de este joystick. */
 export function rotulo(t: string, marca: Marca): string {
     if (marca === 'xbox') return t;
-    const i = NOMBRE.xbox.indexOf(t); if (i >= 0 && t !== 'RS' && t !== 'LS') return NOMBRE.ps[i];
-    return t.replace(/\b(LB|RB|LT|RT)\b/g, (q) => NOMBRE.ps[NOMBRE.xbox.indexOf(q)]);
+    const i = NOMBRE.xbox.indexOf(t); if (i >= 0 && t !== 'RS' && t !== 'LS') return NOMBRE[marca][i];
+    return t.replace(/\b(LB|RB|LT|RT)\b/g, (q) => NOMBRE[marca][NOMBRE.xbox.indexOf(q)]);
 }
-export const marcaDe = (id: string): Marca => (/054c|playstation|dualshock|dualsense/i.test(id) ? 'ps' : 'xbox');
+export { marcaDe } from './mapas.ts';

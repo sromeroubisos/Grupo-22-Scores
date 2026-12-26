@@ -9,6 +9,7 @@ import Guide from './Guide';
 import { WORDS, type Chapter } from './guideText';
 import { rotulo } from '@/features/primera/match/mando';
 import { laMarca } from './joystick';
+import { ElJoystick, useCambio } from './ConfigurarJoystick';
 import MatchScreen, { doneSteps, GOAL, HELP, STEPS } from './MatchScreen';
 import { Rail, type IconName } from './menu';
 import s from './game.module.css';
@@ -26,6 +27,7 @@ const coarse = () => matchMedia('(pointer: coarse)').matches;
 /** El tutorial: las lecciones de cancha, las jugadas para practicar y cómo funciona cada cosa. */
 export default function PracticeMode({ sport, onDebut, onPlay, onBack }: { sport: Sport; /** El partido tutorial, otra vez. */ onDebut: () => void; onPlay: () => void; onBack: () => void }) {
     const [on, setOn] = useState<{ id: Practice; label: string; seed: number; from?: number } | null>(null);
+    const cambio = useCambio();
     const [part, setPart] = useState<Part>('cancha'), [done, setDone] = useState(() => doneSteps(sport));
     const gender = sport === 'hockey' ? 'f' : 'm', team = (id: string) => toMatchTeam(sport, CLUBS[sport].find((c) => c.id === id)!), guide = on?.from !== undefined;
     const quit = () => { setDone(doneSteps(sport)); setOn(null); };
@@ -39,7 +41,7 @@ export default function PracticeMode({ sport, onDebut, onPlay, onBack }: { sport
                 <ol className={m.steps}>{steps.map(([id, title], i) => <li key={id}><button type="button" data-done={done.includes(id) || undefined} onClick={() => begin(i)}><b>{i + 1}</b><strong>{title}</strong><small>{done.includes(id) ? 'Hecha' : 'Sin hacer'}</small></button></li>)}</ol>
                 <button type="button" className={s.go} onClick={() => begin(Math.max(0, next))}>{next < 0 ? 'Hacerlas de nuevo' : next === 0 ? 'Empezar' : `Seguir por la ${next + 1}`}</button> <button type="button" className={s.alt} onClick={onDebut}>Partido tutorial</button></div>}
             {part === 'jugadas' && <div className={m.drills}>{PRACTICES[sport].map((p) => <button key={p.id} type="button" onClick={() => setOn({ id: p.id, label: p.label, seed: Math.floor(Math.random() * 2 ** 31) })}><strong>{p.label}</strong><span>{p.hint}</span></button>)}</div>}
-            {part === 'controles' && <><TodosLosBotones sport={sport} /><table className={m.keys}>{!coarse() && <thead><tr><td /><th scope="col">Teclado</th><th scope="col">Joystick</th></tr></thead>}<tbody>{HELP[sport].filter((q) => !coarse() || q[3]).map(([what, key, pad, touch]) => <tr key={what}><th scope="row">{what}</th>{coarse() ? <td>{touch}</td> : <><td>{key || '-'}</td><td>{rotulo(pad, laMarca())}</td></>}</tr>)}</tbody></table></>}
+            {part === 'controles' && <><ElJoystick /><TodosLosBotones key={cambio} sport={sport} /><table className={m.keys}>{!coarse() && <thead><tr><td /><th scope="col">Teclado</th><th scope="col">Joystick</th></tr></thead>}<tbody>{HELP[sport].filter((q) => !coarse() || q[3]).map(([what, key, pad, touch]) => <tr key={what}><th scope="row">{what}</th>{coarse() ? <td>{touch}</td> : <><td>{key || '-'}</td><td>{rotulo(pad, laMarca())}</td></>}</tr>)}</tbody></table></>}
             {part === 'glosario' && <><dl className={m.words}>{WORDS[sport].map(([w, d]) => <div key={w}><dt>{w}</dt><dd>{d}</dd></div>)}</dl><p className={s.note}>La forma de correr y de patear sale de movimientos de personas reales: mocap.cs.cmu.edu, base creada con fondos de la NSF (EIA-0196217).</p></>}
             {CHAPTERS[part]?.map(([title, id], _, l) => <div key={id} className={m.chapter}>{l.length > 1 && <h3>{title}</h3>}<Guide sport={sport} chapter={id} /></div>)}
         </div>

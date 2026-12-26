@@ -133,7 +133,7 @@ function getUp(p: Pose0, t: number, back: boolean) {
     p.armR = all(A.armR, B.armR, C.armR) as Pose0['armR']; p.armL = all(A.armL, B.armL, C.armL) as Pose0['armL']; p.legR = all(A.legR, B.legR, C.legR) as Pose0['legR']; p.legL = all(A.legL, B.legL, C.legL) as Pose0['legL'];
 }
 /** Gestos que no tocan las piernas, y golpes que las tocan solo si va despacio. */
-const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
+const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge', 'amague']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
 /** La pelota, para el que la espera. */
 export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }
 
@@ -490,6 +490,10 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 const w = CLAV[0] + 3; top = add(add(P[w], turn(Q[w], M.mano.r.nud), 0.7), turn(Q[w], M.mano.r.n), 0.026); const ax = unit(sub(tip, top)); if (!down) { this.hold(0, top, ax, [-0.6, -0.4, 0.7]); } tip = add(top, ax, 0.8); top = add(top, ax, -0.14);
                 if (tip[1] < g + 0.03) tip[1] = g + 0.03;
             }
+        } else if (!hk && holder && an === 'amague') {
+            // Las dos manos la sacan para el compañero y la vuelven a guardar.
+            const k = ease(v.at / 0.13) * (1 - ease((v.at - 0.27) / 0.18)), d = v.side || 1, X = unit(turn(T, [0.94, 0.34, 0])), at = from(P[SP3], [mix(0.3, 0.4, k), mix(0, 0.02, k), d * 0.2 * k]);
+            this.cup(0, at, X, turn(T, [0, 0.3, -1]), turn(T, [-0.5, -0.55, 0.65])); this.cup(1, at, X, turn(T, [0, 0.3, 1]), turn(T, [-0.5, -0.55, -0.65])); hr = hl = 2;
         } else if (!hk && holder && !['pass', 'kick', 'jump', 'drop'].includes(an)) {
             const X = unit(turn(T, tuck ? [0.8, 0.58, -0.14] : [0.94, 0.34, 0])), at = from(P[SP3], tuck ? [0.07, -0.03, 0.235] : [0.3, 0, 0]);
             // La mano se calcula desde la pelota: queda apoyada en el cuero, nunca adentro.

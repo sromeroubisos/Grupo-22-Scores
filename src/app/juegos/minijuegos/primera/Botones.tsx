@@ -6,6 +6,7 @@ import type { Sport } from '@/features/primera/data/model';
 import { nombreDe, rotulo, type Situacion } from '@/features/primera/match/mando';
 import { AYUDAS, type Ayuda, type Boton } from './ayudas';
 import { enUso, laMarca } from './joystick';
+import { Kbd } from './Kbd';
 import b from './botones.module.css';
 
 export type Device = 'keys' | 'pad' | 'touch';
@@ -22,7 +23,7 @@ function enMando(sport: Sport, ayuda: string, id: Boton): string[] {
 }
 /** El botón tal como se ve en el partido: un círculo en el celular, la tecla en la computadora. */
 function Tecla({ id, device, sport, ayuda }: { id: Boton; device: Device; sport: Sport; ayuda: string }) {
-    if (device !== 'touch') return <span className={b.keys}>{(device === 'pad' ? enMando(sport, ayuda, id) : TECLA[id]).map((q) => <kbd key={q}>{q}</kbd>)}</span>;
+    if (device !== 'touch') return <span className={b.keys}>{(device === 'pad' ? enMando(sport, ayuda, id) : TECLA[id]).map((q) => <Kbd key={q}>{q}</Kbd>)}</span>;
     return <span className={b.dot} data-k={id} aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
         {id === 'stick' || id === 'run' ? <><circle cx="12" cy="12" r="4" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></> : id === 'lados' ? <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" /> : id === 'opciones' ? <path d="M4 6h16M4 12h16M4 18h16" /> : <circle cx="12" cy="12" r="5" fill="currentColor" stroke="none" />}
     </svg></span>;

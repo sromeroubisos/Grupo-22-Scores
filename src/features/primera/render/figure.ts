@@ -168,6 +168,7 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
             p.legR = d > 0 ? inn : out; p.legL = d > 0 ? out : inn; p.open = d > 0 ? [0.1, 0.3 * k] : [0.3 * k, 0.1]; p.armL = [0.5, 0.95, 0.6];
             break;
         }
+        case 'amague': { const k = ease(t / 0.13) * (1 - ease((t - 0.27) / 0.18)); p.twist = -(v.side || 1) * 0.6 * k; p.lean = 0.3; p.armR = p.armL = [mix(0.6, 1.3, k), 0, mix(1.4, 0.3, k)]; break; }
         case 'fend': { const k = ease(t / 0.12) * (1 - ease((t - 0.46) / 0.16)); p.twist = -0.5 * k; p.lean = 0.3; p.armL = [mix(0.6, 2, k), -0.05, mix(1.4, 0.04, k)]; break; }
         case 'charge': { const k = ease(t / 0.1) * (1 - ease((t - 0.42) / 0.18)); p.twist = 0.6 * k; p.lean = mix(0.3, 0.78, k); p.head = -0.35 * k; p.h -= 0.07 * k; p.armL = [mix(0.6, 1.15, k), 0.12, mix(1.4, 1.75, k)]; p.armR = [mix(0.6, 1.1, k), 0.1, mix(1.4, 1.8, k)]; break; }
         case 'lift': { const k = ease(t / 0.3); p.lean = mix(0.35, -0.02, k); p.head = -0.45 * k; p.twist = 0; p.legR = [mix(0.8, 0.12, k), mix(1.2, 0.15, k)]; p.legL = [mix(0.8, -0.1, k), mix(1.2, 0.12, k)]; p.armR = [mix(1.2, 2.8, k), 0.1, 0.2]; p.armL = [mix(1.2, 2.8, k), 0.1, 0.2]; break; }

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { marcaDe, type Marca } from '@/features/primera/match/mando';
+import type { Marca } from '@/features/primera/match/mando';
+import { conocido, marcaDe, ordenar, type Lectura } from '@/features/primera/match/mapas';
 
 /* El joystick fuera de la cancha: el stick o la cruceta mueven el foco, A elige, B vuelve y los de arriba cambian de sección.
    Adentro del partido lo lee la pantalla del partido, que usa esto mismo para sus ventanas. */
@@ -11,8 +12,38 @@ export const laMarca = () => marca;
 /** Lo último que se tocó fue el joystick. */
 export const enUso = () => uso;
 export function usarJoystick(on: boolean) { uso = on; if (on) document.documentElement.dataset.joystick = ''; else delete document.documentElement.dataset.joystick; }
-const todos = () => [...(navigator.getGamepads?.() ?? [])].filter((g): g is Gamepad => !!g?.connected);
-export function elMando(): Gamepad | null { const g = todos().find((q) => q.mapping === 'standard') ?? null; if (g) marca = marcaDe(g.id); return g; }
+export const todos = () => [...(navigator.getGamepads?.() ?? [])].filter((g): g is Gamepad => !!g?.connected);
+
+/* Lo que la persona configuró, en este dispositivo: cómo se lee cada joystick y qué dibujos quiere ver. */
+export type Dibujos = 'auto' | 'xbox' | 'ps';
+interface Guardado { lecturas: Record<string, Lectura>; dibujos: Dibujos }
+const KEY = 'g22-primera-joystick'; let guardado: Guardado | null = null;
+function lo(): Guardado {
+    if (!guardado) { let q: Partial<Guardado> = {}; try { q = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { /* sin acceso: de fábrica */ } guardado = { lecturas: q.lecturas ?? {}, dibujos: q.dibujos ?? 'auto' }; }
+    return guardado;
+}
+function anotar(q: Partial<Guardado>) { guardado = { ...lo(), ...q }; try { localStorage.setItem(KEY, JSON.stringify(guardado)); } catch { /* dura lo que dure la página */ } dispatchEvent(new Event(CAMBIO)); }
+export const CAMBIO = 'g22-joystick';
+export const losDibujos = () => lo().dibujos;
+export const elegirDibujos = (dibujos: Dibujos) => anotar({ dibujos });
+export const configurado = (id: string) => !!lo().lecturas[id];
+export function guardarLectura(id: string, l: Lectura | null) { const q = { ...lo().lecturas }; if (l) q[id] = l; else delete q[id]; anotar({ lecturas: q }); }
+/** Mientras se configura uno, sus botones no mueven el menú. */
+let configurando = false; export const configurar = (on: boolean) => { configurando = on; };
+
+/** Lo que manda, en orden estándar: primero lo configurado a mano, después lo que ordena el navegador y después los de Sony que conocemos. */
+export function leer(g: Gamepad): Gamepad | null {
+    const l = lo().lecturas[g.id] ?? (g.mapping === 'standard' ? null : conocido(g)); if (!l) return g.mapping === 'standard' ? g : null;
+    return { ...ordenar(g, l), index: g.index, connected: true, timestamp: g.timestamp, vibrationActuator: g.vibrationActuator } as unknown as Gamepad;
+}
+let elegido = -1;
+/** El que se está usando. Con más de uno enchufado, manda el último que apretó algo. */
+export function elMando(): Gamepad | null {
+    let l = todos(); if (l.length > 1) l = l.filter((g) => leer(g)); const toca = (g: Gamepad) => leer(g)!.buttons.some((b) => b.pressed);
+    let g = l.find((q) => q.index === elegido) ?? l[0]; if (l.length > 1 && !toca(g)) g = l.find(toca) ?? g;
+    const q = g ? leer(g) : null; if (!q) return null;
+    elegido = q.index; const d = lo().dibujos, m = marcaDe(q.id); marca = d === 'auto' ? m : d === 'xbox' ? 'xbox' : m === 'xbox' ? 'ps' : m; return q;
+}
 
 /** Los botones apretados. El stick izquierdo cuenta como la cruceta: arriba, abajo, izquierda y derecha son 12, 13, 14 y 15. */
 export function apretados(g: Gamepad, stick = true): Set<number> {
@@ -68,16 +99,16 @@ export function navegar(root: Element, g: Gamepad, now: Set<number>, was: Set<nu
     }
 }
 
-/** Va una vez, en la raíz del juego. Devuelve si hay enchufado uno que el navegador no sabe leer. */
+/** Va una vez, en la raíz del juego. Devuelve si hay enchufado uno que no se sabe leer. */
 export function useJoystick(): boolean {
     const [raro, setRaro] = useState(false);
     useEffect(() => {
-        let raf = 0, was: Set<number> | null = null, timer = 0;
+        let raf = 0, was: Set<number> | null = null;
         const loop = () => {
             const g = elMando(); if (!g) { raf = 0; was = null; return; }
             raf = requestAnimationFrame(loop);
             const now = apretados(g), hit = (i: number) => now.has(i) && !!was && !was.has(i);
-            if (document.querySelector('[data-phase]') || document.hidden) { was = now; return; }
+            if (document.querySelector('[data-phase]') || document.hidden || configurando) { was = now; return; }
             if (now.size && !uso) usarJoystick(true);
             const page = document.querySelector('main[data-sport]'), root = [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.checkVisibility?.() !== false).pop() ?? page;
             // Al cambiar de pantalla o abrirse una ventana, lo principal ya queda marcado.
@@ -91,10 +122,10 @@ export function useJoystick(): boolean {
             }
             was = now;
         };
-        const mirar = () => { if (!raf && elMando()) raf = requestAnimationFrame(loop); const x = !elMando() && todos().some((g) => g.buttons.length > 3 && g.axes.length > 1); setRaro(x); clearTimeout(timer); if (x) timer = window.setTimeout(() => setRaro(false), 7000); };
+        const mirar = () => { if (!raf && elMando()) raf = requestAnimationFrame(loop); const x = !elMando() && todos().some((g) => g.buttons.length > 3 && g.axes.length > 1); setRaro(x); };
         const otro = (e: Event) => { if (e.isTrusted && uso) usarJoystick(false); };
-        mirar(); addEventListener('gamepadconnected', mirar); addEventListener('gamepaddisconnected', mirar); addEventListener('pointerdown', otro, true); addEventListener('keydown', otro, true);
-        return () => { cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('gamepadconnected', mirar); removeEventListener('gamepaddisconnected', mirar); removeEventListener('pointerdown', otro, true); removeEventListener('keydown', otro, true); usarJoystick(false); };
+        mirar(); addEventListener('gamepadconnected', mirar); addEventListener('gamepaddisconnected', mirar); addEventListener(CAMBIO, mirar); addEventListener('pointerdown', otro, true); addEventListener('keydown', otro, true);
+        return () => { cancelAnimationFrame(raf); removeEventListener(CAMBIO, mirar); removeEventListener('gamepadconnected', mirar); removeEventListener('gamepaddisconnected', mirar); removeEventListener('pointerdown', otro, true); removeEventListener('keydown', otro, true); usarJoystick(false); };
     }, []);
     return raro;
 }

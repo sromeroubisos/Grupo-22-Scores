@@ -180,6 +180,10 @@ export class RugbyMatch extends Match {
     private booked = new Set<string>(); // los que ya tienen amarilla: la segunda es roja
     private evade = 0;
     private evadeCd = 0;
+    /** El último esquive de frente fue con la mano. */
+    private palm = false;
+    /** Segundos en los que la defensa todavía se acuerda del último amague de pase. */
+    private sold = 0;
     /** Qué hace el botón según el stick: de costado es finta, derecho es choque. */
     private aBuf = 0;
     private safe = 0; // segundos de gracia después de romper un tackle
@@ -351,6 +355,7 @@ export class RugbyMatch extends Match {
         }
         if (this.evade > 0) this.evade -= DT;
         if (this.evadeCd > 0) this.evadeCd -= DT;
+        if (this.sold > 0) this.sold -= DT;
         if (this.fooled > 0) this.fooled -= DT;
         if (this.safe > 0) this.safe -= DT;
         this.aBuf = input.a.hit ? 0.3 : Math.max(0, this.aBuf - DT);
@@ -785,7 +790,8 @@ export class RugbyMatch extends Match {
         // Parado para el drop: la barra ya está, falta apretar.
         this.meter = set && this.canDrop(c) ? { kind: 'power', v: 0, label: 'Mantené Drop, apuntá y soltá en el verde', lo, hi: lo + 0.13 } : null;
         if (inp.c.hit && this.evadeCd <= 0) this.dodge(c, inp.paso || (Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : this.gapSide(c)));
-        else if (inp.e?.hit && this.evadeCd <= 0) this.dodge(c, 0);
+        else if (inp.e?.hit && this.evadeCd <= 0) this.dodge(c, 0, inp.mano);
+        else if (inp.amague !== undefined && this.evadeCd <= 0) this.feint(c, inp.amague);
         const s = inp.side || (Math.abs(inp.mz) > 0.3 ? Math.sign(inp.mz) : 0);
         const r = c.x * at < L ? this.receiver(c, s, inp.far || inp.a.held > 0.26 ? 2 : 1) : null;
         if ((inp.a.up || inp.pass) && !this.spent && c.x * at < L) { if (r) { this.throwTo(c, r); return; } if (inp.side) this.say('Nadie de ese lado'); }
@@ -825,10 +831,24 @@ export class RugbyMatch extends Match {
         return d && Math.abs(d.z - c.z) > 0.15 ? Math.sign(c.z - d.z) : c.z > 0 ? -1 : 1;
     }
     /** Finta (pisa para un costado) o choque (baja el hombro y va derecho). Las dos cansan. */
-    private dodge(c: Body, side: number) {
-        this.evade = 0.45; this.evadeCd = 1.5; c.side = side;
-        if (side) { c.vz += side * (3 + stepOf(c) * 2); c.vx *= 0.86; this.pose(c, 'step'); } else this.pose(c, 'charge');
+    private dodge(c: Body, side: number, palm = false) {
+        this.evade = 0.45; this.evadeCd = 1.5; c.side = side; this.palm = palm && !side;
+        if (side) { c.vz += side * (3 + stepOf(c) * 2); c.vx *= 0.86; this.pose(c, 'step'); } else this.pose(c, this.palm ? 'fend' : 'charge');
         c.st = Math.max(0.15, c.st - (side ? 0.02 : 0.05));
+    }
+    /**
+     * Amague de pase: la muestra para un lado y la guarda. El que viene se frena si le cree: cuentan las manos contra la marca,
+     * que haya alguien de verdad para recibirla y que no lo hayan visto recién.
+     */
+    private feint(c: Body, side: number) {
+        const at = this.att(c.team), to = this.receiver(c, side, 1), way = side || (to ? Math.sign(to.z - c.z) : this.gapSide(c));
+        this.pose(c, 'amague'); c.side = way; this.evadeCd = 1.3; c.vx *= 0.9; c.st = Math.max(0.15, c.st - 0.015);
+        for (const d of this.squad(other(c.team))) {
+            if (d.lock > 0 || Math.hypot(d.x - c.x, d.z - c.z) > 5.5 || (d.x - c.x) * at < -0.5) continue;
+            if (!this.rng.chance(clamp((to ? 0.42 : 0.12) + (c.man - d.def) * 0.9 - (this.sold > 0 ? 0.3 : 0), 0.05, 0.8))) continue;
+            d.lock = 0.5; d.cd = Math.max(d.cd, 0.6); d.vx *= 0.5; d.vz = d.vz * 0.5 + way * 1.6;
+        }
+        this.sold = 8;
     }
     /**
      * Cuánto le saca al tackle. La finta mide manos y velocidad contra la marca; el choque, físico contra físico,
@@ -836,6 +856,11 @@ export class RugbyMatch extends Match {
      */
     private escape(c: Body, d: Body, help: number) {
         if (c.side) return clamp(0.36 + (stepOf(c) - (d.def * 0.6 + d.vel * 0.4)) * 1.25 - help * 0.06, 0.08, 0.72);
+        if (this.palm) {
+            // El hand-off no pide carrera, pero sí tenerlo adelante o al costado, y a uno solo. Al que sabe tacklear no se lo aparta fácil.
+            const l = Math.hypot(d.x - c.x, d.z - c.z) || 1, view = clamp((((d.x - c.x) * Math.cos(c.dir) + (d.z - c.z) * Math.sin(c.dir)) / l + 0.5) * 1.4, 0, 1);
+            return clamp(0.15 + (c.fue * 0.6 + c.vel * 0.4 - (d.fue * 0.4 + d.def * 0.6)) * 1.25 - help * 0.2, 0, 0.55) * view;
+        }
         const run = clamp((Math.hypot(c.vx, c.vz) / this.topSpeed(c) - 0.4) / 0.45, 0, 1);
         const face = clamp((Math.hypot(d.x - c.x, d.z - c.z) < 0.3 ? 1 : ((d.x - c.x) * Math.cos(c.dir) + (d.z - c.z) * Math.sin(c.dir)) / Math.hypot(d.x - c.x, d.z - c.z)) * 1.6, 0, 1);
         return clamp(0.32 + (powerOf(c) - (d.fue * 0.65 + d.def * 0.35)) * 1.35 - help * 0.17, 0, 0.68) * run * face;
@@ -1371,7 +1396,7 @@ export class RugbyMatch extends Match {
         const trick = this.evade > 0;
         if (trick) p -= this.escape(c, d, help) * (1 - read * 0.2);
         d.cd = 1.1;
-        if (this.rng.chance(clamp(p, 0.15, 0.97))) { this.tackled(c, d, trick && !c.side); return; }
+        if (this.rng.chance(clamp(p, 0.15, 0.97))) { this.tackled(c, d, trick && !c.side && !this.palm); return; }
         const miss = missed(c, d, trick && !!c.side);
         if ((trick && !c.side) || miss === 'sacude') {
             // Se lo llevó puesto: el tackleador cae de espaldas y él sigue, más lento.
