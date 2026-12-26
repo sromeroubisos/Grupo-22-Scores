@@ -423,7 +423,7 @@ export function newCareer(opt: { /** Con división de Desarrollo en Mi Club: qu�
         const i = divs[div].indexOf(opt.from);
         divs[div][i >= 0 ? i : tail(div)] = ME;
     } else if (open) { div = Math.max(0, open.real.tiers.findIndex((t) => t.id === opt.league)); level = avg(divs[div]) - 1; divs[div].push(ME); }
-    else { level = avg(near(div)) - 1; if (!opt.dev?.here) divs[div][tail(div)] = ME; }
+    else { level = avg(near(div)) + (even && reg !== undefined ? 3 : -1); /* Con una división más por delante, entre los buenos de su grupo. */ if (!opt.dev?.here) divs[div][tail(div)] = ME; }
     // El club propio ocupa su lugar en la conferencia.
     if (open?.real.fmt) for (const q of Object.values(open.real.fmt)) if (q.conf) q.conf.of = q.conf.of.map((z) => z.map((id) => (id === opt.from ? ME : id)));
     if (open && !divs[div].includes(ME)) throw new Error(`${opt.from} no juega en ${opt.league}`);
