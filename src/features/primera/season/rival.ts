@@ -1,13 +1,14 @@
 /*
- * El rival de la semana de Mi Club: un equipo famoso, el mismo para todos, que juega apenas mejor que tu club. Es un partido
+ * El rival de la semana de Mi Club: un equipo famoso, el mismo para todos, con su valoración de verdad. Es un partido
  * aparte: no toca la liga, la energía, las lesiones, los créditos ni la suerte de la partida. Se juega a mano y se repite
  * cuantas veces se quiera; la primera vez que le ganás en la semana, elegís a uno de tres jugadores. La semana llega de la
  * pantalla (`weekOf`). Puro.
  */
 import { hashSeed } from '../../career/engine/random.ts';
-import { LEYENDAS, MUNDO, NORTE, SUR } from '../data/especiales.ts';
-import { ovr, teamLevel, type Gender, type MatchTeam, type Player, type Sport, nameOf, claveOf } from '../data/model.ts';
-import { clubOf, copy, gift, levelOf, ME, onPitch, openPack, roof, squadMax, welcome, type Career } from './club.ts';
+import { especial, LEYENDAS, MUNDO, NORTE, SUR } from '../data/especiales.ts';
+import { originalClub, ovr, type Gender, type MatchTeam, type Player, type Sport, nameOf, claveOf } from '../data/model.ts';
+import { toLocal } from '../data/scale.ts';
+import { amateurs, clubOf, copy, gift, levelOf, ME, onPitch, openPack, squadMax, welcome, type Career } from './club.ts';
 import { winnerOf, type Result } from './league.ts';
 import type { Pack } from './packs.ts';
 
@@ -16,8 +17,6 @@ export interface Riv { /** La semana más nueva que se ganó. */ week: number; /
 
 /** Cuántas semanas por temporada dejan un jugador: entre todas, menos gente que un sobre. Las demás se juegan por gusto. */
 export const RIVAL_PRIZES = 4;
-/** Cuánto mejor que tu club juega: con esto un club parejo gana cerca de 45 de cada 100 (`rival.test.ts`). */
-export const EDGE: Record<Sport, number> = { rugby: 2.7, hockey: 3 };
 
 /** En el orden en que pasan: primero uno, después otro de distinta clase. Con la lista fija, la semana alcanza para saber a quién le toca. */
 const LISTS: Record<`${Sport}-${Gender}`, string[]> = {
@@ -33,15 +32,13 @@ export function rivalOf(sport: Sport, gender: Gender, week: number): string { co
 /** Solo en Mi Club. */
 export const rivalOn = (c: Career): boolean => !!c.ut && !c.real;
 export const rivalId = (c: Career, week: number): string => rivalOf(c.sport, c.gender, week);
-/** Con cuánto juega, como se guarda en esta partida. */
-export const rivalStrength = (c: Career): number => Math.min(roof(c), levelOf(c, ME) + EDGE[c.sport]);
-/** Los dos equipos como entran a la cancha: el rival nivelado y tu gente descansada, porque la energía de la liga no cuenta. Nada de esto se guarda. */
+/** Con cuánto juega, como se guarda en esta partida: lo mismo que vale en el partido rápido, sin mirar cómo anda tu club ni lo que cambió el mundo de la partida. */
+export function rivalStrength(c: Career, week: number): number { const id = rivalId(c, week), v = (especial(id) ?? originalClub(c.sport, id) ?? clubOf(c, id)).level; return amateurs(c) ? toLocal(v) : v; }
+/** Los dos equipos como entran a la cancha: el rival con lo suyo y tu gente descansada, porque la energía de la liga no cuenta. Nada de esto se guarda. */
 export function rivalPitch(c: Career, week: number): { home: MatchTeam; away: MatchTeam; see: (v: number) => number } {
-    const id = rivalId(c, week), squad = c.squad.map((p) => ({ ...p, energy: 100 })), up = rivalStrength(c) - levelOf(c, ME);
-    // Sin el handicap de la liga, que lo dejaría a mitad de camino.
-    const at = (by: number) => onPitch({ ...c, squad, par: true, adj: { ...c.adj, [id]: (c.adj[id] ?? 0) + rivalStrength(c) + by - levelOf(c, id) } }, ME, id), lv = (t: MatchTeam) => teamLevel(c.sport, t.players, t.tactics.formation);
-    // Un plantel armado a un nivel sale un par de puntos arriba o abajo: se mide y se corrige una vez.
-    const one = at(0); return at(up - (lv(one.away) - lv(one.home)));
+    const id = rivalId(c, week), squad = c.squad.map((p) => ({ ...p, energy: 100 }));
+    // Sin el handicap de la liga: no lo acerca a tu nivel.
+    return onPitch({ ...c, squad, par: true, adj: { ...c.adj, [id]: (c.adj[id] ?? 0) + rivalStrength(c, week) - levelOf(c, id) } }, ME, id);
 }
 /** La semilla del partido. `n`: el intento. No gasta la de la partida. */
 export const rivalSeed = (c: Career, week: number, n: number): number => hashSeed(`rival:${c.open?.seed ?? c.season}:${week}:${n}`);

@@ -1,15 +1,14 @@
 /* El rival de la semana: quién toca, a qué nivel juega y el premio. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { especial } from '../data/especiales.ts';
 import { CLUBS, findClub, nameOf, ovr, teamLevel, type Gender, type Sport } from '../data/model.ts';
 import { sound } from '../season/backup.ts';
 import { advance, clubOf, levelOf, ME, newCareer, shopOf, shownIn, simulateMine, squadMax, type Career } from '../season/club.ts';
-import { quick, type Result } from '../season/league.ts';
+import { type Result } from '../season/league.ts';
 import { packRange } from '../season/packs.ts';
 
-import { EDGE, endRival, prizeBlock, RIVAL_PRIZES, rivalBlock, rivalId, rivalLabel, rivalOf, rivalPending, rivalPicks, rivalPitch, rivalsFor, rivalStrength, takeRival } from '../season/rival.ts';
+import { endRival, prizeBlock, RIVAL_PRIZES, rivalBlock, rivalId, rivalLabel, rivalOf, rivalPending, rivalPicks, rivalPitch, rivalsFor, rivalStrength, takeRival } from '../season/rival.ts';
 import { weekOf } from '../season/weekly.ts';
 
 const W = weekOf('2026-12-26')!, BRANCHES: [Sport, Gender][] = [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'm'], ['hockey', 'f']];
@@ -25,24 +24,16 @@ test('cada semana hay un rival, pasan todos antes de repetir y existen de verdad
     }
 });
 
-test('un club parejo le gana cerca de 45 de cada 100', () => {
-    for (const sport of ['rugby', 'hockey'] as const) {
-        const rng = createRng(hashSeed(`rival:${sport}`)), N = 40000; let n = 0;
-        for (let k = 0; k < N; k++) if (quick(sport, ME, 'x', 60, 60 + EDGE[sport], rng, true).w === 0) n++;
-        assert.ok(Math.abs(n / N - 0.45) < 0.015, `${sport}: ${n / N}`);
-    }
-});
-
-test('todos entran a la cancha con el nivel justo, en todas las ramas y también en Europa', () => {
-    for (const c of [...BRANCHES.map(([s, g]) => born(s, g)), born('rugby', 'm', { region: 'eu' as never })]) {
-        const was = JSON.stringify(c), gap = new Set<number>();
+test('todos entran a la cancha con su valoración de siempre, en todas las ramas, en Europa y con cualquier plantel', () => {
+    for (const c of [...BRANCHES.map(([s, g]) => born(s, g)), born('rugby', 'm', { region: 'eu' as never }), { ...born(), even: undefined } as Career]) {
+        const was = JSON.stringify(c);
         c.squad[0].energy = 40;
         rivalsFor(c.sport, c.gender).forEach((_, k) => {
             const { home, away, see } = rivalPitch(c, W + k); assert.equal(home.id, ME); assert.equal(away.id, rivalId(c, W + k)); assert.ok(away.players.length >= 15);
             assert.ok(home.players.every((p) => p.energy === 100));
             const mine = teamLevel(c.sport, home.players, home.tactics.formation), his = teamLevel(c.sport, away.players, away.tactics.formation);
-            gap.add(Math.round((his - mine) * 10) / 10); assert.ok(Math.abs(his - mine - EDGE[c.sport]) < 1, `${c.sport} ${c.gender} ${away.name}: ${his - mine}`);
-            assert.ok(Math.abs(see(his) - shownIn(c)(rivalStrength(c))) <= 2, away.name);
+            const lv = (especial(away.id) ?? findClub(c.sport, away.id))!.level; assert.equal(shownIn(c)(rivalStrength(c, W + k)), Math.round(lv), away.name);
+            assert.ok(Math.abs(see(his) - lv) <= 3, `${c.sport} ${c.gender} ${away.name}: ${see(his)} en vez de ${lv}`); assert.ok(Math.abs(see(mine) - shownIn(c)(levelOf(c, ME))) <= 2, away.name);
         });
         c.squad[0].energy = 100; assert.equal(JSON.stringify(c), was);
     }
@@ -87,5 +78,7 @@ test('una vez por semana, sin volver el reloj atrás y con tope por temporada', 
 test('la línea de Inicio y las partidas que no son de Mi Club', () => {
     const c = born(); assert.deepEqual(rivalLabel(c, W), { title: 'Rival de la semana', sub: clubOf(c, rivalId(c, W)).name, soft: true }); assert.equal(rivalLabel(c, null), null);
     const d = endRival(c, W, win); assert.equal(rivalLabel(d, W)!.title, 'Elegí a tu jugador'); assert.equal(rivalLabel(d, W)!.soft, false); assert.equal(rivalLabel(takeRival(d, rivalPicks(d)[0].id), W)!.soft, true);
-    const no = { ...c, ut: null }; assert.equal(rivalLabel(no, W), null); assert.equal(endRival(no, W, win), no); assert.ok(levelOf(c, ME) < rivalStrength(c));
+    const no = { ...c, ut: null }; assert.equal(rivalLabel(no, W), null); assert.equal(endRival(no, W, win), no);
+    // Un plantel mejor no cambia al rival.
+    assert.equal(rivalStrength({ ...c, squad: c.squad.map((p) => ({ ...p, sk: Object.fromEntries(Object.entries(p.sk).map(([k, v]) => [k, Math.min(99, v + 20)])) as typeof p.sk })) }, W), rivalStrength(c, W));
 });

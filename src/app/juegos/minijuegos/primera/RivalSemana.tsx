@@ -40,7 +40,7 @@ export default function RivalSemana({ c, week, prefs, onChange, onBack }: { c: C
     const side = (who: string, name: string, kit: typeof foe.kit, v: number) => <div className={i.side}><BigCrest id={who} name={name} kit={kit} /><strong>{name}</strong><span>{see(v)}</span></div>;
     return <section className={i.page}>
         {bar}
-        <div className={i.face}>{side(ME, c.you.name, c.you.kit, levelOf(c, ME))}{last ? <div className={i.mid}><b>{last.r[0]}-{last.r[1]}</b></div> : <b aria-hidden="true">vs</b>}{side(id, foe.name, foe.kit, rivalStrength(c))}</div>
+        <div className={i.face}>{side(ME, c.you.name, c.you.kit, levelOf(c, ME))}{last ? <div className={i.mid}><b>{last.r[0]}-{last.r[1]}</b></div> : <b aria-hidden="true">vs</b>}{side(id, foe.name, foe.kit, rivalStrength(c, week))}</div>
         <div className={i.lead}>
             {last && <p role="status">{last.won ? 'Ganaste.' : 'Esta vez no se pudo.'}{got && ` ${got} está en la reserva.`}</p>}
             {why ? <p>{`${why}.`} {'Lo podés jugar por gusto.'}</p> : <><p>Si le ganás, elegís a uno de tres jugadores para tu club.</p>{!last && <p>{left > 1 ? `Quedan ${left} premios en la temporada.` : 'Queda un premio en la temporada.'}</p>}</>}
