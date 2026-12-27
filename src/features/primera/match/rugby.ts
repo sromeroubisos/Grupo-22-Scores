@@ -142,8 +142,8 @@ const CRAFT = { mid: 0.66, gain: 0.42, tap: 0.05, max: 3, calm: 1.4 };
 const STAND = 0.035;
 /** El tackle de frente prende un poco más; el que llega estirando el brazo, bastante menos. */
 const SQUARE = 0.05, ARM = 0.25;
-/** Cortar un pase: a cuántos metros de la pelota la alcanza el que está en el camino, y con qué chance según sus manos. Los largos se leen mejor, y el que llega corriendo hacia adelante la agarra en velocidad. */
-const CORTE = { r: 1.35, base: 0.1, man: 0.2, far: 0.12, mine: 0.16, max: 0.5 };
+/** Cortar un pase: no hay cuota, depende de estar bien parado. Tiene que estar sobre el camino de la pelota (`r` metros), de frente a ella (`face`, coseno) y sin venir pasado de largo (`run`, metros por segundo alejándose). Así, la chance la ponen sus manos. */
+const CORTE = { r: 0.9, face: 0.5, run: 1.5, base: 0.08, man: 0.3, mine: 0.15, max: 0.5 };
 /** Lo que pesa atacar con una persona a un equipo mejor, por cada punto de diferencia entre planteles (de 0 a 1): agarran más, llegan de más lejos y leen la finta. Sin esto, uno de 35 le entraba igual a uno de 50 que a uno de 35. */
 const MEJOR = { tackle: 0.95, reach: 2.2, trick: 2.2, max: 0.3 };
 /** Lo que pierde la defensa por cada ruck en que la vienen llevando para atrás: tackle, y paciencia para no adelantarse. */
@@ -1220,8 +1220,10 @@ export class RugbyMatch extends Match {
         this.defend(to, inp);
         for (const d of this.squad(other(to.team))) {
             if (d.lock > 0 || p.tried.includes(d.i) || this.barred(d) || k < 0.2 || k > 0.95 || Math.hypot(d.x - b.x, d.z - b.z) > CORTE.r) continue;
+            // Uno que está de espaldas o que ya siguió de largo no la corta, aunque le pase al lado.
+            const lx = b.x - d.x, lz = b.z - d.z, l = Math.hypot(lx, lz) || 1; if ((lx * Math.cos(d.dir) + lz * Math.sin(d.dir)) / l < CORTE.face || (d.vx * lx + d.vz * lz) / l < -CORTE.run) continue;
             p.tried.push(d.i);
-            if (this.rng.chance(Math.min(CORTE.max, CORTE.base + d.man * CORTE.man + Math.max(0, p.far - 0.5) * CORTE.far + (d.team === this.human && d.i === this.ctl ? CORTE.mine : 0)))) {
+            if (this.rng.chance(Math.min(CORTE.max, CORTE.base + d.man * CORTE.man + (d.team === this.human && d.i === this.ctl ? CORTE.mine : 0)))) {
                 this.stats[to.team].d++; this.anota(this.bodies[p.from].p, 'perdidas'); this.anota(d.p, 'robos');
                 this.say('Intercepción', nameOf(d.p), this.toneFor(d.team));
                 this.play('ooh');

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { LEAGUES } from '../data/leagues.ts';
 import { defaultTactics, findClub, makeSquad, type MatchTeam } from '../data/model.ts';
 import { seArrima } from '../match/adapt.ts';
-import { CPU } from '../match/core.ts';
+import { CPU, emptyInput } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
 import { advance, clubOf, editTour, ME, newCareer, nextSeason, shapeOfTour, standings, under, type Career } from '../season/club.ts';
 import type { Edit } from '../season/real.ts';
@@ -49,4 +49,23 @@ test('atacar a un plantel mejor cuesta más; contra uno igual o peor no cambia n
     const side = (id: string, level: number): MatchTeam => { const tactics = defaultTactics('rugby'); return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, level, 'm', tactics.formation), tactics, stadium: 1 }; };
     const gap = (mine: number, his: number, human: 0 | -1 = 0) => (createMatch('rugby', side('A', mine), side('B', his), { seed: 3, seconds: 300, difficulty: 'normal', human }) as unknown as { brecha(t: number): number }).brecha(0);
     assert.equal(gap(50, 35), 0); assert.ok(gap(50, 50) < 0.03); assert.ok(gap(35, 50) > 0.08); assert.ok(gap(35, 65) > gap(35, 50)); assert.equal(gap(35, 65, -1), 0, 'entre dos máquinas no corre');
+});
+test('un pase lo corta el que está en el camino y de frente: de espaldas, lejos o pasado de largo, nunca', () => {
+    const side = (id: string): MatchTeam => { const tactics = defaultTactics('rugby'); return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, 65, 'm', tactics.formation), tactics, stadium: 1 }; };
+    type B = { x: number; z: number; vx: number; vz: number; dir: number; lock: number; i: number };
+    const cut = (where: 'frente' | 'espaldas' | 'lejos' | 'pasado') => {
+        let n = 0;
+        for (let s = 0; s < 150; s++) {
+            const m = createMatch('rugby', side('A'), side('B'), { seed: s, seconds: 300, difficulty: 'normal', human: -1 }) as unknown as { bodies: B[]; poss: number; ball: { x: number; y: number; z: number; holder: number }; pass: unknown; notice: { text: string } | null; att(t: number): number; enterPlay(): void; throwTo(a: B, b: B): void; stepPass(i: unknown): void }, at = m.att(0);
+            m.bodies.forEach((b, i) => { b.x = -at * 40; b.z = (i % 15) * 2 - 14; b.vx = b.vz = 0; });
+            const [c, to, d] = [m.bodies[9], m.bodies[11], m.bodies[27]]; m.enterPlay(); m.poss = 0;
+            c.x = 0; c.z = -6; to.x = -at * 2; to.z = 6; m.ball.x = 0; m.ball.z = -6; m.ball.y = 1; m.ball.holder = c.i; m.throwTo(c, to);
+            const still = () => { d.x = at * (where === 'lejos' ? 2.5 : 0.1); d.z = 0; d.vx = where === 'pasado' ? at * 5 : 0; d.vz = 0; d.dir = (at > 0) === (where === 'espaldas') ? 0 : Math.PI; d.lock = 0; };
+            for (let k = 0; k < 120 && m.pass; k++) { still(); m.stepPass(emptyInput()); }
+            if (m.notice?.text === 'Intercepción') n++;
+        }
+        return n;
+    };
+    const front = cut('frente'); assert.ok(front > 15 && front < 90, `de frente ${front} de 150`); assert.equal(cut('lejos'), 0);
+    for (const q of ['espaldas', 'pasado'] as const) { const v = cut(q); assert.ok(v < front / 3, `${q} ${v}, de frente ${front}`); }
 });
