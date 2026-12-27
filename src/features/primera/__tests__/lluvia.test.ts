@@ -19,7 +19,7 @@ function placa() {
 }
 const hoja = (ctx: unknown) => ({ width: 960, height: 540, clientWidth: 960, clientHeight: 540, getContext: () => ctx });
 const lapiz = () => new Proxy({} as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (k === 'measureText' ? () => ({ width: 90 }) : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k: string, v) => { o[k] = v; return true; } });
-const cuerpo = (n: number) => { const b = readFileSync(new URL(`../../../../public/juegos/primera/cuerpo2-m-${n}.bin`, import.meta.url)); return parseHuman(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
+const cuerpo = (n: number) => { const b = readFileSync(new URL(`../../../../public/juegos/primera/cuerpo3-m-${n}.bin`, import.meta.url)); return parseHuman(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
 const gente = (() => { const l = [0, 1, 2].map(cuerpo); return { meta: l[0].meta, mesh: { 0: l[0].mesh, 1: l[1].mesh, 2: l[2].mesh }, skin: null } as Human; })();
 const partido = (sport: Sport, weather?: 'seco' | 'lluvia'): Match => { const [a, b] = CLUBS[sport].filter((c) => c.group === 'sel').slice(0, 2).map((c) => toMatchTeam(sport, c)), m = createMatch(sport, a, b, { seed: 7, seconds: 120, difficulty: 'normal', human: -1, ...(weather ? { weather } : {}) }), i = emptyInput(); for (let k = 0; k < 500; k++) m.step(i); return m; };
 const toma: CamAsk = { mode: 'tv', at: null, shake: 0, id: CAMERAS[0].id, zoom: 1, attack: 1, tight: false };

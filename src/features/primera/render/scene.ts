@@ -12,7 +12,7 @@ import { GRADE, GROW, hourOf, TURF, usualClub, usualFill, type Ground, type Stan
 import { lookOf } from '../data/faces.ts';
 import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
 import { alcanza, demora } from './gesto.ts';
-import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, silueta, type Human } from './human.ts';
+import { CARNE, Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, silueta, type Human } from './human.ts';
 import { FINISH, Post } from './post.ts';
 import { gfs, GVS, POOL } from './cancha.ts';
 import { BRUMA, EMPAPA, FRIO, Lluvia, MANCHA, MOJADO, nublado, TAPADO } from './lluvia.ts';
@@ -201,7 +201,7 @@ void main(){
 /** Los cuerpos con modelo: cuatro huesos por vértice y la ropa pintada según el lugar de la prenda. */
 export const HVS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 uv; layout(location=3) in uvec4 j; layout(location=4) in vec4 w; layout(location=5) in uvec4 k;
+layout(location=0) in vec3 p; layout(location=1) in vec4 nm; layout(location=2) in vec2 uv; layout(location=6) in vec2 m; layout(location=3) in uvec4 j; layout(location=4) in vec4 w; layout(location=5) in uvec4 k;
 uniform mat4 VP; uniform vec3 L; uniform float shadow; uniform int base; uniform sampler2D bones; uniform vec3 rest[4], eyes; uniform float leg[10];
 out vec3 N, O, P; out vec4 U; out float K; flat out float R; flat out int I;
 vec4 q(int c){ return texelFetch(bones, ivec2(c, base+gl_InstanceID), 0); }
@@ -209,7 +209,7 @@ vec3 at(int b, vec3 v){ vec4 h = vec4(v,1.); return vec3(dot(q(b*3),h), dot(q(b*
 void main(){
   int part = int(k.w>>4u), tag = int(k.w&15u);
   if (tag > 0 && ((int(q(${HBONES * 3 + 2}).w+.5) >> tag) & 1) == 0) { gl_Position = vec4(0.,0.,-9.,1.); return; }
-  vec4 T = q(${HBONES * 3 + 6}); vec3 r = p*1.25, a = r, f = r-eyes;
+  vec4 T = q(${HBONES * 3 + 6}); vec3 n = nm.xyz, r = p*1.25, a = r, f = r-eyes;
   // La cara de cada uno, sobre la base: se deforma solo de la mandíbula para arriba.
   if (f.y > -.17) {
     vec4 A = q(${HBONES * 3 + 12}), B = q(${HBONES * 3 + 13}); float m = smoothstep(-.17,-.11,f.y), front = smoothstep(-.075,-.02,f.x)*m, low = (1.-smoothstep(-.085,-.02,f.y))*smoothstep(-.16,-.115,f.y);
@@ -220,6 +220,7 @@ void main(){
     float ey = exp(-pow(f.y/.022,2.))*front; a.z += sign(f.z)*min(abs(f.z)/.03,1.)*ey*.0035*B.z;
     float lp = exp(-pow(f.z/.026,2.) - pow((f.y+.074)/.013,2.))*front; a.x += lp*.004*B.w; a.y += lp*(f.y+.074)*.25*B.w;
   }
+  a += vec3(m, nm.w)*${CARNE.toFixed(2)}*q(${HBONES * 3 + 14}).x; // el físico: la misma persona con más o menos cuerpo
   a += n*(T.x + (part == ${PART.shirt} ? T.y + (((int(q(${HBONES * 3 + 2}).w+.5) >> 6) & 1) == 1 ? .017*(1.-smoothstep(.0,.25,uv.y*2.)) : 0.) : tag == 6 ? -.013*smoothstep(.78,.95,uv.y*2.) : 0.))*float(k.z)/255.;
   if (part == ${PART.skin} && r.y > .0 && r.y < .62) { float z = abs(r.z); a -= n*.02*(1.-smoothstep(.17,.2,z)*smoothstep(-.145,-.115,dot(vec2(z,r.y),vec2(.67,-.743))))*max(1.-smoothstep(.42,.48,r.y), smoothstep(.095,.125,z)); } // la piel de abajo de la camiseta, más adentro: en algunas poses asomaba por el hombro. En el brazo llega hasta un poco antes del borde de la manga
   vec4 X = vec4(0.), Y = vec4(0.), Z = vec4(0.);
@@ -563,8 +564,8 @@ export class Scene {
         const had = this.people.get(q); if (had) return had;
         const gl = this.gl, base = have[Math.max(0, q) as 0 | 1 | 2]!, g = q < 0 ? { v: base.v, i: silueta(base) } : base, vao = gl.createVertexArray()!, F = HSTRIDE;
         gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
-        for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
-        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, F, 8); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
+        for (let l = 0; l < 7; l++) gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, F, 8); gl.vertexAttribPointer(6, 2, gl.BYTE, true, F, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
         gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, F, 16); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, F, 20); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, F, 24);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW); gl.bindVertexArray(null);
         const r = { vao, n: g.i.length }; this.people.set(q, r); return r;

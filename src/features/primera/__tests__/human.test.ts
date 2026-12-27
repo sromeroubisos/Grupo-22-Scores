@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { batches, type Dress, type View } from '../render/figure.ts';
 import { alcanza, demora } from '../render/gesto.ts';
-import { Crew, HBALL, HBONES, HROW, HSTRIDE, humanFiles, parseHuman } from '../render/human.ts';
+import { CARNE, Crew, HBALL, HBONES, HROW, HSTRIDE, humanFiles, parseHuman, trunks } from '../render/human.ts';
 import { APOYA, UP } from '../match/core.ts';
 import { GOLPE } from '../render/patada.ts';
 
@@ -210,4 +210,31 @@ test('en el hand-off la mano libre llega al rival y no queda en el aire cuando y
         const hand = at(a, HAND + 4); if (k > 0) touch = Math.min(touch, far(hand, at(b, 3))); if (k === 26) late = hand[0] - at(a, 3)[0];
     }
     assert.ok(touch < 0.32, `la mano a ${touch.toFixed(2)} m del pecho`); assert.ok(late < 0.55, `el brazo quedó ${late.toFixed(2)} m adelante`);
+});
+
+test('cada puesto tiene su físico: el pilar es más ancho que el wing, y el esqueleto es el mismo', () => {
+    for (const sex of ['m', 'f'] as const) {
+        const { meta, mesh } = read(humanFiles(sex, 0).bodies[0]), d = new DataView(mesh.v.buffer, mesh.v.byteOffset, mesh.v.length), c = new Crew(meta), out = batches(); c.begin(0);
+        const deep = (slot: number, sport: 'rugby' | 'hockey') => {
+            const row = c.n; c.add(out, view({ i: slot, slot, x: slot * 3 }), sport, dress, false, false, null); const k = c.data[row * HROW * 4 + (HBONES * 3 + 14) * 4]; let lo = 9, hi = -9;
+            for (let v = 0; v < meta.n; v++) { const o = v * HSTRIDE; if (mesh.v[o + 16] !== 3 || mesh.v[o + 20] < 200) continue; const x = (d.getInt16(o, true) / 32767) * 1.25 + (d.getInt8(o + 6) / 127) * CARNE * k; lo = Math.min(lo, x); hi = Math.max(hi, x); }
+            return hi - lo;
+        };
+        const prop = deep(0, 'rugby'), wing = deep(13, 'rugby'); assert.ok(prop > wing * 1.08, `${sex}: pilar ${prop.toFixed(3)}, wing ${wing.toFixed(3)}`); assert.ok(deep(9, 'hockey') < prop, 'el de hockey no es un pilar');
+    }
+});
+
+test('en un tackle a la carrera los cuerpos llegan a tocarse y no se atraviesan', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]);
+    // De frente, de costado y de atrás: velocidad del que tacklea (x, z) y a qué distancia lo cobra el motor.
+    for (const [how, vx, vz, gap] of [[1, -5, 0, 1.12], [0, 0, 5.5, 1.15], [2, 8, 0, 1.15]] as const) {
+        const c = new Crew(meta), out = batches(), run = 6, dir = Math.atan2(vz, vx), ux = Math.cos(dir), uz = Math.sin(dir); let least = 9, hit = 9;
+        for (let k = -40; k <= 30; k++) {
+            const t = k / 60, at = Math.max(0, t), x = run * Math.min(0, t) + 2.5 * (at - at * at * 0.4), tx = Math.min(0, t) * vx - ux * gap, tz = Math.min(0, t) * vz - uz * gap; c.begin(5 + t, { x, y: 1, z: 0, vx: run, vy: 0, vz: 0, holder: 0 });
+            c.add(out, view({ ...still, i: 0, slot: 11, x, vx: k < 0 ? run : 2, dir: 0, anim: k < 0 ? 'move' : 'fall', at, how, phase: t * 12 }), 'rugby', dress, true, false, null);
+            c.add(out, view({ ...still, i: 1, slot: 6, team: 1, x: tx + (k < 0 ? 0 : x), z: tz, vx: k < 0 ? vx : 2, vz: k < 0 ? vz : 0, dir, anim: k < 0 ? 'move' : 'dive', at, how, tie: k < 0 ? -1 : 0, hug: dir, phase: t * 12 }), 'rugby', dress, false, false, null);
+            const memo = (c as unknown as { memo: Map<number, { spot: Float32Array }> }).memo, d = trunks(memo.get(1)!.spot, memo.get(0)!.spot); if (k > -12) least = Math.min(least, d); if (k >= 0 && k <= 8) hit = Math.min(hit, d);
+        }
+        assert.ok(least > 0.19, `tackle ${how}: los troncos quedaron a ${least.toFixed(2)} m`); assert.ok(hit < 0.62, `tackle ${how}: al golpe estaban a ${hit.toFixed(2)} m`);
+    }
 });

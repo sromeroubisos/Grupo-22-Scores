@@ -23,8 +23,8 @@ export class Studio {
         this.cv = cv; this.gl = gl; this.human = h; this.crew = new Crew(h.meta); this.P = program(gl, HVS, HFS);
         const g = (h.mesh[2] ?? h.mesh[1] ?? h.mesh[0])!, F = HSTRIDE; this.vao = gl.createVertexArray()!; this.count = g.i.length;
         gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
-        for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
-        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, F, 8); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
+        for (let l = 0; l < 7; l++) gl.enableVertexAttribArray(l);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, F, 8); gl.vertexAttribPointer(6, 2, gl.BYTE, true, F, 6); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
         gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, F, 16); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, F, 20); gl.vertexAttribIPointer(5, 4, gl.UNSIGNED_BYTE, F, 24);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW);
         const tex = (src: TexImageSource, unit: number) => {

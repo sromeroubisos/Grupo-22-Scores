@@ -81,14 +81,14 @@ test('el que pasa pegado a la cámara se dibuja aunque se le vayan la cabeza por
 });
 
 test('las fotos salen iguales con un solo cuerpo para todas', () => {
-    const f = readFileSync('public/juegos/primera/cuerpo2-m-0.bin'), h = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), one = new Crew(h.meta), out = batches();
+    const f = readFileSync('public/juegos/primera/cuerpo3-m-0.bin'), h = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), one = new Crew(h.meta), out = batches();
     const shot = (c: Crew, k: number) => { c.begin(0, { x: 40, y: 0, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); c.add(out, view(9, 0, 0, { slot: k % 15, num: k % 15, dir: (k % 7) * 0.05 - 0.35, photo: true, look: { skin: '#c99', hair: '#222', style: 0, f: k * 977 } } as Partial<View>), 'rugby', dressOf(CLUBS.rugby[k].kit), false, false, null); return c.data.slice(); };
     for (let k = 0; k < 20; k++) { one['memo'].clear(); assert.deepEqual(shot(one, k), shot(new Crew(h.meta), k), `foto ${k}`); }
 });
 
 test('la sombra usa un cuerpo mucho más liviano que ocupa lo mismo', () => {
     for (const s of ['m', 'f']) {
-        const f = readFileSync(`public/juegos/primera/cuerpo2-${s}-0.bin`), { mesh } = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), light = silueta(mesh), d = new DataView(mesh.v.buffer, mesh.v.byteOffset, mesh.v.byteLength);
+        const f = readFileSync(`public/juegos/primera/cuerpo3-${s}-0.bin`), { mesh } = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), light = silueta(mesh), d = new DataView(mesh.v.buffer, mesh.v.byteOffset, mesh.v.byteLength);
         assert.ok(light.length < mesh.i.length * 0.3, `${s}: ${light.length / 3} de ${mesh.i.length / 3}`); assert.equal(light.length % 3, 0);
         const box = (l: Uint16Array) => [0, 2, 4].flatMap((q) => { let lo = Infinity, hi = -Infinity; for (const k of l) { const v = d.getInt16(k * HSTRIDE + q, true); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }), a = box(mesh.i), b = box(light), tall = a[3] - a[2];
         a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < tall * 0.03, `${s} lado ${i}: ${v} y ${b[i]}`));

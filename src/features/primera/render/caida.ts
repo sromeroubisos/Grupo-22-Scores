@@ -15,7 +15,7 @@ const RANGE: [number, number, number, number, number][] = [
 ];
 /** Los que chocan: tronco, cabeza, muslos y piernas. */
 const PIPES: [number, number, number, number, number][] = [[HR, HL, SR, SL, 0.145], [HD, HD, HD, HD, 0.115], [HR, HR, KR, KR, 0.085], [HL, HL, KL, KL, 0.085], [KR, KR, AR, AR, 0.06], [KL, KL, AL, AL, 0.06]];
-const DT = 1 / 60, G = 9.8 * DT * DT, FAST = 9.5 * DT, REACH = [0.21, 0.25, 0.25, 0.15, 0.25];
+const DT = 1 / 60, G = 9.8 * DT * DT, FAST = 9.5 * DT, REACH = [0.2, 0.245, 0.235, 0.14, 0.24];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), ease = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 /** Cómo entra uno a la caída. `pts` son sus puntos en la cancha, `v` la velocidad que traía antes del golpe. */
@@ -23,6 +23,7 @@ export interface Entry { pts: ArrayLike<number>; vx: number; vz: number; size: n
 export class Man {
     p = new Float64Array(PTS * 3); o = new Float64Array(PTS * 3); out = new Float64Array(PTS * 3); at = 0; x = 0; z = 0; /** Dónde queda la pelota: el que la llevaba gira en el piso para dejarla de su lado. */ to: [number, number] | null = null;
     /** Con qué hombro entra. */ arm = SR; calm = 0;
+    /** Cuánto tardó en llegarle el golpe: recién ahí empieza a caer. */ hit = 0;
     /** Cuánto manda la postura (1) y cuánto el peso (0). */ led = 0; /** Para dónde se va el que cae. */ fall = 0; private roll = 1; private lead = 0; private body: Frame; private s = stance(); private aim = new Float64Array(PTS * 3); private was = new Float64Array(PTS * 3); private aimed = false; private gx = 0; private gz = 0;
     private len = new Float64Array(STICKS.length); private far = new Float64Array(RANGE.length);
     readonly id: number; readonly e: Entry;
@@ -45,7 +46,7 @@ export class Man {
     met(from: number) { const a = Math.sin(from - this.fall); if (Math.abs(a) > 0.35) this.roll = a > 0 ? 1 : -1; }
     /** Persigue la postura del tackle: `c` es el que lleva la pelota (él mismo, si es él). `n`, los pasos que faltan para llegar al reloj del motor. */
     follow(c: Man, n: number) {
-        const { e, at: t, s, p, o, aim, was, body } = this; this.gx += (this.x - this.gx) / n; this.gz += (this.z - this.gz) / n;
+        const { e, s, p, o, aim, was, body } = this, t = c === this ? Math.max(0, this.at - this.hit * (1 - ease((this.at - 0.3) / 0.35))) : this.at; this.gx += (this.x - this.gx) / n; this.gz += (this.z - this.gz) / n;
         this.led = e.mode === 'falla' || (c === this) !== (e.tie < 0) ? 0 : ease(t / 0.1) * (1 - ease((t - (e.mode === 'try' ? 1.2 : 0.73)) / 0.24)); if (!this.led) return;
         if (e.mode === 'try') { scorer(s, t, e.size, e.face, this.lead); s.x = this.gx; s.z = this.gz; points(body, s, aim); }
         else if (c === this) { faller(s, t, e.size, this.fall, e.face, this.roll, this.lead); s.x = this.gx; s.z = this.gz; points(body, s, aim); }
@@ -54,7 +55,7 @@ export class Man {
             const q = c.p, u = this.arm === SR ? 1 : -1, d = Math.atan2(Math.sin(e.hug + Math.PI - c.fall), Math.cos(e.hug + Math.PI - c.fall)), yaw = e.hug + (Math.abs(d) < 1.4 ? u * 1.4 - d : 0) * ease((t - 0.06) / 0.4), high = e.how === 4, W = [0, 0, 0];
             if (high) for (let k = 0; k < 3; k++) W[k] = q[SP * 3 + k] * 0.5 + (q[SR * 3 + k] + q[SL * 3 + k]) * 0.25;
             else { const down = e.how === 3 ? 1.75 : e.how === 1 && Math.cos(c.fall - c.e.face) < -0.3 ? mix(0, 0.3, ease(t / 0.5)) : mix(0.04, 0.72, ease(t / 0.5)), a = down < 1 ? HR : KR, b = down < 1 ? KR : AR, k0 = down < 1 ? down : down - 1; for (let k = 0; k < 3; k++) W[k] = mix(q[a * 3 + k] + q[a * 3 + 3 + k], q[b * 3 + k] + q[b * 3 + 3 + k], k0) / 2; }
-            const late = ease((t - 0.35) / 0.3), y = Math.max(high ? W[1] + 0.08 : e.how === 3 ? mix(0.42, 0.14, ease(t / 0.3)) : W[1] - 0.03, (0.14 + 0.08 * late) * e.size), R = (high ? 0.27 : e.how === 3 ? 0.44 : 0.2) * e.size;
+            const late = ease((t - 0.35) / 0.3), y = Math.max(high ? W[1] + 0.08 : e.how === 3 ? mix(0.42, 0.14, ease(t / 0.3)) : W[1] - 0.03, (0.14 + 0.08 * late) * e.size), R = (high ? 0.24 : e.how === 3 ? 0.42 : 0.165) * e.size;
             holder(s, e.how === 3 ? t * 1.5 : t, body, e.size, y, yaw, high, high ? 0 : u * 0.45 * ease((t - 0.25) / 0.35), this.lead); s.x = s.z = 0; points(body, s, aim);
             const dx = W[0] - Math.cos(yaw) * R - aim[this.arm * 3], dz = W[2] - Math.sin(yaw) * R - aim[this.arm * 3 + 2]; for (let i = 0; i < PTS * 3; i += 3) { aim[i] += dx; aim[i + 2] += dz; }
         }
@@ -141,15 +142,48 @@ export class Heap {
         return m.out;
     }
     /** Uno que llega cuando la imagen ya estaba empezada (repetición): cae solo hasta alcanzar a los demás. */
-    join(m: Man, at: number) { this.men.push(m); const c = this.men[0]; if (m.e.tie >= 0 && c !== m) { this.pick(c, m); if (this.men.length === 2) c.met(m.e.hug + Math.PI); } if (c === m) return; if (at > DT * 2) while (m.at < c.at - 1e-6) { m.at += DT; this.solve([m]); } else m.at = c.at; }
+    join(m: Man, at: number) { this.men.push(m); const c = this.men[0]; if (m.e.tie >= 0 && c !== m) { this.pick(c, m); if (this.men.length === 2) c.met(m.e.hug + Math.PI); } if (c === m) return; if (m.e.tie >= 0) this.clear(c, m, 0.2); if (at > DT * 2) while (m.at < c.at - 1e-6) { m.at += DT; this.solve([m]); } else m.at = c.at; }
     /** Mete el hombro de adentro: la cabeza queda del lado de atrás del que corre, nunca adelante. */
     private pick(c: Man, d: Man) { const nx = c.p[0] - d.p[0], nz = c.p[2] - d.p[2], side = -nz * c.e.vx + nx * c.e.vz; d.arm = Math.abs(side) < 0.8 ? (d.id % 2 ? SR : SL) : side > 0 ? SR : SL; }
     private step() { let still = true; for (const m of this.men) { m.at += DT; if (m.at < 1.45 && (m.calm < 8 || m.at < 0.8)) still = false; } if (still) { for (const m of this.men) m.o.set(m.p); return; } this.solve(this.men); }
+    /** Mientras el primero que llega no lo toca, el que la lleva sigue de pie: nadie se cae antes del golpe. */
+    private wait() {
+        const c = this.men[0]; if (c.e.mode !== 'cae' || c.at > 0.13 || c.hit < c.at - DT * 1.5) return; let near = 9;
+        for (const d of this.men) if (d !== c && d.e.tie >= 0) { const w = WRAP[d.e.how] ?? WRAP[0], s = d.arm * 3, g = [0, 1, 2].map((a) => w.reduce((n, [i, k]) => n + c.p[i * 3 + a] * k, 0) - d.p[s + a]); near = Math.min(near, Math.hypot(g[0], g[1], g[2]) - (REACH[d.e.how] ?? 0.2) * d.e.size); }
+        if (near < 9 && near > 0.06) c.hit = c.at;
+    }
+    /** Del tronco de `d` al de `c`: cuánto hay entre los dos ejes y para qué lado queda, en el piso. */
+    private facing(c: Man, d: Man): [number, number, number] {
+        const mid = (m: Man, i: number, a: number) => (m.p[i * 3 + a] + m.p[i * 3 + 3 + a]) / 2; let near = 9, x = 0, z = 0;
+        for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5; j++) {
+            const g = [0, 1, 2].map((a) => mix(mid(c, HR, a), mid(c, SR, a), j / 5) - mix(mid(d, HR, a), mid(d, SR, a), (i / 5) * 1.25)), l = Math.hypot(g[0], g[1], g[2]); if (l < near) { near = l; x = g[0]; z = g[2]; }
+        }
+        // Con los ejes cruzados el lado no sale de ahí: vale el de los cuerpos enteros.
+        if (Math.hypot(x, z) < 0.08) { x = mid(c, HR, 0) - mid(d, HR, 0); z = mid(c, HR, 2) - mid(d, HR, 2); } const l = Math.hypot(x, z) || 1; return [near, x / l, z / l];
+    }
+    /** El golpe: cuando los troncos se tocan dejan de acercarse y siguen con la velocidad de los dos juntos, según el peso. Sin esto, a la carrera se atravesaban en dos cuadros. */
+    private crash() {
+        const c = this.men[0];
+        for (const d of this.men) {
+            if (d === c || d.e.tie < 0 || d.at > 0.3) continue; this.clear(c, d, 0.06); const [near, nx, nz] = this.facing(c, d); if (near > 0.75) continue;
+            const pace = (m: Man) => { let v = 0; for (let i = 0; i < 6; i++) if (i !== HD) v += (m.p[i * 3] - m.o[i * 3]) * nx + (m.p[i * 3 + 2] - m.o[i * 3 + 2]) * nz; return v / 5; };
+            const over = pace(d) - pace(c) - Math.max(0, near - 0.32 * d.e.size); if (over <= 0) continue;
+            const w = c.e.mass / (c.e.mass + d.e.mass), kick = (m: Man, k: number) => { for (let i = 0; i < PTS; i++) { const u = i >= AR ? 0.4 : 1; m.o[i * 3] -= nx * k * u; m.o[i * 3 + 2] -= nz * k * u; } }; kick(d, -over * w); kick(c, over * (1 - w));
+        }
+    }
+    /** Si quedó metido en el otro, sale entero para atrás, sin ganar velocidad. */
+    private clear(c: Man, d: Man, most: number) {
+        const [near, nx, nz] = this.facing(c, d), k = Math.min(most, 0.29 * d.e.size - near); if (k <= 0) return;
+        for (let i = 0; i < PTS * 3; i += 3) { d.p[i] -= nx * k; d.p[i + 2] -= nz * k; d.o[i] -= nx * k; d.o[i + 2] -= nz * k; }
+    }
     private solve(men: Man[]) {
+        this.wait(); if (men === this.men) this.crash();
         for (const m of men) { m.fly(); m.present(); m.follow(this.men[0], this.left); this.hold(m); }
+        // En el golpe se separan en cada vuelta: es cuando más rápido vienen.
+        const hot = men.some((m) => m.e.tie >= 0 && m.at < 0.3);
         for (let k = 0; k < 7; k++) {
             for (const m of men) { if (k < 5) m.will(); m.joints(); if (m.e.tie >= 0) this.grab(m); }
-            if (k === 3 || k === 6) for (let a = 0; a < men.length; a++) for (let b = a + 1; b < men.length; b++) this.apart(men[a], men[b]);
+            if (k === 3 || k === 6 || (hot && k !== 0)) for (let a = 0; a < men.length; a++) for (let b = a + 1; b < men.length; b++) this.apart(men[a], men[b]);
             for (const m of men) m.ground();
         }
         for (const m of men) m.grip();
@@ -163,7 +197,7 @@ export class Heap {
     private grab(d: Man) {
         const c = this.men[0]; if (c === d || d.at > 0.82 || d.led > 0.35) return; const w = WRAP[d.e.how] ?? WRAP[0], q = c.p, p = d.p, s = d.arm * 3; let x = 0, y = 0, z = 0; for (const [i, k] of w) { x += q[i * 3] * k; y += q[i * 3 + 1] * k; z += q[i * 3 + 2] * k; }
         const dx = x - p[s], dy = y - p[s + 1], dz = z - p[s + 2], l = Math.hypot(dx, dy, dz) || 1, R = (REACH[d.e.how] ?? 0.22) * d.e.size, over = l - R; if (over <= 0) return;
-        const k = Math.min(over * mix(0.1, 0.42, ease(d.at / 0.14)), 0.03) / l, mc = c.e.mass, md = d.e.mass, a = (k * 2 * mc) / (mc + md), b = (k * 2 * md) / (mc + md);
+        const k = Math.min(over * mix(0.22, 0.42, ease(d.at / 0.1)), mix(mix(0.009, 0.026, ease((over - 0.18) / 0.3)), 0.045, ease((d.at - 0.08) / 0.12))) / l, mc = c.e.mass, md = d.e.mass, a = (k * 2 * mc) / (mc + md), b = (k * 2 * md) / (mc + md);
         p[s] += dx * a; p[s + 1] += dy * a; p[s + 2] += dz * a; const o = (SR + SL - d.arm) * 3; p[o] += dx * a * 0.5; p[o + 1] += dy * a * 0.7; p[o + 2] += dz * a * 0.5;
         for (const [i, u] of w) { q[i * 3] -= dx * b * u * 1.6; q[i * 3 + 1] -= Math.max(0, dy) * b * u * 0.6; q[i * 3 + 2] -= dz * b * u * 1.6; }
     }
@@ -172,7 +206,7 @@ export class Heap {
         const a = A.p, b = B.p; if (Math.abs(a[6] - b[6]) > 1.9 || Math.abs(a[8] - b[8]) > 1.9) return;
         const rise = mix(0.25, 1, ease((A.at - 0.25) / 0.35));
         for (const [i, i2, j, j2, r] of PIPES) for (const [k, k2, l, l2, q] of PIPES) {
-            const R = (r + q) * 0.98;
+            const R = (r + q) * 0.94;
             const px = (a[i * 3] + a[i2 * 3]) / 2, py = (a[i * 3 + 1] + a[i2 * 3 + 1]) / 2, pz = (a[i * 3 + 2] + a[i2 * 3 + 2]) / 2, ux = (a[j * 3] + a[j2 * 3]) / 2 - px, uy = (a[j * 3 + 1] + a[j2 * 3 + 1]) / 2 - py, uz = (a[j * 3 + 2] + a[j2 * 3 + 2]) / 2 - pz;
             const sx = (b[k * 3] + b[k2 * 3]) / 2, sy = (b[k * 3 + 1] + b[k2 * 3 + 1]) / 2, sz = (b[k * 3 + 2] + b[k2 * 3 + 2]) / 2, vx = (b[l * 3] + b[l2 * 3]) / 2 - sx, vy = (b[l * 3 + 1] + b[l2 * 3 + 1]) / 2 - sy, vz = (b[l * 3 + 2] + b[l2 * 3 + 2]) / 2 - sz;
             const wx = px - sx, wy = py - sy, wz = pz - sz, aa = ux * ux + uy * uy + uz * uz, ee = vx * vx + vy * vy + vz * vz, ff = vx * wx + vy * wy + vz * wz, cc = ux * wx + uy * wy + uz * wz; let s = 0, t = 0;
