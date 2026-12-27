@@ -2,6 +2,7 @@
 .art, .full [data-p] { --c: #cd8147; --c2: #bd7038; --k: #351a08; } .art { display: block; width: 100%; height: auto; font-family: var(--font-primary, 'Outfit'), sans-serif; }
 .art[data-p='plata'], .full [data-p='plata'] { --c: #cbd4da; --c2: #b7c2c9; --k: #1a262e; }
 .art[data-p='oro'], .full [data-p='oro'] { --c: #ffce35; --c2: #f3b91a; --k: #2c2000; }
+.art[data-p='navidad'] { --c: #c4202e; --c2: #a81824; --k: #fff; }
 .art[data-p='basico'], .full [data-p='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; }
 :is(.front, .halo)[data-tier='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; --e: #c4cec8; --t: #dbe3de; }
 :is(.front, .halo)[data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }

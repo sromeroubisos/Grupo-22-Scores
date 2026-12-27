@@ -14,7 +14,7 @@ import { clubOf, divisionName, nextMatch, type Career } from '@/features/primera
 import { applyDivisions, LEAGUES } from '@/features/primera/data/leagues';
 import { introVista } from './ayudas';
 import Bienvenida from './Bienvenida';
-import { guiaVista, marcarGuia, marcarSaludo, saludado } from './cartel';
+import { guiaVista, marcarGuia, marcarSaludo, saludado, marcarNavidad, navidadVista } from './cartel';
 import { juegoListo } from './entrada';
 import { Intro, PartidoTutorial, Pasos, PerfilForm, Recorrido } from './Debut';
 import { MODOS, type ModoId } from './modos';
@@ -36,7 +36,8 @@ import { useMusic } from './music';
 import ProMode from './ProMode';
 import PracticeMode from './PracticeMode';
 import QuickMatch from './QuickMatch';
-import { conNombres, emptySave, load, store, type Save } from './storage';
+import { conNombres, emptySave, load, store, today, type Save } from './storage';
+import { giftReady, xmasOf } from '@/features/primera/season/navidad';
 import { guardarNombres, leerNombres, type Lista } from './nombres';
 import { detectar, elegir, sumarPropios, tr, usar, type Idioma } from './idioma/tr';
 import { IDIOMAS, LENGUAS } from './idioma/lenguas';
@@ -130,6 +131,9 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     // Una sola vez, al entrar: qué se puede cambiar. Al que recién llega no se le suma otra ventana, lo ve la próxima.
     const [aviso, setAviso] = useState(false), toca = !fresh && !!fav, visto = useRef(false);
     useEffect(() => { if (!ready || visto.current) return; visto.current = true; if (toca && !guiaVista()) setAviso(true); }, [ready, toca]);
+    // El regalo de Navidad es para todos, también para el que recién llega: mientras no lo abra, lo dice Mi Club; y una vez por Navidad, una ventana.
+    const [hoy] = useState(today), navidad = xmasOf(hoy), regalo = !!save && navidad !== null && (!c || giftReady(c, hoy)), [contado, setContado] = useState(false), [directo, setDirecto] = useState(false), cuenta = ready && regalo && !contado && !!fav && navidadVista(sport) < navidad!;
+    const contar = () => { marcarNavidad(sport, navidad!); setContado(true); };
     const avisado = () => { marcarGuia('aviso'); setAviso(false); };
     // Con quién arranca el partido rápido: el club que dirigís en el Modo carrera; si no dirigís ninguno, tu favorito. Enfrente, su clásico.
     const dirige = save?.pros.length ? findClub(sport, (save.pros.find((q) => q.you.id === fav?.id) ?? save.pros[0]).you.id) ?? fav : fav, clasico = dirige && rivalDe(sport, dirige);
@@ -169,9 +173,9 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
                 <div><p role="status">{OFFLINE_TEXT[offline.state]}</p>{fav && <button type="button" className={k.you} aria-label={`Tu perfil: ${perfil!.nombre}, ${fav.name}`} onClick={() => setScreen('perfil')}><Crest id={fav.id} name={fav.name} kit={fav.kit} size={26} />{perfil!.nombre}</button>}{offline.install && <button type="button" onClick={offline.install}>Instalar</button>}<button type="button" aria-pressed={music} onClick={toggleMusic}>Música: {music ? 'sí' : 'no'}</button>{idioma}<Link href="/juegos/minijuegos"><span>Salir</span></Link></div></header>
             {old && <p role="alert">Tu partida guardada es de otra versión y no se puede abrir. Si jugás de nuevo, se reemplaza.</p>}
             <div className={k.tiles}>
-                <button type="button" className={k.tile} data-big disabled={!save} onClick={() => enter('club')}>
+                <button type="button" className={k.tile} data-big disabled={!save} onClick={() => { setDirecto(regalo); enter('club'); }}>{regalo && <span className={k.regalo}>Tenés un regalo de Navidad</span>}
                     <span className={k.fixture} aria-hidden="true">{c && live ? [live.h, live.a].map((id, i) => <Fragment key={id}>{i === 1 && <b>vs</b>}<span><BigCrest id={id} name={clubOf(c, id).name} kit={clubOf(c, id).kit} /><em>{clubOf(c, id).name}</em></span></Fragment>) : <><i /><Shield big name={c?.you.name ?? 'Los Zorzales'} kit={c?.you.kit ?? { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' }} size={190} /><i /></>}</span>
-                    <strong>Mi Club</strong><span>{!c ? 'Fundalo y llevalo a Primera' : live ? `${live.label} · ${divisionName(c.div, c)}, temporada ${c.season}` : at(c)}</span></button>
+                    <strong>Mi Club</strong><span>{!c ? (regalo ? 'Fundalo y abrí tu regalo. Hasta el 7 de enero' : 'Fundalo y llevalo a Primera') : live ? `${live.label} · ${divisionName(c.div, c)}, temporada ${c.season}` : at(c)}</span></button>
                 {tile('quick', dirige && clasico && esClasico(sport, dirige.id, clasico.id) ? 'Tu clásico' : '', <>{(dirige && clasico ? [dirige, clasico] : clubs.slice(0, 2)).map((q) => <BigCrest key={q.id} {...q} />)}</>, !fresh)}
                 {tile('nations', count(sel, 'partida guardada', 'partidas guardadas') ?? 'Torneos y Mundial', <BigCrest {...(best.find((q) => q.name === 'Argentina') ?? best[2])} />)}
                 {tile('pro', save?.pros.length === 1 ? at(save.pros[0]) : count(save?.pros.length, 'carrera guardada', 'carreras guardadas') ?? (R ? 'Un club real o tu franquicia' : 'Un club real en su liga'), <BigCrest {...(save?.pros[0]?.you ?? CLUBS[sport].filter((q) => q.group === 'club').sort((a, b) => b.level - a.level)[0])} />)}
@@ -183,7 +187,8 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {lost && <p className={s.lost} role="alert">No se pudo guardar en este navegador. Podés seguir, pero al cerrar se pierde.</p>}
         {save && screen === 'seven' && <QuickMatch key="seven" seven extra={sevens('seven')} sport={sport} own={save.teams} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onBack={home} />}
         {save && screen === 'daily' && <DesafioMode onBack={home} />}
-        {aviso && !ask && !taken && screen === 'home' && <Sheet title="Personalizá tu club" onClose={avisado}><p>En Crear podés cambiar nombres, jugadores y logos, armar ligas y sumar lo que hicieron otros. Te mostramos qué hay en cada sección.</p><div className={k.enter}><button type="button" className={s.alt} onClick={avisado}>Ahora no</button><button type="button" className={s.go} onClick={() => { avisado(); setScreen('crear'); }}>Ver cómo</button></div></Sheet>}
+        {cuenta && !ask && !taken && screen === 'home' && <Sheet title="Tenés un regalo de Navidad" onClose={contar}><p>{c ? 'Es un jugador de 85 para tu club. Podés abrirlo hasta el 7 de enero.' : 'Es un jugador de 85 para tu club. Fundalo en Mi Club y abrilo. Tenés hasta el 7 de enero.'}</p><div className={k.enter}><button type="button" className={s.alt} onClick={contar}>Después</button><button type="button" className={s.go} onClick={() => { contar(); setDirecto(true); enter('club'); }}>{c ? 'Abrir el regalo' : 'Ir a Mi Club'}</button></div></Sheet>}
+        {aviso && !cuenta && !ask && !taken && screen === 'home' && <Sheet title="Personalizá tu club" onClose={avisado}><p>En Crear podés cambiar nombres, jugadores y logos, armar ligas y sumar lo que hicieron otros. Te mostramos qué hay en cada sección.</p><div className={k.enter}><button type="button" className={s.alt} onClick={avisado}>Ahora no</button><button type="button" className={s.go} onClick={() => { avisado(); setScreen('crear'); }}>Ver cómo</button></div></Sheet>}
         {ask === 'debut' && (screen === 'home' || screen === 'crear') && <Sheet title="¿Jugás el tutorial?" onClose={() => setAsk(null)}><p>Argentina contra Nueva Zelanda. Son unos minutos para aprender los botones y las reglas. Si lo salteás, queda en Tutorial.</p><div className={k.enter}><button type="button" className={s.alt} onClick={() => saltear(quiso)}>No, saltearlo</button><button type="button" className={s.go} onClick={() => { setAsk(null); setScreen(introVista(sport) ? 'debut' : 'intro'); }}>Jugarlo</button></div></Sheet>}
         {modo && (screen === 'home' || screen === 'crear') && <Sheet title={modo.title} onClose={() => setAsk(null)}><p>{modo.what}</p><Pasos modo={modo} /><div className={k.enter}><button type="button" className={s.alt} onClick={() => { callarModo(sport, modo.id); setAsk(null); setScreen(modo.id); }}>No explicarlo más</button><button type="button" className={s.go} onClick={() => { setAsk(null); setScreen(modo.id); }}>Entrar</button></div></Sheet>}
         {save && perfil && (screen === 'perfil' || (taken && screen === 'home')) && <PerfilForm idioma={idioma} key={taken ? 'otro' : 'perfil'} sport={sport} perfil={perfil} uid={uid} tomado={taken} onBack={!taken && perfil.club[sport] && perfil.nombre ? home : undefined} onSave={(nombre, club, cuenta) => { const first = !perfil.club[sport]; setTaken(false); saveYou({ debut: perfil.debut, ...(cuenta ? { de: cuenta } : {}), nombre, club: { ...perfil.club, [sport]: club } }); setScreen(first && fresh ? 'intro' : 'home'); }} />}
@@ -191,7 +196,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {save && perfil && screen === 'debut' && <PartidoTutorial sport={sport} lecciones={!perfil.debut[sport]} otra={perfil.debut[sport] === 'listo'} onPartido={() => saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'partido' } })} onDone={() => { saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setScreen('recorrido'); }} onSkip={() => saltear('home')} onQuit={home} />}
         {save && screen === 'recorrido' && <Recorrido sport={sport} art={(id) => (id === 'club' ? <Shield big name={c?.you.name ?? 'Los Zorzales'} kit={c?.you.kit ?? { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' }} size={110} /> : <BigCrest {...(id === 'nations' ? best.find((q) => q.name === 'Argentina') ?? best[2] : id === 'seven' ? best[3] : id === 'daily' ? best[0] : id === 'cup' ? clubs[2] : fav ?? clubs[0])} />)} onDone={home} />}
         {save && screen === 'quick' && <QuickMatch fav={dirige} sport={sport} own={save.teams} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onBack={home} />}
-        {save && screen === 'club' && <ClubMode taller={taller} sport={sport} career={save.career} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onChange={(career) => up({ career })} onBack={home} />}
+        {save && screen === 'club' && <ClubMode regalo={directo} taller={taller} sport={sport} career={save.career} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onChange={(career) => up({ career })} onBack={home} />}
         {save && screen === 'pro' && <ProMode taller={taller} sport={sport} pros={save.pros} club={save.career} onClub={(career) => up({ career })} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onChange={setPro} onBack={home} />}
         {save && (screen === 'cup' || screen === 'nations' || screen === 'tour') && <CupMode key={screen} extra={screen === 'tour' ? sevens('tour') : undefined} kind={screen === 'cup' ? 'relampago' : screen === 'tour' ? 'siete' : 'sel'} sport={sport} cups={save.cups} own={save.teams} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onChange={setCups} onBack={home} />}
         {save && screen === 'practice' && <PracticeMode sport={sport} onDebut={() => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setScreen('debut'); }} onPlay={() => setScreen('quick')} onBack={home} />}

@@ -7,11 +7,13 @@ import type { Kit } from '@/features/primera/data/model';
 import { CONTI_DAYS, contiBracket, contiGames, contiTables, inConti } from '@/features/primera/season/continental';
 import { LAND_NAME } from '@/features/primera/season/cupos';
 import { EURO_LAND, euroSide } from '@/features/primera/season/eurocopas';
-import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, localName, localRound, ME, plansOf, rounds, shieldOf, standings, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, localName, localRound, interName, sharedNext, firstName, IN_GROUPS, ME, plansOf, rounds, shieldOf, standings, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { groupTables, type Comun } from '@/features/primera/season/comun';
 import { SHIELD } from '@/features/primera/season/escudo';
 import { nationalOf, qualified } from '@/features/primera/season/nacional';
 import { roundName, table, winnerOf, type Result, type Row } from '@/features/primera/season/league';
 import { titlePrizes } from '@/features/primera/season/zones';
+import { cuadro } from './Around';
 import Bracket from './Bracket';
 import CuposTable, { CuposHelp, EuroHelp, EuroTable } from './Cupos';
 import { EmblemMark } from './emblem';
@@ -23,16 +25,19 @@ import { Crest, Table, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
-export interface CupState { id: string; title: string; /** Cómo viene tu club. */ state: string; /** Sigue en carrera. */ on: boolean; hint: string; next: { name: string; pairs: [string, string][] } | null; ko: { name: string; day: Result[] }[] }
+export interface CupState { id: string; title: string; /** Cómo viene tu club. */ state: string; /** Sigue en carrera. */ on: boolean; hint: string; next: { name: string; pairs: [string, string][] } | null; ko: { name: string; day: Result[] }[]; /** Si empieza con grupos. */ cup?: Comun }
 const names = (ko: Result[][], first?: string) => ko.map((day, i) => ({ name: !i && first ? first : roundName(day.length * 2), day }));
 const word = (out: string | null, on: boolean, now: string, wait: boolean) => (out === 'Campeón' ? 'La ganaste' : out ? `Quedaste afuera: ${out.toLowerCase()}` : !on ? 'No la jugás' : wait ? 'Pasaste directo a la ronda siguiente' : `Seguís en carrera: ${now.toLowerCase()}`);
 /** Cuántas fechas de la Copa Continental se jugaron. */
 const contiDone = (c: Career) => c.cal.slice(0, c.day).filter((d) => d.k === 'conti').length;
 /** Las copas del año, además de la liga: la continental, la de la división, la nacional y las de los campeones. */
 export function cupsOf(c: Career): CupState[] {
-    const out: CupState[] = [], l = c.local, q = c.conti, cut = titleCut(c), mine = c.cup.pairs.some((p) => p.includes(ME)), wait = !!c.cup.byes?.includes(ME), ko = c.cup.ko ?? (c.cup.results.length ? [c.cup.results] : []);
+    const out: CupState[] = [], q = c.conti, cut = titleCut(c), mine = c.cup.pairs.some((p) => p.includes(ME)), wait = !!c.cup.byes?.includes(ME), ko = c.cup.ko ?? (c.cup.results.length ? [c.cup.results] : []);
     if (q && inConti(q, ME)) { const n = contiDone(c), stage = contiStage(Math.min(n, CONTI_DAYS - 1)); out.push({ id: 'conti', title: contiName(c), state: word(q.out, true, stage, false), on: !q.out, hint: '', next: n < CONTI_DAYS ? { name: stage, pairs: contiGames(q, n) } : null, ko: [] }); }
-    if (l) { const on = !l.out && [...l.byes, ...l.pairs.flat()].includes(ME); out.push({ id: 'local', title: localName(c, c.div), state: word(l.out, on, localRound(c), l.byes.includes(ME)), on, hint: c.real ? `A un partido, con los clubes de: ${commonWith(c).join(', ')}.` : isReg(c, c.div) ? 'La juegan los clubes de tu grupo.' : 'La juegan los clubes de tu división.', next: l.pairs.length ? { name: localRound(c), pairs: l.pairs } : null, ko: names(l.ko, l.ko.length > 3 || l.ko[0]?.length === 2 ? 'Primera ronda' : undefined) }); }
+    for (const [k, l] of [['local', c.local], ['inter', c.inter]] as const) if (l) {
+        const next = sharedNext(c, k), groups = !!l.grp && !l.ko.length && !l.pairs.length, on = !l.out && (groups || [...l.byes, ...l.pairs.flat()].includes(ME)), with_ = commonWith(c, k === 'inter').join(', ');
+        out.push({ id: k, title: k === 'inter' ? interName(c) : localName(c, c.div), state: word(l.out, on, groups ? IN_GROUPS : localRound(c, k), l.byes.includes(ME)), on, hint: c.real ? (l.grp ? `En grupos y después a un partido, con clubes de: ${with_}.` : `A un partido, con los clubes de: ${with_}.`) : isReg(c, c.div) ? 'La juegan los clubes de tu grupo.' : 'La juegan los clubes de tu división.', next, ko: names(l.ko, firstName(l)), ...(l.grp ? { cup: l } : {}) });
+    }
     if (!c.real || cut > 0) out.push({ id: 'copa', title: c.real ? (upByKo(c) ? `${divisionName(c.div, c)}: por el ascenso` : `${divisionName(c.div, c)}: por el título`) : cupName(c), state: c.real && !c.cup.pairs.length && !ko.length ? 'Se juega al terminar la liga' : word(c.cup.out, mine || wait, cupRound(c), wait), on: !c.cup.out && (mine || wait), hint: c.real ? `${whoEnters(c)} El campeón es el que gana la final.` : `${c.cup.size} clubes de ${homeName(c)}, de todas las divisiones, a un solo partido.`, next: c.cup.pairs.length ? { name: cupRound(c), pairs: c.cup.pairs } : null, ko: names(ko, ko.length && cut === 6 && c.real ? 'Cuartos de final' : undefined) });
     return out;
 }
@@ -47,6 +52,13 @@ function Continental({ c, name, kit, onTeam }: Teams) {
         {q.ko.length || q.pairs.length ? <>{tree}{groups}</> : <>{groups}{tree}</>}
         {open !== null && <Sheet wide title={title(open)} onClose={() => setOpen(null)}><Table sport={c.sport} rows={T[open]} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < 2 ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}
     </>;
+}
+/** Los grupos de una copa entre ligas y, cuando terminan, el cuadro. */
+function Grupos({ c, q, name, kit, onTeam }: Teams & { q: Comun }) {
+    const [open, setOpen] = useState<number | null>(null), g = q.grp!, T = groupTables(c.sport, g), title = (i: number) => `Grupo ${'ABCDEFGH'[i]}`, size = g.of.length * g.pass, first = q.ko[0]?.flatMap((r) => [r.h, r.a]) ?? (q.pairs.length ? q.pairs.flat() : null);
+    const groups = <div className={m.contiGroups}><GroupCards tables={T} title={title} pass={g.pass} me={ME} name={name} kit={kit} onPick={setOpen} /></div>, tree = <Bracket stages={cuadro(size, first, q.ko)} me={ME} name={name} kit={kit} onTeam={onTeam} />;
+    return <>{first ? <>{tree}{groups}</> : <>{groups}{tree}</>}
+        {open !== null && <Sheet wide title={title(open)} onClose={() => setOpen(null)}><Table sport={c.sport} rows={T[open]} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < g.pass ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
 }
 /** El torneo que se ganó con la temporada anterior: el grupo, si lo hay, y un rival por ronda. */
 function Extra({ c, name, kit, onTeam }: Teams) {
@@ -75,7 +87,7 @@ export default function Cups({ c, onTeam, onEdit }: { c: Career; onTeam: (id: st
     /** Cuándo se vuelve a poner en juego: la próxima fecha en la que el dueño es local. */
     const duel = shield && !c.closed ? rounds(c).slice(c.cal.slice(0, c.day).filter((d) => d.k === 'liga').length).flat().find(([h]) => h === shield.now) : undefined;
     const list: { id: string; title: string; state: string; on?: boolean; plain?: boolean; body: () => ReactNode }[] = [
-        ...own.map((k) => ({ id: k.id, title: k.title, state: k.state, on: k.on, body: () => (k.id === 'conti' ? <Continental {...teams} /> : rows(k)) })),
+        ...own.map((k) => ({ id: k.id, title: k.title, state: k.state, on: k.on, body: () => (k.id === 'conti' ? <Continental {...teams} /> : <>{rows(k)}{k.cup && <Grupos {...teams} q={k.cup} />}</>) })),
         ...(q && !inConti(q, ME) ? [{ id: 'conti', title: contiName(c), state: q.champion ? `Campeón: ${name(q.champion)}` : 'Se juega sin tu club', body: () => <Continental {...teams} /> }] : []),
         ...(c.champs ? [{ id: 'extra', title: extraName(c), state: extraState(c), on: !c.champs.out, body: () => <Extra key={extraName(c)} {...teams} /> }] : c.real ? [] : [{ id: 'extra', title: WORLD_CUP, state: 'No la jugás', body: () => <p className={s.lead}>{q ? `Es contra los mejores de otros países. La juega, al año siguiente, el que gana la ${contiName(c)}.` : 'Es contra los mejores de otros países. La juega, al año siguiente, el campeón de Primera.'}</p> }]),
         ...(shield ? [{ id: 'shield', title: SHIELD, state: shield.now === ME ? 'Lo tenés vos' : `Lo tiene ${name(shield.now)}`, on: shield.now === ME, body: () => <><p className={s.note}>Pasa de mano en mano. El que lo tiene lo defiende cada vez que juega de local por la liga, y el que le gana ahí se lo lleva. Si empatan, no cambia de dueño.</p>

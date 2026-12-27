@@ -3,7 +3,7 @@
 
 import { tr } from './idioma/tr';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, mixName, mixOf, isReg, leagueName, HOW_MANY, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
+import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, mixName, mixOf, isReg, leagueName, HOW_MANY, interName, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
 import { inConti } from '@/features/primera/season/continental';
 import { Trophy } from './CupWon';
 import { Sheet } from './menu';
@@ -39,7 +39,7 @@ export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: 
 /** Empieza otro año: dónde se juega, qué copas hay y qué cambió en el club. */
 export function SeasonStart({ c, onClose }: { c: Career; onClose: () => void }) {
     const was = c.history.at(-1), cut = titleCut(c), days = rounds(c).length;
-    const list: [string, string][] = [[leagueName(c), isReg(c, c.div) ? `${days} fechas y playoff por el ascenso` : `${days} fechas${mixOf(c) ? ` y playoffs cruzados con ${mixName(c)}` : hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? 'Compartida con otra liga, a un solo partido' : isReg(c, c.div) ? 'Con los clubes de tu grupo' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
+    const list: [string, string][] = [[leagueName(c), isReg(c, c.div) ? `${days} fechas y playoff por el ascenso` : `${days} fechas${mixOf(c) ? ` y playoffs cruzados con ${mixName(c)}` : hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? (c.local.grp ? 'Compartida con otra liga: grupos y después el cuadro' : 'Compartida con otra liga, a un solo partido') : isReg(c, c.div) ? 'Con los clubes de tu grupo' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.inter ? [[interName(c), c.inter.grp ? 'Con clubes de otras ligas: grupos y después el cuadro' : 'Con clubes de otras ligas, a un solo partido'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
     return <Sheet title={`Empieza la temporada ${c.season}`} onClose={onClose}><div className={`${s.stack} ${m.fresh}`}>
         {was && <p className={s.lead}>{was.move < 0 ? 'Ascendiste: ' : was.move > 0 ? 'Descendiste: ' : 'Seguís en la misma división: '}este año jugás en {leagueName(c)}.</p>}
         <ul className={m.people} aria-label="Lo que jugás este año">{list.map(([t, q]) => <li key={t}><span>{t}<small>{q}</small></span></li>)}</ul>

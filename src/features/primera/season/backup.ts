@@ -14,7 +14,8 @@ import { sana } from './cuenta.ts';
 import { soundEyes } from './ojeo.ts';
 import { EVEN_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
 import type { Conf } from '../data/eras.ts';
-import type { Fmt } from '../data/leagues.ts';
+import type { Fmt, SharedCup } from '../data/leagues.ts';
+import type { Comun } from './comun.ts';
 
 /** Cambia si cambia el formato del texto. La carrera de adentro tiene su propia versión. */
 const HEAD = 'G22CLUB1', MAX = 3_000_000;
@@ -47,8 +48,11 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const str = (v: unknown): v is string => typeof v === 'string' && v.length < 200;
 const ids = (v: unknown): v is string[] => Array.isArray(v) && v.every(str);
 /** El formato de una división: las conferencias y los playoffs cruzados tienen que estar enteros. */
-const soundConf = (q: Conf | null | undefined) => !q || (ids(q.names) && Array.isArray(q.of) && q.of.length === q.names.length && q.of.length > 1 && q.of.every(ids) && num(q.cross));
-const soundFmt = (f: Fmt) => !!f && (f.laps === undefined || num(f.laps)) && (f.cut === undefined || num(f.cut)) && soundConf(f.conf) && (!f.cruce || (str(f.cruce.with) && num(f.cruce.n) && (!f.cruce.far || (str(f.cruce.far.name) && str(f.cruce.far.zone) && ids(f.cruce.far.clubs) && soundConf(f.cruce.far.conf)))));
+const soundConf = (q: Conf | null | undefined) => !q || (ids(q.names) && Array.isArray(q.of) && q.of.length === q.names.length && q.of.length > 1 && q.of.every(ids) && num(q.cross) && [undefined, 'general', 'grupos'].includes(q.mode));
+const soundShared = (q: SharedCup | null | undefined) => !q || (str(q.name) && ids(q.with) && [q.groups, q.pass, q.laps, q.top].every((v) => v === undefined || num(v)));
+const soundFmt = (f: Fmt) => !!f && (f.laps === undefined || num(f.laps)) && (f.cut === undefined || num(f.cut)) && soundConf(f.conf) && [undefined, null, 'sorteo', 'cruce', 'conf'].includes(f.ko) && soundShared(f.cups?.cup) && soundShared(f.cups?.inter) && (!f.cruce || (str(f.cruce.with) && num(f.cruce.n) && (!f.cruce.far || (str(f.cruce.far.name) && str(f.cruce.far.zone) && ids(f.cruce.far.clubs) && soundConf(f.cruce.far.conf)))));
+/** Una copa entre ligas: el cuadro y, si los hay, los grupos. */
+const soundCup = (q: Comun | null | undefined) => !q || (Array.isArray(q.pairs) && q.pairs.every(ids) && ids(q.byes) && Array.isArray(q.ko) && q.ko.every(Array.isArray) && (q.out === null || str(q.out)) && (!q.grp || (Array.isArray(q.grp.of) && q.grp.of.length > 1 && q.grp.of.every((g) => ids(g) && g.length > 1) && num(q.grp.pass) && num(q.grp.laps) && Array.isArray(q.grp.results))));
 const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /** Si la carrera está entera: lo que se dibuja y lo que usa la temporada. Lanza o devuelve false si no. */
 export function sound(c: Career): boolean {
@@ -81,6 +85,7 @@ export function sound(c: Career): boolean {
     if ((c.par !== undefined && c.par !== true) || (c.due !== undefined && !num(c.due))) return false;
     if ((c.even !== undefined && c.even !== true) || (c.near !== undefined && !(c.near && Object.values(c.near).every(num)))) return false;
     if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;
+    if (![c.local, c.inter].every(soundCup) || !(c.real?.cups ?? []).every((q) => str(q.name) && ids(q.in) && ids(q.far)) || !(c.real?.order === undefined || Object.values(c.real.order).every(ids))) return false;
     const real = c.real;
     if (real && !(Array.isArray(real.tiers) && real.tiers.length === c.divs.length && real.tiers.every((t) => str(t.name) && num(t.up) && num(t.swap) && num(t.rank)) && (real.cut === undefined || num(real.cut)) && (real.fmt === undefined || Object.values(real.fmt).every(soundFmt)) && real.home && str(real.zone) && str(real.land))) return false;
     if (c.ut && !(Array.isArray(c.ut.album) && c.ut.own && Object.values(c.ut.own).every(num) && num(c.ut.bought) && (!c.ut.open || Array.isArray(c.ut.open.cards)))) return false;

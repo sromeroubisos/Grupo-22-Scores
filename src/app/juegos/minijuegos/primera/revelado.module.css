@@ -1,0 +1,21 @@
+/* El revelado del mejor del sobre: escudo, puesto, número y la carta brillando. Lo usan los sobres y el regalo de Navidad. */
+.todo { position: absolute; z-index: 30; inset: 0; display: grid; align-content: center; justify-items: center; gap: min(2.4cqh, 18px); color: #fff; text-align: center; pointer-events: none; animation: sale .22s 3.63s ease-in both; }
+.escudo { height: min(30cqh, 230px); display: grid; place-items: center; animation: golpe .5s cubic-bezier(.2, 1.3, .4, 1) both; } .escudo :is(canvas, img) { display: block; width: auto !important; height: 100% !important; max-height: min(30cqh, 230px); }
+.puesto { font-size: min(9cqh, 58px); font-weight: 900; line-height: 1; letter-spacing: -.02em; animation: entra .4s .85s cubic-bezier(.2, .9, .3, 1) both; }
+.numero { min-width: 2.2em; font-size: min(27cqh, 190px); font-weight: 900; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; animation: aparece .2s 1.65s linear both; }
+.numero[data-tope] { color: #ffe14d; animation: tope .42s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes golpe { from { opacity: 0; transform: scale(2.1); } }
+@keyframes entra { from { opacity: 0; transform: translateY(26px); } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes tope { 40% { transform: scale(1.22); } }
+@keyframes sale { to { opacity: 0; transform: scale(1.3); } }
+/* La carta entera: un destello atrás, los rayos, y una banda de luz que la cruza dos veces. */
+.rayos { position: absolute; z-index: -2; top: 50%; left: 50%; width: 520%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: .16; background: repeating-conic-gradient(#fff 0 9deg, transparent 9deg 24deg); pointer-events: none; } @media (prefers-reduced-motion: no-preference) { .rayos { animation: rayos .5s ease-out, gira 90s linear infinite; } }
+@keyframes rayos { from { opacity: 0; scale: .3; } }
+@keyframes gira { to { rotate: 1turn; } }
+.destello { position: absolute; z-index: -1; top: 50%; left: 50%; width: 230%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, #fff 30%, transparent); opacity: 0; pointer-events: none; animation: destello .8s ease-out; }
+.brillo { position: absolute; inset: 1.5% 0 4%; overflow: hidden; border-radius: 8% / 6%; pointer-events: none; }
+.brillo::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; background: #fff; opacity: .62; transform: translateX(-190%) skewX(-18deg); animation: cruza 1s .12s cubic-bezier(.4, 0, .3, 1) 2 both; }
+@keyframes destello { from { opacity: .9; transform: scale(.5); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes cruza { to { transform: translateX(420%) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .destello, .brillo { display: none; } .todo * { animation: none; } }

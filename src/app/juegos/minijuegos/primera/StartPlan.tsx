@@ -35,7 +35,10 @@ export function Plans({ sport, plans, value, onChange }: { sport: Sport; plans: 
 export const cutText = (cut: number) => (cut === 8 ? 'Cuartos de final, semifinal y final.' : cut === 6 ? 'Los dos primeros van directo a la semifinal. Del tercero al sexto juegan cuartos de final.' : cut === 4 ? 'Semifinal y final.' : cut === 2 ? 'Los dos primeros juegan la final.' : 'Sin playoffs: es campeón el primero de la tabla.');
 
 /** Cómo se juega con conferencias, en una frase. */
-export const confText = (q: Conf | null | undefined, laps: number) => (!q ? '' : `${laps > 1 ? 'Ida y vuelta' : 'Una vez'} con los de la misma conferencia${q.cross ? ` y ${q.cross === 1 ? 'un rival' : `${q.cross} rivales`} de cada una de las otras` : ''}. El primero de cada una va arriba en la tabla.`);
+export function confText(q: Pick<Conf, 'cross' | 'mode'>, laps: number): string {
+    const two = laps > 1, juega = !q.cross ? (two ? 'Ida y vuelta con los de la misma conferencia.' : 'Una vez con los de la misma conferencia.') : q.cross === 1 ? (two ? 'Ida y vuelta con los de la misma conferencia y un rival de cada una de las otras.' : 'Una vez con los de la misma conferencia y un rival de cada una de las otras.') : two ? `Ida y vuelta con los de la misma conferencia y ${q.cross} rivales de cada una de las otras.` : `Una vez con los de la misma conferencia y ${q.cross} rivales de cada una de las otras.`;
+    return `${juega} ${q.mode === 'general' ? 'La tabla es una sola: cuentan los puntos, no la conferencia.' : q.mode === 'grupos' ? 'Cada conferencia tiene su tabla, y clasifican los mejores de cada una.' : 'El primero de cada una clasifica siempre y va arriba en la tabla general.'}`;
+}
 /** Cómo se jugaba ese año: los cruces, el corte y lo que tenía de distinto. */
 export const eraText = (e: Era) => [e.conf ? confText(e.conf, e.laps) : e.laps > 1 ? 'Todos contra todos, ida y vuelta.' : 'Todos contra todos, una vez.', cutText(e.cut), e.how].filter(Boolean).join(' ');
 /** La segunda etapa del alta: qué copas hay, cómo se define el título y quiénes juegan, antes de empezar. */

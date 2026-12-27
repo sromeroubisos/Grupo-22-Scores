@@ -1,5 +1,5 @@
 /*
- * El regalo de Navidad de Mi Club: del 20 de diciembre al 6 de enero, uno del club favorito firma con 85 de valoración.
+ * El regalo de Navidad de Mi Club: del 20 de diciembre al 7 de enero, los dos incluidos, uno del club favorito firma con 85 de valoración.
  * Uno solo por Navidad en cada partida. No se vende ni va al mercado (ver `tied` en club.ts). La fecha la manda la pantalla. Puro.
  */
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
@@ -17,11 +17,11 @@ export const YEARS = 3;
 /** De entre cuántos de los mejores del club sale. */
 const BEST = 5;
 
-/** De qué Navidad es esa fecha ("AAAA-MM-DD"), o null si no hay regalo. Hasta el 6 de enero es la del año anterior. */
+/** De qué Navidad es esa fecha ("AAAA-MM-DD"), o null si no hay regalo. Hasta el 7 de enero es la del año anterior. */
 export function xmasOf(date: string): number | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date); if (!m) return null;
     const y = Number(m[1]), at = Number(m[2]) * 100 + Number(m[3]);
-    return at >= 1220 && at <= 1231 ? y : at >= 101 && at <= 106 ? y - 1 : null;
+    return at >= 1220 && at <= 1231 ? y : at >= 101 && at <= 107 ? y - 1 : null;
 }
 /** Hay un regalo sin abrir. Atrasar el reloj no da otro. */
 export function giftReady(c: Career, date: string): boolean { const y = xmasOf(date); return !!c.ut && y !== null && (c.nav ?? 0) < y; }

@@ -13,6 +13,7 @@ import { contrast } from '@/features/primera/render/figure';
 import { useEscala } from './escala';
 import Face from './Face';
 import { Icon } from './menu';
+import Revelado, { Brillo, R } from './Revelado';
 import { Shield } from './Shield';
 import { teamFlag } from '@/features/primera/data/flags';
 import { useBack } from './ui';
@@ -20,15 +21,17 @@ import s from './game.module.css';
 import g from './packs.module.css';
 
 /** El sobre cerrado: envoltorio liso, con los bordes en zigzag. */
-export function PackArt({ pack, sport }: { pack: Pack; sport: string }) {
+export function PackArt({ pack, sport }: { pack: Pack | 'navidad'; sport: string }) {
     const zig = (y: number, up: number) => Array.from({ length: 20 }, (_, i) => `L${(up > 0 ? 200 - i * 10 - 5 : i * 10 + 5)} ${y - 7} L${up > 0 ? 200 - i * 10 - 10 : i * 10 + 10} ${y}`).join('');
     return <svg viewBox="0 0 200 290" className={g.art} data-p={pack} aria-hidden="true">
         <path d={`M0 10 ${zig(10, -1)} V283 ${zig(283, 1)} Z`} fill="var(--c)" />
         {[52, 102, 152, 202].map((y) => <path key={y} d={`M0 ${y} 100 ${y + 46} 200 ${y} V${y + 22} L100 ${y + 68} 0 ${y + 22}Z`} fill="var(--c2)" />)}
         <path d="M0 10h200v30H0zM0 253h200v30H0z" fill="var(--k)" opacity=".16" />{[17, 24, 31, 260, 267, 274].map((y) => <path key={y} d={`M0 ${y}h200`} stroke="var(--k)" strokeOpacity=".28" />)}
+        {pack === 'navidad' && <path d={COPOS_SOBRE} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />}
         <path d="M40 74h120v84c0 26-34 34-60 50-26-16-60-24-60-50Z" fill="var(--k)" />
         <text x="100" y="132" textAnchor="middle" fontSize="44" fontWeight="900" fill="var(--c)">G22</text><text x="100" y="155" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--c)">{sport === 'rugby' ? 'RUGBY' : 'HOCKEY'}</text>
-        <text x="100" y="242" textAnchor="middle" fontSize="25" fontWeight="900" fill="var(--k)">{pack === 'basico' ? 'BÁSICO' : pack.toUpperCase()}</text>
+        {pack === 'navidad' ? <><text x="100" y="225" textAnchor="middle" fontSize="20" fontWeight="900" fill="var(--k)">REGALO DE</text><text x="100" y="248" textAnchor="middle" fontSize="27" fontWeight="900" fill="var(--k)">NAVIDAD</text></>
+            : <text x="100" y="242" textAnchor="middle" fontSize="25" fontWeight="900" fill="var(--k)">{pack === 'basico' ? 'BÁSICO' : pack.toUpperCase()}</text>}
     </svg>;
 }
 
@@ -38,10 +41,11 @@ const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura',
 /** El país de una leyenda: en su carta va la camiseta de su selección. */
 export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
 /** De quién es la carta: sirve la partida entera. */
-export type CardOf = Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> };
+export type CardOf = Pick<Career, 'sport' | 'gender'> & { you: Pick<Career['you'], 'kit'> & { name?: string } };
 /** Un copo de seis puntas, con dos ramitas en cada una. */
 const copo = (x: number, y: number, r: number) => [0, 60, 120, 180, 240, 300].map((g) => { const at = (d: number, t: number) => `${(x + d * r * Math.cos(((g + t) * Math.PI) / 180)).toFixed(1)} ${(y + d * r * Math.sin(((g + t) * Math.PI) / 180)).toFixed(1)}`; return `M${x} ${y}L${at(1, 0)}M${at(0.52, 0)}L${at(0.86, 24)}M${at(0.52, 0)}L${at(0.86, -24)}`; }).join('');
 const COPOS = [[166, 36, 15], [181, 74, 10], [148, 62, 9], [50, 26, 10], [18, 134, 11], [187, 112, 9], [16, 166, 9]].map(([x, y, r]) => copo(x, y, r)).join('');
+const COPOS_SOBRE = [[22, 66, 13], [178, 60, 15], [20, 118, 11], [181, 112, 12], [24, 172, 13], [177, 166, 11]].map(([x, y, r]) => copo(x, y, r)).join('');
 const COPOS_CHICA = [[158, 48, 26], [32, 150, 22], [184, 112, 17]].map(([x, y, r]) => copo(x, y, r)).join('');
 /** La nieve que se junta sobre el pie. */
 const NIEVE = 'M0 188Q14 180 30 187T62 186T98 188T132 185T168 188T200 185V197Q184 203 170 197T138 198T104 197T70 200T36 197T0 199Z';
@@ -79,8 +83,8 @@ export const Carta = ({ p, c, w = 150 }: { p: Player; c: CardOf; w?: number | st
 const Back = ({ pack }: { pack: Pack }) => <span className={g.rear} data-p={pack}><svg viewBox="0 0 200 280" aria-hidden="true"><path d={SHAPE} fill="var(--c)" /><path d="M36 62h128v82c0 28-36 36-64 54-28-18-64-26-64-54Z" fill="var(--k)" /><text x="100" y="130" textAnchor="middle" fontSize="46" fontWeight="900" fill="var(--c)">G22</text><path d={SHAPE} fill="none" stroke="var(--c2)" strokeWidth="6" /></svg></span>;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v)), out = (v: number) => 1 - (1 - clamp01(v)) ** 3, both = (v: number) => { const x = clamp01(v); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
-/** Los tiempos desde que se rompe el sobre, en ms: salen, giran, la mejor pasa al frente, se da vuelta, y después las otras. */
-const T = { rise: 250, spin: 3300, front: 3900, flip: 4550, rest: 5900, end: 7100 };
+/** Los tiempos desde que se rompe el sobre, en ms: salen y giran; de la mejor se ve el escudo, el puesto y la valoración; aparece entera, y después las otras. */
+const T = { rise: 250, spin: 1900, front: 2000, flip: 2000 + R.fin, rest: 3400 + R.fin, end: 4600 + R.fin };
 const SMALL = 0.72, SEAT = [0, -1, 1, -2, 2];
 /** Dónde va cada carta sobre la mesa, en anchos de carta. Cuando se vende una, las demás se acomodan al medio. */
 const seatsOf = (n: number) => { const l = SEAT.slice(0, n).map((q) => (q ? Math.sign(q) * (0.92 + (Math.abs(q) - 1) * 0.78) : 0)), mid = (Math.min(...l) + Math.max(...l)) / 2; return l.map((x) => x - mid); };
@@ -96,7 +100,7 @@ const better = (by: number) => (by > 0 ? `Mejora ${by} en su puesto.` : 'Mejora 
 /** Abrir un sobre: se toca, se rompe, las cartas giran y la mejor queda en el medio. Son todas tuyas: se toca una para verla o venderla. */
 export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, onSellAll, onLater }: { c: Career; /** Recién abierto: con toda la animación. */ fresh: boolean; /** Lo que pasó con el último. */ said?: string; onKeep: () => void; onSell: (id: string) => void; /** A la lista de traspasos, a ponerle precio. */ onList: (id: string) => void; onSellAll: () => void; onLater: () => void }) {
     const see = useEscala(), open = c.ut!.open!, l = open.cards.slice().sort((a, b) => ovr(b) - ovr(a) || b.pot - a.pot || a.id.localeCompare(b.id));
-    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [vuelo, setVuelo] = useState<Vuelo | null>(null), [llegan, setLlegan] = useState(0), [best, setBest] = useState(!fresh), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null), caja = useRef<HTMLDivElement>(null), sitio = useRef<{ x: number; y: number; size: number }[]>([]), ya = useRef<(() => void) | null>(null);
+    const [step, setStep] = useState<Step>(fresh ? 'sobre' : 'elegir'), rep = (id: string) => !!open.rep?.includes(id), [on, setOn] = useState((l.find((q) => !rep(q.id)) ?? l[0]).id), [sure, setSure] = useState<'una' | 'todas' | null>(null), [vuelo, setVuelo] = useState<Vuelo | null>(null), [llegan, setLlegan] = useState(0), [best, setBest] = useState(!fresh), [ver, setVer] = useState(false), host = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), items = useRef<(HTMLButtonElement | null)[]>([]), start = useRef(0), go = useRef<HTMLButtonElement>(null), caja = useRef<HTMLDivElement>(null), sitio = useRef<{ x: number; y: number; size: number }[]>([]), ya = useRef<(() => void) | null>(null);
     const count = l.length, left = freshCards(c), why = keepBlock(c), all = saleOf(c);
     useBack(vuelo ? () => ya.current?.() : onLater);
     useEffect(() => {
@@ -120,23 +124,23 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         const el = stage.current!, seats = seatsOf(count); let raf = 0;
         const place = (t: number) => {
             const W = el.clientWidth, H = el.clientHeight, w = Math.min(W * 0.225, (H * 0.9) / 1.4); el.style.setProperty('--w', `${w}px`);
-            const spin = out((t - T.rise) / (T.spin - T.rise)), rise = out((t - T.rise) / 700), front = both((t - T.spin) / (T.front - T.spin)), flip = both((t - T.front) / (T.flip - T.front));
+            const spin = out((t - T.rise) / (T.spin - T.rise)), rise = out((t - T.rise) / 700), front = both((t - T.spin) / (T.front - T.spin)), flip = clamp01((t - T.flip) / 1), pop = out((t - T.flip) / 420);
             items.current.forEach((b, i) => {
                 if (!b) return;
                 // En la ronda, la mejor termina adelante. Atrás van más chicas y más arriba.
                 const a = (i / 5) * Math.PI * 2 + (1 - spin) * -Math.PI * 5, near = (Math.cos(a) + 1) / 2, ring = { x: Math.sin(a) * Math.min(W * 0.34, w * 1.9) * rise, y: mix(H * 0.12, 0, rise) - (1 - near) * H * 0.1 * rise, s: mix(0.3, mix(0.42, 0.74, near), rise) };
                 const home = { x: seats[i] * w, y: i ? w * 0.1 : 0, s: i ? SMALL : 1 };
-                const k = i ? both((t - T.rest - i * 110) / 620) : front, x = mix(ring.x, home.x, k), y = mix(ring.y, home.y, k), size = mix(ring.s, home.s, k);
+                const k = i ? both((t - T.rest - i * 110) / 620) : front, x = mix(ring.x, home.x, k), y = mix(ring.y, home.y, k), size = mix(ring.s, home.s, k) * (i ? 1 : mix(0.72, 1, pop));
                 const turn = i ? both((t - T.rest - 180 - i * 110) / 620) : flip, ry = mix(180 - Math.sin(a) * 38 * (1 - k), 0, turn), up = Math.cos((ry * Math.PI) / 180) > 0;
                 sitio.current[i] = { x, y, size }; b.style.transform = `translate(-50%, -50%) perspective(1100px) translate3d(${x}px, ${y}px, 0) scale(${size}) rotateY(${ry}deg)`;
-                b.style.zIndex = String(i ? Math.round(near * 10) : 20); b.style.opacity = String(t < T.rise ? 0 : i ? mix(clamp01((t - T.rise) / 200), 0.35, front * (1 - k)) : clamp01((t - T.rise) / 200)); b.dataset.up = up ? '1' : '0';
+                b.style.zIndex = String(i ? Math.round(near * 10) : 20); b.style.opacity = String(t < T.rise ? 0 : i ? mix(clamp01((t - T.rise) / 200), 0, clamp01((t - T.spin) / 200) * (1 - clamp01((t - T.rest - i * 110) / 160))) : t < T.flip ? clamp01((t - T.rise) / 200) * (1 - clamp01((t - T.spin) / 200)) : 1); b.dataset.up = up ? '1' : '0';
             });
         };
         const tick = () => {
             if (step === 'abre' && !start.current) start.current = performance.now();
             const t = step === 'elegir' ? T.end : performance.now() - start.current; place(t);
             if (step !== 'abre') return;
-            if (t >= T.flip - 300) setBest(true);
+            setVer(t >= T.front && t < T.flip); if (t >= T.flip) setBest(true);
             if (t >= T.end) { setStep('elegir'); return; }
             raf = requestAnimationFrame(tick);
         };
@@ -144,7 +148,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         const see = new ResizeObserver(() => { if (step === 'sobre') place(0); else if (step === 'elegir') place(T.end); }); see.observe(el);
         return () => { cancelAnimationFrame(raf); see.disconnect(); };
     }, [step, count]);
-    const tear = () => { if (quieta()) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setBest(true); setStep('elegir'); };
+    const tear = () => { if (quieta()) { skip(); return; } start.current = 0; try { navigator.vibrate?.(30); } catch { /* sin vibración */ } setStep('abre'); }, skip = () => { setVer(false); setBest(true); setStep('elegir'); };
     const p = l.find((q) => q.id === on) ?? l[0], v = ovr(p), was = Math.max(0, ...c.squad.filter((x) => x.pos === p.pos).map(ovr)), club = p.club ? findClub(c.sport, p.club) : undefined, done = step === 'elegir', mine = trOf(c).list.find((q) => q.p.id === p.id), pay = mine ? quickValue(mine) : cardSale(open.pack, p, shopOf(c)), full = mine ? null : cardBlock(c, p);
     /** Primero se ve adónde van las cartas y recién después pasa. */
     const ir = (a: Vuelo['a'], cards: Player[], then: () => void) => { setSure(null); if (vuelo) return; if (quieta() || !cards.length) { then(); return; } setLlegan(0); setVuelo({ a, at: cards.map((q) => l.indexOf(q)), pay: cards.map((q) => (q.id === p.id ? pay : cardSale(open.pack, q, shopOf(c)))), then }); };
@@ -154,7 +158,8 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
     return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" data-vuela={vuelo?.a} aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : vuelo ? () => ya.current?.() : undefined}>
         <div ref={stage} className={g.stage}>
             {best && <i className={g.halo} data-tier={cardTier(l[0], see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
-            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${cardTier(q, see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} /></button>)}
+            {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${cardTier(q, see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} />{!i && fresh && best && <Brillo />}</button>)}
+            {ver && <Revelado c={c} p={l[0]} />}
             {step !== 'elegir' && <div className={g.pack} data-out={step === 'abre' || undefined}><div className={g.top}><PackArt pack={open.pack} sport={c.sport} /></div><div className={g.body}><PackArt pack={open.pack} sport={c.sport} /></div></div>}
         </div>
         {vuelo && <><i className={g.boca} aria-hidden="true" /><div ref={caja} className={g.caja} style={vuelo.a === 'plantel' ? { '--f': c.you.kit.a, '--t': contrast(c.you.kit.a) } as CSSProperties : undefined} aria-hidden="true">

@@ -37,4 +37,8 @@ export function marcarSaludo() { try { localStorage.setItem(KEY, '1'); } catch {
 /** El recorrido de Crear: si ya se avisó que existe, y si ya se vio entero. */
 const GUIA = 'g22-primera-crear';
 export function guiaVista(): 'aviso' | 'listo' | null { try { const v = localStorage.getItem(GUIA); return v === 'aviso' || v === 'listo' ? v : null; } catch { return null; } }
+const NAVIDAD = 'g22-primera-navidad';
+/** Para qué Navidad ya se avisó que hay un regalo, en este juego. */
+export const navidadVista = (sport: string): number => { try { return Number(localStorage.getItem(`${NAVIDAD}-${sport}`)) || 0; } catch { return 0; } };
+export function marcarNavidad(sport: string, year: number) { try { localStorage.setItem(`${NAVIDAD}-${sport}`, String(year)); } catch { /* se vuelve a mostrar */ } }
 export function marcarGuia(v: 'aviso' | 'listo') { try { localStorage.setItem(GUIA, v); } catch { /* se vuelve a mostrar */ } }

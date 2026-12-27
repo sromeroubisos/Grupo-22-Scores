@@ -12,8 +12,8 @@ import { cardOf } from '../season/carta.ts';
 const DAY = '2026-12-25';
 const start = (sport: Sport = 'rugby', gender: Gender = 'm', seed = 7, more: Partial<Parameters<typeof newCareer>[0]> = {}): Career => newCareer({ sport, gender, seed, club: { id: 'nuevo', name: 'Los Teros', short: 'TER', kit: { a: '#0b6b3a', b: '#ffffff', shorts: '#ffffff', pattern: 'aros' }, level: 40, gender, group: 'propio' }, ...more });
 
-test('llega del 20 de diciembre al 6 de enero, y enero es de la Navidad anterior', () => {
-    assert.deepEqual(['2026-12-19', '2026-12-20', '2026-12-31', '2027-01-01', '2027-01-06', '2027-01-07', '2026-07-01', 'ayer', ''].map(xmasOf), [null, 2026, 2026, 2026, 2026, null, null, null, null]);
+test('llega del 20 de diciembre al 7 de enero, y enero es de la Navidad anterior', () => {
+    assert.deepEqual(['2026-12-19', '2026-12-20', '2026-12-31', '2027-01-01', '2027-01-07', '2027-01-08', '2026-07-01', 'ayer', ''].map(xmasOf), [null, 2026, 2026, 2026, 2026, null, null, null, null]);
 });
 test('uno por Navidad, y solo en Mi Club', () => {
     const c = start(), d = takeGift(c, DAY); assert.equal(d.squad.length, c.squad.length + 1); assert.equal(d.nav, 2026); assert.equal(c.nav, undefined); assert.ok(sound(d));

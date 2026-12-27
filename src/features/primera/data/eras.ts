@@ -10,7 +10,7 @@ export interface Era { id: string; /** Los años en que se jugó así. */ years:
 /** Cómo se lo nombra al elegirlo: primero los años. */
 export const eraName = (e: Pick<Era, 'years' | 'title'>) => (e.title ? `${e.years} · ${e.title}` : e.years);
 /** Las conferencias: quién va en cada una y contra cuántos de cada una de las otras se juega. */
-export interface Conf { names: string[]; of: string[][]; cross: number }
+export interface Conf { names: string[]; of: string[][]; cross: number; /** Cómo se ordena: `general`, una sola tabla por puntos; `grupos`, una tabla por conferencia. Si falta, la general con los punteros de cada una arriba. */ mode?: 'general' | 'grupos' }
 /** Las provincias de antes que hoy son una franquicia. */
 const HEIR: Record<string, string> = { 'vint-northern-transvaal': 'club-bulls', 'vint-transvaal': 'club-lions', 'club-western-province': 'club-stormers', 'club-natal-sharks': 'club-sharks' };
 const now = (id: string) => HEIR[id] ?? id, ids = (t: string) => t.split(' ').map((id) => (/^(za|ru|ge)-/.test(id) ? id : `club-${id}`));

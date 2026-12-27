@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, systemOf, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
+import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -31,17 +31,19 @@ export interface Real {
     /** Los lugares de cada liga en las copas abiertas de Europa, si se eligieron. Usan `copas` igual que las de América. */ euro?: Euro;
     /** El formato cambiado a mano, por división. */ fmt?: Record<string, Fmt>; /** Lo que cambia el año que viene. */ edit?: Edit;
     /** Las copas que comparten varias ligas: cuáles de la pirámide la juegan y qué clubes vienen de afuera. */ cups?: Common[];
+    /** Cómo terminó cada división el año pasado, si a alguna copa entran unos pocos de cada una. */ order?: Record<string, string[]>;
     /** Las divisiones armadas a mano que entran o salen el año que viene. */ plan?: { add: OwnDivision[]; out: string[] };
     /** El plantel con el que un equipo propio juega este torneo, si se lo eligió por región. */ squads?: Record<string, Roster>;
 }
 export type { Fmt };
-export interface Common { name: string; in: string[]; far: string[] }
+export interface Common extends CupForm { name: string; in: string[]; /** Los de afuera de la pirámide. Donde entran unos pocos de cada liga, solo esos. */ far: string[]; /** Cuántos entran de cada liga. */ top?: number; /** De qué división es, y si es la internacional. */ by?: string; int?: true; /** Cómo se llaman las ligas de afuera. */ more?: string[] }
 /** Las copas en común que tocan a esa pirámide, según el catálogo de hoy. */
-export function commonCups(sport: Sport, tiers: Tier[]): Common[] {
-    return LEAGUES[sport].filter((l) => l.cup).flatMap((l) => {
-        const all = [l.id, ...l.cup!.with].filter((id, i, q) => q.indexOf(id) === i && leagueById(sport, id)?.gender === l.gender), here = all.filter((id) => tiers.some((t) => t.id === id));
-        return here.length && (all.length > 1 || !l.own) ? [{ name: l.cup!.name, in: here, far: all.filter((id) => !here.includes(id)).flatMap((id) => leagueById(sport, id)!.clubs) }] : [];
-    });
+export function commonCups(sport: Sport, tiers: Tier[], fmt: Record<string, Fmt> = {}): Common[] {
+    return LEAGUES[sport].flatMap((l) => (['cup', 'inter'] as const).flatMap((k): Common[] => {
+        const mine = fmt[l.id]?.cups, q = mine?.[k] !== undefined ? mine[k] : l[k]; if (!q) return [];
+        const all = [l.id, ...q.with].filter((id, i, q) => q.indexOf(id) === i && leagueById(sport, id)?.gender === l.gender), here = all.filter((id) => tiers.some((t) => t.id === id));
+        return here.length && (all.length > 1 || !l.own) ? [{ name: q.name, in: here, far: all.filter((id) => !here.includes(id)).flatMap((id) => { const l = leagueById(sport, id)!.clubs.filter((x) => findClub(sport, x)); return q.top ? l.slice(0, q.top) : l; }), by: l.id, ...(all.length > here.length ? { more: all.filter((id) => !here.includes(id)).map((id) => leagueById(sport, id)!.name) } : {}), ...(k === 'inter' ? { int: true as const } : {}), ...(q.top ? { top: q.top } : {}), ...(q.groups ? { groups: q.groups, pass: q.pass ?? 2, laps: q.laps ?? 1 } : {}) }] : [];
+    }));
 }
 export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: number }
 /** Un cambio de torneo para el año que viene: el formato de una división, los que suben y bajan, y los clubes que entran y salen de la del club propio. */
