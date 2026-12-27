@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': 'Entraîneurs',
+    'Tercer tiempo': 'Troisième mi-temps',
+    'Respeto al árbitro': 'Respect de l’arbitre',
+    'El club es tu casa': 'Ton club, ta maison',
+    'Jugá limpio': 'Joue franc jeu',
+    'Entrada a la cancha': 'Entrée des équipes',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': 'Tu as gagné les trois derniers largement. Essaie plus difficile.',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': 'À ce niveau, tu as gagné {0} des {1} derniers. Écart moyen : {2}{3}.',
+    'Editar la liga': 'Modifier le championnat',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': 'Change la formule : tours, playoffs, montées, clubs et divisions.',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': 'Une division de plus, sous la dernière de Mon Club, avec les clubs que tu as créés. Ajoute-la à la fondation du club ou plus tard, dans les réglages du club, Modifier le championnat.',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': 'Dans les réglages du club, Modifier le championnat, tu changes la formule du tournoi de ta carrière : tours, playoffs, montées, clubs et divisions.',
+    'A destiempo: esperá el verde': 'À contretemps : attends le vert',
     'Muy temprano: ya no podés pescar este': 'Trop tôt : plus de grattage dans ce ruck',
     'Cantidad de clubes': 'Nombre de clubs',
     'Sube un club más de {0}.': 'Un club de plus monte de {0}.',

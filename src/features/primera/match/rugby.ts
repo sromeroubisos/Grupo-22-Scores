@@ -220,7 +220,7 @@ export class RugbyMatch extends Match {
     placeKick: Place | null = null;
     restartInfo: { team: Side; x: number; drop: boolean; power: number; go: number; aim: number } = { team: 0, x: 0, drop: false, power: 0, go: -1, aim: 0 };
     line: { team: Side; x: number; s: number; call: number; guess: number; t: number; /** Cuándo saltó el que saca y cuándo el que marca (-1: todavía en el piso). */ jump: [number, number]; /** Cómo saltaste: 1 a tiempo, -1 a destiempo, 0 sin tocar. */ timed: number; /** El amague: 0 no se hizo, 1 pedido, 2 ya se vio a quién marcan. */ fake: 0 | 1 | 2 } | null = null;
-    scrum: { team: Side; x: number; z: number; push: number; /** Último compás en el que empujaste. */ beat: number } | null = null;
+    scrum: { team: Side; x: number; z: number; push: number; /** Último compás en el que empujaste. */ beat: number; /** El envión del último empujón, de -1 a 1: se ve en el montón y se apaga solo. */ surge: number; /** Hasta cuándo se avisa que tocaste a destiempo. */ off: number } | null = null;
     pen: { team: Side; x: number; z: number; why: string; by?: Body } | null = null;
     /** Hacia dónde sale la patada que se está cargando, desde el frente. En el drop, a qué altura del ancho apunta. */
     private aim = 0; private dropZ = 0;
@@ -738,6 +738,16 @@ export class RugbyMatch extends Match {
     }
 
     /** El jugador que manejás: el que lleva la pelota o el que mejor llega. */
+    /** Defendiendo, a quién pasás si tocás el botón: se marca en el piso antes de tocarlo. -1, no hay cambio para ofrecer. */
+    relevo = -1;
+    /** En cuántos segundos le corta el camino al que la lleva. Al que ya lo pasaron le cuesta mucho más. */
+    private corta(b: Body, c: Body) { return Math.min(6, meet(c.x - b.x, c.z - b.z, c.vx, c.vz, Math.max(4, this.topSpeed(b)))) + ((c.x - b.x) * this.att(c.team) > 0.6 ? 1.6 : 0); }
+    /** El que conviene tomar: el que antes le corta el camino o, si apuntás con el stick, el mejor de los que están para ese lado del que manejás. */
+    private mejorPara(c: Body, inp?: Input): Body | null {
+        const u = this.bodies[this.ctl] ?? c, m = inp ? Math.hypot(inp.mx, inp.mz) : 0;
+        const cost = (b: Body) => { const dx = b.x - u.x, dz = b.z - u.z, l = Math.hypot(dx, dz) || 1, to = m > 0.4 ? (dx * inp!.mx + dz * inp!.mz) / (l * m) : 1; return this.corta(b, c) + (to < 0.35 ? 1.4 : 0) - (b.i === this.relevo ? 0.15 : 0); };
+        return this.squad(other(c.team)).filter((b) => b !== u && b.lock <= 0 && b.anim !== 'bind' && !this.barred(b)).sort((a, b) => cost(a) - cost(b) || a.i - b.i)[0] ?? null;
+    }
     private pickCtl(next = false) {
         if (this.human < 0) { this.ctl = -1; return; }
         const t = this.human as Side, h = this.ball.holder;
@@ -1568,13 +1578,12 @@ export class RugbyMatch extends Match {
         // El que quedó adelantado vuelve a habilitarse antes de meterse en la jugada.
         if (this.ahead?.team === t) for (const i of this.ahead.who) { const b = this.bodies[i]; if (b.lock > 0 || b.out > 0) continue; if (b.anim === 'bind') this.pose(b, 'move'); b.tx = this.ahead.why === 'patada' ? b.x + at * 2 : this.ahead.x + at * 0.6; b.tz = b.z; this.seek(b, this.ahead.why === 'patada' ? 0.4 : 1); }
         if (human) {
-            if (inp.a.hit || !fit.some((b) => b.i === this.ctl)) { this.pickCtl(true); this.swapT = 1.5; }
+            const l = this.mejorPara(c, inp);
+            if (inp.a.hit || !fit.some((b) => b.i === this.ctl)) { if (l) this.ctl = l.i; else this.pickCtl(true); this.swapT = 1.5; }
             // Si al tuyo lo pasaron o quedó lejos y otro llega mucho mejor, pasás a ese solo.
-            const reach = (b: Body) => Math.hypot(b.x - c.x, b.z - c.z) + ((c.x - b.x) * at > 1.5 ? 7 : 0), was = this.bodies[this.ctl];
-            if (this.swapT <= 0 && !this.pass && was?.team === t && reach(was) > 8) {
-                const l = fit.slice().sort((p, q) => reach(p) - reach(q) || p.i - q.i)[0];
-                if (l && reach(l) + 5 < reach(was)) { this.ctl = l.i; this.swapT = 1; }
-            }
+            const was = this.bodies[this.ctl], q = this.mejorPara(c);
+            if (this.swapT <= 0 && !this.pass && was?.team === t && q && Math.hypot(was.x - c.x, was.z - c.z) > 4 && this.corta(q, c) + 0.8 < this.corta(was, c)) { this.ctl = q.i; this.swapT = 1; }
+            this.relevo = this.mejorPara(c, inp)?.i ?? -1;
             const u = this.bodies[this.ctl];
             if (u?.team === t && u.lock <= 0) {
                 const m = Math.hypot(inp.mx, inp.mz);
@@ -1638,6 +1647,8 @@ export class RugbyMatch extends Match {
     /** El que defiende lejos y no interviene acompaña a ritmo de carrera, no a fondo. Al que ataca no se lo frena: si llega tarde a recibir, su equipo pierde metros en cada pase. */
     protected pace(b: Body, d: number, frac: number) {
         const v = super.pace(b, d, frac); if (frac >= 1 || b.team === this.poss || this.phase !== 'play' || this.kick) return v;
+        // Si salís a presionar con el tuyo, los de al lado suben con vos: no te dejan solo.
+        const u = this.bodies[this.ctl]; if (b.team === this.human && u?.team === b.team && Math.abs(u.z - b.z) < 12 && u.vx * this.att(b.team) > 3 && (u.x - b.x) * this.att(b.team) > 0.4) return v;
         return Math.min(v, this.topSpeed(b) * (1 - 0.42 * clamp((Math.hypot(b.x - this.ball.x, b.z - this.ball.z) - 9) / 9, 0, 1)));
     }
     /** Dos compañeros sueltos no corren uno adentro del otro. */
@@ -2750,8 +2761,8 @@ export class RugbyMatch extends Match {
         const x = clamp(x0, -L + 5, L - 5), z = clamp(z0, -W + 9, W - 9);
         this.go('scrum');
         this.poss = team; this.phases = 0; this.gain = x; this.kick = null; this.pass = null;
-        this.scrum = { team, x, z, push: 0, beat: -1 };
-        this.cam = 'set'; this.camAt = { x, z, dx: 0, dz: -1, near: true };
+        this.scrum = { team, x, z, push: 0, beat: -1, surge: 0, off: 0 };
+        this.cam = 'set'; this.camAt = { x, z, dx: -this.att(team), dz: -1, near: true, nine: z > 0 ? -1 : 1 };
         this.pt = -FORM;
         const open = z > 0 ? -1 : 1, S = open > 0 ? W - z : z + W;
         for (const b of this.bodies) {
@@ -2792,16 +2803,18 @@ export class RugbyMatch extends Match {
                 const sg = this.human === 0 ? 1 : -1;
                 // Ocho empujan juntos o no empuja ninguno: suma el que toca en el "ya", y tocar por tocar resta.
                 const t = (this.pt - 0.5) / BEAT, beat = Math.floor(t), v = t - beat;
-                if (inp.a.hit) { if (v >= YA[0] && v <= YA[1] && beat !== s.beat) { s.beat = beat; s.push += sg * 0.56; this.play('hit'); } else s.push -= sg * 0.1; }
+                if (inp.a.hit) { if (v >= YA[0] && v <= YA[1] && beat !== s.beat) { s.beat = beat; s.push += sg * 0.56; s.surge = sg; s.off = 0; this.play('hit'); this.impact(this.at(this.human as Side, 1), 0.42, this.att(this.human as Side), 0); } else { s.push -= sg * 0.1; s.surge = -sg * 0.45; s.off = this.pt + 0.7; } }
                 s.push -= sg * DT * (0.28 + this.cpu.brain * 0.16);
-                this.meter = { kind: 'timing', v, lo: YA[0], hi: YA[1], label: s.push * sg > 0.3 ? 'Los estás llevando' : s.push * sg < -0.3 ? 'Te están llevando' : s.team === this.human ? 'Empujá en el verde' : 'Empujá en el verde y la robás' };
+                this.meter = { kind: 'timing', v, lo: YA[0], hi: YA[1], label: this.pt < s.off ? 'A destiempo: esperá el verde' : s.push * sg > 0.3 ? 'Los estás llevando' : s.push * sg < -0.3 ? 'Te están llevando' : s.team === this.human ? 'Empujá en el verde' : 'Empujá en el verde y la robás' };
             }
         }
         s.push = clamp(s.push, -1.2, 1.2);
         const v = s.push * this.att(0) * 0.7, own = this.att(s.team), nine = this.at(s.team, 8), side = Math.sign(nine.z - s.z) || 1;
-        s.x += v * DT;
+        s.x += v * DT; s.surge *= Math.exp(-DT * 4.5);
+        // La toma de atrás del nueve dura hasta que la mete; después se abre y acompaña al montón.
+        if (this.camAt) { this.camAt.x = s.x; if (this.pt > 0.35) this.camAt.nine = undefined; }
         // Trabados no quedan quietos: los dos packs hacen fuerza y el montón entero va y viene un poco. Es solo dónde se ven, no cuánto ganan.
-        const live = clamp(this.pt / 0.5, 0, 1), heave = live * (0.12 * Math.sin(this.pt * 2.3 + s.z) + 0.05 * Math.sin(this.pt * 5.1 + s.x)), hub = { x: s.x + heave, z: s.z };
+        const live = clamp(this.pt / 0.5, 0, 1), heave = live * (0.12 * Math.sin(this.pt * 2.3 + s.z) + 0.05 * Math.sin(this.pt * 5.1 + s.x) + 0.24 * s.surge * this.att(0)), hub = { x: s.x + heave, z: s.z };
         for (const b of this.bodies) {
             if (b.out > 0) continue;
             if (b.num < 8 && b.anim === 'bind') { this.packed(b, hub, this.pt); b.vx = clamp((b.tx - b.x) / DT, -4, 4); b.vz = clamp((b.tz - b.z) / DT, -4, 4); continue; }

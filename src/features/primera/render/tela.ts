@@ -56,7 +56,7 @@ export class Wear {
             const who = v.name ?? ''; let w = this.all.get(v.i); if (!w || w.who !== who) this.all.set(v.i, (w = { who, dirt: 0, sweat: 0, down: false })); // el que entra del banco entra limpio
             const down = LOW.has(v.anim), k = 0.8 + rough * 0.7;
             w.sweat = Math.min(1, w.sweat + dt * (0.0012 + soak + Math.hypot(v.vx, v.vz) * 0.00055));
-            w.dirt = Math.min(1, w.dirt + k * (dt * (0.0008 + (down ? 0.04 : 0)) + (down && !w.down ? 0.08 : 0))); w.down = down;
+            w.dirt = Math.min(1, w.dirt + k * (dt * (0.0008 + (down ? 0.04 : v.anim === 'bind' ? 0.002 : 0)) + (down && !w.down ? 0.09 : 0))); w.down = down;
         }
     }
     /** Tierra, transpiración y vendas de cada uno, en los lugares libres de su fila. */

@@ -2,6 +2,7 @@
  * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
  * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
  */
+import { COLS, FILAS, Huellas, PISADO } from './huellas.ts';
 import { Laid, LAY, LET, POSADA } from './caida.ts';
 import { ALCANZA, GOLPE } from './patada.ts';
 import { framing, type P3, type Spot } from './encuadre.ts';
@@ -362,7 +363,8 @@ ${gris ? '' : `  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(
   C = vec4(c,1.);
 }`;
 const SFS = sfs();
-/** Los carteles: una sola textura con cuatro leyendas. */
+/** Los carteles: una sola textura con ocho leyendas. Las últimas cuatro son del juego, no de una marca. */
+export const LEMAS: [string, string][] = [['Tercer tiempo', '#0f5c3a'], ['Respeto al árbitro', '#f2c230'], ['El club es tu casa', '#8f1d2c'], ['Jugá limpio', '#1d4f91']];
 const AVS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 uv; uniform mat4 VP; out vec2 u; out vec3 P; void main(){ u=uv; P=p; gl_Position=VP*vec4(p,1.); }`;
 const AFS = `#version 300 es
@@ -458,7 +460,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
 ];
-export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
+export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean; /** De qué costado del scrum está el nueve: la cámara va atrás de él. */ nine?: number } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
 
 type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe' | /** El club alrededor: lo que va pegado al piso y lo que tiene alto. */ 'p' | 'x';
 /** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
@@ -506,16 +508,25 @@ export class Scene {
         const j = Math.min(1, (v.at - GOLPE) / ALCANZA); return [l.to[0] + (b.x - l.to[0]) * j, l.to[1] + (low - l.to[1]) * j, l.to[2] + (b.z - l.to[2]) * j];
     }
     /** Partido jugado sin dibujar: el que salta minutos igual llega sucio. */
-    vive(f: Frame, dt: number) { this.rain?.pasa(dt); this.wear.feed(f, dt, 1 - this.turf + (this.rain ? MANCHA : 0), this.rain ? EMPAPA : 0); }
+    vive(f: Frame, dt: number) { this.rain?.pasa(dt); const cede = 1 - this.turf + (this.rain ? MANCHA : 0); this.wear.feed(f, dt, cede, this.rain ? EMPAPA : 0); if (this.sport === 'rugby') this.huellas.feed(f, dt, cede); }
+    private huellas = new Huellas(); private trod: WebGLTexture | null = null; private subido = -9;
+    /** Sube las marcas a la placa, a lo sumo dos veces por segundo. */
+    private marcar(time: number) {
+        const gl = this.gl; if (this.trod && (!this.huellas.sucio || Math.abs(time - this.subido) < 0.5)) return;
+        gl.activeTexture(gl.TEXTURE12); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        if (!this.trod) { this.trod = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.trod); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, COLS, FILAS, 0, gl.RED, gl.UNSIGNED_BYTE, this.huellas.mapa); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+        else { gl.bindTexture(gl.TEXTURE_2D, this.trod); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS, FILAS, gl.RED, gl.UNSIGNED_BYTE, this.huellas.mapa); }
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.activeTexture(gl.TEXTURE0); this.huellas.sucio = false; this.subido = time;
+    }
     /** Lo que agrega la lluvia. En seco no existe. */ private rain: Lluvia | null = null;
     private bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number }[] = []; private spat = 0;
 
-    constructor(canvas: HTMLCanvasElement, m: Pick<Match, 'sport' | 'teams'> & { /** Llueve. */ wet?: boolean }, opt: { /** Menos movimiento: llueve sin gotas. */ calm?: boolean; female: boolean; quality: Quality; /** Los nombres de los equipos en los carteles. */ signs?: [string, string]; human?: Human | null; /** Con todo el club alrededor. */ outside?: boolean }) {
+    constructor(canvas: HTMLCanvasElement, m: Pick<Match, 'sport' | 'teams'> & { /** Llueve. */ wet?: boolean }, opt: { /** Menos movimiento: llueve sin gotas. */ calm?: boolean; female: boolean; quality: Quality; /** Los nombres de los equipos en los carteles. */ signs?: [string, string]; /** Las leyendas del juego, en el idioma de quien juega. */ lemas?: string[]; human?: Human | null; /** Con todo el club alrededor. */ outside?: boolean }) {
         const gl = canvas.getContext('webgl2', { antialias: false, stencil: true, alpha: false, powerPreference: 'high-performance' });
         if (!gl) throw new Error('webgl2');
         this.gl = gl; this.canvas = canvas; this.outside = !!opt.outside; this.sport = m.sport; this.female = opt.female; this.quality = opt.quality;
         if (m.wet) this.rain = new Lluvia(gl, (v, f) => program(gl, v, f), opt.calm);
-        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, this.rain ? gfs(ROOF, MOJADO) : GFS); this.sky = program(gl, SVS, this.rain ? sfs(TAPADO) : SFS); this.signs = program(gl, AVS, AFS); this.crowd = program(gl, CVS, CFS); this.human = null;
+        this.main = program(gl, VS, FS); this.body = program(gl, BVS, BFS); this.ground = program(gl, GVS, this.rain ? gfs(ROOF, MOJADO, m.sport === 'rugby' ? PISADO : undefined) : m.sport === 'rugby' ? gfs(ROOF, undefined, PISADO) : GFS); this.sky = program(gl, SVS, this.rain ? sfs(TAPADO) : SFS); this.signs = program(gl, AVS, AFS); this.crowd = program(gl, CVS, CFS); this.human = null;
         for (const id of Object.keys(GEO) as MeshId[]) this.meshes[id] = this.mesh(id);
         this.quad = gl.createVertexArray()!; gl.bindVertexArray(this.quad);
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -533,7 +544,7 @@ export class Scene {
         this.nums = this.texture(paintNumbers(), true); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.texture(paintCrowd(), true, true)); gl.activeTexture(gl.TEXTURE0);
         this.namesCv.width = 1024; this.namesCv.height = 1024; this.names = this.texture(this.namesCv, true);
         const [A, B] = m.teams;
-        this.signsTex = this.texture(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a]]), true);
+        this.signsTex = this.texture(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])]), true);
         this.signsMesh = signGeo(m.sport).map(({ g, v }) => ({ g, ...this.sheet(v) }));
         this.build(m);
     }
@@ -560,7 +571,7 @@ export class Scene {
         this.statics = [];
         const boards: Sign[] = [], all = stadium(this.sport, st, [A.kit.a, A.kit.b], [B.kit.a, B.kit.b], TIER[this.quality].crowd, A.ground, this.outside ? boards : undefined, this.solo);
         if (this.board) { gl.deleteVertexArray(this.board.vao); gl.deleteBuffer(this.board.buf); this.board = null; }
-        if (boards.length) this.board = this.sheet(boards.flatMap((q) => { const p = (a: number, b: number) => [q.x + q.dir * a * q.w * 0.5, q.y + b * q.h * 0.5, q.z, (a + 1) / 2, (b > 0 ? 0.02 : 0.98) / 4]; return [p(-1, -1), p(1, -1), p(1, 1), p(-1, -1), p(1, 1), p(-1, 1)].flat(); }));
+        if (boards.length) this.board = this.sheet(boards.flatMap((q) => { const p = (a: number, b: number) => [q.x + q.dir * a * q.w * 0.5, q.y + b * q.h * 0.5, q.z, (a + 1) / 2, (b > 0 ? 0.02 : 0.98) / 8]; return [p(-1, -1), p(1, -1), p(1, 1), p(-1, -1), p(1, 1), p(-1, 1)].flat(); }));
         for (const g of Object.keys(all) as Group[]) for (const id of Object.keys(all[g]) as MeshId[]) { const b = all[g][id]; if (b.n) { const k = this.mesh(id, b.data.subarray(0, b.n * STRIDE)); this.statics.push({ id, vao: k.vao, buf: k.buf, n: k.n, count: b.n, g }); } }
     }
     /** El cuerpo con modelo, en el detalle pedido o el que haya bajado. */
@@ -713,6 +724,9 @@ export class Scene {
                 const room = Math.max(-0.2, Math.min(1, ((rugby ? 60 : 44) - h.x * cam.at.dx) / r)), w = Math.max(0.75 - 0.45 * q, Math.acos(room));
                 e = [h.x + cam.at.dx * Math.cos(w) * r, 2.1 - 0.5 * q, h.z + (h.z > 0 ? -1 : 1) * Math.sin(w) * r]; l = [h.x, 1.25, h.z]; fov = 0.52; k = 5;
             }
+        } else if (cam.mode === 'set' && cam.at?.nine && cam.id !== 'aerea') {
+            // Se arma el scrum: por encima del hombro del que la mete, a la altura de los ojos.
+            const c = cam.at, s = fw[1] ? -Math.sign(fw[1]) : cam.at.nine; /* Siempre del lado de la cámara elegida: si no, al abrirse se da vuelta la cancha. */ e = [c.x + c.dx * 0.8, 2.05, c.z + s * 4.5]; l = [c.x, 0.85, c.z - s * 0.6]; fov = 0.66; k = 5;
         } else if (cam.mode === 'set' && cam.at) {
             // Scrum y line: la cámara elegida, pero encima de la jugada.
             const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : c.near ? 14 : 18.5, h = up ? (c.near ? 18 : 23) : c.near ? 5.6 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
@@ -902,8 +916,9 @@ export class Scene {
         gl.clearColor(...li.fog, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
         sky(0);
         // Cancha
+        if (rugby) this.marcar(time);
         gl.useProgram(this.ground.p);
-        const G = this.ground;
+        const G = this.ground; if (rugby) gl.uniform1i(G.u('trod'), 12);
         gl.uniformMatrix4fv(G.u('VP'), false, VP); gl.uniform2f(G.u('size'), outside ? 3500 : 260, outside ? 3500 : 260); gl.uniform1f(G.u('turf'), this.turf); gl.uniform1f(G.u('haze'), haze); gl.uniform2fv(G.u('field'), rugby ? [62, 38] : [50, 31]); gl.uniform2fv(G.u('tex'), this.lines2);
         const k = this.turf, col = rugby ? [[0.375 - k * 0.105, 0.425 - k * 0.018, 0.22 - k * 0.045], [0.415 - k * 0.105, 0.465 - k * 0.01, 0.245 - k * 0.05], [0.28, 0.35, 0.175]] : this.turf < 0.6 ? [[0.17, 0.36, 0.2], [0.18, 0.38, 0.21], [0.2, 0.33, 0.17]] : [[0.12, 0.35, 0.58], [0.125, 0.365, 0.6], [0.14, 0.42, 0.34]]; // en hockey, las chicas son de arena y verdes
         // Desde afuera se ve todo el club junto: el verde va más lleno, como el de las otras canchas.
@@ -1028,7 +1043,7 @@ function paintLines(sport: Sport, half: [number, number], w: number) {
 
 /** Las cuatro leyendas de los carteles, una por renglón, con el color de cada club. */
 function paintSigns(rows: [string, string][]) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
     rows.forEach(([t, bg], i) => {
         g.fillStyle = bg; g.fillRect(0, i * 128, 1024, 128); g.fillStyle = contrast(bg); let px = 92; const s = t.toUpperCase();
         do g.font = `900 ${px}px Outfit, Arial, sans-serif`; while (g.measureText(s).width > 940 && --px > 30);
@@ -1036,11 +1051,13 @@ function paintSigns(rows: [string, string][]) {
     });
     return c;
 }
+/** En qué orden van: una de los clubes y una del juego. */
+const FILA = [0, 4, 1, 5, 3, 6, 2, 7];
 /** Los frentes de los carteles, apoyados sobre las cajas de la tribuna: mismos lugares y mismo orden. */
 function signGeo(sport: Sport): { g: Group; v: number[] }[] {
     const X = sport === 'rugby' ? 66 : 53, Z = sport === 'rugby' ? 42 : 34, l: Record<string, number[]> = { n: [], s: [], w: [], e: [] };
-    const quad = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, y: number) => v.push(x + dx * s * 3.6, y, z + dz * s * 3.6, (s + 1) / 2, (row + (y > 0.5 ? 0.02 : 0.98)) / 4); p(-1, 0); p(1, 0); p(1, 0.9); p(-1, 0); p(1, 0.9); p(-1, 0.9); };
-    for (const s of [-1, 1]) { for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) quad(s < 0 ? l.n : l.s, x, s * (Z - 1.7), -s, 0, i % 4); for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) quad(s < 0 ? l.w : l.e, s * (X - 1.3), z, 0, s, (i + 1) % 4); }
+    const quad = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, y: number) => v.push(x + dx * s * 3.6, y, z + dz * s * 3.6, (s + 1) / 2, (row + (y > 0.5 ? 0.02 : 0.98)) / 8); p(-1, 0); p(1, 0); p(1, 0.9); p(-1, 0); p(1, 0.9); p(-1, 0.9); };
+    for (const s of [-1, 1]) { for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) quad(s < 0 ? l.n : l.s, x, s * (Z - 1.7), -s, 0, FILA[i % 8]); for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) quad(s < 0 ? l.w : l.e, s * (X - 1.3), z, 0, s, FILA[(i + 1) % 8]); }
     return Object.entries(l).map(([g, v]) => ({ g: g as Group, v }));
 }
 
@@ -1112,9 +1129,9 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
         // Banderines
         for (const x of rugby ? [-50, -28, 0, 28, 50] : [-45.7, 45.7]) for (const s of [-1, 1]) { const z = s * (rugby ? 35.6 : 27.8); beam(o, x, 1.3, z, x, 0, z, 0.025, wh); box(x + 0.2, 1.15, z, 0.4, 0.28, 0.02, H[0]); }
         // Carteles
-        const ads: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], A[0]];
-        for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), 7.2, 0.9, 0.14, ads[i % 4], night ? 8 : 0); }
-        for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, 0.9, 7.2, ads[(i + 1) % 4], night ? 8 : 0); }
+        const bases: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], A[0], ...LEMAS.map(([, c]) => rgb(c))], ads = FILA.map((q) => bases[q]);
+        for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), 7.2, 0.9, 0.14, ads[i % 8], night ? 8 : 0); }
+        for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, 0.9, 7.2, ads[(i + 1) % 8], night ? 8 : 0); }
     }
     /** Una tribuna de `rows` escalones; `u` corre a lo largo y `v` se aleja de la cancha. */
     const stand = (id: Stand, len: number, rows: number, put: (u: number, v: number) => [number, number], ry: number, fill: number, roof: boolean, side: number) => {

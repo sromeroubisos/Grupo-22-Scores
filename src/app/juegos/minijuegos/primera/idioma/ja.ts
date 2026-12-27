@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': 'コーチ',
+    'Tercer tiempo': 'サードハーフ',
+    'Respeto al árbitro': 'レフリーに敬意を',
+    'El club es tu casa': 'クラブはわが家',
+    'Jugá limpio': 'フェアプレー',
+    'Entrada a la cancha': '入場シーン',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': '直近3試合は大差で勝利。もっと難しくしてみよう。',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': 'この難易度では直近{1}試合中{0}勝。平均得失点差：{2}{3}。',
+    'Editar la liga': 'リーグを編集',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': '回戦数、プレーオフ、昇格、クラブ、ディビジョンを変更。',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': 'マイクラブの最下部の下に、作成したクラブで戦う部を追加。創設時、または後からクラブ設定の「リーグを編集」で追加できる。',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': 'クラブ設定の「リーグを編集」で、キャリアの大会方式（回戦数、プレーオフ、昇格、クラブ、部）を変更できる。',
+    'A destiempo: esperá el verde': 'タイミングがずれた：緑を待とう',
     'Muy temprano: ya no podés pescar este': '早すぎた：このラックではもうジャッカルできない',
     'Cantidad de clubes': 'クラブ数',
     'Sube un club más de {0}.': '{0}からもう1クラブが昇格します。',

@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': '教练',
+    'Tercer tiempo': '第三半场',
+    'Respeto al árbitro': '尊重裁判',
+    'El club es tu casa': '俱乐部就是家',
+    'Jugá limpio': '公平竞赛',
+    'Entrada a la cancha': '入场画面',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': '最近三场都大胜。试试更高难度。',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': '此难度最近{1}场赢了{0}场。平均分差：{2}{3}。',
+    'Editar la liga': '编辑联赛',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': '修改赛制：轮次、季后赛、升级、俱乐部和级别。',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': '在我的俱乐部最低级别之下再加一级，由你创建的俱乐部组成。建队时或之后在俱乐部设置的“编辑联赛”中添加。',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': '在俱乐部设置的“编辑联赛”中，可修改生涯赛事的赛制：轮次、季后赛、升级、俱乐部和级别。',
+    'A destiempo: esperá el verde': '节奏不对：等绿色',
     'Muy temprano: ya no podés pescar este': '太早了：这个拉克不能再抢球',
     'Cantidad de clubes': '俱乐部数量',
     'Sube un club más de {0}.': '{0}再升1支俱乐部。',

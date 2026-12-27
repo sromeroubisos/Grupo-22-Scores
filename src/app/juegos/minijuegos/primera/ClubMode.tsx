@@ -100,11 +100,11 @@ type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tacti
 type Aparte = 'regalo' | 'rival' | 'figura';
 type Part = 'inicio' | 'plantel' | 'tactica' | 'fichajes' | 'liga' | 'club';
 const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
-    { id: 'inicio', label: 'Inicio', icon: 'inicio', tabs: ['inicio'] }, { id: 'plantel', label: 'Plantel', icon: 'plantel', tabs: ['plantel', 'inferiores', 'prospectos'] }, { id: 'tactica', label: 'Táctica', icon: 'tactica', tabs: ['tactica'] },
-    { id: 'fichajes', label: 'Fichajes', icon: 'fichajes', tabs: ['mercado', 'ojeados', 'traspasos', 'sobres', 'contratos'] }, { id: 'liga', label: 'Liga', icon: 'tabla', tabs: ['liga', 'partidos', 'goleo', 'copas', 'otros', 'objetivos', 'torneo', 'editar'] }, { id: 'club', label: 'Club', icon: 'club', tabs: ['club', 'estadio', 'tecnicos', 'historia'] },
+    { id: 'inicio', label: 'Inicio', icon: 'inicio', tabs: ['inicio'] }, { id: 'plantel', label: 'Plantel', icon: 'plantel', tabs: ['plantel', 'contratos', 'inferiores', 'prospectos'] }, { id: 'tactica', label: 'Táctica', icon: 'tactica', tabs: ['tactica'] },
+    { id: 'fichajes', label: 'Fichajes', icon: 'fichajes', tabs: ['mercado', 'ojeados', 'traspasos', 'sobres'] }, { id: 'liga', label: 'Liga', icon: 'tabla', tabs: ['liga', 'partidos', 'goleo', 'copas', 'otros', 'torneo', 'editar'] }, { id: 'club', label: 'Club', icon: 'club', tabs: ['club', 'objetivos', 'estadio', 'tecnicos', 'historia'] },
 ];
 const VIEWS: View[] = ['tabla', 'playoffs', 'partidos', 'goleo', 'campeones'];
-const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', mercado: 'Mercado', ojeados: 'Ojeados', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', objetivos: 'Objetivos', partidos: 'Partidos', goleo: 'Estadísticas', torneo: 'Torneo', copas: 'Copas', otros: 'Torneos', editar: 'Editar', estadio: 'Estadio y obras', club: 'Instalaciones', tecnicos: 'Cuerpo técnico', historia: 'Historia' };
+const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', mercado: 'Mercado', ojeados: 'Ojeados', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', objetivos: 'Objetivos', partidos: 'Partidos', goleo: 'Estadísticas', torneo: 'Formato', copas: 'Copas', otros: 'Torneos', editar: 'Editar', estadio: 'Estadio', club: 'Instalaciones', tecnicos: 'Técnicos', historia: 'Historia' };
 
 type Props = { /** Entra derecho al regalo de Navidad, si está sin abrir. */ regalo?: boolean; /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
 /** Mi Club y el Modo carrera. En una liga amateur con handicap, las valoraciones se muestran en la escala mundial. */
@@ -162,7 +162,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     const turn = turnOf(c), seen = () => { setSaid(null); setTab('inicio'); onChange(seeTurn(c)); };
     if (turn === 'fin') return <SeasonEnd c={c} extras={extras} onDraft={toDraft} due={expiring(c).length} onClose={seen} onNext={() => { setSaid(null); setTab('inicio'); onChange(pasarDeAnio(sealNational(c))); }} />;
     // Donde hay playoffs, el cuadro va al lado de la tabla.
-    const tabs = (l: Tab[]) => { const q = l.filter((t) => (t === 'mercado' || t === 'ojeados' ? hasMarket(c) : (t !== 'sobres' && t !== 'traspasos') || c.ut)); return toBracket(c) && q.includes('torneo') ? [q[0], 'torneo' as const, ...q.slice(1).filter((t) => t !== 'torneo')] : q; };
+    const tabs = (l: Tab[]) => { /* La edición se abre desde los ajustes del club. */ const q = l.filter((t) => t === tab || t !== 'editar').filter((t) => (t === 'mercado' || t === 'ojeados' ? hasMarket(c) : (t !== 'sobres' && t !== 'traspasos') || c.ut)); return toBracket(c) && q.includes('torneo') ? [q[0], 'torneo' as const, ...q.slice(1).filter((t) => t !== 'torneo')] : q; };
     // Lo que espera una respuesta antes de la próxima fecha.
     const wait = c.closed ? 0 : Number(!!c.bid && c.squad.some((p) => p.id === c.bid?.pid)) + Number(DILEMMAS.some((q) => q.id === c.ask?.id)) + Number(c.offers.length > 0);
     const part = PARTS.find((q) => q.tabs.includes(tab))!, packs = c.ut ? Object.values(c.ut.own).reduce((a, b) => a + b, 0) + Number(!!c.ut.open) : 0;
@@ -174,7 +174,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             <dl className={s.purse}><div><dt>Valoración</dt><dd>{shownIn(c)(levelOf(c, ME))}</dd></div><div><dt>Créditos</dt><dd>{c.credits}</dd></div></dl>
             <button type="button" className={k.gear} aria-label="Ajustes del club" onClick={() => setSetup(true)}><Icon name="ajustes" /></button>
         </header>
-        <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(tabs(PARTS.find((q) => q.id === id)!.tabs)[0])} items={PARTS.map((q) => ({ id: q.id, label: q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'fichajes' ? (c.closed ? expiring(c).length : 0) + packs : 0 }))} />
+        <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(tabs(PARTS.find((q) => q.id === id)!.tabs)[0])} items={PARTS.map((q) => ({ id: q.id, label: q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'plantel' ? (c.closed ? expiring(c).length : 0) : q.id === 'fichajes' ? packs : 0 }))} />
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-tab={tab}>
             {inTour ? <nav className={k.sub} aria-label={inTour.name} data-many><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}</nav> : part.tabs.length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
             {tab === 'inicio' && <Home hoy={hoy} onAparte={(q) => pasar(() => { setSaid(null); setAparte(q); })} onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada|Están? en el Super Rugby Américas|Terminó el Super Rugby Américas)/.test(q)) ?? null} onSay={setSaid} onSim={() => { const q = simulateMine(c); after(q.played, { ...c, rng: q.rng }); }} prefs={prefs} onPrefs={onPrefs} onChange={onChange} onPlay={() => { if (canDraw()) pasar(() => { setPlaying(true); }); else setPlaying(true); void protect(); }} onTab={setTab} />}
@@ -201,7 +201,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {tab === 'historia' && <ClubHistory c={c} />}
         </Pane>
         {team && <ClubSheet key={`${team}-${pid}`} c={c} id={team} pid={pid} around={around} onChange={onChange} onClose={() => setTeam(null)} />}
-        {setup && <Settings c={c} taller={taller} onChange={onChange} onClose={() => setSetup(false)} />}
+        {setup && <Settings c={c} taller={taller} onChange={onChange} onLiga={() => { setSetup(false); setTab('editar'); }} onClose={() => setSetup(false)} />}
         {turn === 'inicio' ? <SeasonStart c={c} onClose={seen} /> : !c.closed && !!c.tell?.length && <ChampionNote c={c} onClose={() => onChange(heard(c))} />}
     </section>;
 }
@@ -523,7 +523,7 @@ function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'tecnicos
 }
 
 /** Lo que se toca una vez cada tanto: camiseta, copia y borrado. */
-function Settings({ c, taller, onChange, onClose }: { c: Career; taller: Taller; onChange: (c: Career | null) => void; onClose: () => void }) {
+function Settings({ c, taller, onChange, onLiga, onClose }: { /** Abre la edición del torneo. */ onLiga: () => void; c: Career; taller: Taller; onChange: (c: Career | null) => void; onClose: () => void }) {
     const [vs, setVs] = useState(false), [otros, setOtros] = useState(false), clasico = elegido(c.sport, c.you), inventados = invented(c).length;
     const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } }), ropa = useCamisetas(kit, put);
     return <><Sheet title="Ajustes del club" onClose={onClose}><div className={k.set}>
@@ -532,6 +532,7 @@ function Settings({ c, taller, onChange, onClose }: { c: Career; taller: Taller;
         {!c.from && <ClasicoBtn club={clasico} onOpen={() => setVs(true)} />}
         {inventados > 0 && <><h3>Nombres del plantel</h3><p className={s.note}>Cambian el nombre y el apellido de los jugadores inventados. Las habilidades y los contratos quedan igual.</p><button type="button" className={s.alt} onClick={() => setOtros(true)}>Sortear otros nombres</button></>}
         {hasPar(c) && <Handicap c={c} onChange={onChange} />}
+        <h3>Tu liga</h3><p className={s.note}>Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.</p><button type="button" className={s.alt} onClick={onLiga}>Editar la liga</button>
         <h3>Copia de seguridad</h3><ClubBackup real={!c.ut} sport={c.sport} career={c} onImport={onChange} />
         <button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar el club</button>
     </div></Sheet>

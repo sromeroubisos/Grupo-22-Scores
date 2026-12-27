@@ -20,7 +20,7 @@ export const seArrima = (level: Difficulty, mine: number, his: number) => Math.m
 /** Para dónde tendría que ir la máquina, de -1 (afloja del todo) a 1 (aprieta del todo). `lead` es lo que ganás; `lean`, cómo venís. */
 export function goalOf(sport: Pace, lead: number, lean: number): number {
     const [from, to] = GAP[sport], far = cap((Math.abs(lead) - from) / (to - from), 0, 1);
-    return cap(lean * 0.5 + Math.sign(lead) * far, -1, 1);
+    return cap(lean * 0.8 + Math.sign(lead) * far, -1, 1);
 }
 /** El valor de una tabla entre dos dificultades. Con `tilt` en 0 es el de la elegida, exacto. */
 export function between(table: Record<Difficulty, number>, level: Difficulty, tilt: number): number {

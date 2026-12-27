@@ -181,7 +181,7 @@ export abstract class Match {
     mark: { x: number; /** Con altura es un lugar entre los palos, no del piso. */ y?: number; z: number; r: number } | null = null;
     /** Pedido de cámara de la fase. */
     cam: 'tv' | 'kick' | 'set' | 'joy' = 'tv';
-    camAt: { x: number; z: number; dx: number; dz: number; near?: boolean } | null = null;
+    camAt: { x: number; z: number; dx: number; dz: number; near?: boolean; /** Armando el scrum: de qué costado está el que la mete. La cámara va pegada atrás de él. */ nine?: number } | null = null;
     /** Sube uno cuando hay algo para repetir. */
     replay = 0;
     shake = 0;

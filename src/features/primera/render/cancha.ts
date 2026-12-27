@@ -10,9 +10,9 @@ export const POOL = `
 uniform vec3 spread;
 float pool(vec3 p){ vec2 q = p.xz*spread.xy; return mix(1., .6+.5*exp(-dot(q,q)), spread.z); }`;
 /** `agua` es lo que agrega la lluvia (lluvia.ts): lo que pide, lo que le hace al piso y lo que brilla. En seco no va. */
-export const gfs = (roof: string, agua?: { pide: string; piso: string; brillo: string }) => `#version 300 es
+export const gfs = (roof: string, agua?: { pide: string; piso: string; brillo: string }, /** Las marcas que va dejando el partido (huellas.ts). */ pisado?: { pide: string; piso: string }) => `#version 300 es
 precision highp float; in vec2 w; out vec4 C;
-uniform sampler2D lines, badge, grain, shade, mir; uniform vec2 field, tex, face, view; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grass, wet, near, turf, haze; uniform vec3 L, L2, L3; uniform vec4 lampw;${roof}${POOL}${agua?.pide ?? ''}
+uniform sampler2D lines, badge, grain, shade, mir; uniform vec2 field, tex, face, view; uniform float logo; uniform vec3 g1,g2,outer,sun,amb,fog,eye; uniform float stripe, grass, wet, near, turf, haze; uniform vec3 L, L2, L3; uniform vec4 lampw;${roof}${POOL}${agua?.pide ?? ''}${pisado?.pide ?? ''}
 const vec2 TAP[8] = vec2[8](vec2(0.), vec2(.93,.31), vec2(-.34,.9), vec2(-.88,-.4), vec2(.36,-.91), vec2(.6,.35), vec2(-.6,.35), vec2(0.,-.7));
 void main(){
   bool in_ = abs(w.x)<field.x && abs(w.y)<field.y;
@@ -36,7 +36,7 @@ void main(){
       c = mix(c, c*vec3(1.2,1.03,.74), bad*(.2+.6*big.a)); c *= 1.-bad*.26*smoothstep(.55,.8,mid.g);
       bare = smoothstep(0.,.13, (big.b*.45+mid.a*.35+fine.g*.2)*use-(.3+turf*.2))*smoothstep(.2,.6,bad)*(in_ ? 1. : .45); c = mix(c, vec3(.42,.34,.23)*(.7+.35*mid.b+.35*fine.g), bare*.9);
     }
-    // De cerca, las hebras una por una; de lejos se pierden solas.
+${pisado?.piso ?? ''}    // De cerca, las hebras una por una; de lejos se pierden solas.
     if (near > .5) { vec4 tuft = near > 1.5 ? texture(grain, mat2(.6,-.8,.8,.6)*w*.81) : vec4(fine.r, .5, 0., 0.); blade = blade*.6+tuft.r*.4; float k = 1.-smoothstep(16.,60.,d); c *= 1.+(blade-.5)*1.25*(.25+.75*k)*(1.-bare*.6)+(tuft.g-.5)*.22; c += vec3(.05,.045,.0)*smoothstep(.62,.95,blade)*k*(1.-bare); }
     else c *= 1.+(blade-.5)*.5;
   } else {

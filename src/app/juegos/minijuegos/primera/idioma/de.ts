@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': 'Trainer',
+    'Tercer tiempo': 'Dritte Halbzeit',
+    'Respeto al árbitro': 'Respekt vor dem Schiri',
+    'El club es tu casa': 'Dein Club, dein Zuhause',
+    'Jugá limpio': 'Spiel fair',
+    'Entrada a la cancha': 'Einlaufen',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': 'Die letzten drei hast du klar gewonnen. Versuch es schwerer.',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': 'Auf dieser Stufe hast du {0} der letzten {1} gewonnen. Mittlerer Abstand: {2}{3}.',
+    'Editar la liga': 'Liga bearbeiten',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': 'Ändere den Modus: Runden, Playoffs, Aufstieg, Clubs und Ligen.',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': 'Eine weitere Liga unter der letzten in Mein Club, mit deinen erstellten Clubs. Bei der Gründung oder später in den Club-Optionen unter Liga bearbeiten.',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': 'In den Club-Optionen unter Liga bearbeiten änderst du den Modus deines Karriereturniers: Runden, Playoffs, Aufstieg, Clubs und Ligen.',
+    'A destiempo: esperá el verde': 'Aus dem Takt: warte auf Grün',
     'Muy temprano: ya no podés pescar este': 'Zu früh: in diesem Ruck geht kein Jackal mehr',
     'Cantidad de clubes': 'Anzahl der Vereine',
     'Sube un club más de {0}.': 'Ein weiterer Verein steigt aus {0} auf.',

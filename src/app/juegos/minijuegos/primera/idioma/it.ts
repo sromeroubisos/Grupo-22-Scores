@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': 'Allenatori',
+    'Tercer tiempo': 'Terzo tempo',
+    'Respeto al árbitro': 'Rispetto per l’arbitro',
+    'El club es tu casa': 'Il club è casa tua',
+    'Jugá limpio': 'Gioca pulito',
+    'Entrada a la cancha': 'Ingresso in campo',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': 'Hai vinto gli ultimi tre con largo margine. Prova più difficile.',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': 'A questo livello hai vinto {0} degli ultimi {1}. Scarto medio: {2}{3}.',
+    'Editar la liga': 'Modifica la lega',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': 'Cambia la formula: gironi, playoff, promozioni, club e divisioni.',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': 'Una divisione in più, sotto l’ultima di Il mio club, con i club creati da te. Si aggiunge alla fondazione o più tardi, dalle impostazioni del club, in Modifica la lega.',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': 'Nelle impostazioni del club, in Modifica la lega, cambi la formula del torneo della carriera: gironi, playoff, promozioni, club e divisioni.',
+    'A destiempo: esperá el verde': 'Fuori tempo: aspetta il verde',
     'Muy temprano: ya no podés pescar este': 'Troppo presto: in questa ruck non puoi più rubarla',
     'Cantidad de clubes': 'Numero di club',
     'Sube un club más de {0}.': 'Sale un club in più da {0}.',

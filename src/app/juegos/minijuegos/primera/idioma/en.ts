@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Técnicos': 'Coaches',
+    'Tercer tiempo': 'Third half',
+    'Respeto al árbitro': 'Respect the referee',
+    'El club es tu casa': 'Your club, your home',
+    'Jugá limpio': 'Play fair',
+    'Entrada a la cancha': 'Walk-out',
+    'Ganaste los últimos tres por mucho. Probá con más dificultad.': 'You won the last three by a lot. Try a harder level.',
+    'En esta dificultad ganaste {0} de los últimos {1}. Diferencia promedio: {2}{3}.': 'At this level you won {0} of your last {1}. Average margin: {2}{3}.',
+    'Editar la liga': 'Edit the league',
+    'Cambiá cómo se juega: ruedas, playoffs, ascensos, clubes y divisiones.': 'Change how it’s played: rounds, playoffs, promotion, clubs and divisions.',
+    'Una división más, debajo de la última de Mi Club, con los clubes que creaste. La sumás al fundar el club o después, desde los ajustes del club, en Editar la liga.': 'One more division, below the last one in My Club, with the clubs you created. Add it when you found your club or later, from the club settings, in Edit the league.',
+    'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.': 'In the club settings, in Edit the league, you change how your career tournament is played: rounds, playoffs, promotion, clubs and divisions.',
+    'A destiempo: esperá el verde': 'Off the beat: wait for green',
     'Muy temprano: ya no podés pescar este': 'Too early: no more jackal in this ruck',
     'Cantidad de clubes': 'Number of clubs',
     'Sube un club más de {0}.': 'One more club goes up from {0}.',

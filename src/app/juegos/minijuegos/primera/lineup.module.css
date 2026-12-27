@@ -45,3 +45,6 @@
     .head[data-long] { max-width: 23cqw; font-size: 12px; } .head[data-long] b { padding: 5px 7px; } .head[data-long] i { padding: 5px 6px; white-space: nowrap; } .head[data-long] span { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .mini, .card, .turn, .band strong, .front[data-out] .card { animation: none; } }
+
+/* En el celular acostado la banda es baja: sin escudo, el nombre de la línea entra entero arriba del botón. */
+@container (max-height: 400px) { .band > :is(svg, img, canvas) { display: none; } .band { padding-bottom: 74px; } .band strong { font-size: 19px; } }

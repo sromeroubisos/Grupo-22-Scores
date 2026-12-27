@@ -309,3 +309,7 @@
 .relief.leaving { animation: baja .17s ease-in both; pointer-events: none; }
 @keyframes sube { from { opacity: 0; transform: translateY(28px); } } @keyframes baja { to { opacity: 0; transform: translateY(28px); } }
 @media (prefers-reduced-motion: reduce) { .relief { animation-name: fundido; } .relief li { animation: none; } .relief.leaving { animation-name: funde; } @keyframes fundido { from { opacity: 0; } } @keyframes funde { to { opacity: 0; } } }
+
+/* La entrada a la cancha: el título abajo, y se va con ella. El stick aparece con el partido. */
+.stage[data-entra] .pad > * { opacity: 0; }
+.entra { top: auto; bottom: max(18px, var(--sb, 0px)); z-index: 4; background: rgba(8, 12, 18, .82); }
