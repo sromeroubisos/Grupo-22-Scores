@@ -272,7 +272,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, p
     // La figura es el titular de más valoración. Con lugar de sobra van también los últimos partidos.
     const wide = useWide(), star = c.squad.slice(0, S).reduce((a, b) => (ovr(b) > ovr(a) ? b : a));
     const nat = useMemo(() => (c.closed ? null : nationalOf(c)), [c]);
-    const cups = cupsOf(c), at = rows.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, rows.length - 5));
+    const cups = cupsOf(c), at = rows.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, rows.length - 5)), cerca = Math.max(0, Math.min(at - 1, rows.length - 3));
     const step = c.closed || seatsShort(c) > 0 ? null : nextStep(c);
     const semana = rivalLabel(c, weekOf(hoy)), figura = figuraLabel(c);
     const mail = mails(c);
@@ -322,7 +322,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, p
             {!c.closed && <TitleNow c={c} onOpen={() => onTab('torneo')} />}
             {wide && <StarCard title="La figura" sport={c.sport} female={f} kit={c.you.kit} p={star} />}
             <button type="button" className={k.mini} onClick={() => onTab('liga')}><strong>{leagueName(c)}<em>Ver todo</em></strong>
-                {rows.slice(from, from + 5).map((r, i) => <span key={r.id} data-me={r.id === ME || undefined}><u>{from + i + 1}</u><Shield name={clubOf(c, r.id).name} kit={clubOf(c, r.id).kit} size={22} />{name(r.id)}<b>{r.pts}</b></span>)}</button>
+                {rows.slice(from, from + 5).map((r, i) => <span key={r.id} data-me={r.id === ME || undefined} data-lejos={(todo.length > 1 && (from + i < cerca || from + i > cerca + 2)) || undefined}><u>{from + i + 1}</u><Shield name={clubOf(c, r.id).name} kit={clubOf(c, r.id).kit} size={22} />{name(r.id)}<b>{r.pts}</b></span>)}</button>
             {!c.closed && (cups.length > 0 || c.champs || nat) && <button type="button" className={m.cupsNow} onClick={() => onTab('copas')}><strong>Copas<em>Ver todo</em></strong>{nat && <span data-on={nat.inn.includes(ME) || undefined}>Top {nat.circuit.top}<b>{nat.rank.findIndex((r) => r.id === ME) + 1}.º</b></span>}{c.champs && <span data-on={!c.champs.out || undefined}>{extraName(c)}<b>{!c.champs.out ? 'En carrera' : c.champs.out === 'Campeón' ? 'Campeón' : 'Afuera'}</b></span>}{cups.map((q) => <span key={q.id} data-on={q.on || undefined}>{q.title}<b>{q.on ? q.next?.name ?? 'En carrera' : q.state.startsWith('Se juega') ? 'Al terminar la liga' : q.state.startsWith('La gan') ? 'Campeón' : 'Afuera'}</b></span>)}</button>}
         </div>
         {open === 'par' && <Confirm title="Todas las regiones a la par" text="La Primera de cualquier región pasa a valer lo mismo que la de Europa. Ningún jugador tuyo baja y conservás créditos y sobres. Los sobres tienen otro precio. Antes se guarda una copia de tu club como está hoy." yes="Pasar mi club" no="Seguir como estoy" onClose={close} onYes={() => { if (keepOld(c.sport, packCareer(c))) { const q = toEven(c); onSay(q.news[0]); onChange(q); } else onSay('No hay lugar en este dispositivo para guardar la copia. Tu club sigue como estaba.'); close(); }} />}
