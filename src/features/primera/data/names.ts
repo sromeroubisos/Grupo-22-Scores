@@ -2,6 +2,7 @@
  * De dónde es cada equipo y cómo se llama su gente. Son nombres y apellidos comunes de cada país combinados al
  * azar, sin tomar a ningún jugador real: una coincidencia es casualidad. Datos puros.
  */
+import { LARGOS } from './apellidos-largos.ts';
 import { PAST } from './past.ts';
 import { VINTAGE_TEAMS } from './vintage-teams.ts';
 export interface People { f: string[]; m: string[]; last: string[]; /** Peso de cada tono de piel, del más claro al más oscuro. */ skin: number[]; /** Solo pelo oscuro. */ dark?: boolean; /** Apellidos de varón, donde cambian con el género. */ lastM?: string[] }
@@ -233,9 +234,19 @@ const FEM: Record<string, (q: string) => string> = {
 export function lastNames(code: string, gender: 'f' | 'm'): string[] {
     const key = code + gender, hit = cache.get(key); if (hit) return hit;
     const l = code === 'KAZ' && gender === 'm' ? PEOPLE.KAZM.last : code === 'CZE' && gender === 'm' ? PEOPLE.CZEM.last : code === 'SVK' && gender === 'f' ? PEOPLE.CZE.last : folkOf(code).last;
-    let out = SLAV.has(code) && gender === 'f' ? l.map((q) => (/(ov|ev|in)$/.test(q) ? `${q}a` : q)) : l;
-    if (gender === 'f' && FEM[code]) out = out.map(FEM[code]);
+    const out = enGenero(code, gender, l);
     cache.set(key, out); return out;
+}
+const enGenero = (code: string, gender: 'f' | 'm', l: string[]) => {
+    const out = SLAV.has(code) && gender === 'f' ? l.map((q) => (/(ov|ev|in)$/.test(q) ? `${q}a` : q)) : l;
+    return gender === 'f' && FEM[code] ? out.map(FEM[code]) : out;
+};
+const anchos = new Map<string, string[]>();
+/** Todos los apellidos de un país: los de siempre y los del banco largo de su idioma. De acá salen los que se ven. */
+export function moreLasts(code: string, gender: 'f' | 'm'): string[] {
+    const key = code + gender, hit = anchos.get(key); if (hit) return hit;
+    const big = LARGOS.get(code) ?? (PEOPLE[code] ? undefined : LARGOS.get(SHARE[code])), few = lastNames(code, gender), out = big ? [...new Set([...few, ...enGenero(code, gender, big)])] : few;
+    anchos.set(key, out); return out;
 }
 
 /** Los clubes profesionales por país. Lo que no figura es argentino. */

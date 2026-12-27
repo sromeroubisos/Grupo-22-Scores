@@ -19,6 +19,7 @@ import type { Riv } from './rival.ts';
 import { stepFigura, type Fig } from './figura.ts';
 import { newEyes, stepEyes, type Ojeado } from './ojeo.ts';
 import type { Ano } from './copas.ts';
+import { CLASICO_PLUS, clasicoDe, elegido } from '../data/clasicos.ts';
 import { especial } from '../data/especiales.ts';
 import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros } from '../data/origen.ts';
 import { legendPlayer, legendsLeft } from '../data/legends.ts';
@@ -40,7 +41,7 @@ import { plansFor, type Plan } from './caminos.ts';
 import { allowed, cupAfter, FINAL, type Path } from './clubcups.ts';
 import { copaLand, lift, openCupos, rollYear, SIDE_NAME, type Cupos } from './cupos.ts';
 import { clubsOf, isApart, regionInfo, regionOf, regionsFor, shapeOf, type Region } from '../data/regions.ts';
-import { isAmateur, LOCAL_TOP, shownLocal, toLocal, toWorld } from '../data/scale.ts';
+import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from '../data/scale.ts';
 import { cupRec, KEEP_YEARS, scoreOf, stepOf as cupStep, type CupRec, type LeagueRec, type Step, type Who, type YearRec } from './memory.ts';
 import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
 import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Euro } from './eurocopas.ts';
@@ -52,7 +53,8 @@ import { franchiseOf, SRA, sraRounds, SUB_GAP } from './super-rugby.ts';
 import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, type Draft } from './draft.ts';
 import { fullName, roundOut, SIZE } from './plantel.ts';
 import { buildDays, kept, placeOf, MAX_STAGE, NO_WORKS, stands, withParts, workCost, workDays, WORKS, type Build, type Work } from './works.ts';
-import { countryOf } from '../data/names.ts';
+import { countryOf, folkOf } from '../data/names.ts';
+import { allSquads } from '../data/squads.ts';
 import { genteAlDia } from '../data/gente.ts';
 import { alDia, rebautizar, type Nombres } from '../data/nombres.ts';
 import { evenLevel, evenMap, evenSteps } from './parejo.ts';
@@ -1020,8 +1022,10 @@ export function standings(c: Career): Row[] {
 export const conferences = (c: Career): Conf | null => (c.real && c.div >= 0 ? confOf(c.real, leagueOf(c), c.div) : null);
 /** Los de la región que hoy bajan de la Liga Continental: los dos peores de los cuatro. */
 export const dropZone = (c: Career, rows = standings(c)): string[] => (c.div < 0 ? rows.map((r) => r.id).filter((id) => !away(c, id)).slice(-2) : []);
-/** El clásico: el rival del torneo contra el que más veces se jugó. Sale del historial, no se elige. */
+/** El clásico: el que se eligió al fundar el club. Si no, el de siempre del club real que se dirige, mientras se lo cruce. Y si no, el rival del torneo contra el que más veces se jugó. */
 export function derbyOf(c: Career): string | null {
+    const own = elegido(c.sport, c.you)?.id; if (own) return own;
+    const old = c.from ? clasicoDe(c.sport, c.from)?.id : undefined; if (old && (leagueOf(c).includes(old) || nextMatch(c)?.rival === old)) return old;
     const n = (id: string) => (c.h2h[id] ?? [0, 0, 0]).reduce((a, b) => a + b, 0);
     const l = leagueOf(c).filter((id) => id !== ME && n(id) >= 2).sort((a, b) => n(b) - n(a) || a.localeCompare(b));
     return l[0] ?? null;
@@ -1169,8 +1173,9 @@ function rotate(c: Career): Record<string, number> {
     return mins;
 }
 export function simulateMine(c: Career): { played: Played; rng: number } {
-    const at = (id: string) => (id === ME ? freshLevel(c) : facing(c, id));
-    const n = nextMatch(c)!, rng = rngFromState(c.rng), result = quick(c.sport, n.h, n.a, at(n.h), at(n.a), rng, n.knockout);
+    const n = nextMatch(c)!, plus = derbyOf(c) === n.rival ? CLASICO_PLUS / (amateurs(c) ? LOCAL_STEP : 1) : 0;
+    const at = (id: string) => (id === ME ? freshLevel(c) : facing(c, id) + plus);
+    const rng = rngFromState(c.rng), result = quick(c.sport, n.h, n.a, at(n.h), at(n.a), rng, n.knockout);
     const goals: Record<string, number> = {};
     const mine = n.h === ME, k = c.sport === 'rugby' ? (mine ? result.ht : result.at) : mine ? result.hs : result.as;
     const slots = slotsOf(c.sport, c.tactics.formation), idx = slots.map((_, i) => i);
@@ -2204,6 +2209,18 @@ export function renamePlayer(prev: Career, id: string, first: string, last: stri
     if (!p || !b || (a === p.first && b === p.last)) return prev;
     const was = p.aka ?? [p.first, p.last]; p.first = a; p.last = b;
     if (was[0] === a && was[1] === b) delete p.aka; else p.aka = was;
+    return c;
+}
+/** Los del plantel que inventó el juego: no llegaron de un club, no son conocidos y no les cambiaste el nombre. En Mi Club los conocidos salen de un sobre y traen su club; en el Modo carrera se los reconoce por el nombre. */
+export function invented(c: Career): Player[] {
+    const real = new Set(c.ut ? [] : allSquads().map((q) => `${q.first} ${q.last}`));
+    return c.squad.filter((p) => !p.club && !p.leg && !p.esp && !p.aka && !real.has(full(p)));
+}
+/** Les sortea otro nombre y apellido a los inventados. Las habilidades, los contratos y lo que jugaron quedan igual. */
+export function sortearNombres(prev: Career, seed: number): Career {
+    const c = copy(prev), who = new Set(invented(c).map((p) => p.id)), rng = createRng(seed), rest = c.squad.filter((p) => !who.has(p.id));
+    const lasts = new Set(c.squad.map((p) => p.last)), fulls = new Set(rest.map(full));
+    for (const p of c.squad) if (who.has(p.id)) { p.first = rng.pick(folkOf(p.from ?? 'ARG')[c.gender]); rename(rng, p, c.gender, lasts, fulls); }
     return c;
 }
 /** Lo que hace un toque de entrenamiento: en una liga amateur, un punto de los que se ven son uno o dos de los de adentro. */

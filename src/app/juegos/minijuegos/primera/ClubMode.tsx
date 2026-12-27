@@ -7,7 +7,7 @@ import { suggest } from '@/features/primera/data/badges';
 import { regionsFor, shapeOf, type Region } from '@/features/primera/data/regions';
 import type { Side } from '@/features/primera/match/core';
 import {
-    alinear, cruising, advance, commonWith, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
+    invented, sortearNombres, alinear, cruising, advance, commonWith, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, nextSeason, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
     decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared
 } from '@/features/primera/season/club';
 import { budgetText, chances, DILEMMAS, effectText, fansWord, goalAt, goalDone, goalText, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffPay, trustWord, wageText, type Role } from '@/features/primera/season/office';
@@ -25,6 +25,9 @@ import { below, laps } from '@/features/primera/season/real';
 import { buildDays, MAX_STAGE, PLACE, workCost, workDays, WORKS } from '@/features/primera/season/works';
 import { packCareer } from '@/features/primera/season/backup';
 import ClubBackup from './ClubBackup';
+import { ClasicoBtn, ClasicoSheet } from './Clasico';
+import { elegido } from '@/features/primera/data/clasicos';
+import { leagueById } from '@/features/primera/data/leagues';
 import type { Around } from '@/features/primera/season/around';
 import { leagueZone } from '@/features/primera/season/zones';
 import { divisionEmblem, EmblemMark, nextEmblem } from './emblem';
@@ -134,7 +137,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             setPlaying(false); setTab('inicio'); after(played, c);
         };
         const { home, away, see } = onPitch(c, next.h, next.a);
-        return <Escala see={see}><MatchScreen sport={sport} home={home} away={away} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[sport]}, como si no te hubieras presentado, y no cobrás la fecha. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(begin(c)); }} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { setTab('inicio'); setPlaying(false); }, true)} /></Escala>;
+        return <Escala see={see}><MatchScreen clasico={derbyOf(c) === next.rival} sport={sport} home={home} away={away} human={side} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ (c.day * 7919)) >>> 0} knockout={next.knockout} female={c.gender === 'f'} title={next.label} emblem={nextEmblem(c, next)} quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[sport]}, como si no te hubieras presentado, y no cobrás la fecha. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(begin(c)); }} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { setTab('inicio'); setPlaying(false); }, true)} /></Escala>;
     }
     if (c.party.length) return <PartyWon id={ME} key={`${c.party[0].kind}-${c.party.length}`} party={c.party[0]} kit={c.you.kit} club={c.you.name} female={c.gender === 'f'} onClose={() => onChange(cheer(c))} />;
     if (draft && c.closed && c.draft?.now) return <DraftRoom c={c} onChange={onChange} onBack={() => pasar(() => { setDraft(false); setTab('inicio'); }, true)} />;
@@ -192,7 +195,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {tab === 'historia' && <ClubHistory c={c} />}
         </Pane>
         {team && <ClubSheet key={`${team}-${pid}`} c={c} id={team} pid={pid} around={around} onChange={onChange} onClose={() => setTeam(null)} />}
-        {setup && <Settings c={c} onChange={onChange} onClose={() => setSetup(false)} />}
+        {setup && <Settings c={c} taller={taller} onChange={onChange} onClose={() => setSetup(false)} />}
         {turn === 'inicio' ? <SeasonStart c={c} onClose={seen} /> : !c.closed && !!c.tell?.length && <ChampionNote c={c} onClose={() => onChange(heard(c))} />}
     </section>;
 }
@@ -217,6 +220,8 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
     // El escudo lleva la sigla del club.
     const ropa = useCamisetas(kit, setKit);
     const full: Kit = { ...kit, badge: { ...(kit.badge ?? suggest(name.trim(), kit)), text: tag } };
+    // El clásico es de la misma rama: si la cambiás, hay que elegirlo de nuevo.
+    const [contra, setContra] = useState<string>(), [vs, setVs] = useState(false), clasico = elegido(sport, { id: ME, gender, clasico: contra });
     const miss = !name.trim() ? 'Ponele un nombre al club' : tag.length < 2 ? 'La sigla lleva al menos dos letras' : null;
     // El plantel se elige por región solo en el Super Rugby Américas. En cualquier otro lado son jugadores inventados.
     // La división de Desarrollo es de Mi Club: se elige al fundarlo y también se puede sumar después. Donde hay grupos regionales no se ofrece: todos entran en la División 6.
@@ -224,7 +229,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
     const [quiere, setDev] = useState<Dev | null>(null), dev = shape?.grupos ? null : quiere, [desa, setDesa] = useState(false), [team, setTeam] = useState<Club | null>(null), last = shape ? divisionName(shape.at.length - 1) : '';
     const picks = !!own?.picks, create = (squad?: Player[], setup = plan) => {
         const seed = Math.floor(Math.random() * 2 ** 31); void protect();
-        onCreate(newCareer({ sport, gender, seed, club: { id: ME, name: name.trim(), short: tag, kit: full, level: 50, gender, group: 'propio', ...(squad ? { squad } : {}) }, ...(franchise ? { league: tour, land, ...setup } : { region, ...(shape?.grupos ? { zona: Number(zona) } : {}), ...(dev ? { dev: { here: dev.here, clubs: devClubs({ sport, gender, region: region === 'ar' ? undefined : region, divs: [] }, taller.teams).map((q) => q.id).filter((id) => dev.clubs.includes(id)) } } : {}) }) }));
+        onCreate(newCareer({ sport, gender, seed, club: { id: ME, name: name.trim(), short: tag, kit: full, level: 50, gender, group: 'propio', ...(clasico ? { clasico: clasico.id } : {}), ...(squad ? { squad } : {}) }, ...(franchise ? { league: tour, land, ...setup } : { region, ...(shape?.grupos ? { zona: Number(zona) } : {}), ...(dev ? { dev: { here: dev.here, clubs: devClubs({ sport, gender, region: region === 'ar' ? undefined : region, divs: [] }, taller.teams).map((q) => q.id).filter((id) => dev.clubs.includes(id)) } } : {}) }) }));
     };
     // Una franquicia se arma en tres pasos: el club, cómo se juega y el plantel.
     if (step === 'plan') return <StartPlan sport={sport} gender={gender} league={tour} club={{ id: ME, name: name.trim(), kit: full }} extra go={picks ? 'Seguir: el plantel' : 'Empezar la temporada'} onStart={(q) => { if (picks) pasar(() => { setPlan(q); setStep('plantel'); }); else create(undefined, q); }} onBack={() => pasar(() => setStep('club'), true)} />;
@@ -240,12 +245,13 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
             <button type="button" className={s.alt} onClick={() => setName(names[(names.indexOf(name) + 1) % names.length])}>Otro nombre</button>
             <label>Sigla<input value={short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setShort(e.target.value.replace(/[^\p{L}\d]/gu, ''))} /></label>
             {rama}
+            <ClasicoBtn club={clasico} onOpen={() => setVs(true)} />
             {ropa.pick}
             <Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />
             <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={name} kit={full} size={40} />Cambiar escudo</button>
             <KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}
         </div></div>
-        <div className={k.play}>{go}</div>{sheet}{desa && <Sheet wide title="División de Desarrollo" onClose={() => setDesa(false)}><DevStart sport={sport} gender={gender} region={region} last={last} taller={taller} value={dev} onChange={setDev} onNew={() => pasar(() => setTeam(newTeam(sport, gender, region, taller)))} /></Sheet>}{crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={name} kit={full} onChange={setKit} /></Sheet>}
+        <div className={k.play}>{go}</div>{sheet}{vs && <ClasicoSheet sport={sport} gender={gender} own={taller.teams} value={clasico?.id} among={franchise ? leagueById(sport, tour)?.clubs : undefined} onPick={(id) => { setContra(id); setVs(false); }} onClose={() => setVs(false)} />}{desa && <Sheet wide title="División de Desarrollo" onClose={() => setDesa(false)}><DevStart sport={sport} gender={gender} region={region} last={last} taller={taller} value={dev} onChange={setDev} onNew={() => pasar(() => setTeam(newTeam(sport, gender, region, taller)))} /></Sheet>}{crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={name} kit={full} onChange={setKit} /></Sheet>}
     </section>;
 }
 
@@ -261,7 +267,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, p
     const [sure, setSure] = useState(false), due = c.closed ? expiring(c).length : 0;
     const [open, setOpen] = useState<'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | null>(null), close = () => setOpen(null);
     const rest = c.cal[c.day]?.k, champ = !!closedYear(c)?.liga.won;
-    const derby = n && derbyOf(c) === n.rival ? c.h2h[n.rival] : null, old = n ? c.ex.filter((q) => q.club === n.rival).map((q) => nameOf(q.p)) : [];
+    const derby = n && derbyOf(c) === n.rival ? c.h2h[n.rival] ?? [0, 0, 0] : null, old = n ? c.ex.filter((q) => q.club === n.rival).map((q) => nameOf(q.p)) : [];
     const ask = c.closed ? undefined : DILEMMAS.find((q) => q.id === c.ask?.id), wants = c.closed ? undefined : c.squad.find((p) => p.id === c.bid?.pid);
     // La figura es el titular de más valoración. Con lugar de sobra van también los últimos partidos.
     const wide = useWide(), star = c.squad.slice(0, S).reduce((a, b) => (ovr(b) > ovr(a) ? b : a));
@@ -283,7 +289,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, p
         ...(semana ? [{ id: 'rival' as const, label: semana.title, sub: semana.sub, soft: semana.soft, half: true }] : []),
         ...(figura ? [{ id: 'figura' as const, label: figura.title, sub: figura.sub, soft: !figura.hot, half: true }] : []),
     ];
-    const extra = derby ? `Es el clásico. Historial: ${derby[0]}-${derby[1]}-${derby[2]}.` : old.length ? `Enfrente ${old.length === 1 ? 'juega' : 'juegan'} ${old.join(' y ')}, con pasado en tu club.` : cruising(c) && prefs.difficulty !== 'leyenda' ? 'Venís ganando con comodidad: una dificultad más paga mejor.' : c.credits > purse(c) * RESERVE ? 'Te sobra plata: al cerrar el año la dirigencia usa una parte. Invertila en el club o en jugadores.' : '';
+    const extra = derby && !derby.some(Boolean) ? 'Es el clásico. Todavía no se enfrentaron.' : derby ? `Es el clásico. Historial: ${derby[0]}-${derby[1]}-${derby[2]}.` : old.length ? `Enfrente ${old.length === 1 ? 'juega' : 'juegan'} ${old.join(' y ')}, con pasado en tu club.` : cruising(c) && prefs.difficulty !== 'leyenda' ? 'Venís ganando con comodidad: una dificultad más paga mejor.' : c.credits > purse(c) * RESERVE ? 'Te sobra plata: al cerrar el año la dirigencia usa una parte. Invertila en el club o en jugadores.' : '';
     // Solo cuando se nota: con el handicap el rival juega a otro nivel que el que dice su ficha.
     const rival = n && (n.h === ME ? n.a : n.h), play = rival && handicapped(c) ? shownIn(c)(facing(c, rival)) : 0, even = play && Math.abs(play - shownIn(c)(levelOf(c, rival!))) >= 2 ? `Con el handicap, ${name(rival!)} te juega como si valiera ${play}.` : '';
     return <div className={k.start}>
@@ -501,16 +507,21 @@ function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'tecnicos
 }
 
 /** Lo que se toca una vez cada tanto: camiseta, copia y borrado. */
-function Settings({ c, onChange, onClose }: { c: Career; onChange: (c: Career | null) => void; onClose: () => void }) {
+function Settings({ c, taller, onChange, onClose }: { c: Career; taller: Taller; onChange: (c: Career | null) => void; onClose: () => void }) {
+    const [vs, setVs] = useState(false), [otros, setOtros] = useState(false), clasico = elegido(c.sport, c.you), inventados = invented(c).length;
     const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } }), ropa = useCamisetas(kit, put);
     return <><Sheet title="Ajustes del club" onClose={onClose}><div className={k.set}>
         <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={ropa.shown} female={c.gender === 'f'} name={c.you.name} size={132} /><div className={k.ropa}>{ropa.pick}<Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />{ropa.extra}</div><KitColors kit={ropa.shown} onChange={ropa.put} /></div>
         <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={c.you.name} kit={kit} size={40} />Cambiar escudo</button>
+        {!c.from && <ClasicoBtn club={clasico} onOpen={() => setVs(true)} />}
+        {inventados > 0 && <><h3>Nombres del plantel</h3><p className={s.note}>Cambian el nombre y el apellido de los jugadores inventados. Las habilidades y los contratos quedan igual.</p><button type="button" className={s.alt} onClick={() => setOtros(true)}>Sortear otros nombres</button></>}
         {hasPar(c) && <Handicap c={c} onChange={onChange} />}
         <h3>Copia de seguridad</h3><ClubBackup real={!c.ut} sport={c.sport} career={c} onImport={onChange} />
         <button type="button" className={s.alt} onClick={() => setSure(true)}>Borrar el club</button>
     </div></Sheet>
         {crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={c.you.name} kit={kit} onChange={put} /></Sheet>}
+        {vs && <ClasicoSheet sport={c.sport} gender={c.gender} own={taller.teams} value={clasico?.id} onPick={(id) => { onChange({ ...c, you: { ...c.you, clasico: id } }); setVs(false); }} onClose={() => setVs(false)} />}
+        {otros && <Confirm title="Sortear otros nombres" text={`Cambian de nombre ${inventados} jugadores del plantel. Los que tenían antes no vuelven.`} yes="Sortear" onYes={() => { onChange(sortearNombres(c, Math.floor(Math.random() * 2 ** 31))); setOtros(false); }} onClose={() => setOtros(false)} />}
         {sure && <DeleteClub c={c} onClose={() => setSure(false)} onYes={() => onChange(null)} />}</>;
 }
 

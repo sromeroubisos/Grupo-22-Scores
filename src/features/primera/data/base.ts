@@ -69,7 +69,7 @@ function readClub(sport: Sport, v: unknown, own: boolean): Club {
     if (squad && (squad.length < STARTERS[sport] || new Set(squad.map((p) => p.id)).size !== squad.length)) throw new Mal(`plantel ${key}`);
     return {
         id: key, name: text(q.name, 40), short: q.short === '' ? '' : text(q.short, 5), kit: readKit(q.kit), level: num(q.level, 1, 99), gender: was ? was.gender : one(q.gender, ['m', 'f']), group: was ? was.group : 'propio',
-        ...(squad ? { squad } : {}), ...some<Club>(q, { tactics: (t) => readTactics(sport, t), ground: readGround, land: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; } }),
+        ...(squad ? { squad } : {}), ...some<Club>(q, { tactics: (t) => readTactics(sport, t), ground: readGround, land: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, clasico: (c) => id(c, /^[\w-]{1,90}$/) }),
     };
 }
 const uniq = <T extends { id: string }>(l: T[]) => { if (new Set(l.map((q) => q.id)).size !== l.length) throw new Mal('repetido'); return l; };

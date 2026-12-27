@@ -60,12 +60,19 @@ export const CLASICOS = PARES.trim().split(/\s+/).map((q) => q.split('/') as [st
 const RIVAL = new Map<string, string>(), JUNTOS = new Set<string>();
 for (const [a, b] of CLASICOS) { if (!RIVAL.has(a)) RIVAL.set(a, b); if (!RIVAL.has(b)) RIVAL.set(b, a); JUNTOS.add(`${a}/${b}`).add(`${b}/${a}`); }
 
-/** El clásico rival de un equipo de rugby, si le conocemos uno. */
-export const clasicoDe = (sport: Sport, id: string): Club | undefined => (sport === 'rugby' && RIVAL.has(id) ? findClub(sport, RIVAL.get(id)!) : undefined);
-export const esClasico = (sport: Sport, a: string, b: string) => sport === 'rugby' && JUNTOS.has(`${a}/${b}`);
+/** Con cuánto más entra a la cancha el rival en un clásico, en puntos de los que se ven. No se avisa en ningún lado. */
+export const CLASICO_PLUS = 2;
+/** El clásico que se eligió a mano al armar el club. Vale si ese club existe y es de la misma rama. */
+export function elegido(sport: Sport, c?: Pick<Club, 'id' | 'gender' | 'clasico'>): Club | undefined {
+    const r = c?.clasico ? findClub(sport, c.clasico) : undefined;
+    return r && r.id !== c!.id && r.gender === c!.gender ? r : undefined;
+}
+/** El clásico rival de un equipo: el que se le eligió o, en rugby, el que le conocemos. */
+export const clasicoDe = (sport: Sport, id: string): Club | undefined => elegido(sport, findClub(sport, id)) ?? (sport === 'rugby' && RIVAL.has(id) ? findClub(sport, RIVAL.get(id)!) : undefined);
+export const esClasico = (sport: Sport, a: string, b: string) => (sport === 'rugby' && JUNTOS.has(`${a}/${b}`)) || elegido(sport, findClub(sport, a))?.id === b || elegido(sport, findClub(sport, b))?.id === a;
 /** Contra quién arranca un equipo: su clásico; si no tiene, el más parejo de su liga; si no juega ninguna, el más parejo de su región. */
 export function rivalDe(sport: Sport, c: Club): Club {
-    const r = enfrente(c.id) ?? otraUnion(c) ?? clasicoDe(sport, c.id); if (r) return r;
+    const r = elegido(sport, c) ?? enfrente(c.id) ?? otraUnion(c) ?? clasicoDe(sport, c.id); if (r) return r;
     const gap = (q: Club) => Math.abs(rawFor(sport, q) - rawFor(sport, c));
     const mates = (LEAGUES[sport].find((l) => l.clubs.includes(c.id))?.clubs ?? []).filter((id) => id !== c.id).flatMap((id) => findClub(sport, id) ?? []);
     return mates.sort((a, b) => gap(a) - gap(b) || a.name.localeCompare(b.name))[0] ?? evenRival(sport, c);

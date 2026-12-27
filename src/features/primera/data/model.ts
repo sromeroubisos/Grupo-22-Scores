@@ -11,7 +11,7 @@ import { PAST, yaNoJuega } from './past.ts';
 import { VINTAGE_TEAMS } from './vintage-teams.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { HOCKEY_ROWS, RUGBY_ROWS } from './clubs.generated.ts';
-import { ABROAD, countryOf, folkOf, lastNames } from './names.ts';
+import { ABROAD, countryOf, folkOf, lastNames, moreLasts } from './names.ts';
 import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from './scale.ts';
 import { REAL_KITS } from './kits.ts';
 import { SRA_KITS } from './sra2027.ts';
@@ -197,7 +197,19 @@ export const HAIR = ['#1b1512', '#33231a', '#5a3b22', '#8a5a2b', '#c69a52', '#23
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
-export function makePlayer(rng: Rng, id: string, pos: Pos, level: number, gender: Gender, age?: number, from = 'ARG'): Player {
+/** Los clubes de estos países le prestan gente, por su nombre, a los equipos históricos de la región: esos no cambian. */
+const PRESTAN = /^(py|br|co)-/, HISTORICOS = ['club-olimpia-lions', 'club-cobras-brasil', 'club-corinthians', 'club-cafeteros-pro'];
+let fijos: Set<string> | null = null;
+const fijo = (club: string, p: Player) => PRESTAN.test(club) && (fijos ??= new Set(HISTORICOS.flatMap((id) => Object.values(squadOf(id) ?? {}).flat().map((q) => `${q.first} ${q.last}`)))).has(`${p.first} ${p.last}`);
+/** Le pone a un inventado un apellido del banco largo. Sale de quién es, sin gastar azar: con más apellidos en la lista, todo lo demás del jugador queda igual. */
+function apellidar(p: Player, gender: Gender, from: string, used?: Set<string>): Player {
+    const l = moreLasts(from, gender), at = hashSeed(`apellido:${p.id}:${p.first} ${p.last}:${p.age}:${p.pot}:${p.look.f}`) % l.length; let n = 0;
+    while (n < l.length && used?.has(l[(at + n) % l.length])) n++;
+    const last = l[(at + n) % l.length]; used?.add(last); return { ...p, last };
+}
+export const makePlayer = (rng: Rng, id: string, pos: Pos, level: number, gender: Gender, age?: number, from = 'ARG'): Player => apellidar(crudo(rng, id, pos, level, gender, age, from), gender, from);
+/** El jugador con un apellido de la lista corta. Los planteles lo usan así para sacar el azar siempre en el mismo orden, y después lo apellidan. */
+function crudo(rng: Rng, id: string, pos: Pos, level: number, gender: Gender, age?: number, from = 'ARG'): Player {
     const folk = folkOf(from);
     const a = age ?? rng.int(18, 33);
     const target = clamp(level + rng.normal(0, 3.2, -7, 7), 15, 97);
@@ -265,14 +277,16 @@ function crew(sport: Sport, seed: string, level: number, gender: Gender, formati
     const pos = [...slotsOf(sport, formation).map((s) => s.pos), ...BENCH_POS[sport]];
     for (let i = 0; i < extra; i++) pos.push(rng.pick(POSITIONS[sport]));
     const used = new Set<string>(), land = (i: number) => (typeof from === 'string' ? from : from[i % from.length]);
+    const lasts = new Set<string>();
     return realNames(sport === 'rugby' ? seed : '', pos.map((p, i) => {
-        const pl = makePlayer(rng, `${seed}-${i}`, p, i < STARTERS[sport] ? level : level - 4, gender, undefined, land(i));
+        const pl = crudo(rng, `${seed}-${i}`, p, i < STARTERS[sport] ? level : level - 4, gender, undefined, land(i));
         for (let n = 0; used.has(pl.last) && n < 12; n++) pl.last = rng.pick(lastNames(land(i), gender));
         // Se acabaron los apellidos: el que repite, al menos, se llama distinto.
         const pila = folkOf(land(i))[gender];
         for (let n = 1; n < pila.length && used.has(`${pl.first} ${pl.last}`); n++) pl.first = pila[(pila.indexOf(pl.first) + 1) % pila.length];
         used.add(pl.last); used.add(`${pl.first} ${pl.last}`);
-        return pl;
+        if (fijo(seed, pl)) { lasts.add(pl.last); return pl; }
+        return apellidar(pl, gender, land(i), lasts);
     }), level - (levelFrom(seed) ?? level), off);
 }
 
@@ -282,7 +296,7 @@ export const FULL = 30;
 const RESERVE_POS: Record<Sport, Pos[]> = { rugby: ['HO', 'SL', 'TL', 'WI', 'MS', 'FB', 'PI'], hockey: ['DF', 'DF', 'VO', 'VO', 'DL', 'DL', 'AR', 'DF', 'VO', 'DL', 'DF', 'VO', 'DL', 'DF'] };
 /** El plantel de un equipo creado: 30 jugadores inventados, con nombres y apellidos de `land`. Nunca sale gente de los clubes. */
 export function genericSquad(sport: Sport, seed: string, level: number, gender: Gender, formation: string, land = 'ARG'): Player[] {
-    const main = makeSquad(sport, `generico:${seed}`, level, gender, formation, 0, land), rng = createRng(hashSeed(`reserva:${sport}:${seed}`)), used = new Set(main.map((p) => p.last)), names = lastNames(land, gender), out = main.slice();
+    const main = makeSquad(sport, `generico:${seed}`, level, gender, formation, 0, land), rng = createRng(hashSeed(`reserva:${sport}:${seed}`)), used = new Set(main.map((p) => p.last)), names = moreLasts(land, gender), out = main.slice();
     for (let i = 0; out.length < FULL; i++) {
         const p = makePlayer(rng, `generico:${seed}-r${i}`, RESERVE_POS[sport][i % RESERVE_POS[sport].length], level - 7, gender, undefined, land);
         for (let n = 0; used.has(p.last) && n < 20; n++) p.last = rng.pick(names);
@@ -314,7 +328,7 @@ const prime = (age: number) => (age < 27 ? (age - 27) * 0.9 : age > 31 ? (31 - a
  * llega a su techo y deja el lugar a otro, con cualquier partida guardada. Con `wide`, todos los convocables.
  */
 export function squadIn(sport: Sport, club: Club, level: number, formation: string, year: number, wide = false): Player[] {
-    const from = countryOf(club.id, club.group), names = lastNames(from, club.gender), pila = folkOf(from)[club.gender], first = hashSeed(`apellidos:${club.id}`) % names.length;
+    const from = countryOf(club.id, club.group), names = moreLasts(from, club.gender), pila = folkOf(from)[club.gender], first = hashSeed(`apellidos:${club.id}`) % names.length;
     const base = [...slotsOf(sport, formation).map((s) => s.pos), ...BENCH_POS[sport]], out: Player[] = [], real = sport === 'rugby' && club.gender === 'm', used = new Set<string>();
     const all = (real && Object.values(squadOf(club.id) ?? {}).flat()) || [];
     for (const q of all) used.add(`${q.first} ${q.last}`);
@@ -345,6 +359,8 @@ export interface Club {
     land?: string;
     /** El estadio, si se lo retocó. */
     ground?: Ground;
+    /** El clásico que se le eligió, por id. Si ese club ya no está, no cuenta. */
+    clasico?: string;
 }
 /** De qué país es el plantel. Los clubes profesionales tienen uno de cada cinco de afuera. */
 export function origin(club: Club): string | string[] {
@@ -429,6 +445,8 @@ export function clubTactics(sport: Sport, club: Club): Tactics {
 }
 /** El mismo plantel, `by` puntos más arriba o más abajo. */
 const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), Math.min(12, sk[k]), top)); return { ...p, sk }; }));
+/** El mismo equipo con todo el plantel `by` puntos más arriba. */
+export const reforzado = (t: MatchTeam, by: number): MatchTeam => ({ ...t, players: moved(t.players, by) });
 /** Un jugador de la escala local, en la mundial: con la valoración justa que se ve en una carrera. */
 export function worldly(p: Player): Player {
     const sk = { ...p.sk }, want = shownLocal(ovr(p)), main = SKILL_KEYS.reduce((a, b) => (W[p.pos][b] > W[p.pos][a] ? b : a));
@@ -527,12 +545,12 @@ function rawSeven(club: Club, level: number): MatchTeam {
         const pool = club.squad.slice();
         players = pos.map((p) => pool.splice(pool.map((q, i) => ({ i, v: ovrAt(q, p) })).sort((a, b) => b.v - a.v || a.i - b.i)[0].i, 1)[0]);
     } else {
-        const from = origin(club), rng = createRng(hashSeed(`seven:${club.id}`)), used = new Set<string>();
+        const from = origin(club), rng = createRng(hashSeed(`seven:${club.id}`)), used = new Set<string>(), lasts = new Set<string>();
         players = pos.map((p, i) => {
-            const land = typeof from === 'string' ? from : from[i % from.length], pl = makePlayer(rng, `${club.id}-7-${i}`, p, i < 7 ? level : level - 4, club.gender, undefined, land);
+            const land = typeof from === 'string' ? from : from[i % from.length], pl = crudo(rng, `${club.id}-7-${i}`, p, i < 7 ? level : level - 4, club.gender, undefined, land);
             for (let n = 0; used.has(pl.last) && n < 12; n++) pl.last = rng.pick(lastNames(land, club.gender));
             used.add(pl.last);
-            return pl;
+            return apellidar(pl, club.gender, land, lasts);
         });
         // Las selecciones de seven son otra gente: los nombres del quince quedan para los clubes.
         if (club.id === 'nat-arg') players.forEach((p, i) => { [p.first, p.last] = PUMAS7[i].split('/'); });

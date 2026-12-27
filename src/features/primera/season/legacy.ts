@@ -3,7 +3,7 @@
  * No sabe de la carrera: recibe lo que necesita. Puro y determinista.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { folkOf, lastNames } from '../data/names.ts';
+import { folkOf, moreLasts } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
 import type { Cuenta } from './cuenta.ts';
 
@@ -41,7 +41,7 @@ export interface Party { kind: Cup; title: string; n: number; prize: number; /**
 /* ---------- nombres ---------- */
 /** Que no haya dos iguales: primero prueba otro apellido y, si se acabaron, otro nombre de pila. */
 export function rename(rng: Rng, p: Player, gender: Gender, lasts: Set<string>, fulls: Set<string>): Player {
-    const from = p.from ?? 'ARG', names = lastNames(from, gender), pila = folkOf(from)[gender];
+    const from = p.from ?? 'ARG', names = moreLasts(from, gender), pila = folkOf(from)[gender];
     if (lasts.has(p.last)) { const free = names.filter((q) => !lasts.has(q)); if (free.length) p.last = rng.pick(free); }
     for (let i = 0; i < pila.length * names.length && fulls.has(`${p.first} ${p.last}`); i++) {
         p.first = pila[(pila.indexOf(p.first) + 1) % pila.length];

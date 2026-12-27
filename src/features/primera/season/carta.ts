@@ -2,7 +2,7 @@
  * La carta de un jugador en venta: lo que viaja entre los usuarios y entre qué precios se puede pedir. La usan la
  * pantalla y el servidor, que no confía en lo que le mandan: arma la carta de nuevo con lo que reconoce. Puro.
  */
-import { CODES, known, lastNames } from '../data/names.ts';
+import { CODES, known, moreLasts } from '../data/names.ts';
 import { limar } from '../data/apellidos.ts';
 import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
 import { toLocal } from '../data/scale.ts';
@@ -37,7 +37,7 @@ export const HOURS = [1, 6, 24, 72] as const, MAX_LIVE = 8;
 let lasts: Set<string> | null = null;
 /** Si es un apellido del juego. En el mercado no entra texto escrito por la gente. */
 function isLast(l: string): boolean {
-    if (!lasts) { lasts = new Set(); for (const code of CODES) for (const g of ['f', 'm'] as const) for (const q of lastNames(code, g)) lasts.add(q); for (const q of allSquads()) lasts.add(q.last); }
+    if (!lasts) { lasts = new Set(); for (const code of CODES) for (const g of ['f', 'm'] as const) for (const q of moreLasts(code, g)) lasts.add(q); for (const q of allSquads()) lasts.add(q.last); }
     return lasts.has(l);
 }
 /** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */

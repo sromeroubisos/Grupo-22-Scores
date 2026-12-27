@@ -8,6 +8,7 @@ import { createRng, rngFromState, hashSeed, type Rng } from '../../career/engine
 import { epocaSquad } from '../data/epoca.ts';
 import { BENCH, bestTeam, clubTactics, findClub, SEVEN, STARTERS, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Sport } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
+import { CLASICO_PLUS, esClasico } from '../data/clasicos.ts';
 import { duel } from '../data/scale.ts';
 import type { Difficulty } from '../match/core.ts';
 import { autoKeys, cupStage, golden, holder, keysFit, keysOf, lastPhase, loserOf, nextZones, onwards, pairsOf, ranked, ruleOf, shapeProblem, sizeOf, stageName, stagesOf, titleZones, zoneRounds, zoneTables, type Area, type Keys, type Ko, type Pair, type Shape } from './formato.ts';
@@ -179,7 +180,9 @@ export function playGame(prev: League, own: Club[], result?: Result): League {
     const g = nextGame(prev);
     if (!g) return prev;
     const l: League = JSON.parse(JSON.stringify(prev)), rng = rngFromState(l.rng);
-    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own), lvl(l, g.a, own)), rng, g.knockout, l.shape?.tryPts);
+    // En un clásico, el que juega contra el usuario llega con algo más.
+    const mine = (id: string) => l.humans.includes(id), plus = (id: string, vs: string) => (!mine(id) && mine(vs) && esClasico(l.sport, id, vs) ? CLASICO_PLUS : 0);
+    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own) + plus(g.h, g.a), lvl(l, g.a, own) + plus(g.a, g.h)), rng, g.knockout, l.shape?.tryPts);
     l.rng = rng.state;
     if (g.knockout) { closeGame(l, live(l)!, r); return l; }
     l.results.push(r);

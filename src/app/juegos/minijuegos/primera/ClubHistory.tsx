@@ -15,7 +15,7 @@ const cupsFor = (c: Career): { kind: Cup; label: string }[] => [{ kind: 'contine
 
 /** La memoria del club: vitrina, ídolos, goleadores, clásico y temporadas. Casi todo sale de lo jugado. */
 export default function ClubHistory({ c }: { c: Career }) {
-    const what = c.sport === 'rugby' ? ['try', 'tries'] : ['gol', 'goles'], won = trophies(c), derby = derbyOf(c), h = derby ? c.h2h[derby] : null;
+    const what = c.sport === 'rugby' ? ['try', 'tries'] : ['gol', 'goles'], won = trophies(c), derby = derbyOf(c), h = derby ? c.h2h[derby] ?? [0, 0, 0] : null;
     const all = [...c.squad.map((p) => ({ id: p.id, name: nameOf(p), pos: p.pos, here: true, ...careerOf(c, p) })), ...c.legends.map((l) => ({ id: l.id, name: l.name, pos: l.pos, here: false, yrs: l.yrs, pj: l.pj, g: l.g }))];
     const top = all.filter((p) => p.g > 0).sort((a, b) => b.g - a.g || a.pj - b.pj || a.id.localeCompare(b.id)).slice(0, 10), most = all.filter((p) => p.pj > 0).sort((a, b) => b.pj - a.pj || a.id.localeCompare(b.id)).slice(0, 5);
     const idols = [...all.filter((p) => p.here && isIdol(p)).map((p) => ({ ...p, note: 'Sigue en el club' })), ...c.legends.filter((l) => l.idol).map((l) => ({ ...l, here: false, note: `${WHY[l.why]} en la temporada ${l.to}` }))];

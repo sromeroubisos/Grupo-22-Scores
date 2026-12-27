@@ -2,7 +2,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
-import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, type MatchTeam, type Sport } from '@/features/primera/data/model';
+import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, reforzado, type MatchTeam, type Sport } from '@/features/primera/data/model';
+import { CLASICO_PLUS, esClasico } from '@/features/primera/data/clasicos';
 import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Side, type Stats } from '@/features/primera/match/core';
 import { createMatch } from '@/features/primera/match/run';
 import { contrast } from '@/features/primera/render/figure';
@@ -36,6 +37,7 @@ export interface MatchResult { score: [number, number]; scores: Score[]; stats: 
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
+    /** Es un clásico. Sin el dato, se fija por los dos equipos: en una carrera el tuyo no va con su id. */ clasico?: boolean;
     /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; difficulty: Difficulty; seconds: number; seed: number;
@@ -273,6 +275,8 @@ export default function MatchScreen(props: MatchProps) {
     return <Partido {...props} home={human === 1 ? home : mio} away={human === 1 ? mio : away} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
 }
 function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
+    // En un clásico el rival juega con algo más. Va solo al motor: las fichas muestran lo de siempre. `ver` dice cuánto vale acá un punto de los que se ven.
+    const ver = useEscala(), plus = props.human >= 0 && !props.practice && !props.guide && !props.start && !props.debut && (props.clasico ?? esClasico(props.sport, props.home.id, props.away.id)) ? (CLASICO_PLUS * 60) / (ver(80) - ver(20)) : 0;
     const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip, manual } = props;
     const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), cut = useRef(false), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
@@ -325,7 +329,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut;
         const start: Quality = vid.current.quality === 'auto' ? guess(touchy) : vid.current.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
-        const m = createMatch(sport, A, B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
+        const m = createMatch(sport, plus && human === 1 ? reforzado(A, plus) : A, plus && human === 0 ? reforzado(B, plus) : B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
         match.current = m;
         let scene: Scene;
         try { scene = new Scene(cv, m, { female, calm: still, quality: start, signs: [tr(home.name), tr(away.name)] }); } catch { setError(true); return; }

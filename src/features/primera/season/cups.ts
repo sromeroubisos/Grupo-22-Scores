@@ -8,6 +8,7 @@
 import { clubCup } from './clubcups.ts';
 import { closeYear as closeCopas, drawLands, field as copaField, landOf, lift, openCupos, playCopa, SIDE_CUP, SIDE_NAME, sideOf, type Cupos, type Side } from './cupos.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
+import { CLASICO_PLUS, esClasico } from '../data/clasicos.ts';
 import { isAmateur, LOCAL_STEP, toLocal, toWorld } from '../data/scale.ts';
 import { clamp, CLUBS, findClub, rawFor, teamLevel, toMatchTeam, toSevenTeam, type Club, type Gender, type MatchTeam, type Player, type Sport } from '../data/model.ts';
 import type { Difficulty } from '../match/core.ts';
@@ -608,7 +609,10 @@ function qualify(c: Cup): [string, string][] {
 }
 /** Anota el partido que sigue. Modifica `c`: la usan solo las funciones de abajo, sobre una copia. */
 function put(c: Cup, rng: Rng, result?: Result) {
-    const g = cupGame(c)!, r = result ?? quick(c.sport, g.h, g.a, ...versus(c, g.h, g.a, fieldLevel), rng, g.knockout);
+    const g = cupGame(c)!, [lh, la] = versus(c, g.h, g.a, fieldLevel);
+    // En un clásico, el que juega contra el usuario llega con algo más.
+    const plus = (g.h === c.me || g.a === c.me) && esClasico(c.sport, g.h, g.a) ? CLASICO_PLUS / (isAmateur(c.sport, g.h) && isAmateur(c.sport, g.a) ? LOCAL_STEP : 1) : 0;
+    const r = result ?? quick(c.sport, g.h, g.a, lh + (g.a === c.me ? plus : 0), la + (g.h === c.me ? plus : 0), rng, g.knockout);
     exchange(c, r);
     if (g.knockout) {
         const k = c.ko[c.ko.length - 1];
