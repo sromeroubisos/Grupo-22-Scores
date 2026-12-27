@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': '还没有冠军记录。赛季结束后，这里会显示冠军。',
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': '还没有冠军记录。赛季结束后，这里会显示每项赛事的冠军。',
+    'Año por año': '逐年',
+    'Más títulos': '夺冠最多',
+    'Qué torneos': '哪些赛事',
+    'En el mundo': '世界各地',
+    'Todos los campeones': '所有冠军',
+    'Tu temporada': '你的赛季',
+    'Campeones de la temporada {0}': '第{0}赛季冠军',
+    'Los campeones de cada torneo': '每项赛事的冠军',
+    'De todos los torneos': '所有赛事',
+    'Cómo te fue cada año': '你每年的成绩',
+    'Campeones de cada temporada': '每个赛季的冠军',
     'Tipo de copa': '杯赛类型',
     'Grupos y playoffs': '小组赛和季后赛',
     'Por nivel': '按实力',

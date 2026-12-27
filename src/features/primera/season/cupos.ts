@@ -66,19 +66,19 @@ const lv = (id: string) => { const q = findClub('rugby', id); return q ? rawFor(
 
 /* ---------- quiénes la juegan ---------- */
 /** Los clubes de un país, en el orden en que ocupan los lugares. `seed` mueve un poco el orden de cada año. */
-function lineup(q: Cupos, land: string, seed: string): string[] {
+function lineup(q: Cupos, land: string, seed: string, /** El club que dirige el usuario: no juega sin él. */ off?: string): string[] {
     const force = (id: string) => lv(id) + lift(q, id, land) + (seed ? createRng(hashSeed(`${seed}:${id}`)).normal(0, 2, -4, 4) : 0);
     const by = new Map([...new Set(SLOTS[land])].map((l): [string, string[]] => {
-        const v = new Map((leagueById('rugby', l)?.clubs ?? []).map((id) => [id, force(id)]));
+        const v = new Map((leagueById('rugby', l)?.clubs ?? []).filter((id) => id !== off).map((id) => [id, force(id)]));
         return [l, [...v.keys()].sort((a, b) => v.get(b)! - v.get(a)! || a.localeCompare(b))];
     }));
-    const out = SLOTS[land].flatMap((l) => by.get(l)!.splice(0, 1)), keep = q.keep.filter((id) => landOf(id) === land && findClub('rugby', id));
+    const out = SLOTS[land].flatMap((l) => by.get(l)!.splice(0, 1)), keep = q.keep.filter((id) => landOf(id) === land && id !== off && findClub('rugby', id));
     return [...keep, ...out.filter((id) => !keep.includes(id))];
 }
 /** Los 32 de una copa. `me`: el club propio, que entra siempre; en lugar del último de su país o, si no tiene lugar, del más flojo. */
-export function field(q: Cupos, side: Side, seed = '', me?: { id: string; land: string | null; side: Side }): string[] {
+export function field(q: Cupos, side: Side, seed = '', me?: { id: string; land: string | null; side: Side }, off?: string): string[] {
     const out = LANDS.flatMap((land) => {
-        const n = q.now.lib[land], k = q.now.sud[land], l = lineup(q, land, seed).filter((id) => id !== me?.id);
+        const n = q.now.lib[land], k = q.now.sud[land], l = lineup(q, land, seed, off).filter((id) => id !== me?.id);
         if (me?.land === land && (me.side === 'lib' ? n : k) > 0) l.splice(me.side === 'lib' ? n - 1 : n + k - 1, 0, me.id);
         return side === 'lib' ? l.slice(0, n) : l.slice(n, n + k);
     });
@@ -108,15 +108,15 @@ export function drawLands(ids: string[], groups: number, level: (id: string) => 
 }
 
 /* ---------- lo que pasa en un año ---------- */
-export interface Played { results: Result[]; champion: string; runner: string }
+export interface Played { results: Result[]; champion: string; runner: string; /** Los grupos y, después, cada ronda del cuadro. */ groups: string[][]; ko: Result[][] }
 /** Una copa entera, sin nadie adelante: ocho grupos, pasan dos, y octavos. */
 export function playCopa(ids: string[], level: (id: string) => number, rng: Rng, land?: (id: string) => string | null): Played {
     const G = drawLands(ids, 8, level, rng, land), results: Result[] = [], play = (h: string, a: string, ko = false) => { const r = quick('rugby', h, a, level(h), level(a), rng, ko); results.push(r); return r; };
     const T = G.map((g) => table('rugby', g, fixture(g, false).flat().map(([h, a]) => play(h, a)))), rank = (p: number) => T.map((t) => t[p]).sort((a, b) => b.pts - a.pts || b.pf - b.pc - (a.pf - a.pc) || a.id.localeCompare(b.id)).map((r) => r.id);
-    let left = seeded([...rank(0), ...rank(1)]), runner = '';
+    let left = seeded([...rank(0), ...rank(1)]), runner = ''; const ko: Result[][] = [];
     for (;;) {
-        const day = left.map(([h, a]) => play(h, a, true)), won = day.map(winnerOf);
-        if (day.length === 1) { runner = won[0] === day[0].h ? day[0].a : day[0].h; return { results, champion: won[0], runner }; }
+        const day = left.map(([h, a]) => play(h, a, true)), won = day.map(winnerOf); ko.push(day);
+        if (day.length === 1) { runner = won[0] === day[0].h ? day[0].a : day[0].h; return { results, champion: won[0], runner, groups: G, ko }; }
         left = won.flatMap((_, i) => (i % 2 ? [] : [[won[i], won[i + 1]] as [string, string]]));
     }
 }
@@ -128,7 +128,7 @@ const WEIGHT = [1, 0.75, 0.5, 0.25];
 /** Los cuatro últimos años de un país: cada uno pesa un poco menos. */
 export const formOf = (q: Cupos, land: string) => (q.perf[land] ?? []).reduce((v, x, i) => v + x * (WEIGHT[i] ?? 0), 0);
 
-export interface YearEnd { year: number; seed: string; lib: Played; sud: Played; /** Dónde juega el club propio el año que viene. */ me?: { id: string; land: string | null; side: Side; /** Cuánto creció con lo que hizo. */ up: number }; /** Lo que sumó en la carrera, fuera de las copas simuladas. */ extra?: Record<string, number>; level?: (id: string) => number; land?: (id: string) => string | null; name: (id: string) => string }
+export interface YearEnd { year: number; seed: string; lib: Pick<Played, 'results' | 'champion' | 'runner'>; sud: Pick<Played, 'results' | 'champion' | 'runner'>; /** Dónde juega el club propio el año que viene. */ me?: { id: string; land: string | null; side: Side; /** Cuánto creció con lo que hizo. */ up: number }; /** Lo que sumó en la carrera, fuera de las copas simuladas. */ extra?: Record<string, number>; level?: (id: string) => number; land?: (id: string) => string | null; name: (id: string) => string }
 /** Se jugaron las dos copas: cambian los lugares, crecen los países y se sabe quién vuelve. */
 export function closeYear(q: Cupos, e: YearEnd): Cupos {
     const land = e.land ?? landOf, level = e.level ?? lv, rng = createRng(hashSeed(`${e.seed}:cupos:${e.year}`)), sum: Record<string, number> = {}, n: Record<string, number> = {};
@@ -186,9 +186,14 @@ export function placeFor(q: Cupos, league: string, pos: number, won: boolean, pr
     let left = won ? 1 : pos; const i = SLOTS[land].findIndex((l) => l === league && !--left);
     return i < 0 ? null : i < q.now.lib[land] ? SIDE_NAME.lib : i < q.now.lib[land] + q.now.sud[land] ? SIDE_NAME.sud : null;
 }
-/** Un año de las dos copas para una carrera, sin el club propio adentro. `mine`: lo que hizo, partido por partido. */
-export function rollYear(q: Cupos, year: number, seed: string, land: string, mine: { won: number; lost: number }): Cupos {
+/** Las dos copas de un año, enteras. Son las que se ven mientras se juegan y las que cuentan para los lugares: una sola verdad. */
+export function yearCups(q: Cupos, year: number, seed: string, off?: string): Record<Side, Played> {
     const level = (id: string) => clamp(lv(id) + lift(q, id), 25, 97), rng = createRng(hashSeed(`${seed}:copas:${year}`));
-    const lib = playCopa(field(q, 'lib', `${seed}:${year}`), level, rng), sud = playCopa(field(q, 'sud', `${seed}:${year}`), level, rng);
+    const lib = playCopa(field(q, 'lib', `${seed}:${year}`, undefined, off), level, rng), sud = playCopa(field(q, 'sud', `${seed}:${year}`, undefined, off), level, rng);
+    return { lib, sud };
+}
+/** Un año de las dos copas para una carrera, sin el club propio adentro. `mine`: lo que hizo, partido por partido. `off`: el club real que dirige. */
+export function rollYear(q: Cupos, year: number, seed: string, land: string, mine: { won: number; lost: number }, off?: string): Cupos {
+    const { lib, sud } = yearCups(q, year, seed, off);
     return closeYear(q, { year, seed, lib, sud, extra: LAND_NAME[land] ? { [land]: mine.won * 0.6 - mine.lost * 0.4 } : {}, name: (id) => findClub('rugby', id)?.name ?? id });
 }

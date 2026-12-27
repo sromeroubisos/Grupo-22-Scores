@@ -5,6 +5,8 @@ import { tr } from './idioma/tr';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlayoffs, mixName, mixOf, isReg, leagueName, HOW_MANY, interName, localName, ME, rounds, titleCut, type Career } from '@/features/primera/season/club';
 import { inConti } from '@/features/primera/season/continental';
+import { delAnio, grandes, palmaresDe } from '@/features/primera/season/palmares';
+import Campeones, { Ganaron } from './Campeones';
 import { Trophy } from './CupWon';
 import { Sheet } from './menu';
 import Premios from './Premios';
@@ -20,7 +22,7 @@ export const moveText = (c: Career): string => { const v = c.closed!.move; retur
 /** Un partido o un torneo aparte, con la temporada ya cerrada. */
 export interface Extra { label: string; onOpen: () => void; /** Es lo que sigue: va primero. */ main?: boolean }
 export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: { c: Career; /** Falta elegir en el draft: va antes de empezar otro año. */ onDraft?: () => void; /** Lo que se puede jugar antes de seguir. */ extras: Extra[]; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
-    const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), [prizes, setPrizes] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), won = !!rec.liga.won;
+    const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), [who, setWho] = useState(false), [prizes, setPrizes] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), fuera = grandes(delAnio(c, palmaresDe(c), y.n), rec.copas.map((q) => q.t)), won = !!rec.liga.won;
     useBack(onClose);
     useEffect(() => { title.current?.focus(); }, []);
     return <section className={m.yearEnd} aria-labelledby="fin">
@@ -33,7 +35,9 @@ export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: 
             <div className={s.actions}>{extras.filter((q) => q.main).map((q) => <button key={q.label} type="button" className={s.go} onClick={q.onOpen}>{q.label}</button>)}<button type="button" className={extras.some((q) => q.main) ? s.alt : s.go} onClick={onDraft ?? (due > 0 ? onClose : onNext)}>{onDraft ? 'Ir al draft' : due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{extras.filter((q) => !q.main).map((q) => <button key={q.label} type="button" className={s.alt} onClick={q.onOpen}>{q.label}</button>)}{(!due || onDraft) && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
         </div>
         <div><h3>Los campeones del año</h3><ul className={m.champs}>{[rec.liga, ...rec.copas].map((q, i) => <li key={i}><Champion c={c} q={q} side={mineIn(q, i ? undefined : y.pos)} /></li>)}</ul>
-            <div className={s.actions}><button type="button" className={s.alt} onClick={() => setAll(true)}>Ver todo el año</button>{y.aw && <button type="button" className={s.alt} onClick={() => setPrizes(true)}>Premios de la liga</button>}</div></div>
+            {fuera.length > 0 && <><h3>En el mundo</h3><Ganaron c={c} l={fuera} /></>}
+            <div className={s.actions}><button type="button" className={s.alt} onClick={() => setWho(true)}>Todos los campeones</button><button type="button" className={s.alt} onClick={() => setAll(true)}>Tu temporada</button>{y.aw && <button type="button" className={s.alt} onClick={() => setPrizes(true)}>Premios de la liga</button>}</div></div>
+        {who && <Sheet wide title={`Campeones de la temporada ${y.n}`} onClose={() => setWho(false)}><Campeones c={c} year={y.n} /></Sheet>}
         {prizes && <Premios c={c} onClose={() => setPrizes(false)} />}
         {all && <Sheet wide title={`Temporada ${y.n}`} onClose={() => setAll(false)}><YearDetail c={c} y={y} /></Sheet>}
     </section>;

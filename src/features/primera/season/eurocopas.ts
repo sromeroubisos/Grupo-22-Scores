@@ -8,7 +8,7 @@
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { leagueById } from '../data/leagues.ts';
 import { clamp, findClub } from '../data/model.ts';
-import { playCopa } from './cupos.ts';
+import { playCopa, type Played } from './cupos.ts';
 import { quick, winnerOf, type Result } from './league.ts';
 
 export type EuroSide = 'cl' | 'el' | 'co';
@@ -54,11 +54,11 @@ function seats(q: Euro, side: EuroSide): { league: string; at: number; previa: b
     return l.map((r, i) => ({ ...r, previa: i >= cut }));
 }
 /** Los que entran por su liga. `seed` mueve un poco el orden de cada año. */
-export function euroEntries(q: Euro, side: EuroSide, seed = ''): { direct: string[]; previa: string[] } {
+export function euroEntries(q: Euro, side: EuroSide, seed = '', /** El club que dirige el usuario: no juega sin él. */ off?: string): { direct: string[]; previa: string[] } {
     const skip = (league: string) => EURO_SIDES.slice(0, EURO_SIDES.indexOf(side)).reduce((v, k) => v + q.now[k][league], 0), order = new Map<string, string[]>();
     const lineup = (league: string) => {
         if (!order.has(league)) {
-            const v = new Map((leagueById('rugby', league)?.clubs ?? []).map((id) => [id, lv(id) + (seed ? createRng(hashSeed(`${seed}:${id}`)).normal(0, 2, -4, 4) : 0)]));
+            const v = new Map((leagueById('rugby', league)?.clubs ?? []).filter((id) => id !== off).map((id) => [id, lv(id) + (seed ? createRng(hashSeed(`${seed}:${id}`)).normal(0, 2, -4, 4) : 0)]));
             order.set(league, [...v.keys()].sort((a, b) => v.get(b)! - v.get(a)! || a.localeCompare(b)));
         }
         return order.get(league)!;
@@ -102,20 +102,24 @@ export function euroRivals(q: Euro, league: string, name: string): { previa: str
 /* ---------- lo que pasa en un año ---------- */
 const odds = (d: number) => 1 / (1 + 10 ** (-d / 13)), STEP = 0.16;
 const round1 = (v: number) => Math.round(v * 10) / 10 + 0;
-/** Un año de las tres copas sin el club propio adentro. `mine`: lo que hizo en ellas, partido por partido, para su liga. */
-export function rollEuro(q: Euro, year: number, seed: string, league: string, mine: { won: number; lost: number }): Euro {
-    const rng = createRng(hashSeed(`${seed}:europa:${year}`)), sum: Record<string, number> = {}, n: Record<string, number> = {}, w = {} as Record<EuroSide, string>;
+/** Las tres copas de un año, enteras, con sus previas. Son las que se ven mientras se juegan y las que mueven el ranking. */
+export function euroYear(q: Euro, year: number, seed: string, off?: string): { cups: Record<EuroSide, Played & { pre: Result[] }>; rng: Rng } {
+    const rng = createRng(hashSeed(`${seed}:europa:${year}`)), cups = {} as Record<EuroSide, Played & { pre: Result[] }>; let down: string[] = [];
+    for (const side of EURO_SIDES) {
+        const e = euroEntries(q, side, `${seed}:${year}`, off), pre = ties(e.previa, lv).map(([h, a]) => quick('rugby', h, a, lv(h), lv(a), rng, true)), won = pre.map(winnerOf);
+        cups[side] = { ...playCopa([...e.direct, ...down, ...won], lv, rng, (id) => OF.get(id) ?? null), pre }; down = pre.map((r, i) => (won[i] === r.h ? r.a : r.h));
+    }
+    return { cups, rng };
+}
+/** Un año de las tres copas sin el club propio adentro. `mine`: lo que hizo en ellas, partido por partido, para su liga. `off`: el club real que dirige. */
+export function rollEuro(q: Euro, year: number, seed: string, league: string, mine: { won: number; lost: number }, off?: string): Euro {
+    const { cups, rng } = euroYear(q, year, seed, off), sum: Record<string, number> = {}, n: Record<string, number> = {}, w = {} as Record<EuroSide, string>;
     const note = (l: Result[]) => { for (const r of l) {
         const a = OF.get(r.h), b = OF.get(r.a); if (!a || !b || a === b) continue;
         const d = (r.hs > r.as ? 1 : r.hs < r.as ? 0 : 0.5) - odds(lv(r.h) - lv(r.a));
         sum[a] = (sum[a] ?? 0) + d; sum[b] = (sum[b] ?? 0) - d; n[a] = (n[a] ?? 0) + 1; n[b] = (n[b] ?? 0) + 1;
     } };
-    let down: string[] = [];
-    for (const side of EURO_SIDES) {
-        const e = euroEntries(q, side, `${seed}:${year}`), pre = ties(e.previa, lv).map(([h, a]) => quick('rugby', h, a, lv(h), lv(a), rng, true)), won = pre.map(winnerOf);
-        const cup = playCopa([...e.direct, ...down, ...won], lv, rng, (id) => OF.get(id) ?? null);
-        note(pre); note(cup.results); w[side] = findClub('rugby', cup.champion)?.name ?? cup.champion; down = pre.map((r, i) => (won[i] === r.h ? r.a : r.h));
-    }
+    for (const side of EURO_SIDES) { const cup = cups[side]; note(cup.pre); note(cup.results); w[side] = findClub('rugby', cup.champion)?.name ?? cup.champion; }
     return closeEuro(q, year, w, (l) => ((sum[l] ?? 0) + (l === league ? mine.won * 0.6 - mine.lost * 0.4 : 0)) / ((n[l] ?? 0) + 3), rng);
 }
 /** Terminaron: se mueve el ranking y, en cada copa, un lugar como mucho, del que menos rindió al que más. */

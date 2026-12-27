@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': 'まだ優勝記録はありません。シーズンが終わると、ここに優勝チームが表示されます。',
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': 'まだ優勝記録はありません。シーズンが終わると、各大会の優勝チームがここに表示されます。',
+    'Año por año': '年度別',
+    'Más títulos': '最多優勝',
+    'Qué torneos': '大会の種類',
+    'En el mundo': '世界の大会',
+    'Todos los campeones': '全優勝チーム',
+    'Tu temporada': 'あなたのシーズン',
+    'Campeones de la temporada {0}': 'シーズン{0}の優勝チーム',
+    'Los campeones de cada torneo': '各大会の優勝チーム',
+    'De todos los torneos': 'すべての大会',
+    'Cómo te fue cada año': '毎年の成績',
+    'Campeones de cada temporada': '各シーズンの優勝チーム',
     'Tipo de copa': 'カップの種類',
     'Grupos y playoffs': 'グループとプレーオフ',
     'Por nivel': '実力順',

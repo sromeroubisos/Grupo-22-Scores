@@ -19,3 +19,4 @@
     .box ul.tiles { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; } .box ul.tiles[data-ligas] { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
     .box .tiles button { min-height: 138px; padding: 18px 10px 12px; } .tiles strong { font-size: 17px; } .tiles small { font-size: 14px; }
 }
+.past { justify-self: start; margin-bottom: 10px; }

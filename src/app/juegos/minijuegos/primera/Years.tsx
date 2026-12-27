@@ -5,6 +5,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Kit } from '@/features/primera/data/model';
 import { closedYear, clubOf, contiName, cupName, divisionName, localName, WORLD_CUP, type Career, type Season } from '@/features/primera/season/club';
 import { reached, type CupRec, type Step } from '@/features/primera/season/memory';
+import { palmaresDe, temporadas } from '@/features/primera/season/palmares';
+import Campeones from './Campeones';
 import { Trophy } from './CupWon';
 import { Arrow, Sheet } from './menu';
 import { Crest } from './ui';
@@ -28,13 +30,13 @@ export function yearLine(c: Career, q: Season): string {
 const Path = ({ l }: { l?: Step[] }) => (l?.length ? <ol className={m.path} aria-label="Tu camino">{l.map((q, i) => <li key={i} data-won={q.ok || undefined}><span>{q.r}</span><b>{q.s}</b><span>{q.vs[1]}</span></li>)}</ol> : null);
 /** Una temporada por dentro: la liga, las copas y los demás campeones. */
 export function YearDetail({ c, y }: { c: Career; y: Season }) {
-    const rec = useMemo(() => y.rec ?? (y === c.closed ? closedYear(c) : null), [c, y]);
+    const rec = useMemo(() => y.rec ?? (y === c.closed ? closedYear(c) : null), [c, y]), noted = temporadas(palmaresDe(c)).includes(y.n);
     if (!rec) return <div className={s.stack}><p className={s.lead}>{y.pos}º en {divisionName(y.div, c)}. {yearLine(c, y)}.</p><p className={s.note}>Es una temporada vieja: no quedó anotado quién ganó cada torneo.</p></div>;
     return <div className={s.stack}><p className={s.note}>{yearLine(c, y)}.</p><div className={s.cols}>
         <div><h3>La liga</h3><Champion c={c} q={rec.liga} side={mineIn(rec.liga, y.pos)} /><Path l={rec.liga.me} />
             <ol className={m.yearTop} aria-label="Cómo terminó la tabla">{rec.liga.top.map(([pos, id, name, pts]) => <li key={id} data-me={id === 'yo' || undefined}><u>{pos}</u><Crest id={id} name={name} kit={kitOf(c, id)} size={22} /><span>{name}</span><b>{pts}</b></li>)}</ol></div>
         <div><h3>Las copas</h3>{rec.copas.length ? rec.copas.map((q, i) => <div key={i} className={m.yearCup}><Champion c={c} q={q} side={mineIn(q) || undefined} /><Path l={q.me} /></div>) : <p className={s.note}>Ese año no jugaste ninguna copa.</p>}</div>
-    </div>{rec.otros.length > 0 && <div><h3>Los otros campeones</h3><ul className={m.others}>{rec.otros.map(([t, w], i) => <li key={i}><span>{t}</span><b>{w}</b></li>)}</ul></div>}</div>;
+    </div>{noted ? <div><h3>Los campeones de cada torneo</h3><Campeones c={c} year={y.n} /></div> : rec.otros.length > 0 && <div><h3>Los otros campeones</h3><ul className={m.others}>{rec.otros.map(([t, w], i) => <li key={i}><span>{t}</span><b>{w}</b></li>)}</ul></div>}</div>;
 }
 /** Las temporadas jugadas, de la última a la primera. Cada una se abre. */
 export function YearList({ c }: { c: Career }) {

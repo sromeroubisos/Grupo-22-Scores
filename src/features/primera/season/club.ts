@@ -19,6 +19,7 @@ import type { Riv } from './rival.ts';
 import { stepFigura, type Fig } from './figura.ts';
 import { newEyes, stepEyes, type Ojeado } from './ojeo.ts';
 import type { Ano } from './copas.ts';
+import type { Palmares } from './palmares.ts';
 import { CLASICO_PLUS, clasicoDe, elegido } from '../data/clasicos.ts';
 import { especial } from '../data/especiales.ts';
 import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros } from '../data/origen.ts';
@@ -125,7 +126,7 @@ export interface Career {
     /** Los clubes armados a mano o inventados que juegan en esta partida, sin su plantel: así se los encuentra aunque ya no estén en la lista. */ guests?: Club[];
     /** Qué división de Mi Club es la de Desarrollo, si se la sumó, y los clubes que entran el año que viene. */ dev?: number; devIn?: string[];
     /** La región de Mi Club, si no es la Argentina. */ region?: Region; /** El nivel de los de afuera en la liga internacional, si no es el de siempre. */ top?: number;
-    /** Las copas del año que terminaron y no quedan en otro lado, los campeones por anunciar y el último cambio de temporada que se vio. */ done?: CupRec[]; tell?: CupRec[]; seen?: string;
+    /** Las copas del año que terminaron y no quedan en otro lado, los campeones por anunciar y el último cambio de temporada que se vio. */ done?: CupRec[]; tell?: CupRec[]; seen?: string; /** Quién ganó cada torneo, año por año (`palmares.ts`). */ palm?: Palmares;
     /** Los que se están ojeando, en el Modo carrera. */ eyes?: Ojeado[];
     /** Las divisiones inferiores. Falta en las partidas de antes: ahí sale de la semilla del año (youthOf). */ inf?: Youth;
     /** En Mi Club, las ligas de las otras regiones: quién está en cada división este año. */ mundo?: World;
@@ -1032,10 +1033,12 @@ export function others(c: Career, whole = false, only: (t: Tour) => boolean = ()
     const k = out.filter((t) => t.group === 'tuya').length;
     return [...out.slice(0, k), ...old, ...out.slice(k)];
 }
+/** De dónde salen las copas que reparten lugares. */
+const copaKey = (c: Career) => `${cuna(c)}:${c.open?.seed ?? 0}`;
 /** El año en marcha, para jugar aparte las copas del mundo (`copas.ts`). Una selección vale lo mismo en cualquier partida. */
 export function yearOf(c: Career): Ano {
     const at = { ...c, adj: c.open?.adj ?? c.adj, conti: undefined, champs: null }, sels = new Map(CLUBS[c.sport].filter((q) => q.group === 'sel').map((q) => [q.id, q.level]));
-    return { sport: c.sport, gender: c.gender, season: c.season, seed: c.open?.seed ?? yearSeed(c), done: c.closed ? 1 : Math.min(0.99, paceOf(c)), level: (id) => sels.get(id) ?? levelOf(at, id) };
+    return { sport: c.sport, gender: c.gender, season: c.season, seed: c.open?.seed ?? yearSeed(c), done: c.closed ? 1 : Math.min(0.99, paceOf(c)), level: (id) => sels.get(id) ?? levelOf(at, id), ...(c.from ? { off: c.from } : {}), cupos: cuposOf(c), euro: euroOf(c), key: copaKey(c) };
 }
 /** El Ranfurly Shield, en la liga que lo juega: quién lo tiene hoy y los desafíos del año. */
 export function shieldOf(c: Career): Shield | null {
@@ -1833,9 +1836,9 @@ export function nextSeason(prev: Career): Career {
     // Una temporada cerrada antes de que existiera el lugar por la final: todavía se puede saber.
     const spot = finalOrder(prev).indexOf(ME) + 1; if (spot > 0 && spot !== c.closed!.pos) c.closed!.place = spot;
     const cupos = cuposOf(c);
-    if (cupos) { c.real!.cupos = rollYear(cupos, c.season, `${cuna(c)}:${c.open?.seed ?? 0}`, c.real!.land, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.cupos.news.filter((q) => q.includes('suma'))); }
+    if (cupos) { c.real!.cupos = rollYear(cupos, c.season, copaKey(c), c.real!.land, c.real!.copas ?? { won: 0, lost: 0 }, c.from); delete c.real!.copas; news.push(...c.real!.cupos.news.filter((q) => q.includes('suma'))); }
     const euro = euroOf(c), home = c.real?.tiers.find((t) => t.id in EURO_LAND)?.id;
-    if (euro && home) { c.real!.euro = rollEuro(euro, c.season, `${cuna(c)}:${c.open?.seed ?? 0}`, home, c.real!.copas ?? { won: 0, lost: 0 }); delete c.real!.copas; news.push(...c.real!.euro.news.filter((q) => q.includes('suma'))); }
+    if (euro && home) { c.real!.euro = rollEuro(euro, c.season, copaKey(c), home, c.real!.copas ?? { won: 0, lost: 0 }, c.from); delete c.real!.copas; news.push(...c.real!.euro.news.filter((q) => q.includes('suma'))); }
     const rec = c.closed!.rec ??= yearRec(prev), year = c.real?.cupos?.champs[0], crowned = euro && c.real!.euro!.champs[0];
     // La Libertadores y la Sudamericana que el club no jugó también tienen campeón; la que jugó, el que se vio.
     if (cupos && year) for (const side of ['lib', 'sud'] as const) { const mine = rec.copas.find((q) => q.t === SIDE_NAME[side]); if (mine) year[side] = mine.w[1]; else rec.otros.unshift([SIDE_NAME[side], year[side]]); }

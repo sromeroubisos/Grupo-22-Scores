@@ -19,6 +19,7 @@ import CuposTable, { CuposHelp, EuroHelp, EuroTable } from './Cupos';
 import { EmblemMark } from './emblem';
 import { GroupCards } from './Torneos';
 import { NationalCard, nationalState } from './Nacional';
+import Campeones from './Campeones';
 import { YearList } from './Years';
 import { Sheet } from './menu';
 import { Crest, Table, TeamName } from './ui';
@@ -96,7 +97,8 @@ export default function Cups({ c, onTeam, onEdit }: { c: Career; onTeam: (id: st
         ...(nat ? [{ id: 'nacional', title: nat.circuit.name, state: nationalState(c, nat), on: c.closed ? qualified(c) : nat.inn.includes(ME), body: () => <NationalCard c={c} q={nat} onTeam={onTeam} /> }] : []),
         ...(cupos ? [{ id: 'america', title: 'Lugares en América', state: LAND_NAME[land] ? `${LAND_NAME[land]}: ${cupos.now.lib[land]} y ${cupos.now.sud[land]}` : 'De cada país', body: () => <><p className={s.note}>{today(c)}</p><CuposTable q={cupos} land={land} /><CuposHelp /></> }] : []),
         ...(euro ? [{ id: 'europa', title: 'Lugares en Europa', state: league ? `${EURO_LAND[league]}: ${euro.now.cl[league]}, ${euro.now.el[league]} y ${euro.now.co[league]}` : 'De cada liga', body: () => <><p className={s.note}>{today(c)}</p><EuroTable q={euro} league={league} /><EuroHelp /></> }] : []),
-        ...(c.history.length ? [{ id: 'antes', title: 'Temporadas anteriores', state: 'Quién ganó cada copa', plain: true, body: () => <YearList c={c} /> }] : []),
+        ...(c.history.length || c.closed ? [{ id: 'campeones', title: 'Campeones', state: 'De todos los torneos', plain: true, body: () => <Campeones c={c} /> }] : []),
+        ...(c.history.length ? [{ id: 'antes', title: 'Temporadas anteriores', state: 'Cómo te fue cada año', plain: true, body: () => <YearList c={c} /> }] : []),
     ];
     const [asked, pick] = useState<string | null>(null), on = list.find((k) => k.id === asked) ?? list.find((k) => k.on) ?? list[0], plan = canPath(c) ? plansOf(c).find((p) => p.path === c.real!.path) : undefined;
     if (!on) return <div className={s.stack}><p className={s.lead}>En esta liga el campeón sale de la tabla y este año no clasificaste a otro torneo.</p>{plan && onEdit && <button type="button" className={s.alt} onClick={onEdit}>Cambiar las copas que jugás</button>}</div>;

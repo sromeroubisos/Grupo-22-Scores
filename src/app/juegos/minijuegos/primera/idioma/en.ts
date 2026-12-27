@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': 'No champions on record yet. When the season ends, the winner will show up here.',
+    'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': 'No champions on record yet. When the season ends, the winner of every competition will show up here.',
+    'Año por año': 'Year by year',
+    'Más títulos': 'Most titles',
+    'Qué torneos': 'Which competitions',
+    'En el mundo': 'Around the world',
+    'Todos los campeones': 'All champions',
+    'Tu temporada': 'Your season',
+    'Campeones de la temporada {0}': 'Season {0} champions',
+    'Los campeones de cada torneo': 'The champions of every competition',
+    'De todos los torneos': 'Of every competition',
+    'Cómo te fue cada año': 'How each year went',
+    'Campeones de cada temporada': 'Champions of every season',
     'Tipo de copa': 'Type of cup',
     'Grupos y playoffs': 'Groups and playoffs',
     'Por nivel': 'By level',

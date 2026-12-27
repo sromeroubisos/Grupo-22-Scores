@@ -12,6 +12,8 @@ import { landOf } from '../data/regions.ts';
 import { koDays, playTour, type Around, type Tour } from './around.ts';
 import { clubCups } from './clubcups.ts';
 import { compsFor, nations } from './cups.ts';
+import { SIDE_NAME, yearCups, type Cupos, type Played } from './cupos.ts';
+import { EURO_NAME, EURO_SIDES, euroYear, type Euro } from './eurocopas.ts';
 import { M20 } from './m20.ts';
 import { fixture, quick, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { codeOf, CYCLE } from './world.ts';
@@ -20,7 +22,7 @@ import { codeOf, CYCLE } from './world.ts';
 export interface Copa extends Around { sel?: boolean; hint?: string; groups?: string[][]; tables?: Row[][]; pass?: number }
 interface Forma { id: string; name: string; zone: string; hint: string; teams: string[]; groups: number; legs?: 1 | 2; advance: number; thirds?: number; cross?: boolean; sel?: boolean }
 /** Qué es y qué se necesita del año en marcha. */
-export interface Ano { sport: Sport; gender: Gender; /** El número de temporada. */ season: number; seed: number; /** Cuánto pasó del año, de 0 a 1. */ done: number; level: (id: string) => number }
+export interface Ano { sport: Sport; gender: Gender; /** El número de temporada. */ season: number; seed: number; /** Cuánto pasó del año, de 0 a 1. */ done: number; level: (id: string) => number; /** El club real que dirige el usuario: ya está jugando con él. */ off?: string; /** Las copas que reparten lugares, que se juegan una sola vez para todo, y su semilla. */ cupos?: Cupos; euro?: Euro; key?: string }
 
 /** Los grupos en zigzag, para que queden parejos. */
 const split = (ids: string[], n: number) => { const g: string[][] = Array.from({ length: n }, () => []); ids.forEach((id, i) => { const r = Math.floor(i / n), k = i % n; g[r % 2 ? n - 1 - k : k].push(id); }); return g; };
@@ -48,6 +50,12 @@ export function playCopa(q: Forma, y: Ano): Copa {
     return { ...base, ...more, rounds, cut: size, now, results, rows: [], ko, champion, groups: g, tables, pass: q.advance };
 }
 
+/** Una copa que ya se jugó entera, mostrada hasta donde va el año. */
+function verCopa(q: Forma, y: Ano, p: Played): Copa {
+    const by = p.groups.map((g) => fixture(g, false)), rounds = Array.from({ length: Math.max(...by.map((r) => r.length)) }, (_, r) => by.flatMap((x) => x[r] ?? [])), all = rounds.length + p.ko.length, at = y.done >= 1 ? all : Math.min(all - 1, Math.round(all * y.done)), now = Math.min(rounds.length, at);
+    const games = new Map(p.results.slice(0, p.results.length - p.ko.flat().length).map((r) => [`${r.h}|${r.a}`, r])), results = rounds.slice(0, now).flatMap((l) => l.map(([h, a]) => games.get(`${h}|${a}`)!));
+    return { id: `copa-${q.id}`, name: q.name, zone: q.zone, group: 'copa', tier: -1, up: 0, down: 0, hint: q.hint, ids: p.groups.flat(), rounds, cut: p.ko[0].length * 2, now, results, rows: [], ko: p.ko.slice(0, at - now), champion: at === all ? p.champion : null, groups: p.groups, tables: p.groups.map((g) => table(y.sport, g, results)), pass: q.advance };
+}
 /** En cuántas temporadas vuelve el Mundial de selecciones: cero si es este año. La primera temporada es la de 2027. */
 export function mundialIn(sport: Sport, gender: Gender, season: number): number { let n = 0; while ((2026 + season + n) % 4 !== CYCLE[sport][gender].mod) n++; return n; }
 /** Los torneos de selecciones y las copas de clubes de este año. `skip`: las que juega tu club, que ya se ven en Copas. */
@@ -55,8 +63,10 @@ export function copasDe(y: Ano, skip: (name: string) => boolean = () => false): 
     const sels = nations(y.sport, y.gender), by = new Map(sels.map((c) => [codeOf(c.id), c.id])), has = new Set(CLUBS[y.sport].map((c) => c.id)), leagues = new Set(LEAGUES[y.sport].filter((l) => l.gender === y.gender).map((l) => l.name));
     const world = !mundialIn(y.sport, y.gender, y.season), odd = (2026 + y.season) % 2;
     const paises = compsFor(y.sport, y.gender).filter((q) => q.id !== M20 && (!q.id.endsWith('mundial') || world) && !(odd && (q.id === 'r-naciones' || q.id === 'r-copa'))).map((q): Forma => ({ ...q, name: q.id.endsWith('mundial') ? 'Mundial de selecciones' : q.name, zone: q.zone ?? '', sel: true, teams: q.teams.length ? q.teams.flatMap((t) => by.get(t) ?? []) : sels.slice(0, q.size).map((c) => c.id) }));
-    const clubes = clubCups(y.sport, y.gender).filter((q) => !leagues.has(q.name) && !skip(q.name)).map((q): Forma => ({ ...q, zone: q.zone ?? '', teams: [...new Set(q.teams)].filter((id) => has.has(id)) }));
-    return [...paises, ...clubes].filter((q) => q.teams.length >= Math.max(4, q.groups * 2)).map((q) => playCopa(q, y));
+    const clubes = clubCups(y.sport, y.gender).filter((q) => !leagues.has(q.name) && !skip(q.name)).map((q): Forma => ({ ...q, zone: q.zone ?? '', teams: [...new Set(q.teams)].filter((id) => has.has(id) && id !== y.off) }));
+    const lib = y.cupos && yearCups(y.cupos, y.season, y.key ?? '', y.off), eu = y.euro && euroYear(y.euro, y.season, y.key ?? '', y.off).cups;
+    const hecha = new Map<string, Played>([...(lib ? (['lib', 'sud'] as const).map((k): [string, Played] => [SIDE_NAME[k], lib[k]]) : []), ...(eu ? EURO_SIDES.map((k): [string, Played] => [EURO_NAME[k], eu[k]]) : [])]);
+    return [...paises, ...clubes].filter((q) => q.teams.length >= Math.max(4, q.groups * 2)).map((q) => { const p = q.sel ? undefined : hecha.get(q.name); return p ? verCopa(q, y, p) : playCopa(q, y); });
 }
 
 /** Un lugar donde buscar: adentro, los torneos por grupo. `code`: el del país, para la bandera. */

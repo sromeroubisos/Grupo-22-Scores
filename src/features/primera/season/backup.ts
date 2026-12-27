@@ -10,6 +10,7 @@ import { shapeOf } from '../data/regions.ts';
 import { soundYouth } from './inferiores.ts';
 import type { Bio } from './legacy.ts';
 import { soundCups, soundYear } from './memory.ts';
+import { soundPalmares } from './palmares.ts';
 import { sana } from './cuenta.ts';
 import { soundEyes } from './ojeo.ts';
 import { EVEN_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
@@ -71,7 +72,7 @@ export function sound(c: Career): boolean {
     const bios: (Pick<Bio, 'yr' | 'st'> | undefined)[] = [...Object.values(c.files), ...c.ex.map((q) => q.bio), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.bio) : [])];
     if (!bios.every((b) => !b || (sana(b.yr) && sana(b.st)))) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
-    if (!soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
+    if (!soundPalmares(c.palm) || !soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.cup.seeds !== undefined && !ids(c.cup.seeds)) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;
     if ((c.dev !== undefined && !(num(c.dev) && Array.isArray(c.divs[c.dev]))) || (c.devIn !== undefined && !(Array.isArray(c.devIn) && c.devIn.every(str)))) return false;
