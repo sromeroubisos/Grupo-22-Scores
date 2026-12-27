@@ -108,7 +108,7 @@ test('salir del ruck con la pelota: por atrás de la línea se corre libre, y pa
 test('el aro marca un costado que de verdad está libre: por ahí se escapa mucho más que por el otro', () => {
     const was = SALIDA.hueco; SALIDA.hueco = { rapida: 1, media: 1, lenta: 1 };
     try {
-        const yes = charges(8, 0.35, 1), no = charges(8, 0.35, -1); assert.ok(yes.n > 20 && no.n > 20, `${yes.n} y ${no.n} salidas`);
+        const yes = charges(10, 0.35, 1), no = charges(10, 0.35, -1); assert.ok(yes.n > 20 && no.n > 20, `${yes.n} y ${no.n} salidas`);
         assert.ok(yes.out / yes.n > no.out / no.n + 0.12, `por el aro ${yes.out} de ${yes.n}; por el otro lado ${no.out} de ${no.n}`); assert.ok(yes.out < yes.n * 0.75, 'tampoco es siempre');
     } finally { SALIDA.hueco = was; }
 });

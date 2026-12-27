@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Muy temprano: ya no podés pescar este': 'Zu früh: in diesem Ruck geht kein Jackal mehr',
+    'Cantidad de clubes': 'Anzahl der Vereine',
+    'Sube un club más de {0}.': 'Ein weiterer Verein steigt aus {0} auf.',
+    'Suben {0} clubes más de {1}.': '{0} weitere Vereine steigen aus {1} auf.',
+    'Baja un club más a {0}.': 'Ein weiterer Verein steigt in {0} ab.',
+    'Bajan {0} clubes más a {1}.': '{0} weitere Vereine steigen in {1} ab.',
+    'Se decide por la tabla final, aparte de los ascensos y descensos de siempre.': 'Die Abschlusstabelle entscheidet, zusätzlich zu den üblichen Auf- und Abstiegen.',
+    'Se decide por la valoración.': 'Die Gesamtstärke entscheidet.',
+    'Hacer ascender de {0}': 'Aufsteigen lassen aus {0}',
+    'Hacer ascender a {0}': '{0} aufsteigen lassen',
+    'El que toques sube la temporada que viene, termine donde termine.': 'Der angetippte Verein steigt nächste Saison auf, egal wo er landet.',
+    'El que toques sube ahora.': 'Der angetippte Verein steigt sofort auf.',
+    'Asciende': 'Steigt auf',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': 'Noch keine Meister eingetragen. Nach Saisonende steht hier, wer gewonnen hat.',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': 'Noch keine Meister eingetragen. Nach Saisonende steht hier, wer jedes Turnier gewonnen hat.',
     'Año por año': 'Jahr für Jahr',

@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Muy temprano: ya no podés pescar este': 'Too early: no more jackal in this ruck',
+    'Cantidad de clubes': 'Number of clubs',
+    'Sube un club más de {0}.': 'One more club goes up from {0}.',
+    'Suben {0} clubes más de {1}.': '{0} more clubs go up from {1}.',
+    'Baja un club más a {0}.': 'One more club goes down to {0}.',
+    'Bajan {0} clubes más a {1}.': '{0} more clubs go down to {1}.',
+    'Se decide por la tabla final, aparte de los ascensos y descensos de siempre.': 'The final table decides, on top of the usual promotions and relegations.',
+    'Se decide por la valoración.': 'Ratings decide.',
+    'Hacer ascender de {0}': 'Promote from {0}',
+    'Hacer ascender a {0}': 'Promote {0}',
+    'El que toques sube la temporada que viene, termine donde termine.': 'The one you tap goes up next season, wherever it finishes.',
+    'El que toques sube ahora.': 'The one you tap goes up now.',
+    'Asciende': 'Goes up',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': 'No champions on record yet. When the season ends, the winner will show up here.',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': 'No champions on record yet. When the season ends, the winner of every competition will show up here.',
     'Año por año': 'Year by year',

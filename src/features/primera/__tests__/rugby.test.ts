@@ -90,7 +90,7 @@ test('pescar en la ventana roba o saca penal; afuera de la ventana es penal en c
     const run = (when: 'antes' | 'justo' | 'tarde') => {
         let won = 0, against = 0;
         for (let s = 0; s < 120; s++) {
-            const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!, t = when === 'antes' ? r.open - 0.1 : when === 'justo' ? (r.open + r.shut) / 2 : r.shut + 0.05;
+            const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!; m.phases = 2; const t = when === 'antes' ? r.open - 0.1 : when === 'justo' ? (r.open + r.shut) / 2 : r.shut + 0.05;
             while (m.phase === 'ruck' && m.pt < t) m.step(i);
             feed(i.b, true); m.step(i);
             // El primer apuro solo se avisa: la falta es insistir.
@@ -105,6 +105,15 @@ test('pescar en la ventana roba o saca penal; afuera de la ventana es penal en c
     assert.equal(j.against, 0);
     assert.equal(a.won + t.won, 0);
     assert.ok(a.against > 50 && t.against > 40, `${a.against} y ${t.against}`);
+});
+
+test('apurarse a pescar en el primer ruck de una posesión gasta el intento, pero no es penal', () => {
+    for (let s = 0; s < 80; s++) {
+        const { m } = ruck(s, 1), i = emptyInput(), r = m.ruck!; assert.ok(m.phases <= 1);
+        while (m.phase === 'ruck' && m.pt < r.open - 0.1) m.step(i);
+        for (let k = 0; k < 40 && m.phase === 'ruck'; k++) { feed(i.b, k % 4 < 2); m.step(i); assert.notEqual(m.adv?.why, 'Manos en el ruck'); }
+        assert.equal(r.fished, true); assert.equal(m.poss, 1, 'apretar sin parar tampoco la roba');
+    }
 });
 
 test('un ruck limpio, con gente y sin manos, nunca termina en penal', () => {
@@ -368,7 +377,7 @@ test('la finta depende de las manos y la velocidad; el choque, del físico, de i
 });
 test('el ataque ocupa la cancha: las puntas abiertas, nadie amontonado y tres atrás de la línea', () => {
     let wide = 0, close = 0, deep = 0, n = 0;
-    for (let s = 1; s <= 4; s++) {
+    for (let s = 1; s <= 12; s++) { // de un partido a otro el ancho va de 43 a 50: con cuatro, el promedio era una lotería
         const m = new RugbyMatch(team(`A${s}`), team(`B${s}`), { seed: s, seconds: 360, difficulty: 'normal', human: -1 }), i = emptyInput();
         for (let k = 0; k < 9000 && !m.over; k++) {
             if (m.phase === 'half') m.resume();

@@ -47,7 +47,7 @@ export function commonCups(sport: Sport, tiers: Tier[], fmt: Record<string, Fmt>
 }
 export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: number }
 /** Un cambio de torneo para el año que viene: el formato de una división, los que suben y bajan, y los clubes que entran y salen de la del club propio. */
-export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; up?: number; down?: number; add: string[]; out: string[]; squads?: Record<string, Roster> }
+export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; up?: number; down?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
 /** Si una liga se juega en la escala local (`data/scale.ts`): las de los clubes amateurs de América. En una armada a mano, si tiene alguno. */
 export const inLocal = (sport: Sport, leagues: string[], clubs: string[]) => sport === 'rugby' && (leagues.some((id) => isAmateur(sport, id)) || (leagues.every((id) => id.startsWith(OWN_DIVISION)) && clubs.some((id) => isAmateur(sport, id))));
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number; path?: Path; /** Como se jugaba en otra época (`data/eras.ts`), y el club que se eligió: entra aunque ese año no estuviera. */ era?: string; from?: string } = {}): { real: Real; divs: string[][] } {

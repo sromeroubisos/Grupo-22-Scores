@@ -88,11 +88,11 @@ export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { spee
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
         facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.96, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 1, tackle: 1.09, brain: 1.02 }, leyenda: { speed: 1.05, tackle: 1.3, brain: 1.4 },
+        dificil: { speed: 1.025, tackle: 1.17, brain: 1.18 }, leyenda: { speed: 1.05, tackle: 1.3, brain: 1.4 },
     },
     seven: {
         facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 0.98, tackle: 0.95, brain: 1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 },
+        dificil: { speed: 1.005, tackle: 1.02, brain: 1.1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 },
     },
     // Medido con jugadores automáticos (scripts/primera/jugador-hockey.ts): el que juega más o menos gana la mitad en Normal, pelea en Difícil y casi nunca gana en Leyenda.
     hockey: {

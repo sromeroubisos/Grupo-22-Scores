@@ -12,6 +12,11 @@ const ORDER: Difficulty[] = ['facil', 'normal', 'dificil', 'leyenda'];
 const DOWN: Record<Difficulty, number> = { facil: 0.75, normal: 0.3, dificil: 0, leyenda: 0 }, UP = 0.35;
 const cap = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
+/** Qué parte de la ventaja de tu plantel se borra en una carrera. Un club que creció le saca diez puntos a casi todos: sin esto, Difícil se jugaba como Normal. */
+const NEAR: Record<Difficulty, number> = { facil: 0, normal: 0, dificil: 0.65, leyenda: 0.9 };
+/** Cuántos puntos sube el rival de una carrera en la cancha. `mine` y `his`: lo que valen los que arrancan. Nunca pasa al tuyo, y al que ya es mejor no se lo toca. */
+export const seArrima = (level: Difficulty, mine: number, his: number) => Math.max(0, mine - his) * NEAR[level];
+
 /** Para dónde tendría que ir la máquina, de -1 (afloja del todo) a 1 (aprieta del todo). `lead` es lo que ganás; `lean`, cómo venís. */
 export function goalOf(sport: Pace, lead: number, lean: number): number {
     const [from, to] = GAP[sport], far = cap((Math.abs(lead) - from) / (to - from), 0, 1);

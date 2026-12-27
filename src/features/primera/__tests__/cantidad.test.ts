@@ -1,0 +1,52 @@
+/* Cambiar cuántos clubes tiene la liga de una carrera, y que Difícil sea difícil aunque tu plantel sea mejor. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LEAGUES } from '../data/leagues.ts';
+import { defaultTactics, findClub, makeSquad, type MatchTeam } from '../data/model.ts';
+import { seArrima } from '../match/adapt.ts';
+import { CPU } from '../match/core.ts';
+import { createMatch } from '../match/run.ts';
+import { advance, clubOf, editTour, ME, newCareer, nextSeason, shapeOfTour, standings, under, type Career } from '../season/club.ts';
+import type { Edit } from '../season/real.ts';
+
+const open = (league: string, seed = 4) => { const l = LEAGUES.rugby.find((q) => q.id === league)!, id = l.clubs[1]; return newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', id)!, from: id, league, seed }); };
+const edit = (c: Career, o: Partial<Edit>): Edit => { const q = shapeOfTour(c); return { league: q.league, fmt: { laps: q.laps as 1 | 2, cut: q.cut }, add: [], out: [], ...o }; };
+const go = (c: Career, n = 400) => { for (let i = 0; i < n && !c.closed; i++) c = advance(c, null); return c; };
+const whole = (c: Career) => c.divs.flat().slice().sort();
+
+test('con la temporada empezada, los que faltan ascienden de la división de abajo al año siguiente', () => {
+    const c = go(open('ar-urba-top14'), 3), n = c.divs[c.div].length, low = under(c)!, q = editTour(c, edit(c, { size: n + 2 }));
+    assert.equal(q.divs[q.div].length, n); assert.equal(shapeOfTour(q).extra, 2);
+    const end = go(q), next = nextSeason(end), i = c.div; assert.equal(next.divs[i].length, n + 2); assert.deepEqual(whole(next), whole(c)); assert.equal(new Set(next.divs.flat()).size, next.divs.flat().length);
+    const fresh = next.divs[i].filter((id) => !end.divs[i].includes(id)); assert.ok(fresh.length >= 2 && fresh.every((id) => low.ids.includes(id)));
+    assert.ok(standings(next).length > 0 || next.day === 0); assert.ok(go(next).closed); assert.equal(nextSeason(go(next)).divs[i].length, n + 2, 'el tamaño nuevo queda');
+});
+test('achicarla baja a los peores, nunca de más y sin que se pierda ninguno', () => {
+    const c = go(open('ar-urba-top14'), 3), n = c.divs[c.div].length, end = go(editTour(c, edit(c, { size: n - 2 }))), table = standings(end).map((r) => r.id), next = nextSeason(end);
+    assert.equal(next.divs[c.div].length, n - 2); assert.deepEqual(whole(next), whole(c)); if (table.indexOf(ME) < n - 4) assert.ok(next.divs[c.div].includes(ME));
+    for (const id of table.slice(0, 5)) assert.ok(next.divs[c.div].includes(id), clubOf(end, id).name);
+});
+test('hacer ascender a uno elegido: sube aunque termine último, y la liga queda con uno más', () => {
+    const c = go(open('ar-urba-top14'), 3), n = c.divs[c.div].length;
+    for (const id of under(c)!.ids.slice(0, 3)) { const next = nextSeason(go(editTour(c, edit(c, { add: [id], size: n + 1 })))); assert.ok(next.divs[c.div].includes(id)); assert.equal(next.divs[c.div].length, n + 1); assert.deepEqual(whole(next), whole(c)); }
+});
+test('antes de la primera fecha vale enseguida, y el calendario es el de esa cantidad', () => {
+    const c = open('ar-urba-top14'), n = c.divs[c.div].length, q = editTour(c, edit(c, { size: n + 2, fmt: { laps: 1, cut: 4 } }));
+    assert.equal(q.divs[q.div].length, n + 2); assert.ok(q.cal.filter((d) => d.k === 'liga').length >= n + 1); assert.deepEqual(whole(q), whole(c)); assert.ok(go(q).closed);
+    assert.equal(under(open('top14')) === null, open('top14').divs.length < 2);
+});
+test('varias divisiones abajo: también crece, y cada una conserva lo mínimo', () => {
+    let seen = 0;
+    for (const l of LEAGUES.rugby.filter((q) => q.gender === 'm')) { const kids = LEAGUES.rugby.filter((q) => q.up === l.id); if (kids.length < 2) continue; const c = open(l.id); if (!shapeOfTour(c) || c.real!.noa) continue; const low = under(c); if (!low || low.up < 1 || c.divs[c.div].length >= 20) continue; seen++; const q = editTour(c, edit(c, { size: c.divs[c.div].length + 1 })); assert.equal(q.divs[q.div].length, c.divs[c.div].length + 1, l.name); assert.ok(q.divs.every((d) => !d.length || d.length >= 4)); assert.deepEqual(whole(q), whole(c)); }
+    console.log(`ligas con varias abajo: ${seen}`);
+});
+test('en Difícil y Leyenda el rival más flojo se arrima; el mejor no se toca, y nunca pasa al tuyo', () => {
+    for (const d of ['facil', 'normal'] as const) assert.equal(seArrima(d, 80, 60), 0);
+    for (const d of ['dificil', 'leyenda'] as const) { assert.equal(seArrima(d, 60, 80), 0); assert.ok(seArrima(d, 80, 60) > 10 && 60 + seArrima(d, 80, 60) < 80); }
+    for (const s of ['rugby', 'seven', 'hockey'] as const) for (const k of ['speed', 'tackle', 'brain'] as const) { const T = CPU[s]; assert.ok(T.facil[k] < T.normal[k] && T.normal[k] < T.dificil[k] && T.dificil[k] < T.leyenda[k], `${s} ${k}`); }
+});
+test('atacar a un plantel mejor cuesta más; contra uno igual o peor no cambia nada', () => {
+    const side = (id: string, level: number): MatchTeam => { const tactics = defaultTactics('rugby'); return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, level, 'm', tactics.formation), tactics, stadium: 1 }; };
+    const gap = (mine: number, his: number, human: 0 | -1 = 0) => (createMatch('rugby', side('A', mine), side('B', his), { seed: 3, seconds: 300, difficulty: 'normal', human }) as unknown as { brecha(t: number): number }).brecha(0);
+    assert.equal(gap(50, 35), 0); assert.ok(gap(50, 50) < 0.03); assert.ok(gap(35, 50) > 0.08); assert.ok(gap(35, 65) > gap(35, 50)); assert.equal(gap(35, 65, -1), 0, 'entre dos máquinas no corre');
+});

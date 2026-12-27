@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Muy temprano: ya no podés pescar este': '早すぎた：このラックではもうジャッカルできない',
+    'Cantidad de clubes': 'クラブ数',
+    'Sube un club más de {0}.': '{0}からもう1クラブが昇格します。',
+    'Suben {0} clubes más de {1}.': '{1}からさらに{0}クラブが昇格します。',
+    'Baja un club más a {0}.': 'もう1クラブが{0}に降格します。',
+    'Bajan {0} clubes más a {1}.': 'さらに{0}クラブが{1}に降格します。',
+    'Se decide por la tabla final, aparte de los ascensos y descensos de siempre.': '通常の昇格・降格とは別に、最終順位で決まります。',
+    'Se decide por la valoración.': '総合値で決まります。',
+    'Hacer ascender de {0}': '{0}から昇格させる',
+    'Hacer ascender a {0}': '{0}を昇格させる',
+    'El que toques sube la temporada que viene, termine donde termine.': 'タップしたクラブは、順位に関係なく来シーズン昇格します。',
+    'El que toques sube ahora.': 'タップしたクラブはすぐに昇格します。',
+    'Asciende': '昇格',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': 'まだ優勝記録はありません。シーズンが終わると、ここに優勝チームが表示されます。',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': 'まだ優勝記録はありません。シーズンが終わると、各大会の優勝チームがここに表示されます。',
     'Año por año': '年度別',

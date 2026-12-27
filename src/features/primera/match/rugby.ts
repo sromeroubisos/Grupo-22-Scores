@@ -142,6 +142,10 @@ const CRAFT = { mid: 0.66, gain: 0.42, tap: 0.05, max: 3, calm: 1.4 };
 const STAND = 0.035;
 /** El tackle de frente prende un poco más; el que llega estirando el brazo, bastante menos. */
 const SQUARE = 0.05, ARM = 0.25;
+/** Cortar un pase: a cuántos metros de la pelota la alcanza el que está en el camino, y con qué chance según sus manos. Los largos se leen mejor, y el que llega corriendo hacia adelante la agarra en velocidad. */
+const CORTE = { r: 1.35, base: 0.1, man: 0.2, far: 0.12, mine: 0.16, max: 0.5 };
+/** Lo que pesa atacar con una persona a un equipo mejor, por cada punto de diferencia entre planteles (de 0 a 1): agarran más, llegan de más lejos y leen la finta. Sin esto, uno de 35 le entraba igual a uno de 50 que a uno de 35. */
+const MEJOR = { tackle: 0.95, reach: 2.2, trick: 2.2, max: 0.3 };
 /** Lo que pierde la defensa por cada ruck en que la vienen llevando para atrás: tackle, y paciencia para no adelantarse. */
 const RETREAT = { tackle: 0.1, offside: 2.5 };
 /** Cuánto patea la máquina con la mano: casi siempre prefiere jugarla. */
@@ -1215,9 +1219,9 @@ export class RugbyMatch extends Match {
         this.support(to);
         this.defend(to, inp);
         for (const d of this.squad(other(to.team))) {
-            if (d.lock > 0 || p.tried.includes(d.i) || this.barred(d) || k < 0.25 || k > 0.93 || Math.hypot(d.x - b.x, d.z - b.z) > 0.95) continue;
+            if (d.lock > 0 || p.tried.includes(d.i) || this.barred(d) || k < 0.2 || k > 0.95 || Math.hypot(d.x - b.x, d.z - b.z) > CORTE.r) continue;
             p.tried.push(d.i);
-            if (this.rng.chance(0.07 + d.man * 0.12 + (d.i === this.ctl ? 0.12 : 0))) {
+            if (this.rng.chance(Math.min(CORTE.max, CORTE.base + d.man * CORTE.man + Math.max(0, p.far - 0.5) * CORTE.far + (d.team === this.human && d.i === this.ctl ? CORTE.mine : 0)))) {
                 this.stats[to.team].d++; this.anota(this.bodies[p.from].p, 'perdidas'); this.anota(d.p, 'robos');
                 this.say('Intercepción', nameOf(d.p), this.toneFor(d.team));
                 this.play('ooh');
@@ -1675,12 +1679,19 @@ export class RugbyMatch extends Match {
                 if (this.phase !== 'play' || this.pass || this.safe > 0) return; }
         }
         for (const d of this.squad(t)) {
-            if (d.lock > 0 || d.cd > 0 || Math.hypot(d.x - c.x, d.z - c.z) > (c.team === this.human ? this.by(REACH) : 1.2)) continue;
+            if (d.lock > 0 || d.cd > 0 || Math.hypot(d.x - c.x, d.z - c.z) > (c.team === this.human ? this.by(REACH) + this.brecha(c.team) * MEJOR.reach : 1.2)) continue;
             // El adelantado casi siempre lo deja pasar. Si no se aguanta, es penal.
             if (this.barred(d)) { if (d.team === this.human || !this.rng.chance(TEMPT)) { d.cd = 0.9; continue; } this.infringe(d, c); if (this.phase !== 'play') return; }
             this.tryTackle(d, c, ((c.x - d.x) * at > 0.5 ? -0.08 : 0) + (d === u ? 0.03 : 0));
             if (this.phase !== 'play' || this.pass || this.safe > 0) return;
         }
+    }
+    private brechas: number | null = null;
+    /** Cuánto mejor que el plantel de la persona es el rival que la defiende, de 0 a MEJOR.max. Con equipos parejos, cero. */
+    private brecha(att: Side): number {
+        if (this.human < 0 || att !== this.human) return 0;
+        const val = (t: Side) => { const l = this.squad(t); return l.reduce((v, b) => v + b.vel + b.fue + b.man + b.def + b.res, 0) / (l.length * 5); };
+        return (this.brechas ??= clamp(val(other(att)) - val(att), 0, MEJOR.max));
     }
     private tryTackle(d: Body, c: Body, bonus: number) {
         const help = this.squad(d.team).filter((b) => b.i !== d.i && b.lock <= 0 && Math.hypot(b.x - c.x, b.z - c.z) < 2).length;
@@ -1688,7 +1699,7 @@ export class RugbyMatch extends Match {
         // Máquina contra máquina no hay dedo que se equivoque: se tacklea un poco mejor para que el resultado sea del mismo mundo.
         const cpu = this.human === -1 ? 0.12 : d.team !== this.human ? hard * 0.5 : -hard * 0.2;
         const read = this.stale(); // la salida de siempre: la defensa ya la espera
-        let p = (this.seven ? 0.62 : 0.6) + (d.def - 0.6) * 0.5 - (c.fue - 0.6) * 0.28 - (c.vel - 0.6) * 0.18 + bonus - (c.team === this.poss ? this.late * RETREAT.tackle : 0) + cpu + Math.min(2, help) * 0.08 - (1 - d.st) * 0.1 + read * 0.13;
+        let p = (this.seven ? 0.62 : 0.6) + (d.def - 0.6) * 0.5 - (c.fue - 0.6) * 0.28 - (c.vel - 0.6) * 0.18 + bonus - (c.team === this.poss ? this.late * RETREAT.tackle : 0) + cpu + Math.min(2, help) * 0.08 - (1 - d.st) * 0.1 + read * 0.13 + this.brecha(c.team) * MEJOR.tackle;
         // Los del costado del ruck lo están esperando: agarran mejor, y estirarse no les cuesta.
         const wait = this.picking && c.x * this.att(c.team) < this.guard && !(this.hueco && this.base && (c.z - this.base.z) * this.hueco > 0.8);
         // Qué tan de lleno llega: cuánto se aparta el tackleador del camino del que corre.
@@ -1700,7 +1711,7 @@ export class RugbyMatch extends Match {
         if (wait) p += GUARD.hold;
         const trick = this.evade > 0;
         if (this.wet && !(trick && !c.side)) p += WET.tackle;
-        if (trick) p -= this.escape(c, d, help) * (1 - read * 0.2);
+        if (trick) p -= this.escape(c, d, help) * (1 - read * 0.2) * (1 - this.brecha(c.team) * MEJOR.trick);
         d.cd = 1.1;
         if (this.rng.chance(clamp(p, 0.15, 0.97))) { this.tackled(c, d, trick && !c.side && !this.palm); return; }
         const miss = missed(c, d, trick && !!c.side);
@@ -1850,6 +1861,8 @@ export class RugbyMatch extends Match {
         const me = def === this.human, tell = (why: string) => { if (me) this.say(why); };
         if (r.fished) return;
         if (!d) { tell('Todavía no llegó nadie'); return; }
+        // En el primer ruck de una posesión (la salida, un robo) todavía venís apretando para tacklear: apurarse gasta el intento, pero no es penal.
+        if (me && r.early && this.phases <= 1 && this.pt < r.open) { r.fished = true; tell('Muy temprano: ya no podés pescar este'); return; }
         // El primer apuro se avisa y no cuesta nada: recién el segundo es mano en el ruck.
         if (me && !r.early && this.pt < r.open) { r.early = true; this.say('Todavía no', 'Pescá cuando la barra llegue al verde', 'info'); return; }
         const known = Math.min(3, this.hands[def]);

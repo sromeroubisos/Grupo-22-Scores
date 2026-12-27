@@ -267,6 +267,8 @@
 
 .sub[data-many] button { padding: 0 14px; }
 @container (max-width: 960px) { .sub[data-many] { gap: 4px; } .sub[data-many] button { flex: 1 1 auto; padding: 0 5px; font-size: 14px; } }
+/* El nombre del torneo va en su renglón: al lado de seis solapas no entraba y salía cortado. */
+@container (max-width: 960px) { .sub[data-many] { flex-wrap: wrap; } .sub[data-many] > strong { order: -1; flex: 1 0 100%; max-width: none; margin: 0; padding: 0 2px; line-height: 1.2; } }
 @container (max-width: 720px) { .sub[data-many] { gap: 3px; } .sub[data-many] button { padding: 0 3px; font-size: 12.5px; } }
 /* Acostado, los avisos de Inicio entran sin deslizar: más bajos y, si son muchos, de a dos y sin la bajada. */
 @container (max-height: 460px) {

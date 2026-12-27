@@ -2,6 +2,19 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Muy temprano: ya no podés pescar este': '太早了：这个拉克不能再抢球',
+    'Cantidad de clubes': '俱乐部数量',
+    'Sube un club más de {0}.': '{0}再升1支俱乐部。',
+    'Suben {0} clubes más de {1}.': '{1}再升{0}支俱乐部。',
+    'Baja un club más a {0}.': '再降1支俱乐部到{0}。',
+    'Bajan {0} clubes más a {1}.': '再降{0}支俱乐部到{1}。',
+    'Se decide por la tabla final, aparte de los ascensos y descensos de siempre.': '由最终积分榜决定，不影响常规升降级。',
+    'Se decide por la valoración.': '由能力值决定。',
+    'Hacer ascender de {0}': '从{0}升级',
+    'Hacer ascender a {0}': '让{0}升级',
+    'El que toques sube la temporada que viene, termine donde termine.': '点选的俱乐部下赛季升级，不论最终排名。',
+    'El que toques sube ahora.': '点选的俱乐部立即升级。',
+    'Asciende': '升级',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién lo ganó.': '还没有冠军记录。赛季结束后，这里会显示冠军。',
     'Todavía no hay campeones anotados. Cuando termine la temporada, acá queda quién ganó cada torneo.': '还没有冠军记录。赛季结束后，这里会显示每项赛事的冠军。',
     'Año por año': '逐年',

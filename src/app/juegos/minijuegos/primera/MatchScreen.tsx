@@ -2,9 +2,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
-import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovrAt, POS_LABEL, reforzado, type MatchTeam, type Sport } from '@/features/primera/data/model';
+import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovr, ovrAt, POS_LABEL, reforzado, STARTERS, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { CLASICO_PLUS, esClasico } from '@/features/primera/data/clasicos';
 import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Side, type Stats } from '@/features/primera/match/core';
+import { seArrima } from '@/features/primera/match/adapt';
 import { createMatch } from '@/features/primera/match/run';
 import { contrast } from '@/features/primera/render/figure';
 import { loadHuman } from '@/features/primera/render/human';
@@ -39,6 +40,7 @@ export interface MatchResult { score: [number, number]; scores: Score[]; stats: 
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
+    /** Un partido de carrera: en Difícil y Leyenda, el rival más flojo se arrima al plantel propio. */ carrera?: boolean;
     /** Es un clásico. Sin el dato, se fija por los dos equipos: en una carrera el tuyo no va con su id. */ clasico?: boolean;
     /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
@@ -338,7 +340,9 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo())); };
         const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality), start: Quality = primero.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
-        const m = createMatch(sport, plus && human === 1 ? reforzado(A, plus) : A, plus && human === 0 ? reforzado(B, plus) : B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
+        const vale = (t: MatchTeam) => { const l = t.players.slice(0, t.tactics.formation === 'seven' ? 7 : STARTERS[sport]); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
+        const sube = plus + (props.carrera && human >= 0 ? seArrima(difficulty, vale(human ? B : A), vale(human ? A : B)) : 0);
+        const m = createMatch(sport, sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
         match.current = m;
         let scene: Scene;
         try { scene = new Scene(cv, m, { female, calm: still, quality: start, signs: [tr(home.name), tr(away.name)] }); } catch { setError(true); return; }
