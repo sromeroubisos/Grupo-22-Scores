@@ -1062,7 +1062,7 @@ export class RugbyMatch extends Match {
         const go = this.jugTo(c, s); if (j?.paso === 2) { if (go && j.ya) inp = { ...inp, pass: true }; else if (!go && pideJugada(j, s) && (inp.pass || inp.a.up)) { j.ya = true; return; } }
         const r = c.x * at < L ? go ?? this.receiver(c, s, inp.far || inp.a.held > 0.26 ? 2 : 1) : null;
         if ((inp.a.up || inp.pass) && !this.spent && c.x * at < L) { if (r) { this.throwTo(c, r); return; } if (inp.side) this.say('Nadie de ese lado'); }
-        this.mark = r ? { x: r.x, z: r.z, r: 0.7 } : null;
+        this.mira = r?.i ?? -1; this.mark = r ? { x: r.x, z: r.z, r: 0.7 } : null;
     }
 
     /** Suelta la patada que venía cargando: un toque es rastrón, mantenida va al aire. */
@@ -1137,6 +1137,22 @@ export class RugbyMatch extends Match {
         return clamp(0.32 + (powerOf(c) - (d.fue * 0.65 + d.def * 0.35)) * 1.35 - help * 0.17, 0, 0.68) * run * face;
     }
 
+    /**
+     * Qué tan mala opción es un compañero para el que manejás: lo que está lejos, lo que está atrás (que pesa más, porque
+     * hace perder metros), la marca que le queda por delante y un rival en el camino del pase. El que ya apuntaba la marca
+     * del piso tiene una ventaja chica, para que no salte de uno a otro.
+     */
+    private costo(c: Body, b: Body): number {
+        const at = this.att(c.team), dx = b.x - c.x, dz = b.z - c.z, len = dx * dx + dz * dz || 1; let free = 9, cut = false;
+        for (const q of this.squad(other(c.team))) {
+            if (q.lock > 0) continue;
+            if ((q.x - b.x) * at > -1) free = Math.min(free, Math.hypot(q.x - b.x, q.z - b.z));
+            const k = ((q.x - c.x) * dx + (q.z - c.z) * dz) / len; if (k > 0.2 && k < 0.9 && Math.hypot(c.x + dx * k - q.x, c.z + dz * k - q.z) < 1) cut = true;
+        }
+        return Math.abs(dz) + Math.abs(dx) * 1.6 + (9 - free) * 0.9 + (cut ? 4 : 0) - (b.num > 7 ? 0.5 : 0) - (this.mira === b.i ? 1 : 0);
+    }
+    /** A quién apuntaba el pase en el cuadro anterior. */
+    private mira = -1;
     /** Compañero para pasar: el n-ésimo de ese lado que esté atrás de la línea de la pelota. */
     private receiver(c: Body, side: number, n: number): Body | null {
         const at = this.att(c.team);
@@ -1144,7 +1160,7 @@ export class RugbyMatch extends Match {
             const back = (c.x - b.x) * at, lat = Math.abs(b.z - c.z);
             return b.i !== c.i && b.lock <= 0 && b.anim !== 'bind' && back > 0.2 && back < 17 && lat < 23 && lat > 1.2;
         });
-        const d = (b: Body) => Math.abs(b.z - c.z) + Math.abs(b.x - c.x) * 0.5;
+        const mine = c.team === this.human && c.i === this.ctl, d = mine ? (b: Body) => this.costo(c, b) : (b: Body) => Math.abs(b.z - c.z) + Math.abs(b.x - c.x) * 0.5;
         const of = (s: number) => ok.filter((b) => Math.sign(b.z - c.z) === s).sort((a, b) => d(a) - d(b) || a.i - b.i);
         if (side) {
             // Corto: el primero de ese lado. Largo: salta al primero y va al que está bien abierto.
@@ -1153,6 +1169,7 @@ export class RugbyMatch extends Match {
             return wide[0] ?? first;
         }
         const a = of(1), b = of(-1);
+        if (mine && n < 2) return !a[0] || (b[0] && d(b[0]) < d(a[0])) ? b[0] ?? null : a[0];
         const val = (q?: Body) => (q ? this.open(q.x, q.z, q.team) + (q.num > 7 ? 1.5 : 0) : -1);
         const l = val(a[n - 1] ?? a[0]) >= val(b[n - 1] ?? b[0]) ? a : b;
         return l[Math.min(n, l.length) - 1] ?? null;

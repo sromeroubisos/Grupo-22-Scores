@@ -477,6 +477,25 @@ test('el pase largo va más lejos que el corto y nunca cruza al otro lado', () =
     }
 });
 
+/** El 9 lleva la pelota con dos compañeros de ese lado y los rivales que se pidan: a quién le sale el pase. */
+const elige = (side: number, near: [number, number], wide: [number, number], foes: [number, number][], ask = side) => {
+    const { m, g, at } = make(8), c = m.bodies[9], i = emptyInput(); clear(m, -at * 30);
+    for (const b of m.bodies) if (b !== c) b.x = b.team === 0 ? at * 20 : -at * 30;
+    c.x = 0; c.z = 0; g.give(c); m.ctl = c.i;
+    [[11, near], [13, wide]].forEach(([k, p]) => { const b = m.bodies[k as number], [back, z] = p as [number, number]; b.x = -at * back; b.z = side * z; b.lock = 0; });
+    foes.forEach(([x, z], n) => { const b = m.bodies[15 + 10 + n]; b.x = at * x; b.z = side * z; b.lock = 0; });
+    i.side = ask; i.pass = true; m.step(i); return (m as unknown as { pass: { to: number } }).pass.to;
+};
+test('el pase corto va al que está libre y en línea, no al que viene atrás', () => {
+    for (const side of [-1, 1]) for (const ask of [side, 0]) {
+        assert.equal(elige(side, [5, 2.5], [1, 8], [[2.5, 0.5], [1, 2.5]], ask), 13, 'libre en línea contra uno de atrás marcado');
+        assert.equal(elige(side, [4, 2], [1.2, 7], [[3, -1]], ask), 13);
+        // Con los dos en línea y sin apuro sigue siendo el primero; y si el de afuera es el que está tapado, también.
+        assert.equal(elige(side, [1.5, 5], [3, 11], [[7, 0], [7, 5], [7, 11]], ask), 11);
+        assert.equal(elige(side, [3, 3], [1, 8], [[2, 8]], ask), 11, 'el de afuera está marcado');
+    }
+});
+
 /* ---------- seven ---------- */
 const sevens = (seed: number, knockout = true, seconds = 120) => { const l = CLUBS.rugby.filter((c) => c.group === 'sel' && c.gender === 'm').slice(0, 2).map((c) => toSevenTeam(c)); return new RugbyMatch(l[0], l[1], { seed, seconds, difficulty: 'normal', human: -1, knockout }); };
 const whole = (m: RugbyMatch) => { const i = emptyInput(); for (let k = 0; k < 60 * 60 * 20 && !m.over; k++) { if (m.phase === 'half') m.resume(); m.step(i); } assert.ok(m.over, `no terminó: ${m.phase}`); return m; };
