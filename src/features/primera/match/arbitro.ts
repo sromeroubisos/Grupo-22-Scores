@@ -26,16 +26,18 @@ export class Arbitro {
         if (m.cobro.id !== this.visto) {
             this.visto = m.cobro.id; q.cual = m.cobro.que; q.at = 0;
             // Se para de costado, mirando a la pelota, y levanta el brazo que da para donde ataca el que la recibe.
-            const face = b.z >= q.z ? 1 : -1; this.mira = (face * Math.PI) / 2; q.brazo = m.att(m.cobro.team) * face > 0 ? -1 : 1;
+            this.apunta(m);
         }
         q.at += DT;
         if (q.cual && q.at > DURA[q.cual]) q.cual = null;
-        const still = q.cual && q.cual !== 'ventaja'; if (still) { tx = q.x; tz = q.z; }
+        const still = q.cual && q.cual !== 'ventaja', moved = this.rearmado(m);
+        // Solo cambia de lugar de golpe cuando el juego se rearma y todos los jugadores también lo hacen. Si no, va corriendo.
+        const jump = this.largo || (moved && Math.hypot(tx - q.x, tz - q.z) > 8);
+        if (still && !jump) { tx = q.x; tz = q.z; }
         const far = Math.hypot(tx - q.x, tz - q.z);
-        // Cuando el juego se rearma en otro lado, aparece ahí con todos los demás.
-        if (this.largo || (far > 28 && !still)) { this.largo = false; q.x = tx; q.z = tz; q.vx = q.vz = 0; }
+        if (jump) { this.largo = false; q.x = tx; q.z = tz; q.vx = q.vz = 0; if (still) this.apunta(m); }
         else {
-            const v = far < 1.2 ? 0 : Math.min(7, far * 1.3), wx = far > 0.01 ? ((tx - q.x) / far) * v : 0, wz = far > 0.01 ? ((tz - q.z) / far) * v : 0, ax = wx - q.vx, az = wz - q.vz, a = Math.hypot(ax, az), k = a > 7 * DT ? (7 * DT) / a : 1;
+            const v = far < 1.2 ? 0 : Math.min(7 + Math.max(0, Math.min(3.5, (far - 8) * 0.25)), far * 1.3), wx = far > 0.01 ? ((tx - q.x) / far) * v : 0, wz = far > 0.01 ? ((tz - q.z) / far) * v : 0, ax = wx - q.vx, az = wz - q.vz, a = Math.hypot(ax, az), k = a > 7 * DT ? (7 * DT) / a : 1;
             q.vx += ax * k; q.vz += az * k; q.x += q.vx * DT; q.z += q.vz * DT;
         }
         for (const p of m.bodies) {
@@ -48,4 +50,13 @@ export class Arbitro {
         q.dir += Math.max(-7 * DT, Math.min(7 * DT, off * 0.2));
     }
     private mira = 0;
+    /** De costado, mirando a la pelota, y con el brazo que da para donde ataca el que la recibe. */
+    private apunta(m: Match) { const q = this.q, face = m.ball.z >= q.z ? 1 : -1; this.mira = (face * Math.PI) / 2; q.brazo = m.att(m.cobro.team) * face > 0 ? -1 : 1; }
+    private antes: number[] = [];
+    /** Si en este paso la mayoría de los jugadores cambió de lugar de golpe. */
+    private rearmado(m: Match): boolean {
+        const was = this.antes; let n = 0;
+        m.bodies.forEach((p, i) => { if (was.length && Math.hypot(p.x - was[i * 2], p.z - was[i * 2 + 1]) > 3) n++; was[i * 2] = p.x; was[i * 2 + 1] = p.z; });
+        return n > m.bodies.length / 3;
+    }
 }

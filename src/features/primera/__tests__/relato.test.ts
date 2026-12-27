@@ -11,16 +11,18 @@ import { DIC as en } from '../../../app/juegos/minijuegos/primera/idioma/en.ts';
 
 const arma = (sport: Sport, seed: number) => { const l = sport === 'rugby' ? ['nat-rsa', 'nat-nzl'] : ['nd-ned', 'nc-ned'], T = (id: string) => toMatchTeam(sport, CLUBS[sport].find((c) => c.id === id)!); return createMatch(sport, T(l[0]), T(l[1]), { seed, seconds: 180, difficulty: 'normal', human: -1, knockout: false, weather: 'seco' } as never); };
 const entero = (sport: Sport, seed: number, mira: boolean) => {
-    const m = arma(sport, seed), a = new Arbitro(), r = new Relator(), i = emptyInput(), dichas: { t: number; text: string }[] = [], señas = new Map<Seña, number>(); let cobro = 0, encima = 0, id = 0, n = 0, tope = 0;
+    const m = arma(sport, seed), a = new Arbitro(), r = new Relator(), i = emptyInput(), dichas: { t: number; text: string }[] = [], señas = new Map<Seña, number>(); let cobro = 0, encima = 0, id = 0, n = 0, tope = 0, saltos = 0;
+    let was: number[][] = [];
     for (; n < 60 * 600 && !m.over; n++) {
         if (m.phase === 'half') m.resume(); m.step(i); if (!mira) continue;
-        const x = a.q.x, z = a.q.z; a.step(m); r.step(m, DT);
+        const x = a.q.x, z = a.q.z, last = was; was = m.bodies.map((b) => [b.x, b.z]); a.step(m);
+        if (n && Math.hypot(a.q.x - x, a.q.z - z) > 0.4 && m.bodies.filter((b, k) => Math.hypot(b.x - last[k][0], b.z - last[k][1]) > 3).length <= m.bodies.length / 3) saltos++; r.step(m, DT);
         if (Math.hypot(a.q.x - x, a.q.z - z) < 20) tope = Math.max(tope, Math.hypot(a.q.vx, a.q.vz));
         if (m.cobro.id !== cobro) { cobro = m.cobro.id; señas.set(m.cobro.que, (señas.get(m.cobro.que) ?? 0) + 1); }
         if (m.bodies.some((b) => b.out <= 0 && Math.hypot(b.x - a.q.x, b.z - a.q.z) < 0.6)) encima++;
         if (r.linea && r.linea.id !== id) { id = r.linea.id; dichas.push({ t: n * DT, text: r.linea.text }); }
     }
-    return { m, dichas, señas, encima: encima / n, tope, sello: JSON.stringify([m.score, m.scores, m.bodies.map((b) => [b.x, b.z])]) };
+    return { m, dichas, señas, encima: encima / n, tope, saltos, sello: JSON.stringify([m.score, m.scores, m.bodies.map((b) => [b.x, b.z])]) };
 };
 
 test('el árbitro y el relator miran: el partido sale igual con ellos y sin ellos', () => {
@@ -28,7 +30,8 @@ test('el árbitro y el relator miran: el partido sale igual con ellos y sin ello
 });
 test('el árbitro acompaña sin pisar a nadie y hace la seña de lo que cobra', () => {
     for (const sport of ['rugby', 'hockey'] as const) {
-        const q = entero(sport, 20, true); assert.ok(q.encima < 0.02, `${sport}: encima ${q.encima}`); assert.ok(q.tope <= 7.1);
+        const q = entero(sport, 20, true); assert.ok(q.encima < 0.02, `${sport}: encima ${q.encima}`); assert.ok(q.tope <= 10.6);
+        assert.equal(q.saltos, 0, `${sport}: aparece de golpe en otro lado`);
         assert.ok(q.señas.size >= 3, [...q.señas.keys()].join());
         if (sport === 'rugby') { assert.equal(q.señas.get('try') ?? 0, q.m.scores.filter((s) => s.kind.startsWith('Try')).length); assert.ok(q.señas.has('penal')); } else assert.ok(q.señas.has('lado'));
     }
