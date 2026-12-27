@@ -3,10 +3,13 @@
 
 import { useState } from 'react';
 import { findClub, type Club, type Gender, type Sport } from '@/features/primera/data/model';
-import { clubIn, LEAGUE_MAX, reformat, restarts, type LeagueFormat, newLeague, nextGame, problem, type League } from '@/features/primera/season/custom';
+import { clubIn, LEAGUE_MAX, reformat, restarts, type LeagueFormat, type Metal, newLeague, nextGame, problem, type League } from '@/features/primera/season/custom';
 import type { Area } from '@/features/primera/season/formato';
 import { formOf, shapeFrom, type Form } from '@/features/primera/season/forma';
+import { useBorrar } from './Borrar';
+import { ediciones } from './Ediciones';
 import FormatFields from './FormatFields';
+import { METALES } from './CopaPropia';
 import LeagueView from './LeagueView';
 import { pasar } from './paso';
 import { Arrow, Confirm, Sheet, Stepper } from './menu';
@@ -19,17 +22,18 @@ import n from './start.module.css';
 
 export default function LeagueMode({ sport, leagues, own, prefs, onChange, onBack }: { sport: Sport; leagues: League[]; own: Club[]; prefs: Prefs; onChange: (l: League[]) => void; onBack: () => void }) {
     const [open, setOpen] = useState<string | null>(null), [creating, setCreating] = useState(false), [sorting, setSorting] = useState(false);
-    // Los torneos de época tienen su propia lista.
-    const list = leagues.filter((q) => !q.shape?.old), l = list.find((q) => q.id === open);
+    // Los torneos de época y las copas tienen su propia lista.
+    const list = leagues.filter((q) => !q.shape?.old && !q.copa), l = list.find((q) => q.id === open);
     const shut = () => pasar(() => { setCreating(false); setOpen(null); }, true);
     useBack(creating || l ? shut : null);
+    const [bin, ask] = useBorrar();
     if (creating) return <NewLeague sport={sport} own={own} prefs={prefs} onBack={shut} onCreate={(q) => pasar(() => { onChange([q, ...leagues]); setCreating(false); setOpen(q.id); })} />;
-    if (l) return <LeagueView l={l} own={own} onBack={shut} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(leagues.filter((x) => x.id !== l.id)); setOpen(null); }} edit={<EditLeague l={l} own={own} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} />} />;
+    if (l) return <LeagueView l={l} own={own} onBack={shut} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(leagues.filter((x) => x.id !== l.id)); setOpen(null); }} {...ediciones(l, own, (q) => onChange(leagues.map((x) => (x.id === q.id ? q : x))))} edit={<EditLeague l={l} own={own} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} />} />;
     /** Sube o baja una liga en la lista, sin tocar las de época. */
     const shift = (i: number, by: number) => { const a = leagues.indexOf(list[i]), b = leagues.indexOf(list[i + by]), o = leagues.slice(); [o[a], o[b]] = [o[b], o[a]]; onChange(o); };
     return <section className={s.form}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Ligas propias</h2></header>
-        {list.length > 0 ? <ul className={s.saves} data-sort={sorting || undefined}>{list.map((q, i) => { const g = nextGame(q); return <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}><strong>{q.name}</strong><small>{q.teams.length} equipos · {q.champion ? `Campeón: ${clubIn(q, q.champion, own)?.name ?? '-'}` : g?.label}</small></button>{sorting && <span className={n.order}><button type="button" disabled={!i} aria-label={`Subir ${q.name}`} onClick={() => shift(i, -1)}><Arrow back /></button><button type="button" disabled={i === list.length - 1} aria-label={`Bajar ${q.name}`} onClick={() => shift(i, 1)}><Arrow /></button></span>}</li>; })}</ul>
+        {list.length > 0 ? <><ul className={s.saves} data-sort={sorting || undefined}>{list.map((q, i) => { const g = nextGame(q); return <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}><strong>{q.name}</strong><small>{q.teams.length} equipos · {q.champion ? `Campeón: ${clubIn(q, q.champion, own)?.name ?? '-'}` : g?.label}</small></button>{!sorting && bin(q.name, () => onChange(leagues.filter((x) => x.id !== q.id)))}{sorting && <span className={n.order}><button type="button" disabled={!i} aria-label={`Subir ${q.name}`} onClick={() => shift(i, -1)}><Arrow back /></button><button type="button" disabled={i === list.length - 1} aria-label={`Bajar ${q.name}`} onClick={() => shift(i, 1)}><Arrow /></button></span>}</li>; })}</ul>{ask}</>
             : <p className={s.lead}>Elegí de cuatro a {LEAGUE_MAX} equipos, el formato y cuáles manejás. Pueden ser varios, para jugar con amigos por turnos.</p>}
         <div className={s.actions}><button type="button" className={s.go} onClick={() => pasar(() => setCreating(true))}>Crear una liga</button>{list.length > 1 && <button type="button" className={s.alt} aria-pressed={sorting} onClick={() => setSorting(!sorting)}>{sorting ? 'Listo' : 'Cambiar el orden'}</button>}</div>
     </section>;
@@ -84,20 +88,20 @@ type Draft = Pick<LeagueFormat, 'teams' | 'humans'> & { form: Form; zones?: Area
 /** Cambiar una liga ya creada: el formato, las zonas, los equipos y cuáles manejás. */
 export function EditLeague({ l, own, onChange }: { l: League; own: Club[]; onChange: (l: League) => void }) {
     const take = (q: League): Draft => ({ teams: q.teams, humans: q.humans, form: formOf(q.sport, q), zones: q.shape?.zones }), was: LeagueFormat = { teams: l.teams, humans: l.humans, legs: l.legs, playoff: l.playoff, ...(l.shape ? { shape: l.shape } : {}) };
-    const [q, setQ] = useState(() => take(l)), [sure, setSure] = useState(false), [adding, setAdding] = useState(false), [said, setSaid] = useState(''), club = (id: string) => clubIn(l, id, own);
+    const [q, setQ] = useState(() => take(l)), [name, setName] = useState(l.name), [metal, setMetal] = useState(l.copa?.metal), look = name.trim() !== l.name || metal !== l.copa?.metal, [sure, setSure] = useState(false), [adding, setAdding] = useState(false), [said, setSaid] = useState(''), club = (id: string) => clubIn(l, id, own);
     const touched = JSON.stringify(q) !== JSON.stringify(take(l)), f: LeagueFormat = touched ? { teams: q.teams, humans: q.humans, ...shapeFrom(l.sport, q.form, q.teams, (id) => l.shape?.lv?.[id] ?? club(id)?.level ?? 50, { ...l.shape, zones: q.zones }, undefined, l) } : was;
-    const why = problem({ name: l.name, teams: f.teams, legs: f.legs, playoff: f.playoff, shape: f.shape }), again = restarts(l, f), played = l.results.length + l.ko.reduce((a, k) => a + k.results.length, 0) > 0;
+    const why = problem({ name, teams: f.teams, legs: f.legs, playoff: f.playoff, shape: f.shape }), again = restarts(l, f), played = l.results.length + l.ko.reduce((a, k) => a + k.results.length, 0) > 0;
     const put = (p: Partial<Draft>) => { setQ({ ...q, ...p }); setSaid(''); }, flip = (id: string) => (q.teams.includes(id) ? put({ teams: q.teams.filter((t) => t !== id), humans: q.humans.filter((t) => t !== id) }) : q.teams.length < LEAGUE_MAX && put({ teams: [...q.teams, id] }));
-    const save = () => { const o = reformat(l, f, freshSeed()); setSure(false); onChange(o); setQ(take(o)); setSaid(again ? 'Listo. La liga arranca de nuevo con el formato nuevo.' : 'Listo. La liga sigue como iba.'); };
+    const save = () => { const o = { ...(touched ? reformat(l, f, freshSeed()) : l), name: name.trim(), ...(l.copa && metal ? { copa: { ...l.copa, metal } } : {}) }; setSure(false); onChange(o); setQ(take(o)); setSaid(touched && again ? 'Listo. Arranca de nuevo con el formato nuevo.' : 'Listo. Sigue como iba.'); };
     return <><div className={s.cols}>
-        <div className={s.stack}><div className={n.fields}><h3>Formato</h3><FormatFields sport={l.sport} form={q.form} teams={q.teams.length} onChange={(form) => put({ form, ...(form.zones !== q.form.zones ? { zones: undefined } : {}) })} /></div>
-            <p className={s.note} role="status">{said || (touched && again && played ? 'Con ese cambio la liga arranca de cero: se borran la tabla y los resultados.' : touched && played ? 'Ese cambio no borra nada.' : 'Podés cambiar el formato y los equipos cuando quieras.')}</p>
-            <div className={s.actions}><button type="button" className={s.go} disabled={!touched || !!why} onClick={() => (again && played ? setSure(true) : save())}>{why ?? (touched ? 'Guardar los cambios' : 'Sin cambios')}</button>{touched && <button type="button" className={s.alt} onClick={() => { setQ(take(l)); setSaid(''); }}>Deshacer</button>}</div></div>
-        <div><h3>Equipos: {q.teams.length}</h3><p className={s.note}>Marcá los que manejás. La cruz los saca de la liga.</p><ul className={s.chosen}>{[...q.teams.filter((id) => l.humans.includes(id)), ...q.teams.filter((id) => !l.humans.includes(id))].map((id) => { const t = club(id); return <li key={id}><label><input type="checkbox" checked={q.humans.includes(id)} onChange={() => put({ humans: q.humans.includes(id) ? q.humans.filter((h) => h !== id) : [...q.humans, id] })} />{t && <Crest id={id} name={t.name} kit={t.kit} size={26} />}{t?.name ?? 'Equipo borrado'}</label><button type="button" aria-label={`Sacar a ${t?.name ?? 'equipo borrado'}`} onClick={() => flip(id)}>×</button></li>; })}</ul>
+        <div className={s.stack}><div className={s.fields}><label>Nombre<input value={name} maxLength={32} onChange={(e) => { setName(e.target.value); setSaid(''); }} /></label></div>{l.copa && metal && <Stepper label="El trofeo" value={metal} onChange={(v) => { setMetal(v as Metal); setSaid(''); }} options={METALES} />}<div className={n.fields}><h3>Formato</h3><FormatFields sport={l.sport} form={q.form} teams={q.teams.length} onChange={(form) => put({ form, ...(form.zones !== q.form.zones ? { zones: undefined } : {}) })} /></div>
+            <p className={s.note} role="status">{said || (touched && again && played ? 'Con ese cambio arranca de cero: se borran la tabla y los resultados.' : touched && played ? 'Ese cambio no borra nada.' : 'Podés cambiar el formato y los equipos cuando quieras.')}</p>
+            <div className={s.actions}><button type="button" className={s.go} disabled={(!touched && !look) || !!why} onClick={() => (touched && again && played ? setSure(true) : save())}>{why ?? (touched || look ? 'Guardar los cambios' : 'Sin cambios')}</button>{(touched || look) && <button type="button" className={s.alt} onClick={() => { setQ(take(l)); setName(l.name); setMetal(l.copa?.metal); setSaid(''); }}>Deshacer</button>}</div></div>
+        <div><h3>Equipos: {q.teams.length}</h3><p className={s.note}>Marcá los que manejás. La cruz los saca.</p><ul className={s.chosen}>{[...q.teams.filter((id) => l.humans.includes(id)), ...q.teams.filter((id) => !l.humans.includes(id))].map((id) => { const t = club(id); return <li key={id}><label><input type="checkbox" checked={q.humans.includes(id)} onChange={() => put({ humans: q.humans.includes(id) ? q.humans.filter((h) => h !== id) : [...q.humans, id] })} />{t && <Crest id={id} name={t.name} kit={t.kit} size={26} />}{t?.name ?? 'Equipo borrado'}</label><button type="button" aria-label={`Sacar a ${t?.name ?? 'equipo borrado'}`} onClick={() => flip(id)}>×</button></li>; })}</ul>
             <div className={s.actions}><button type="button" className={s.alt} disabled={q.teams.length >= LEAGUE_MAX} onClick={() => setAdding(true)}>{q.teams.length >= LEAGUE_MAX ? `Hasta ${LEAGUE_MAX} equipos` : 'Sumar equipos'}</button></div></div>
         </div>
         {f.shape?.zones && <div className={n.apart}><h3>Zonas</h3><Reparto groups={f.shape.zones} club={club} onChange={(zones) => put({ zones })} /></div>}
         {adding && <Sheet wide title="Sumar equipos" onClose={() => setAdding(false)}><TeamPicker sport={l.sport} gender={l.gender} own={own} value={q.teams} onPick={(t) => flip(t.id)} /></Sheet>}
-        {sure && <Confirm danger title="La liga arranca de cero" text="Se borran la tabla y los resultados. No se puede deshacer." yes="Empezar con el formato nuevo" onYes={save} onClose={() => setSure(false)} />}
+        {sure && <Confirm danger title="Arranca de cero" text="Se borran la tabla y los resultados. No se puede deshacer." yes="Empezar con el formato nuevo" onYes={save} onClose={() => setSure(false)} />}
     </>;
 }

@@ -9,6 +9,7 @@ import { FORFEIT } from '@/features/primera/season/club';
 import { DIFFICULTIES, type Difficulty, type Side } from '@/features/primera/match/core';
 import { cupWin, advanceCup, agenda, beginCup, callClosed, callSquad, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inCircuit, inPlaces, landIn, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, setCall, titled, tourHint, tourName, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
+import { clubIn, nextGame, type League } from '@/features/primera/season/custom';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
 import { sevenCup, sevenCups, sevenLevel, startHint } from '@/features/primera/season/sietes';
 import { M20, youthLevel } from '@/features/primera/season/m20';
@@ -17,7 +18,12 @@ import { codeOf, placeOf, regionOf, swaps } from '@/features/primera/season/worl
 import { openCupos, SIDE_NAME, sideOf } from '@/features/primera/season/cupos';
 import { CallSheet, NationalTeam } from './Callup';
 import CuposTable, { CuposHelp } from './Cupos';
-import CupWon from './CupWon';
+import { useBorrar } from './Borrar';
+import NewCopa from './CopaPropia';
+import CupWon, { Trophy } from './CupWon';
+import { ediciones } from './Ediciones';
+import { EditLeague } from './LeagueMode';
+import LeagueView from './LeagueView';
 import Bracket from './Bracket';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
@@ -41,36 +47,40 @@ const LABEL: Record<Mode, string> = { relampago: 'Copa relámpago', siete: 'Circ
 export const kindOf = (c: Cup): Kind => (c.mode === 'relampago' || c.mode === 'siete' ? c.mode : 'sel');
 
 /** Copas de clubes y selecciones: la lista de lo guardado, el armado y la copa abierta. */
-export default function CupMode({ extra, kind, sport, cups, own, prefs, onPrefs, onChange, onBack }: { /** Lo que va a la derecha del título. */ extra?: ReactNode; kind: Kind; sport: Sport; cups: Cup[]; own: Club[]; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Cup[]) => void; onBack: () => void }) {
-    const mine = cups.filter((c) => kindOf(c) === kind);
-    const [open, setOpen] = useState<string | null>(null), [creating, setCreating] = useState(!mine.length);
+export default function CupMode({ extra, kind, sport, cups, own, prefs, onPrefs, onChange, onBack, leagues = NO_LEAGUES, onLeagues }: { /** Lo que va a la derecha del título. */ extra?: ReactNode; /** Las ligas propias: entre ellas están las copas armadas por el usuario. */ leagues?: League[]; onLeagues?: (l: League[]) => void; kind: Kind; sport: Sport; cups: Cup[]; own: Club[]; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (c: Cup[]) => void; onBack: () => void }) {
+    const mine = cups.filter((c) => kindOf(c) === kind), copas = kind === 'relampago' && onLeagues ? leagues.filter((q) => q.copa) : [], some = mine.length + copas.length;
+    const [open, setOpen] = useState<string | null>(null), [creating, setCreating] = useState(!some), [making, setMaking] = useState(false), [bin, ask] = useBorrar('Se pierde todo lo jugado. No se puede deshacer.');
     const c = mine.find((q) => q.id === open), full = cups.length >= MAX_CUPS;
-    const back = creating && mine.length ? () => setCreating(false) : onBack;
-    useBack(c ? () => pasar(() => setOpen(null), true) : creating && mine.length ? () => setCreating(false) : null);
+    const mia = copas.find((q) => q.id === open), putLeague = (q: League) => onLeagues!(leagues.map((x) => (x.id === q.id ? q : x))), gone = () => { setOpen(null); setCreating(some === 1); };
+    const back = creating && some ? () => setCreating(false) : onBack, unmake = () => pasar(() => setMaking(false), true);
+    useBack(c || mia ? () => pasar(() => setOpen(null), true) : making ? unmake : creating && some ? () => setCreating(false) : null);
     const create = (q: Cup) => pasar(() => { onChange([q, ...cups]); setCreating(false); setOpen(q.id); }), shut = () => pasar(() => setOpen(null), true);
-    if (c) return <CupView key={c.id} c={c} onBack={shut} onChange={(q) => onChange(cups.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(cups.filter((x) => x.id !== c.id)); setOpen(null); setCreating(mine.length === 1); }} />;
-    if (creating) return kind === 'siete' ? <NewTour extra={extra} sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : kind === 'relampago' ? <NewQuickCup sport={sport} own={own} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : <NewNations sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} />;
+    if (c) return <CupView key={c.id} c={c} onBack={shut} onChange={(q) => onChange(cups.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(cups.filter((x) => x.id !== c.id)); gone(); }} />;
+    if (mia) return <LeagueView key={mia.id} l={mia} own={own} onBack={shut} onChange={putLeague} onDelete={() => { onLeagues!(leagues.filter((x) => x.id !== mia.id)); gone(); }} {...ediciones(mia, own, putLeague)} edit={<EditLeague l={mia} own={own} onChange={putLeague} />} />;
+    if (making) return <NewCopa sport={sport} own={own} prefs={prefs} onBack={unmake} onCreate={(q) => pasar(() => { onLeagues!([q, ...leagues]); setMaking(false); setCreating(false); setOpen(q.id); })} />;
+    if (creating) return kind === 'siete' ? <NewTour extra={extra} sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : kind === 'relampago' ? <NewQuickCup onMake={onLeagues && (() => pasar(() => setMaking(true)))} sport={sport} own={own} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} /> : <NewNations sport={sport} prefs={prefs} full={full} onPrefs={onPrefs} onCreate={create} onBack={back} />;
     return <section className={s.form}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{TITLE[kind]}</h2>{extra}</header>
-        <ul className={s.saves}>{mine.map((q) => <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}><Crest id={q.me} name={cupClub(q, q.me).name} kit={cupClub(q, q.me).kit} size={40} /><strong>{cupClub(q, q.me).name}</strong><small>{q.mode === 'relampago' ? `${q.title} · ` : q.mode === 'siete' ? `${q.tour ? `${tourName(q)} · ` : ''}${q.title} ${q.year} · ` : `${LABEL[q.mode]} · ${q.title} ${q.year} · `}{q.champion ? finish(q) : cupGame(q)?.label}</small></button></li>)}</ul>
+        <ul className={s.saves}>{copas.map((q) => { const one = q.humans[0], t = one ? clubIn(q, one, own) : undefined; return <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}>{t && <Trophy kit={t.kit} metal={q.copa!.metal} size={40} />}<strong>{q.name}</strong><small>{t && `${t.name} · `}{q.champion ? `Campeón: ${clubIn(q, q.champion, own)?.name ?? '-'}` : nextGame(q)?.label}</small></button>{bin(q.name, () => { onLeagues!(leagues.filter((x) => x.id !== q.id)); setCreating(some === 1); })}</li>; })}{mine.map((q) => <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}><Crest id={q.me} name={cupClub(q, q.me).name} kit={cupClub(q, q.me).kit} size={40} /><strong>{cupClub(q, q.me).name}</strong><small>{q.mode === 'relampago' ? `${q.title} · ` : q.mode === 'siete' ? `${q.tour ? `${tourName(q)} · ` : ''}${q.title} ${q.year} · ` : `${LABEL[q.mode]} · ${q.title} ${q.year} · `}{q.champion ? finish(q) : cupGame(q)?.label}</small></button>{bin(q.mode === 'relampago' ? q.title : cupClub(q, q.me).name, () => { onChange(cups.filter((x) => x.id !== q.id)); setCreating(some === 1); })}</li>)}</ul>{ask}
         <button type="button" className={s.go} disabled={full} onClick={() => setCreating(true)}>{full ? `Tenés ${MAX_CUPS} copas guardadas. Borrá una para empezar otra` : 'Empezar otra'}</button>
+        {kind === 'relampago' && onLeagues && <button type="button" className={s.alt} onClick={() => pasar(() => setMaking(true))}>Armar tu copa</button>}
     </section>;
 }
 
-const NONE: Club[] = [];
+const NONE: Club[] = [], NO_LEAGUES: League[] = [];
 const seedNow = () => Math.floor(Math.random() * (2 ** 31 - 2)) + 1;
 /** Dos perillas cortas en la misma fila, para que en el celular entre todo sin correr la pantalla. */
 const Pair = ({ on, children }: { on: boolean; children: ReactNode }) => (on ? <div className={s.prefs}>{children}</div> : <>{children}</>);
 const GENDERS = [{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }];
 interface NewProps { sport: Sport; prefs: Prefs; full: boolean; onPrefs: (p: Prefs) => void; onCreate: (c: Cup) => void; onBack: () => void }
 
-function NewQuickCup({ sport, own, prefs, full, onPrefs, onCreate, onBack }: NewProps & { own: Club[] }) {
+function NewQuickCup({ sport, own, prefs, full, onPrefs, onCreate, onBack, onMake }: NewProps & { own: Club[]; /** Abre el armado de una copa propia. */ onMake?: () => void }) {
     const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [me, setMe] = useState<Club | null>(null), [comp, setComp] = useState('relampago'), [places, setPlaces] = useState(false);
     const list = clubCups(sport, gender), k = list.find((q) => q.id === comp), pick = (id: string) => { setComp(id); setMe(null); };
     // Son más de veinte: primero quiénes la juegan y después cuál.
     const zones = list.length > 6 ? ['Mundo', ...new Set(list.flatMap((q) => (q.zone ? [q.zone as string] : [])))] : [], zone = k?.zone ?? 'Mundo', here = zones.length ? list.filter((q) => (q.zone ?? 'Mundo') === zone) : list;
     return <section className={s.quick}>
-        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Copas</h2></header>
+        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Copas</h2>{onMake && <button type="button" className={s.alt} onClick={onMake}>Armar tu copa</button>}</header>
         <div className={s.setup}>
             <Pair on={zones.length > 0}><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); pick('relampago'); }} options={GENDERS} />
                 {zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => pick(z === 'Mundo' ? 'relampago' : list.find((q) => q.zone === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>

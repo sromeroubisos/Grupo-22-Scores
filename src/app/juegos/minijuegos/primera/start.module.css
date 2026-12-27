@@ -65,3 +65,6 @@ ul.people.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300
 @media (prefers-reduced-motion: reduce) { .reparto section { animation: none; } }
 .fields { display: grid; gap: 12px; } .fields h3 { margin: 4px 0 0; } .apart { margin-top: 22px; }
 .order { display: flex; } .order button { width: 44px; min-height: 44px; display: grid; place-items: center; color: inherit; background: none; border: 0; cursor: pointer; } .order button:disabled { opacity: .3; } .order svg { rotate: 90deg; }
+.trofeo { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; }
+.campeones { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .campeones li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; padding: 10px 14px; background: var(--card); border-radius: 10px; } .campeones small { grid-column: 2; font-size: 14px; color: var(--dim); }
+.sorteo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 8px; }

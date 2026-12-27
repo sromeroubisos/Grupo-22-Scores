@@ -128,10 +128,16 @@ const Z = 'ABCDEFGHIJKNOPQT';
 /** Los cruces de una llave de `n` con los lugares que da `at`, del mejor al peor. Con seis, los dos primeros esperan. */
 export function autoKeys(n: number, at: (i: number) => string = (i) => `S${i + 1}`): Keys {
     if (n < 2) return [];
-    if (n === 6) return [[`${at(3)}-${at(4)}`, `${at(2)}-${at(5)}`], [`${at(0)}-W1`, `${at(1)}-W2`]];
+    const duels = slots(n), first = duels.filter((d) => d.length > 1).map(([a, b]) => `${at(a)}-${at(b)}`);
+    if (first.length === duels.length) return [first];
+    // Los mejores esperan en la segunda ronda: cada uno se cruza con el que gana a su lado.
+    let w = 0; const in2 = duels.map((d) => (d.length > 1 ? `W${++w}` : at(d[0]))), second: string[] = []; for (let i = 0; i < in2.length; i += 2) second.push(`${in2[i]}-${in2[i + 1]}`);
+    return [first, second];
+}
+/** Los lugares de una llave de `n`, de a cruces y en el orden del cuadro. Cuando no son 4, 8, 16 o 32, los que quedan solos pasan directo. */
+export function slots(n: number): number[][] {
     let order = [0]; while (order.length < n) { const k = order.length * 2; order = order.flatMap((s) => [s, k - 1 - s]); }
-    const out: string[] = []; for (let i = 0; i < n; i += 2) out.push(`${at(order[i])}-${at(order[i + 1])}`);
-    return [out];
+    return Array.from({ length: order.length / 2 }, (_, i) => [order[i * 2], order[i * 2 + 1]].filter((s) => s < n).sort((a, b) => a - b));
 }
 /** Los cruces de los playoffs de ese formato: los que trae o, si no, los de costumbre. */
 export function keysOf(q: Shape, size: number): Keys {
@@ -160,6 +166,12 @@ export function consolation(left: number, size: number, n: number): Cup[] {
     const out: Cup[] = []; let from = 0;
     for (const name of ['Copa de Plata', 'Copa de Bronce', 'Copa Estímulo'].slice(0, n)) { let k = Math.min(size === 6 ? 4 : size, 8); while (k >= 2 && k > left - from) k /= 2; if (k < 2) break; const at = from; out.push({ name, keys: autoKeys(k, (i) => `R${at + i + 1}`) }); from += k; }
     return out;
+}
+
+/** En una copa directa, la de Plata es para los que pierden en la primera ronda: se puede si son 2, 4, 8 o 16. */
+export function plate(n: number): Cup | null {
+    const k = n > 4 ? slots(n).filter((d) => d.length > 1).length : 0; if (k < 2 || k & (k - 1)) return null;
+    return { name: 'Copa de Plata', keys: [Array.from({ length: k / 2 }, (_, i) => `L${i * 2 + 1}-L${i * 2 + 2}`)] };
 }
 
 /** El equipo que ocupa un lugar, si ya se sabe. `days`: las rondas jugadas; en una copa de consuelo, la primera de la grande. */

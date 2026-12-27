@@ -7,6 +7,7 @@ import { epocaCount } from '@/features/primera/data/epoca';
 import { yaNoJuega } from '@/features/primera/data/past';
 import { FAMILY, vintageById, vintageFor, type Family, type Vintage as Epoca } from '@/features/primera/data/vintage';
 import { clubIn, leagueTeam, newLeague, nextGame, type League } from '@/features/primera/season/custom';
+import { useBorrar } from './Borrar';
 import { EditLeague } from './LeagueMode';
 import LeagueView from './LeagueView';
 import { Sheet, Stepper } from './menu';
@@ -44,6 +45,7 @@ export default function Vintage({ sport, leagues, own, prefs, onPrefs, onChange,
     const [open, setOpen] = useState<string | null>(null), [pick, setPick] = useState<Epoca | null>(null), [fam, setFam] = useState<Family | 'mis'>(list.length ? 'mis' : fams[0]), l = list.find((q) => q.id === open), v = l && vintageById(l.shape!.old!);
     const shut = () => pasar(() => { setOpen(null); setPick(null); }, true);
     useBack(l || pick ? shut : null);
+    const [bin, ask] = useBorrar();
     if (l) return <LeagueView key={l.id} l={l} own={own} onBack={shut} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} onDelete={() => { onChange(leagues.filter((x) => x.id !== l.id)); setOpen(null); setFam(list.length > 1 ? 'mis' : fams[0]); }}
         about={v && { title: 'Cómo era', body: <><p>{v.how}</p><p>{fue(v)}</p></> }} end={v && <><p className={s.note}>{historia(v, l)}</p><button type="button" className={s.alt} onClick={() => pasar(() => { setOpen(null); setPick(v); }, true)}>Jugarlo otra vez</button></>}
         edit={<EditLeague l={l} own={own} onChange={(q) => onChange(leagues.map((x) => (x.id === q.id ? q : x)))} />} />;
@@ -53,7 +55,7 @@ export default function Vintage({ sport, leagues, own, prefs, onPrefs, onChange,
     return <section className={`${s.form} ${n.wide}`}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Vintage</h2></header>
         <nav className={`${k.sub} ${n.fams}`} aria-label="Torneos">{[...(list.length ? [['mis', 'Mis torneos'] as const] : []), ...fams.map((f) => [f, FAMILY[f]] as const)].map(([id, label]) => <button key={id} type="button" aria-current={now === id ? 'page' : undefined} onClick={() => setFam(id)}><span>{label}</span></button>)}</nav>
-        {now === 'mis' ? <ul key="mis" className={s.saves}>{list.map((q) => { const e = vintageById(q.shape!.old!), g = nextGame(q), one = q.humans[0]; return <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}>{one && clubIn(q, one, own) && <Crest {...clubIn(q, one, own)!} size={30} />}<strong>{q.name}</strong><small>{one && clubIn(q, one, own) && `${clubIn(q, one, own)!.name} · `}{q.champion ? `Campeón: ${clubIn(q, q.champion, own)?.name ?? '-'}` : g?.label ?? e?.span}</small></button></li>; })}</ul>
+        {now === 'mis' ? <><ul key="mis" className={s.saves}>{list.map((q) => { const e = vintageById(q.shape!.old!), g = nextGame(q), one = q.humans[0]; return <li key={q.id}><button type="button" onClick={() => pasar(() => setOpen(q.id))}>{one && clubIn(q, one, own) && <Crest {...clubIn(q, one, own)!} size={30} />}<strong>{q.name}</strong><small>{one && clubIn(q, one, own) && `${clubIn(q, one, own)!.name} · `}{q.champion ? `Campeón: ${clubIn(q, q.champion, own)?.name ?? '-'}` : g?.label ?? e?.span}</small></button>{bin(q.name, () => onChange(leagues.filter((x) => x.id !== q.id)))}</li>; })}</ul>{ask}</>
             : <ul key={now} className={n.cards}>{all.filter((q) => q.family === now).map((q, i) => { const c = findClub(sport, q.real.champ)!; return <li key={q.id} style={{ '--i': i } as React.CSSProperties}><button type="button" onClick={() => pasar(() => setPick(q))}>
                 <b>{q.year}</b><span><strong>{q.name}</strong><small>{q.gender === 'f' && sport === 'hockey' ? 'Femenino' : sport === 'hockey' ? 'Masculino' : q.span === q.year ? `${q.teams.length} equipos` : q.span}{won.has(q.id) && ' · Ya lo ganaste'}</small></span><Crest id={c.id} name={c.name} kit={c.kit} size={38} /></button></li>; })}</ul>}
     </section>;

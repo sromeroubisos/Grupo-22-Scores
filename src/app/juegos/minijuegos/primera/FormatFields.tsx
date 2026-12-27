@@ -4,7 +4,7 @@
 import type { Sport } from '@/features/primera/data/model';
 import type { Cut, Laps } from '@/features/primera/season/custom';
 import { cutFor, FORM_CUTS as CUT, FORM_RULES as RULES, nexts, tabled, thirdFits, titleSize, type Form } from '@/features/primera/season/forma';
-import { consolation } from '@/features/primera/season/formato';
+import { consolation, plate } from '@/features/primera/season/formato';
 import { Stepper } from './menu';
 import s from './game.module.css';
 
@@ -23,7 +23,7 @@ export default function FormatFields({ sport, form, teams, onChange }: { sport: 
         q.playoff = cutFor(q.playoff, titleSize(q.next, teams, q.zones));
         if (q.zones > 1 && !q.playoff && !q.own && !q.next) q.playoff = 4; if (q.zones < 2 || (q.cross < 0 && q.zones !== f.zones)) q.cross = 0; if (q.zones > 1 && !q.legs && !q.cross && !q.part) q.cross = Math.floor(teams / q.zones); onChange(q);
     };
-    const table = tabled(f), cut = CUT.filter(([v]) => v <= titleSize(next, teams, f.zones) && (v || f.own || (next ? next !== 2 : f.zones < 2))).map(([v, label]): [Cut, string] => [v, v || !f.own ? label : 'Como fue']), size = table ? f.playoff : teams, spare = next ? 0 : consolation(teams - size, size, 3).length, zones = [...new Set([1, 2, 3, 4, 5, 6, 8, f.zones])].sort((a, b) => a - b).filter((z) => z === 1 || z === f.zones || teams / z >= 3), after = [...(next < 0 ? [-1] : []), ...nexts(teams, f.zones)], row = Math.floor(teams / f.zones);
+    const table = tabled(f), cut = CUT.filter(([v]) => v <= titleSize(next, teams, f.zones) && (v || f.own || (next ? next !== 2 : f.zones < 2))).map(([v, label]): [Cut, string] => [v, v || !f.own ? label : 'Como fue']), size = table ? f.playoff : teams, spare = next ? 0 : table ? consolation(teams - size, size, 3).length : plate(teams) ? 1 : 0, zones = [...new Set([1, 2, 3, 4, 5, 6, 8, f.zones])].sort((a, b) => a - b).filter((z) => z === 1 || z === f.zones || teams / z >= 3), after = [...(next < 0 ? [-1] : []), ...nexts(teams, f.zones)], row = Math.floor(teams / f.zones);
     return <>
         <div className={s.prefs} data-form>
             <Stepper label="Formato" value={f.part ? 'media' : String(f.legs)} onChange={(v) => put({ legs: Number(v) as Laps })} options={[...(f.part ? [{ id: 'media', label: 'Media rueda' }] : []), { id: '1', label: 'Una rueda' }, { id: '2', label: 'Ida y vuelta' }, { id: '3', label: 'Tres ruedas' }, { id: '0', label: f.zones > 1 ? 'Solo entre zonas' : 'Copa directa' }]} />

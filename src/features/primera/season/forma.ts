@@ -4,7 +4,7 @@
  */
 import type { Sport } from '../data/model.ts';
 import type { Cut, Laps, League, LeagueFormat } from './custom.ts';
-import { autoKeys, consolation, cupsFit, keysFit, keysOf, lastPhase, sizeOf, splitZones, thenFits, type Area, type Shape } from './formato.ts';
+import { autoKeys, consolation, plate, cupsFit, keysFit, keysOf, lastPhase, sizeOf, splitZones, thenFits, type Area, type Shape } from './formato.ts';
 
 /** Lo que se elige con las flechas. De acá sale el formato, y del formato vuelve esto. */
 export interface Form { legs: Laps; zones: number; cross: number; playoff: Cut; third: boolean; cups: number; rule: string; tryPts: 3 | 4 | 5; seven: boolean; /** La segunda fase: 0, no hay; 1, campeonato y permanencia; 2, dos zonas con los mejores cruzados; -1, la que trae ese torneo. */ next?: number; /** Media rueda: algunos partidos de una rueda, los que trae ese torneo. */ part?: boolean; /** Los playoffs tienen cruces propios, de los que no salen con las flechas. */ own?: boolean }
@@ -34,15 +34,16 @@ export const cutFor = (cut: Cut, teams: number): Cut => (cut <= teams ? cut : FO
 /** El formato que corresponde a esas elecciones. `was` y `from`: el que había, para no perder lo que no se tocó. */
 export function shapeFrom(sport: Sport, form: Form, ids: string[], level: (id: string) => number, was?: Shape, zones?: Area[], from?: Pick<LeagueFormat, 'legs' | 'playoff' | 'teams'>): Pick<LeagueFormat, 'legs' | 'playoff' | 'shape'> {
     const part = !!form.part && !!was?.again && (was.zones?.length ?? 1) === form.zones, f: Form = { ...form, part, legs: form.part && !part ? 1 : form.legs, playoff: cutFor(form.playoff, ids.length) }, table = tabled(f), n = table ? f.zones : 1, size = table ? f.playoff : ids.length, had = was && from ? formOf(sport, { ...from, shape: { ...was, zones: was.zones } }) : undefined, old = was && from && had && tabled(had) === table && from.playoff === f.playoff && had.cross === f.cross && (had.next ?? 0) === (f.next ?? 0) && (was.zones?.length ?? 1) === n ? was : undefined;
+    const extra = () => { const p = table ? null : plate(ids.length); return table ? consolation(ids.length - size, size, f.cups) : p ? [p] : []; };
     const areas = n > 1 ? zones ?? fitZones(was?.zones?.length === n ? was.zones : undefined, ids, n, level) : undefined;
     const q: Shape = { ...(areas ? { zones: areas } : {}), ...(areas && f.cross > 0 ? { cross: Math.min(f.cross, Math.min(...areas.map((z) => z.ids.length))) } : areas && f.cross < 0 ? (typeof was?.cross === 'object' && was.cross.length === areas.length ? { cross: was.cross } : f.legs ? {} : { cross: 1 }) : {}), ...(f.third && thirdFits(f, size) ? { third: true } : {}), ...FORM_RULES[sport].find(([id]) => id === f.rule)![2], ...(sport === 'rugby' && f.tryPts !== 5 ? { tryPts: f.tryPts } : {}), ...(f.seven ? { seven: true } : {}), ...(was?.lv ? { lv: was.lv } : {}), ...(was?.old ? { old: was.old, look: was.look } : {}) };
-    if (f.cups && size > 1) { const l = old?.cups?.length === f.cups ? old.cups : consolation(ids.length - size, size, f.cups); if (l.length) q.cups = l; }
+    if (f.cups && size > 1) { const l = old?.cups?.length === f.cups ? old.cups : extra(); if (l.length) q.cups = l; }
     // Los cruces propios de un torneo de época se pierden si se cambió cuántos pasan o cuántas zonas hay.
     if (old) { const { keys, pass, wild, again, names, then } = old; if (then && table && thenFits({ ...q, then }, ids.length)) q.then = then; const fits = !!keys && !then === !q.then && keysFit(keys, lastPhase({ ...q, pass, wild }), ids.length) && (table || sizeOf(keys) === ids.length); Object.assign(q, JSON.parse(JSON.stringify({ pass, wild, again, ...(fits ? { keys } : {}), ...(fits || !keys ? { names } : {}) }))); }
     // La segunda fase elegida con las flechas: los que pelean el título y el resto, con los cruces de costumbre.
     if (!q.then && table && (f.next ?? 0) > 0) { const then = nextOf(f.next!, q.zones?.map((z) => z.ids.length) ?? [ids.length])!; if (thenFits({ ...q, then }, ids.length) && size <= (f.next === 1 ? then.zones[0].from.length : 8)) { q.then = then; delete q.keys; delete q.cups; delete q.names; } }
     if (q.then && size && !q.keys) q.keys = f.next === 2 ? keysOf({ zones: q.then.zones.map((z) => ({ name: z.name, ids: z.from })) }, size) : autoKeys(size, (i) => `A${i + 1}`);
-    if (q.cups && !cupsFit(lastPhase(q), ids.length, q.keys ? sizeOf(q.keys) : size)) { q.cups = consolation(ids.length - size, size, f.cups); if (!q.cups.length) delete q.cups; }
+    if (q.cups && !cupsFit(lastPhase(q), ids.length, q.keys ? sizeOf(q.keys) : size)) { q.cups = extra(); if (!q.cups.length) delete q.cups; }
     return { legs: f.legs, playoff: table ? f.playoff : 0, ...(Object.keys(q).length ? { shape: q } : {}) };
 }
 /** Las zonas con los equipos de ahora: el que se fue deja el lugar y el que llega va a la más chica. */

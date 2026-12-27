@@ -16,6 +16,10 @@ import { quick, table, winnerOf, type Result, type Row } from './league.ts';
 
 export type Laps = 0 | 1 | 2 | 3;
 export type Cut = 0 | 2 | 4 | 6 | 8 | 16;
+export type Metal = 'oro' | 'plata' | 'bronce' | 'rojo' | 'azul' | 'verde';
+/** Cómo se arman los grupos o los cruces: por nivel, al azar o como los puso el usuario. */
+export type Sorteo = 'nivel' | 'azar' | 'mano';
+export interface Edicion { champ: string; name: string; runner?: string; score?: string }
 export interface League {
     id: string; name: string; sport: Sport; gender: Gender; teams: string[];
     /** Los que se juegan a mano; el resto se resuelve solo. */
@@ -28,6 +32,8 @@ export interface League {
     /** Zonas, cruces, puntos y lo demás. Sin esto, una sola tabla con las reglas de hoy. */ shape?: Shape;
     /** Las zonas de la segunda fase, desde que se sabe quién juega en cada una. */ second?: Area[];
     /** Las copas de consuelo, en el orden del formato. */ side?: Ko[][]; third?: Ko;
+    /** Es una copa armada por el usuario: cómo es el trofeo y cómo se sortea. */ copa?: { metal: Metal; draw: Sorteo };
+    /** Quién ganó las ediciones anteriores, de la primera a la última. */ past?: Edicion[];
     /** Los equipos que solo existen en este torneo: el club de una carrera, un seleccionado armado. */ guests?: Club[];
     /** El orden que el usuario les dio a los suyos, por equipo: los titulares, el banco y la reserva. */ xv?: Record<string, string[]>;
 }
@@ -54,9 +60,9 @@ export function newLeague(o: Omit<League, 'rng' | 'results' | 'ko' | 'champion' 
 /** Por qué no se puede crear todavía, o null. */
 export function problem(o: { name: string; teams: string[]; legs: number; playoff: number; shape?: Shape }): string | null {
     const miss = (o.shape?.old ? 3 : LEAGUE_MIN) - o.teams.length;
-    if (!o.name.trim()) return 'Ponele un nombre a la liga';
+    if (!o.name.trim()) return 'Falta el nombre';
     if (miss > 0) return `Elegí ${miss} ${miss === 1 ? 'equipo' : 'equipos'} más`;
-    if (!hasTable({ legs: o.legs as Laps, shape: o.shape }) && !o.shape?.zones?.length) return (o.shape?.keys ? sizeOf(o.shape.keys) === o.teams.length && keysFit(o.shape.keys, o.shape, o.teams.length) : [4, 8, 16, 32].includes(o.teams.length)) ? null : 'Una copa necesita 4, 8, 16 o 32 equipos';
+    if (!hasTable({ legs: o.legs as Laps, shape: o.shape }) && !o.shape?.zones?.length) return !o.shape?.keys || (sizeOf(o.shape.keys) === o.teams.length && keysFit(o.shape.keys, o.shape, o.teams.length)) ? null : 'Faltan equipos para esos cruces';
     return shapeProblem(o.teams, o.legs, o.shape?.keys ? sizeOf(o.shape.keys) : o.playoff, o.shape ?? NONE);
 }
 /** El calendario sale siempre igual del formato: se guardan los últimos, que en cada partido se piden varias veces. */
