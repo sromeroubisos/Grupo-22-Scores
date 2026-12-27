@@ -29,7 +29,7 @@ export const HSTRIDE = 28;
 /** A cuántos metros equivale el máximo de ese corrimiento. */
 export const CARNE = 0.08;
 /** El físico de cada puesto, del 1 al 15: 1 es un pilar, 0 el cuerpo del archivo, negativo uno más fino. */
-const FISICO = [1.2, 0.95, 1.3, 0.5, 0.45, 0.35, 0.2, 0.6, -0.9, -0.7, -0.55, 0.2, 0.05, -0.65, -0.55];
+const FISICO = [-0.2, -0.35, -0.15, -0.8, -0.85, -0.85, -0.95, -0.7, -1.4, -1.25, -1.2, -0.95, -1, -1.2, -1.2];
 export const PART = { skin: 0, shirt: 1, shorts: 2, sock: 3, boot: 4, lace: 5, hair: 6, brow: 7, eye: 8, cap: 9, cage: 10, pad: 11, under: 12 } as const;
 const TAG = { hair: 1, cap: 4, shorts: 5, skirt: 6, keeper: 7, hand: 8 } as const;
 /** Media pelota de rugby: con esta medida se cerraron los dedos en el modelo. */
@@ -387,7 +387,7 @@ export class Crew {
         /** El quite: 1 palo acostado, 2 toque adelantado con una mano, 3 de revés, 4 acompañando de costado. */
         const quits = hk && !v.gk && !holder && an === 'trap' && v.how > 0 ? v.how : 0;
         /** Qué tan pesado es: el puesto manda, y dentro del puesto cada uno es distinto. */
-        const cuerpo = hk ? 0 : Math.max(-1.1, Math.min(1.45, (FISICO[num] ?? 0) + (v.fue - 0.6) * 0.5 + (((v.i * 53) % 7) - 3) * 0.06));
+        const cuerpo = hk ? 0 : Math.max(-1.6, Math.min(0.1, (FISICO[num] ?? 0) + (v.fue - 0.6) * 0.4 + (((v.i * 53) % 7) - 3) * 0.06));
         const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && (sp > 2.5 || quits)), torso = act && an !== 'grab';
         // El medio scrum se agacha a buscarla: la pelota del ruck está en el piso, no en el aire.
         const bl = this.ball, stoop = !hk && num === 8 && !holder && !!bl && bl.holder < 0 && ((an === 'move' && bl.y < 0.5 && sp < 2.4 && Math.hypot(bl.vx, bl.vz) < 1.5 && Math.hypot(bl.x - v.x, bl.z - v.z) < 2.1) || (an === 'pass' && v.at < 0.1 && bl.y < 0.9));
@@ -635,7 +635,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, face.beard + (hair === 3 || cap ? 8 : 0));
         tint(4, color(v.look.skin), v.gk ? 1 : 0); tint(5, color(v.look.hair), (v.i * 5) % SHOES);
         // Volumen: los pilares más anchos, los tres cuartos más finos.
-        const bulk = hk ? (female ? -0.003 : -0.011) : (prop ? 0.004 : 0) + (v.fue - 0.6) * 0.01;
+        const bulk = hk ? (female ? -0.003 : -0.011) : (v.fue - 0.6) * 0.008;
         tint(14, [hk ? (v.gk ? 0 : -0.7) : cuerpo, 0, 0], 0);
         tint(6, [Math.max(-0.014, bulk), v.gk ? 0.022 : 0, (v.i * 0.37) % 1], still ? 0 : 1);
         tint(7, d.collar, d.side ? 1 : 0); tint(8, d.cuff, v.tag ?? 0); tint(9, d.side ?? d.a, 0); tint(10, d.c, 0); tint(11, d.d, 0);

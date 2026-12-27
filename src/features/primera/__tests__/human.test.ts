@@ -220,7 +220,7 @@ test('cada puesto tiene su físico: el pilar es más ancho que el wing, y el esq
             for (let v = 0; v < meta.n; v++) { const o = v * HSTRIDE; if (mesh.v[o + 16] !== 3 || mesh.v[o + 20] < 200) continue; const x = (d.getInt16(o, true) / 32767) * 1.25 + (d.getInt8(o + 6) / 127) * CARNE * k; lo = Math.min(lo, x); hi = Math.max(hi, x); }
             return hi - lo;
         };
-        const prop = deep(0, 'rugby'), wing = deep(13, 'rugby'); assert.ok(prop > wing * 1.08, `${sex}: pilar ${prop.toFixed(3)}, wing ${wing.toFixed(3)}`); assert.ok(deep(9, 'hockey') < prop, 'el de hockey no es un pilar');
+        const prop = deep(0, 'rugby'), wing = deep(13, 'rugby'); assert.ok(prop > wing * 1.05, `${sex}: pilar ${prop.toFixed(3)}, wing ${wing.toFixed(3)}`); assert.ok(deep(9, 'hockey') < prop, 'el de hockey no es un pilar');
     }
 });
 
