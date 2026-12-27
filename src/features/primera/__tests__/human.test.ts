@@ -189,3 +189,25 @@ test('la patada carga atrás, le pega adelante y sigue para arriba, con la otra 
     const g = Math.round(GOLPE * 60), dx = toe.map((q, k) => q[0] - hip[k][0]); assert.ok(Math.min(...dx.slice(0, g)) < -0.2, `carga ${Math.min(...dx.slice(0, g)).toFixed(2)}`); assert.ok(dx[g] > 0.3, `golpe ${dx[g].toFixed(2)}`); assert.ok(Math.max(...toe.slice(g).map((q) => q[1])) > 0.6, 'sigue de largo');
     for (let k = g; k < g + 8; k++) assert.ok(foot[k][1] < 0.16, `el de apoyo a ${foot[k][1].toFixed(2)}`);
 });
+test('en el ruck, los que se encuentran bajan y se apoyan; el que no tiene a nadie apoya las manos en los muslos', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), c = new Crew(meta), rows: number[] = [];
+    for (let k = 0; k <= 90; k++) {
+        c.begin(5 + k / 60, { x: 0.4, y: 0.15, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); rows.length = 0;
+        for (const q of [{ i: 0, x: 0, dir: 0 }, { i: 1, team: 1 as const, x: 1.7, dir: Math.PI }, { i: 2, x: 8, z: 6, dir: 0 }]) { rows.push(c.n); c.add(out, view({ ...still, ...q, slot: 4, anim: 'bind', at: k / 60 }), 'rugby', dress, false, false, null); }
+    }
+    const at = (r: number, j: number) => { const o0 = rows[r] * HROW * 4 + j * 12, b = meta.bones[j], d = c.data; return [0, 1, 2].map((q) => d[o0 + q * 4] * b[0] + d[o0 + q * 4 + 1] * b[1] + d[o0 + q * 4 + 2] * b[2] + d[o0 + q * 4 + 3]); };
+    const gap = far(at(0, 3), at(1, 3)); assert.ok(gap < 0.8 && gap > 0.3, `los pechos a ${gap.toFixed(2)} m`);
+    assert.ok(at(0, 3)[1] < at(2, 3)[1] - 0.05, 'el trabado va más bajo');
+    for (const h of [0, 1]) { const hip = at(2, 14 + h * 4), knee = at(2, 15 + h * 4), d = far(at(2, HAND + h * 4), hip.map((q, k) => q + (knee[k] - q) * 0.72)); assert.ok(d < 0.2, `la mano a ${d.toFixed(2)} m del muslo`); }
+});
+test('en el hand-off la mano libre llega al rival y no queda en el aire cuando ya pasó', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), c = new Crew(meta); let touch = 9, late = 0;
+    for (let k = -6; k <= 26; k++) {
+        const x = k * 0.09; c.begin(5 + k / 60, { x, y: 1, z: 0.2, vx: 5.4, vy: 0, vz: 0, holder: 0 }); const a = c.n;
+        c.add(out, view({ ...still, i: 0, x, vx: 5.4, anim: k < 0 ? 'move' : 'fend', at: Math.max(0, k / 60), side: 0, phase: k * 0.15 }), 'rugby', dress, true, false, null); const b = c.n;
+        c.add(out, view({ ...still, i: 1, team: 1, x: 1.2, z: -0.45, dir: Math.PI, phase: 1 }), 'rugby', dress, false, false, null);
+        const at = (r: number, j: number) => { const o0 = r * HROW * 4 + j * 12, w = meta.bones[j], d = c.data; return [0, 1, 2].map((q) => d[o0 + q * 4] * w[0] + d[o0 + q * 4 + 1] * w[1] + d[o0 + q * 4 + 2] * w[2] + d[o0 + q * 4 + 3]); };
+        const hand = at(a, HAND + 4); if (k > 0) touch = Math.min(touch, far(hand, at(b, 3))); if (k === 26) late = hand[0] - at(a, 3)[0];
+    }
+    assert.ok(touch < 0.32, `la mano a ${touch.toFixed(2)} m del pecho`); assert.ok(late < 0.55, `el brazo quedó ${late.toFixed(2)} m adelante`);
+});

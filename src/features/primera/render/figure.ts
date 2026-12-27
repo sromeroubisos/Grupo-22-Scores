@@ -78,7 +78,7 @@ function rise(p: Pose, w: number, back: boolean) {
     to(p.armR, back ? [-0.5, 0.5, 0.2] : [1.35, 0.15, 0.2]); to(p.armL, back ? [0.9, 0.2, 0.8] : [1.35, 0.15, 0.2]); to(p.legR, back ? [1.75, 2.3] : [1.95, 1.6]); to(p.legL, back ? [1.45, 2.35] : [0.6, 1.75]);
 }
 
-export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
+export function poseOf(v: View, sport: Sport, holder: boolean, /** Cuánto baja en el ruck. */ deep = 0.62 + (v.i % 3) * 0.07): Pose {
     const sp = Math.hypot(v.vx, v.vz), s = Math.min(1, sp / 7.5), ph = v.phase, t = v.at;
     const hk = sport === 'hockey';
     const sw = Math.sin(ph), A = 0.12 + 0.85 * s;
@@ -140,7 +140,7 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
         case 'bind': {
             // La espalda va derecha y casi acostada, con la cadera a la altura de los hombros: se dobla en la cadera, no en la cintura.
             // En el scrum `how` es el puesto (desde uno) y `hug` cuánto bajó, de parado a trabado. En el ruck se entra a media altura.
-            const r = v.how - 1, k = v.how ? v.hug : 0.62 + (v.i % 3) * 0.07, low = v.how ? [0.8, 0.79, 0.8, 0.74, 0.74, 0.7, 0.7, 0.78][r] ?? 0.78 : 0.8;
+            const r = v.how - 1, k = v.how ? v.hug : deep, low = v.how ? [0.8, 0.79, 0.8, 0.74, 0.74, 0.7, 0.7, 0.78][r] ?? 0.78 : 0.8;
             p.pitch = mix(0.12, 1.14, k); p.lean = mix(0.22, 0.32, k); p.twist = 0; p.h = mix(0.93, low, k);
             p.head = mix(0.1, r < 0 ? 0.1 : r < 3 ? 0.22 : r === 5 || r === 6 ? 0.12 : 0.5, k);
             p.legR = [p.pitch + 0.45 * k, 0.15 + 1.05 * k]; p.legL = [p.pitch + 0.1 * k, 0.15 + 0.75 * k];
@@ -172,11 +172,19 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
             const d = v.side || 1, n = v.anim === 'step' ? 0.44 : 0.46, fake = Math.sin(Math.min(1, t / 0.15) * Math.PI) * 0.6, k = Math.sin(ease((t - 0.06) / (n - 0.06)) * Math.PI), out: [number, number] = [0.05, 0.22], inn: [number, number] = [1.25, 1.95];
             p.roll = d * (0.3 * k - 0.14 * fake); p.twist = -d * (0.35 * k - 0.4 * fake); p.lean = hk ? 0.62 : 0.34; p.head = hk ? 0.1 : -0.05;
             p.legR = d > 0 ? inn : out; p.legL = d > 0 ? out : inn; p.open = d > 0 ? [0.1, 0.3 * k] : [0.3 * k, 0.1]; p.armL = [0.5, 0.95, 0.6];
+            if (!hk) {
+                // Primero vende el otro lado con los hombros y la cabeza; después clava, baja la cadera y sale empujando con toda la pierna.
+                const sold = Math.sin(Math.min(1, t / 0.19) * Math.PI), push: [number, number] = [mix(0.05, -0.12, k), 0.22 + 0.38 * sold + 0.1 * k];
+                p.roll = d * (0.4 * k - 0.24 * sold); p.twist = -d * (0.42 * k - 0.5 * sold); p.lean = 0.34 + 0.16 * sold + 0.06 * k; p.head = -0.12;
+                if (d > 0) { p.legL = push; p.open = [0.1, 0.44 * k + 0.12 * sold]; } else { p.legR = push; p.open = [0.44 * k + 0.12 * sold, 0.1]; }
+                p.armL = [0.45 + 0.3 * sold, 0.85 + 0.35 * k, 0.55];
+            }
             break;
         }
         case 'amague': { const k = ease(t / 0.13) * (1 - ease((t - 0.27) / 0.18)); p.twist = -(v.side || 1) * 0.6 * k; p.lean = 0.3; p.armR = p.armL = [mix(0.6, 1.3, k), 0, mix(1.4, 0.3, k)]; break; }
         case 'fend': { const k = ease(t / 0.12) * (1 - ease((t - 0.46) / 0.16)); p.twist = -0.5 * k; p.lean = 0.3; p.armL = [mix(0.6, 2, k), -0.05, mix(1.4, 0.04, k)]; break; }
-        case 'charge': { const k = ease(t / 0.1) * (1 - ease((t - 0.42) / 0.18)); p.twist = 0.6 * k; p.lean = mix(0.3, 0.78, k); p.head = -0.35 * k; p.h -= 0.07 * k; p.armL = [mix(0.6, 1.15, k), 0.12, mix(1.4, 1.75, k)]; p.armR = [mix(0.6, 1.1, k), 0.1, mix(1.4, 1.8, k)]; break; }
+        case 'charge': { const k = ease(t / 0.1) * (1 - ease((t - 0.42) / 0.18)); // Entra con el hombro libre y la pelota del otro lado; el antebrazo adelante del pecho y la vista arriba.
+            p.twist = -0.42 * k; p.roll = -0.1 * k; p.lean = mix(0.3, 0.6, k); p.head = -0.42 * k; p.h -= 0.1 * k; p.armL = [mix(0.6, 1.25, k), -0.1 * k, mix(1.4, 1.95, k)]; p.armR = [mix(0.6, 0.9, k), 0.1, mix(1.4, 1.8, k)]; break; }
         case 'lift': { const k = ease(t / 0.3); p.lean = mix(0.35, -0.02, k); p.head = -0.45 * k; p.twist = 0; p.legR = [mix(0.8, 0.12, k), mix(1.2, 0.15, k)]; p.legL = [mix(0.8, -0.1, k), mix(1.2, 0.12, k)]; p.armR = [mix(1.2, 2.8, k), 0.1, 0.2]; p.armL = [mix(1.2, 2.8, k), 0.1, 0.2]; break; }
         case 'boot': {
             // La pelota sale en el acto: arranca con la pierna ya bajando.
@@ -210,7 +218,13 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
             // La arquera cruza la pierna larga: la bocha pega en el pad.
             if (v.gk) { const d = v.side || 1, k = ease(t / 0.12); p.lean = 0.4; p.head = 0.35; p.legR = d > 0 ? [0.35, 0.15] : [0.7, 1.2]; p.legL = d > 0 ? [0.7, 1.2] : [0.35, 0.15]; p.open = d > 0 ? [0.75 * k, 0.05] : [0.05, 0.75 * k]; p.armR = [0.5, 0.6, 0.6]; p.armL = [0.6, 0.9, 0.6]; break; }
             p.lean = 0.85; p.legR = [0.8, 1.15]; p.legL = [0.25, 0.95]; p.armR = [0.75, 0, 0.1]; p.armL = [1.05, -0.2, 0.3]; break;
-        case 'ready': p.legR = [0.5, 0.8]; p.legL = [0.5, 0.8]; p.lean = 0.3; p.armR = hk ? [0.25, 0.45, 0.6] : [1.1, 0.15, 0.7]; p.armL = hk ? [0.35, 0.5, 0.95] : [1.1, 0.15, 0.7]; break;
+        case 'ready':
+            if (!hk) {
+                // Esperan el tiro del line con los codos doblados y las manos arriba, cada uno a su ritmo.
+                const b = Math.sin(t * 2.6 + v.i * 1.9), n = 0.42 + (v.i % 3) * 0.06 + 0.04 * b;
+                p.legR = [n, n * 1.6]; p.legL = [n - 0.06, n * 1.5]; p.lean = 0.22 + 0.03 * b; p.head = -0.08; p.armR = [0.42 + 0.06 * b, 0.28, 1.75 + (v.i % 2) * 0.25]; p.armL = [0.42 - 0.06 * b, 0.28, 1.9 - (v.i % 2) * 0.2]; break;
+            }
+            p.legR = [0.5, 0.8]; p.legL = [0.5, 0.8]; p.lean = 0.3; p.armR = [0.25, 0.45, 0.6]; p.armL = [0.35, 0.5, 0.95]; break;
     }
     return p;
 }

@@ -128,6 +128,7 @@ class Memo {
     /** Tope y punta del palo. */ stick = new Float32Array(6); stick0 = new Float32Array(6); armed = false; armed0 = false;
     /** Corrimiento del dibujo respecto del motor: x, z, giro y altura. */ off = new Float32Array(4); off0 = new Float32Array(4);
     /** Pecho y cadera en la cancha: de ahí se agarran los demás. */ spot = new Float32Array(6);
+    /** En el ruck: cuánto está trabado con uno de enfrente y cuánto se corre para apoyarle el hombro. */ press = 0; nudge = 0; /** A quién le pone la mano. */ foe = -1;
     grip = [-1, -1]; goal = new Float32Array(6); gripping = false;
     /** Los pies en la cancha: dónde está clavado cada uno (x, z y para dónde apunta), cuánto le falta para llegar ahí y, parado, por dónde va el pasito con que se acomoda. */
     pin = new Float32Array(6); slip = new Float32Array(6); down = [false, false]; hop = [-1, -1]; beat = [0, 0];
@@ -390,7 +391,9 @@ export class Crew {
         // El pase termina donde fue la pelota: se guarda para dónde salió y el torso y los brazos la siguen.
         if (hk || an !== 'pass') m.aim = NaN; else if (v.at < 0.12 && bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3) m.aim = Math.atan2(bl.vz, bl.vx);
         const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
-        const p = poseOf(v, sport, holder); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
+        const ruck = !hk && an === 'bind' && !v.how; if (ruck) this.lean(v, m, bl); else m.press = m.nudge = 0;
+        if (ruck && m.nudge) v = { ...v, x: v.x + Math.cos(v.dir) * m.nudge, z: v.z + Math.sin(v.dir) * m.nudge };
+        const deep = mix(0.62 + (v.i % 3) * 0.07, 0.9 + (v.i % 3) * 0.04, m.press), p = poseOf(v, sport, holder, deep); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
         // De pie, el pase es el de un jugador de verdad. Cuando la levanta del piso queda el de antes: ahí no hay carga.
         if (an !== 'pass') m.late = 0; else if (bl && bl.from === v.i) m.late = demora(bl.fly ?? 0);
         const late = m.late, throws = !hk && an === 'pass' && !stoop && m.low < 0.35 ? pase(v.at, aim, late) : null;
@@ -474,9 +477,9 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         }
         }
         // En el scrum trabado cada uno hace fuerza por su cuenta: la espalda sube y baja un poco y los pies buscan agarre.
-        const heave = an === 'bind' && v.how > 0 ? ease((v.hug - 0.75) / 0.2) * kIn : 0;
+        const heave = an === 'bind' ? (v.how > 0 ? ease((v.hug - 0.75) / 0.2) : m.press * 0.8) * kIn : 0;
         if (heave) { const a = this.time * 3.1 + v.i * 1.7; this.root[1] += (0.016 * Math.sin(a) + 0.008 * Math.sin(a * 2.3)) * heave; this.root[0] += 0.02 * Math.sin(a * 0.8 + 1) * heave; const k = 0.035 * Math.sin(a * 0.9 + 2) * heave; this.tilt(SP2, k); this.tilt(SP3, k); this.fk(); }
-        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, heave);
+        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, ruck ? m.press * kIn * 0.8 : heave, deep);
         if (prey && !lifting && !fell) {
             // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
             const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;
@@ -576,6 +579,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             const g0 = local(this.ball!.x, 0.25, this.ball!.z), n = Math.hypot(g0[0], g0[2]) || 1, r = Math.min(n, 0.62), w = Math.min(1, m.low);
             for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.1 : 0.1; this.reach(h, lerpV(now, [(g0[0] / n) * r - (g0[2] / n) * k, g + 0.34, (g0[2] / n) * r + (g0[0] / n) * k], w), [-0.5, 0.2, h ? -0.6 : 0.6]); }
         }
+        if (!hk && an === 'fend') this.palm(v, m, local);
         if (an === 'bind' && v.how > 0) this.pack(v.how - 1, v.hug, kIn); else if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); if (an !== 'bind' || v.how > 0) m.gripping = false;
         if (left && !armed) { this.fade(m, ARMS, LEGS, left); this.fk(); }
         if (hr === 2) {
@@ -702,7 +706,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         let m = this.memo.get(v.i); if (!m) this.memo.set(v.i, m = new Memo());
         const same = m.anim === v.anim && v.at >= m.at - 1e-6, dt = same ? v.at - m.at : v.at, turn = (v.phase - m.phase) / (Math.PI * 2);
         if (m.mode < 0 || this.time < m.time || this.frame - m.frame > 1 || dt > 0.25 || Math.hypot(v.x - m.x, v.z - m.z) > 1.2 || turn < -1e-4 || turn > 0.5) {
-            m.ax = m.az = 0; m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0; m.ux = v.vx; m.uz = v.vz; m.fresh = true;
+            m.ax = m.az = 0; m.t = 1; m.span = 0; m.hot = false; m.legs = 0; m.armed = m.gripping = false; m.press = m.nudge = 0; m.foe = -1; m.ready = 0; m.cycle = v.phase / (Math.PI * 2); m.turn = 0; m.low = crouch; m.sp = sp; m.side = v.side; m.sx = 1; m.sz = 0; m.ux = v.vx; m.uz = v.vz; m.fresh = true;
         } else {
             if (dt > 1e-4) {
                 const lim = (q: number) => Math.max(-13, Math.min(13, q)), fx = lim((v.vx - m.vx) / dt), fz = lim((v.vz - m.vz) / dt), c = Math.cos(v.dir), s = Math.sin(v.dir), k = Math.min(1, dt * 9), run = Math.min(1, Math.max(sp, m.sp) / 4);
@@ -761,9 +765,33 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         if (!want) { WAIT[0] = m.goal[0]; WAIT[1] = m.goal[1]; WAIT[2] = m.goal[2]; }
         return m.ready;
     }
+    /** En el ruck busca a quién tiene enfrente: si hay alguien, baja, le apoya el hombro y empuja. En el maul la pelota va en las manos y se va más alto. */
+    private lean(v: View, m: Memo, b: Flight | null) {
+        const c = Math.cos(v.dir), s = Math.sin(v.dir), k = Math.min(1, m.dt * 7); let want = 0, gap = 0;
+        if (b && b.holder < 0 && b.y < 0.6) for (const o of this.memo.values()) {
+            if (o.team === v.team || o.anim !== 'bind' || this.frame - o.frame > 1) continue;
+            const x = o.x - v.x, z = o.z - v.z, on = x * c + z * s, d = Math.abs(z * c - x * s);
+            if (on > 0.3 && on < 2.1 && d < 0.75 && (!want || on < gap)) { want = 1; gap = on; }
+        }
+        // Los dos se corren lo mismo, así que cada uno pone la mitad de lo que falta para tocarse.
+        m.press += (want - m.press) * k; m.nudge += ((want ? Math.max(-0.12, Math.min(0.38, (gap - 1.12) / 2)) : 0) - m.nudge) * k;
+        if (m.press < 0.01) m.press = 0; if (Math.abs(m.nudge) < 0.002) m.nudge = 0;
+    }
+    /** El hand-off: la mano libre va al pecho del que lo viene a buscar, lo empuja y lo suelta cuando queda atrás. */
+    private palm(v: View, m: Memo, local: (x: number, y: number, z: number) => V3) {
+        if (v.at < 0.02) m.foe = -1;
+        if (m.foe < 0) { let near = 1.7; for (const [i, o] of this.memo) { if (o.team === v.team || this.frame - o.frame > 1) continue; const d = Math.hypot(o.x - v.x, o.z - v.z), q = local(o.x, 1, o.z); if (d < near && q[0] > -0.3) { near = d; m.foe = i; } } }
+        const o = this.memo.get(m.foe); if (!o || this.frame - o.frame > 1) return;
+        const S = this.P[CLAV[1] + 1], q = local(o.spot[0], o.spot[1] + 0.04, o.spot[2]), d = Math.hypot(q[0] - S[0], q[2] - S[2]) || 1, back = 0.13 / d;
+        const w = ease(v.at / 0.08) * (1 - ease((v.at - 0.36) / 0.18)) * ease((1.25 - d) / 0.35) * ease((q[0] - S[0] + 0.55) / 0.35);
+        // Cuando ya no lo toca, el brazo no queda duro en el aire: se dobla y vuelve a la carrera.
+        const gone = ease((v.at - 0.14) / 0.14) * (1 - w), rest: V3 = [S[0] + 0.22, S[1] - 0.24, S[2] - 0.1];
+        if (gone > 0.01) this.reach(1, lerpV(this.P[CLAV[1] + 3], rest, gone), [-0.7, -0.5, -0.5]);
+        if (w > 0.01) this.reach(1, lerpV(this.P[CLAV[1] + 3], [q[0] - (q[0] - S[0]) * back, Math.max(q[1], this.M.suelo + 0.5), q[2] - (q[2] - S[2]) * back], w), [-0.3, -0.5, -0.8]);
+    }
     /** Las piernas del que empuja trabado: los pies atrás de la cadera, en puntas, con pasos cortos que acompañan lo que avanza o retrocede. */
-    private drive(m: Memo, v: View, k: number, far: number, work = 0) {
-        const { P, Q, rest } = this, deep = v.how ? v.hug : 0.62, S = 0.44, F = 0.62, go = Math.max(Math.min(1, m.sp / 0.25), work * 0.6);
+    private drive(m: Memo, v: View, k: number, far: number, work = 0, flat = 0.62) {
+        const { P, Q, rest } = this, deep = v.how ? v.hug : flat, S = 0.44, F = 0.62, go = Math.max(Math.min(1, m.sp / 0.25), work * 0.6);
         // Trabado en el scrum los pies no paran: pasos cortos en el lugar, cada uno a su ritmo.
         m.tread += ((m.sx < 0 ? -1 : 1) * far) / S + work * m.dt * (0.55 + ((v.i * 7) % 5) * 0.06); m.tread -= Math.floor(m.tread);
         for (const h of [0, 1]) {
@@ -804,7 +832,8 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                     if (cost < best) { best = cost; pick = id; gx = x; gy = y; gz = z; }
                 }
             }
-            const goal: V3 = pick < 0 ? [S[0] + 0.34, S[1] - 0.4, S[2] - e * 0.03] : local(gx, gy, gz), q = m.gripping ? Math.min(1, m.dt * 10) : 1, o = h * 3;
+            // Sin nadie de quién agarrarse, apoya las manos en los muslos, cerca de la rodilla.
+            const K = lerpV(P[THIGH[h]], P[THIGH[h] + 1], 0.72), goal: V3 = pick < 0 ? [K[0] + 0.05, K[1] + 0.09, K[2] + e * 0.02] : local(gx, gy, gz), q = m.gripping ? Math.min(1, m.dt * 10) : 1, o = h * 3;
             m.grip[h] = pick; for (let a = 0; a < 3; a++) m.goal[o + a] += (goal[a] - m.goal[o + a]) * q;
             this.reach(h, lerpV(P[CLAV[h] + 3], [m.goal[o], m.goal[o + 1], m.goal[o + 2]], k), [-0.3, -0.5, e]);
         }
