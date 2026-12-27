@@ -10,6 +10,8 @@ import type { Region } from '../data/regions.ts';
 import type { Zone } from './zones.ts';
 import { quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
 
+/** La tabla de una liga con conferencias: los primeros de cada una van arriba y después el resto, por puntos. */
+export function leadersUp(rows: Row[], of: string[][]): Row[] { const lead = new Set(of.map((z) => rows.find((r) => z.includes(r.id))?.id)); return [...rows.filter((r) => lead.has(r.id)), ...rows.filter((r) => !lead.has(r.id))]; }
 /** Una liga antes de jugarse. */
 export interface Tour {
     id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
@@ -17,11 +19,12 @@ export interface Tour {
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string;
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
     /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
+    /** Las conferencias, y cómo se llaman. */ conf?: { names: string[]; of: string[][] }; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string;
 }
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
     /** Los cruces por el título, de la primera ronda a la final. */ ko: Result[][];
-    /** Recién cuando termina. */ champion: string | null;
+    /** Recién cuando termina. */ champion: string | null; /** Los clasificados, del primero al último, si no salen solo de esta tabla. */ seeds?: string[];
 }
 /** Un cuadro en marcha: los cruces que siguen y los que esperan en la ronda de después. */
 export interface Ko { pairs: [string, string][]; byes: string[] }
@@ -44,14 +47,22 @@ export function stepKo(k: Ko, day: Result[]): Ko {
 export const koDays = (n: number) => Math.ceil(Math.log2(n));
 /** Cuántas fechas tienen los playoffs de una liga en la que clasifican `cut`. */
 export const cutDays = (cut: number) => (cut < 2 ? 0 : koDays(cut));
+/** Los playoffs de una liga, hasta `days` fechas. Con seis, los dos primeros esperan en la semifinal. */
+export function playKo(seeds: string[], days: number, game: (key: string, h: string, a: string) => Result): { ko: Result[][]; left: string[] } {
+    const ko: Result[][] = []; let left = seeds;
+    if (seeds.length === 6 && days > 0) { days--; const first = [[left[3], left[4]], [left[2], left[5]]].map(([h, a]) => game('ko6', h, a)); ko.push(first); left = [left[0], winnerOf(first[0]), left[1], winnerOf(first[1])]; }
+    else if (seeds.length >= 2 && seeds.length !== 6) left = seeded(left).flat();
+    while (left.length > 1 && days-- > 0) { const day: Result[] = []; for (let i = 0; i < left.length; i += 2) day.push(game(`ko${left.length}`, left[i], left[i + 1])); ko.push(day); left = day.map(winnerOf); }
+    return { ko, left };
+}
 /** Una liga jugada hasta donde va el año. `done`: de 0 a 1. Los playoffs también llevan su tiempo: nadie es campeón antes de que `done` llegue a 1. */
 export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string) => number, done: number): Around {
-    const all = t.rounds.length + (t.knockout ? 0 : cutDays(t.cut)), at = done >= 1 ? all : Math.min(all - 1, Math.round(all * done)), now = Math.min(t.rounds.length, at), lv = new Map(t.ids.map((id) => [id, level(id)]));
+    const all = t.rounds.length + (t.knockout || t.mix ? 0 : cutDays(t.cut)), at = done >= 1 ? all : Math.min(all - 1, Math.round(all * done)), now = Math.min(t.rounds.length, at), lv = new Map(t.ids.map((id) => [id, level(id)]));
     const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
     const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
     let results = play(t.rounds, 0);
     if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap) }; results = [...results, ...play(t.rounds, t.rounds.length - t.top + 1)]; }
-    const rows = table(sport, t.ids, results, false, t.gap), ko: Result[][] = [];
+    const flat = table(sport, t.ids, results, false, t.gap), rows = t.conf ? leadersUp(flat, t.conf.of) : flat, ko: Result[][] = [];
     let champion: string | null = null;
     if (t.knockout) {
         let next = openKo(t.ids);
@@ -59,13 +70,10 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
         if (!next.pairs.length) champion = next.byes[0];
         return { ...t, now: ko.length, results, rows: [], ko, champion };
     }
+    // Los playoffs cruzados se juegan aparte, cuando terminan las dos ligas.
+    if (t.mix) return { ...t, now, results, rows, ko, champion };
     if (now === t.rounds.length && rows.length) {
-        const n = t.cut === 6 ? 4 : t.cut;
-        let left = rows.slice(0, t.cut).map((r) => r.id), days = at - now;
-        // Con seis, los dos primeros esperan en la semifinal.
-        if (t.cut === 6 && days > 0) { days--; const first = [[left[3], left[4]], [left[2], left[5]]].map(([h, a]) => game('ko6', h, a, true)); ko.push(first); left = [left[0], winnerOf(first[0]), left[1], winnerOf(first[1])]; }
-        else if (n >= 2 && t.cut !== 6) left = seeded(left).flat();
-        while (left.length > 1 && days-- > 0) { const day: Result[] = []; for (let i = 0; i < left.length; i += 2) day.push(game(`ko${left.length}`, left[i], left[i + 1], true)); ko.push(day); left = day.map(winnerOf); }
+        const q = playKo(rows.slice(0, t.cut).map((r) => r.id), at - now, (key, h, a) => game(key, h, a, true)), left = q.left; ko.push(...q.ko);
         // Hasta la final no hay campeón. Sin playoffs, es el primero de la tabla.
         if (left.length < 2) champion = left[0] ?? rows[0].id;
     }

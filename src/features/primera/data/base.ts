@@ -6,7 +6,7 @@
 import type { Apodos } from './apellidos.ts';
 import { FIELDS, SHAPES, SYMBOLS, TONES, TOPS, type Badge } from './badges.ts';
 import type { Ground, Hour } from './ground.ts';
-import { isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
+import { MAX_CRUCE, type Fmt, isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
 import { FORMATIONS, originalClub, ovr, PATTERNS, POSITIONS, SKILL_KEYS, STARTERS, type Club, type Kit, type Player, type Pos, type Skills, type Sport, type Tactics } from './model.ts';
 import { known } from './names.ts';
 import { leerMolde, type Molde } from './molde.ts';
@@ -74,6 +74,17 @@ function readClub(sport: Sport, v: unknown, own: boolean): Club {
 }
 const uniq = <T extends { id: string }>(l: T[]) => { if (new Set(l.map((q) => q.id)).size !== l.length) throw new Mal('repetido'); return l; };
 
+/** Cómo se juega una liga. Cada club va en una sola conferencia, y el cruce es con una liga que existe. */
+function readFmt(q: Raw, clubs: string[], league: (v: unknown) => string, there: (v: string) => boolean): { fmt?: Fmt } {
+    const f: Fmt = some<Fmt>(q, {
+        laps: (v) => one(String(v), ['1', '2']) === '2' ? 2 : 1, cut: (v) => one(String(v), ['0', '2', '4', '6', '8']) && Number(v),
+        conf: (v) => { const c = obj(v), of = list(c.of, 4).map((z) => list(z, MAX_LIGA).map((x) => id(x, /^[\w-]{1,90}$/)).filter((x) => clubs.includes(x))), names = list(c.names, 4).map((t) => text(t, 40)), all = of.flat(); if (of.length < 2 || names.length !== of.length || new Set(all).size !== all.length) throw new Mal('conferencias'); return { names, of, cross: Math.round(num(c.cross, 0, MAX_LIGA)) }; },
+        cruce: (v) => { const c = obj(v); return { with: league(c.with), n: Math.round(num(c.n, 1, MAX_CRUCE)) }; },
+    });
+    if (f.cruce && !there(f.cruce.with)) delete f.cruce;
+    return Object.keys(f).length ? { fmt: f } : {};
+}
+
 const titular = (v: unknown) => (typeof v === 'string' && NOMBRE.test(v) ? v.slice(0, 40) : '');
 /** Abre una base. O entra entera o no entra. */
 export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why: string } {
@@ -102,7 +113,7 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
             const clubs = [...new Set(list(d.clubs, MAX_LIGA).map((c) => { const key = id(c, /^[\w-]{1,90}$/), club = teams.find((x) => x.id === key) ?? originalClub(sport, key); if (!club || club.gender !== gender) throw new Mal(`club ${key} en división`); return key; }))];
             if (clubs.length < LEAST) throw new Mal('división corta'); if (real && real.gender !== gender) throw new Mal('rama');
             // Una liga del juego cambiada sigue en su lugar.
-            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: { name: text(obj(d.cup).name, 40), with: list(obj(d.cup).with, 30).map(league).filter(there) } } : {}) };
+            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: { name: text(obj(d.cup).name, 40), with: list(obj(d.cup).with, 30).map(league).filter(there) } } : {}), ...(d.fmt ? readFmt(obj(d.fmt), clubs, league, (v) => there(v) && v !== mine[i]) : {}) };
         }));
         const torneo = q.torneo === undefined ? undefined : leerMolde(sport, obj(q.torneo), (key) => [...teams, ...edits].find((x) => x.id === key) ?? originalClub(sport, key), (t) => text(t, 40)) ?? undefined; if (q.torneo !== undefined && !torneo) throw new Mal('torneo');
         const foco = q.foco === undefined ? undefined : id(q.foco, GENTE); if (foco !== undefined && (edits.length + teams.length !== 1 || !edits.concat(teams)[0].squad?.some((p) => p.id === foco))) throw new Mal('jugador');

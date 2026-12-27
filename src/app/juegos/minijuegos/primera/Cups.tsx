@@ -7,7 +7,7 @@ import type { Kit } from '@/features/primera/data/model';
 import { CONTI_DAYS, contiBracket, contiGames, contiTables, inConti } from '@/features/primera/season/continental';
 import { LAND_NAME } from '@/features/primera/season/cupos';
 import { EURO_LAND, euroSide } from '@/features/primera/season/eurocopas';
-import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, HOW_MANY, localName, localRound, ME, plansOf, rounds, shieldOf, standings, titleCut, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, localName, localRound, ME, plansOf, rounds, shieldOf, standings, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career } from '@/features/primera/season/club';
 import { SHIELD } from '@/features/primera/season/escudo';
 import { nationalOf, qualified } from '@/features/primera/season/nacional';
 import { roundName, table, winnerOf, type Result, type Row } from '@/features/primera/season/league';
@@ -33,7 +33,7 @@ export function cupsOf(c: Career): CupState[] {
     const out: CupState[] = [], l = c.local, q = c.conti, cut = titleCut(c), mine = c.cup.pairs.some((p) => p.includes(ME)), wait = !!c.cup.byes?.includes(ME), ko = c.cup.ko ?? (c.cup.results.length ? [c.cup.results] : []);
     if (q && inConti(q, ME)) { const n = contiDone(c), stage = contiStage(Math.min(n, CONTI_DAYS - 1)); out.push({ id: 'conti', title: contiName(c), state: word(q.out, true, stage, false), on: !q.out, hint: '', next: n < CONTI_DAYS ? { name: stage, pairs: contiGames(q, n) } : null, ko: [] }); }
     if (l) { const on = !l.out && [...l.byes, ...l.pairs.flat()].includes(ME); out.push({ id: 'local', title: localName(c, c.div), state: word(l.out, on, localRound(c), l.byes.includes(ME)), on, hint: c.real ? `A un partido, con los clubes de: ${commonWith(c).join(', ')}.` : isReg(c, c.div) ? 'La juegan los clubes de tu grupo.' : 'La juegan los clubes de tu división.', next: l.pairs.length ? { name: localRound(c), pairs: l.pairs } : null, ko: names(l.ko, l.ko.length > 3 || l.ko[0]?.length === 2 ? 'Primera ronda' : undefined) }); }
-    if (!c.real || cut > 0) out.push({ id: 'copa', title: c.real ? `${divisionName(c.div, c)}: por el título` : cupName(c), state: c.real && !c.cup.pairs.length && !ko.length ? 'Se juega al terminar la liga' : word(c.cup.out, mine || wait, cupRound(c), wait), on: !c.cup.out && (mine || wait), hint: c.real ? `Entran los ${HOW_MANY[cut] ?? cut} primeros de la tabla. El campeón es el que gana la final.` : `${c.cup.size} clubes de ${homeName(c)}, de todas las divisiones, a un solo partido.`, next: c.cup.pairs.length ? { name: cupRound(c), pairs: c.cup.pairs } : null, ko: names(ko, ko.length && cut === 6 && c.real ? 'Cuartos de final' : undefined) });
+    if (!c.real || cut > 0) out.push({ id: 'copa', title: c.real ? (upByKo(c) ? `${divisionName(c.div, c)}: por el ascenso` : `${divisionName(c.div, c)}: por el título`) : cupName(c), state: c.real && !c.cup.pairs.length && !ko.length ? 'Se juega al terminar la liga' : word(c.cup.out, mine || wait, cupRound(c), wait), on: !c.cup.out && (mine || wait), hint: c.real ? `${whoEnters(c)} El campeón es el que gana la final.` : `${c.cup.size} clubes de ${homeName(c)}, de todas las divisiones, a un solo partido.`, next: c.cup.pairs.length ? { name: cupRound(c), pairs: c.cup.pairs } : null, ko: names(ko, ko.length && cut === 6 && c.real ? 'Cuartos de final' : undefined) });
     return out;
 }
 interface Teams { c: Career; name: (id: string) => string; kit: (id: string) => Kit; onTeam: (id: string) => void }
@@ -61,7 +61,7 @@ function Extra({ c, name, kit, onTeam }: Teams) {
 const extraState = (c: Career) => { const q = c.champs!; return q.out === 'Campeón' ? 'La ganaste' : q.out ? `Quedaste afuera: ${q.out.toLowerCase()}` : `Seguís en carrera: ${(cupStages(q)[c.cal.slice(0, c.day).filter((d) => d.k === 'campeones').length - (q.skip ?? 0)] ?? 'por jugar').toLowerCase()}`; };
 /** A qué copa por cupos se iría con el puesto de hoy. */
 function today(c: Career): string {
-    const pos = standings(c).findIndex((r) => r.id === ME) + 1, played = c.results.length > 0, to = copaFor(c, pos, false), cut = titleCut(c), won = pos <= cut ? titlePrizes(cut, (p) => copaFor(c, p, p === 1)) : [];
+    const pos = standings(c).findIndex((r) => r.id === ME) + 1, played = c.results.length > 0, to = copaFor(c, pos, false), cut = titleCut(c), won = pos <= cut && !mixOf(c) ? titlePrizes(cut, (p) => copaFor(c, p, p === 1)) : [];
     return won.length > 0 && played ? (won.length === 1 && !won[0].includes(':') ? `Con el puesto de hoy jugás los playoffs, y el año que viene, la ${won[0]}.` : `Con el puesto de hoy jugás los playoffs, y ahí se define el año que viene. ${won.join('. ')}.`) : to && played ? `Con el puesto de hoy, el año que viene jugás la ${to}.` : played ? 'Con el puesto de hoy no entrás el año que viene.' : cut > 0 ? 'El campeón de tu liga clasifica primero; después, el otro finalista, y el resto sale de la tabla.' : 'Los lugares del año que viene salen de la tabla de tu liga.';
 }
 /** Las copas, una por renglón, y al lado la que se eligió. */

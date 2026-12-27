@@ -9,6 +9,7 @@ import { eraName, ERAS, hasPast, oldOf } from '@/features/primera/data/eras';
 import { cuts } from '@/features/primera/data/past';
 import { canDraft, canEdit, canMove, canPath, clubOf, editTour, hasTier, MAX_DIVISION, ME, moveClubs, planDivision, plansOf, rosterOf, setDraft, setPath, shapeOfTour, type Career } from '@/features/primera/season/club';
 import { DRAFT_ROUNDS } from '@/features/primera/season/draft';
+import CruceField from './Cruce';
 import DivisionEditor, { type Taller } from './DivisionEditor';
 import { EmblemMark } from './emblem';
 import { Confirm, Sheet, Stepper } from './menu';
@@ -34,7 +35,7 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
     const drop = (id: string) => put(q.add.includes(id) ? { add: q.add.filter((x) => x !== id) } : { out: q.out.includes(id) ? q.out.filter((x) => x !== id) : [...q.out, id] });
     const add = (id: string) => { if (q.add.includes(id)) put({ add: q.add.filter((x) => x !== id) }); else if (size < MAX_DIVISION && !here.includes(id)) put({ add: [...q.add, id] }); };
     const save = () => {
-        const e = { league: was.league, ...(era ? { title: eras.find((x) => x.id === era)?.title ?? leagueById(c.sport, was.league)?.name } : {}), fmt: { laps: q.laps as 1 | 2, ...(top ? { cut } : {}), ...(conf || was.conf ? { conf } : {}) }, ...(q.up !== null ? { up: q.up } : {}), ...(q.down !== null ? { down: q.down } : {}), add: q.add, out: q.out, ...(q.add.some((id) => squads[id]) ? { squads: Object.fromEntries(q.add.filter((id) => squads[id]).map((id) => [id, rosterOf(c.sport, squads[id], findClub(c.sport, id)?.tactics?.formation ?? 'xv')])) } : {}) }, o = editTour(c, e);
+        const e = { league: was.league, ...(era ? { title: eras.find((x) => x.id === era)?.title ?? leagueById(c.sport, was.league)?.name } : {}), fmt: { laps: q.laps as 1 | 2, cut, ...(conf || was.conf ? { conf } : {}), ...(q.cruce || was.cruce ? { cruce: q.cruce } : {}) }, ...(q.up !== null ? { up: q.up } : {}), ...(q.down !== null ? { down: q.down } : {}), add: q.add, out: q.out, ...(q.add.some((id) => squads[id]) ? { squads: Object.fromEntries(q.add.filter((id) => squads[id]).map((id) => [id, rosterOf(c.sport, squads[id], findClub(c.sport, id)?.tactics?.formation ?? 'xv')])) } : {}) }, o = editTour(c, e);
         onChange(o); setQ(shapeOfTour(o)); setSaid(later ? `Guardado. Cambia en la temporada ${c.season + 1}.` : 'Guardado. Ya se juega así.');
     };
     // Copiar un formato de antes: quiénes jugaban, las conferencias y los playoffs.
@@ -62,10 +63,11 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
                 {open ? <div className={n.form}>
                     <p className={s.note}>{later ? `La temporada ya empezó: lo que cambies vale desde la ${c.season + 1}.` : 'La temporada no empezó: lo que cambies vale enseguida.'}</p>
                     {eras.length > 0 && <Stepper label="Formato de qué año" value={era} onChange={copyEra} options={[{ id: '', label: 'El de ahora' }, ...eras.map((x) => ({ id: x.id, label: eraName(x) }))]} />}
-                    {top && size >= 8 && <Stepper label="Conferencias" value={String(conf?.of.length ?? 0)} onChange={(v) => split(Number(v))} options={[0, 2, 3, 4].filter((x) => x * 3 <= size).map((x) => ({ id: String(x), label: x ? String(x) : 'Una sola tabla' }))} />}
+                    {size >= 6 && <Stepper label="Conferencias" value={String(conf?.of.length ?? 0)} onChange={(v) => split(Number(v))} options={[0, 2, 3, 4].filter((x) => x * 3 <= size).map((x) => ({ id: String(x), label: x ? String(x) : 'Una sola tabla' }))} />}
                     {conf && <><Stepper label="Contra cada una de las otras" value={String(Math.min(conf.cross, most))} onChange={(v) => put({ conf: { ...conf, cross: Number(v) } })} options={Array.from({ length: most + 1 }, (_, x) => ({ id: String(x), label: x ? `${x} ${x === 1 ? 'partido' : 'partidos'}` : 'Ninguno' }))} /><p className={s.note}>{confText(conf, q.laps)}</p><button type="button" className={s.alt} onClick={() => setZoning(true)}>Repartir los equipos</button></>}
                     <Stepper label={conf ? 'Dentro de la conferencia' : 'Todos contra todos'} value={String(q.laps)} onChange={(v) => put({ laps: Number(v) as 1 | 2 })} options={[{ id: '1', label: 'Una vez' }, { id: '2', label: 'Ida y vuelta' }]} />
-                    {top && <><Stepper label="Clasifican a playoffs" value={String(cut)} onChange={(v) => put({ cut: Number(v) })} options={options.map((x) => ({ id: String(x), label: x ? `${x} de ${size}` : 'Sin playoffs' }))} /><p className={s.note}>{cutText(cut)}</p></>}
+                    {!q.cruce && <><Stepper label="Clasifican a playoffs" value={String(cut)} onChange={(v) => put({ cut: Number(v) })} options={options.map((x) => ({ id: String(x), label: x ? `${x} de ${size}` : 'Sin playoffs' }))} /><p className={s.note}>{!top && !cut ? 'Sin playoffs: asciende el primero de la tabla.' : cutText(cut)}{!top && cut ? ' Asciende el que los gana.' : ''}</p></>}
+                    <CruceField sport={c.sport} league={was.league} zone={c.real!.zone} gender={c.gender} up={top ? null : c.real!.tiers[c.real!.tiers[c.div].up].id} size={size} value={q.cruce} onChange={(cruce) => put({ cruce })} names={Object.fromEntries(c.real!.tiers.map((t) => [t.id, t.name]))} />
                     {q.up !== null && <Stepper label="Ascienden" value={String(q.up)} onChange={(v) => put({ up: Number(v) })} options={[0, 1, 2, 3].map((x) => ({ id: String(x), label: x ? String(x) : 'Nadie' }))} />}
                     {q.down !== null && <Stepper label="Descienden" value={String(q.down)} onChange={(v) => put({ down: Number(v) })} options={[0, 1, 2, 3].map((x) => ({ id: String(x), label: x ? String(x) : 'Nadie' }))} />}
                     <div className={s.actions}><button type="button" className={s.go} disabled={!dirty || few} onClick={save}>{few ? `Hacen falta ${MIN} clubes` : dirty ? 'Guardar los cambios' : 'Sin cambios'}</button>{dirty && <button type="button" className={s.alt} onClick={() => { setQ(was); setEra(''); setSaid(''); }}>Deshacer</button>}</div>

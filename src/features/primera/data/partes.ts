@@ -53,7 +53,7 @@ export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado 
         ...mine.map((c): Suelto => ({ clase: 'club', id: c.id, nombre: c.name, de: c, pieza: { ...nada, ...con([c.id]) } })),
         ...creados(mio).map(({ club: c, p }): Suelto => ({ clase: 'jugador', id: p.id, nombre: `${p.first} ${p.last}`.trim(), de: c, pieza: { ...con([c.id]), foco: p.id } })),
         // Si colgaba de otra división armada acá, del otro lado queda como una liga aparte.
-        ...mio.divisions.map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter(real) } } : {}) }] } })),
+        ...mio.divisions.map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter(real) } } : {}), ...(d.fmt?.cruce && !real(d.fmt.cruce.with) ? { fmt: { ...d.fmt, cruce: undefined } } : {}) }] } })),
         ...leagues.flatMap((l): Suelto[] => { const torneo = l.sport === sport ? moldeDe(l, club) : null; return torneo ? [{ clase: 'torneo', id: l.id, nombre: l.name, de: torneo.teams[0], pieza: { ...con(l.teams), torneo } }] : []; }),
         ...(uno ? [{ clase: 'nombres', id: 'nombres', nombre: '', de: club(uno)!, pieza: { ...nada, nombres } } satisfies Suelto] : []),
     ].filter((x) => x.de);

@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { HOME_LEAGUE, leagueById, LEAGUES, LEAST, OWN_DIVISION, systemOf, type OwnDivision } from '../data/leagues.ts';
+import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, systemOf, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -14,7 +14,7 @@ import { clamp, findClub, levelAs, rawFor, type Gender, type Player, type Sport 
 import { allowed, cupAfter, cupFor, cupRivals, type Path } from './clubcups.ts';
 import { openCupos, placeFor, SIDE_NAME, type Cupos } from './cupos.ts';
 import { euroPlace, euroRivals, type Euro } from './eurocopas.ts';
-import { fixture } from './league.ts';
+import { fixture, winnerOf, type Result, type Row } from './league.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
 export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number }
@@ -34,8 +34,7 @@ export interface Real {
     /** Las divisiones armadas a mano que entran o salen el año que viene. */ plan?: { add: OwnDivision[]; out: string[] };
     /** El plantel con el que un equipo propio juega este torneo, si se lo eligió por región. */ squads?: Record<string, Roster>;
 }
-/** El formato de una liga cuando se lo cambia: veces que se enfrentan y cuántos juegan por el título (cero, gana la tabla). */
-export interface Fmt { laps?: 1 | 2; cut?: number; /** Las conferencias. Null, si se las sacó. */ conf?: Conf | null }
+export type { Fmt };
 export interface Common { name: string; in: string[]; far: string[] }
 /** Las copas en común que tocan a esa pirámide, según el catálogo de hoy. */
 export function commonCups(sport: Sport, tiers: Tier[]): Common[] {
@@ -63,8 +62,41 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
     const home: Record<string, string> = {};
     sys.forEach((l, i) => { if (below(tiers, i).length > 1) for (const id of l.clubs) if (HOME_LEAGUE[id]) home[id] = HOME_LEAGUE[id]; });
-    const cups = commonCups(sport, tiers);
-    return { real: { zone: sys[0].zone, tiers, short, land, home, ...(cups.length ? { cups } : {}), est: sys.some((l) => l.est), ...(format.cut && !era ? { cut: format.cut } : {}), ...(era ? { fmt: { [league]: { laps: era.laps, cut: era.cut, ...(era.conf ? { conf: structuredClone(era.conf) } : {}) } } } : {}), ...(format.path ? { path: format.path } : {}) }, divs };
+    const cups = commonCups(sport, tiers), fmt = Object.fromEntries(sys.flatMap((l): [string, Fmt][] => { const f = era && l.id === league ? { laps: era.laps, cut: era.cut, ...(era.conf ? { conf: structuredClone(era.conf) } : {}) } : fmtOf(sport, l.id, tiers.map((t) => t.id), era ? league : undefined); return f ? [[l.id, f]] : []; }));
+    return { real: { zone: sys[0].zone, tiers, short, land, home, ...(cups.length ? { cups } : {}), est: sys.some((l) => l.est), ...(format.cut && !era ? { cut: format.cut } : {}), ...(Object.keys(fmt).length ? { fmt } : {}), ...(format.path ? { path: format.path } : {}) }, divs };
+}
+/** Una liga de afuera, con los clubes que existen. */
+export function farIn(sport: Sport, id: string): Far | undefined { const l = farOf(sport, id); return l && { ...l, clubs: l.clubs.filter((q) => findClub(sport, q)) }; }
+/** El formato con el que arranca una liga del catálogo en una carrera que juega `tiers`. `not`: con esa no se cruza. */
+export function fmtOf(sport: Sport, id: string, tiers: string[], not?: string): Fmt | null {
+    const { cruce: _c, ...rest } = structuredClone(leagueById(sport, id)?.fmt ?? {}); void _c; const q = crosses(sport).get(id), on = q && q.with !== not ? { cruce: { ...q, ...(tiers.includes(q.with) ? {} : { far: farIn(sport, q.with) }) } } : {}, f: Fmt = { ...rest, ...on };
+    return Object.keys(f).length ? f : null;
+}
+/** Con quién cruza los playoffs una división: la posición de la otra, o -1 si es de otra pirámide, y cuántos entran de cada una. */
+export interface Mix { id: string; at: number; n: number; far?: Far }
+/** Los cruces de cada división. Cada una se cruza con una sola, y tiene que haber clubes de los dos lados. */
+export function mixes(real: Real, divs: string[][]): (Mix | null)[] {
+    const out: (Mix | null)[] = real.tiers.map(() => null); if (!real.fmt || real.noa) return out;
+    const used = new Set<string>(), all = new Set(divs.flat());
+    real.tiers.forEach((t, i) => {
+        const q = real.fmt![t.id]?.cruce; if (!q || used.has(t.id) || used.has(q.with) || !divs[i].length) return;
+        const at = real.tiers.findIndex((x) => x.id === q.with), far = at < 0 && q.far ? { ...q.far, clubs: q.far.clubs.filter((id) => !all.has(id)) } : undefined, size = at >= 0 ? divs[at].length : far?.clubs.length ?? 0;
+        if (at === i || size < LEAST) return;
+        const n = Math.max(1, Math.min(q.n, MAX_CRUCE, size - 1, divs[i].length - 1));
+        out[i] = { id: q.with, at, n, ...(far ? { far } : {}) }; used.add(t.id); used.add(q.with); if (at >= 0) out[at] = { id: t.id, at: i, n };
+    });
+    return out;
+}
+/** Los clasificados de dos ligas que se cruzan, del primero al último: los dos punteros, los dos segundos y así. En la primera ronda nadie juega con uno de la suya. */
+export function crossSeeds(a: Row[], b: Row[], n: number): string[] {
+    const per = (r?: Row) => (r ? r.pts / Math.max(1, r.pj) : 0), [x, y] = [a, b].sort((p, q) => per(q[0]) - per(p[0]) || (p[0]?.id ?? '').localeCompare(q[0]?.id ?? ''));
+    return Array.from({ length: n }, (_, i) => [x[i], y[i]]).flat().filter(Boolean).map((r) => r.id);
+}
+/** Una tabla según cómo terminaron los playoffs: el campeón, el otro finalista y después el resto. Los que no son de ahí no cuentan. */
+export function byRun(ids: string[], ko: Result[][] | undefined): string[] {
+    const end = ko?.at(-1); if (end?.length !== 1) return ids;
+    const w = winnerOf(end[0]), two = [w, end[0].h === w ? end[0].a : end[0].h].filter((id) => ids.includes(id));
+    return [...two, ...ids.filter((id) => !two.includes(id))];
 }
 /** Las divisiones que ascienden a `i`. */
 export const below = (tiers: Tier[], i: number): number[] => tiers.flatMap((t, k) => (t.up === i ? [k] : []));
@@ -83,11 +115,13 @@ export function climbs(tiers: Tier[], divs: string[][], i: number): number {
     if (up < 0) return 0;
     return below(tiers, up).length > 1 ? 1 : drops(tiers, divs, up);
 }
-/** Cuántos de la división más alta juegan por el título: los que se eligieron, o cuatro. Cero, si define la tabla. */
-export const playoffs = (real: Real, divs: string[][], i: number): number => { const n = divs[i].length, own = real.fmt?.[real.tiers[i].id]?.cut; if (real.noa) return n ? FORMAT[i].cut : 0; if (own !== undefined && real.tiers[i].up < 0) return own && Math.min(own, ...cuts(n).slice(-1)); return real.tiers[i].up >= 0 ? 0 : real.cut ? Math.min(real.cut, ...cuts(n).slice(-1)) : n >= 6 ? 4 : 0; };
+/** Cuántos juegan los playoffs de esa división: con los cruzados, los de las dos ligas. Cero, si define la tabla. */
+export const playoffs = (real: Real, divs: string[][], i: number): number => (mixes(real, divs)[i]?.n ?? 0) * 2 || ownCut(real, divs, i);
+/** Cuántos entran si se juegan solo entre los de la división: los que se eligieron o, en la más alta, cuatro. */
+export const ownCut = (real: Real, divs: string[][], i: number): number => { const n = divs[i].length, own = real.fmt?.[real.tiers[i].id]?.cut; if (real.noa) return n ? FORMAT[i].cut : 0; if (own !== undefined) return own && Math.min(own, ...cuts(n).slice(-1)); return real.tiers[i].up >= 0 ? 0 : real.cut ? Math.min(real.cut, ...cuts(n).slice(-1)) : n >= 6 ? 4 : 0; };
 /** Las conferencias de esa división con los clubes que la juegan hoy. El que no está en ninguna va a la más chica. Null, si es una sola tabla. */
 export function confOf(real: Real, ids: string[], i: number): Conf | null {
-    const q = real.tiers[i]?.up < 0 ? real.fmt?.[real.tiers[i].id]?.conf : null; if (!q) return null;
+    const q = real.tiers[i] && real.fmt?.[real.tiers[i].id]?.conf; if (!q) return null;
     const o = fitConf(q, ids); return o.of.length > 1 ? o : null;
 }
 /** Las mismas conferencias, con esos clubes. */
@@ -109,21 +143,31 @@ export function drawConf(sport: Sport, ids: string[], n: number, cross: number):
 /** Cuántas veces se enfrentan todos: ida y vuelta, el doble en las ligas muy chicas, una sola si se eligió la corta. */
 export const laps = (real: Real, n: number, id?: string) => (id && real.fmt?.[id]?.laps) || (n <= 5 ? 4 : n > 10 && real.short ? 1 : 2);
 
+/** Dos divisiones que cruzaron los playoffs, y cómo terminaron todos los que los jugaron. */
+export interface Mixed { of: [number, number]; order: string[] }
+/** Quiénes suben a `i` donde varias ligas ascienden a la misma. Los campeones pelean los lugares; si dos cruzaron los playoffs, de ahí sube el que los ganó y, si queda lugar, el otro finalista. */
+export function rise(real: Real, divs: string[][], orders: string[][], i: number, me: string, level: (id: string) => number, mixed: Mixed[] = []): { q: number; id: string }[] {
+    const kids = below(real.tiers, i), here = mixed.filter((m) => m.of.every((q) => kids.includes(q))), from = (id: string) => kids.find((q) => divs[q].includes(id))!, first = (id: string) => here.some((m) => m.order[0] === id) || kids.some((q) => !here.some((m) => m.of.includes(q)) && orders[q][0] === id);
+    // El campeón propio sube siempre, también desde una división donde nadie más tendría lugar.
+    const n = drops(real.tiers, divs, i) || Number(kids.length > 1 && first(me));
+    // La que ya se quedó con pocos clubes no manda a nadie.
+    const units = [...here.map((m) => m.order.slice(0, 2).map((id) => ({ q: from(id), id }))), ...kids.filter((q) => !here.some((m) => m.of.includes(q))).map((q) => [{ q, id: orders[q][0] }])].map((l) => l.filter((e) => divs[e.q].length > FEW || e.id === me));
+    const sort = (l: { q: number; id: string }[]) => l.sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id));
+    return [...sort(units.flatMap((l) => l.slice(0, 1))), ...sort(units.flatMap((l) => l.slice(1)))].slice(0, n);
+}
 /** Las divisiones después de los cruces. `orders`: cada una por posición. `me` asciende siempre que sale campeón. */
-export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number): string[][] {
+export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number, mixed: Mixed[] = []): string[][] {
     const out = divs.map((d) => d.slice()), { tiers } = real;
     const move = (id: string, a: number, b: number) => { out[a] = out[a].filter((q) => q !== id); out[b].push(id); };
     tiers.forEach((_, i) => {
-        // El campeón propio sube siempre, también desde una división donde nadie más tendría lugar.
-        const kids = below(tiers, i), n = drops(tiers, divs, i) || Number(kids.length > 1 && kids.some((q) => orders[q][0] === me));
+        const kids = below(tiers, i), champs = kids.length > 1 ? rise(real, divs, orders, i, me, level, mixed) : [], n = kids.length > 1 ? champs.length : drops(tiers, divs, i);
         if (!n) return;
         const down = orders[i].slice(-n);
         if (kids.length === 1) { for (const id of orders[kids[0]].slice(0, n)) move(id, kids[0], i); for (const id of down) move(id, i, kids[0]); return; }
-        // Los campeones de cada liga pelean los lugares; el que ya se quedó con pocos clubes no manda a nadie.
-        const champs = kids.filter((q) => divs[q].length > FEW || orders[q][0] === me).map((q) => ({ q, id: orders[q][0] })).sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id)).slice(0, n);
         for (const { q, id } of champs) { real.home[id] = tiers[q].id; move(id, q, i); }
-        for (const id of down.slice(-champs.length)) {
-            const at = tiers.findIndex((t) => t.id === real.home[id]), to = kids.includes(at) ? at : kids.slice().sort((a, b) => out[a].length - out[b].length || a - b)[0];
+        for (const id of down) {
+            // Con playoffs cruzados pueden subir dos de la misma liga: el que baja va a la que quedó más corta.
+            const at = tiers.findIndex((t) => t.id === real.home[id]), least = kids.slice().sort((a, b) => out[a].length - out[b].length || a - b)[0], to = kids.includes(at) && !(mixed.some((m) => m.of.includes(at)) && out[at].length > out[least].length + 1) ? at : least;
             real.home[id] = tiers[to].id; move(id, i, to);
         }
     });
