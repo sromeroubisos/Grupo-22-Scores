@@ -40,6 +40,32 @@ export function parseHuman(buf: ArrayBuffer): { meta: Meta; mesh: HumanMesh } {
     const o = 4 + len, v = new Uint8Array(buf, o, meta.n * HSTRIDE), i = new Uint16Array(buf.slice(o + meta.n * HSTRIDE, o + meta.n * HSTRIDE + meta.t * 2));
     return { meta, mesh: { v, i } };
 }
+const SIN_SOMBRA: number[] = [PART.eye, PART.brow, PART.lace];
+/**
+ * El mismo cuerpo con muchos menos triángulos, para lo que se ve borroso: la sombra en el piso. Usa los mismos vértices; solo cambia quién se une con quién.
+ * Junta los que caen en un mismo cubito y son del mismo hueso y la misma prenda, y tira los triángulos que quedaron aplastados.
+ */
+export function silueta(m: HumanMesh, cubos = 24): Uint16Array {
+    const d = new DataView(m.v.buffer, m.v.byteOffset, m.v.byteLength), n = m.v.byteLength / HSTRIDE, y = (k: number) => d.getInt16(k * HSTRIDE + 2, true);
+    let lo = Infinity, hi = -Infinity; for (let k = 0; k < n; k++) { lo = Math.min(lo, y(k)); hi = Math.max(hi, y(k)); }
+    const lado = Math.max(1, (hi - lo) / cubos), groups = new Map<string, number[]>(), rep = new Uint16Array(n);
+    for (let k = 0; k < n; k++) {
+        const o = k * HSTRIDE; let hueso = 0; for (let q = 1; q < 4; q++) if (m.v[o + 20 + q] > m.v[o + 20 + hueso]) hueso = q;
+        const id = [0, 2, 4].map((q) => Math.floor(d.getInt16(o + q, true) / lado)).join() + `,${m.v[o + 16 + hueso]},${m.v[o + 27]}`, had = groups.get(id); if (had) had.push(k); else groups.set(id, [k]);
+    }
+    for (const l of groups.values()) {
+        const c = [0, 2, 4].map((q) => l.reduce((a, k) => a + d.getInt16(k * HSTRIDE + q, true), 0) / l.length); let best = l[0], near = Infinity;
+        for (const k of l) { const far = [0, 2, 4].reduce((a, q, i) => a + (d.getInt16(k * HSTRIDE + q, true) - c[i]) ** 2, 0); if (far < near) { near = far; best = k; } }
+        for (const k of l) rep[k] = best;
+    }
+    const out: number[] = [], seen = new Set<string>();
+    for (let t = 0; t < m.i.length; t += 3) {
+        if (SIN_SOMBRA.includes(m.v[m.i[t] * HSTRIDE + 27] >> 4)) continue;
+        const a = rep[m.i[t]], b = rep[m.i[t + 1]], c = rep[m.i[t + 2]]; if (a === b || b === c || a === c) continue;
+        const id = [a, b, c].sort((p, q) => p - q).join(); if (seen.has(id)) continue; seen.add(id); out.push(a, b, c);
+    }
+    return new Uint16Array(out);
+}
 export const HUMAN_DIR = '/juegos/primera/';
 /** Los archivos de cada nivel: el celular baja solo los livianos. */
 export function humanFiles(sex: 'm' | 'f', level: 0 | 1 | 2) {

@@ -10,7 +10,7 @@ import { rgb } from '../data/model.ts';
 import { GRADE, GROW, hourOf, TURF, usualClub, usualFill, type Ground, type Stand } from '../data/ground.ts';
 import { lookOf } from '../data/faces.ts';
 import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
-import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, type Human } from './human.ts';
+import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, silueta, type Human } from './human.ts';
 import { FINISH, Post } from './post.ts';
 import { gfs, GVS, POOL } from './cancha.ts';
 import { BRUMA, EMPAPA, FRIO, Lluvia, MANCHA, MOJADO, nublado, TAPADO } from './lluvia.ts';
@@ -537,9 +537,10 @@ export class Scene {
     }
     /** El cuerpo con modelo, en el detalle pedido o el que haya bajado. */
     private personMesh(want: number) {
-        const have = this.human!.mesh; let q = want as 0 | 1 | 2; if (q < 0) q = 0; while (q > 0 && !have[q]) q--;
+        // El -1 es la silueta: el cuerpo liviano, para las sombras del piso.
+        const have = this.human!.mesh; let q = want as -1 | 0 | 1 | 2; while (q > 0 && !have[q as 0]) q--;
         const had = this.people.get(q); if (had) return had;
-        const gl = this.gl, g = have[q as 0 | 1 | 2]!, vao = gl.createVertexArray()!, F = HSTRIDE;
+        const gl = this.gl, base = have[Math.max(0, q) as 0 | 1 | 2]!, g = q < 0 ? { v: base.v, i: silueta(base) } : base, vao = gl.createVertexArray()!, F = HSTRIDE;
         gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
         for (let l = 0; l < 6; l++) gl.enableVertexAttribArray(l);
         gl.vertexAttribPointer(0, 3, gl.SHORT, true, F, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, F, 8); gl.vertexAttribPointer(2, 2, gl.SHORT, true, F, 12);
@@ -791,11 +792,11 @@ export class Scene {
             gl.uniform3fv(D.u('rest'), [...q[14], ...q[15], ...q[18], ...q[19]]); gl.uniform1fv(D.u('leg'), H.muslo); gl.uniform3fv(D.u('eyes'), [q[22][0] + 0.19, q[22][1] - 0.06, 0]);
         }
         const group = (m: { vao: WebGLVertexArrayObject; n: number }, from: number, count: number) => { if (count <= 0) return; if (this.human) gl.uniform1i(D.u('base'), from); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, count); };
-        const people = (cast = false) => {
+        const people = (cast = false, floor = false) => {
             if (!rig.n) return;
             if (!this.human) { group(this.bodyMesh(tier.body), 0, rig.n); return; }
-            if (cast) { group(this.personMesh(0), 0, rig.n); return; }
-            const k = Math.min(rig.n, tier.near); group(this.personMesh(tier.body), 0, k); group(this.personMesh(tier.body - 1), k, rig.n - k);
+            if (cast) { group(this.personMesh(floor ? -1 : 0), 0, rig.n); return; }
+            const k = Math.min(rig.n, tier.near); group(this.personMesh(tier.body), 0, k); group(this.personMesh(Math.max(0, tier.body - 1)), k, rig.n - k);
         };
         for (const id of Object.keys(out) as MeshId[]) this.upload(id, out);
         const finish = FINISH[this.quality];
@@ -837,7 +838,7 @@ export class Scene {
             this.cast.open(c.width / (tier.fine > 1 ? 2 : 3), c.height / (tier.fine > 1 ? 2 : 3)); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
             [...lamps, null].forEach((lamp, i) => {
                 const at = lamp ? i : 3; gl.colorMask(at === 0, at === 1, at === 2, at === 3);
-                for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 2); gl.uniform1f(g.u('dark'), lamp ? (this.bright ? 0.2 : 0.1) : 2.1); gl.uniform3fv(g.u('L'), lamp ?? [0, 1, 0]); if (g === P) { for (const id of parts) this.run(id, out); if (lamp) { fixed('c', ['limb', 'box']); fixed('pw'); fixed('pe'); } } else people(true); }
+                for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 2); gl.uniform1f(g.u('dark'), lamp ? (this.bright ? 0.2 : 0.1) : 2.1); gl.uniform3fv(g.u('L'), lamp ?? [0, 1, 0]); if (g === P) { for (const id of parts) this.run(id, out); if (lamp) { fixed('c', ['limb', 'box']); fixed('pw'); fixed('pe'); } } else people(true, true); }
             });
             gl.colorMask(true, true, true, true); gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); this.cast.done(8);
             for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 0); gl.uniform3fv(g.u('L'), li.L); }
@@ -883,7 +884,7 @@ export class Scene {
         gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
         if (!mask) lamps.forEach((lamp, i) => {
             gl.stencilMask(1 << i); gl.stencilFunc(gl.NOTEQUAL, 1 << i, 1 << i);
-            for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 1); gl.uniform1f(g.u('dark'), dark); gl.uniform3fv(g.u('L'), lamp); if (g === P) for (const id of parts) this.run(id, out); else people(true); }
+            for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 1); gl.uniform1f(g.u('dark'), dark); gl.uniform3fv(g.u('L'), lamp); if (g === P) for (const id of parts) this.run(id, out); else people(true, true); }
         });
         gl.stencilMask(255); gl.disable(gl.STENCIL_TEST);
         gl.useProgram(D.p); gl.uniform1f(D.u('shadow'), 0); gl.uniform3fv(D.u('L'), li.L);

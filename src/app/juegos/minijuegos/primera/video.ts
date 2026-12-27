@@ -1,5 +1,6 @@
 /* Cámara y calidad: son del dispositivo, no de la partida, así que van en su propia clave. */
 import { CAMERAS, type CamId, type Quality } from '@/features/primera/render/scene';
+import type { Ritmo } from './ajuste';
 
 export type QualityPref = Quality | 'auto';
 /** Los cambios en el partido: los hace el juego solo, los recomienda, o los pedís vos desde la pausa. */
@@ -46,6 +47,12 @@ export function loadVideo(): Video {
 export function storeVideo(v: Video) {
     try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* sin acceso: vale para este partido */ }
 }
+const RITMO = 'g22-primera-ritmo';
+/** Lo que este equipo aguantó la última vez: el partido siguiente arranca ahí, sin volver a trabarse mientras lo averigua. */
+export function loadRitmo(): Ritmo | null {
+    try { const q = JSON.parse(localStorage.getItem(RITMO) ?? 'null') as Partial<Ritmo> | null; return q && (q.quality === 'baja' || q.quality === 'media' || q.quality === 'alta') && Number.isFinite(q.res) ? { quality: q.quality, res: q.res! } : null; } catch { return null; }
+}
+export function storeRitmo(a: Ritmo) { try { localStorage.setItem(RITMO, JSON.stringify({ quality: a.quality, res: a.res })); } catch { /* sin acceso: se averigua cada vez */ } }
 /** Por dónde empieza la calidad automática; después se corrige midiendo. */
 export function guess(coarse: boolean): Quality {
     const n = navigator as Navigator & { deviceMemory?: number }, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory ?? 8;

@@ -15,7 +15,7 @@ import { drawEmblem } from '@/features/primera/render/emblem';
 import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useEscala } from './escala';
 import { useQuietMusic } from './music';
-import { Ajuste, densidad } from './ajuste';
+import { Ajuste, arranque, densidad } from './ajuste';
 import { quieto } from './paso';
 import { keepLean, leanOf } from './ritmo';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
@@ -23,7 +23,7 @@ import { Crest, Radio, SIDEWAYS, useBack } from './ui';
 import Vestuario from './Vestuario';
 import Lineup from './Lineup';
 import { Destacados } from './Numeros';
-import { SLOWS, SUBS, type SubsPref, BODY, guess, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
+import { SLOWS, SUBS, type SubsPref, BODY, guess, loadRitmo, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeRitmo, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
 import { AYUDAS, marcarVista, olvidarVistas, situacion, yaVistas, type Ayuda } from './ayudas';
 import { nombreDe, rotulo, situacionDe, haceEn, type Accion, type Pie, type Situacion } from '@/features/primera/match/mando';
 import { apretados, elMando, enUso, laMarca, navegar, usarJoystick } from './joystick';
@@ -327,7 +327,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const touchy = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // Se acomoda en los partidos de verdad: ni en la práctica, ni en el tutorial, ni en el desafío del día, que es igual para todos.
         const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut;
-        const start: Quality = vid.current.quality === 'auto' ? guess(touchy) : vid.current.quality;
+        const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo())); };
+        const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality), start: Quality = primero.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
         const m = createMatch(sport, plus && human === 1 ? reforzado(A, plus) : A, plus && human === 0 ? reforzado(B, plus) : B, { seed, seconds, difficulty, human, knockout, tryPts, practice: drill, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
         match.current = m;
@@ -356,12 +357,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         if (guide) teach(lessonAt.current);
         let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
 
-        let fit = new Ajuste(start), asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0;
+        let fit = primero, asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0;
         const tune = (dt: number) => {
             const want = vid.current.quality;
-            if (want !== asked) { asked = want; fit = new Ajuste(want === 'auto' ? guess(touchy) : want); scene.quality = fit.quality; people(scene.quality); size(); return; }
+            if (want !== asked) { asked = want; fit = want === 'auto' ? auto() : new Ajuste(want); scene.quality = fit.quality; people(scene.quality); size(); return; }
             if (want !== 'auto' || document.hidden) return;
-            if (fit.paso(dt)) { scene.quality = fit.quality; size(); }
+            if (fit.paso(dt)) { scene.quality = fit.quality; size(); if (fit.firme) storeRitmo(fit); }
         };
         const size = () => {
             // Lo que ocupa de verdad en la pantalla. Se compara el área porque en el celular parado está girado.
@@ -494,9 +495,9 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             if (dead) return;
             raf = requestAnimationFrame(frame);
             if (fit.cada > 1 && ++turnOf % fit.cada) return;
-            const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+            const real = (now - prev) / 1000, dt = Math.min(0.1, real); prev = now;
             poll();
-            if (!paused.current) tune(dt);
+            if (!paused.current && !sim.current) tune(real);
             if (sim.current && !m.over) {
                 // Lo que falta, sin mirarlo: las dos partes las juega la computadora.
                 m.human = -1; m.opt.human = -1; m.ctl = -1; rp = null; const end = performance.now() + 40;

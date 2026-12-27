@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Ajuste, densidad } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
+import { Ajuste, arranque, densidad } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
 import { batches, dressOf, type View } from '../render/figure.ts';
-import { Crew, parseHuman } from '../render/human.ts';
+import { Crew, HSTRIDE, parseHuman, silueta } from '../render/human.ts';
 import { aLaVista } from '../render/recorte.ts';
 import { CLUBS } from '../data/model.ts';
 
@@ -44,6 +44,22 @@ test('el detalle perdido por un rato malo se recupera una sola vez', () => {
 test('en el límite, la resolución no va y viene', () => {
     const a = new Ajuste('media'), cost = (q: Ajuste) => 40 * Math.sqrt(pixels(q) / 2.25); play(a, 60, cost); assert.ok(play(a, 60, cost) <= 4);
 });
+test('el que va a 4 cuadros por segundo baja todo en segundos, no se queda trabado', () => {
+    const a = new Ajuste('media'), cost = (q: Ajuste) => 260 * pixels(q) / 2.25; let t = 0; while (t < 12 && a.quality !== 'baja') { const s = cost(a) / 1000; t += s; a.paso(s); }
+    assert.equal(a.quality, 'baja'); play(a, 10, cost); assert.ok(a.res <= 0.6, `quedó en ${a.res}`);
+});
+test('con dos cuadros muy largos seguidos no alcanza para bajar', () => {
+    const a = new Ajuste('media'); let n = 0; for (let i = 0; i < 3000; i++) if (a.paso(i > 100 && i % 200 < 2 ? 0.3 : 1 / 60)) n++; assert.equal(n, 0);
+});
+test('una tablet arranca con menos puntos y los recupera si le sobra; un celular y la computadora, como siempre', () => {
+    assert.deepEqual(arranque('media', true, 1280 * 800, null), { quality: 'media', res: 0.72 }); assert.equal(arranque('media', true, 932 * 430, null), null); assert.equal(arranque('alta', false, 1920 * 1080, null), null);
+    const a = new Ajuste('media', arranque('media', true, 1280 * 800, null)); assert.equal(a.res, 0.72); play(a, 60, () => 9); assert.deepEqual([a.quality, a.res], ['media', 1]);
+});
+test('arranca donde quedó la vez anterior, sin pasarse del techo del equipo', () => {
+    const known = arranque('media', true, 1280 * 800, { quality: 'baja', res: 0.6 }), a = new Ajuste('media', known); assert.deepEqual([a.quality, a.res], ['baja', 0.6]);
+    assert.deepEqual([new Ajuste('media', { quality: 'alta', res: 1 }).quality, new Ajuste('media', { quality: 'baja', res: 0.1 }).res], ['media', 0.5]);
+    play(a, 200, () => 6); assert.equal(a.quality, 'media');
+});
 test('nunca dibuja más puntos de los que entran en la pantalla, salvo en alta', () => {
     assert.equal(densidad('media', 1.5, 3), 1.5); assert.equal(densidad('baja', 1, 3), 1);
     // La computadora, con el sitio al 70 %.
@@ -68,6 +84,16 @@ test('las fotos salen iguales con un solo cuerpo para todas', () => {
     const f = readFileSync('public/juegos/primera/cuerpo2-m-0.bin'), h = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), one = new Crew(h.meta), out = batches();
     const shot = (c: Crew, k: number) => { c.begin(0, { x: 40, y: 0, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); c.add(out, view(9, 0, 0, { slot: k % 15, num: k % 15, dir: (k % 7) * 0.05 - 0.35, photo: true, look: { skin: '#c99', hair: '#222', style: 0, f: k * 977 } } as Partial<View>), 'rugby', dressOf(CLUBS.rugby[k].kit), false, false, null); return c.data.slice(); };
     for (let k = 0; k < 20; k++) { one['memo'].clear(); assert.deepEqual(shot(one, k), shot(new Crew(h.meta), k), `foto ${k}`); }
+});
+
+test('la sombra usa un cuerpo mucho más liviano que ocupa lo mismo', () => {
+    for (const s of ['m', 'f']) {
+        const f = readFileSync(`public/juegos/primera/cuerpo2-${s}-0.bin`), { mesh } = parseHuman(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) as ArrayBuffer), light = silueta(mesh), d = new DataView(mesh.v.buffer, mesh.v.byteOffset, mesh.v.byteLength);
+        assert.ok(light.length < mesh.i.length * 0.3, `${s}: ${light.length / 3} de ${mesh.i.length / 3}`); assert.equal(light.length % 3, 0);
+        const box = (l: Uint16Array) => [0, 2, 4].flatMap((q) => { let lo = Infinity, hi = -Infinity; for (const k of l) { const v = d.getInt16(k * HSTRIDE + q, true); lo = Math.min(lo, v); hi = Math.max(hi, v); } return [lo, hi]; }), a = box(mesh.i), b = box(light), tall = a[3] - a[2];
+        a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < tall * 0.03, `${s} lado ${i}: ${v} y ${b[i]}`));
+        assert.deepEqual(silueta(mesh), light, 'sale siempre igual');
+    }
 });
 
 /* Los mandos y los textos: se leen del código, porque la pantalla no corre en node. */

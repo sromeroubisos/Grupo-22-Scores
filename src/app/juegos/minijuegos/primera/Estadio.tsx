@@ -15,7 +15,8 @@ import { cargarEscudos } from './escudos';
 import { Cross, Stepper } from './menu';
 import { onTop } from './PackOpening';
 import { SIDEWAYS, useBack } from './ui';
-import { guess, loadVideo } from './video';
+import { Ajuste, arranque } from './ajuste';
+import { guess, loadRitmo, loadVideo } from './video';
 import e from './estadio.module.css';
 
 /** Desde dónde se mira: una parte desde afuera, sentado en la platea o parado en el medio de la cancha. */
@@ -54,16 +55,16 @@ function View({ sport, name, kit, size, ground, at = 'todo', solo = false, full 
     const turn = (dx: number, dy: number) => { const c = cam.current, out = c.look !== 'asiento' && c.look !== 'medio'; c.touched = true; c.yaw += out ? dx * 0.006 : dx * -0.005; c.pitch = out ? Math.min(1.45, Math.max(wide.current.alone ? 0.05 : 0.12, c.pitch + dy * 0.005)) : Math.min(0.6, Math.max(-0.6, c.pitch + dy * 0.004)); if (c.look === 'asiento') c.yaw = Math.min(1.25, Math.max(-1.25, c.yaw)); };
     const near = (k: number) => { const c = cam.current; c.touched = true; c.zoom = Math.min(1.7, Math.max(0.35, c.zoom * k)); };
     useEffect(() => {
-        const cv = ref.current!, q = loadVideo().quality, quality = q === 'auto' ? guess(matchMedia('(pointer: coarse)').matches) : q, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let sc: Scene; try { sc = new Scene(cv, { sport, teams: now.current() }, { female: false, quality, signs: [name, name], outside: true }); } catch { setError(true); return; }
+        const cv = ref.current!, q = loadVideo().quality, touch = matchMedia('(pointer: coarse)').matches, top = q === 'auto' ? guess(touch) : q, ritmo = new Ajuste(top, q === 'auto' ? arranque(top, touch, cv.clientWidth * cv.clientHeight, loadRitmo()) : null), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let sc: Scene; try { sc = new Scene(cv, { sport, teams: now.current() }, { female: false, quality: ritmo.quality, signs: [name, name], outside: true }); } catch { setError(true); return; }
         scene.current = sc; cargarEscudos();
         const Z = sport === 'rugby' ? 42 : 34; let raf = 0, prev = performance.now(), time = 0;
         // Sin getBoundingClientRect: con el juego girado, el ancho y el alto vienen cambiados.
-        const fit = () => { const k = density(cv, TIER[quality].scale); cv.width = Math.max(1, Math.round(cv.clientWidth * k)); cv.height = Math.max(1, Math.round(cv.clientHeight * k)); sc.cut(); };
+        const fit = () => { const k = density(cv, TIER[ritmo.quality].scale) * ritmo.res; cv.width = Math.max(1, Math.round(cv.clientWidth * k)); cv.height = Math.max(1, Math.round(cv.clientHeight * k)); sc.cut(); };
         const seen = new ResizeObserver(fit); seen.observe(cv); fit();
         const wheel = (w: WheelEvent) => { w.preventDefault(); near(Math.exp(Math.max(-90, Math.min(90, w.deltaY)) * 0.0022)); }; cv.addEventListener('wheel', wheel, { passive: false });
         const loop = (t: number) => {
-            raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - prev) / 1000); prev = t; if (document.hidden) return; if (!still) time += dt;
+            raf = requestAnimationFrame(loop); const real = (t - prev) / 1000, dt = Math.min(0.05, real); prev = t; if (document.hidden) return; if (q === 'auto' && ritmo.paso(real)) { sc.quality = ritmo.quality; fit(); } if (!still) time += dt;
             const c = cam.current, out = c.look !== 'asiento' && c.look !== 'medio';
             // Al soltar sigue girando un poco, como algo que pesa. Sin tocarlo, gira solo.
             if (!fingers.current.size && (c.vx || c.vy)) { turn(c.vx * dt, c.vy * dt); const f = Math.exp(-dt * 4.2); c.vx *= f; c.vy *= f; if (Math.hypot(c.vx, c.vy) < 6) c.vx = c.vy = 0; }
