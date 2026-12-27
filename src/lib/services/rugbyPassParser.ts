@@ -1383,9 +1383,18 @@ export function parseRugbyPassUpdate(payload: unknown): RugbyPassMatchDetail {
         // los espera separados: el try con ese marcador y la conversion con +2.
         // El orden de la lista es del final para atras, asi que la conversion
         // se empuja primero y el `reverse()` la deja despues del try.
+        //
+        // `player` es SOLO el autor del try. El pateador viaja aparte, en
+        // `conversionPlayer` / `conversionPlayerId` / `conversionTime`: copiar el
+        // del try hacia figurar pateando al pilar y le sumaba 7 puntos en la
+        // planilla. Si no viene, la conversion queda sin nombre: no se inventa.
         if (crudo === 'try-conversion') {
+            const pateador = decodeRugbyPassEntities(textoDe(e.conversionPlayer)).trim();
             events.push({
                 ...base, type: 'conversion',
+                minute: minutoDe(e.conversionTime) ?? base.minute,
+                playerName: pateador || null,
+                playerSlug: pateador ? slugPorId.get(String(e.conversionPlayerId)) ?? null : null,
                 homeScore: home !== null && side === 'home' ? home + 2 : home,
                 awayScore: away !== null && side === 'away' ? away + 2 : away,
             });

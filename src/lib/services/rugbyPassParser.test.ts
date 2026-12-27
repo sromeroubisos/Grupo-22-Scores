@@ -621,6 +621,37 @@ test('parseRugbyPassUpdate: lee formaciones, cronologia y estadisticas del JSON 
     ]);
 });
 
+test('parseRugbyPassUpdate: la conversion es del pateador, no del autor del try', () => {
+    // Recorte real de Benetton 31-14 Zebre (292642): try del pilar, patea Allan.
+    const evento = {
+        type: 'try-conversion', side: 'away', time: "68'", score: '31-12',
+        player: 'Barbatti', playerId: 241957,
+    };
+    const leer = (extra: Record<string, unknown>) => parseRugbyPassUpdate({
+        game: {
+            id: 292642,
+            awayPlayers: [
+                { id: 241957, cls: 'p17', fname: 'Octavio Barbatti', uri: 'octavio-barbatti' },
+                { id: 130282, cls: 'p10', fname: 'Tommaso Allan', uri: 'tommaso-allan' },
+            ],
+        },
+        stats: { keyEvents: { eventList: [{ ...evento, ...extra }] } },
+    }).events;
+
+    const [elTry, conversion] = leer({
+        conversionPlayer: 'Allan', conversionPlayerId: 130282, conversionTime: "69'", conversionScore: '31-14',
+    });
+    assert.deepEqual([elTry.type, elTry.playerSlug, elTry.minute], ['try', 'octavio-barbatti', 68]);
+    assert.deepEqual(
+        [conversion.type, conversion.playerName, conversion.playerSlug, conversion.minute, conversion.awayScore],
+        ['conversion', 'Allan', 'tommaso-allan', 69, 14]
+    );
+
+    // Sin pateador publicado queda sin nombre: no se le adjudica al del try.
+    const sinPateador = leer({})[1];
+    assert.deepEqual([sinPateador.type, sinPateador.playerName, sinPateador.playerSlug], ['conversion', null, null]);
+});
+
 test('parseRugbyPassUpdateStandings: las copas europeas traen un bloque por Pool', async () => {
     const { parseRugbyPassUpdateStandings } = await import('./rugbyPassCatalog.ts');
     const { agruparPorGrupo } = await import('./rugbyPassTournamentBundle.ts');
