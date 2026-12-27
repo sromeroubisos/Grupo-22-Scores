@@ -408,11 +408,13 @@ export class Crew {
         if (hk || an !== 'pass') m.aim = NaN; else if (v.at < 0.12 && bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3) m.aim = Math.atan2(bl.vz, bl.vx);
         const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
         const ruck = !hk && an === 'bind' && !v.how; if (ruck) this.lean(v, m, bl); else m.press = m.nudge = 0;
-        if (ruck && m.nudge) v = { ...v, x: v.x + Math.cos(v.dir) * m.nudge, z: v.z + Math.sin(v.dir) * m.nudge };
+        // El montón entero se corre para el que empuja menos: así se ve quién lo gana, sin nada escrito.
+        const gana = ruck ? (v.hug ?? 0) * m.press : 0, corre = m.nudge + gana * 0.42;
+        if (ruck && corre) v = { ...v, x: v.x + Math.cos(v.dir) * corre, z: v.z + Math.sin(v.dir) * corre };
         // El motor cobra el golpe con los cuerpos a un metro: el que llega se adelanta en el dibujo para tocarlo de verdad.
         if (!hk) { this.close(v, m, dip ? prize! : null); if (m.rush[0] || m.rush[1]) v = { ...v, x: v.x + m.rush[0], z: v.z + m.rush[1] }; }
         m.build = cuerpo;
-        const deep = mix(0.62 + (v.i % 3) * 0.07, 0.9 + (v.i % 3) * 0.04, m.press), p = poseOf(v, sport, holder, deep); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
+        const deep = mix(0.62 + (v.i % 3) * 0.07, 0.9 + (v.i % 3) * 0.04, m.press) + gana * (gana < 0 ? 0.42 : 0.06), p = poseOf(v, sport, holder, deep); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
         // De pie, el pase es el de un jugador de verdad. Cuando la levanta del piso queda el de antes: ahí no hay carga.
         if (an !== 'pass') m.late = 0; else if (bl && bl.from === v.i) m.late = demora(bl.fly ?? 0);
         const late = m.late, throws = !hk && an === 'pass' && !stoop && m.low < 0.35 ? pase(v.at, aim, late) : null;
@@ -498,7 +500,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         // En el scrum trabado cada uno hace fuerza por su cuenta: la espalda sube y baja un poco y los pies buscan agarre.
         const heave = an === 'bind' ? (v.how > 0 ? ease((v.hug - 0.75) / 0.2) : m.press * 0.8) * kIn : 0;
         if (heave) { const a = this.time * 3.1 + v.i * 1.7; this.root[1] += (0.016 * Math.sin(a) + 0.008 * Math.sin(a * 2.3)) * heave; this.root[0] += 0.02 * Math.sin(a * 0.8 + 1) * heave; const k = 0.035 * Math.sin(a * 0.9 + 2) * heave; this.tilt(SP2, k); this.tilt(SP3, k); this.fk(); }
-        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, ruck ? m.press * kIn * 0.8 : heave, deep);
+        if (an === 'bind') this.drive(m, v, kIn, (m.turn * engineStride(sp)) / tall, ruck ? m.press * kIn * (0.8 + Math.abs(gana) * 0.7) : heave, deep);
         if (prey && !lifting && !fell) {
             // El hombro va contra el cuerpo del otro: se corre el tackleador entero, así las manos llegan de verdad.
             const L = P[CLAV[0] + 1], O = P[CLAV[1] + 1], cs = Math.cos(v.dir), sn = Math.sin(v.dir), mx = ((L[0] + O[0]) / 2) * tall, mz = ((L[2] + O[2]) / 2) * tall;

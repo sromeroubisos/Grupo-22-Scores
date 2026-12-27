@@ -23,7 +23,7 @@ test('las dificultades no se pisan: Difícil y Leyenda no aflojan, y la de abajo
         DIFFICULTIES.forEach(({ id }, i) => {
             assert.equal(between(T, id, 0), T[id]);
             const up = DIFFICULTIES[i + 1], down = DIFFICULTIES[i - 1];
-            if (up) assert.ok(between(T, id, 1) > T[id] && between(T, id, 1) < T[up.id]); else assert.equal(between(T, id, 1), T[id]);
+            if (up) assert.ok(between(T, id, 1) > T[id] && between(T, id, 1) < T[up.id]); else { assert.ok(between(T, id, 1) > T[id], 'al que le sobra Leyenda también se le aprieta'); assert.ok(between(T, id, 1) - T[id] < T[id] - T.dificil); }
             if (i >= 2) assert.equal(between(T, id, -1), T[id]); else assert.ok(between(T, id, -1) < T[id]); if (down) assert.ok(between(T, id, -1) > between(T, down.id, 1), `${s} ${id} ${k}`);
         });
     }

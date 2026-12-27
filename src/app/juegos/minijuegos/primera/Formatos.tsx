@@ -16,7 +16,7 @@ import s from './game.module.css';
 import n from './start.module.css';
 
 /** Cómo se arma la tabla cuando hay conferencias. */
-export const ConfMode = ({ conf, onChange }: { conf: Conf; onChange: (q: Conf) => void }) => <Stepper label="La tabla" value={conf.mode ?? ''} onChange={(v) => { const { mode: _m, ...q } = conf; void _m; onChange(v ? { ...q, mode: v as Conf['mode'] } : q); }} options={[{ id: 'grupos', label: 'Una por conferencia' }, { id: '', label: 'General, con los punteros' }, { id: 'general', label: 'General, solo por puntos' }]} />;
+export const ConfMode = ({ conf, onChange }: { conf: Conf; onChange: (q: Conf) => void }) => <Stepper label="La tabla" value={conf.mode ?? ''} onChange={(v) => { const { mode: _m, ...q } = conf; void _m; onChange(v ? { ...q, mode: v as Conf['mode'] } : q); }} options={[{ id: 'grupos', label: 'Una por conferencia' }, { id: '', label: 'Una por conferencia: los punteros y los mejores' }, { id: 'general', label: 'General, solo por puntos' }]} />;
 
 const KO: Record<KoForm | '', [string, string]> = {
     '': ['El mejor contra el peor', 'El primero juega con el último que entró, el segundo con el anteúltimo, y así.'],

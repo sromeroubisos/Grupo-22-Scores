@@ -8,6 +8,7 @@ import { createMatch, runMatch } from '../match/run.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import { advance, answer, autoLineup, ME, migrateCareer, newCareer, nextMatch, nextSeason, renewAll, sell, simulateMine, squadMax, teamFor, type Career, type Played } from '../season/club.ts';
 import { DATOS, destacados, leer, ROTULO, sana, sumar } from '../season/cuenta.ts';
+import { IDEAL, NOMBRE } from '../season/premios.ts';
 import { fromList, toList } from '../season/traspasos.ts';
 import { createRng } from '../../career/engine/random.ts';
 
@@ -24,6 +25,8 @@ const season = (c: Career, cancha: (n: number) => boolean) => { for (let n = 0; 
 const json = <T,>(q: T): T => JSON.parse(JSON.stringify(q));
 /** La misma partida sin los campos nuevos, como la guardaba la versión anterior. */
 const antes = (c: Career): Career => { const o = json(c); for (const b of [...Object.values(o.files), ...o.ex.map((q) => q.bio as { yr?: unknown; st?: unknown } | undefined)]) if (b) { delete b.yr; delete b.st; } return JSON.parse(JSON.stringify(o, (k, v) => (k === 'nu' ? undefined : v))) as Career; };
+/** Los premios de la liga miran lo que hizo cada uno, así que ahí sí cuenta haberlo jugado. */
+const sinPremios = (c: Career): Career => { const o = json(c); delete o.closed?.aw; const l = [...Object.values(NOMBRE[c.sport]), IDEAL[c.sport]]; o.news = o.news.filter((q) => !l.some((n) => q.startsWith(n))); return o; };
 
 test('una cuenta suma partidos, redondea y aguanta lo que falta', () => {
     const a = sumar(undefined, { ...hoja(), metros: 31.6 }), b = sumar(a, undefined), c = sumar(b, { ...hoja(), metros: NaN, pases: -3 });
@@ -57,7 +60,7 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: simular todo no deja números, y sumarlos no le cambia nada al resto de la temporada`, () => {
         const a = season(club(sport, 3), () => false), b = season(club(sport, 3), () => true);
-        assert.ok(Object.values(a.files).every((q) => !q.yr && !q.st)); assert.ok(Object.values(b.files).some((q) => q.st)); assert.deepEqual(antes(b), a);
+        assert.ok(Object.values(a.files).every((q) => !q.yr && !q.st)); assert.ok(Object.values(b.files).some((q) => q.st)); assert.deepEqual(sinPremios(antes(b)), sinPremios(a));
         // Si el motor no dejó ninguna planilla, no se anotan partidos en cero.
         const c = day(club(sport, 3), true, () => ({})); assert.ok(Object.values(c.files).every((q) => !q.yr && !q.st));
         // El que jugó y no hizo nada sí suma su partido.

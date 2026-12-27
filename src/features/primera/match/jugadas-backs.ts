@@ -3,6 +3,7 @@
  * defensa— y nada más: funciones puras, sin sorteos ni reloj. El que tira los dados y mueve los cuerpos es el partido.
  */
 import { clamp } from '../data/model.ts';
+import { DICE, type Id } from './pizarra.ts';
 
 export type Jugada = 'cruz' | 'redoble' | 'salteo';
 export const JUGADAS: Jugada[] = ['cruz', 'redoble', 'salteo'];
@@ -99,6 +100,5 @@ export function anota(m: Memoria, id: Jugada) { for (const k of JUGADAS) m[k] = 
 /** Pasó un ruck propio sin jugada: se van olvidando de a poco. */
 export function olvida(m: Memoria) { for (const k of JUGADAS) m[k] = Math.max(0, m[k] - 0.1); }
 
-const DICE: Record<Jugada, [string, string]> = { cruz: ['La cruz', 'Vuelve para adentro'], redoble: ['El redoble', 'La da y la recibe afuera'], salteo: ['El salteo', 'Señuelo y pase largo'] };
-/** Las tres, para elegir. La que ya usaste mucho lo dice. */
-export const opciones = (m: Memoria) => JUGADAS.map((id, i) => ({ id, label: DICE[id][0], hint: m[id] >= 1.6 ? 'Ya la esperan' : m[id] >= 0.7 ? 'Recién la vieron' : DICE[id][1], key: (['a', 'b', 'c'] as const)[i] }));
+/** Las tres, para elegir. La que ya usaste mucho lo dice. `vista` es cuánto recuerda la defensa de las que no son de los backs. */
+export const opciones = (m: Memoria, ids: Id[] = JUGADAS, vista: (id: Id) => number = () => 0) => ids.map((id, i) => { const v = m[id as Jugada] ?? vista(id); return { id, label: DICE[id][0], hint: v >= 1.6 ? 'Ya la esperan' : v >= 0.7 ? 'Recién la vieron' : DICE[id][1], key: (['a', 'b', 'c'] as const)[i] }; });

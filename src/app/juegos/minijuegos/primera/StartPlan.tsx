@@ -37,7 +37,7 @@ export const cutText = (cut: number) => (cut === 8 ? 'Cuartos de final, semifina
 /** Cómo se juega con conferencias, en una frase. */
 export function confText(q: Pick<Conf, 'cross' | 'mode'>, laps: number): string {
     const two = laps > 1, juega = !q.cross ? (two ? 'Ida y vuelta con los de la misma conferencia.' : 'Una vez con los de la misma conferencia.') : q.cross === 1 ? (two ? 'Ida y vuelta con los de la misma conferencia y un rival de cada una de las otras.' : 'Una vez con los de la misma conferencia y un rival de cada una de las otras.') : two ? `Ida y vuelta con los de la misma conferencia y ${q.cross} rivales de cada una de las otras.` : `Una vez con los de la misma conferencia y ${q.cross} rivales de cada una de las otras.`;
-    return `${juega} ${q.mode === 'general' ? 'La tabla es una sola: cuentan los puntos, no la conferencia.' : q.mode === 'grupos' ? 'Cada conferencia tiene su tabla, y clasifican los mejores de cada una.' : 'El primero de cada una clasifica siempre y va arriba en la tabla general.'}`;
+    return `${juega} ${q.mode === 'general' ? 'La tabla es una sola: cuentan los puntos, no la conferencia.' : q.mode === 'grupos' ? 'Cada conferencia tiene su tabla, y clasifican los mejores de cada una.' : 'Cada conferencia tiene su tabla. Clasifican los punteros y después los mejores de todas, por puntos.'}`;
 }
 /** Cómo se jugaba ese año: los cruces, el corte y lo que tenía de distinto. */
 export const eraText = (e: Era) => [e.conf ? confText(e.conf, e.laps) : e.laps > 1 ? 'Todos contra todos, ida y vuelta.' : 'Todos contra todos, una vez.', cutText(e.cut), e.how].filter(Boolean).join(' ');

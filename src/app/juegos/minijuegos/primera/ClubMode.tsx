@@ -82,6 +82,7 @@ import { AroundList, AroundView, inPlayoffs, VIEW_NAME, viewsOf, type View } fro
 import { pasar } from './paso';
 import { LastGames, StarCard, TacticView, useWide } from './Star';
 import Scorers from './Scorers';
+import Jugadas from './Jugadas';
 import { Numeros, Solapas } from './Numeros';
 import Cups, { cupsOf } from './Cups';
 import TeamSheet from './TeamSheet';
@@ -282,7 +283,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, p
     // La figura es el titular de más valoración. Con lugar de sobra van también los últimos partidos.
     const wide = useWide(), star = c.squad.slice(0, S).reduce((a, b) => (ovr(b) > ovr(a) ? b : a));
     const nat = useMemo(() => (c.closed ? null : nationalOf(c)), [c]);
-    const cups = cupsOf(c), conf = conferences(c), ours = conf?.mode === 'grupos' ? conf.of.find((z) => z.includes(ME)) : undefined, mini = ours ? rows.filter((r) => ours.includes(r.id)) : rows, at = mini.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, mini.length - 5)), cerca = Math.max(0, Math.min(at - 1, mini.length - 3));
+    const cups = cupsOf(c), conf = conferences(c), ours = conf && conf.mode !== 'general' ? conf.of.find((z) => z.includes(ME)) : undefined, mini = ours ? rows.filter((r) => ours.includes(r.id)) : rows, at = mini.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, mini.length - 5)), cerca = Math.max(0, Math.min(at - 1, mini.length - 3));
     const step = c.closed || seatsShort(c) > 0 ? null : nextStep(c);
     const semana = rivalLabel(c, weekOf(hoy)), figura = figuraLabel(c);
     const mail = mails(c);
@@ -450,18 +451,20 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
 }
 
 /* ---------- táctica ---------- */
-const DIALS: { k: Exclude<keyof Tactics, 'formation'>; label: Record<Sport, string>; lo: string; hi: string }[] = [
+const DIALS: { k: Exclude<keyof Tactics, 'formation' | 'jugadas'>; label: Record<Sport, string>; lo: string; hi: string }[] = [
     { k: 'ancho', label: { rugby: 'Ancho del ataque', hockey: 'Ancho del ataque' }, lo: 'Cerrado', hi: 'A las bandas' },
     { k: 'ritmo', label: { rugby: 'Ritmo', hockey: 'Ritmo' }, lo: 'Pausado', hi: 'A mil' },
     { k: 'presion', label: { rugby: 'Subida de la defensa', hockey: 'Presión' }, lo: 'Esperar', hi: 'Salir a buscar' },
     { k: 'pie', label: { rugby: 'Juego de pie', hockey: 'Juego largo' }, lo: 'Poco', hi: 'Mucho' },
 ];
 function TacticsTab({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const t = c.tactics, F = FORMATIONS[c.sport];
+    const t = c.tactics, F = FORMATIONS[c.sport], [plays, setPlays] = useState(false);
     return <div className={k.tactic}>
         {F.length > 1 && <><Radio label="Formación" value={t.formation} onChange={(formation) => onChange(setTactics(c, { ...t, formation }))} options={F} /><p className={s.note}>{F.find((f) => f.id === t.formation)?.hint} Al cambiarla se rearma el equipo.</p></>}
+        {c.sport === 'rugby' && <div><button type="button" className={s.alt} onClick={() => setPlays(true)}>Tus jugadas</button></div>}
         <div className={k.plan}><div className={k.dials}>{DIALS.map((d) => <Dial key={d.k} label={d.label[c.sport]} min={0} max={1} step={0.05} value={t[d.k]} lo={d.lo} hi={d.hi} onChange={(v) => onChange(setTactics(c, { ...t, [d.k]: v }))} />)}</div><TacticView sport={c.sport} t={t} kit={c.you.kit} /></div>
         <p className={s.note}>La táctica se nota en la cancha. Al simular solo cuenta el nivel.</p>
+        {plays && <Jugadas t={t} onChange={(q) => onChange(setTactics(c, q))} onClose={() => setPlays(false)} />}
     </div>;
 }
 

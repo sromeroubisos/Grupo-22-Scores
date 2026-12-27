@@ -2,9 +2,10 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { awayWord, boardName, leido, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import { awayWord, boardName, juegaDe, leido, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
 import { useEscala } from './escala';
 import { CartaChica, type CardOf } from './PackOpening';
+import Puesto from './Puesto';
 import { Shirt } from './Shirt';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -32,11 +33,11 @@ export function TeamBoard({ cartas, sport, formation, squad, kit, female, sel, o
     const slots = slotsOf(sport, formation), S = slots.length, see = useEscala();
     return <div className={k.team}>
         <div className={k.pitch} data-cartas={!!cartas || undefined} data-seven={S === 7 || undefined} role="group" aria-label="Titulares" onClick={(e) => { if (e.target === e.currentTarget) onClear?.(); }}>{slots.map((q, j) => {
-            const p = squad[j], v = see(ovrAt(p, q.pos)), off = p.pos !== q.pos, low = !!live && !p.inj && p.energy < 60, hurt = !!live && !!p.inj;
+            const p = squad[j], v = see(ovrAt(p, q.pos)), off = !juegaDe(p, q.pos), low = !!live && !p.inj && p.energy < 60, hurt = !!live && !!p.inj;
             return <button key={j} type="button" aria-pressed={sel === j} disabled={blocked?.(j)} style={{ left: `${7 + q.x * 88}%`, top: `${S === 7 ? Math.min(84, 50 + q.z * 60) : 50 + q.z * 44}%` }} onClick={() => onTap(j)} aria-label={`${nameOf(p)}, ${POS_LABEL[q.pos]}, ${v}${off ? ', fuera de puesto' : ''}${low ? ', cansado' : ''}${hurt ? `, ${p.sel === 'SRA' ? 'en el Super Rugby Américas' : p.sel ? 'con su selección' : p.ban ? 'con suspensión' : 'con lesión'}, ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'} afuera` : ''}`}>
                 {cartas ? <i className={k.enCarta}><CartaChica c={cartas} p={p} v={v} off={off} /></i> : <><Shirt kit={kit} female={female} sport={sport} size={60} back={sport === 'rugby'} number={sport === 'rugby' ? j + 1 : undefined} /><b data-off={off || undefined}>{v}</b></>}<span translate="no">{boardName(p)}</span>{low && <Energy p={p} />}{hurt && <em>{p.sel === 'SRA' ? 'SRA' : p.sel ? 'Selec.' : p.ban ? 'Susp.' : 'Lesión'} {p.inj}</em>}</button>;
         })}</div>
         <div className={k.bench}><div className={k.benchHead}>{children}</div>
-            <ul aria-label="Suplentes" data-cartas={!!cartas || undefined}>{squad.slice(S).map((q, n) => <li key={q.id}><button type="button" aria-pressed={sel === S + n} disabled={blocked?.(S + n)} onClick={() => onTap(S + n)}>{cartas && <i className={k.enCarta}><CartaChica c={cartas} p={q} v={see(ovr(q))} /></i>}{!cartas && <b>{see(ovr(q))}</b>}<span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {day && S + n >= day ? 'afuera de los ' + day : `${q.age} años`}</small></span>{live && (q.inj || q.energy < 80) && <Energy p={q} />}</button></li>)}</ul></div>
+            <ul aria-label="Suplentes" data-cartas={!!cartas || undefined}>{squad.slice(S).map((q, n) => <li key={q.id}><button type="button" aria-pressed={sel === S + n} disabled={blocked?.(S + n)} onClick={() => onTap(S + n)}>{cartas && <i className={k.enCarta}><CartaChica c={cartas} p={q} v={see(ovr(q))} /></i>}{!cartas && <b>{see(ovr(q))}</b>}<span>{nameOf(q)}<small><Puesto p={q} /> · {day && S + n >= day ? 'afuera de los ' + day : `${q.age} años`}</small></span>{live && (q.inj || q.energy < 80) && <Energy p={q} />}</button></li>)}</ul></div>
     </div>;
 }

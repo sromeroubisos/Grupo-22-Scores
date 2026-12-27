@@ -7,6 +7,7 @@ import { ahead, closedYear, contiName, cupName, divisionName, extraName, hasPlay
 import { inConti } from '@/features/primera/season/continental';
 import { Trophy } from './CupWon';
 import { Sheet } from './menu';
+import Premios from './Premios';
 import { Champion, mineIn, YearDetail } from './Years';
 import { useBack } from './ui';
 import s from './game.module.css';
@@ -19,7 +20,7 @@ export const moveText = (c: Career): string => { const v = c.closed!.move; retur
 /** Un partido o un torneo aparte, con la temporada ya cerrada. */
 export interface Extra { label: string; onOpen: () => void; /** Es lo que sigue: va primero. */ main?: boolean }
 export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: { c: Career; /** Falta elegir en el draft: va antes de empezar otro año. */ onDraft?: () => void; /** Lo que se puede jugar antes de seguir. */ extras: Extra[]; /** Los que se quedan sin contrato. */ due: number; onNext: () => void; onClose: () => void }) {
-    const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), won = !!rec.liga.won;
+    const y = c.closed!, title = useRef<HTMLHeadingElement>(null), [all, setAll] = useState(false), [prizes, setPrizes] = useState(false), rec = useMemo(() => closedYear(c)!, [c]), next = useMemo(() => ahead(c), [c]), won = !!rec.liga.won;
     useBack(onClose);
     useEffect(() => { title.current?.focus(); }, []);
     return <section className={m.yearEnd} aria-labelledby="fin">
@@ -32,7 +33,8 @@ export default function SeasonEnd({ c, due, extras, onDraft, onNext, onClose }: 
             <div className={s.actions}>{extras.filter((q) => q.main).map((q) => <button key={q.label} type="button" className={s.go} onClick={q.onOpen}>{q.label}</button>)}<button type="button" className={extras.some((q) => q.main) ? s.alt : s.go} onClick={onDraft ?? (due > 0 ? onClose : onNext)}>{onDraft ? 'Ir al draft' : due > 0 ? 'Ver los contratos' : `Empezar la temporada ${c.season + 1}`}</button>{extras.filter((q) => !q.main).map((q) => <button key={q.label} type="button" className={s.alt} onClick={q.onOpen}>{q.label}</button>)}{(!due || onDraft) && <button type="button" className={s.alt} onClick={onClose}>Ver el club</button>}</div>
         </div>
         <div><h3>Los campeones del año</h3><ul className={m.champs}>{[rec.liga, ...rec.copas].map((q, i) => <li key={i}><Champion c={c} q={q} side={mineIn(q, i ? undefined : y.pos)} /></li>)}</ul>
-            <button type="button" className={s.alt} onClick={() => setAll(true)}>Ver todo el año</button></div>
+            <div className={s.actions}><button type="button" className={s.alt} onClick={() => setAll(true)}>Ver todo el año</button>{y.aw && <button type="button" className={s.alt} onClick={() => setPrizes(true)}>Premios de la liga</button>}</div></div>
+        {prizes && <Premios c={c} onClose={() => setPrizes(false)} />}
         {all && <Sheet wide title={`Temporada ${y.n}`} onClose={() => setAll(false)}><YearDetail c={c} y={y} /></Sheet>}
     </section>;
 }

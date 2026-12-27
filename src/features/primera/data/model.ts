@@ -88,6 +88,7 @@ export interface Player {
     first: string;
     last: string;
     pos: Pos;
+    /** El otro puesto en el que rinde, elegido a mano. Null: ninguno. Sin el dato sale de quién es (`otroPuesto`). */ pos2?: Pos | null;
     age: number;
     sk: Skills;
     /** Techo de la valoración: el entrenamiento no lo pasa. */
@@ -138,10 +139,25 @@ export function ovrIn(sk: Skills, pos: Pos): number {
 }
 export const ovr = (p: Player) => Math.round(ovrIn(p.sk, p.pos));
 
+/** De qué más puede jugar cada uno: los puestos que se parecen. */
+const PRIMOS: Record<Pos, Pos[]> = { PI: ['HO'], HO: ['PI', 'TL'], SL: ['TL'], TL: ['SL', 'HO'], MS: ['AP'], AP: ['CE', 'FB'], CE: ['WI', 'AP'], WI: ['FB', 'CE'], FB: ['WI', 'AP'], AR: [], DF: ['VO'], VO: ['DF', 'DL'], DL: ['VO'] };
+/** Uno de cada tres rinde en dos puestos. No se sortea ni se guarda: sale de quién es, y lo acompaña aunque cambie de club. */
+export function otroPuesto(p: Pick<Player, 'pos' | 'pos2' | 'last' | 'aka' | 'look'>): Pos | null {
+    if (p.pos2 !== undefined) return p.pos2 && p.pos2 !== p.pos && p.pos !== 'AR' && p.pos2 !== 'AR' && W[p.pos2] ? p.pos2 : null;
+    const l = PRIMOS[p.pos]; if (!l.length) return null;
+    const h = hashSeed(`puesto:${p.aka?.[1] ?? p.last}|${p.look?.skin}|${p.look?.hair}|${p.pos}`);
+    return h % 3 ? null : l[Math.floor(h / 3) % l.length];
+}
+/** Si ese puesto es uno de los suyos. */
+export const juegaDe = (p: Player, pos: Pos) => p.pos === pos || otroPuesto(p) === pos;
+/** Cuánto pierde, como mucho, en su otro puesto. */
+const SEGUNDO = 2;
+
 /** Lo que rinde un jugador en un puesto que puede no ser el suyo. */
 export function ovrAt(p: Player, pos: Pos): number {
     const raw = ovrIn(p.sk, pos);
     if (p.pos === pos) return Math.round(raw);
+    if (otroPuesto(p) === pos) { const own = ovrIn(p.sk, p.pos); return Math.round(Math.max(own - SEGUNDO, Math.min(own, raw))); }
     if ((p.pos === 'AR') !== (pos === 'AR')) return Math.round(Math.min(raw, 30));
     const near = FORWARDS.includes(p.pos) === FORWARDS.includes(pos);
     return Math.round(raw - (near ? 3 : 9));
@@ -187,7 +203,7 @@ const BENCH_POS: Record<Sport, Pos[]> = {
 };
 
 /** Las perillas de la táctica, de 0 a 1. 0,5 es lo parejo. */
-export interface Tactics { formation: string; ancho: number; ritmo: number; presion: number; pie: number }
+export interface Tactics { formation: string; ancho: number; ritmo: number; presion: number; pie: number; /** Las jugadas elegidas para el ruck, el scrum y el line (`match/pizarra.ts`). Sin esto, las de siempre. */ jugadas?: Partial<Record<'ruck' | 'scrum' | 'line', string[]>> }
 export const defaultTactics = (sport: Sport): Tactics => ({ formation: FORMATIONS[sport][0].id, ancho: 0.5, ritmo: 0.5, presion: 0.5, pie: 0.5 });
 
 /* ---------- gente ---------- */
@@ -488,7 +504,7 @@ export function bestTeam(sport: Sport, squad: Player[], formation: string): Play
     };
     slots.forEach((s, i) => { const p = take(s.pos, (q) => q.pos === s.pos && ready(q)); if (p) out[i] = p; });
     const side = (pos: Pos) => (q: Player) => ready(q) && FORWARDS.includes(q.pos) === FORWARDS.includes(pos);
-    slots.forEach((s, i) => { out[i] ??= (take(s.pos, side(s.pos)) ?? take(s.pos, ready) ?? take(s.pos, (q) => q.pos === s.pos) ?? take(s.pos, () => true))!; });
+    slots.forEach((s, i) => { out[i] ??= (take(s.pos, (q) => ready(q) && juegaDe(q, s.pos)) ?? take(s.pos, side(s.pos)) ?? take(s.pos, ready) ?? take(s.pos, (q) => q.pos === s.pos) ?? take(s.pos, () => true))!; });
     for (const pos of formation === SEVEN ? [] : BENCH_POS[sport]) { const p = take(pos, (q) => q.pos === pos && ready(q)); if (p) out.push(p); }
     return [...out, ...pool.sort((a, b) => Number(!!a.inj) - Number(!!b.inj) || ovr(b) - ovr(a) || a.id.localeCompare(b.id))];
 }

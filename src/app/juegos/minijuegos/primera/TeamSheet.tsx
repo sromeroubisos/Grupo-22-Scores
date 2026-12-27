@@ -2,11 +2,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
+import { nameOf, ovr, SKILL_KEYS, skillLabel, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
 import type { Row } from '@/features/primera/season/league';
 import { useEscala } from './escala';
 import Face from './Face';
 import { Sheet } from './menu';
+import Puesto from './Puesto';
 import { TeamBoard } from './squad';
 import { Crest } from './ui';
 import k from './menu.module.css';
@@ -17,7 +18,7 @@ export default function TeamSheet({ sport, team, female, level, row, place, note
     const [sel, setSel] = useState(() => (pid ? team.players.findIndex((q) => q.id === pid) : -1)), p = team.players[sel], see = useEscala();
     return <Sheet wide title={team.name} onClose={onClose}><div className={m.rival}>
         <TeamBoard sport={sport} formation={team.tactics.formation} squad={team.players} kit={team.kit} female={female} sel={sel} onTap={(i) => setSel(i === sel ? -1 : i)} onClear={() => setSel(-1)}>
-            {p ? <div className={m.card} role="status"><strong><Face shot="cara" className={m.mug} sport={sport} female={female} kit={team.kit} p={p} /><span>{nameOf(p)}</span><b>{see(ovr(p))}</b></strong><small>{POS_LABEL[p.pos]} · {p.age} años · puede llegar a {see(p.pot)}</small>
+            {p ? <div className={m.card} role="status"><strong><Face shot="cara" className={m.mug} sport={sport} female={female} kit={team.kit} p={p} /><span>{nameOf(p)}</span><b>{see(ovr(p))}</b></strong><small><Puesto p={p} /> · {p.age} años · puede llegar a {see(p.pot)}</small>
                 <dl>{SKILL_KEYS.map((q) => <div key={q}><dt>{skillLabel(sport, p.pos, q)}</dt><dd>{see(p.sk[q])}</dd></div>)}</dl>{extra?.(p)}</div>
                 : <div className={m.card}><strong><Crest id={team.id} name={team.name} kit={team.kit} size={40} /><span>Valoración</span><b>{see(level)}</b></strong>
                     {place && <small>{place}</small>}

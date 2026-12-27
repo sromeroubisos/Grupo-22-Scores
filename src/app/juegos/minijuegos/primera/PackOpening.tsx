@@ -16,6 +16,7 @@ import { Icon } from './menu';
 import Revelado, { Brillo, R } from './Revelado';
 import { Shield } from './Shield';
 import { teamFlag } from '@/features/primera/data/flags';
+import Puesto from './Puesto';
 import { useBack } from './ui';
 import s from './game.module.css';
 import g from './packs.module.css';
@@ -170,7 +171,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltear</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · {POS_LABEL[p.pos]} · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure === 'una' ? ir('venta', [p], () => onSell(p.id)) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!vuelo} onClick={keep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>
