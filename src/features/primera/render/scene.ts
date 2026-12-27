@@ -10,6 +10,7 @@ import { rgb } from '../data/model.ts';
 import { GRADE, GROW, hourOf, TURF, usualClub, usualFill, type Ground, type Stand } from '../data/ground.ts';
 import { lookOf } from '../data/faces.ts';
 import { BALL, bodyGeo, BODY_STRIDE, BONES, MAX_BODIES, REGION, Rig, ROW } from './body.ts';
+import { alcanza, demora } from './gesto.ts';
 import { Crew, HBALL, HBONES, HMAX, HROW, HSTRIDE, PART, silueta, type Human } from './human.ts';
 import { FINISH, Post } from './post.ts';
 import { gfs, GVS, POOL } from './cancha.ts';
@@ -23,14 +24,15 @@ import { batches, beam, contrast, dressOf, ident, keeperDress, move, mul, rotY, 
 
 const NO_ROOFS = new Float32Array(8);
 /** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
-export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }; }
+export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
 /** En el seven no hay pilares de verdad: los forwards tienen cuerpo de tercera línea. */
 const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
 export function snap(m: Match): Frame {
     const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
+    const p = m.sport === 'rugby' ? (m as unknown as { pass: { from: number; T: number; y0?: number } | null }).pass : null, thrown = p && p.y0 === undefined && m.ball.holder < 0 ? { from: p.from, fly: p.T } : null; // la que levanta del piso sale de donde está
     return {
         views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: lookOf(b.p), name: b.p.last, gk: b.pos === 'AR' })),
-        ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z, vx: m.ball.vx, vy: m.ball.vy, vz: m.ball.vz, holder: loose ? -1 : m.ball.holder, ...loose },
+        ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z, vx: m.ball.vx, vy: m.ball.vy, vz: m.ball.vz, holder: loose ? -1 : m.ball.holder, ...loose, ...thrown },
     };
 }
 
@@ -269,24 +271,26 @@ void main(){
     if (look >= 8 && f.y > -.03) { float s = max(smoothstep(.058,.074,f.y+3.2*f.z*f.z), smoothstep(-.055,-.075,f.x)*smoothstep(-.02,.0,f.y)); c = mix(c, H.rgb*(.8+.4*ns(O*500.)), s*.72); }
   } else if (r == ${PART.shirt}) { // los límites salen de medir el molde: el torso no pasa de z = .8
     float m = A.w, y = U.y, z = (U.x-.5)/.4, k = 0.; bool arm = abs(z) > .74 && y > .5; cloth = 1.; c = A.rgb;
-    if (m > 1.5 && m < 2.5) k = step(.5, fract(y*3.5+.1));
+    // Los aros de la manga dan la vuelta al brazo: por la altura, con el brazo levantado quedaba una mancha en el hombro.
+    float ring = mix(y, .8-1.6*dot(vec2(O.y-.476, abs(O.z)-.205), vec2(-.748,.664)), smoothstep(.6,.86,abs(z))*smoothstep(.42,.56,y));
+    if (m > 1.5 && m < 2.5) k = step(.5, fract(ring*3.5+.1));
     else if (m > 2.5 && m < 3.5) k = step(.5, fract(z*2.+.25));
     else if (m > 3.5 && m < 4.5) k = 1.-smoothstep(.115,.125, abs(y-.58-z*.36));
     else if (m > 4.5 && m < 5.5) k = step(z, 0.);
     else if (m > 5.5 && m < 6.5) { if (!arm && y < .88) { float f = fract(y*4.6+.2); k = step(.5, f); if (abs(f-.5) < .08 || f < .04 || f > .96) { k = 0.; c = t(10).rgb; } } }
     else if (m > 6.5 && m < 7.5) c = z > 0. ? (y > .52 || arm ? A.rgb : t(10).rgb) : (y > .52 || arm ? B.rgb : t(11).rgb);
-    else if (m > 7.5 && m < 8.5) k = step(.78, fract(y*6.5+.1));
+    else if (m > 7.5 && m < 8.5) k = step(.78, fract(ring*6.5+.1));
     else if (m > 8.5 && m < 9.5) { if (!arm) { float e = abs(y-.56); k = step(e, .07); if (k < .5 && e < .095) c = t(10).rgb; } }
     else if (m > 9.5 && m < 10.5) k = arm || y > .78 ? 1. : 0.;
     else if (m > 10.5 && m < 11.5) k = arm ? 1. : 0.;
-    else if (m > 12.5) { float f = fract(y*1.8+.1); if (f > .667) c = t(10).rgb; else k = step(.333, f); }
+    else if (m > 12.5) { float f = fract(ring*1.8+.1); if (f > .667) c = t(10).rgb; else k = step(.333, f); }
     else if (m > 11.5) k = arm ? 0. : 1.-smoothstep(.2,.75,y);
     c = mix(c, B.rgb, k);
     if (t(7).w > .5 && abs(z) > .46+1.1*(y-.32)*(y-.32) && y < .68 && !arm) c = t(9).rgb;
     if (U.w < .16) c = t(7).rgb; else if (U.w > .905) c = t(8).rgb;
     bool back = O.x < .0;
     if (!back && only > 1.5) { vec2 q = vec2(.5-(z+.42)/.36, .5-(y-.70)/.19); if (all(lessThan(abs(q-.5), vec2(.5)))) { vec4 k = texture(crest, q); c = mix(c, k.rgb/max(k.a,.01), k.a); } }
-    else if (!back) { float e = length(vec2((z+.42)/.13, (y-.70)/.066)); if (e < 1.) c = mix(B.rgb, vec3(1.), step(.72, e)); else if (e < 1.16) c *= .4; }
+    else if (!back) { float e = length(vec2((z+.35)/.1, (y-.715)/.056)); if (e < 1.) c = mix(dot(B.rgb, vec3(.33)) > .7 ? (dot(A.rgb, vec3(.33)) > .7 ? vec3(.08,.1,.16) : A.rgb) : B.rgb, vec3(1.), step(.74, e)); else if (e < 1.14) c *= .4; } // más al medio: contra la axila se doblaba con el brazo
     else if (t(8).w > .5 && abs(z) < .54 && y > .74 && y < .86) {
       float n = t(8).w-.5; vec2 uv = vec2(z/1.08+.5, 1.-(y-.74)/.12), cell = vec2(mod(floor(n),4.), floor(floor(n)/4.));
       vec3 ink = dot(A.rgb, vec3(.3,.59,.11)) > .55 ? vec3(.05,.06,.08) : vec3(1.); vec4 q = texture(names, (cell+uv)/vec2(4.,32.)); c = mix(c, 1.-ink, q.g*.85); c = mix(c, ink, q.r);
@@ -757,7 +761,9 @@ export class Scene {
         if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
         const bm = ident(); const hold = rugby ? rig.held : null; const low = Math.max(b.y, rugby ? BALL[1] : 0.06), set = rugby && !hold && b.holder < 0 ? this.laid.spot(line.find((v) => v.anim === 'fall' && v.hug === 1 && v.at >= LET && v.at < LET + LAY + 0.1), b, low) : null;
-        if (hold) bm.set(hold); else if (set) move(bm, ...set); else move(bm, b.x, low, b.z);
+        // La pelota sale de las manos con el gesto del pase y alcanza enseguida a la de verdad.
+        const thrower = rugby && !hold && !set && b.fly !== undefined && this.crew?.last?.i === b.from ? line.find((v) => v.i === b.from && v.anim === 'pass') : undefined, since = thrower ? (thrower.at - demora(b.fly!)) / alcanza(b.fly!) : 1, free = since < 1 ? this.crew!.last!.at : null;
+        if (hold) bm.set(hold); else if (set) move(bm, ...set); else if (free) { const k = Math.max(0, since); move(bm, free[0] + (b.x - free[0]) * k, free[1] + (low - free[1]) * k, free[2] + (b.z - free[2]) * k); } else move(bm, b.x, low, b.z);
         if (rugby) {
             const sp = Math.hypot(b.vx, b.vy, b.vz), h = f.views.find((v) => v.i === b.holder);
             if (!hold) { rotY(bm, h ? -h.dir : -Math.atan2(b.vz, b.vx || 1)); if (!h && sp > 3) rotZ(bm, time * 14); }

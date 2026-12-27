@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { batches, type Dress, type View } from '../render/figure.ts';
+import { alcanza, demora } from '../render/gesto.ts';
 import { Crew, HBALL, HBONES, HROW, HSTRIDE, humanFiles, parseHuman } from '../render/human.ts';
 import { UP } from '../match/core.ts';
 
@@ -147,3 +148,23 @@ test('el que va a recibir levanta las manos antes de que llegue la pelota', () =
     };
     assert.ok(reach(true) < reach(false) - 0.2);
 });
+
+test('en el pase la pelota se carga con las dos manos y el antebrazo no cruza por adentro del pecho', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches();
+    for (const to of [1.2, -1.2, 1.7, -1.7]) {
+        const c = new Crew(meta), s = Math.sign(to), far = s > 0 ? HAND + 4 : HAND; let load = 0;
+        for (let k = 0; k < 20; k++) { c.begin(k / 60, { x: 0, y: 1, z: 0, vx: 0, vy: 0, vz: 0, holder: 9 }); c.add(out, view({ ...still, dir: 0, side: s, at: k / 60, vx: 3 }), 'rugby', dress, true, false, null); }
+        for (let k = 0; k <= 20; k++) {
+            c.begin(0.34 + k / 60, { x: Math.cos(to) * k * 0.25, y: 1.2, z: Math.sin(to) * k * 0.25, vx: Math.cos(to) * 15, vy: 0, vz: Math.sin(to) * 15, holder: -1, from: 9, fly: 0.5 }); c.add(out, view({ ...still, dir: 0, side: s, anim: 'pass', at: k / 60, vx: 3 }), 'rugby', dress, false, false, null);
+            // Mientras carga, la pelota está dibujada en las manos y del lado contrario al pase.
+            if (k / 60 < demora(0.5)) { assert.ok(c.held, `cuadro ${k}`); load = Math.min(load, (c.held[14] - joint(c, meta, 3)[2]) * s); }
+            if (k < 12) continue;
+            assert.equal(c.held, null);
+            const chest = joint(c, meta, 3), elbow = joint(c, meta, far - 1), hand = joint(c, meta, far);
+            for (const u of [0, 0.25, 0.5]) assert.ok(Math.hypot(elbow[0] + (hand[0] - elbow[0]) * u - chest[0], elbow[2] + (hand[2] - elbow[2]) * u - chest[2]) > 0.17, `pasando a ${to}, cuadro ${k}`);
+        }
+        assert.ok(load < -0.08, `la carga llega a ${load.toFixed(2)} m`);
+    }
+});
+
+test('la pelota dibujada alcanza a la de verdad antes de que termine el pase', () => { for (const fly of [0.2, 0.3, 0.5, 1, 1.6]) assert.ok(demora(fly) + alcanza(fly) < fly); });

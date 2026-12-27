@@ -9,6 +9,7 @@ import { rgb } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
 import { Heap, Man, PTS, target } from './caida.ts';
 import { GAITS, KICK } from './gaits.ts';
+import { demora, pase } from './gesto.ts';
 import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
 type V3 = [number, number, number];
@@ -130,7 +131,7 @@ class Memo {
     /** Los pies en la cancha: dónde está clavado cada uno (x, z y para dónde apunta), cuánto le falta para llegar ahí y, parado, por dónde va el pasito con que se acomoda. */
     pin = new Float32Array(6); slip = new Float32Array(6); down = [false, false]; hop = [-1, -1]; beat = [0, 0];
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
-    cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    /** Cuánto se quedó la pelota en las manos en este pase. */ late = 0; cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
     /** La velocidad que traía antes de cambiar de gesto: con eso arranca una caída. */ ux = 0; uz = 0; /** Recién aparece: lo último dibujado no vale. */ fresh = true; /** Al levantarse: si estaba de espaldas, para dónde quedó tirado y cuánto tarda. */ back = false; yaw = 0; rise = UP.dive;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
@@ -161,7 +162,7 @@ function getUp(p: Pose0, t: number, back: boolean) {
 /** Gestos que no tocan las piernas, y golpes que las tocan solo si va despacio. */
 const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge', 'amague']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
 /** La pelota, para el que la espera. */
-export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number }
+export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; from?: number; fly?: number }
 
 const unpack = (d: string) => new Int16Array(Uint8Array.from(atob(d), (c) => c.charCodeAt(0)).buffer);
 
@@ -169,6 +170,8 @@ export class Crew {
     data = new Float32Array(HROW * HMAX * 4); n = 0;
     /** La pelota en las manos del que la lleva, en coordenadas de la cancha. */
     held: M4 | null = null;
+    /** Dónde estaba la pelota la última vez que se la dibujó en las manos del que la pasa, y quién era. */
+    last: { i: number; at: V3 } | null = null;
     private M: Meta;
     private Q: Q4[] = Array.from({ length: HBONES }, () => [0, 0, 0, 1] as Q4); private P: V3[] = Array.from({ length: HBONES }, () => [0, 0, 0] as V3); private root: V3 = [0, 0, 0];
     private rest: V3[]; private down: Q4[] = []; private time = 0;
@@ -389,6 +392,10 @@ export class Crew {
         if (hk || an !== 'pass') m.aim = NaN; else if (v.at < 0.12 && bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3) m.aim = Math.atan2(bl.vz, bl.vx);
         const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
         const p = poseOf(v, sport, holder); if (!hk && an === 'pass') p.twist = -aim * mix(-0.25, 0.5, ease(v.at / 0.24));
+        // De pie, el pase es el de un jugador de verdad. Cuando la levanta del piso queda el de antes: ahí no hay carga.
+        if (an !== 'pass') m.late = 0; else if (bl && bl.from === v.i) m.late = demora(bl.fly ?? 0);
+        const late = m.late, throws = !hk && an === 'pass' && !stoop && m.low < 0.35 ? pase(v.at, aim, late) : null;
+        if (throws) { p.lean = throws.lean + 0.06; p.twist = -throws.turn; }
         if (an === 'up') getUp(p, rise, m.back); else if (!hk && an === 'step' && v.how === 3) { const k = Math.sin(Math.PI * Math.min(1, v.at / 0.44)); p.pitch += 0.22 * k; p.lean += 0.5 * k; p.head -= 0.35 * k; p.armR = p.armL = [mix(p.armR[0], 1, k), mix(0.16, 0.75, k), 0.5]; }
         // Cada quite tiene su cuerpo: acostada sobre el palo, estirada, girada para el revés o corriendo al lado.
         if (quits) { const k = quitK(v.at); p.lean = mix(0.55, [0, 0.95, 0.8, 0.9, 0.62][quits], k); p.twist = [0, 0.1, 0.55, 0.5, -0.25][quits] * k; p.head = -0.25 * k; if (quits === 2) p.armR = [-0.35 * k + 0.3, 0.75 * k, 0.5]; }
@@ -421,7 +428,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 for (const h of [0, 1]) { const l = h ? p.legL : p.legR, t = THIGH[h], o = Rx(h ? 0.07 + p.open[1] : -0.07 - p.open[0]), a = l[0], b = l[0] - l[1], f: Q4 = flat ? [0, 0, 0, 1] : qmul(pel, Rz(b + Math.max(-0.7, Math.min(0.35, -b > 0.3 ? -0.45 : -b)))); put(t, qmul(qmul(pel, qmul(o, Rz(a))), this.down[t])); put(t + 1, qmul(qmul(pel, qmul(o, Rz(b))), this.down[t + 1])); put(t + 2, f); put(t + 3, f); }
             }
             if (torso) {
-                const T = qmul(qmul(base, Rz(-p.lean)), Ry(p.twist)), H = qmul(T, Rz(p.lean * 0.6 - p.head + p.pitch * 0.4));
+                const T = qmul(qmul(throws ? qmul(Rx(throws.side), base) : base, Rz(-p.lean)), Ry(p.twist)), H = qmul(T, Rz(p.lean * 0.6 - p.head + p.pitch * 0.4));
                 put(SP1, lerp(base, T, 0.35)); put(SP2, lerp(base, T, 0.7)); put(SP3, T); put(NECK, lerp(T, H, 0.5)); put(HEAD, H);
             }
             const T = Q[SP3];
@@ -541,7 +548,19 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             const c0 = add(P[SP3], [0, 0.12, 0]), d: V3 = [WAIT[0] - c0[0], WAIT[1] - c0[1], WAIT[2] - c0[2]], n = len(d), q = unit(d), R = Math.min(0.56, Math.max(0.42, n)), y = Math.max(-0.45, Math.min(0.75, q[1])), side = unit([-q[2], 0, q[0]]);
             for (const h of [0, 1]) { const now = P[CLAV[h] + 3], k = h ? -0.12 : 0.12; this.reach(h, lerpV(now, [c0[0] + q[0] * R + side[0] * k, c0[1] + y * R, c0[2] + q[2] * R + side[2] * k], wait), [-0.3, -0.9, h ? -0.5 : 0.5]); }
         }
-        if (!hk && an === 'pass') {
+        if (throws) {
+            const o = lerpV(P[CLAV[0] + 1], P[CLAV[1] + 1], 0.5), arm = len(sub(P[CLAV[0] + 2], P[CLAV[0] + 1])) + len(sub(P[CLAV[0] + 3], P[CLAV[0] + 2])), w = 1 - ease((v.at - 0.36) / 0.14);
+            const goal = [throws.r, throws.l].map((q): V3 => [o[0] + q[0] * arm, o[1] + q[1] * arm, o[2] + q[2] * arm]), 
+                // La mano que cruza lleva el codo por delante del cuerpo; si no, se mete en el pecho.
+                pole = (h: number): V3 => { const s = h ? -1 : 1, k = Math.max(0, Math.min(1, 0.35 - (h ? throws.l : throws.r)[2] * s * 1.6)); return [mix(-0.35, 0.9, k), -0.6, s * mix(0.8, 0.5, k)]; }, open = late ? ease((v.at - late) / 0.07) : 1;
+            if (open < 1) {
+                // Con la pelota entre las dos palmas; al soltarla, cada mano sigue hasta donde termina el gesto.
+                const n = unit(sub(goal[1], goal[0])), X = unit(cross(n, [0, 1, 0])), c = lerpV(goal[0], goal[1], 0.5), ax: V3 = X[0] < 0 ? [-X[0], -X[1], -X[2]] : X;
+                this.cup(0, c, ax, n, pole(0)); this.cup(1, c, ax, [-n[0], -n[1], -n[2]], pole(1));
+                if (v.at < late) hr = 2;
+            }
+            if (open > 0) for (const h of [0, 1]) this.reach(h, lerpV(P[CLAV[h] + 3], goal[h], open * w), pole(h));
+        } else if (!hk && an === 'pass') {
             // Manos juntas y dedos apuntando al compañero, con los brazos ya estirados.
             const o = lerpV(P[CLAV[0] + 1], P[CLAV[1] + 1], 0.5), w = ease((v.at - 0.03) / 0.16) * (1 - ease((v.at - 0.36) / 0.14)), x = Math.cos(aim), z = Math.sin(aim), y = 0.02 - 0.3 * Math.min(1, m.low) - 0.1 * (1 - ease(v.at / 0.24));
             for (const h of [0, 1]) { const k = h ? -0.09 : 0.09; this.reach(h, lerpV(P[CLAV[h] + 3], [o[0] + x * 0.52 - z * k, o[1] + y, o[2] + z * 0.52 + x * k], w), [-0.2, -0.8, h ? -0.5 : 0.5]); }
@@ -556,6 +575,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             // La pelota va donde quedó la mano, también a mitad del fundido.
             const w = CLAV[0] + 3, C = world(add(P[w], turn(Q[w], M.mano.r.pc))), D = turn(Q[w], M.mano.r.px), W = (q: V3): V3 => [q[0] * c - q[2] * s, q[1], q[0] * s + q[2] * c], a = W(D), b = unit(cross(Math.abs(a[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], a)), e = cross(a, b);
             this.held = new Float32Array([a[0], a[1], a[2], 0, e[0], e[1], e[2], 0, b[0], b[1], b[2], 0, C[0], C[1], C[2], 1]);
+            this.last = throws ? { i: v.i, at: C } : null;
         }
         this.keep(m, v, at0, tip, top, legs ? kIn : 0, world);
         this.seen.set(v.i, [P[PEL], P[THIGH[0] + 1], P[THIGH[1] + 1], lerpV(P[THIGH[0]], P[THIGH[0] + 1], 0.6), lerpV(P[THIGH[1]], P[THIGH[1] + 1], 0.6)].map(world));
@@ -685,7 +705,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 const busy = m.t < m.span && m.whole; // si lo agarra a mitad de otro fundido, sigue siendo de cuerpo entero
                 // Del piso o del montón se sale más despacio que de un gesto.
                 const was = m.anim;
-                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? (was === 'bind' ? (m.how ? 0.62 : 0.42) : was === 'fall' && v.anim === 'up' ? 0.4 : 0.28) : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
+                m.span = same && busy ? Math.max(0.16, m.span - m.t) : !same && (was === 'fall' || was === 'dive' || was === 'save' || was === 'jump' || was === 'bind') ? (was === 'bind' ? (m.how ? 0.62 : 0.42) : was === 'fall' && v.anim === 'up' ? 0.4 : 0.28) : !same && v.anim === 'pass' ? 0.08 : 0.16; m.t = 0; m.hot = same ? m.hot || busy || ((mode ^ m.mode) & 16) > 0 : was !== 'move';
                 m.legs0 = busy ? 1 : m.legs; m.armed0 = m.armed; m.q0.set(m.q); m.root0.set(m.root); m.stick0.set(m.stick); m.off0.set(m.off);
                 if (!same && v.anim === 'up') {
                     m.rise = was === 'fall' ? UP.fall : UP.dive;
