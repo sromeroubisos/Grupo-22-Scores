@@ -381,20 +381,20 @@ export class Crew {
     /** Suma un jugador. `stick` es dónde apoya el palo (la pelota, si la lleva). */
     add(out: Batches, v: View, sport: Sport, d: Dress, holder: boolean, female: boolean, stick: { x: number; y: number; z: number } | null) {
         if (this.n >= HMAX) return;
-        const { Q, P, M } = this, hk = sport === 'hockey', num = v.num ?? v.slot, fwd = !hk && num < 8, prop = !hk && num < 3, lock = !hk && (num === 3 || num === 4), sp = Math.hypot(v.vx, v.vz), an = v.anim, act = an !== 'move';
+        const { Q, P, M } = this, hk = sport === 'hockey', num = v.num ?? v.slot, fwd = !hk && num < 8, prop = !hk && num < 3, lock = !hk && (num === 3 || num === 4), sp = Math.hypot(v.vx, v.vz), an = v.anim, act = an !== 'move' || !!v.juez?.cual;
         const tall = (lock ? 1.075 : prop ? 0.985 : num === 8 ? 0.965 : 1.01) * (1 + (((v.i * 37) % 11) - 5) * 0.004) * (female ? 1.01 : 1);
         // Qué toma la pose: todo el cuerpo o solo del torso para arriba.
         /** El quite: 1 palo acostado, 2 toque adelantado con una mano, 3 de revés, 4 acompañando de costado. */
         const quits = hk && !v.gk && !holder && an === 'trap' && v.how > 0 ? v.how : 0;
         /** Qué tan pesado es: el puesto manda, y dentro del puesto cada uno es distinto. */
         const cuerpo = hk ? 0 : Math.max(-1.6, Math.min(0.1, (FISICO[num] ?? 0) + (v.fue - 0.6) * 0.4 + (((v.i * 53) % 7) - 3) * 0.06));
-        const legs = act && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && (sp > 2.5 || quits)), torso = act && an !== 'grab';
+        const legs = act && !v.juez && !UPPER.has(an) && !(an === 'foot' && sp > 2) && !(an === 'joy' && sp > 2.6) && !(STROKES.has(an) && sp > 3.2) && !(an === 'trap' && (sp > 2.5 || quits)), torso = act && an !== 'grab';
         // El medio scrum se agacha a buscarla: la pelota del ruck está en el piso, no en el aire.
         const bl = this.ball, stoop = !hk && num === 8 && !holder && !!bl && bl.holder < 0 && ((an === 'move' && bl.y < 0.5 && sp < 2.4 && Math.hypot(bl.vx, bl.vz) < 1.5 && Math.hypot(bl.x - v.x, bl.z - v.z) < 2.1) || (an === 'pass' && v.at < 0.1 && bl.y < 0.9));
         // El que sale a tacklear baja la cadera antes de llegar: entra desde abajo.
-        const prize = !hk && an === 'move' && !holder && bl && bl.holder >= 0 && bl.holder !== v.i ? this.memo.get(bl.holder) : undefined, near = prize && prize.team !== v.team && this.frame - prize.frame < 2 ? Math.hypot(prize.x - v.x, prize.z - v.z) : 9, dip = near < 2.9 && ((prize!.x - v.x) * (v.vx - prize!.vx) + (prize!.z - v.z) * (v.vz - prize!.vz)) / near > 1.2 ? ease((2.9 - near) / 1.3) * 0.95 : 0;
+        const prize = !hk && !v.juez && an === 'move' && !holder && bl && bl.holder >= 0 && bl.holder !== v.i ? this.memo.get(bl.holder) : undefined, near = prize && prize.team !== v.team && this.frame - prize.frame < 2 ? Math.hypot(prize.x - v.x, prize.z - v.z) : 9, dip = near < 2.9 && ((prize!.x - v.x) * (v.vx - prize!.vx) + (prize!.z - v.z) * (v.vz - prize!.vz)) / near > 1.2 ? ease((2.9 - near) / 1.3) * 0.95 : 0;
         const crouch = quits ? [0, 1.25, 0.75, 1.1, 0.6][quits] : hk && !v.gk && an !== 'joy' && an !== 'sad' ? (holder ? mix(0.85, 0.5, Math.min(1, sp / 6)) : an === 'pass' || an === 'kick' || an === 'drag' || STROKES.has(an) ? 0.75 : mix(0.62, 0, Math.min(1, sp / 3.6))) : stoop ? 1.25 : dip;
-        const tuck = !hk && holder && (sp > 2.6 || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0), crouch, sp);
+        const tuck = !hk && holder && (sp > 2.6 || ['fall', 'dive', 'fend', 'step', 'charge'].includes(an)), m = this.recall(v, (holder ? 1 : 0) + (tuck ? 2 : 0) + (stick ? 4 : 0) + (hk && !act && !stick && sp > 2.4 ? 8 : 0) + (legs ? 16 : 0) + (v.juez?.cual ? 32 : 0), crouch, sp);
         // Lo que falta del fundido: 1 recién cambió, 0 ya está en la pose nueva.
         const left = m.t < m.span ? 1 - ease(m.t / m.span) : 0, at0 = v; if (m.side !== v.side) v = { ...v, side: m.side }; if (left) v = { ...v, x: v.x + m.off0[0] * left, z: v.z + m.off0[1] * left, dir: v.dir + m.off0[2] * left, lift: v.lift + m.off0[3] * left };
         /** Por dónde va de levantarse, en el reloj de `RISE`. */ const rise = an === 'up' ? (v.at * 0.5) / m.rise : 0;

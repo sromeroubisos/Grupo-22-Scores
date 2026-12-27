@@ -181,10 +181,10 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 /* Los playoffs, el final del año y las temporadas anteriores. */
 .bracket { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 340px)); gap: 18px; align-items: stretch; }
 .bracket ~ .bracket { margin-top: 18px; } .bracket ~ h3 { margin: 18px 0 0; } .bracket ~ h3 + .bracket { margin-top: 6px; } .bracket + div { margin-top: 18px; }
-.bracket section { min-width: 0; display: flex; flex-direction: column; } .bracket h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .bracket h3 small { font-size: 13px; font-weight: 600; }
+.bracket section { min-width: 0; display: flex; flex-direction: column; } .bracket h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .bracket h3 small { white-space: nowrap; font-size: 13px; font-weight: 600; }
 .bracket ol { list-style: none; flex: 1; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
 .bracket li { padding: 3px 10px; background: var(--card); border-radius: 9px; } .bracket li[data-mine] { background: var(--me); box-shadow: inset 4px 0 0 var(--gold); }
-.bracket li > span { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; font-size: 15px; font-weight: 600; line-height: 1.1; } .bracket li > span + span { border-top: 1px solid var(--line); }
+.bracket li > span { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 6px 0; font-size: 15px; font-weight: 600; line-height: 1.15; } .bracket li > span + span { border-top: 1px solid var(--line); }
 .bracket li > span > em { grid-column: 1 / 3; font-style: normal; font-weight: 500; } .bracket li b { font-size: 17px; font-variant-numeric: tabular-nums; } .bracket [data-win] { font-weight: 900; } .bracket [data-out] b { font-weight: 500; } .bracket li small { display: block; padding: 2px 0 4px; font-size: 12.5px; }
 .bracket section > p { margin: 8px 0 0; padding: 8px 12px; background: #ffe14d; color: #14201b; border-radius: 8px; }
 .bracketNote, .yearEnd p, .fresh p { color: inherit; } .bracketNote { margin: 0 0 10px; font-size: 15px; line-height: 1.35; } .fresh h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }

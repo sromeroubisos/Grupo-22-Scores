@@ -26,7 +26,7 @@ import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { lograda, LOGROS, logroOf, logrosDe } from '../data/logros.ts';
 import { mejoresLeft, mejorPlayer } from '../data/mejores.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
-import { alive, cashOf, costOf, DILEMMAS, drawDilemma, type Ask, type Effect, type Thread, type When } from './decisions.ts';
+import { alive, cashOf, costOf, DILEMMAS, drawDilemma, ripeNow, type Ask, type Effect, type Thread, type When } from './decisions.ts';
 import { isIdol, loyalty, remember, rename, trophiesOf, worth, type Bio, type Ex, type Legend, type Party, type Trophy } from './legacy.ts';
 import { budgetOf, crowd, goalDone, goalsFor, goalText, MAX_STAFF, NEW_RUN, NO_STAFF, SCOUTED, sponsorsFor, STAFF, staffCost, verdict, type Goal, type Role, type Run, type Sponsor } from './office.ts';
 import { fresh, ALBUM_STEP, bandOf, cards, cardSale, MAX_PACKS, NEW_UT, packCost, packsFor, without, type Pack, type Shop, type Ut } from './packs.ts';
@@ -1443,7 +1443,7 @@ export function advance(prev: Career, played: Played | null): Career {
             }
         }
         const hojas = played.planilla && Object.keys(played.planilla).length ? played.planilla : null;
-        if (hojas) r.nu = tallyOf(hojas, r, ME);
+        if (hojas && !r.nu) r.nu = tallyOf(hojas, r, ME);
         stepFigura(c, played, won);
         for (const p of c.squad) {
             p.goals += played.goals[p.id] ?? 0;
@@ -1481,8 +1481,8 @@ export function advance(prev: Career, played: Played | null): Career {
     sraTurn(c, rng);
     if (c.day >= c.cal.length) close(c, rng);
     else if (played && !played.forfeit) {
-        const sc = scene(c), due = c.threads.some((t) => t.at <= c.season);
-        if (rng.chance(due ? 0.5 : sc.when.includes('clasico') ? 0.5 : 0.34)) {
+        const sc = scene(c), open = c.threads.filter((t) => ripeNow(t, sc) && alive(t, sc)), due = open.length > 0;
+        if (rng.chance(open.some((t) => t.day) ? 1 : due ? 0.5 : sc.when.includes('clasico') ? 0.5 : 0.34)) {
             c.ask = drawDilemma(rng, sc);
             if (c.ask) { const id = c.ask.id; c.asked.push(id); c.recent = [...c.recent, id].slice(-20); c.threads = c.threads.filter((t) => t.id !== id); }
         } else if (rng.chance(0.09)) c.bid = tempt(c, rng);
@@ -1500,7 +1500,7 @@ function scene(c: Career) {
     if (last.length === 3 && lost === 3) when.push('mal');
     if (c.run.streak >= 3) when.push('bien');
     if (c.credits < 0) when.push('deuda');
-    return { sport: c.sport, season: c.season, squad: c.squad, starters: STARTERS[c.sport], ex: c.ex.map((q) => ({ id: q.p.id, club: q.club })), seen: [...c.asked, ...c.recent], when, threads: c.threads, derby };
+    return { sport: c.sport, season: c.season, day: c.day, squad: c.squad, starters: STARTERS[c.sport], ex: c.ex.map((q) => ({ id: q.p.id, club: q.club })), seen: [...c.asked, ...c.recent], when, threads: c.threads, derby };
 }
 /** Deja un título para festejar. */
 function crown(c: Career, kind: Party['kind'], title: string, prize: number, played?: Played) {
@@ -1724,13 +1724,14 @@ export function decide(prev: Career, i: number): Career {
         if (b && fx.own.years) { b.end = Math.max(b.end, c.season) + fx.own.years; delete b.sour; }
         if (b && fx.own.sour) b.sour = true;
         if (fx.own.leave) leave(c, p, 'venta', rng);
-        else if (fx.own.inj) { if (fx.own.inj >= p.inj) { p.inj = fx.own.inj; if (fx.own.ban) p.ban = true; else delete p.ban; } bench(c); }
+        if (fx.own.heal && p.inj) p.inj = Math.max(0, p.inj - fx.own.heal);
+        if (!fx.own.leave && fx.own.inj) { if (fx.own.inj >= p.inj) { p.inj = fx.own.inj; if (fx.own.ban) p.ban = true; else delete p.ban; } bench(c); }
     }
     if (fx.back) {
         const k = c.ex.findIndex((q) => q.p.id === ask.pid);
         if (k >= 0) { const [q] = c.ex.splice(k, 1); if (c.squad.length >= squadMax(c)) { delete c.files[c.squad[c.squad.length - 1].id]; drop(c, c.squad.length - 1); } c.squad.push({ ...q.p, energy: 100, inj: 0, pj: 0, goals: 0 }); c.files[q.p.id] = { ...(q.bio ?? { yrs: 0, pj: 0, g: 0 }), since: c.season, end: c.season + 2 }; c.legends = c.legends.filter((l) => l.id !== q.p.id); }
     }
-    if (fx.later) { const club = c.ex.find((q) => q.p.id === ask.pid)?.club ?? ask.club; c.threads.push({ id: fx.later.id, at: c.season + fx.later.in, ...(ask.pid ? { pid: ask.pid } : {}), ...(club ? { club } : {}) }); }
+    if (fx.later) { const club = c.ex.find((q) => q.p.id === ask.pid)?.club ?? ask.club; c.threads.push({ id: fx.later.id, at: c.season + fx.later.in, ...(fx.later.days ? { day: c.day + fx.later.days } : {}), ...(ask.pid ? { pid: ask.pid } : {}), ...(club ? { club } : {}) }); }
     c.news = [text + (cash ? ` ${cash > 0 ? 'Entraron' : 'Se fueron'} ${Math.abs(cash)} créditos.` : ''), ...c.news];
     c.ask = null; c.rng = rng.state;
     return c;

@@ -84,4 +84,4 @@ export const budgetText = (t: number) => { const k = Math.round((budgetOf(t) - 1
 export const verdict = (goals: number, move: number) => [-18, -9, 1, 9][clamp(goals, 0, 3)] + (move < 0 ? 8 : move > 0 ? -14 : 0);
 
 /* Las decisiones viven en su archivo. */
-export { chances, DILEMMAS, effectText, type Dilemma, type Effect, type Option } from './decisions.ts';
+export { chances, DILEMMAS, effectText, VOICE, type Dilemma, type Effect, type Option } from './decisions.ts';

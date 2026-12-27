@@ -4,6 +4,7 @@
  */
 import { between, goalOf, type Pace } from './adapt.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
+import { anotada, AVISO, espera, type Habito } from './lectura.ts';
 import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
 
 export const DT = 1 / 60;
@@ -11,6 +12,8 @@ export type Side = 0 | 1;
 export type Anim = 'move' | 'pass' | 'kick' | 'dive' | 'fall' | 'bind' | 'jump' | 'joy' | 'sad' | 'swing' | 'trap' | 'save' | 'grab' | 'ready'
     | 'step' | 'amague' | 'fend' | 'charge' | 'lift' | 'drop' | 'up' // rugby: amague, mano en la cara, levantador del line, levantarse del piso
     | 'dribble' | 'boot' | 'foot' | 'flick' | 'back' | 'scoop' | 'drag'; // hockey: regate, patada de la arquera, pie, arrastrada, revés, picada
+/** Lo que cobra el árbitro, por la seña que hace. */
+export type Seña = 'try' | 'penal' | 'libre' | 'lado' | 'knock' | 'forward' | 'ventaja' | 'amarilla' | 'roja' | 'verde' | 'gol' | 'corto' | 'stroke';
 /** Los gestos cortos se terminan solos. En segundos. */
 export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, amague: 0.5, fend: 0.62, charge: 0.6, dribble: 0.46, boot: 0.55, foot: 0.9, pass: 0.5, kick: 0.75, flick: 0.55, back: 0.5, scoop: 0.6, drag: 0.5, drop: 0.95 };
 /** Cuánto antes de volver a jugar empieza a levantarse el que está en el piso, en segundos: el que tackleó, más rápido que el que cayó. */
@@ -328,7 +331,50 @@ export abstract class Match {
     say(text: string, sub?: string, tone: Tone = 'info') { this.notice = { text, sub, tone, id: ++this.noticeId }; }
     toneFor(t: Side): Tone { return this.human === -1 ? 'info' : t === this.human ? 'good' : 'bad'; }
     play(s: Sfx) { this.sfx.push(s); }
-    go(phase: string) { this.phase = phase; this.pt = 0; this.choices = null; this.meter = null; this.mark = null; }
+    /** Lo último que se cobró, y a favor de quién: con eso hace la seña el árbitro. */
+    cobro: { id: number; que: Seña; team: Side } = { id: 0, que: 'lado', team: 0 };
+    protected cobra(que: Seña, team: Side) { this.cobro = { id: this.cobro.id + 1, que, team }; }
+    private costumbres: Partial<Record<Habito, string[]>> = {};
+    private avisadas = new Set<Habito>();
+    /** Cuánto le espera el rival a la persona esta elección, de 0 a 3 según la dificultad. No la anota. */
+    protected leido(h: Habito, cual: string): number { return this.human < 0 || this.opt.practice || this.opt.start ? 0 : espera(this.costumbres[h] ?? [], cual) * Math.min(1.3, this.cpu.brain); }
+    /** La persona eligió esto: devuelve cuánto se lo esperaban, y lo anota para la próxima. */
+    protected mostro(h: Habito, cual: string): number {
+        const l = this.costumbres[h] ?? [], q = this.leido(h, cual); this.costumbres[h] = anotada(l, cual);
+        if (q > 0 && espera(l, cual) >= 2 && !this.avisadas.has(h)) { this.avisadas.add(h); this.say('Ya te leyeron', AVISO[h], 'info'); }
+        return q;
+    }
+    /** El festejo de un try o un gol: quién lo hizo, los que van a abrazarlo y para qué lado mira la cámara. */
+    fiesta: { i: number; mates: number[]; dx: number } | null = null;
+    /** Cuánto dura: lo que hace falta para que se levante, lleguen los compañeros y se lea el cartel. */
+    static readonly FIESTA = 4.4;
+    /** Arranca el festejo, con el juego ya parado. Perdiendo por mucho no hay abrazos: se levanta y vuelve. */
+    protected festejar(c: Body, dx: number, lejos: number) {
+        const down = this.score[c.team ? 0 : 1] - this.score[c.team] > lejos;
+        const mates = down ? [] : this.squad(c.team).filter((b) => b !== c && b.out <= 0 && b.pos !== 'AR').map((b) => ({ b, d: Math.hypot(b.x - c.x, b.z - c.z) })).filter((q) => q.d < 30).sort((a, b) => a.d - b.d || a.b.i - b.b.i).slice(0, 5).map((q) => q.b.i);
+        this.fiesta = { i: c.i, mates, dx }; this.cam = 'joy'; this.camAt = { x: c.x, z: c.z, dx, dz: 0 };
+    }
+    /** El que lo hizo se levanta y mira a la cámara, que lo espera del lado del fondo; los compañeros llegan desde la cancha y lo rodean por atrás, así no lo tapan. Los rivales se van. */
+    protected stepFiesta() {
+        const f = this.fiesta; if (!f) return;
+        const c = this.bodies[f.i], free = c.lock <= 0, at = this.camAt!;
+        if (free) {
+            if (c.anim !== 'joy') this.pose(c, 'joy');
+            // Con compañeros cerca se queda donde está y lo van a buscar; solo, vuelve caminando.
+            if (f.mates.length) { c.tx = c.x; c.tz = c.z; } else { c.tx = at.x - f.dx * 9; c.tz = at.z * 0.98; }
+            this.seek(c, 0.45);
+        }
+        f.mates.forEach((i, k) => {
+            const b = this.bodies[i]; if (b.lock > 0) return;
+            const a = [2.1, -2.1, 2.8, -2.75, 1.65][k] * (f.dx > 0 ? 1 : -1) + (f.dx > 0 ? 0 : Math.PI), r = free ? 0.95 : 2.4;
+            if (b.anim !== 'joy') this.pose(b, 'joy');
+            b.tx = c.x + Math.cos(a) * r; b.tz = c.z + Math.sin(a) * r; this.seek(b, 0.8);
+        });
+        for (const b of this.squad(other(c.team))) if (b.lock <= 0 && b.out <= 0 && b.pos !== 'AR' && Math.hypot(b.x - c.x, b.z - c.z) < 7) { b.tx = b.x - f.dx * 3; b.tz = b.z + Math.sign(b.z - c.z || 1) * 5; this.seek(b, 0.45); }
+        // Los demás festejan desde donde están.
+        for (const b of this.squad(c.team)) if (b !== c && b.lock <= 0 && b.out <= 0 && !f.mates.includes(b.i)) { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); }
+    }
+    go(phase: string) { this.fiesta = null; this.phase = phase; this.pt = 0; this.choices = null; this.meter = null; this.mark = null; }
     /** Quién pasa en un mata-mata que terminó empatado. */
     tiebreak: Side | -1 = -1;
     abstract get minute(): number;
@@ -480,6 +526,9 @@ export abstract class Match {
             b.watch = sp < (a > 2 ? 3.4 : a > 0.9 ? 2.6 : 1.6) * far + (b.watch ? 1.4 : 0);
             // Al trote y más o menos para el lado de la pelota no hace falta girar todo: alcanza con abrir el cuerpo.
             if (b.watch) { to = ball; k = 5; max = 4.2; } else if (a > 0.5 && a < 1.9 && sp < 5) to = turn(go, ball, 0.35 * (1 - (sp - 1.6) / 3.4));
+        } else if (this.fiesta && b.anim === 'joy' && sp <= 1.2) {
+            // Festejando, los que llegaron lo miran a él, y él a la cámara.
+            const c = this.bodies[this.fiesta.i]; b.watch = false; k = 6; to = b === c ? (this.fiesta.dx > 0 ? 0 : Math.PI) : Math.atan2(c.z - b.z, c.x - b.x);
         } else { b.watch = false; if (sp <= 0.6) return; }
         b.dir = turn(b.dir, to, Math.min(off(to, b.dir) * k, max) * DT);
     }

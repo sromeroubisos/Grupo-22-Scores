@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createMatch } from '../match/run.ts';
 import { findClub, toMatchTeam, type MatchTeam, type Sport } from '../data/model.ts';
 import { fixture, quick } from '../season/league.ts';
-import { scorers, sheetOf, topBy } from '../season/scorers.ts';
+import { emptyInput } from '../match/core.ts';
+import { HECHOS, lineas, ordenar, scorers, sheetOf, tallySide, topBy, works } from '../season/scorers.ts';
 import { createRng } from '../../career/engine/random.ts';
 import { LEAGUES } from '../data/leagues.ts';
 
@@ -45,3 +46,19 @@ for (const sport of ['rugby', 'hockey'] as const) {
         assert.equal(sheetOf(sport, m.scores, 0).reduce((v, q) => v + q[3], 0), m.score[0]);
     });
 }
+
+test('las estadísticas por jugador: de lo jugado en la cancha va lo que pasó, de los dos equipos, y de lo simulado un número creíble', () => {
+    for (const sport of ['rugby', 'hockey'] as const) {
+        const [A, B] = teams(sport), squad = (id: string) => (id === A.id ? A : B), m = createMatch(sport, A, B, { seed: 5, seconds: 160, difficulty: 'normal', human: -1, knockout: false }), inp = emptyInput();
+        for (let i = 0; i < 60000 && !m.over; i++) { if (m.phase === 'half' || m.phase === 'break') m.resume(); m.step(inp); }
+        const base = { h: A.id, a: B.id, hs: m.score[0], as: m.score[1], ht: 0, at: 0 }, ids = (t: MatchTeam) => t.players.map((p) => p.id);
+        const l = works(sport, [{ ...base, nu: tallySide(m.planilla, 0, ids(A)), nr: tallySide(m.planilla, 1, ids(B)) }], squad, 1);
+        for (const k of HECHOS) assert.equal(l.reduce((v, q) => v + q[k], 0), Object.values(m.planilla).reduce((v, q) => v + Math.round(q[k]), 0), k);
+        // Lo guardado antes traía solo tackles y metros, y de los propios: se sigue leyendo.
+        const p = A.players[2], old = works(sport, [{ ...base, nu: { s: 0, l: [[p.id, 7, 41]] } }], squad, 1).filter((q) => q.team === A.id);
+        assert.equal(old.length, 1); assert.deepEqual([old[0].tackles, old[0].metros, old[0].quiebres], [7, 41, 0]);
+        const sim = works(sport, Array.from({ length: 30 }, (_, i) => ({ ...base, hs: i, as: 10 })), squad, 1);
+        for (const k of HECHOS) if (sport === 'rugby' || k !== 'errados') { const n = sim.reduce((v, q) => v + q[k], 0) / 60; assert.ok(n > 0.4 && n < 500, `${sport} ${k} ${n}`); }
+        const t = ordenar(lineas(scorers(sport, [base], squad, 1), sim), 'pases'); assert.ok(t.length > 10 && t.every((q, i) => !i || t[i - 1].pases >= q.pases));
+    }
+});

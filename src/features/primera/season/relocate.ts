@@ -27,8 +27,8 @@ export function pairUp(out: string[], free: Club[], level: (id: string) => numbe
     }
     return to;
 }
-/** En los partidos ya jugados, el rival cambió de gente: quién le anotó se reparte de nuevo. El marcador no se toca. */
-export function clearSheets(l: Result[], moved: Set<string>) { for (const r of l) if (r.sc) r.sc = [moved.has(r.h) ? null : r.sc[0], moved.has(r.a) ? null : r.sc[1]]; }
+/** En los partidos ya jugados, el rival cambió de gente: quién le anotó y lo que hizo cada uno se reparten de nuevo. El marcador no se toca. */
+export function clearSheets(l: Result[], moved: Set<string>) { for (const r of l) { if (r.sc) r.sc = [moved.has(r.h) ? null : r.sc[0], moved.has(r.a) ? null : r.sc[1]]; for (const k of ['nu', 'nr'] as const) if (r[k] && moved.has(r[k]!.s ? r.a : r.h)) delete r[k]; } }
 /** Los nombres de los que se fueron, cambiados en un texto. */
 export function swapNames(text: string, names: Map<string, string>): string {
     const l = [...names.keys()].sort((a, b) => b.length - a.length || a.localeCompare(b)).map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

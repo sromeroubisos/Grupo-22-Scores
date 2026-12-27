@@ -1,9 +1,9 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { Fragment, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
-import { enOrden, faceOff, type Club } from '@/features/primera/data/model';
+import { enOrden, faceOff, type Club, type Kit } from '@/features/primera/data/model';
 import { DIFFICULTIES, type Side } from '@/features/primera/match/core';
 import { areasOf, clubIn, fate, firstTables, hasTable, leagueBracket, leagueRounds, leagueSquad, leagueTable, leagueTables, leagueTeam, nextGame, playGame, setLeagueSquad, settled, sideBrackets, skipToMine, through, zoned, type League } from '@/features/primera/season/custom';
 import { golden, lastPhase, titleZones } from '@/features/primera/season/formato';
@@ -27,6 +27,11 @@ import k from './menu.module.css';
 import m from './modes.module.css';
 
 type LeagueTab = 'inicio' | 'plantel' | 'tabla' | 'cuadro' | 'goleo' | 'partidos' | 'editar';
+/** Las estadísticas de la liga, con los playoffs incluidos. */
+function LeagueScorers({ l, own, name, kit }: { l: League; own: Club[]; name: (id: string) => string; kit: (id: string) => Kit }) {
+    const games = useMemo(() => [...l.results, ...l.ko.flatMap((x) => x.results.filter(Boolean))], [l]);
+    return <Scorers sport={l.sport} female={l.gender === 'f'} results={games} squad={(id) => leagueTeam(l, id, own)} seed={0} name={name} kit={kit} mine={l.humans} />;
+}
 /** Una liga propia, un torneo de época o un seven de fin de temporada: el partido que viene, las tablas y los cuadros. */
 export default function LeagueView({ l, own, onChange, onBack, onDelete, edit, about, end }: { l: League; own: Club[]; onChange: (l: League) => void; onBack: () => void; onDelete?: () => void; /** El editor, si el formato se puede cambiar. */ edit?: ReactNode; /** Cómo se juega, contado. */ about?: { title: string; body: ReactNode }; /** Lo que se puede hacer al terminar. */ end?: ReactNode }) {
     const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tune, setTune] = useState(false), [how, setHow] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [asked, setView] = useState<string | null>(null), [team, setTeam] = useState<string | null>(null), last0 = useRef(0);
@@ -43,7 +48,7 @@ export default function LeagueView({ l, own, onChange, onBack, onDelete, edit, a
     const areas = areasOf(l), areaName = (i: number) => (many ? areas[i].name : 'Tabla'), openName = (i: number) => (open.length > 1 ? q.zones![i].name : 'Primera fase'), aside = asked && /^[zp]\d+$/.test(asked) ? { first: asked[0] === 'p', i: Number(asked.slice(1)) } : null, went = new Map(l.second ? titleZones(lastPhase(q, l.second)).flatMap((z) => z.ids).map((id) => [id, 'sigue']) : []);
     const home = Math.max(0, T.findIndex((t) => t.some((r) => l.humans.includes(r.id))));
     const views = !many ? [] : [{ id: 'todas', label: l.second ? 'Segunda fase' : q.cross && T.length < 5 ? 'Conferencias' : 'Todas las zonas' }, ...(q.cross && T.length < 5 ? [{ id: 'general', label: 'General' }] : []), { id: `z${home}`, label: areaName(home) }, ...(aside && !aside.first && aside.i < T.length && aside.i !== home ? [{ id: asked!, label: areaName(aside.i) }] : []), ...(open.length ? [{ id: 'primera', label: 'Primera fase' }] : []), ...(aside?.first && open.length > 1 ? [{ id: asked!, label: openName(aside.i) }] : [])], view = views.some((v) => v.id === asked) ? asked! : 'todas';
-    const items: { id: LeagueTab; label: string; icon: IconName }[] = [{ id: 'inicio', label: 'Inicio', icon: 'inicio' }, ...(l.humans.some((id) => club(id)) ? [{ id: 'plantel' as const, label: 'Plantel', icon: 'plantel' as const }] : []), ...(T.length ? [{ id: 'tabla' as const, label: 'Tabla', icon: 'tabla' as const }] : []), ...(stages.length ? [{ id: 'cuadro' as const, label: T.length ? 'Playoffs' : 'Cuadro', icon: 'ranking' as const }] : []), ...(T.length ? [{ id: 'goleo' as const, label: 'Goleadores', icon: 'ranking' as const }] : []), ...(T.length ? [{ id: 'partidos' as const, label: 'Partidos', icon: 'historia' as const }] : []), ...(edit ? [{ id: 'editar' as const, label: 'Editar', icon: 'ajustes' as const }] : [])];
+    const items: { id: LeagueTab; label: string; icon: IconName }[] = [{ id: 'inicio', label: 'Inicio', icon: 'inicio' }, ...(l.humans.some((id) => club(id)) ? [{ id: 'plantel' as const, label: 'Plantel', icon: 'plantel' as const }] : []), ...(T.length ? [{ id: 'tabla' as const, label: 'Tabla', icon: 'tabla' as const }] : []), ...(stages.length ? [{ id: 'cuadro' as const, label: T.length ? 'Playoffs' : 'Cuadro', icon: 'ranking' as const }] : []), ...(l.results.length || l.ko.some((x) => x.results.length) ? [{ id: 'goleo' as const, label: 'Estadísticas', icon: 'ranking' as const }] : []), ...(T.length ? [{ id: 'partidos' as const, label: 'Partidos', icon: 'historia' as const }] : []), ...(edit ? [{ id: 'editar' as const, label: 'Editar', icon: 'ajustes' as const }] : [])];
     const R = leagueRounds(l); let round = 0; for (let n = l.results.length; round < R.length && n >= R[round].length; round++) n -= R[round].length;
     const lastDay = [...l.results, ...l.ko.flatMap((x) => x.results)], late = [...(l.side ?? []).flat().flatMap((x) => x.results), ...(l.third?.results ?? [])], last = l.champion ? l.ko.at(-1)?.results[0] ?? lastDay.at(-1) : (g?.knockout && late.length ? late.at(-1) : lastDay.at(-1));
     const out = one && g?.h !== one && g?.a !== one ? fate(l, one) : null, main = T[home], spot = main ? main.findIndex((r) => l.humans.includes(r.id)) : -1, from = main ? Math.max(0, Math.min(spot - 2, main.length - 5)) : 0;
@@ -74,7 +79,7 @@ export default function LeagueView({ l, own, onChange, onBack, onDelete, edit, a
                         : view === 'primera' || aside?.first ? <Table onTeam={setTeam} sport={l.sport} rows={open[aside?.first ? aside.i : 0]} name={name} kit={kit} mine={l.humans} zone={gone} />
                         : <Table onTeam={setTeam} sport={l.sport} rows={view === 'general' ? leagueTable(l) : T[Number(view.slice(1))]} name={name} kit={kit} mine={l.humans} next={(id) => rivalIn(R[round], id)} zone={view === 'general' ? () => null : zone} />}</>)}
             {tab === 'cuadro' && <>{T.length > 0 && !l.ko.length && <p className={m.bracketNote}>{settled(l) ? 'Si se terminara hoy, se cruzarían así.' : 'El cuadro se arma con las tablas.'}</p>}{boards.map((b) => <Fragment key={b.name}>{b.name && b.stages[0]?.name !== b.name && <h3>{b.name}</h3>}<Bracket stages={b.stages} cup={!b.name || /^Copa/.test(b.name)} last={R.length || undefined} me={one} name={name} kit={kit} onTeam={setTeam} /></Fragment>)}{!T.length && erase}</>}
-            {tab === 'goleo' && <Scorers sport={l.sport} female={l.gender === 'f'} results={l.results} squad={(id) => leagueTeam(l, id, own)} seed={0} name={name} kit={kit} mine={l.humans} />}
+            {tab === 'goleo' && <LeagueScorers l={l} own={own} name={name} kit={kit} />}
             {tab === 'editar' && edit}
             {tab === 'partidos' && <div className={s.cols}><Fixture onTeam={setTeam} key={round} rounds={R} results={l.results} now={round} mine={one} name={name} kit={kit} /><div className={s.stack}>{erase}</div></div>}
         </div>

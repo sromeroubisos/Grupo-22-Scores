@@ -5,6 +5,7 @@
  * área dan córner corto, que se juega con dos toques (dirección y altura); el arco se defiende eligiendo lado.
  * Los mata-mata empatados se definen mano a mano: ocho segundos desde las 23 contra la arquera.
  */
+import { LEE } from './lectura.ts';
 import { nameOf, clamp, ovrAt, type MatchTeam, type Player } from '../data/model.ts';
 import { pulse, quite, REACH, SWEET, TOUCH } from './quite.ts';
 import { DRAG, dragTip, DT, Match, other, type Body, type Choice, type Input, type MatchOptions, type Notice, type Side, SPAN, turn } from './core.ts';
@@ -318,7 +319,7 @@ export class HockeyMatch extends Match {
     resume() { if (this.phase === 'half') this.kickOff(other(this.firstPush)); }
     private after(wait: number, next: () => void) { this.go('dead'); this.wait = wait; this.next = this.drilling ? () => this.drill() : next; this.pass = null; this.air = null; }
     private stepDead() {
-        this.roll();
+        this.roll(); this.stepFiesta();
         for (const b of this.bodies) if (b.lock <= 0 && b.anim !== 'joy') { b.tx = b.x; b.tz = b.z; this.seek(b, 0.3); }
         if (this.pt >= this.wait) { const n = this.next; this.next = null; n?.(); }
     }
@@ -697,7 +698,7 @@ export class HockeyMatch extends Match {
     private goal(t: Side) {
         const q = this.bodies[this.last.team === t ? this.last.who : this.shot?.who ?? this.last.who];
         const who = q.team === t ? q : this.nearest(t, this.ball.x, this.ball.z)!;
-        this.play('roar'); this.play('whistle');
+        this.play('roar'); this.play('whistle'); this.cobra('gol', t);
         this.ball.vx *= 0.1; this.ball.vz *= 0.1;
         if (this.shootout) {
             this.shootout.goals[t]++;
@@ -713,8 +714,7 @@ export class HockeyMatch extends Match {
         this.shot = null; this.set = null;
         for (const b of this.squad(t)) this.pose(b, 'joy');
         for (const b of this.squad(other(t))) this.pose(b, 'sad');
-        this.after(3, () => this.kickOff(other(t)));
-        this.cam = 'joy'; this.camAt = { x: who.x, z: who.z, dx: -this.att(t), dz: 0 };
+        this.after(Match.FIESTA, () => this.kickOff(other(t))); this.festejar(who, this.att(t), 4);
     }
 
     private out() {
@@ -723,11 +723,11 @@ export class HockeyMatch extends Match {
         const t = this.last.team, to = other(t);
         if (this.shootout) { this.say('Afuera', undefined, this.toneFor(to)); this.shot = null; this.after(1.4, () => this.nextStroke()); return; }
         this.set = null;
-        this.play('whistle');
+        this.play('whistle'); this.cobra('lado', to);
         if (Math.abs(b.x) > L - 0.05 && Math.abs(b.z) <= W) {
             const s = Math.sign(b.x), attacking = this.att(t) === s;
             if (this.shot) this.play('ooh');
-            if (!attacking && this.back === this.last.who) { this.stats[t].c++; this.shot = null; this.tell('Afuera a propósito', this.bodies[this.last.who], to, 'pc'); this.after(1.1, () => this.setPiece('pc', to)); return; }
+            if (!attacking && this.back === this.last.who) { this.stats[t].c++; this.shot = null; this.tell('Afuera a propósito', this.bodies[this.last.who], to, 'pc'); this.cobra('corto', to); this.after(1.1, () => this.setPiece('pc', to)); return; }
             if (attacking) this.freeHit(to, s * (L - D), clamp(b.z, -W + 4, W - 4), 'Salida de la defensa', 0.9);
             else this.freeHit(to, s * (L - 22.9), clamp(b.z, -W + 3, W - 3), 'Córner largo', 0.9);
             return;
@@ -793,7 +793,7 @@ export class HockeyMatch extends Match {
             if (!kind && deep) kind = 'pc';
             this.say(['', 'Tarjeta verde', 'Tarjeta amarilla', 'Tarjeta roja'][level], `${nameOf(b.p)}${['', ', dos minutos afuera', ', cinco minutos afuera', ' no vuelve'][level]}. ${kind === 'pc' ? 'Córner corto' : kind ? 'Penal' : 'Bocha'} para ${this.teams[t].name}`, this.toneFor(t));
         }
-        const carded = b.out > 0;
+        const carded = b.out > 0; this.cobra(carded ? (['verde', 'amarilla', 'roja'] as const)[this.booked.get(b.p.id)! - 1] : kind === 'pc' ? 'corto' : kind ? 'stroke' : 'lado', t);
         const x = this.ball.x, z = this.ball.z;
         this.set = null;
         // En el mano a mano, la falta de la que ataca termina su intento.
@@ -949,8 +949,10 @@ export class HockeyMatch extends Match {
     }
 
     /* ================= con la pelota ================= */
+    /** Lo que se le descuenta al regate que ya le conocen. */
+    private visto = 0;
     private dodge(c: Body, side: number) {
-        this.evade = 0.45; this.evadeCd = 2; this.dodged = -1;
+        this.evade = 0.45; this.evadeCd = 2; this.dodged = -1; this.visto = c.team === this.human ? this.mostro('finta', `lado${side * this.att(c.team)}`) * LEE.finta : 0;
         c.side = side; c.vz += side * (2.8 + dribbleOf(c) * 1.8); this.pose(c, 'dribble');
     }
     /** La máquina también encara: cuanto más hábil, más seguido. */
@@ -1222,7 +1224,7 @@ export class HockeyMatch extends Match {
         let p = 0.42 + (q.def - 0.6) * 0.75 - (c.man - 0.6) * 0.65 + bonus + cpu - (behind ? 0.15 : 0) + Q.edge + tap.edge;
         const two = this.hogging(q.team);
         if (two) p += 0.14 + Math.min(0.3, (this.time - this.since - HOG) * 0.15); // cuanto más la lleva, más se la leen
-        if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) >= 0.5 || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25, 0.05, 0.68); }
+        if (this.evade > 0 && (this.dodged < 0 || this.dodged === q.i || !(this.covers(q.team) >= 0.5 || two))) { this.dodged = q.i; p -= clamp(0.36 + (dribbleOf(c) - (q.def * 0.7 + q.vel * 0.3)) * 1.25 - this.visto, 0.05, 0.68); }
         q.cd = 1.25; this.mark = null;
         // El gesto que se ve es el que se juega: palo acostado, toque adelantado, revés o acompañando de costado.
         this.pose(q, 'trap'); q.how = TOUCH[Q.kind]; q.side = Q.side; q.hug = Math.atan2(this.ball.z - q.z, this.ball.x - q.x);
@@ -1428,7 +1430,8 @@ export class HockeyMatch extends Match {
         this.stats[s.team].a++; this.tuvo = null;
         // El que ataja se la juega a un lado: si acierta, llega; si no, queda a contrapierna.
         const side = s.aim < 0.35 ? 0 : s.aim > 0.65 ? 2 : 1, chose = defending && s.guess >= 0;
-        if (s.guess < 0) s.guess = !defending && this.rng.chance(0.42 + k.def * 0.2 + s.read * 0.25) ? side : this.rng.int(0, 2);
+        const lee = mine ? this.mostro('arco', String(side)) * LEE.arco : 0;
+        if (s.guess < 0) s.guess = !defending && this.rng.chance(0.42 + k.def * 0.2 + s.read * 0.25 + lee) ? side : this.rng.int(0, 2);
         const gz = (s.guess - 1) * right * GW * 0.6;
         k.z = gz * 0.55; k.vz = Math.sign(gz) * 2.5;
         if (s.play === 'costado') s.runner = s.cut ? s.second : -1;

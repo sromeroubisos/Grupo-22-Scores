@@ -80,7 +80,7 @@ export function sound(c: Career): boolean {
     if (c.real?.cups !== undefined && !(Array.isArray(c.real.cups) && c.real.cups.every((q) => str(q?.name) && Array.isArray(q.in) && Array.isArray(q.far)))) return false;
     if (c.mundo !== undefined && !(c.mundo && Object.values(c.mundo).every((l) => grid(l) && l!.flat().every(str)))) return false;
     if (c.ico !== undefined && !(c.ico && num(c.ico.n) && (c.ico.r === undefined || (Array.isArray(c.ico.r) && c.ico.r.length === 2 && c.ico.r.every(num))) && (c.ico.got === undefined || str(c.ico.got)))) return false;
-    if (!soundEyes(c.eyes) || !c.results.every((r) => r.nu === undefined || ((r.nu?.s === 0 || r.nu?.s === 1) && Array.isArray(r.nu.l) && r.nu.l.every((q) => Array.isArray(q) && str(q[0]) && num(q[1]) && num(q[2]))))) return false;
+    if (!soundEyes(c.eyes) || !c.results.every((r) => [r.nu, r.nr].every((t) => t === undefined || ((t?.s === 0 || t?.s === 1) && Array.isArray(t.l) && t.l.every((q) => Array.isArray(q) && str(q[0]) && q.length > 2 && q.slice(1).every(num)))))) return false;
     if ((c.nav !== undefined && !num(c.nav)) || !soundFig(c.fig)) return false;
     if ((c.par !== undefined && c.par !== true) || (c.due !== undefined && !num(c.due))) return false;
     if ((c.even !== undefined && c.even !== true) || (c.near !== undefined && !(c.near && Object.values(c.near).every(num)))) return false;

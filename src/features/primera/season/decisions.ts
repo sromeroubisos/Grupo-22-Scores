@@ -4,19 +4,22 @@
  */
 import type { Rng } from '../../career/engine/random.ts';
 import type { Player, Sport } from '../data/model.ts';
+import { HISTORIAS } from './historias.ts';
 
 /** Los créditos van en partidos de recaudación de la división; el resto, en puntos. */
 export interface Effect {
     money?: number; points?: number; fans?: number; energy?: number; /** Confianza de la dirigencia. */ trust?: number;
     /** Al jugador del que habla. `years`: se le extiende el contrato. `sour`: queda con ganas de irse. `leave`: se va a otro club. */
-    own?: { energy?: number; skills?: number; pot?: number; inj?: number; /** Lo que lo deja afuera es una sanción. */ ban?: boolean; years?: number; sour?: boolean; leave?: boolean };
+    own?: { energy?: number; skills?: number; pot?: number; inj?: number; /** Lo que lo deja afuera es una sanción. */ ban?: boolean; /** Fechas que se le descuentan a la lesión. */ heal?: number; years?: number; sour?: boolean; leave?: boolean };
     /** Vuelve al plantel el que se había ido. */ back?: boolean;
-    /** Lo que esta decisión deja abierto: qué aparece y dentro de cuántas temporadas. */ later?: { id: string; in: number };
+    /** Lo que esta decisión deja abierto: qué aparece y dentro de cuántas temporadas. Con `days`, además tienen que pasar esas fechas. */ later?: { id: string; in: number; days?: number };
 }
 export interface Option { label: string; hint: string; out: { w: number; fx: Effect; text: string }[] }
-export type Who = 'juvenil' | 'titular' | 'veterano' | /** Uno que se fue. */ 'ex';
+export type Who = 'juvenil' | 'titular' | 'veterano' | /** Afuera por varias fechas. */ 'lesionado' | /** Uno que se fue. */ 'ex';
+export type Voice = 'entrenador' | 'medico' | 'representante';
+export const VOICE: Record<Voice, string> = { entrenador: 'El entrenador', medico: 'Cuerpo médico', representante: 'Un representante' };
 export type When = 'clasico' | 'mal' | 'bien' | 'deuda';
-export interface Dilemma { id: string; title: string; text: string; who?: Who; sport?: Sport; when?: When; /** Solo aparece como consecuencia de otra. */ follow?: boolean; options: Option[] }
+export interface Dilemma { id: string; title: string; text: string; /** Quién te lo viene a contar. */ by?: Voice; who?: Who; sport?: Sport; when?: When; /** Solo aparece como consecuencia de otra. */ follow?: boolean; options: Option[] }
 
 const one = (fx: Effect, text: string): Option['out'] => [{ w: 1, fx, text }];
 export const DILEMMAS: Dilemma[] = [
@@ -185,6 +188,7 @@ export const DILEMMAS: Dilemma[] = [
     { id: 'h-mixto', title: 'La cancha a la noche', sport: 'hockey', text: 'Los mayores de cuarenta quieren la cancha los jueves. Pagan, pero es tu horario.', options: [
         { label: 'Cederla', hint: 'Entra plata. Entrenás menos.', out: one({ money: 1, points: -6, fans: 3 }, 'Los jueves hay risas y tirones.') },
         { label: 'El jueves es de la primera', hint: 'Entrenás bien. Los socios protestan.', out: one({ points: 5, fans: -4 }, 'Se fueron a jugar a otro club.') } ] },
+    ...HISTORIAS,
 ];
 
 export const chances = (o: Option) => { const t = o.out.reduce((v, q) => v + q.w, 0); return o.out.map((q) => Math.round((q.w / t) * 100)); };
@@ -200,37 +204,43 @@ export function effectText(fx: Effect, purse: number): string {
     if (o) {
         n(o.skills, 'en todo'); n(o.pot, 'de techo'); n(o.energy, 'de su energía');
         if (o.inj) l.push(`${o.inj} ${o.inj === 1 ? 'fecha' : 'fechas'} ${o.ban ? 'de suspensión' : 'afuera'}`);
+        if (o.heal) l.push(o.heal > 5 ? 'puede jugar la próxima' : `vuelve ${o.heal} ${o.heal === 1 ? 'fecha' : 'fechas'} antes`);
         if (o.years) l.push(`${o.years} ${o.years === 1 ? 'año' : 'años'} más de contrato`);
         if (o.sour) l.push('queda con ganas de irse');
         if (o.leave) l.push('deja el club');
     }
     if (fx.back) l.push('vuelve al plantel');
-    if (fx.later) l.push('sigue otra temporada');
+    if (fx.later) l.push(fx.later.days ? 'sigue en unas fechas' : 'sigue otra temporada');
     return l.join(' · ') || 'sin cambios';
 }
 
 /* ---------- cuál toca ---------- */
 /** Algo que quedó abierto: aparece en la temporada `at`. */
-export interface Thread { id: string; at: number; pid?: string; club?: string }
+export interface Thread { id: string; at: number; /** Desde qué fecha de esa temporada. */ day?: number; pid?: string; club?: string }
 export interface Scene {
-    sport: Sport; season: number; squad: Player[]; starters: number; /** Los que se fueron. */ ex: { id: string; club: string }[];
+    sport: Sport; season: number; day: number; squad: Player[]; starters: number; /** Los que se fueron. */ ex: { id: string; club: string }[];
     /** Las de esta temporada y las últimas que salieron: no se repiten. */ seen: string[]; when: When[]; threads: Thread[]; /** El clásico, si es el próximo rival. */ derby?: string;
 }
 export interface Ask { id: string; pid?: string; club?: string }
+/** Afuera por una lesión: ni suspendido ni con su selección. */
+const hurt = (p: Player) => p.inj > 0 && !p.ban && !p.sel;
+/** Ya le toca. */
+export const ripeNow = (t: Thread, s: Pick<Scene, 'season' | 'day'>) => t.at < s.season || (t.at === s.season && (t.day ?? 0) <= s.day);
 /** Una consecuencia pendiente sigue en pie si está la persona de la que habla. */
 export function alive(t: Thread, s: Pick<Scene, 'squad' | 'ex'>): boolean {
     const d = DILEMMAS.find((q) => q.id === t.id);
     if (!d) return false;
+    if (d.who === 'lesionado') return s.squad.some((p) => p.id === t.pid && hurt(p));
     return !d.who || (d.who === 'ex' ? s.ex : s.squad).some((p) => p.id === t.pid);
 }
 /** Una decisión para esta fecha: primero lo que quedó abierto, después una nueva. */
 export function drawDilemma(rng: Rng, s: Scene): Ask | null {
-    const due = s.threads.find((t) => t.at <= s.season && alive(t, s));
+    const due = s.threads.find((t) => ripeNow(t, s) && alive(t, s));
     if (due) return { id: due.id, ...(due.pid ? { pid: due.pid } : {}), ...(due.club ? { club: due.club } : {}) };
-    const cast = (w: Who) => (w === 'ex' ? [] : s.squad.filter((p, i) => !p.inj && (w === 'juvenil' ? p.age <= 21 : w === 'veterano' ? p.age >= 31 : i < s.starters)));
+    const cast = (w: Who) => (w === 'ex' ? [] : w === 'lesionado' ? s.squad.filter((p) => hurt(p) && p.inj >= 3) : s.squad.filter((p, i) => !p.inj && (w === 'juvenil' ? p.age <= 21 : w === 'veterano' ? p.age >= 31 : i < s.starters)));
     const ok = DILEMMAS.filter((d) => !d.follow && !s.seen.includes(d.id) && (!d.sport || d.sport === s.sport) && (!d.when || s.when.includes(d.when)) && (!d.who || cast(d.who).length));
     if (!ok.length) return null;
     // Lo que depende del momento pesa más: si no, el clásico casi nunca llega a tiempo.
-    const d = rng.weighted(ok, (q) => (q.when ? 5 : 1));
+    const d = rng.weighted(ok, (q) => (q.when || q.who === 'lesionado' ? 5 : q.by ? 2 : 1));
     return { id: d.id, ...(d.who ? { pid: rng.pick(cast(d.who)).id } : {}), ...(d.when === 'clasico' && s.derby ? { club: s.derby } : {}) };
 }

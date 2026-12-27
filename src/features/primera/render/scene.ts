@@ -6,6 +6,7 @@ import { Laid, LAY, LET, POSADA } from './caida.ts';
 import { ALCANZA, GOLPE } from './patada.ts';
 import { framing, type P3, type Spot } from './encuadre.ts';
 import { APOYA, DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
+import type { Juez } from '../match/arbitro.ts';
 import type { Sport } from '../data/model.ts';
 import { rgb } from '../data/model.ts';
 import { GRADE, GROW, hourOf, TURF, usualClub, usualFill, type Ground, type Stand } from '../data/ground.ts';
@@ -21,14 +22,18 @@ import { clothGrain, GRAIN, turfGrain } from './materia.ts';
 import { cfs, CVS, paintCrowd } from './publico.ts';
 import { KNIT, TOWERS, Wear, worn } from './tela.ts';
 import { crane, precinct, scaffold, type Edges, type Pen, type Sign, type Area, type Place } from './predio.ts';
-import { batches, beam, contrast, dressOf, ident, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
+import { batches, beam, contrast, dressOf, ident, judgeDress, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
 
 const NO_ROOFS = new Float32Array(8);
 /** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
-export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
+export interface Frame { views: View[]; /** El árbitro: se dibuja, pero no es de ninguno de los dos. */ juez?: View; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
 /** En el seven no hay pilares de verdad: los forwards tienen cuerpo de tercera línea. */
 const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
 type Vec = [number, number, number];
+/** El árbitro como cuerpo para dibujar. */
+export function snapJuez(q: Juez): View {
+    return { i: 90, team: 0, slot: 11, num: 11, x: q.x, z: q.z, dir: q.dir, vx: q.vx, vz: q.vz, anim: 'move', at: q.at, phase: q.phase, lift: 0, side: 1, tie: -1, how: 0, hug: 0, fue: 0.5, out: 0, look: { skin: '#d9a382', hair: '#3a2a20', style: 1 }, gk: false, juez: { cual: q.cual, at: q.at, brazo: q.brazo } };
+}
 export function snap(m: Match): Frame {
     const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
     const p = m.sport === 'rugby' ? (m as unknown as { pass: { from: number; T: number; y0?: number } | null }).pass : null, thrown = p && p.y0 === undefined && m.ball.holder < 0 ? { from: p.from, fly: p.T } : null; // la que levanta del piso sale de donde está
@@ -44,6 +49,7 @@ export const moved = (a: Frame, b: Frame) => Math.hypot(b.ball.x - a.ball.x, b.b
 /** Un cuadro intermedio entre dos: la repetición va más lenta que lo grabado y sin esto se ve a saltos. */
 export function tween(a: Frame, b: Frame, k: number): Frame {
     if (k <= 0 || a === b) return a;
+    if (a.juez && b.juez) { const { juez: p, ...x } = a, { juez: q, ...y } = b, both = tween({ ...x, views: [p] }, { ...y, views: [q] }, k); return { ...tween(x, y, k), juez: both.views[0] }; }
     const m = (p: number, q: number) => p + (q - p) * k, was = new Map(a.views.map((v) => [v.i, v]));
     return {
         views: b.views.map((w) => {
@@ -452,7 +458,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
 ];
-export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean } | null; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
+export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
 
 type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe' | /** El club alrededor: lo que va pegado al piso y lo que tiene alto. */ 'p' | 'x';
 /** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
@@ -520,7 +526,7 @@ export class Scene {
         gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, ROW, MAX_BODIES);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         if (opt.human) this.attach(opt.human);
-        this.dress = [dressOf(m.teams[0].kit), dressOf(m.teams[1].kit)]; this.gk = keeperDress([m.teams[0].kit, m.teams[1].kit]);
+        this.dress = [dressOf(m.teams[0].kit), dressOf(m.teams[1].kit)]; this.gk = keeperDress([m.teams[0].kit, m.teams[1].kit]); this.judge = judgeDress([m.teams[0].kit, m.teams[1].kit]);
         this.lines2 = m.sport === 'rugby' ? [64, 40] : [51, 32];
         this.lines = this.texture(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)), true);
         this.badge = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.generateMipmap(gl.TEXTURE_2D);
@@ -681,6 +687,9 @@ export class Scene {
 
     /** El juego se rearmó en otro lado: el próximo cuadro arranca desde ahí, sin barrer la cancha. */
     cut() { this.first = true; }
+    private judge!: Dress;
+    /** Hace cuánto que se festeja. */
+    private joy = 0;
     private camera(f: Frame, cam: CamAsk, dt: number, time: number, replay: boolean) {
         const W = this.canvas.width, H = this.canvas.height, asp = W / H, rugby = this.sport === 'rugby';
         const b = f.ball, def = CAMERAS.find((q) => q.id === cam.id) ?? CAMERAS[0];
@@ -688,6 +697,7 @@ export class Scene {
         let fw: [number, number] = def.dir === 'ataque' ? [cam.attack, 0] : def.dir === 'contra' ? [-cam.attack, 0] : def.turn ? [def.dir[0] * cam.attack, def.dir[1]] : def.dir;
         // En vertical se ve menos ancho: se aleja y se abre.
         const tall = asp < 1 ? 1.35 : asp > 1.9 ? 0.94 : 1;
+        if (cam.mode !== 'joy') this.joy = 0;
         if (cam.fly) {
             e = [...cam.fly.eye]; l = [...cam.fly.look]; fov = cam.fly.fov; k = 9;
         } else if (replay) {
@@ -695,7 +705,14 @@ export class Scene {
         } else if (cam.mode === 'kick' && cam.at) {
             const c = cam.at, back = rugby ? 11.5 : 8.5; e = [c.x - c.dx * back, rugby ? 3.9 : 3.2, c.z - c.dz * back]; l = [c.x + c.dx * 20, rugby ? 2.6 : 0.6, c.z + c.dz * 20]; fov = 0.72; k = 9; fw = [c.dx, c.dz];
         } else if (cam.mode === 'joy') {
-            const c = cam.at ?? { x: 0, z: 0 }, a = time * 0.22 + 1.2, r = cam.at ? 7.5 : 17; e = [c.x + Math.cos(a) * r, cam.at ? 2.3 : 5, c.z + Math.sin(a) * r]; l = [c.x, 1.2, c.z]; fov = 0.62;
+            const c = cam.at ?? { x: 0, z: 0 }, a = time * 0.22 + 1.2; e = [c.x + Math.cos(a) * 17, 5, c.z + Math.sin(a) * 17]; l = [c.x, 1.2, c.z]; fov = 0.62;
+            if (cam.at && cam.hero) {
+                // El que lo hizo: la cámara lo espera de frente, baja, y se le va acercando mientras festeja.
+                this.joy += dt; const h = cam.hero, near = Math.min(1, this.joy / 3.2), q = near * near * (3 - 2 * near), r = 8.2 - 3.9 * q;
+                // Del lado del fondo. Si no entra porque están el arco o los carteles, se abre para el costado.
+                const room = Math.max(-0.2, Math.min(1, ((rugby ? 60 : 44) - h.x * cam.at.dx) / r)), w = Math.max(0.75 - 0.45 * q, Math.acos(room));
+                e = [h.x + cam.at.dx * Math.cos(w) * r, 2.1 - 0.5 * q, h.z + (h.z > 0 ? -1 : 1) * Math.sin(w) * r]; l = [h.x, 1.25, h.z]; fov = 0.52; k = 5;
+            }
         } else if (cam.mode === 'set' && cam.at) {
             // Scrum y line: la cámara elegida, pero encima de la jugada.
             const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : c.near ? 14 : 18.5, h = up ? (c.near ? 18 : 23) : c.near ? 5.6 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
@@ -762,7 +779,7 @@ export class Scene {
         const out = this.out, rig = this.crew ?? this.rig, rugby = this.sport === 'rugby', b = drag(f), tier = TIER[this.quality];
         if (this.crew) this.crew.begin(time, b); else this.rig.begin(); for (const id of Object.keys(out) as MeshId[]) out[id].n = 0;
         // Los más cercanos a la cámara primero: esos van con todo el detalle.
-        const far = (v: View) => (v.x - ey[0]) ** 2 + (v.z - ey[2]) ** 2, order = this.crew ? f.views.slice().sort((p, q) => far(p) - far(q)) : f.views;
+        const far = (v: View) => (v.x - ey[0]) ** 2 + (v.z - ey[2]) ** 2, all = f.juez ? [...f.views, f.juez] : f.views, order = this.crew ? all.slice().sort((p, q) => far(p) - far(q)) : all;
         // El que agarra a otro se dibuja después: las manos necesitan saber dónde quedó el cuerpo.
         const shown = new Set(order.map((v) => v.i)), tied = (v: View) => v.tie >= 0 && shown.has(v.tie), line: View[] = [];
         for (const v of order) if (!tied(v)) { line.push(v); for (const w of order) if (w.tie === v.i) line.push(w); }
@@ -770,7 +787,9 @@ export class Scene {
         for (const v of line) {
             v.tag = v.name && !v.gk && this.crew ? this.nameCell(v.name, fresh) : 0;
             const own = b.holder === v.i || (rugby && b.holder < 0 && ((v.anim === 'fall' && v.hug === 1 && v.at < LET) || (v.anim === 'dive' && v.how === APOYA && v.tie < 0 && v.at < POSADA)));
-            rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
+            rig.add(out, v, v.juez ? 'rugby' : this.sport, v.juez ? this.judge : v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
+            const card = v.juez && v.juez.at > 0.18 && ({ amarilla: [1, 0.78, 0.02], roja: [0.86, 0.05, 0.05], verde: [0.1, 0.62, 0.2] } as Record<string, RGB>)[v.juez.cual ?? ''];
+            if (card) { const m = ident(), s = v.juez!.brazo * 0.24; move(m, v.x - Math.sin(v.dir) * s, 2.33, v.z + Math.cos(v.dir) * s); rotY(m, -v.dir); out.box.add(scale(m, 0.012, 0.15, 0.1), card, 0); }
             if (rugby && own && b.holder < 0 && rig.held) this.laid.hold(v.i, v.at, rig.held);
             if (this.crew) this.wear.put(rig.data, ((rig.n - 1) * HROW + HBONES * 3) * 4, v, rugby);
         }

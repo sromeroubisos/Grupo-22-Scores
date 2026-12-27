@@ -112,7 +112,7 @@
 .prefs { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; } .prefs[data-form] { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions .go { flex: 2 1 200px; }
-.page .alt, .page .danger { min-height: 44px; padding: 0 16px; font-weight: 700; background: var(--up); border: 0; border-radius: 10px; }
+.page .alt, .page .danger { min-height: 44px; padding: 8px 16px; line-height: 1.2; font-weight: 700; background: var(--up); border: 0; border-radius: 10px; }
 .next .alt { flex: 1; min-height: 58px; } .next[data-top] { align-content: start; }
 .page .alt[aria-pressed='true'] { background: var(--turf); border-color: var(--turf); color: #fff; }
 .page .alt:disabled { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--dim); cursor: default; }
@@ -121,7 +121,7 @@
 .note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--dim); }
 .news { margin: 0; padding-left: 18px; line-height: 1.55; }
 .results { list-style: none; margin: 0; padding: 0; }
-.results li { display: grid; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; min-height: 38px; border-top: 1px solid var(--line); }
+.results li { display: grid; padding-block: 4px; line-height: 1.2; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; min-height: 38px; border-top: 1px solid var(--line); }
 .results li span:first-child { text-align: right; } .results b { font-variant-numeric: tabular-nums; } .results [data-win] { font-weight: 800; }
 .scroll { overflow-x: auto; background: var(--card); border-radius: 12px; }
 .results li[data-mine] { padding-inline: 10px; background: var(--me); box-shadow: inset 4px 0 0 var(--gold); border-radius: 6px; }
@@ -257,7 +257,7 @@
 @keyframes franja-atras { from { transform: translateX(-25cqw); } to { transform: translateX(101cqw); } }
 
 .name { max-width: 100%; padding: 0; font: inherit; line-height: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; } .name:hover { text-decoration: underline; } .table tr[data-tap] { cursor: pointer; } .table tr[data-tap]:active { filter: brightness(.92); }
-.results li .name { min-height: 34px; } .results li span:has(> .name) { min-width: 0; display: flex; align-items: center; gap: 8px; } .results li span:first-child:has(> .name) { flex-direction: row-reverse; justify-content: flex-start; } .results li span > :not(.name) { flex: none; }
+.results li .name { min-height: 34px; line-height: 1.2; } .results li span:has(> .name) { min-width: 0; display: flex; align-items: center; gap: 8px; } .results li span:first-child:has(> .name) { flex-direction: row-reverse; justify-content: flex-start; } .results li span > :not(.name) { flex: none; }
 .cols[data-one] { grid-template-columns: minmax(0, 820px); }
 
 /* El japonés y el chino van con la letra del sistema: sin apretar y cortando por palabra. */

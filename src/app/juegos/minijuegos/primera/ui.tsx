@@ -2,7 +2,7 @@
 'use client';
 
 import { SIDEWAYS } from './entrada';
-import { sheetOf } from '@/features/primera/season/scorers';
+import { sheetOf, tallySide } from '@/features/primera/season/scorers';
 import type { Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
 import { PATTERNS, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
@@ -180,6 +180,7 @@ export function toResult(sport: Sport, h: string, a: string, r: MatchResult, kno
     const out: Result = { h, a, hs: r.score[0], as: r.score[1], ht: tries(0), at: tries(1) };
     if (knockout) out.w = r.winner === 1 ? 1 : 0;
     out.sc = [sheetOf(sport, r.scores, 0), sheetOf(sport, r.scores, 1)];
+    if (r.planilla && Object.keys(r.planilla).length) { const of = (t: 0 | 1) => tallySide(r.planilla!, t, r.players[t].map((p) => p.id)); out.nu = of(0); out.nr = of(1); }
     return out;
 }
 

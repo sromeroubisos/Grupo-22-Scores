@@ -63,7 +63,7 @@
 .bar u { position: absolute; inset: 0 auto 0 0; background: #ffe14d; }
 .bar em { position: absolute; inset: 0 auto; background: #57c93c; }
 .bar i { position: absolute; top: -2px; bottom: -2px; width: 5px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 0 2px #111; }
-.choices { position: absolute; left: 50%; bottom: max(26px, var(--sb)); translate: -50% 0; display: flex; gap: 10px; width: max-content; max-width: 94cqw; }
+.choices { position: absolute; left: 50%; bottom: max(26px, var(--sb, 0px)); translate: -50% 0; display: flex; gap: 10px; width: max-content; max-width: 94cqw; }
 .choices button { min-width: 142px; min-height: 64px; padding: 12px 14px; display: grid; gap: 3px; justify-items: start; text-align: left; background: rgba(12, 18, 21, .9); border: 2px solid rgba(255, 255, 255, .22); border-radius: 8px; }
 .choices button:hover, .choices button:focus-visible { border-color: #ffe14d; }
 .choices strong { font-size: 17px; } .choices span { font-size: 13px; opacity: .8; }
@@ -82,6 +82,15 @@
 .outs { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; font-weight: 700; line-height: 1; pointer-events: none; }
 .outs li { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; white-space: nowrap; background: rgba(10, 16, 18, .78); border-left: 4px solid var(--k); border-radius: 4px; }
 .outs i { width: 9px; height: 13px; border-radius: 1.5px; background: #ffd21f; } .outs i[data-card='verde'] { background: #35b85a; } .outs i[data-card='roja'] { background: #ef3b2d; } .outs b { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* El relator: una frase debajo del renglón de las faltas, que se va sola. */
+.relato { position: absolute; left: max(14px, var(--sl, 0px)); top: calc(max(12px, var(--st, 0px)) + 82px); margin: 0; max-width: 46cqw; font-size: 16px; line-height: 1.25; font-weight: 600; font-style: italic; color: #fff; text-wrap: balance; pointer-events: none; text-shadow: 0 1px 5px #000, 0 0 2px #000; animation: relato 3.6s both; }
+@keyframes relato { 0% { opacity: 0; translate: -8px 0; } 8%, 84% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+/* El que hizo el try o el gol: el cartel de la tele, abajo al centro, donde en ese momento no hay botones para usar. */
+.autor { position: absolute; left: 50%; bottom: max(26px, var(--sb, 0px)); translate: -50% 0; display: flex; align-items: stretch; max-width: 60cqw; color: #fff; background: rgba(10, 16, 18, .88); border-radius: 8px; overflow: hidden; pointer-events: none; animation: autor .45s .5s cubic-bezier(.2, .9, .3, 1) both; }
+.autor > b { min-width: 58px; padding: 0 12px; display: grid; place-items: center; font-size: 34px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--k); }
+.autor > span { min-width: 0; padding: 9px 20px 10px 14px; } .autor strong { display: block; overflow: hidden; font-size: clamp(19px, 2.6cqw, 28px); line-height: 1.1; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; } .autor small { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+@keyframes autor { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+.stage:has(.autor) :is(.btns, .who) { visibility: hidden; }
 .who { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-weight: 700; text-shadow: 0 1px 6px #000; pointer-events: none; padding: 1px 12px 1px 1px; background: rgba(10, 16, 18, .62); border-radius: 22px; }
 .who b { width: 36px; height: 36px; display: grid; place-items: center; background: #ffe14d; color: #14181a; border-radius: 50%; text-shadow: none; }
 .who i { display: block; width: 104px; height: 5px; margin-top: 4px; background: rgba(0, 0, 0, .55); border-radius: 3px; overflow: hidden; }

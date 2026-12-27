@@ -5,6 +5,19 @@
 .tabla thead th { padding-top: 0; text-align: right; font-size: 13px; font-weight: 600; color: var(--dim); }
 .tabla [scope='row'] { text-align: left; font-weight: 600; } .tabla tbody td { width: 24%; text-align: right; font-weight: 900; }
 
+/* Las estadísticas de un torneo. La tabla corre de costado y el jugador queda siempre a la vista. */
+.ver { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; } .ver > div { margin: 0; } .ver > div:first-child:not(:last-child) { flex: 1 1 240px; max-width: 440px; } .ver > div > span { display: none; }
+.todo { overflow-x: auto; background: var(--card); border-radius: 12px; overscroll-behavior-x: contain; }
+.todo table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.todo td { min-width: 62px; padding: 0 8px; text-align: center; color: var(--dim); } .todo td[data-on] { font-size: 18px; font-weight: 900; color: var(--ink); }
+.todo tbody :is(td, th) { height: 46px; border-top: 1px solid var(--line); }
+.todo th:first-child { position: sticky; left: 0; z-index: 1; padding: 0 10px; text-align: left; background: var(--card); }
+.todo tbody th { width: 34%; min-width: 210px; font-weight: 700; } .todo tbody th > * { vertical-align: middle; } .todo tbody th > span { display: inline-block; max-width: calc(100% - 66px); margin-left: 8px; } .todo tbody th > svg, .todo tbody th > img { display: inline-block; }
+.todo u { display: inline-block; width: 24px; margin-right: 6px; text-align: center; text-decoration: none; } .todo small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.todo thead th { font-size: 13px; font-weight: 600; color: var(--dim); } .todo thead button { width: 100%; min-height: 44px; padding: 0 6px; font: inherit; color: inherit; background: none; border: 0; white-space: nowrap; cursor: pointer; }
+.todo [aria-sort] button { font-weight: 800; color: var(--ink); box-shadow: inset 0 -3px 0 var(--turf); }
+.todo tr[data-me] :is(td, th) { background: var(--me); } .todo tr[data-me] th { box-shadow: inset 5px 0 0 var(--gold); }
+
 /* Al terminar el partido: tres datos en un renglón, sin sumar altura para deslizar. */
 .mejores { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .mejores li { min-width: 0; display: grid; gap: 2px; padding: 7px 11px; background: #1c262c; border-radius: 7px; } .mejores small { font-size: 12px; line-height: 1.2; opacity: .8; }
@@ -16,5 +29,5 @@
     .mejores { margin-top: 6px; } .mejores li { gap: 0; padding: 4px 9px; } .mejores span { font-size: 13px; }
 }
 /* Parado, uno abajo del otro. */
-@container (max-width: 620px) { .mejores { grid-auto-flow: row; gap: 4px; } .mejores li { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 8px; } }
+@container (max-width: 620px) { .todo tbody th { min-width: 172px; } .todo td { min-width: 54px; } .mejores { grid-auto-flow: row; gap: 4px; } .mejores li { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 8px; } }
 @container (min-width: 1000px) and (min-height: 560px) { .tabla { font-size: 18px; } .tabla :is(th, td) { padding: 8px 0; } .tabla thead th { font-size: 14px; } }

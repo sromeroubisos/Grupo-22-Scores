@@ -1,16 +1,17 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import type { Kit, Sport } from '@/features/primera/data/model';
-import { cupRounds, cupTables, type Cup } from '@/features/primera/season/cups';
+import { callSquad, canCall, cupRounds, cupTables, cupTeam, type Cup } from '@/features/primera/season/cups';
 import type { Row } from '@/features/primera/season/league';
 import { cupStages, leader, type CupTour } from '@/features/primera/season/tours';
 import type { Zone } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
 import { EmblemMark } from './emblem';
 import Fixture from './Fixture';
+import Scorers from './Scorers';
 import { Crest, letra, Table, TeamName } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -36,6 +37,12 @@ export function GroupCards({ tables: T, title, pass, me, places, name, kit, onPi
     </div>;
 }
 
+/** Las estadísticas de una copa o un torneo de selecciones, con los cruces incluidos. */
+export function CupScorers({ q, me, name, kit }: { q: Cup; me: string; name: (id: string) => string; kit: (id: string) => Kit }) {
+    const games = useMemo(() => [...q.results, ...q.ko.flatMap((x) => x.results.filter(Boolean))], [q]);
+    return <Scorers sport={q.sport} female={q.gender === 'f'} results={games} squad={(id) => { const t = cupTeam(q, id); return id === q.me && q.call && canCall(q) ? { ...t, players: callSquad(q) } : t; }} seed={q.year} name={name} kit={kit} mine={me ? [me] : []} />;
+}
+
 /** Los torneos de un año: el tuyo, los que se juegan mientras tanto y los que ya terminaron. */
 export function TourList({ sport, list, name, onPick }: { sport: Sport; list: CupTour[]; name: (id: string) => string; onPick: (id: string) => void }) {
     const [asked, setYear] = useState(0), years = [...new Set(list.map((t) => t.year))], year = years.includes(asked) ? asked : years[0], now = list.filter((t) => t.year === year);
@@ -47,13 +54,14 @@ export function TourList({ sport, list, name, onPick }: { sport: Sport; list: Cu
     </>;
 }
 
-export type TourPart = 'grupos' | 'cuadro' | 'partidos';
-export const partsOf = (t: CupTour): TourPart[] => (!t.q ? ['partidos'] : [...(t.q.groups.length ? ['grupos' as const] : []), ...(t.q.advance || t.q.ko.length ? ['cuadro' as const] : []), ...(t.q.groups.length ? ['partidos' as const] : [])]);
+export type TourPart = 'grupos' | 'cuadro' | 'partidos' | 'goleo';
+export const partsOf = (t: CupTour): TourPart[] => (!t.q ? ['partidos'] : [...(t.q.groups.length ? ['grupos' as const] : []), ...(t.q.advance || t.q.ko.length ? ['cuadro' as const] : []), ...(t.q.groups.length ? ['partidos' as const] : []), ...(t.q.results.length || t.q.ko.some((x) => x.results.length) ? ['goleo' as const] : [])]);
 /** Un torneo por dentro. `group`: el grupo abierto, o -1 para verlos todos. */
 export function TourView({ sport, t, part, group, onGroup, me, name, kit, onTeam }: Teams & { sport: Sport; t: CupTour; part: TourPart; group: number; onGroup: (i: number) => void; me: string }) {
     const q = t.q;
     if (!q) return <ul className={`${s.results} ${m.world}`}>{t.loose.map((r, i) => <li key={i} data-me={r.h === me || r.a === me || undefined}>{([r.h, r.a] as const).map((id, x) => <span key={id} style={{ gridColumn: x ? 3 : 1, gridRow: 1 }} data-win={(x ? r.as > r.hs : r.hs > r.as) || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>)}<b style={{ gridColumn: 2, gridRow: 1 }}>{r.hs}-{r.as}</b></li>)}</ul>;
     const T = cupTables(q), at = q.groups.length === 1 ? 0 : group, mine = me ? [me] : [];
+    if (part === 'goleo') return <CupScorers q={q} me={me} name={name} kit={kit} />;
     if (part === 'cuadro') return <>{!q.ko.length && <p className={m.bracketNote}>{passText(q)} El cuadro se arma cuando terminan los grupos.</p>}<Bracket stages={cupStages(q)} me={me} name={name} kit={kit} onTeam={onTeam} /></>;
     if (part === 'partidos') { const R = cupRounds(q), d = dateOf(q); return <div className={s.cols} data-one><Fixture key={`${t.id}-${d}`} rounds={R} results={q.results} now={q.results.length ? Math.max(0, d - 1) : 0} name={name} kit={kit} onTeam={onTeam} /></div>; }
     const zone = (id: string, p: number): Zone | null => (p < q.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : q.advance ? null : t.places.has(id) ? (t.places.get(id) === 'mundial' ? { kind: 'playoff', label: 'Al Mundial' } : { kind: 'playoff2', label: 'Repechaje' }) : null);
@@ -65,5 +73,5 @@ export function TourView({ sport, t, part, group, onGroup, me, name, kit, onTeam
 export function TourBar({ t, part, group, onBack, onPart }: { t: CupTour; part: TourPart; group: number; onBack: () => void; onPart: (p: TourPart) => void }) {
     const one = t.q?.groups.length === 1, l = partsOf(t), inside = part === 'grupos' && !one && group >= 0;
     if (inside) return <nav className={k.sub} aria-label={t.title}><button type="button" onClick={() => onPart('grupos')}><span>Grupos</span></button><strong className={m.tourBar}>{groupName(t.q!, group)} · {t.title} {t.year}</strong></nav>;
-    return <nav className={k.sub} aria-label={t.title}><button type="button" onClick={onBack}><span>Torneos</span></button><strong className={m.tourBar}>{t.title} {t.year}</strong>{l.length > 1 && l.map((p) => <button key={p} type="button" aria-current={part === p ? 'page' : undefined} onClick={() => onPart(p)}><span>{p === 'grupos' ? (one ? 'Tabla' : 'Grupos') : p === 'cuadro' ? 'Cuadro' : 'Partidos'}</span></button>)}</nav>;
+    return <nav className={k.sub} aria-label={t.title}><button type="button" onClick={onBack}><span>Torneos</span></button><strong className={m.tourBar}>{t.title} {t.year}</strong>{l.length > 1 && l.map((p) => <button key={p} type="button" aria-current={part === p ? 'page' : undefined} onClick={() => onPart(p)}><span>{p === 'grupos' ? (one ? 'Tabla' : 'Grupos') : p === 'cuadro' ? 'Cuadro' : p === 'goleo' ? 'Estadísticas' : 'Partidos'}</span></button>)}</nav>;
 }

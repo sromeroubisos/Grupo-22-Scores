@@ -12,7 +12,9 @@ import { prepara } from '@/features/primera/render/prepara';
 import { aLaVista } from '@/features/primera/render/recorte';
 import { emblemOf, type Emblem } from '@/features/primera/data/emblems';
 import { drawEmblem } from '@/features/primera/render/emblem';
-import { CAMERAS, Scene, moved, snap, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
+import { Arbitro } from '@/features/primera/match/arbitro';
+import { Relator, type Linea } from '@/features/primera/match/relato';
+import { CAMERAS, Scene, moved, snap, snapJuez, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useEscala } from './escala';
 import { useQuietMusic } from './music';
 import { Ajuste, arranque, densidad } from './ajuste';
@@ -53,7 +55,7 @@ export interface MatchProps {
 }
 interface Hud {
     sig: string; score: [number, number]; period: string; notice: Notice | null; meter: Match['meter']; /** El viento del partido, en km/h. */ wind: number; choices: Match['choices'];
-    labels: [string, string, string, string]; /** El choque, en rugby. */ bump: string; who: { n: string; name: string; st: number } | null; phase: string; en: Situacion; replay: boolean; over: boolean;
+    labels: [string, string, string, string]; /** El choque, en rugby. */ bump: string; who: { n: string; name: string; st: number } | null; phase: string; en: Situacion; replay: boolean; relato: Linea | null; /** Quién hizo el try o el gol que se festeja. */ autor: { side: Side; n: number; name: string; kind: string; min: number; nth: number } | null; over: boolean;
     /** Ventaja que se está jugando, para que quede a la vista mientras dure. */ adv: { team: Side; what: string } | null; /** Qué se cobró, mientras se decide o se patea. */ asking: string;
     /** Los que cumplen una tarjeta. */ outs: { id: string; team: Side; name: string; card: Card; left: number }[];
     /** Serie de la definición mano a mano de hockey. */ series: { goals: [number, number]; taken: [number, number] } | null;
@@ -135,6 +137,12 @@ export const GOAL: Record<Sport, string> = {
     hockey: 'Metela en el arco. El gol vale solo si tirás desde adentro del área.',
 };
 /** Estos avisos ocupan el medio de la pantalla. El resto va en un renglón debajo del marcador. */
+/** El cartel del que hizo el try o el gol: su número, a los cuántos minutos y cuántos lleva. */
+function autorDe(m: Match): Hud['autor'] {
+    const q = m.fiesta && m.scores.at(-1); if (!q) return null;
+    const b = m.bodies[m.fiesta!.i], same = (k: string) => (m.sport === 'hockey' ? true : k.startsWith('Try'));
+    return { side: q.team, n: b.slot + 1, name: q.who, kind: q.kind, min: q.minute, nth: m.scores.filter((x) => x.pid === q.pid && same(x.kind)).length };
+}
 const BIG = /^(Try|Gol|Tarjeta|Penal$|Knock-on|Drop$|Final|Entretiempo|Tiempo extra|Última jugada|Definición|Lesión)/;
 /** La primera vez que aparece cada regla, se explica. */
 export const WHY: Record<Sport, Record<string, string>> = {
@@ -355,7 +363,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             else if (['dead', 'penalty', 'scrum', 'line', 'end'].includes(m.phase) || (q[0] !== 'defensa' && (m as Extra).poss !== me && m.ball.holder >= 0)) teach(lessonAt.current);
         };
         if (guide) teach(lessonAt.current);
-        let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
+        const juez = new Arbitro(), relator = new Relator(), cuadro = (): Frame => (practice ? snap(m) : { ...snap(m), juez: snapJuez(juez.q) });
+        let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, clip: Frame[] | null = null, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
 
         let fit = primero, asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0;
         const tune = (dt: number) => {
@@ -502,7 +511,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 // Lo que falta, sin mirarlo: las dos partes las juega la computadora.
                 m.human = -1; m.opt.human = -1; m.ctl = -1; rp = null; const end = performance.now() + 40;
                 for (let n = 0; n < 4000 && !m.over && performance.now() < end; n++) { if (m.phase === 'half') m.resume(); m.step(IDLE); }
-                seen = m.replay; wait = -1; rec.length = 0; if (m.over) { sim.current = false; setSimming(false); } else return; // sin dibujar: es más rápido
+                seen = m.replay; wait = -1; clip = null; rec.length = 0; if (m.over) { sim.current = false; setSimming(false); } else return; // sin dibujar: es más rápido
             } else if (!paused.current) {
                 time += dt;
                 if (rp) {
@@ -512,15 +521,22 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                     pace += (speed() - pace) * Math.min(1, dt * 14);
                     calmHit += dt; acc += dt * pace * (stun > 0 ? 0.3 : 1); stun -= dt; teachNow(dt); if (!paused.current) restNow();
                     for (let n = 0; acc >= DT && n < 6; n++) {
-                        if (acc < DT * 2 || n === 5) { before = snap(m); was = m.meter && { v: m.meter.v, label: m.meter.label, kind: m.meter.kind }; spot = m.mark && { x: m.mark.x, z: m.mark.z }; }
-                        acc -= DT; read(); m.step(input); step++; if (guide) learn();
+                        if (acc < DT * 2 || n === 5) { before = cuadro(); was = m.meter && { v: m.meter.v, label: m.meter.label, kind: m.meter.kind }; spot = m.mark && { x: m.mark.x, z: m.mark.z }; }
+                        acc -= DT; read(); m.step(input); step++; if (!practice) { juez.step(m); relator.step(m, DT); } if (guide) learn();
                         for (const x of m.sfx) { snd.play(x, x === 'hit' ? m.blow.v : undefined); if (touchy && m.human >= 0 && x === 'roar') buzz(60); }
                         feel();
                         // Cómo te fue queda anotado una vez, al terminar: con eso arranca el próximo.
                         if (m.over && !counted) { counted = true; if (tuned && m.human >= 0) { const me = m.human as Side; keepLean(sport, difficulty, home.tactics.formation === 'seven' ? 'seven' : sport, m.score[me] - m.score[me ? 0 : 1]); } }
-                        if (step % 2 === 0) { rec.push(snap(m)); if (rec.length > 110) rec.shift(); }
-                        if (m.replay !== seen) { seen = m.replay; wait = 0.9; }
-                        if (wait > 0) { wait -= DT; if (wait <= 0 && rec.length > 60) { rp = { l: rec.slice(-96), t: 0 }; skip.current = false; break; } }
+                        if (step % 2 === 0) { rec.push(cuadro()); if (rec.length > 110) rec.shift(); }
+                        // La jugada se guarda apenas termina y se repite después del festejo.
+                        if (m.replay !== seen) { seen = m.replay; wait = 3.7; }
+                        if (wait > 0) {
+                            wait -= DT;
+                            if (wait <= 2.8 && !clip && rec.length > 60) clip = rec.slice(-96);
+                            // El que no lo quiere ver lo saltea entero, con la repetición. El primer segundo no: ahí todavía se está apretando el botón del try.
+                            if (skip.current && clip && wait < 2.8) { clip = null; wait = -1; for (let i = 0; i < 400 && m.phase === 'dead' && m.fiesta; i++) m.step(IDLE); break; }
+                            if (wait <= 0 && clip) { rp = { l: clip, t: 0 }; clip = null; skip.current = false; break; }
+                        }
                     }
                     if (acc > DT * 6) acc = 0;
                 }
@@ -531,7 +547,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             stale = false; drawn = now;
             scene.hype += ((m.cam === 'joy' || m.notice?.text === 'Try' || m.notice?.text === 'Gol' ? 1 : 0.18) - scene.hype) * Math.min(1, dt * 3);
             snd.crowd(scene.hype);
-            const live = snap(m), k = Math.min(1, acc / DT), mix = (a: number, b: number) => a + (b - a) * k;
+            const live = cuadro(), k = Math.min(1, acc / DT), mix = (a: number, b: number) => a + (b - a) * k;
             const view = rp ? tween(rp.l[Math.floor(rp.t)], rp.l[Math.min(rp.l.length - 1, Math.floor(rp.t) + 1)], rp.t % 1) : before && !moved(before, live) ? tween(before, live, k) : live;
             const marks: { x: number; y?: number; z: number; r: number; c: string; w?: number }[] = [];
             if (!rp && m.human >= 0 && !m.over && m.phase !== 'place') {
@@ -556,7 +572,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             const boot = m.sport === 'rugby' && !rp && m.human >= 0 && (m as Extra).poss === m.human && m.mark && m.mark.y === undefined && (m.meter?.kind === 'power' || m.phase === 'restart' || m.phase === 'touch') ? (m.phase === 'restart' && (m as Extra).longest) || { x: m.mark.x, z: m.mark.z } : null;
             // Los que no entran en la imagen no se arman. Cuando la cámara cambia de golpe van todos, hasta que se sepa a quién se ve.
             const holder = view.ball.holder, inView = whole > 0 ? view : { ...view, views: aLaVista(view.views, view.ball, (x, y, z) => scene.project(x, y, z), (v) => v.i === holder || v.i === m.ctl || !!v.gk) }; whole--;
-            scene.draw(inView, { aim: boot, mode: m.cam, at: m.camAt, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck' && (sport !== 'rugby' || (m as Extra).poss !== m.human), duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
+            scene.draw(inView, { aim: boot, mode: m.cam, at: m.camAt, hero: m.fiesta ? view.views.find((v) => v.i === m.fiesta!.i) : undefined, shake: still ? 0 : m.shake, blow: m.blow, id: vid.current.cam, zoom: vid.current.zoom, attack: m.att((m.human < 0 ? 0 : m.human) as Side), tight: m.phase === 'ruck' && (sport !== 'rugby' || (m as Extra).poss !== m.human), duel: (m as Extra).duel?.team, me: m.ctl, defend: m.human >= 0 && (m as Extra).poss !== m.human }, marks, time, paused.current ? 0 : dt, !!rp);
             if (++tick % 3 === 0 && radar.current) drawRadar(radar.current, m, A, B, scene.fwd);
             const w = m.ctl >= 0 ? m.bodies[m.ctl] : null;
             if (w && stEl.current) stEl.current.style.transform = `scaleX(${w.st.toFixed(3)})`;
@@ -583,10 +599,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
                 const outs = outsOf(m);
                 // React solo se entera cuando cambia algo que se lee.
-                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, u?.i, m.phase, !!rp, m.over, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), JSON.stringify(outs)].join('|');
+                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, u?.i, m.phase, !!rp, m.over, !!m.fiesta, relator.linea?.id, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), JSON.stringify(outs)].join('|');
                 if (sig !== hudSig) { hudSig = sig;
                 if (m.notice && m.notice.id !== told.current.id) told.current = { id: m.notice.id, why: WHY[sport][m.notice.text] && human >= 0 && !seriesOf(m) && firstTime(sport, m.notice.text) ? reason(sport, m.notice) : '' };
-                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: (m as Extra).bump ?? '', arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
+                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: (m as Extra).bump ?? '', arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(u.slot + 1), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, relato: vid.current.relato && !rp ? relator.linea : null, autor: autorDe(m), over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
             }
         };
         raf = requestAnimationFrame(frame);
@@ -756,7 +772,9 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {hud.goalie && !hud.replay && !hud.over && <button type="button" className={s.goalie} onClick={() => (m as Extra).swapKeeper!(human as Side)}>{hud.goalie === 'fuera' ? 'Que vuelva la arquera' : 'Sacar a la arquera'}{!coarse && <Kbd>G</Kbd>}</button>}
                 {toast > 0 && <p key={`camara-${toast}`} className={s.camName} role="status">{CAMERAS.find((c) => c.id === video.cam)?.label}</p>}
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button> : null}
-                {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || hud.notice.sub) && <span>{hud.why || hud.notice.sub}</span>}</div>}
+                {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || (hud.notice.sub && !hud.autor)) && <span>{hud.why || hud.notice.sub}</span>}</div>}
+                {hud.relato && !hud.over && !hud.asking && hud.phase !== 'half' && !hud.choices && <p key={`relato-${hud.relato.id}`} className={s.relato}>{hud.relato.text}</p>}
+                {hud.autor && !hud.over && <div className={s.autor} style={{ '--k': `var(--k${hud.autor.side ? 'b' : 'a'})`, '--ink': `var(--k${hud.autor.side ? 'b' : 'a'}Ink)` } as CSSProperties} role="status"><b>{hud.autor.n}</b><span><strong translate="no">{hud.autor.name}</strong><small>{hud.autor.kind} · {hud.autor.min}′{hud.autor.nth > 1 && <> · {hud.autor.nth}.º en el partido</>}</small></span></div>}
                 {hud.meter?.reloj && !hud.replay && <Reloj m={hud.meter} r={hud.meter.reloj} aguja={(q) => { meterEl.current = q as unknown as HTMLElement; }} />}
                 {hud.meter && !hud.meter.reloj && !hud.replay && <div ref={meterBox} className={s.meter} data-near={sport === 'rugby' && ['ruck', 'maul', 'scrum'].includes(hud.phase) ? '' : undefined} hidden={sport === 'hockey' && coarse && hud.meter.kind === 'power' && hud.phase !== 'place' && hud.phase !== 'set'} data-high={(sport === 'rugby' && hud.meter.kind === 'power') || hud.phase === 'place' || hud.phase === 'set' || (sport === 'hockey' && hud.meter.kind === 'timing') || undefined}><span>{hud.meter.alert ?? hud.meter.label}{hud.meter.left !== undefined && <b className={s.left} data-late={hud.meter.left <= 5 || undefined}>{hud.meter.left} s</b>}{hud.wind > 0 && hud.meter.kind === 'power' && <small className={s.viento}><Flecha r={vientoEl} />{hud.wind} km/h</small>}</span><div className={s.bar} data-men={hud.meter.men ? hud.meter.kind : undefined}>
                     {hud.meter.lo !== undefined && <em style={{ left: `${Math.max(0, hud.meter.lo) * 100}%`, width: `${(Math.min(1, hud.meter.hi ?? 1) - Math.max(0, hud.meter.lo)) * 100}%` }} />}
@@ -798,6 +816,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {human >= 0 && !practice && !late && !debut && <><Radio label="Dificultad que se adapta" value={video.adapt ? 'si' : 'no'} onChange={(v) => { setVideo({ adapt: v === 'si' }); m!.opt.adapt = v === 'si' ? leanOf(sport, difficulty) : undefined; }} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No, siempre igual' }]} /><p>Si vas perdiendo por mucho, afloja un poco. Si ganás fácil, aprieta.</p></>}
                 {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}
                 {coarse && human >= 0 && <><Radio label="Stick" value={video.stick} onChange={(v) => setVideo({ stick: v as StickId })} options={STICKS} /><Radio label="Botones" value={String(video.pad)} onChange={(v) => setVideo({ pad: Number(v) })} options={PADS} /></>}
+                <Radio label="Relato" value={video.relato ? 'si' : 'no'} onChange={(v) => setVideo({ relato: v === 'si' })} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No' }]} />
                 <Radio label="Mapa chico" value={video.radar ? 'si' : 'no'} onChange={(v) => setVideo({ radar: v === 'si' })} options={[{ id: 'si', label: 'A la vista' }, { id: 'no', label: 'Escondido' }]} />
                 <Radio label="Cámara" value={video.cam} onChange={(v) => setVideo({ cam: v as CamId })} options={CAMERAS} /><p>{CAMERAS.find((c) => c.id === video.cam)?.hint} {!coarse && 'Con la V la cambiás mientras jugás.'}</p>
                 <Radio label="Distancia" value={String(video.zoom)} onChange={(v) => setVideo({ zoom: Number(v) })} options={ZOOMS} />

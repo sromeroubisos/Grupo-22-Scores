@@ -2,7 +2,7 @@
  * Lo que comparten los dibujos: matrices, lotes de piezas instanciadas y las poses de cada animación del motor.
  * El cuerpo está en body.ts. No sabe nada de WebGL.
  */
-import type { Anim } from '../match/core.ts';
+import type { Anim, Seña } from '../match/core.ts';
 import { lum, PATTERNS, rgb, type Kit, type Look, type Sport } from '../data/model.ts';
 
 /* ---------- matrices (columna mayor) ---------- */
@@ -42,13 +42,19 @@ export type Batches = Record<MeshId, Batch>;
 export const batches = (): Batches => ({ limb: new Batch(1024), ball: new Batch(512), fan: new Batch(64), box: new Batch(256), ring: new Batch(8) });
 
 /** Lo que hace falta de un cuerpo para dibujarlo (y para guardarlo en la repetición). */
-export interface View { i: number; team: 0 | 1; slot: number; x: number; z: number; dir: number; vx: number; vz: number; anim: Anim; at: number; phase: number; lift: number; side: number; tie: number; how: number; hug: number; fue: number; out: number; look: Look; gk: boolean; /** El puesto como en el XV (0 pilar, 8 medio scrum): manda en la contextura. Sin él, vale `slot`. */ num?: number; /** Posa para la foto: sin casquito. */ photo?: boolean; /** El apellido, para la espalda, y en qué celda de la textura quedó pintado (desde 1). */ name?: string; tag?: number }
+export interface View { i: number; team: 0 | 1; slot: number; x: number; z: number; dir: number; vx: number; vz: number; anim: Anim; at: number; phase: number; lift: number; side: number; tie: number; how: number; hug: number; fue: number; out: number; look: Look; gk: boolean; /** El árbitro: qué seña hace y con qué brazo (1 derecho). */ juez?: { cual: Seña | null; at: number; brazo: number }; /** El puesto como en el XV (0 pilar, 8 medio scrum): manda en la contextura. Sin él, vale `slot`. */ num?: number; /** Posa para la foto: sin casquito. */ photo?: boolean; /** El apellido, para la espalda, y en qué celda de la textura quedó pintado (desde 1). */ name?: string; tag?: number }
 
 const DARK: RGB = [0.07, 0.07, 0.08];
 export interface Dress { a: RGB; b: RGB; shorts: RGB; sock: RGB; mat: number; /** Cuello, puños, costado (si lleva) y los otros dos colores. */ collar: RGB; cuff: RGB; side: RGB | null; c: RGB; d: RGB }
 export function dressOf(kit: Kit): Dress {
     return { a: rgb(kit.a), b: rgb(kit.b), shorts: rgb(kit.shorts), sock: rgb(kit.sock ?? kit.a), mat: 1 + Math.max(0, PATTERNS.findIndex((p) => p.id === kit.pattern)),
         collar: rgb(kit.collar ?? kit.b), cuff: rgb(kit.cuff ?? kit.b), side: kit.side ? rgb(kit.side) : null, c: rgb(kit.c ?? (kit.pattern === 'cuartos' ? kit.b : kit.a)), d: rgb(kit.d ?? kit.a) };
+}
+/** El árbitro, del color que menos se parezca a los dos equipos y al arquero. */
+export function judgeDress(kits: Kit[]): Dress {
+    const gk = keeperDress(kits).a, d = (x: string, q: RGB) => { const p = rgb(x); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, near = (x: string) => Math.min(...kits.flatMap((k) => [d(x, rgb(k.a)), d(x, rgb(k.b))]), d(x, gk));
+    const c = ['#f2d21b', '#e8447c', '#22b7cf', '#8bd346'].sort((x, y) => near(y) - near(x))[0];
+    return { a: rgb(c), b: DARK, shorts: DARK, sock: DARK, mat: 1, collar: DARK, cuff: DARK, side: null, c: DARK, d: DARK };
 }
 /** El arquero va de un color que no se confunda con ninguno de los dos. */
 export function keeperDress(kits: Kit[]): Dress {
@@ -68,6 +74,17 @@ interface Pose {
     /** Cuánto se abre cada pierna: [derecha, izquierda]. */ open: [number, number];
 }
 
+/** Las señas del reglamento, de la cintura para arriba: las piernas siguen corriendo si está en movimiento. Cada brazo es [adelante, afuera, codo]. */
+function seña(p: Pose, j: NonNullable<View['juez']>) {
+    if (!j.cual) return;
+    const k = ease(j.at / 0.28), up: Pose['armR'] = [2.95, 0.12, 0.08], out: Pose['armR'] = [0.1, 1.5, 0.05], rest: Pose['armR'] = [0.05, 0.14, 0.2];
+    const wave = Math.sin(j.at * 7) * 0.35, card = j.cual === 'amarilla' || j.cual === 'roja' || j.cual === 'verde';
+    const one: Pose['armR'] = j.cual === 'try' || card ? up : j.cual === 'penal' ? [0.2, 2.25, 0.05] : j.cual === 'libre' ? [0.1, 1.5, 1.55] : j.cual === 'ventaja' ? [0.35, 1.25, 0.05] : j.cual === 'knock' ? [2.8 + wave * 0.5, 0.2 + wave, 0.25] : j.cual === 'forward' ? [1.3 + wave, 0.35, 0.6] : out;
+    // Hockey: en el gol y en el corto van los dos brazos juntos hacia el lugar; en el penal, uno al punto y el otro arriba.
+    const other: Pose['armR'] = j.cual === 'gol' || j.cual === 'corto' ? [1.45, -0.55, 0.05] : j.cual === 'stroke' ? up : rest;
+    const set = (a: Pose['armR'], b: Pose['armR']) => { for (let i = 0; i < 3; i++) a[i] = mix(a[i], b[i], k); };
+    set(j.brazo > 0 ? p.armR : p.armL, one); set(j.brazo > 0 ? p.armL : p.armR, other); p.lean = mix(p.lean, 0.02, k); p.head = mix(p.head, 0, k); p.twist = mix(p.twist, j.cual === 'gol' || j.cual === 'corto' ? -j.brazo * 0.6 : 0, k);
+}
 /** Desde esta velocidad la pelota va bajo un brazo y el otro corre libre. */
 export const SPRINT = 5.2;
 /** A mitad de camino entre el piso y estar parado: boca abajo, manos al piso y una rodilla adelante; de espaldas, primero se sienta. */
@@ -94,6 +111,7 @@ export function poseOf(v: View, sport: Sport, holder: boolean, /** Cuánto baja 
         p.twist *= 0.5;
         p.armR = [0.55, -0.1, 0.35]; p.armL = [0.95, -0.25, 0.55];
     } else if (holder) { p.armR = [0.55, -0.05, 1.75]; if (sp <= SPRINT) p.armL = [0.35 + sw * 0.3 * s, 0.1, 1.6]; }
+    if (v.juez) { seña(p, v.juez); return p; }
     switch (v.anim) {
         case 'pass': {
             const k = ease(t / 0.28), d = v.side || 1;
