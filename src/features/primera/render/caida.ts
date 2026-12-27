@@ -3,7 +3,7 @@
  * Lo que decide el partido (quién gana, cuánto corren) ya viene hecho del motor: acá solo se ve cómo caen. No sabe nada de huesos ni de WebGL,
  * no sortea nada y avanza a paso fijo con el reloj del motor: la repetición muestra la misma caída.
  */
-import { AL, AR, HD, HL, HR, KL, KR, PTS, SL, SP, SR, faller, holder, measure, points, stance, type Frame } from './postura.ts';
+import { AL, AR, HD, HL, HR, KL, KR, PTS, SL, SP, SR, faller, holder, measure, points, scorer, stance, type Frame } from './postura.ts';
 // Los puntos: cadera derecha e izquierda, panza, hombros, cabeza, rodillas y tobillos.
 export { PTS };
 const RAD = [0.105, 0.105, 0.12, 0.115, 0.115, 0.12, 0.06, 0.06, 0.08, 0.08], INV = [0.9, 0.9, 0.8, 1, 1, 2, 1.7, 1.7, 2.6, 2.6];
@@ -19,7 +19,7 @@ const DT = 1 / 60, G = 9.8 * DT * DT, FAST = 9.5 * DT, REACH = [0.21, 0.25, 0.25
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), ease = (x: number) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 /** Cómo entra uno a la caída. `pts` son sus puntos en la cancha, `v` la velocidad que traía antes del golpe. */
-export interface Entry { pts: ArrayLike<number>; vx: number; vz: number; size: number; mass: number; /** A quién agarra y de dónde: 0 piernas, 1 de frente, 2 cintura de atrás, 3 tobillos, 4 arriba. */ tie: number; how: number; /** Se tira a tacklear y no agarró a nadie, o cae de espaldas. */ mode: 'cae' | 'tacklea' | 'falla' | 'espaldas'; side: number; /** Para dónde mira, para dónde está el que agarra y hacia dónde lo lleva el golpe. */ face: number; hug: number; fx: number; fz: number }
+export interface Entry { pts: ArrayLike<number>; vx: number; vz: number; size: number; mass: number; /** A quién agarra y de dónde: 0 piernas, 1 de frente, 2 cintura de atrás, 3 tobillos, 4 arriba. */ tie: number; how: number; /** Se tira a tacklear y no agarró a nadie, o cae de espaldas. */ mode: 'cae' | 'tacklea' | /** Se tira a apoyar el try. */ 'try' | 'falla' | 'espaldas'; side: number; /** Para dónde mira, para dónde está el que agarra y hacia dónde lo lleva el golpe. */ face: number; hug: number; fx: number; fz: number }
 export class Man {
     p = new Float64Array(PTS * 3); o = new Float64Array(PTS * 3); out = new Float64Array(PTS * 3); at = 0; x = 0; z = 0; /** Dónde queda la pelota: el que la llevaba gira en el piso para dejarla de su lado. */ to: [number, number] | null = null;
     /** Con qué hombro entra. */ arm = SR; calm = 0;
@@ -46,8 +46,9 @@ export class Man {
     /** Persigue la postura del tackle: `c` es el que lleva la pelota (él mismo, si es él). `n`, los pasos que faltan para llegar al reloj del motor. */
     follow(c: Man, n: number) {
         const { e, at: t, s, p, o, aim, was, body } = this; this.gx += (this.x - this.gx) / n; this.gz += (this.z - this.gz) / n;
-        this.led = e.mode === 'falla' || (c === this) !== (e.tie < 0) ? 0 : ease(t / 0.1) * (1 - ease((t - 0.68) / 0.24)); if (!this.led) return;
-        if (c === this) { faller(s, t, e.size, this.fall, e.face, this.roll, this.lead); s.x = this.gx; s.z = this.gz; points(body, s, aim); }
+        this.led = e.mode === 'falla' || (c === this) !== (e.tie < 0) ? 0 : ease(t / 0.1) * (1 - ease((t - (e.mode === 'try' ? 1.2 : 0.73)) / 0.24)); if (!this.led) return;
+        if (e.mode === 'try') { scorer(s, t, e.size, e.face, this.lead); s.x = this.gx; s.z = this.gz; points(body, s, aim); }
+        else if (c === this) { faller(s, t, e.size, this.fall, e.face, this.roll, this.lead); s.x = this.gx; s.z = this.gz; points(body, s, aim); }
         else {
             // Del lado del hombro que entra; si el otro se le viene encima, el cuerpo le queda al costado y no abajo.
             const q = c.p, u = this.arm === SR ? 1 : -1, d = Math.atan2(Math.sin(e.hug + Math.PI - c.fall), Math.cos(e.hug + Math.PI - c.fall)), yaw = e.hug + (Math.abs(d) < 1.4 ? u * 1.4 - d : 0) * ease((t - 0.06) / 0.4), high = e.how === 4, W = [0, 0, 0];
@@ -185,6 +186,8 @@ export class Heap {
 }
 /** Cuándo la suelta el que cayó, en segundos desde el golpe, y cuánto tarda en apoyarla. */
 export const LET = 0.6, LAY = 0.2;
+/** Hasta cuándo la tiene abrazada el que apoya el try. */
+export const POSADA = 0.85;
 /** La pelota que el que cayó apoya en el pasto: va de su brazo a donde queda para el ruck. Fuera de ese ratito no dice nada. */
 export class Laid {
     private i = -1; private at = 0; private x = 0; private y = 0; private z = 0;

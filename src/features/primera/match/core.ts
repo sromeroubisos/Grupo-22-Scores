@@ -16,6 +16,8 @@ export const SPAN: Partial<Record<Anim, number>> = { step: 0.44, amague: 0.5, fe
 /** Cuánto antes de volver a jugar empieza a levantarse el que está en el piso, en segundos: el que tackleó, más rápido que el que cayó. */
 export const UP = { dive: 0.5, fall: 0.74 };
 /** El que cayó agarrado sigue con el otro hasta tocar el piso (`t`, en segundos) y ahí lo frena el pasto: cuánta velocidad conserva por paso antes y después, y cuántos metros hace en total por cada metro por segundo. */
+/** El `how` del que se tira a apoyar el try. */
+export const APOYA = 5;
 export const SLIDE = { t: 0.4, air: 0.965, land: 0.9, run: 0.328 };
 const smooth = (k: number) => { const q = clamp(k, 0, 1); return q * q * (3 - 2 * q); };
 /** Segundos de bocha pegada al palo antes de soltar la arrastrada, y de pelota en el aire antes de patear el drop. */
@@ -420,7 +422,9 @@ export abstract class Match {
             if (b.out > 0) { b.x = 0; b.z = bz + 1.5 + b.slot * 0.01; b.vx = b.vz = 0; continue; }
             if (b.lock > 0) {
                 b.lock -= DT;
-                const down = b.anim === 'fall' || b.anim === 'dive', k = down && (b.tie >= 0 || b.anim === 'fall') ? (b.at < SLIDE.t ? SLIDE.air : SLIDE.land) : 0.93; b.vx *= k; b.vz *= k;
+                const down = b.anim === 'fall' || b.anim === 'dive', dives = b.anim === 'dive' && b.how === APOYA && b.tie < 0, k = down && (b.tie >= 0 || b.anim === 'fall' || dives) ? (b.at < SLIDE.t ? SLIDE.air : SLIDE.land) : 0.93; b.vx *= k; b.vz *= k;
+                // La pelota va con él, abajo del pecho.
+                if (dives && this.ball.holder < 0) { const c = Math.cos(b.dir), s = Math.sin(b.dir); this.ball.x = b.x + c * 0.5 - s * 0.24; this.ball.z = b.z + s * 0.5 + c * 0.24; }
                 if (b.lock <= 0) { if (down || b.anim === 'save' || b.anim === 'up') this.pose(b, 'move'); }
                 else if (down && b.lock <= UP[b.anim as 'dive' | 'fall']) { const { how, side } = b; this.pose(b, 'up'); b.how = how; b.side = side; }
             }

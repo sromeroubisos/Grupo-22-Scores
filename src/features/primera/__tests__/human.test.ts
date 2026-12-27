@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { batches, type Dress, type View } from '../render/figure.ts';
 import { alcanza, demora } from '../render/gesto.ts';
 import { Crew, HBALL, HBONES, HROW, HSTRIDE, humanFiles, parseHuman } from '../render/human.ts';
-import { UP } from '../match/core.ts';
+import { APOYA, UP } from '../match/core.ts';
+import { GOLPE } from '../render/patada.ts';
 
 const file = (u: string) => new URL(`../../../../public${u}`, import.meta.url);
 const read = (u: string) => { const b = readFileSync(file(u)); return parseHuman(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
@@ -168,3 +169,23 @@ test('en el pase la pelota se carga con las dos manos y el antebrazo no cruza po
 });
 
 test('la pelota dibujada alcanza a la de verdad antes de que termine el pase', () => { for (const fly of [0.2, 0.3, 0.5, 1, 1.6]) assert.ok(demora(fly) + alcanza(fly) < fly); });
+
+test('el que apoya el try cae con la pelota abrazada, el otro brazo adelante y resbala de panza', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), c = new Crew(meta); let x = 0, sp = 7;
+    for (let k = -20; k <= 48; k++) {
+        const hit = k >= 0; if (hit) sp *= k < 24 ? 0.965 : 0.9; x += sp / 60; c.begin(5 + k / 60, { x: x + 0.5, y: 0.2, z: 0.24, vx: 0, vy: 0, vz: 0, holder: hit ? -1 : 9 });
+        c.add(out, view({ ...still, x, vx: sp, anim: hit ? 'dive' : 'move', at: Math.max(0, k / 60), how: hit ? APOYA : 0, tie: -1, phase: k * 0.15 }), 'rugby', dress, true, false, null);
+        assert.ok(c.held, 'la tiene'); const M = c.held!, chest = joint(c, meta, 3), hip = joint(c, meta, 0), left = joint(c, meta, HAND + 4);
+        assert.ok(far([M[12], M[13], M[14]], chest) < 0.5, `la pelota a ${far([M[12], M[13], M[14]], chest).toFixed(2)} m del pecho`);
+        if (k > 32) { assert.ok(hip[1] < 0.35, `cadera a ${hip[1].toFixed(2)}`); assert.ok(left[0] > chest[0] + 0.15 && left[1] < 0.25, 'la mano libre va adelante, en el pasto'); assert.ok(chest[0] > hip[0] + 0.2 && Math.max(joint(c, meta, TOE - 1)[1], joint(c, meta, TOE + 3)[1]) > 0.35, 'estirado, con un pie arriba'); }
+    }
+});
+test('la patada carga atrás, le pega adelante y sigue para arriba, con la otra pierna en el piso', () => {
+    const { meta } = read(humanFiles('m', 0).bodies[0]), out = batches(), c = new Crew(meta), toe: number[][] = [], foot: number[][] = [], hip: number[][] = [];
+    for (let k = -10; k <= 30; k++) {
+        const hit = k >= 0; c.begin(5 + k / 60, { x: 0.6 + Math.max(0, k) * 0.3, y: 1, z: 0, vx: hit ? 18 : 0, vy: hit ? 9 : 0, vz: 0, holder: hit ? -1 : 9 });
+        c.add(out, view({ ...still, anim: hit ? 'kick' : 'move', at: Math.max(0, k / 60), phase: 0 }), 'rugby', dress, !hit, false, null); if (hit) { toe.push(joint(c, meta, TOE)); foot.push(joint(c, meta, TOE + 4)); hip.push(joint(c, meta, 0)); }
+    }
+    const g = Math.round(GOLPE * 60), dx = toe.map((q, k) => q[0] - hip[k][0]); assert.ok(Math.min(...dx.slice(0, g)) < -0.2, `carga ${Math.min(...dx.slice(0, g)).toFixed(2)}`); assert.ok(dx[g] > 0.3, `golpe ${dx[g].toFixed(2)}`); assert.ok(Math.max(...toe.slice(g).map((q) => q[1])) > 0.6, 'sigue de largo');
+    for (let k = g; k < g + 8; k++) assert.ok(foot[k][1] < 0.16, `el de apoyo a ${foot[k][1].toFixed(2)}`);
+});

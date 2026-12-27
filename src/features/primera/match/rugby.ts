@@ -9,7 +9,7 @@ import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
 import { AFTER, crash as clash, missed, shape } from './choque.ts';
 import { costado, empujar, grupo, hombro, JUNTO, leida, libre, listos, lugar, MAUL, mostrada, OCHO, PAR, PIQUE, type Jugada, type Preparada, type Vistas } from './jugadas-forwards.ts';
 import { adelanto, ALCANCE, anota, calcada, carrera, CLAVADO, cree, engano, justo, linea, listo, lugar as puesto, olvida, opciones, pideJugada, reparto, sigue, sinMemoria, vencida, type Jugada as DeBacks, type Llamada } from './jugadas-backs.ts';
-import { assignByZ, DROP, dropBall, DT, Match, other, SLIDE, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
+import { APOYA, assignByZ, DROP, dropBall, DT, Match, other, SLIDE, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
 
 export const L = 50; // línea de try
 export const DEAD = 60; // línea de pelota muerta
@@ -2305,7 +2305,7 @@ export class RugbyMatch extends Match {
         this.say('Try', nameOf(c.p), this.toneFor(c.team));
         this.ball = { x: clamp(c.x, -DEAD + 1, DEAD - 1), y: 0.2, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 };
         this.kick = null;
-        this.pose(c, 'dive', 1.1);
+        this.pose(c, 'dive', 1.6); c.how = APOYA;
         this.replay++;
         for (const b of this.squad(c.team)) if (b !== c && Math.hypot(b.x - c.x, b.z - c.z) < 30) this.pose(b, 'joy');
         for (const b of this.squad(other(c.team))) if (b.lock <= 0) this.pose(b, 'sad');

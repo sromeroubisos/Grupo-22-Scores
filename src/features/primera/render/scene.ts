@@ -2,9 +2,10 @@
  * El dibujo del partido en WebGL2, sin librerías: cancha, estadio, sombras proyectadas y jugadores
  * instanciados. Todo el estadio son dos lotes fijos; lo que se mueve se arma de nuevo en cada cuadro.
  */
-import { Laid, LAY, LET } from './caida.ts';
+import { Laid, LAY, LET, POSADA } from './caida.ts';
+import { ALCANZA, GOLPE } from './patada.ts';
 import { framing, type P3, type Spot } from './encuadre.ts';
-import { DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
+import { APOYA, DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
 import type { Sport } from '../data/model.ts';
 import { rgb } from '../data/model.ts';
 import { GRADE, GROW, hourOf, TURF, usualClub, usualFill, type Ground, type Stand } from '../data/ground.ts';
@@ -27,6 +28,7 @@ const NO_ROOFS = new Float32Array(8);
 export interface Frame { views: View[]; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
 /** En el seven no hay pilares de verdad: los forwards tienen cuerpo de tercera línea. */
 const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
+type Vec = [number, number, number];
 export function snap(m: Match): Frame {
     const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
     const p = m.sport === 'rugby' ? (m as unknown as { pass: { from: number; T: number; y0?: number } | null }).pass : null, thrown = p && p.y0 === undefined && m.ball.holder < 0 ? { from: p.from, fly: p.T } : null; // la que levanta del piso sale de donde está
@@ -481,6 +483,21 @@ export class Scene {
     private post: Post; private smap: { f: WebGLFramebuffer; t: WebGLTexture; n: number } | null = null; private roofs = new Float32Array(8);
     /** La máscara de sombras, el reflejo del piso mojado y el grano del pasto. */ private cast: Sheet; private mir: Sheet; private grain: WebGLTexture;
     /** Tierra y transpiración de cada uno. */ private wear = new Wear(); private laid = new Laid();
+    /** Dónde se dibujó la pelota por última vez, y la patada que está saliendo: de dónde cae, contra el que patea, y dónde le pega. */ private shown: Vec = [0, 0, 0]; private leave: { i: number; at: number; from: Vec; to: Vec } | null = null;
+    /** La pelota cae al botín, recibe el golpe y alcanza a la de verdad. */
+    private booted(line: View[], b: Frame['ball'], low: number): Vec | null {
+        const v = line.find((q) => q.anim === 'kick' && q.at < GOLPE + ALCANZA && Math.hypot(b.x - q.x, b.z - q.z) < 18); let l = this.leave;
+        if (!v) return (this.leave = null);
+        if (!l || l.i !== v.i || v.at < l.at) {
+            const f = this.shown; if (v.at > 0.06 || Math.hypot(f[0] - v.x, f[2] - v.z) > 2.2) return (this.leave = null);
+            l = this.leave = { i: v.i, at: v.at, from: [f[0] - v.x, f[1], f[2] - v.z], to: [0, 0, 0] };
+        }
+        const k = v.at / GOLPE, a = Math.atan2(b.vz, b.vx), tee = l.from[1] < 0.45, hit: Vec = [Math.cos(a) * 0.72 - Math.sin(a) * 0.1, tee ? l.from[1] : 0.36, Math.sin(a) * 0.72 + Math.cos(a) * 0.1]; l.at = v.at;
+        // La que está en el piso lo espera ahí; si había quedado atrás (cambió la jugada), aparece adelante del botín.
+        if (tee) { if (l.from[0] * Math.cos(a) + l.from[2] * Math.sin(a) > 0.35) { hit[0] = l.from[0]; hit[2] = l.from[2]; } else l.from = [...hit]; }
+        if (k < 1) { l.to = [v.x + hit[0], hit[1], v.z + hit[2]]; return [v.x + l.from[0] + (hit[0] - l.from[0]) * k, l.from[1] + (hit[1] - l.from[1]) * k * k, v.z + l.from[2] + (hit[2] - l.from[2]) * k]; }
+        const j = Math.min(1, (v.at - GOLPE) / ALCANZA); return [l.to[0] + (b.x - l.to[0]) * j, l.to[1] + (low - l.to[1]) * j, l.to[2] + (b.z - l.to[2]) * j];
+    }
     /** Partido jugado sin dibujar: el que salta minutos igual llega sucio. */
     vive(f: Frame, dt: number) { this.rain?.pasa(dt); this.wear.feed(f, dt, 1 - this.turf + (this.rain ? MANCHA : 0), this.rain ? EMPAPA : 0); }
     /** Lo que agrega la lluvia. En seco no existe. */ private rain: Lluvia | null = null;
@@ -751,7 +768,7 @@ export class Scene {
         const fresh = { on: false };
         for (const v of line) {
             v.tag = v.name && !v.gk && this.crew ? this.nameCell(v.name, fresh) : 0;
-            const own = b.holder === v.i || (rugby && b.holder < 0 && v.anim === 'fall' && v.hug === 1 && v.at < LET);
+            const own = b.holder === v.i || (rugby && b.holder < 0 && ((v.anim === 'fall' && v.hug === 1 && v.at < LET) || (v.anim === 'dive' && v.how === APOYA && v.tie < 0 && v.at < POSADA)));
             rig.add(out, v, this.sport, v.gk ? this.gk : this.dress[v.team], own, this.female, own && !rugby ? { x: b.x, y: 0.05, z: b.z } : null);
             if (rugby && own && b.holder < 0 && rig.held) this.laid.hold(v.i, v.at, rig.held);
             if (this.crew) this.wear.put(rig.data, ((rig.n - 1) * HROW + HBONES * 3) * 4, v, rugby);
@@ -760,13 +777,15 @@ export class Scene {
         if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
         if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
-        const bm = ident(); const hold = rugby ? rig.held : null; const low = Math.max(b.y, rugby ? BALL[1] : 0.06), set = rugby && !hold && b.holder < 0 ? this.laid.spot(line.find((v) => v.anim === 'fall' && v.hug === 1 && v.at >= LET && v.at < LET + LAY + 0.1), b, low) : null;
+        const bm = ident(); const hold = rugby ? rig.held : null; const low = Math.max(b.y, rugby ? BALL[1] : 0.06), set = rugby && !hold && b.holder < 0 ? this.laid.spot(line.find((v) => (v.anim === 'fall' && v.hug === 1 && v.at >= LET && v.at < LET + LAY + 0.1) || (v.anim === 'dive' && v.how === APOYA && v.at >= POSADA && v.at < POSADA + LAY + 0.1)), b, low) : null;
         // La pelota sale de las manos con el gesto del pase y alcanza enseguida a la de verdad.
         const thrower = rugby && !hold && !set && b.fly !== undefined && this.crew?.last?.i === b.from ? line.find((v) => v.i === b.from && v.anim === 'pass') : undefined, since = thrower ? (thrower.at - demora(b.fly!)) / alcanza(b.fly!) : 1, free = since < 1 ? this.crew!.last!.at : null;
-        if (hold) bm.set(hold); else if (set) move(bm, ...set); else if (free) { const k = Math.max(0, since); move(bm, free[0] + (b.x - free[0]) * k, free[1] + (low - free[1]) * k, free[2] + (b.z - free[2]) * k); } else move(bm, b.x, low, b.z);
+        const boot = rugby && !hold && !set && b.holder < 0 ? this.booted(line, b, low) : null;
+        if (hold) bm.set(hold); else if (set) move(bm, ...set); else if (boot) move(bm, ...boot); else if (free) { const k = Math.max(0, since); move(bm, free[0] + (b.x - free[0]) * k, free[1] + (low - free[1]) * k, free[2] + (b.z - free[2]) * k); } else move(bm, b.x, low, b.z);
         if (rugby) {
+            this.shown = [bm[12], bm[13], bm[14]];
             const sp = Math.hypot(b.vx, b.vy, b.vz), h = f.views.find((v) => v.i === b.holder);
-            if (!hold) { rotY(bm, h ? -h.dir : -Math.atan2(b.vz, b.vx || 1)); if (!h && sp > 3) rotZ(bm, time * 14); }
+            if (!hold) { rotY(bm, h ? -h.dir : -Math.atan2(b.vz, b.vx || 1)); if (!h && sp > 3 && !(boot && this.leave!.at < GOLPE)) rotZ(bm, time * 14); }
             const [bl, bw] = this.crew ? HBALL : BALL; out.ball.add(scale(bm, bl, bw, bw), [0.96, 0.95, 0.91], 5, [0.05, 0.2, 0.62]);
         } else out.ball.add(scale(bm, 0.075, 0.075, 0.075), [1, 1, 1], 8);
         for (const k of marks) {

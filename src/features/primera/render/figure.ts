@@ -150,6 +150,12 @@ export function poseOf(v: View, sport: Sport, holder: boolean): Pose {
         case 'jump': p.lean = -0.05; p.armR = [2.95, 0.1, 0.15]; p.armL = [2.95, 0.1, 0.15]; p.legR = [0.15, 0.25]; p.legL = [0.05, 0.35]; p.twist = 0; p.head = -0.35; break;
         case 'grab': if (!hk) { p.armR = [1.25, 0.05, 0.35]; p.armL = [1.25, 0.05, 0.35]; } break;
         case 'joy': {
+            if (!hk && s > 0.35) {
+                // Cada uno festeja a su manera: el puño arriba, los brazos abiertos o los dos en alto.
+                const b = Math.sin(t * 9 + v.i) * 0.12, k = v.i % 3; p.head = -0.15;
+                if (k === 0) p.armR = [2.8 + b, 0.15, 0.4 + b * 2]; else if (k === 1) { p.armR = [0.35, 1.4 + b, 0.25]; p.armL = [0.35, 1.4 + b, 0.25]; } else { p.armR = [2.85 + b, 0.5, 0.25]; p.armL = [2.85 - b, 0.5, 0.25]; }
+                break;
+            }
             if (s > 0.35) { p.armR = [2.6, 0.7, 0.15]; p.armL = [2.6, 0.7, 0.15]; break; }
             const j = Math.abs(Math.sin(t * 5 + v.i * 1.3));
             p.h = null; p.lean = -0.08; p.armR = [2.6 + j * 0.3, 0.45, 0.3]; p.armL = [2.6 + j * 0.3, 0.45, 0.3]; p.legR = [0.3 * (1 - j), 0.6 * (1 - j) + 0.1]; p.legL = [0.3 * (1 - j), 0.6 * (1 - j) + 0.1]; p.head = -0.3; p.twist = 0;

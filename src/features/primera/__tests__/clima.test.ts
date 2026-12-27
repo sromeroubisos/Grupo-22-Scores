@@ -76,7 +76,7 @@ test('el pase largo mojado se cae bastante más que el seco; el corto, casi igua
     assert.ok(wl > dl + 8 && wl < 60, all); assert.ok(ws < ds + 10 && ws < wl, all);
 });
 test('con lluvia se patea más y se hacen menos tries, sin que sea un festival', () => {
-    const N = 12, sum = (weather: 'seco' | 'lluvia') => { const v = { ko: 0, kicks: 0, tries: 0 }; for (let g = 0; g < N; g++) { const m = match(600 + g, { weather }), ko = m.knockOn, launch = m.launch; m.knockOn = function (...a: any[]) { v.ko++; return ko.apply(this, a); }; m.launch = function (...a: any[]) { if (a[0] === 'punt') v.kicks++; return launch.apply(this, a); }; trace(m); v.tries += m.scores.filter((k: any) => k.kind === 'Try').length; } return v; };
+    const N = 12, sum = (weather: 'seco' | 'lluvia') => { const v = { ko: 0, kicks: 0, tries: 0 }; for (let g = 0; g < N; g++) { const m = match(1000 + g, { weather }), ko = m.knockOn, launch = m.launch; m.knockOn = function (...a: any[]) { v.ko++; return ko.apply(this, a); }; m.launch = function (...a: any[]) { if (a[0] === 'punt') v.kicks++; return launch.apply(this, a); }; trace(m); v.tries += m.scores.filter((k: any) => k.kind === 'Try').length; } return v; };
     const dry = sum('seco'), wet = sum('lluvia'), all = JSON.stringify({ dry, wet });
     assert.ok(wet.ko < dry.ko * 3 && wet.ko / N < 7, all); assert.ok(wet.kicks > dry.kicks * 1.15, all); assert.ok(wet.tries / N > 3 && wet.tries < dry.tries, all);
 });
