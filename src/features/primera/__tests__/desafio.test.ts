@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ovrIn } from '../data/model.ts';
+import { ponerApodos } from '../data/apellidos.ts';
+import { applyEdits, findClub, ovrIn, ponerNombres } from '../data/model.ts';
 import { armar, cumple, desafioDe, fechaLarga, historia, objetivo, puntos } from '../daily/desafio.ts';
 import { HISTORIA } from '../daily/historia.ts';
 import { emptyInput } from '../match/core.ts';
@@ -70,4 +71,22 @@ test('sacarla y correr derecho casi nunca alcanza', () => {
         if (m.score[d.vos] - was >= 5) tries++;
     }
     assert.ok(tries <= n * 0.2, `${tries} de ${n}`);
+});
+
+test('los clubes salen con el nombre y la camiseta que tiene puestos el usuario, y el partido es el mismo', () => {
+    const f = HISTORIA.find((q) => q[4].startsWith('ar-'))!, dia = `2028-${f[0]}`, juego = desafioDe(dia)!, sk = (d: typeof juego) => { const { home, away, opt } = armar(d); return JSON.stringify([home, away].map((x) => [x.id, x.tactics, x.players]).concat([opt as never])); }, antes = sk(juego);
+    try {
+        ponerNombres('rugby', { [f[4]]: ['Club del Complemento', 'CDC'] });
+        const d = desafioDe(dia)!; assert.equal(d.home.name, 'Club del Complemento'); assert.equal(armar(d).home.name, 'Club del Complemento'); assert.equal(sk(d), antes);
+        const kit = { a: '#123456', b: '#654321', shorts: '#123456', pattern: 'aros' as const };
+        applyEdits('rugby', [{ ...findClub('rugby', f[4])!, name: 'A mano', kit, level: 99 }]);
+        const e = desafioDe(dia)!; assert.equal(e.home.name, 'A mano'); assert.deepEqual(armar(e).home.kit, kit); assert.equal(sk(e), antes);
+    } finally { ponerNombres('rugby'); }
+    assert.equal(desafioDe(dia)!.home.name, juego.home.name);
+});
+test('el que lo resolvió se lee como en el juego, y con el complemento de jugadores por su nombre', () => {
+    const f = HISTORIA.find((q) => q[15] === 'Mounga')!, quien = () => desafioDe(`2028-${f[0]}`)!.heroe!.quien;
+    assert.notEqual(quien(), 'Mounga');
+    try { ponerApodos({ 'R/Manga': 'R/Mounga' }); assert.equal(quien(), 'Mounga'); } finally { ponerApodos(); }
+    assert.notEqual(quien(), 'Mounga');
 });

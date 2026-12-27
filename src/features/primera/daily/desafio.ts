@@ -1,5 +1,6 @@
 /* El desafío del día: los últimos minutos de un partido real. Puro: el día lo pasa quien llama. */
-import { CLUBS, ovrIn, SKILL_KEYS, toMatchTeam, type Club, type MatchTeam } from '../data/model.ts';
+import { apodos, limar } from '../data/apellidos.ts';
+import { findClub, originalClub, ovrIn, SKILL_KEYS, toMatchTeam, type Club, type MatchTeam } from '../data/model.ts';
 import type { LateStart, MatchOptions, Side } from '../match/core.ts';
 import { HISTORIA } from './historia.ts';
 
@@ -15,8 +16,10 @@ export interface Desafio {
 export const SEGUNDOS = 90;
 /** Todos juegan con equipos del mismo nivel: gana el que juega mejor, no el que tiene mejor plantel. */
 const NIVEL = 76;
-const clubes = new Map(CLUBS.rugby.map((c) => [c.id, c]));
-const club = (id: string) => clubes.get(id) ?? clubes.get(`nat-${id}`);
+/** Con el nombre y la camiseta que tiene hoy en este dispositivo: los del complemento o los retocados a mano. El resto es del catálogo, para que todos jueguen el mismo partido. */
+const club = (id: string): Club | undefined => { const c = originalClub('rugby', id) ?? originalClub('rugby', `nat-${id}`), hoy = c && findClub('rugby', c.id); return c && hoy ? { ...c, name: hoy.name, short: hoy.short, kit: hoy.kit } : c; };
+/** El que lo resolvió, como se leen los jugadores en el juego: con el complemento, el suyo; si no, el del juego. */
+const jugador = (q: string) => { const last = q.replace(/^(?:\p{Lu}\.\s*)+/u, ''); return !last || Object.values(apodos()).some((v) => v.slice(v.indexOf('/') + 1) === last) ? q : limar(last); };
 const filas = new Map(HISTORIA.map((f) => [f[0], f]));
 
 /** `dia` es "AAAA-MM-DD". */
@@ -25,7 +28,7 @@ export function desafioDe(dia: string): Desafio | null {
     const home = club(f[4]), away = club(f[5]); if (!home || !away) return null;
     return {
         dia, fecha: f[1], torneo: f[3] ? `${f[2]}, ${f[3]}` : f[2], home, away, minuto: f[6], marcador: [f[7], f[8]], final: [f[9], f[10]], vos: f[11] as Side, ganar: f[12] === 1, tipo: f[13],
-        heroe: f.length > 14 ? { que: f[14]!, quien: f[15]!, minuto: f[16]! } : null,
+        heroe: f.length > 14 ? { que: f[14]!, quien: jugador(f[15]!), minuto: f[16]! } : null,
     };
 }
 
