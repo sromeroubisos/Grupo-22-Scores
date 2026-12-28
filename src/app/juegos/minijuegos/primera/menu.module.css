@@ -355,3 +355,9 @@
 @container (max-height: 345px) { .match:has(.ajustes) { gap: 4px; } .match:has(.ajustes) .play button { min-height: 46px; } }
 /* Bajito: los pasos del modo se juntan y los botones quedan siempre enteros abajo. */
 @container (max-height: 340px) { .sheetBody:has(.enter) ol { gap: 7px; margin-top: 7px; } .sheetBody .enter { position: sticky; bottom: -12px; margin-top: 10px; padding-bottom: 12px; margin-bottom: -12px; background: var(--bg); } }
+
+/* La conferencia de prensa: el cartel de atrás, con el escudo repetido. */
+/* Una sola línea: el rótulo y, hasta donde entren, los escudos. */
+.sala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; height: 34px; padding: 5px 12px; overflow: hidden; background: var(--up); border-radius: 9px; } .sala b { font-size: 15px; font-weight: 800; color: var(--gold); } .sala i { display: block; height: 24px; opacity: .7; }
+@container (max-height: 430px) { .offer[data-prensa] { gap: 7px; } }
+.cierres { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cierres li { padding: 8px 12px; background: var(--card); border-radius: 9px; } .cierres small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; overflow-wrap: anywhere; }

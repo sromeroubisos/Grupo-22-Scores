@@ -88,6 +88,7 @@ import StartPlan, { confText, PAGO, type Setup } from './StartPlan';
 import TourEditor from './TourEditor';
 import { BadgeEditor, Shield } from './Shield';
 import { Divisions, Prospects } from './Inferiores';
+import HistoriaClub from './HistoriaClub';
 import Jornada, { avisoDia } from './Jornada';
 import { climaEn, ClimaPlantel } from './Clima';
 import { Energy, PlayerName, TeamBoard } from './squad';
@@ -394,7 +395,7 @@ function ClubSheet({ c, id, pid, around, onChange, onClose }: { pid?: string; on
     const extra = (p: Player) => { const a = marks.find((q) => q.id === p.id), b = done.find((q) => q.id === p.id); return <>
         {games.length > 0 && <small>{t ? t.name : divisionName(c.div, c)}: {[...(c.sport === 'rugby' ? [`${a?.n ?? 0} tries`, `${a?.pts ?? 0} puntos`, `${b?.tackles ?? 0} tackles`] : [`${a?.n ?? 0} goles`, `${b?.tackles ?? 0} quites`]), `${b?.metros ?? 0} metros`].join(', ')}</small>}
         {id !== ME && hasMarket(c) && <OjeoCard c={c} club={id} p={p} onChange={onChange} />}</>; };
-    return <TeamSheet pid={pid} extra={extra} sport={c.sport} female={c.gender === 'f'} team={dayTeam(c, id)} level={levelOf(c, id)} row={rows[i]} place={i < 0 ? undefined : rows[i].pj ? [`${i + 1}.º de ${where}, con ${rows[i].pts} puntos`, ...zone].join(' · ') : [where, ...zone].join(' · ')} note={[away.length === 1 ? `Le falta ${away.length} por el Super Rugby Américas.` : away.length ? `Le faltan ${away.length} por el Super Rugby Américas.` : '', h ? `En el historial, tu club ganó ${h[0]}, empató ${h[1]} y perdió ${h[2]}.` : ''].filter(Boolean).join(' ')} onClose={onClose} />;
+    return <TeamSheet pid={pid} extra={extra} historia={c.divs.some((d) => d.includes(id)) || c.vidas?.[id] ? <HistoriaClub c={c} id={id} team={club} /> : undefined} sport={c.sport} female={c.gender === 'f'} team={dayTeam(c, id)} level={levelOf(c, id)} row={rows[i]} place={i < 0 ? undefined : rows[i].pj ? [`${i + 1}.º de ${where}, con ${rows[i].pts} puntos`, ...zone].join(' · ') : [where, ...zone].join(' · ')} note={[away.length === 1 ? `Le falta ${away.length} por el Super Rugby Américas.` : away.length ? `Le faltan ${away.length} por el Super Rugby Américas.` : '', h ? `En el historial, tu club ganó ${h[0]}, empató ${h[1]} y perdió ${h[2]}.` : ''].filter(Boolean).join(' ')} onClose={onClose} />;
 }
 /* ---------- liga ---------- */
 /** Con quién juega cada uno en la próxima fecha de la liga. */
@@ -444,8 +445,8 @@ function RealLeague({ c, part, onTeam }: { onTeam: (id: string) => void; c: Care
 function Dilemma({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const d = DILEMMAS.find((q) => q.id === c.ask?.id), w = purse(c);
     if (!d || c.closed) return null;
-    return <article className={k.offer}>{d.by && <small>{VOICE[d.by]}</small>}<h3>{d.title}</h3><p className={s.lead}>{askText(c, d.text)}</p>
-        <div className={s.actions}>{d.options.map((o, i) => <button key={o.label} type="button" className={s.alt} disabled={!canChoose(c, i)} onClick={() => onChange(decide(c, i))}><strong>{o.label}</strong><small>{o.hint}</small>{canChoose(c, i) ? o.out.map((q, k) => <small key={k}><b>{o.out.length > 1 && `${chances(o)[k]}%: `}{effectText(q.fx, w)}</b></small>) : <small><b>No te alcanzan los créditos.</b></small>}</button>)}</div>
+    return <article className={k.offer} data-prensa={d.by === 'prensa' || undefined}>{d.by === 'prensa' && <header className={k.sala}><b>{VOICE.prensa}</b>{Array.from({ length: 14 }, (_, i) => <i key={i} aria-hidden="true"><Shield name={c.you.name} kit={c.you.kit} size={24} /></i>)}</header>}{d.by && d.by !== 'prensa' && <small>{VOICE[d.by]}</small>}<h3>{d.title}</h3><p className={s.lead}>{askText(c, d.text)}</p>
+        <div className={s.actions}>{d.options.map((o, i) => <button key={o.label} type="button" className={s.alt} disabled={!canChoose(c, i)} onClick={() => onChange(decide(c, i))}><strong>{askText(c, o.label)}</strong><small>{askText(c, o.hint)}</small>{canChoose(c, i) ? o.out.map((q, k) => <small key={k}><b>{o.out.length > 1 && `${chances(o)[k]}%: `}{effectText(q.fx, w)}</b></small>) : <small><b>No te alcanzan los créditos.</b></small>}</button>)}</div>
     </article>;
 }
 /* ---------- plantel ---------- */

@@ -150,7 +150,7 @@ test('las decisiones: cuarenta, con costo a la vista y siempre una salida sin pl
     for (const s of SPORTS) assert.ok(DILEMMAS.filter((d) => !d.sport || d.sport === s).length >= 36);
     for (const d of DILEMMAS) {
         assert.ok(d.options.length >= 2, d.id); assert.ok(d.options.some((o) => o.out.every((q) => (q.fx.money ?? 0) >= 0)), `${d.id}: todo cuesta plata`);
-        const t = JSON.stringify(d); assert.ok(!/[¡!]/.test(t), d.id); if (!d.who) assert.ok(!t.includes('{j}'), d.id); if (t.includes('{r}')) assert.ok(d.when === 'clasico' || d.follow, d.id);
+        const t = JSON.stringify(d); assert.ok(!/[¡!]/.test(t), d.id); if (!d.who) assert.ok(!t.includes('{j}'), d.id); if (t.includes('{r}')) assert.ok(d.when === 'clasico' || d.follow || (d.by === 'prensa' && 'sobre' in d), d.id);
         for (const o of d.options) { assert.ok(o.hint); for (const q of o.out) { assert.ok(effectText(q.fx, 200)); if (q.fx.later) { const n = DILEMMAS.find((x) => x.id === q.fx.later!.id); assert.ok(n?.follow, `${d.id} abre algo que no existe`); } if (q.fx.own) assert.ok(d.who, d.id); } }
         if (d.follow && !VIDA.includes(d.id)) assert.ok(DILEMMAS.some((x) => x.options.some((o) => o.out.some((q) => q.fx.later?.id === d.id))), `${d.id} no sale nunca`);
         const words = JSON.stringify(d).toLowerCase(); if (d.sport === 'hockey') assert.ok(!/scrum|try|tries|tackle|\bline\b/.test(words), d.id); if (d.sport === 'rugby') assert.ok(!/córner|bocha|\bgol(es)?\b/.test(words), d.id); if (!d.sport) assert.ok(!/scrum|tackle|\btries\b|córner|bocha|\bgoles\b/.test(words), d.id);

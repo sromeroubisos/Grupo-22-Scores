@@ -43,3 +43,5 @@
 @container (max-width: 700px) { .split { grid-template-columns: 158px minmax(0, 1fr); gap: 8px; } .divs button { padding: 0 9px; } .divs strong { font-size: 15px; } .divs b { font-size: 19px; } }
 @container (max-width: 700px) or (max-height: 420px) { .verdict { margin-bottom: 6px; } .verdict strong { font-size: 18px; } .verdict span { font-size: 14px; line-height: 1.25; } .skills { gap: 4px; } .skills li { gap: 3px 8px; padding: 5px 10px; } .acts { margin-top: 6px; } }
 @container (max-width: 430px) { .board :is(thead th:nth-child(4), [data-col='pj']) { display: none; } .board :is(td, th):not(:nth-child(-n + 3)) { padding: 0 4px; } }
+/* Acostado, el interruptor va en el renglón de arriba, que tiene lugar: al lado de las solapas y las páginas no entraba. */
+@container (max-height: 460px) { .split { position: relative; } .bar .auto { position: absolute; top: -46px; right: 0; max-width: 200px; min-height: 40px; font-size: 14px; } }

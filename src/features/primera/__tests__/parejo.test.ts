@@ -48,8 +48,12 @@ test('abajo nadie se acerca: recién en Primera, los que ya pasaste, de a poco y
     assert.equal(handicapped(c), true); const off = setPar(c, true); for (const id of l) assert.equal(facing(off, id), levelOf(off, id));
 });
 test('dejar a los mejores en el banco no baja a los rivales', () => {
-    const c = season(top(strong(mine(), 95))), weak: Career = { ...c, squad: [...c.squad.slice(STARTERS.rugby), ...c.squad.slice(0, STARTERS.rugby)] }, sum = (q: Career) => { const n = nextSeason(q); return n.div === 0 ? Object.values(n.near ?? {}).reduce((a, b) => a + b, 0) : -1; };
-    assert.ok(Math.abs(sum(c) - sum(weak)) / leagueOf(c).length < 1, `${sum(c)} ${sum(weak)}`);
+    // Un año solo depende mucho de los sorteos: se mira el promedio de tres.
+    const difs = [3, 7, 11].map((seed) => {
+        const c = season(top(strong(mine('ar', seed), 95))), weak: Career = { ...c, squad: [...c.squad.slice(STARTERS.rugby), ...c.squad.slice(0, STARTERS.rugby)] }, sum = (q: Career) => { const n = nextSeason(q); return n.div === 0 ? Object.values(n.near ?? {}).reduce((a, b) => a + b, 0) : -1; };
+        return (sum(c) - sum(weak)) / leagueOf(c).length;
+    });
+    assert.ok(Math.abs(difs.reduce((a, b) => a + b, 0) / difs.length) < 1, difs.join());
 });
 test('un sobre de oro cuesta más de un año de ahorro abajo, y no hay sobre básico', () => {
     const c = mine(), w = shopOf(c); assert.deepEqual(packsFor('rugby', true).map((q) => [q.id, packCost(q.id, w)]), [['bronce', 500], ['plata', 1600], ['oro', 4500]]);

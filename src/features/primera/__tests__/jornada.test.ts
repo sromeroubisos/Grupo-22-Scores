@@ -15,7 +15,7 @@ for (const [id, league, pago, sport] of casos) test(`el mismo día y contra el m
     while (!c.closed) {
         const d = c.cal[c.day], g = d.k === 'liga' ? rounds(c)[d.n].find((q) => q.includes(ME)) : undefined; c = day(c);
         if (c.closed) break;
-        const dia = c.inf!.dia; if (d.k !== 'liga') { assert.equal(dia, undefined); continue; }
+        const dia = c.inf!.dia; if (d.k !== 'liga') { if (dia) assert.ok(youthTours(c).slice(0, 2).some((t) => t.ko.flat().some((r) => r.h === ME || r.a === ME)), 'jugó sin estar en los playoffs'); continue; }
         if (!g) { assert.equal(dia, undefined, 'la Primera quedó libre'); continue; }
         n++; assert.deepEqual(dia!.map((q) => q.d), ['int', 'pre']); assert.ok(dia!.every((q) => q.rival === (g[0] === ME ? g[1] : g[0])));
         // El marcador es el de la tabla, y la figura es alguien del club que no jugó en Primera.
@@ -38,7 +38,7 @@ test('un club profesional sube al que la rompió sin gastar fichas, hasta dos po
 test('un año que ya había empezado sigue con su torneo, y desde el siguiente juegan juntas', () => {
     let c = start('ar-casi', 'ar-urba-top14'); delete c.inf!.junto; const antes = youthTours(c)[0].ids.length;
     for (let i = 0; i < 6; i++) c = day(c); assert.equal(c.inf!.junto, undefined); assert.equal(youthTours(c)[0].ids.length, antes); assert.ok(sound(c));
-    while (!c.closed) c = day(c); assert.equal(nextSeason(c).inf!.junto, 1);
+    while (!c.closed) c = day(c); assert.equal(nextSeason(c).inf!.junto, 2);
 });
 test('la figura sale siempre igual, no anota más que el club y una copia rota no entra', () => {
     const c = day(start('ar-casi', 'ar-urba-top14')), kids = youthOf(c).kids;

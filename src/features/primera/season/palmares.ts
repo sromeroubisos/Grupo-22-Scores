@@ -6,6 +6,7 @@
 import { closedYear, contiName, copy, divisionName, extraName, leagueName, ME, nextSeason, others, yearOf, type Career } from './club.ts';
 import { clubCups } from './clubcups.ts';
 import { propiosDe } from './campeonatos.ts';
+import { anotarVidas } from './vida.ts';
 import { copasDe, lugares, type Copa } from './copas.ts';
 import { CLUBS } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
@@ -74,7 +75,7 @@ function calcular(c: Career): Palmares {
     return p;
 }
 /** Empieza otro año, con los campeones del que termina ya anotados. */
-export function pasarDeAnio(prev: Career): Career { if (!prev.closed) return prev; const c = copy(prev); c.palm = palmaresDe(prev); return nextSeason(c); }
+export function pasarDeAnio(prev: Career): Career { if (!prev.closed) return prev; const c = copy(prev); c.palm = palmaresDe(prev); c.vidas = anotarVidas(prev); return nextSeason(c); }
 
 /** Los campeones de un torneo, el último primero. */
 export function historial(t: Torneo): { n: number; w: string }[] { const out: { n: number; w: string }[] = []; for (let i = 0; i < t.y.length; i += 2) out.push({ n: t.y[i], w: t.c[t.y[i + 1]] }); return out.sort((a, b) => b.n - a.n); }

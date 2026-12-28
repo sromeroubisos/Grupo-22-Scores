@@ -6,7 +6,7 @@
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { clamp, footOf, makePlayer, ovr, ovrIn, POSITIONS, SKILL_KEYS, skillLabel, type Gender, type Player, type Pos, type SkillKey, type Sport } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
-import { playTour, type Around, type Tour } from './around.ts';
+import { cutDays, playTour, type Around, type Tour } from './around.ts';
 import { rename } from './legacy.ts';
 import { soundJornada, type Jugo } from './jornada.ts';
 import { soundJuvenil, type Juvenil } from './sub20.ts';
@@ -20,7 +20,7 @@ export interface Youth {
     /** A quiénes les pusiste una ficha este año, y cuántas se gastaron en subir a alguien. */ bets: string[]; used: number;
     /** Lo que queda fijo al empezar el año: el nivel de Primera, los clubes del torneo y cuánto mejor o peor que la media es cada división. */ base: number; ids: string[]; lv: number[];
     /** El número del próximo que entra. */ n: number;
-    /** La Intermedia y la Preintermedia juegan el mismo día y contra el mismo rival que la Primera. Falta en los años que ya habían empezado. */ junto?: 1;
+    /** Con 2, todas las divisiones juegan el mismo torneo que la Primera: rivales, fechas y playoffs. Con 1, un año que empezó antes de eso: solo la Intermedia y la Preintermedia, sin playoffs. Falta en los más viejos. */ junto?: 1 | 2;
     /** Cómo les fue en la última fecha, y cuántos subieron este año por haberla roto. */ dia?: Jugo[]; llamados?: number;
     /** La semilla del club: de acá salen los que completan los planteles. */ sem?: number;
     /** Los del plantel que ya se fueron a Primera, y cuántos subieron este año sin ficha. */ fuera?: string[]; subio?: number;
@@ -88,11 +88,13 @@ export function openLevels(sport: Sport, kids: Kid[], seed: number, base: number
         return Math.round(clamp(rng.normal(0, 3, -6, 6) + (fac - 1) * 1.2 + good * 0.3 + (d.to > 90 ? edge * 0.6 : 0), -9, 13) * 10) / 10 + 0; // sin el cero negativo, que no se guarda igual
     });
 }
+/** El torneo de la Primera, para jugarlo igual. `n`: cuántas fechas van, con las de los playoffs. */
+export interface Molde extends Partial<Pick<Tour, 'cut' | 'conf' | 'form' | 'top' | 'gap'>> { rounds: [string, string][][]; ids: string[]; n: number }
 /** El torneo de una división, a la altura del año en la que está el club. `level`: el nivel de Primera de cada rival. */
-export function youthTour(sport: Sport, y: Pick<Youth, 'ids' | 'lv'>, d: Division, k: number, me: string, seed: number, level: (id: string) => number, done: number, /** El fixture de la Primera, si juegan juntas, y cuántas fechas van. */ con?: { rounds: [string, string][][]; ids: string[]; n: number }): Around {
-    if (con) { y = { ...y, ids: con.ids }; done = con.n / Math.max(1, con.rounds.length); }
+export function youthTour(sport: Sport, y: Pick<Youth, 'ids' | 'lv'>, d: Division, k: number, me: string, seed: number, level: (id: string) => number, done: number, /** El torneo de la Primera, si lo sigue. */ con?: Molde): Around {
+    if (con) { y = { ...y, ids: con.ids }; done = Math.min(1, con.n / Math.max(1, con.rounds.length + cutDays(con.cut ?? 0))); }
     const rivals = y.ids.filter((id) => id !== me), mean = rivals.reduce((v, id) => v + level(id), 0) / Math.max(1, rivals.length);
-    const t: Tour = { id: `inf-${d.id}`, name: d.label, zone: '', group: 'copa', tier: k, ids: y.ids, rounds: con?.rounds ?? fixture(y.ids, y.ids.length < 9), cut: 0, up: 0, down: 0 };
+    const t: Tour = { id: `inf-${d.id}`, name: d.label, zone: '', group: 'copa', tier: k, ids: y.ids, rounds: con?.rounds ?? fixture(y.ids, y.ids.length < 9), cut: con?.cut ?? 0, up: 0, down: 0, ...(con?.conf ? { conf: con.conf } : {}), ...(con?.form ? { form: con.form } : {}), ...(con?.top ? { top: con.top } : {}), ...(con?.gap ? { gap: true } : {}) };
     return playTour(sport, t, seed, (id) => (id === me ? mean + (y.lv[k] ?? 0) : mean + (level(id) - mean) * 0.5 + createRng(hashSeed(`${seed}:${d.id}:${id}`)).normal(0, 3, -6, 6)), done);
 }
 
@@ -139,7 +141,7 @@ export function reportOf(sport: Sport, p: Player, base: number): Report {
 export const soundYouth = (y: Youth): boolean => {
     const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v), text = (l: unknown, max: number) => Array.isArray(l) && l.length <= max && l.every((q) => typeof q === 'string' && q.length < 200);
     return !!y && [y.used, y.base, y.n].every(num) && Array.isArray(y.kids) && y.kids.length <= 40 && y.kids.every((p) => num(p?.was)) && new Set(y.kids.map((p) => p.id)).size === y.kids.length && text(y.bets, BETS) && text(y.ids, 40) && y.ids.length > 1 && Array.isArray(y.lv) && y.lv.every(num)
-        && (y.junto === undefined || y.junto === 1) && (y.dia === undefined || soundJornada(y.dia)) && (y.llamados === undefined || num(y.llamados))
+        && (y.junto === undefined || y.junto === 1 || y.junto === 2) && (y.dia === undefined || soundJornada(y.dia)) && (y.llamados === undefined || num(y.llamados))
         && [y.sem, y.subio].every((v) => v === undefined || num(v)) && (y.fuera === undefined || text(y.fuera, 400)) && (y.auto === undefined || y.auto === 1) && (y.sel === undefined || soundJuvenil(y.sel))
         && (y.abajo === undefined || (Array.isArray(y.abajo) && y.abajo.length <= 60 && y.abajo.every((q) => !!q?.p && num(q.f) && num(q.sube) && !!q.b && [q.b.end, q.b.yrs, q.b.pj, q.b.g].every(num))));
 };

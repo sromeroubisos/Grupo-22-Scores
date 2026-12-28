@@ -53,6 +53,7 @@ import { useJoystick } from './joystick';
 import { AvisoJoystick } from './ConfigurarJoystick';
 import { BigCrest, Crest, useBack, useBackRoot, useNoPull } from './ui';
 import { Shield } from './Shield';
+import { anotar, vigilar } from './cierre';
 import s from './game.module.css';
 import k from './menu.module.css';
 
@@ -124,6 +125,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     // Lo que se abre desde Crear vuelve a Crear.
     const home = () => setScreen('home'), made = () => setScreen('crear'), [suelto, setSuelto] = useState(false), leave = () => (ARMAR.includes(screen) && !(suelto && screen === 'logos') ? made() : home());
     useNoPull(page); useBackRoot(); const raro = useJoystick(); useBack(screen === 'home' || screen === 'hola' || (screen === 'perfil' && !perfil?.club[sport]) ? null : leave);
+    useEffect(() => vigilar('home', sport), [sport]); useEffect(() => { anotar({ donde: screen, partido: undefined }); }, [screen]);
     const offline = useOffline(sport), [music, toggleMusic] = useMusic();
     const c = save?.career, best = CLUBS[sport].filter((q) => q.group === 'sel' && q.gender === (sport === 'hockey' ? 'f' : 'm')).sort((a, b) => b.level - a.level).slice(0, 7), clubs = CLUBS[sport].filter((q) => q.group === (sport === 'rugby' ? 'pro' : 'club') && q.gender === best[0].gender).sort((a, b) => b.level - a.level).slice(0, 3);
     const count = (n: number | undefined, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : null), at = (q: NonNullable<Save['career']>) => `${q.you.name}: ${divisionName(q.div, q)}, temporada ${q.season}`;

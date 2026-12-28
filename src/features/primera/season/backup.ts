@@ -11,6 +11,7 @@ import { soundYouth } from './inferiores.ts';
 import type { Bio } from './legacy.ts';
 import { soundCups, soundYear } from './memory.ts';
 import { soundPalmares } from './palmares.ts';
+import { soundVidas } from './vida.ts';
 import { soundAlbum } from './album.ts';
 import { sana } from './cuenta.ts';
 import { soundEyes } from './ojeo.ts';
@@ -76,6 +77,7 @@ export function sound(c: Career): boolean {
     if (!bios.every((b) => !b || (sana(b.yr) && sana(b.st) && sana(b.ul)))) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
     if (!soundManager(c.dt)) return false;
+    if (!soundVidas(c.vidas) || (c.prensa !== undefined && !Number.isFinite(c.prensa)) || (c.promete !== undefined && c.promete !== 1)) return false;
     if (!soundPalmares(c.palm) || !soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.cup.seeds !== undefined && !ids(c.cup.seeds)) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;

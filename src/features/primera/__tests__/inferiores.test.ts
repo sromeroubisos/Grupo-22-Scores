@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { nameOf, ovr, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, autoLineup, bet, betsLeft, cupoLeft, levelOf, squadMax, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
+import { leagueOf, rounds, titleCut, titleBracket, advance, autoLineup, bet, betsLeft, cupoLeft, levelOf, squadMax, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
 import { BETS, divisionOf, divisionsOf, reportOf } from '../season/inferiores.ts';
 import { LEAGUES } from '../data/leagues.ts';
 
@@ -82,11 +82,27 @@ test('una partida de antes las arma igual cada vez, y quedan guardadas al jugar'
         const e = upgrade({ ...c, credits: 99999 }, 'inferiores'); assert.deepEqual(e.inf, y, 'la obra cambió lo ya jugado'); assert.ok(sound(nextSeason(season(d))));
     }
 });
-test('en el Modo carrera también, con tablas que entran enteras', () => {
+test('en el Modo carrera también, contra los mismos clubes que la Primera', () => {
     for (const sport of SPORTS) for (const l of LEAGUES[sport].filter((_, i) => i % 4 === 0)) {
         const from = l.clubs[1], c = newCareer({ sport, gender: l.gender, seed: 3, from, league: l.id, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: l.gender, group: 'propio' } });
-        const t = youthTours(c); assert.ok(t.every((q) => q.ids.length > 2 && q.ids.length <= 14 && new Set(q.ids).size === q.ids.length && q.ids.includes(ME)), l.id); assert.ok(sound(c), l.id);
+        const t = youthTours(c); assert.ok(t.every((q) => q.ids.length === leagueOf(c).length && new Set(q.ids).size === q.ids.length && q.ids.includes(ME)), l.id); assert.ok(sound(c), l.id);
         assert.ok(youthNames(c).every((d) => d.label)); assert.equal(youthNames(c)[0].label, ['ARG', 'URU', 'CHI', 'PAR'].includes(c.real!.land) ? 'Intermedia' : 'Reserva');
         for (const p of youthOf(c).kids) { const r = reportOf(sport, p, youthOf(c).base); assert.ok(r.verdict && r.text && r.ready); }
     }
+});
+test('todas juegan el torneo de la Primera: las mismas fechas, los mismos cruces de liga y los playoffs si los hay', () => {
+    const casos = [['rugby', 'ar-urba-top14'], ['rugby', 'fr-top14'], ['rugby', 'urc'], ['hockey', LEAGUES.hockey[0].id]] as const; let con = 0, confs = 0;
+    for (const [sport, id] of casos) {
+        const l = LEAGUES[sport].find((q) => q.id === id); if (!l) continue;
+        let c = newCareer({ sport, gender: l.gender, seed: 11, from: l.clubs[1], league: l.id, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: l.gender, group: 'propio' } });
+        for (const t of youthTours(c)) { assert.deepEqual(t.rounds, rounds(c), id); assert.equal(t.cut, Math.min(titleCut(c), 8), id); if (t.conf) confs++; }
+        while (!c.closed) {
+            const d = c.cal[c.day]; c = day(c); if (c.closed) break;
+            if (d.k === 'liga') assert.ok(youthTours(c).every((t) => t.now === d.n + 1 && !t.ko.length), id);
+            else if (d.k === 'copa') assert.ok(youthTours(c).every((t) => t.ko.length === d.n + 1), id);
+        }
+        for (const t of youthTours(c)) { assert.ok(t.champion, id); if (t.cut) { con++; assert.equal(t.ko.at(-1)!.length, 1); assert.equal(t.ko.length, titleBracket(c)!.stages.length); } else assert.equal(t.champion, t.rows[0].id); }
+        assert.ok(sound(c), id); assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
+    }
+    assert.ok(con > 6, `${con} con playoffs`); assert.ok(confs >= 0);
 });

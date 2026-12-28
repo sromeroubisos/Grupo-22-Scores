@@ -14,6 +14,7 @@ import { consultar, reservar } from './desafioTiempos';
 import type { Perfil } from './perfil';
 import { TeamPicker } from './QuickMatch';
 import b from './botones.module.css';
+import Registro from './Registro';
 import s from './game.module.css';
 
 const NONE: Club[] = [];
@@ -32,6 +33,7 @@ export function PerfilForm({ sport, perfil, uid, tomado, idioma, onSave, onBack 
     return <section className={s.quick}>
         <header className={s.bar}>{onBack && <button type="button" className={s.back} onClick={onBack}>Volver</button>}<h2>{onBack ? 'Tu perfil' : '¿Quién juega?'}</h2><span className={b.lang}>{idioma}</span></header>
         <div className={s.setup}>
+            {onBack && <Registro />}
             <label className={b.name}>Nombre de usuario<input value={nombre} onChange={(e) => { setNombre(e.target.value); setError(null); }} aria-invalid={!!error} maxLength={16} autoComplete="nickname" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />{error ? <span role="alert">{error}</span> : <span>No se repite: es uno por jugador.{!uid && <> <Link href={`/login?returnTo=/juegos/minijuegos/primera-${sport}`}>Entrá con tu cuenta</Link> para reservarlo.</>}</span>}</label>
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setClub(null); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />
             <p className={s.note}>{club ? `Tu club: ${club.name}.` : 'Elegí tu club favorito en la lista.'} Se puede cambiar después.</p>

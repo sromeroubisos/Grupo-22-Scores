@@ -8,8 +8,9 @@ import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine
 import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, juegaDe, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf, worldly } from '../data/model.ts';
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
+import { conferencia, PROMESA, type Momento } from './prensa.ts';
 import { figuraDe, LLAMADOS, rompio, type Jugo } from './jornada.ts';
-import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, WIDE, toPlayer, turnKids, youthTour, divisionOf, ovrGrow, type Kid, type Nursery, type Youth, SUBEN, RITMO, RITMO_AGE } from './inferiores.ts';
+import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, WIDE, toPlayer, turnKids, youthTour, divisionOf, ovrGrow, type Molde, type Kid, type Nursery, type Youth, SUBEN, RITMO, RITMO_AGE } from './inferiores.ts';
 import { completar } from './planteles.ts';
 import { convocados, DURA, juvenil, paisDe, VENTANAS } from './sub20.ts';
 import type { Conf } from '../data/eras.ts';
@@ -25,6 +26,7 @@ import { newEyes, stepEyes, type Ojeado } from './ojeo.ts';
 import { abrir, cualVida, cuantosSuben, despues, estiron, gratis, listo, salidas, seIria, seVa, SUBIR, vacio, type Am, type Cierre } from './acercan.ts';
 import type { Ano } from './copas.ts';
 import type { Palmares } from './palmares.ts';
+import type { Vidas } from './vida.ts';
 import { CLASICO_PLUS, clasicoDe, elegido } from '../data/clasicos.ts';
 import { especial } from '../data/especiales.ts';
 import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros } from '../data/origen.ts';
@@ -137,7 +139,7 @@ export interface Career {
     /** Los clubes armados a mano o inventados que juegan en esta partida, sin su plantel: así se los encuentra aunque ya no estén en la lista. */ guests?: Club[];
     /** Qué división de Mi Club es la de Desarrollo, si se la sumó, y los clubes que entran el año que viene. */ dev?: number; devIn?: string[];
     /** La región de Mi Club, si no es la Argentina. */ region?: Region; /** El nivel de los de afuera en la liga internacional, si no es el de siempre. */ top?: number;
-    /** Las copas del año que terminaron y no quedan en otro lado, los campeones por anunciar y el último cambio de temporada que se vio. */ done?: CupRec[]; tell?: CupRec[]; seen?: string; /** Quién ganó cada torneo, año por año (`palmares.ts`). */ palm?: Palmares;
+    /** Las copas del año que terminaron y no quedan en otro lado, los campeones por anunciar y el último cambio de temporada que se vio. */ done?: CupRec[]; tell?: CupRec[]; seen?: string; /** La fecha de la última conferencia de prensa, y si se prometió ganar el próximo. */ prensa?: number; promete?: 1; /** La historia de cada club (`vida.ts`). */ vidas?: Vidas; /** Quién ganó cada torneo, año por año (`palmares.ts`). */ palm?: Palmares;
     /** Los que se están ojeando, en el Modo carrera. */ eyes?: Ojeado[];
     /** Si el club es amateur o profesional: lo que se eligió (sin elegir, como en la realidad), lo que rige este año, y cómo va el año amateur. Una partida de antes termina su año sin `modo`. */ pago?: 'am' | 'pro'; modo?: 'am' | 'pro'; am?: Am; /** Quiénes subieron y quiénes se fueron al cerrar un año amateur. */ cierre?: Cierre;
     /** Las divisiones inferiores. Falta en las partidas de antes: ahí sale de la semilla del año (youthOf). */ inf?: Youth;
@@ -519,7 +521,7 @@ export function asumir(prev: Career, next: Career, id: string, league: string | 
         if (next.draft && canDraft(c)) c.draft = { on: next.draft.on, ...(next.draft.gone ? { gone: next.draft.gone } : {}) };
         fijarModo(c);
     }
-    c.season = next.season; c.history = []; c.closed = null; c.dt = dt; c.trust = 60; if (next.palm) c.palm = swapIds(next.palm, to); if (next.pago) c.pago = next.pago;
+    c.season = next.season; c.history = []; c.closed = null; c.dt = dt; c.trust = 60; if (next.palm) c.palm = swapIds(next.palm, to); if (next.vidas) c.vidas = swapIds(next.vidas, to); if (next.pago) c.pago = next.pago;
     c.files = Object.fromEntries(c.squad.map((p, i) => [p.id, { since: c.season, yrs: 0, pj: 0, g: 0, end: c.season + (i % 3), was: ovr(p) }]));
     openSeason(c, rng); if (c.am) abrir(c, true); c.news = [`${dt.name} es el nuevo manager de ${c.you.name}.`, ...c.news]; c.rng = rng.state;
     return c;
@@ -723,7 +725,7 @@ function openSeason(c: Career, rng: Rng) {
     c.signed = 0; c.bid = null; c.threads = c.threads.filter((t) => alive(t, scene(c)));
     refreshMarket(c, rng);
     const rank = strength(c); if (c.real?.noa) total += 9; // falta el Regional
-    c.run = NEW_RUN(); c.sponsor = null; c.ask = null; c.asked = [];
+    c.run = NEW_RUN(); c.sponsor = null; c.ask = null; c.asked = []; delete c.prensa; delete c.promete;
     c.offers = sponsorsFor(rng, purse(c), total, clamp(rank, 2, 6));
     openYouth(c);
     if (c.dt && c.real) { c.dt.ini = obrasDe(c); pedir(c); } else c.goals = goalsFor(rng, c.sport, purse(c), c.real ? rank : Math.min(rank, leagueOf(c).length - 1), total, !!c.real);
@@ -781,7 +783,7 @@ function enterCup(c: Career, x: Extra, league: string) {
     const old = c.champs, before = [...(old?.before ?? []), ...(old?.name && old.out === 'Campeón' ? [old.name] : [])], q = cuposOf(c);
     const { grp, ...cup } = x;
     c.champs = { ...cup, ...(grp ? { grp: { ids: grp, results: [] } } : {}), out: null, ...(before.length ? { before } : {}), ...(old?.name ? { skip: c.cal.slice(0, c.day + 1).filter((d) => d.k === 'campeones').length } : {}) };
-    if (q) c.champs.by = Object.fromEntries(x.rivals.map((id) => [id, Math.round(lift(q, id) * 10) / 10]));
+    if (q) c.champs.by = Object.fromEntries(x.rivals.map((id) => [id, Math.round(lift(q, id) * 10) / 10 || 0]));
     c.champs.ramas = ramasDe(c, league);
 }
 /** Terminó una copa. Si la ganó, sigue la que viene; si no, la que ya tenía por su puesto en la liga. */
@@ -1589,6 +1591,7 @@ export function advance(prev: Career, played: Played | null): Career {
         if (id === 'estadio') { c.news.push(`Terminó la obra. Estadio: ${SIZES[c.fac.estadio].toLowerCase()}.`); c.fac.estadio = Math.min(MAX_LEVEL, c.fac.estadio + 1); }
         else { const w = WORKS.find((q) => q.id === id)!, n = c.works[id]; c.works[id] = Math.min(MAX_STAGE, n + 1); c.news.push(`Terminó la obra. ${w.label}: ${w.stages[n].toLowerCase()}.`); }
     }
+    if (played && c.promete) cobrar(c, played);
     c.day++; c.ask = null; ripe(c); c.inf ??= youthOf(prev); if (c.day % BET_EVERY === 0) push(c.inf);
     jornada(prev, c, played?.ids ?? []); ritmo(c); ventana(c); if (played && c.inf.auto && c.cal[c.day]) mover(c);
     if (c.am && played) despues(c, played.forfeit ? {} : Object.fromEntries(played.ids.map((id) => [id, played.mins?.[id] ?? 1])), noPueden, noa?.stage === 1);
@@ -1601,6 +1604,7 @@ export function advance(prev: Career, played: Played | null): Career {
     if (played && c.cal[c.day]) vigilar(c);
     if (c.day >= c.cal.length) { vuelven(c); close(c, rng); }
     else if (played && c.am && c.am.vida === c.am.pj && seIria(c)) c.ask = { id: cualVida(c), pid: seIria(c)!.id };
+    else if (played && !played.forfeit && hablar(c, rng, played.result)) { /* Hoy hay conferencia: lo demás espera. */ }
     else if (played && !played.forfeit) {
         const sc = scene(c), open = c.threads.filter((t) => ripeNow(t, sc) && alive(t, sc)), due = open.length > 0;
         if (rng.chance(open.some((t) => t.day) ? 1 : due ? 0.5 : sc.when.includes('clasico') ? 0.5 : 0.34)) {
@@ -1622,6 +1626,36 @@ function scene(c: Career) {
     if (c.run.streak >= 3) when.push('bien');
     if (c.credits < 0) when.push('deuda');
     return { sport: c.sport, season: c.season, day: c.day, squad: c.squad, starters: STARTERS[c.sport], ex: c.ex.map((q) => ({ id: q.p.id, club: q.club })), seen: [...c.asked, ...c.recent, ...(conContrato(c) ? [] : ['mejora', 'of-llamado']), ...(c.am ? ['se-va-joven', 'dt-oferta'] : [])], when, threads: c.am ? c.threads.filter((t) => t.id !== 'vuelve' && t.id !== 'of-oferta') : c.threads, derby };
+}
+/** De qué le pueden preguntar hoy, con lo que acaba de pasar y lo que viene. */
+function momentos(c: Career, r: Result | undefined): Momento[] {
+    const l: Momento[] = [], m = nextMatch(c), derby = derbyOf(c), sc = scene(c), rows = c.div >= 0 ? standings(c) : [], at = rows.findIndex((q) => q.id === ME), liga = c.cal[c.day]?.k === 'liga';
+    if (m?.knockout) l.push(c.cal[c.day].k === 'copa' && c.cup.pairs.length === 1 ? 'final' : 'playoff');
+    if (c.dt?.aviso && !c.dt.fuera) l.push('reto');
+    if (derby && m?.rival === derby) l.push('clasico');
+    if (r) {
+        const mio = r.h === ME ? r.hs - r.as : r.as - r.hs, vs = r.h === ME ? r.a : r.h, rugby = c.sport === 'rugby';
+        if (derby && vs === derby && mio) l.push(mio > 0 ? 'clasico-si' : 'clasico-no');
+        if (mio <= (rugby ? -25 : -4)) l.push('paliza'); else if (mio < 0 && mio >= (rugby ? -3 : -1)) l.push('por-poco');
+    }
+    if (sc.when.includes('mal')) l.push('mal'); if (sc.when.includes('bien')) l.push('bien');
+    if (liga && at >= 0 && rows[at].pj >= 5) { if (!at) l.push('punta'); else if (at === rows.length - 1) l.push('fondo'); }
+    return l;
+}
+/** La conferencia de prensa de hoy, si hay. Lo que ya estaba abierto y toca hoy va primero. */
+function hablar(c: Career, rng: Rng, r: Result | undefined): boolean {
+    const sc = scene(c); if (c.threads.some((t) => t.day && ripeNow(t, sc) && alive(t, sc))) return false;
+    const l = momentos(c, r), antes = l.some((m) => m === 'final' || m === 'playoff' || m === 'clasico'), rival = antes ? nextMatch(c)?.rival : r && (r.h === ME ? r.a : r.h);
+    // La que habla del próximo rival y la que habla del que pasó no se mezclan: si las dos valen, va la del próximo.
+    const ask = conferencia(rng, sc, antes ? l.filter((m) => m !== 'clasico-si' && m !== 'clasico-no') : l, rival, c.prensa); if (!ask) return false;
+    c.ask = ask; c.prensa = c.day; c.asked.push(ask.id); c.recent = [...c.recent, ask.id].slice(-20);
+    return true;
+}
+/** Prometió ganar: el partido lo confirma o se lo cobra. */
+function cobrar(c: Career, played: Played) {
+    delete c.promete; const r = played.result, dif = !r || played.forfeit ? -1 : r.h === ME ? r.hs - r.as : r.as - r.hs, si = dif > 0 || (!dif && !!r && !!nextMatch(c)?.knockout && winnerOf(r) === ME), q = si ? PROMESA.si : PROMESA.no;
+    c.fans = clamp(c.fans + q.fans, 0, 100); c.trust = clamp(c.trust + q.trust, 0, 100);
+    c.news.push(si ? 'Prometiste ganar y ganaste. La gente lo cantó hasta tarde.' : 'Prometiste ganar y no se pudo. La frase volvió a salir, ahora en contra.');
 }
 /** Deja un título para festejar. */
 function crown(c: Career, kind: Party['kind'], title: string, prize: number, played?: Played) {
@@ -1853,6 +1887,7 @@ export function decide(prev: Career, i: number): Career {
         if (fx.own.heal && p.inj) p.inj = Math.max(0, p.inj - fx.own.heal);
         if (!fx.own.leave && fx.own.inj) { if (fx.own.inj >= p.inj) { p.inj = fx.own.inj; if (fx.own.ban) p.ban = true; else delete p.ban; } bench(c); }
     }
+    if (fx.promesa) c.promete = 1;
     if (fx.back) {
         const k = c.ex.findIndex((q) => q.p.id === ask.pid);
         if (k >= 0) { const [q] = c.ex.splice(k, 1); if (c.squad.length >= squadMax(c)) { delete c.files[c.squad[c.squad.length - 1].id]; drop(c, c.squad.length - 1); } c.squad.push({ ...q.p, energy: 100, inj: 0, pj: 0, goals: 0 }); c.files[q.p.id] = { ...(q.bio ?? { yrs: 0, pj: 0, g: 0 }), since: c.season, end: c.season + 2 }; c.legends = c.legends.filter((l) => l.id !== q.p.id); }
@@ -2066,8 +2101,9 @@ const born = (c: Career, rng: Rng): string | undefined => (c.real ? c.real.land 
 const nursery = (c: Career, fac = c.fac.inferiores): Nursery => ({ sport: c.sport, gender: c.gender, fac, born: (rng) => born(c, rng) });
 export const semilla = (c: Career) => openSeed(c);
 const openSeed = (c: Career) => c.open?.seed ?? yearSeed(c);
-/** Contra quiénes juegan las inferiores: los clubes de la liga, y si son muchos, los más parejos. En la Liga Continental siguen jugando en casa. */
+/** Contra quiénes juegan las inferiores: los clubes de la liga. En la Liga Continental siguen jugando en casa, contra los más parejos. */
 function youthRivals(c: Career, level: (id: string) => number, mine: number): string[] {
+    if (igualQuePrimera(c)) return leagueOf(c).slice();
     const l = (c.div < 0 ? c.divs[0] : leagueOf(c)).filter((id) => id !== ME), near = l.slice().sort((a, b) => Math.abs(level(a) - mine) - Math.abs(level(b) - mine) || a.localeCompare(b)).slice(0, 11);
     return [ME, ...l.filter((id) => near.includes(id))];
 }
@@ -2079,14 +2115,22 @@ export function youthOf(c: Career): Youth {
     const { kids, n } = openKids(nursery(c), seed, base, c.am && WIDE[c.sport]);
     return { kids, n, bets: [], used: 0, base, ids: youthRivals(c, level, base), lv: openLevels(c.sport, kids, seed, base, c.fac.inferiores, 0), sem: seed };
 }
-/** Si la Intermedia puede seguir el fixture de la Primera: un torneo de una sola etapa, de un tamaño que entre en la tabla. */
+/** Los años que empezaron antes: si la Intermedia puede seguir el fixture de la Primera. Un torneo de una sola etapa, de un tamaño que entre en la tabla. */
 const vanJuntas = (c: Career) => !c.real?.noa && c.div >= 0 && leagueOf(c).length > 2 && leagueOf(c).length <= 14;
+/** Si las inferiores juegan el mismo torneo que la Primera. En la Liga Continental de las partidas de antes, no: se quedan en casa. */
+const igualQuePrimera = (c: Career) => c.div >= 0 && leagueOf(c).length > 2;
+/** El torneo de la Primera, para que lo jueguen igual las demás: rivales, fechas, conferencias y playoffs. Un playoff que se cruza con otra liga, o con otros grupos, se juega acá entre los propios. */
+function molde(c: Career, whole: boolean): Molde {
+    const ids = leagueOf(c), t = c.real?.noa ? noaTour(c, c.div, ids) : null, want = t ? t.cut : isReg(c, c.div) ? LOW_CUT : titleCut(c), cut = [8, 6, 4, 2].find((n) => n <= want && n < ids.length) ?? 0, q = conferences(c), form = koOf(c), l = t?.rounds ?? rounds(c);
+    const past = c.cal.slice(0, c.day).filter((d) => d.k === 'ascenso' || (!!c.real && d.k === 'copa')).length;
+    return { rounds: l, ids, cut, n: whole || c.closed ? l.length + 9 : leagueDays(c, c.day) + past, ...(q ? { conf: { names: q.names, of: q.of, ...(q.mode ? { mode: q.mode } : {}) } } : {}), ...(form ? { form } : {}), ...(t?.top ? { top: t.top } : {}), ...(t ? { gap: true } : {}) };
+}
 /** Empieza el año de las inferiores: los torneos nuevos y las fichas otra vez enteras. */
 function openYouth(c: Career) {
-    if (!c.inf) { c.inf = youthOf(c); if (vanJuntas(c)) c.inf.junto = 1; return; }
+    if (!c.inf) { c.inf = youthOf(c); if (igualQuePrimera(c)) c.inf.junto = 2; return; }
     const level = startLevel(c), base = Math.round(homeLevel(c)), ids = youthRivals(c, level, base), l = ids.filter((id) => id !== ME), mean = l.reduce((v, id) => v + level(id), 0) / Math.max(1, l.length);
     delete c.inf.dia; delete c.inf.llamados; delete c.inf.junto; delete c.inf.subio; delete c.inf.sel;
-    c.inf = { ...c.inf, ...(vanJuntas(c) ? { junto: 1 as const } : {}), bets: [], used: 0, base, ids, lv: openLevels(c.sport, c.inf.kids, openSeed(c), base, c.fac.inferiores, base - mean) };
+    c.inf = { ...c.inf, ...(igualQuePrimera(c) ? { junto: 2 as const } : {}), bets: [], used: 0, base, ids, lv: openLevels(c.sport, c.inf.kids, openSeed(c), base, c.fac.inferiores, base - mean) };
 }
 /** Cierra el año de las inferiores, y devuelve a los que suben. `prev` es la temporada que terminó. */
 function turnYouth(prev: Career, c: Career, level: number, news: string[], names: { lasts: Set<string>; fulls: Set<string> }): Player[] {
@@ -2105,15 +2149,15 @@ export const youthNames = (c: Career) => divisionsOf(c.sport, c.real ? ['ARG', '
 /** Los torneos de las inferiores, a la altura del año en la que está el club. */
 export function youthTours(c: Career, whole = false): Around[] {
     const y = youthOf(c), n = c.real?.noa, level = startLevel(c), done = whole || c.closed ? 1 : n ? (n.stage - 1 + paceOf(c, true)) / 2 : paceOf(c);
-    const con = y.junto && vanJuntas(c) ? { rounds: rounds(c), ids: leagueOf(c), n: whole || c.closed ? rounds(c).length : leagueDays(c, c.day) } : undefined;
-    return youthNames(c).map((d, k) => youthTour(c.sport, y, d, k, ME, openSeed(c), level, done, d.to > 90 ? con : undefined));
+    const con: Molde | undefined = y.junto === 2 && igualQuePrimera(c) ? molde(c, whole) : y.junto && vanJuntas(c) ? { rounds: rounds(c), ids: leagueOf(c), n: whole || c.closed ? rounds(c).length : leagueDays(c, c.day) } : undefined;
+    return youthNames(c).map((d, k) => youthTour(c.sport, y, d, k, ME, openSeed(c), level, done, y.junto === 2 || d.to > 90 ? con : undefined));
 }
 /** Lo que jugaron hoy la Intermedia y la Preintermedia. El que la rompe da un paso adelante, si es juvenil. */
 function jornada(prev: Career, c: Career, ids: string[]) {
     const y = c.inf!; delete y.dia; if (c.closed) return;
     const was = youthTours(prev), l = youthTours(c), dia: Jugo[] = [], up = new Set(ids), free = c.squad.filter((p) => !up.has(p.id) && !p.inj && !p.sel);
     (['int', 'pre'] as const).forEach((d, i) => {
-        const mio = (t: Around | undefined) => t?.results.filter((r) => r.h === ME || r.a === ME) ?? [], id = `inf-${d}`, now = mio(l.find((t) => t.id === id)), r = now.at(-1); if (!r || now.length <= mio(was.find((t) => t.id === id)).length) return;
+        const mio = (t: Around | undefined) => (t ? [...t.results, ...t.ko.flat()] : []).filter((r) => r.h === ME || r.a === ME), id = `inf-${d}`, now = mio(l.find((t) => t.id === id)), r = now.at(-1); if (!r || now.length <= mio(was.find((t) => t.id === id)).length) return;
         const home = r.h === ME, my = home ? r.hs : r.as, tries = home ? r.ht : r.at, kids = y.kids.filter((p) => p.age >= RISE_AGE && !afuera(y, p.id) && !dia.some((q) => q.fig?.id === p.id) && (i ? divisionOf(c.sport, p, y.base) !== 'int' : divisionOf(c.sport, p, y.base) === 'int'));
         const fig = figuraDe(c.sport, hashSeed(`${openSeed(c)}:${d}:${c.day}`), [my, home ? r.as : r.hs], c.sport === 'hockey' ? my : tries, kids, i ? [] : free);
         dia.push({ d, rival: home ? r.a : r.h, r: [my, home ? r.as : r.hs], ...(fig ? { fig } : {}) });

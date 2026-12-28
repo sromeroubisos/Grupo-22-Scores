@@ -5,14 +5,19 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
 import { bet, betsLeft, clubOf, cupoLeft, ME, planteles, raise, renamePlayer, riseBlock, selDe, setAuto, subir, subirBlock, youthNames, youthOf, youthTours, type Career, type Ficha } from '@/features/primera/season/club';
 import { SUBIR } from '@/features/primera/season/acercan';
+import { bracketOf } from '@/features/primera/season/bracket';
+import { blankBracket } from '@/features/primera/season/around';
+import { titleZone } from '@/features/primera/season/zones';
 import { BETS, divisionOf, reportOf, type Kid } from '@/features/primera/season/inferiores';
+import Bracket from './Bracket';
+import ConfTable from './ConfTable';
 import { useEscala } from './escala';
 import { Sheet } from './menu';
 import { usePaginas } from './paginas';
 import { PlayerName } from './squad';
 import { StarCard } from './Star';
-import { Table } from './ui';
 import s from './game.module.css';
+import m from './modes.module.css';
 import k from './menu.module.css';
 import n from './inferiores.module.css';
 
@@ -20,8 +25,8 @@ import n from './inferiores.module.css';
 
 /** Cada división con su puesto; al lado, sus treinta jugadores o la tabla. */
 export function Divisions({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const see = useEscala(), tours = useMemo(() => youthTours(c), [c]), teams = useMemo(() => planteles(c), [c]), [at, setAt] = useState(0), [ver, setVer] = useState<'plantel' | 'tabla'>('plantel'), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null);
-    const t = tours[at], name = youthNames(c)[at].label, l = teams[at].l, f = l.find((q) => q.p.id === open), block = f && subirBlock(c, f), auto = !!c.inf?.auto, [ref, style, page, pager] = usePaginas(l, t.id, 172, 46);
+    const see = useEscala(), tours = useMemo(() => youthTours(c), [c]), teams = useMemo(() => planteles(c), [c]), [at, setAt] = useState(0), [ver, setVer] = useState<'plantel' | 'tabla' | 'cuadro'>('plantel'), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null);
+    const t = tours[at], modo = ver === 'cuadro' && !t.cut ? 'tabla' : ver, club = { name: (id: string) => clubOf(c, id).name, kit: (id: string) => clubOf(c, id).kit }, name = youthNames(c)[at].label, l = teams[at].l, f = l.find((q) => q.p.id === open), block = f && subirBlock(c, f), auto = !!c.inf?.auto, [ref, style, page, pager] = usePaginas(l, t.id, 172, 46);
     const marca = (q: Ficha) => (q.sel ? `Con la ${selDe(c, q.p)}` : q.de === 'primera' ? 'Bajó de Primera' : q.de === 'prospecto' ? 'Prospecto' : '');
     return <div className={n.split}>
         <ul className={n.divs} aria-label="Divisiones">{tours.map((q, i) => {
@@ -30,12 +35,13 @@ export function Divisions({ c, onChange }: { c: Career; onChange: (c: Career) =>
         })}</ul>
         <div className={n.board}>
             <div className={n.bar}>
-                <div><button type="button" aria-pressed={ver === 'tabla'} onClick={() => setVer(ver === 'tabla' ? 'plantel' : 'tabla')}>Tabla</button></div>
-                {ver === 'plantel' && pager}
-                <button type="button" className={n.auto} role="switch" aria-checked={auto} onClick={() => { onChange(setAuto(c, !auto)); setSaid(auto ? 'Ahora decidís vos quién sube y quién baja.' : 'Sube uno y baja uno por fecha, como mucho. A los titulares no los toca.'); }}><span>Subir y bajar solos</span><i aria-hidden="true" /></button>
+                <div role="group" aria-label="Qué ver"><button type="button" aria-pressed={modo === 'plantel'} onClick={() => setVer('plantel')}>Plantel</button><button type="button" aria-pressed={modo === 'tabla'} onClick={() => setVer('tabla')}>Tabla</button>{t.cut > 1 && <button type="button" aria-pressed={modo === 'cuadro'} onClick={() => setVer('cuadro')}>Playoffs</button>}</div>
+                {modo === 'plantel' && pager}
+                {modo === 'plantel' && <button type="button" className={n.auto} role="switch" aria-checked={auto} onClick={() => { onChange(setAuto(c, !auto)); setSaid(auto ? 'Ahora decidís vos quién sube y quién baja.' : 'Sube uno y baja uno por fecha, como mucho. A los titulares no los toca.'); }}><span>Subir y bajar solos</span><i aria-hidden="true" /></button>}
             </div>
             <p className={n.said} role="status">{said}</p>
-            {ver === 'tabla' ? <Table sport={c.sport} rows={t.rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={() => null} />
+            {modo === 'tabla' ? <ConfTable key={t.id} conf={t.conf} sport={c.sport} rows={t.rows} {...club} mine={[ME]} zone={(_, i) => titleZone(t.cut, i)} />
+                : modo === 'cuadro' ? <div className={m.titleBox}>{!t.ko.length && <p className={m.bracketNote}>{t.now ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket stages={t.now ? bracketOf(t.seeds ?? t.rows.slice(0, t.cut).map((r) => r.id), t.ko) : blankBracket(t.cut, t.conf, t.form)} last={t.rounds.length} me={ME} {...club} /></div>
                 : <ul ref={ref} style={style} className={n.team} aria-label={`Plantel de ${t.name}`}>{page.map((q) => <li key={q.p.id}><button type="button" onClick={() => setOpen(q.p.id)}><b>{see(ovr(q.p))}</b><span><strong>{nameOf(q.p)}</strong><small>{POS_LABEL[q.p.pos]} · {q.p.age} años</small>{marca(q) && <small data-de={q.sel ? 'sel' : q.de}>{marca(q)}</small>}</span></button></li>)}</ul>}
         </div>
         {f && <Sheet wide title={nameOf(f.p)} onClose={() => setOpen(null)}><KidFile c={c} p={f.p} label={name} onChange={f.de === 'prospecto' ? onChange : undefined}>

@@ -69,3 +69,6 @@ ul.people.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300
 .campeones { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .campeones li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; padding: 10px 14px; background: var(--card); border-radius: 10px; } .campeones small { grid-column: 2; font-size: 14px; color: var(--dim); }
 .sorteo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 8px; }
 .figura { display: grid; gap: 8px; } .figura p { margin: 0; }
+
+/* Acostado y con poca altura, el botón de empezar va arriba, al lado del título: abajo tapaba lo que se elige. */
+@container (max-height: 430px) { .alta.alta { grid-template-rows: auto 1fr; } .alta.alta > header { grid-column: 1; } .alta.alta > :last-child { grid-column: 2; grid-row: 1; position: sticky; top: 0; bottom: auto; padding: 0; align-self: center; } .alta.alta > [data-tall] { grid-row: 2; } }

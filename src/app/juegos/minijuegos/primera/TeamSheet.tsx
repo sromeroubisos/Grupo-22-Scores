@@ -10,13 +10,14 @@ import { Sheet } from './menu';
 import Puesto from './Puesto';
 import { TeamBoard } from './squad';
 import { Crest } from './ui';
+import h from './historia.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
 
 /** Un equipo cualquiera por dentro: cuánto vale, cómo viene y quiénes juegan. Solo se mira. */
-export default function TeamSheet({ sport, team, female, level, row, place, note, pid, extra, onClose }: { /** El jugador que se abre primero. */ pid?: string; /** Lo que se agrega en la ficha de uno. */ extra?: (p: Player) => ReactNode; sport: Sport; team: MatchTeam; female: boolean; level: number; row?: Row; /** En qué puesto va y de qué torneo. */ place?: string; note?: string; onClose: () => void }) {
-    const [sel, setSel] = useState(() => (pid ? team.players.findIndex((q) => q.id === pid) : -1)), p = team.players[sel], see = useEscala();
-    return <Sheet wide title={team.name} onClose={onClose}><div className={m.rival}>
+export default function TeamSheet({ sport, team, female, level, row, place, note, pid, extra, historia, onClose }: { /** Lo que se ve en la solapa de la historia, si la tiene. */ historia?: ReactNode; /** El jugador que se abre primero. */ pid?: string; /** Lo que se agrega en la ficha de uno. */ extra?: (p: Player) => ReactNode; sport: Sport; team: MatchTeam; female: boolean; level: number; row?: Row; /** En qué puesto va y de qué torneo. */ place?: string; note?: string; onClose: () => void }) {
+    const [sel, setSel] = useState(() => (pid ? team.players.findIndex((q) => q.id === pid) : -1)), p = team.players[sel], see = useEscala(), [ver, setVer] = useState(false);
+    return <Sheet wide title={team.name} onClose={onClose}>{historia && <div className={h.tabs} role="group" aria-label="Qué ver"><button type="button" aria-pressed={!ver} onClick={() => setVer(false)}>Plantel</button><button type="button" aria-pressed={ver} onClick={() => setVer(true)}>Historia</button></div>}{ver ? historia : <><div className={m.rival}>
         <TeamBoard sport={sport} formation={team.tactics.formation} squad={team.players} kit={team.kit} female={female} sel={sel} onTap={(i) => setSel(i === sel ? -1 : i)} onClear={() => setSel(-1)}>
             {p ? <div className={m.card} role="status"><strong><Face shot="cara" className={m.mug} sport={sport} female={female} kit={team.kit} p={p} /><span>{nameOf(p)}</span><b>{see(ovr(p))}</b></strong><small><Puesto p={p} /> · {p.age} años · puede llegar a {see(p.pot)}</small>
                 <dl>{SKILL_KEYS.map((q) => <div key={q}><dt>{skillLabel(sport, p.pos, q)}</dt><dd>{see(p.sk[q])}</dd></div>)}</dl>{extra?.(p)}</div>
@@ -26,5 +27,5 @@ export default function TeamSheet({ sport, team, female, level, row, place, note
                     {!!row?.form.length && <span className={m.form} aria-label={`Últimos partidos: ${row.form.slice(-5).map((q) => ({ G: 'ganado', E: 'empatado', P: 'perdido' })[q]).join(', ')}`}>{row.form.slice(-5).map((q, i) => <i key={i} data-w={q} aria-hidden="true">{q}</i>)}</span>}
                     {note && <small>{note}</small>}</div>}
         </TeamBoard>
-    </div><p className={k.hush}>Tocá a un jugador para ver cómo es.</p></Sheet>;
+    </div><p className={k.hush}>Tocá a un jugador para ver cómo es.</p></>}</Sheet>;
 }

@@ -48,6 +48,7 @@ import pz from './pausa.module.css';
 import { enIdioma } from './emblem';
 import { tr } from './idioma/tr';
 import b from './banco.module.css';
+import { anotar, perdio3d } from './cierre';
 import s from './match.module.css';
 
 export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
@@ -548,10 +549,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             // Apenas un acento, y solo en los más fuertes: más largo o más seguido parece que el juego se traba.
             if (q.v > 0.72 && calmHit > 4) { stun = 0.045; calmHit = 0; }
         };
+        let anotado = performance.now(), cuadros = 0;
         const frame = (now: number) => {
             if (dead) return;
             raf = requestAnimationFrame(frame);
             if (now - salvado > GUARDA_CADA && !paused.current && !m.over) salva();
+            cuadros++; if (now - anotado > GUARDA_CADA) { anotar({ partido: { min: Math.round((m.clock / m.whole) * 100), calidad: scene.quality, fps: Math.round((cuadros * 1000) / (now - anotado)) } }); anotado = now; cuadros = 0; }
             if (fit.cada > 1 && ++turnOf % fit.cada) return;
             // El primer cuadro puede traer una hora anterior a la del armado: para atrás no se va, o la entrada quedaba trabada.
             const real = Math.max(0, now - prev) / 1000, dt = Math.min(0.1, real); prev = now;
@@ -724,11 +727,11 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const hide = () => { if (document.hidden) { blur(); salva(); setMenu((v) => (v === 'none' ? 'pause' : v)); } };
         // El teléfono puede soltar la cancha, por memoria o al volver de otra aplicación: se arma de nuevo donde iba, en pausa.
         const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); if (dead) return; if (props.desde.n >= 4) { setError(true); return; } props.onCorte(entero ? saca() : undefined, cut.current); };
-        const seCorta = (e: Event) => { e.preventDefault(); if (dead) return; salva(); cancelAnimationFrame(raf); if (document.hidden) document.addEventListener('visibilitychange', otra); else otra(); };
+        const seCorta = (e: Event) => { e.preventDefault(); if (dead) return; perdio3d(); salva(); cancelAnimationFrame(raf); if (document.hidden) document.addEventListener('visibilitychange', otra); else otra(); };
         cv.addEventListener('webglcontextlost', seCorta);
         addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
         return () => {
-            cv.removeEventListener('webglcontextlost', seCorta); document.removeEventListener('visibilitychange', otra);
+            anotar({ partido: undefined }); cv.removeEventListener('webglcontextlost', seCorta); document.removeEventListener('visibilitychange', otra);
             const nivel = vid.current.quality === 'auto' ? fit.proximo() : null; if (nivel) storeRitmo(nivel);
             dead = true; void gr?.g.termina(); cancelAnimationFrame(raf); ro.disconnect(); snd.stop(); match.current = null; sound.current = null;
             // El navegador guarda pocos lienzos 3D: si no se sueltan, al rato de jugar se queda sin lugar y apaga los viejos cuando quiere.

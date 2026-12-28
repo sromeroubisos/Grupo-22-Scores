@@ -55,7 +55,7 @@ export default function StartPlan({ sport, gender, league, club, fixed, extra = 
     const [name, setName] = useState(''), [modo, setModo] = useState<Exigencia>('normal');
     const firma = pago ? pago === 'pro' : ligaConContrato(sport, league, l.clubs);
     useBack(onBack);
-    return <section className={s.quick}>
+    return <section className={`${s.quick} ${n.alta}`}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Cómo se juega tu temporada</h2></header>
         <div className={s.setup}>
             <div className={n.who}><Crest id={club.id} name={club.name} kit={club.kit} size={52} /><span><strong>{club.name}</strong><small>{l.name}, {teams} equipos</small></span></div>

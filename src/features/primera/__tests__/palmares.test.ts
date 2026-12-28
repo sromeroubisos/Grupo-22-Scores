@@ -22,7 +22,7 @@ for (const [name, open] of [['Buenos Aires', () => real('ar-urba-top14')], ['Fra
     const y = delAnio(c, p, 1), all = Object.values(y).flat().flatMap((g) => g.l); assert.equal(all.length, Object.keys(p).length); assert.ok(y.mundo.length && y.tuya.length && y.paises.length); assert.ok(y.mundo.some((g) => g.id === 'Selecciones')); assert.equal(grandes(y).length, Math.min(4, y.mundo.flatMap((g) => g.l).length));
     for (const g of y.paises) assert.ok(g.name.length > 2, g.id); for (const q of all) assert.ok(clubOf(c, q.w).name, q.t.n);
     // Pasar de año no cambia lo que pasa: solo lo anota.
-    const n = pasarDeAnio(c), plain = json(nextSeason(c)), kept = json(n); delete kept.palm; assert.deepEqual(kept, plain); assert.deepEqual(n.palm, p); assert.ok(soundPalmares(json(n.palm)));
+    const n = pasarDeAnio(c), plain = json(nextSeason(c)), kept = json(n); delete kept.palm; delete kept.vidas; assert.deepEqual(kept, plain); assert.deepEqual(n.palm, p); assert.ok(soundPalmares(json(n.palm)));
     // La Libertadores que se vio es la misma que reparte los lugares.
     for (const [t, w] of n.history[0].rec!.otros) if (/^(Libertadores|Sudamericana|Liga de Campeones|Liga Europa|Liga Conferencia)$/.test(t)) assert.equal(clubOf(n, historial(Object.values(p).find((q) => q.n === t)!)[0].w).name, w, t);
     if (c.from) for (const t of seen) assert.notEqual(t.champion, c.from, `${t.name}: tu club no puede jugar también sin vos`);
