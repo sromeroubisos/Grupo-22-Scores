@@ -9,7 +9,7 @@ import { zoneOf } from '@/features/primera/data/leagues';
 import { esClasico, rivalDe } from '@/features/primera/data/clasicos';
 import { norm } from '@/features/primera/data/paises';
 import { listed } from '@/features/primera/data/regions';
-import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
+import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
 import { Escala } from './escala';
 import MatchScreen from './MatchScreen';
 import { Arrow, Sheet, Stepper } from './menu';
@@ -97,7 +97,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
         <div className={k.opts}>
             <Stepper label="Jugás con" value={String(side)} onChange={(v) => setSide(Number(v) as 0 | 1)} options={[{ id: '0', label: teams[0].short }, { id: '1', label: teams[1].short }]} />
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); const a = pick(g as Gender, 0); setGone([null, null]); setTeams([a, seven ? pick(g as Gender, 1) : rivalDe(sport, a)]); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />
-            <Stepper label="Dificultad" value={diff} onChange={(v) => set({ difficulty: v as Difficulty })} options={DIFFICULTIES} />
+            <Stepper label="Dificultad" value={diff} onChange={(v) => set({ difficulty: v as Difficulty })} options={difficultiesOf(sport)} />
             <Stepper label="Duración" value={String(secs)} onChange={(v) => set(seven ? { seven: Number(v) } : { seconds: Number(v) })} options={seven ? SEVEN_TIME : LENGTHS} />
             <Stepper label="Clima" value={prefs.lluvia ? 'lluvia' : 'seco'} onChange={(v) => onPrefs({ ...prefs, lluvia: v === 'lluvia' })} options={[{ id: 'seco', label: 'Seco' }, { id: 'lluvia', label: 'Lluvia' }]} />
         </div>

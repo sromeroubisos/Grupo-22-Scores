@@ -6,7 +6,7 @@ import { emblemOf } from '@/features/primera/data/emblems';
 import { enOrden, faceOff, nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { CONTINENTS } from '@/features/primera/data/names';
 import { FORFEIT } from '@/features/primera/season/club';
-import { DIFFICULTIES, type Difficulty, type Side } from '@/features/primera/match/core';
+import { DIFFICULTIES, difficultiesOf, type Difficulty, type Side } from '@/features/primera/match/core';
 import { cupWin, advanceCup, agenda, beginCup, callClosed, callSquad, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inCircuit, inPlaces, landIn, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, setCall, titled, tourHint, tourName, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
 import { clubIn, nextGame, type League } from '@/features/primera/season/custom';
@@ -88,7 +88,7 @@ function NewQuickCup({ sport, own, prefs, full, onPrefs, onCreate, onBack, onMak
             <Pair on={zones.length > 0}><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); pick('relampago'); }} options={GENDERS} />
                 {zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => pick(z === 'Mundo' ? 'relampago' : list.find((q) => q.zone === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>
             <Stepper label="Torneo" value={comp} onChange={pick} options={[...(zone === 'Mundo' ? [{ id: 'relampago', label: 'Copa relámpago' }] : []), ...here.map((q) => ({ id: q.id, label: q.name }))]} />
-            <MatchPrefs prefs={prefs} onChange={onPrefs} />
+            <MatchPrefs sport={sport} prefs={prefs} onChange={onPrefs} />
             {k && sideOf(k.id) && <button type="button" className={s.alt} onClick={() => setPlaces(true)}>Ver los cupos de cada país</button>}
             <p className={s.note}>{k ? `${k.hint} Si elegís otro club, entra en lugar del más flojo${sideOf(k.id) ? ' de su país' : ''}.` : 'Ocho equipos de tu nivel. Si perdés, se terminó.'}</p>
         </div>
@@ -111,7 +111,7 @@ function NewTour({ sport, prefs, full, onPrefs, onCreate, onBack, extra }: NewPr
             <Pair on><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setMe(null); }} options={GENDERS} />
                 <Stepper label="Zona" value={zone} onChange={(z) => pick(z === 'Mundo' ? 'circuito' : cups.find((q) => q.zone === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} /></Pair>
             <Stepper label="Torneo" value={one?.id ?? 'circuito'} onChange={pick} options={here} />
-            <div className={s.prefs}><Stepper label="Dificultad" value={prefs.difficulty} onChange={(v) => onPrefs({ ...prefs, difficulty: v as Difficulty })} options={DIFFICULTIES} />
+            <div className={s.prefs}><Stepper label="Dificultad" value={prefs.difficulty} onChange={(v) => onPrefs({ ...prefs, difficulty: v as Difficulty })} options={difficultiesOf(sport)} />
                 <Stepper label="Duración" value={String(seconds)} onChange={(v) => onPrefs({ ...prefs, seven: Number(v) })} options={SEVEN_TIME} /></div>
             <p className={s.note} aria-live="polite">{one ? one.hint : me ? startHint(gender, codeOf(me.id), (q) => levels.get(q) ?? 0) : 'Tres niveles, con ascensos y descensos. Al tercero se llega desde el torneo de tu zona. Al final del año, las mejores juegan el Mundial de seven.'}</p>
         </div>
@@ -138,7 +138,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
             <Pair on={mode === 'torneo' && zones.length > 0}><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setMe(null); }} options={GENDERS} />
                 {mode === 'torneo' && zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => setComp(every.find((q) => (q.zone ?? 'Mundo') === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>
             {mode === 'torneo' && <Stepper label="Torneo" value={comp0.id} onChange={setComp} options={comps.map((q) => ({ id: q.id, label: q.name }))} />}
-            <MatchPrefs prefs={prefs} onChange={onPrefs} />
+            <MatchPrefs sport={sport} prefs={prefs} onChange={onPrefs} />
             <p className={s.note} aria-live="polite">{hint}</p>
         </div>
         <div className={s.picker} data-tall>
@@ -178,7 +178,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         const side: Side = g.h === c.me ? 0 : 1;
         const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(null); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
         const f = faceOff(c.sport, cupTeam(c, g.h), cupTeam(c, g.a)), banco = playing === 'dirige';
-        return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
+        return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs sport={c.sport} prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
             quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(null), true)} /></Escala>;
     }
     if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
@@ -266,7 +266,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         </Pane>
         {team && <TeamSheet key={team} sport={c.sport} female={c.gender === 'f'} team={cupTeam(c, team)} level={cupLevel(c, team)} row={T.flat().find((r) => r.id === team)} place={world ? `${rankOf(c, team)}.º del ranking mundial` : undefined} onClose={() => setTeam(null)} />}
         {calling && <CallSheet c={c} onChange={onChange} onClose={() => setCalling(false)} />}
-        {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} /></Sheet>}
+        {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs sport={c.sport} prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} /></Sheet>}
         {how && road && <Sheet title={`Tu camino a ${road.year}`} onClose={() => setHow(false)}><ol className={m.way}>{road.steps.map((q) => <li key={q.text} data-on={q.on || undefined}><b>{q.when}</b><span>{q.on && <em>Ahora</em>}{q.text}</span></li>)}</ol></Sheet>}
         {plan && <Sheet title={`Cómo preparás ${c.year}`} onClose={() => setPlan(false)}><ul className={k.pick}>{(Object.keys(FOCUS) as Focus[]).map((f) => <li key={f}><button type="button" onClick={() => { onChange(prepare(c, f)); setPlan(false); }}><strong>{FOCUS[f].label}<small>{FOCUS[f].hint}</small></strong><Arrow /></button></li>)}</ul></Sheet>}
         {sure && <Confirm danger title="Borrar la partida" text={`Se pierde todo lo jugado con ${name(c.me)}. No se puede deshacer.`} yes="Borrar para siempre" onYes={onDelete} onClose={() => setSure(false)} />}

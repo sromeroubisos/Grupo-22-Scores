@@ -76,28 +76,33 @@ export function feed(b: Button, down: boolean) {
     b.down = down;
 }
 
-export type Difficulty = 'facil' | 'normal' | 'dificil' | 'leyenda';
+export type Difficulty = 'facil' | 'aficionado' | 'casual' | 'normal' | 'dificil' | 'leyenda' | 'extremo';
 export const DIFFICULTIES: { id: Difficulty; label: string; hint: string }[] = [
     { id: 'facil', label: 'Fácil', hint: 'Para aprender los controles.' },
+    { id: 'aficionado', label: 'Aficionado', hint: 'Ya sabés correr y pasar.' },
+    { id: 'casual', label: 'Casual', hint: 'Para jugar sin sufrir.' },
     { id: 'normal', label: 'Normal', hint: 'Partidos parejos.' },
     { id: 'dificil', label: 'Difícil', hint: 'Cada metro cuesta.' },
     { id: 'leyenda', label: 'Leyenda', hint: 'No perdonan un error.' },
+    { id: 'extremo', label: 'Extremo', hint: 'Casi no hay huecos.' },
 ];
+/** El hockey sigue con sus cuatro, que son las que están medidas; el rugby y el seven tienen las siete. */
+export const difficultiesOf = (sport: Sport) => (sport === 'hockey' ? DIFFICULTIES.filter((d) => d.id !== 'aficionado' && d.id !== 'casual' && d.id !== 'extremo') : DIFFICULTIES);
 /** Cuánto corre, quita y piensa la máquina respecto del jugador. */
 export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
-        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, normal: { speed: 0.96, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 1.025, tackle: 1.17, brain: 1.18 }, leyenda: { speed: 1.05, tackle: 1.3, brain: 1.4 },
+        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, aficionado: { speed: 0.913, tackle: 0.63, brain: 0.55 }, casual: { speed: 0.937, tackle: 0.77, brain: 0.7 }, normal: { speed: 0.96, tackle: 0.9, brain: 0.85 },
+        dificil: { speed: 0.99, tackle: 1.02, brain: 1.02 }, leyenda: { speed: 1.022, tackle: 1.16, brain: 1.2 }, extremo: { speed: 1.06, tackle: 1.4, brain: 1.6 },
     },
     seven: {
-        facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 1.005, tackle: 1.02, brain: 1.1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 },
+        facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, aficionado: { speed: 0.887, tackle: 0.753, brain: 0.58 }, casual: { speed: 0.908, tackle: 0.827, brain: 0.72 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
+        dificil: { speed: 1.005, tackle: 1.02, brain: 1.1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 }, extremo: { speed: 1.075, tackle: 1.25, brain: 1.45 },
     },
     // Medido con jugadores automáticos (scripts/primera/jugador-hockey.ts): el que juega más o menos gana la mitad en Normal, pelea en Difícil y casi nunca gana en Leyenda.
     hockey: {
-        facil: { speed: 0.86, tackle: 0.61, brain: 0.4 }, normal: { speed: 0.955, tackle: 0.9, brain: 0.67 },
-        dificil: { speed: 1.045, tackle: 1.24, brain: 1.32 }, leyenda: { speed: 1.085, tackle: 1.44, brain: 1.6 },
+        facil: { speed: 0.86, tackle: 0.61, brain: 0.4 }, aficionado: { speed: 0.892, tackle: 0.707, brain: 0.49 }, casual: { speed: 0.923, tackle: 0.803, brain: 0.58 }, normal: { speed: 0.955, tackle: 0.9, brain: 0.67 },
+        dificil: { speed: 1.045, tackle: 1.24, brain: 1.32 }, leyenda: { speed: 1.085, tackle: 1.44, brain: 1.6 }, extremo: { speed: 1.12, tackle: 1.64, brain: 1.85 },
     },
 };
 
@@ -421,7 +426,7 @@ export abstract class Match {
         if (this.opt.adapt === undefined || this.human < 0 || this.opt.practice || this.opt.start) { this.tilt = 0; this.eased = null; return; }
         const to = goalOf(this.kind, this.score[this.human as Side] - this.score[other(this.human as Side)], this.opt.adapt), was = this.tilt;
         this.tilt += clamp(to - was, -DT / 15, DT / 15); if (this.tilt === was && this.eased) return;
-        const T = CPU[this.kind], q = (k: 'speed' | 'tackle' | 'brain') => this.by({ facil: T.facil[k], normal: T.normal[k], dificil: T.dificil[k], leyenda: T.leyenda[k] });
+        const T = CPU[this.kind], q = (k: 'speed' | 'tackle' | 'brain') => this.by({ facil: T.facil[k], aficionado: T.aficionado[k], casual: T.casual[k], normal: T.normal[k], dificil: T.dificil[k], leyenda: T.leyenda[k], extremo: T.extremo[k] });
         this.eased = { speed: q('speed'), tackle: q('tackle'), brain: q('brain') };
     }
     topSpeed(b: Body): number {

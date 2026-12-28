@@ -76,7 +76,7 @@ function NewLeague({ sport, own, prefs, onCreate, onBack }: { sport: Sport; own:
         <header className={s.bar}><button type="button" className={s.back} onClick={back}>Volver</button><h2>Crear una liga: a jugar</h2></header>
         <div className={s.setup}>
             <div className={s.fields}><label>Nombre<input value={name} maxLength={32} onChange={(e) => setName(e.target.value)} /></label></div>
-            <MatchPrefs prefs={{ ...p, seconds }} onChange={(q) => setP(f.seven ? { ...q, seconds: p.seconds, seven: q.seconds } : q)} times={f.seven ? SEVEN_TIME : undefined} />
+            <MatchPrefs sport={sport} prefs={{ ...p, seconds }} onChange={(q) => setP(f.seven ? { ...q, seconds: p.seconds, seven: q.seconds } : q)} times={f.seven ? SEVEN_TIME : undefined} />
         </div>
         <div className={s.picker} data-tall><p className={s.note}>{humans.length ? 'Marcá los que manejás. El resto se simula.' : 'No manejás ninguno: la liga se simula entera.'}</p>
             <ul>{teams.map((t) => <li key={t.id}><button type="button" role="checkbox" aria-checked={humans.includes(t.id)} aria-pressed={undefined} data-on={humans.includes(t.id) || undefined} onClick={() => setHumans(humans.includes(t.id) ? humans.filter((h) => h !== t.id) : [...humans, t.id])}><Crest id={t.id} name={t.name} kit={t.kit} size={34} /><span>{t.name}</span><b>{humans.includes(t.id) ? 'Vos' : ''}</b></button></li>)}</ul></div>

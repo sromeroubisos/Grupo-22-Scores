@@ -44,7 +44,7 @@ test('pasarse a la zona roja achica el verde, y el buen pie lo agranda', () => {
 });
 
 test('cada nivel pide más puntería que el anterior', () => {
-    const h = (['facil', 'normal', 'dificil', 'leyenda'] as Difficulty[]).map((d) => boot(4, 30, 5, { wind: true, slip: 0 }, d).half);
+    const h = (['facil', 'aficionado', 'casual', 'normal', 'dificil', 'leyenda', 'extremo'] as Difficulty[]).map((d) => boot(4, 30, 5, { wind: true, slip: 0 }, d).half);
     assert.deepEqual([...h].sort((a, b) => b - a), h);
 });
 

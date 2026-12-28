@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { LEAGUES } from '../data/leagues.ts';
 import { defaultTactics, findClub, makeSquad, type MatchTeam } from '../data/model.ts';
 import { seArrima } from '../match/adapt.ts';
-import { CPU, emptyInput } from '../match/core.ts';
+import { DIFFICULTIES, CPU, emptyInput } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
 import { advance, clubOf, editTour, ME, newCareer, nextSeason, shapeOfTour, standings, under, type Career } from '../season/club.ts';
 import type { Edit } from '../season/real.ts';
@@ -43,7 +43,8 @@ test('varias divisiones abajo: también crece, y cada una conserva lo mínimo', 
 test('en Difícil y Leyenda el rival más flojo se arrima; el mejor no se toca, y nunca pasa al tuyo', () => {
     for (const d of ['facil', 'normal'] as const) assert.equal(seArrima(d, 80, 60), 0);
     for (const d of ['dificil', 'leyenda'] as const) { assert.equal(seArrima(d, 60, 80), 0); assert.ok(seArrima(d, 80, 60) > 10 && 60 + seArrima(d, 80, 60) < 80); }
-    for (const s of ['rugby', 'seven', 'hockey'] as const) for (const k of ['speed', 'tackle', 'brain'] as const) { const T = CPU[s]; assert.ok(T.facil[k] < T.normal[k] && T.normal[k] < T.dificil[k] && T.dificil[k] < T.leyenda[k], `${s} ${k}`); }
+    assert.equal(seArrima('extremo', 80, 60), 20); // te empareja del todo, sin pasarte
+    for (const s of ['rugby', 'seven', 'hockey'] as const) for (const k of ['speed', 'tackle', 'brain'] as const) { const T = CPU[s]; DIFFICULTIES.slice(1).forEach(({ id }, i) => assert.ok(T[DIFFICULTIES[i].id][k] < T[id][k], `${s} ${k} ${id}`)); }
 });
 test('atacar a un plantel mejor cuesta más; contra uno igual o peor no cambia nada', () => {
     const side = (id: string, level: number): MatchTeam => { const tactics = defaultTactics('rugby'); return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, level, 'm', tactics.formation), tactics, stadium: 1 }; };

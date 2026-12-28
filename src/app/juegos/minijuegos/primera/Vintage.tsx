@@ -76,6 +76,6 @@ function Ficha({ v, prefs, onPrefs, onBack, onPlay }: { v: Epoca; prefs: Prefs; 
         </div>
         <div className={`${s.dock} ${n.dock}`}><button type="button" className={s.alt} onClick={() => setLook(true)}>Ver el plantel</button><button type="button" className={s.alt} onClick={() => setTune(true)}>Dificultad y tiempo</button><button type="button" className={s.go} onClick={play}>Jugar con {team.name}</button></div>
         {look && <TeamSheet sport={v.sport} female={v.gender === 'f'} team={leagueTeam(build(1), me, [])} level={hoy ? team.level : v.shape.lv![me]} note={hoy ? undefined : quienes(v, me)} onClose={() => setLook(false)} />}
-        {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs prefs={{ ...prefs, seconds }} onChange={(q) => onPrefs({ ...prefs, difficulty: q.difficulty, ...(v.shape.seven ? { seven: q.seconds } : { seconds: q.seconds }) })} times={v.shape.seven ? SEVEN_TIME : undefined} /></Sheet>}
+        {tune && <Sheet title="Cómo se juega" onClose={() => setTune(false)}><MatchPrefs sport={v.sport} prefs={{ ...prefs, seconds }} onChange={(q) => onPrefs({ ...prefs, difficulty: q.difficulty, ...(v.shape.seven ? { seven: q.seconds } : { seconds: q.seconds }) })} times={v.shape.seven ? SEVEN_TIME : undefined} /></Sheet>}
     </section>;
 }

@@ -82,7 +82,7 @@ export default function NewCopa({ sport, own, prefs, onCreate, onBack }: { sport
         <div className={s.setup}>
             <div className={s.fields}><label>Nombre<input value={name} maxLength={32} onChange={(e) => setName(e.target.value)} /></label></div>
             <div className={n.trofeo}><Trophy kit={(teams.find((t) => t.id === humans[0]) ?? teams[0]).kit} metal={metal} size={64} /><Stepper label="El trofeo" value={metal} onChange={(v) => setMetal(v as Metal)} options={METALES} /></div>
-            <MatchPrefs prefs={{ ...p, seconds }} onChange={(q) => setP(f.seven ? { ...q, seconds: p.seconds, seven: q.seconds } : q)} times={f.seven ? SEVEN_TIME : undefined} />
+            <MatchPrefs sport={sport} prefs={{ ...p, seconds }} onChange={(q) => setP(f.seven ? { ...q, seconds: p.seconds, seven: q.seconds } : q)} times={f.seven ? SEVEN_TIME : undefined} />
         </div>
         <div className={s.picker} data-tall><p className={s.note}>{humans.length ? 'Marcá los que manejás. El resto se simula.' : 'No manejás ninguno: la copa se simula entera.'}</p>
             <ul>{teams.map((t) => <li key={t.id}><button type="button" role="checkbox" aria-checked={humans.includes(t.id)} data-on={humans.includes(t.id) || undefined} onClick={() => setHumans(humans.includes(t.id) ? humans.filter((h) => h !== t.id) : [...humans, t.id])}><Crest id={t.id} name={t.name} kit={t.kit} size={34} /><span>{t.name}</span><b>{humans.includes(t.id) ? 'Vos' : ''}</b></button></li>)}</ul></div>

@@ -7,7 +7,7 @@ import type { Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
 import { PATTERNS, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
-import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
+import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
 import { contrast } from '@/features/primera/render/figure';
 import type { Result, Row } from '@/features/primera/season/league';
 import type { MatchResult } from './MatchScreen';
@@ -167,9 +167,9 @@ export function KitFields({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => v
     </div>;
 }
 
-export function MatchPrefs<T extends Pick<Prefs, 'difficulty' | 'seconds'>>({ prefs, onChange, times = LENGTHS }: { prefs: T; onChange: (p: T) => void; times?: { id: string; label: string }[] }) {
+export function MatchPrefs<T extends Pick<Prefs, 'difficulty' | 'seconds'>>({ sport, prefs, onChange, times = LENGTHS }: { sport: Sport; prefs: T; onChange: (p: T) => void; times?: { id: string; label: string }[] }) {
     return <div className={s.prefs}>
-        <Stepper label="Dificultad" value={prefs.difficulty} options={DIFFICULTIES} onChange={(v) => onChange({ ...prefs, difficulty: v as Difficulty })} />
+        <Stepper label="Dificultad" value={prefs.difficulty} options={difficultiesOf(sport)} onChange={(v) => onChange({ ...prefs, difficulty: v as Difficulty })} />
         <Stepper label="Duración" value={String(prefs.seconds)} options={times} onChange={(v) => onChange({ ...prefs, seconds: Number(v) })} />
     </div>;
 }

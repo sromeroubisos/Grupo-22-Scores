@@ -87,7 +87,7 @@ import { climaEn, ClimaPlantel } from './Clima';
 import { Energy, PlayerName, TeamBoard } from './squad';
 import { keepOld, protect, today, type Prefs } from './storage';
 import { ShirtTurn } from './Shirt';
-import { DIFFICULTIES, type Difficulty } from '@/features/primera/match/core';
+import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
 import { BigCrest, Dial, KitColors, LENGTHS, Radio, rivalIn, Table, TeamName, toResult, useBack } from './ui';
 import { useCamisetas } from './Vestuario';
 import { AroundList, AroundView, inPlayoffs, VIEW_NAME, viewsOf, type View } from './Around';
@@ -159,7 +159,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
         const { home, away, see } = onPitch(c, next.h, next.a), banco = playing === 'dirige';
         // Dirigir se juega siempre igual: ahí la dificultad no cambia nada. Lo del handicap se avisa solo cuando se nota.
         const F = FORMATIONS[sport], vale = !banco && handicapped(c) ? shownIn(c)(facing(c, next.rival)) : 0, ajustes = <>
-            {!banco && <Stepper label="Dificultad" value={prefs.difficulty} options={DIFFICULTIES} onChange={(v) => onPrefs({ ...prefs, difficulty: v as Difficulty })} />}
+            {!banco && <Stepper label="Dificultad" value={prefs.difficulty} options={difficultiesOf(sport)} onChange={(v) => onPrefs({ ...prefs, difficulty: v as Difficulty })} />}
             <Stepper label="Duración" value={String(prefs.seconds)} options={LENGTHS} onChange={(v) => onPrefs({ ...prefs, seconds: Number(v) })} />
             {F.length > 1 && <Stepper label="Formación" value={c.tactics.formation} options={F} onChange={(formation) => onChange(setTactics(c, { ...c.tactics, formation }))} />}
             {vale > 0 && Math.abs(vale - shownIn(c)(levelOf(c, next.rival))) >= 2 && <p>{`Con el handicap, ${clubOf(c, next.rival).name} te juega como si valiera ${vale}.`}</p>}</>;

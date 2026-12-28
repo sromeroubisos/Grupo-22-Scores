@@ -40,7 +40,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Simular', 'El resultado sale de la diferencia de nivel, el cansancio y la suerte. La táctica no cuenta.'],
     ],
     club: () => [
-        ['Los créditos', `Entran por partido: más si ganás y si sos local. Fácil paga un ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos. Difícil paga un ${Math.round((DIFFICULTY_PAY.dificil - 1) * 100)}% más y Leyenda, un ${Math.round((DIFFICULTY_PAY.leyenda - 1) * 100)}%. Son del juego: no se compran con plata.`],
+        ['Los créditos', `Entran por partido: más si ganás y si sos local. Por debajo de Normal se paga menos y por encima, más: de ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos en Fácil a ${Math.round((DIFFICULTY_PAY.extremo - 1) * 100)}% más en Extremo. Son del juego: no se compran con plata.`],
         ['Los sueldos', 'Se pagan en cada partido. Un plantel mejor que el de los rivales cuesta más, hasta un tope. El que está en la reserva cobra la cuarta parte.'],
         ['Las obras', 'Lo que cuestan las obras y las instalaciones sube con la división. En Inicio ves cuál es el próximo paso y cuánto te falta.'],
         ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],

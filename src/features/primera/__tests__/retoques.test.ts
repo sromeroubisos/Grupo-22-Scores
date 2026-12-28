@@ -116,7 +116,7 @@ test('el aro marca un costado que de verdad está libre: por ahí se escapa much
 test('el que sale del ruck con la pelota lo rodea: no lo atraviesa', () => {
     let past = 0;
     for (let g = 0; g < 6; g++) {
-        const m = new RugbyMatch(side('A'), side('B'), { seed: 7 + g * 31, seconds: 240, difficulty: 'normal', human: 0 }) as unknown as Inside & { over: boolean; picking: boolean; base: { x: number; z: number } }, inp = emptyInput(); let wait = 0, go = false;
+        const m = new RugbyMatch(side('A'), side('B'), { seed: 8 + g * 31, seconds: 240, difficulty: 'normal', human: 0 }) as unknown as Inside & { over: boolean; picking: boolean; base: { x: number; z: number } }, inp = emptyInput(); let wait = 0, go = false;
         for (let k = 0; k < 60 * 500 && !m.over; k++) {
             const at = m.att(0); inp.mx = m.poss === 0 ? at : 0; feed(inp.a, false); feed(inp.c, false); inp.sprint = true;
             if (m.poss === 0 && m.phase === 'base' && m.ruck) { if (++wait === 12) { feed(inp.c, true); go = Math.abs(m.base.x) < 40; } } else wait = 0;

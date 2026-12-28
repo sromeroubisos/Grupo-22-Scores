@@ -1215,7 +1215,7 @@ export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c
 /** Lo que deja el partido propio: quién jugó y quién anotó. */
 export interface Played { result: Result; ids: string[]; /** Qué parte del partido jugó cada uno, de 0 a 1. Sin el dato, los titulares lo jugaron entero. */ mins?: Record<string, number>; goals: Record<string, number>; /** Lo que hizo cada uno, por id. Solo de lo que se jugó en la cancha: simulado, no va. */ planilla?: Record<string, Planilla>; /** Los que se lastimaron en la cancha. */ injured?: string[]; /** Fechas de suspensión por las rojas del partido, por id. */ bans?: Record<string, number>; /** A qué dificultad se jugó. Simulado, no va. */ difficulty?: Difficulty; /** Se empezó a mano y se simuló lo que faltaba. */ cut?: boolean; /** No se presentó o lo abandonó: ni recaudación ni puntos. */ forfeit?: boolean; /** La semana en que se jugó, para el desafío. */ week?: number; /** Algo para contar del partido. */ note?: string }
 /** Cuánto pagan los partidos jugados a mano según la dificultad. Lo simulado paga como lo normal. */
-export const DIFFICULTY_PAY: Record<Difficulty, number> = { facil: 0.85, normal: 1, dificil: 1.15, leyenda: 1.3 };
+export const DIFFICULTY_PAY: Record<Difficulty, number> = { facil: 0.85, aficionado: 0.9, casual: 0.95, normal: 1, dificil: 1.15, leyenda: 1.3, extremo: 1.45 };
 /** Lo que deja un partido según cómo termina, en lo que mueve una fecha. */
 const WIN = 1.5, DRAW = 1.25, LOSS = 1.05;
 /** Lo que mueve una fecha en la división `div`: de acá salen la recaudación y los sueldos. */
@@ -1469,7 +1469,7 @@ export function advance(prev: Career, played: Played | null): Career {
             if (played.week > c.week.id) c.week = { id: played.week, n: 0, done: false, paid: c.week.paid ?? 0 };
             const w = weeklyOf(c.sport, played.week);
             if (!c.week.done) {
-                c.week.n = Math.min(w.n, c.week.n + stepOf(w, c.sport, { won, my, his, scored: c.sport === 'rugby' ? (home ? r.ht : r.at) : my, young, hard: played.difficulty === 'dificil' || played.difficulty === 'leyenda' }));
+                c.week.n = Math.min(w.n, c.week.n + stepOf(w, c.sport, { won, my, his, scored: c.sport === 'rugby' ? (home ? r.ht : r.at) : my, young, hard: played.difficulty === 'dificil' || played.difficulty === 'leyenda' || played.difficulty === 'extremo' }));
                 if (c.week.n >= w.n) {
                     const prize = weekPrize(c, w.pay), full = (c.week.paid ?? 0) >= WEEK_PRIZES; c.week.done = true; c.weeks++; c.points += w.points;
                     if (full) c.news.push(`Desafío de la semana cumplido: ${w.points} puntos de entrenamiento.`);

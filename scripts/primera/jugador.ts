@@ -7,10 +7,11 @@ import { createMatch } from '../../src/features/primera/match/run';
 import { DT, emptyInput, feed, type Difficulty } from '../../src/features/primera/match/core';
 
 const [how = 'corre', n = '4', size = '15', levels = 'facil,normal,dificil,leyenda', adapts, from = '0'] = process.argv.slice(2);
-const play = how !== 'corre';
+const play = how !== 'corre', gambeta = how === 'gambeta', choca = how === 'choca';
+const LV = (process.env.LV ?? '65,65').split(',').map(Number);
 const team = (id: string): MatchTeam => {
     const tactics = { ...defaultTactics('rugby'), ...(size === '7' ? { formation: 'seven' } : {}) } as MatchTeam['tactics'];
-    return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, 65, 'm', tactics.formation), tactics, stadium: 1 };
+    return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad('rugby', id, LV[id[0] === 'A' ? 0 : 1], 'm', tactics.formation), tactics, stadium: 1 };
 };
 for (const difficulty of levels.split(',') as Difficulty[]) {
     const T: Record<string, number> = {}, inc = (k: string, v = 1) => { T[k] = (T[k] ?? 0) + v; }, jumps: string[] = [];
@@ -23,12 +24,16 @@ for (const difficulty of levels.split(',') as Difficulty[]) {
         for (let s = 0; s < 60 * 1500 && !m.over; s++) {
             if (m.phase === 'half') m.resume();
             const at = m.att(0), me = m.bodies[m.ctl]; press = { a: false, b: false, c: false, d: false };
-            inp.mx = inp.mz = 0; inp.sprint = false; inp.side = 0; inp.pass = false;
+            inp.mx = inp.mz = 0; inp.sprint = false; inp.side = 0; inp.pass = false; let finta = '';
             if (s % 6 === 0 && m.choices) m.choose(m.choices[Math.floor(rnd() * m.choices.length)].id);
             if (m.phase === 'play' && m.ball.holder >= 0 && m.bodies[m.ball.holder].team === 0 && me) {
                 inp.mx = at; inp.sprint = true;
                 const foe = m.nearest(1, me.x + at, me.z, (b: { lock: number }) => b.lock <= 0), d = foe ? Math.hypot(foe.x - me.x, foe.z - me.z) : 99;
-                if (play) {
+                if (gambeta || choca) {
+                    // Lo que hace una persona que ya le agarró la mano: la finta (o el hombro) justo cuando lo tiene encima, cada vez que puede.
+                    if (d < 6) inp.mz = me.z > foe.z ? 0.45 : -0.45;
+                    if (d < 2.3 && s % 4 < 2) { if (choca) finta = 'choca'; else finta = 'finta'; }
+                } else if (play) {
                     if (d < 6) inp.mz = me.z > foe.z ? 0.7 : -0.7;
                     if (d < 2.4 && rnd() < 0.09) { if (rnd() < 0.55) press.c = true; else { inp.side = rnd() < 0.5 ? 1 : -1; inp.pass = true; } }
                 }
@@ -44,7 +49,9 @@ for (const difficulty of levels.split(',') as Difficulty[]) {
             // A los palos: apunta al medio de lo verde con el error de una mano (unos cinco centésimos).
             else if (m.phase === 'place' && m.placeKick?.team === 0 && m.meter) { const mid = (m.meter.lo + (m.meter.hi ?? 1)) / 2; if (!hold && Math.abs(m.meter.v - mid) < 0.02) hold = 1 + Math.floor(rnd() * 7); else if (hold && --hold === 0) press.b = true; }
             else if (m.phase === 'restart' || m.phase === 'touch') press.b = s % 80 < 34;
+            if (finta === 'finta') press.c = true;
             for (const k of ['a', 'b', 'c', 'd'] as const) feed(inp[k], press[k]);
+            feed((inp.e ??= { down: false, hit: false, up: false, held: 0 }), finta === 'choca');
             const was = m.phase, notice = m.noticeId, holder = m.ball.holder; bx = m.ball.x; by = m.ball.y; bz = m.ball.z;
             const pos = m.bodies.map((b: { x: number; z: number }) => [b.x, b.z]);
             m.step(inp);
@@ -62,11 +69,14 @@ for (const difficulty of levels.split(',') as Difficulty[]) {
         inc('sus tries', m.scores.filter((k: { kind: string; team: number }) => k.kind === 'Try' && k.team).length);
         // Un resultado creíble: casi nadie se queda en cero ni marca una sola vez.
         for (const t of [0, 1]) { if (!m.score[t]) blank++; if (m.scores.filter((k: { kind: string; team: number }) => k.team === t && k.kind !== 'Conversión').length < 2) once++; }
+        inc('mis choques', m.stats[1].a + m.stats[0].b); inc('mis perdidas', m.stats[0].d); inc('mis metros', Object.entries(m.planilla as Record<string, { metros: number }>).filter(([id]) => id.startsWith('A')).reduce((v, [, h]) => v + h.metros, 0));
         inc('posesión', (100 * m.stats[0].poss) / (m.stats[0].poss + m.stats[1].poss));
     }
     const N = Number(n), f = (v: number) => (v / N).toFixed(1), S = Object.entries(T);
     console.log(`== ${how} · ${size} · ${difficulty}: ganó ${wins} de ${n} · en cero ${Math.round((50 * blank) / N)} % · marca una vez o ninguna ${Math.round((50 * once) / N)} % · ${ends.join(' ')}`);
     console.log(S.filter(([k]) => !k.startsWith('aviso')).map(([k, v]) => `${k} ${f(v)}`).join(' | '));
+    const q = (k: string) => T[k] || 0;
+    console.log('>> ataque: tackle rival ' + (100 * q('tackles rival') / q('mis choques')).toFixed(1) + ' % · choques por quiebre ' + (q('mis choques') / (q('mis quiebres') || 1)).toFixed(1) + ' · perdidas cada 100 choques ' + (100 * q('mis perdidas') / q('mis choques')).toFixed(1) + ' · metros por choque ' + (q('mis metros') / q('mis choques')).toFixed(1) + ' · puntos ' + f(q('puntos a favor')) + '-' + f(q('puntos en contra')) + ' · tries ' + f(q('mis tries')) + '-' + f(q('sus tries')));
     console.log('avisos:', S.filter(([k]) => k.startsWith('aviso')).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([k, v]) => `${k.slice(6)} ${f(v)}`).join(' · '));
     if (jumps.length) console.log('  ' + jumps.join('\n  '));
 }

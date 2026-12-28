@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CLUBS, toMatchTeam, type Sport } from '../data/model.ts';
 import { between, goalOf, nextLean } from '../match/adapt.ts';
-import { CPU, DIFFICULTIES, emptyInput, type MatchOptions } from '../match/core.ts';
+import { CPU, DIFFICULTIES, emptyInput, type Difficulty, type MatchOptions } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
 
 const make = (sport: Sport, o: Partial<MatchOptions> = {}) => {
@@ -17,14 +17,14 @@ test('el partido parejo no se mueve, y perder afloja lo que ganar aprieta', () =
         assert.ok(nextLean(s, 0, -30) < nextLean(s, 0, -1) && nextLean(s, 0, -1) < 0 && nextLean(s, 0, 30) > 0);
     }
 });
-test('las dificultades no se pisan: Difícil y Leyenda no aflojan, y la de abajo apretando no llega a la de arriba', () => {
+test('las dificultades no se pisan: de Difícil para arriba no aflojan, y la de abajo apretando no llega a la de arriba', () => {
     for (const s of ['rugby', 'seven', 'hockey'] as const) for (const k of ['speed', 'tackle', 'brain'] as const) {
-        const T = { facil: CPU[s].facil[k], normal: CPU[s].normal[k], dificil: CPU[s].dificil[k], leyenda: CPU[s].leyenda[k] };
+        const T = Object.fromEntries(DIFFICULTIES.map(({ id }) => [id, CPU[s][id][k]])) as Record<Difficulty, number>, hard = DIFFICULTIES.findIndex((d) => d.id === 'dificil');
         DIFFICULTIES.forEach(({ id }, i) => {
             assert.equal(between(T, id, 0), T[id]);
             const up = DIFFICULTIES[i + 1], down = DIFFICULTIES[i - 1];
-            if (up) assert.ok(between(T, id, 1) > T[id] && between(T, id, 1) < T[up.id]); else { assert.ok(between(T, id, 1) > T[id], 'al que le sobra Leyenda también se le aprieta'); assert.ok(between(T, id, 1) - T[id] < T[id] - T.dificil); }
-            if (i >= 2) assert.equal(between(T, id, -1), T[id]); else assert.ok(between(T, id, -1) < T[id]); if (down) assert.ok(between(T, id, -1) > between(T, down.id, 1), `${s} ${id} ${k}`);
+            if (up) assert.ok(between(T, id, 1) > T[id] && between(T, id, 1) < T[up.id]); else { assert.ok(between(T, id, 1) > T[id], 'al que le sobra Extremo también se le aprieta'); assert.ok(between(T, id, 1) - T[id] < T[id] - T[down.id]); }
+            if (i >= hard) assert.equal(between(T, id, -1), T[id]); else assert.ok(between(T, id, -1) < T[id]); if (down) assert.ok(between(T, id, -1) > between(T, down.id, 1), `${s} ${id} ${k}`);
         });
     }
 });

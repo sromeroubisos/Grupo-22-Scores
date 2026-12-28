@@ -29,7 +29,7 @@ export function weeklyOf(sport: Sport, week: number): Weekly {
         { kind: 'anotar', n: rugby ? 12 : 9, title: 'Al ataque', text: `Hacé ${rugby ? 12 : 9} ${what} entre todos los partidos.`, pay: 3, points: 10 },
         { kind: 'cerrar', n: 2, title: 'Puerta cerrada', text: rugby ? 'Ganá dos partidos recibiendo 10 puntos o menos.' : 'Ganá dos partidos recibiendo un gol o ninguno.', pay: 3.5, points: 12 },
         { kind: 'juveniles', n: 2, title: 'La camada nueva', text: 'Ganá dos partidos con tres menores de 22 de titulares.', pay: 3.5, points: 14 },
-        { kind: 'dificil', n: 2, title: 'Cuesta arriba', text: 'Ganá dos partidos en Difícil o Leyenda.', pay: 4, points: 14 },
+        { kind: 'dificil', n: 2, title: 'Cuesta arriba', text: 'Ganá dos partidos en Difícil o más arriba.', pay: 4, points: 14 },
         { kind: 'paliza', n: 2, title: 'Sin sufrir', text: rugby ? 'Ganá dos partidos por 15 puntos o más.' : 'Ganá dos partidos por tres goles o más.', pay: 3.5, points: 12 },
     ];
     // De a cinco sobre seis: pasan todas antes de repetir y nunca sale la misma dos semanas seguidas.

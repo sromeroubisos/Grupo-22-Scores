@@ -38,7 +38,7 @@ export function backFromD(x: number, z: number, at: number): { x: number; z: num
 /** Segundos de cada mano a mano en la definición. */
 export const DUEL = 8;
 /** Cuántas defensoras de la máquina cubren a la que sale al cruce, contra una persona. */
-const COVER = { facil: 0, normal: 0, dificil: 1, leyenda: 2 };
+const COVER = { facil: 0, aficionado: 0, casual: 0, normal: 0, dificil: 1, leyenda: 2, extremo: 2 };
 /** Segundos con Pase apretado para que la bocha salga por arriba. Un toque normal dura la mitad o menos. */
 export const AIR = 0.38;
 /** Nadie se le acerca a menos de esto a la que espera un pase por arriba, hasta que la toca. */

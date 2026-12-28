@@ -7,13 +7,13 @@ import type { Difficulty } from './core.ts';
 export type Pace = 'rugby' | 'seven' | 'hockey';
 /** Diferencia que todavía es partido parejo, y desde cuál ya no lo es. */
 const GAP: Record<Pace, [number, number]> = { rugby: [4, 17], seven: [5, 21], hockey: [0.5, 3] };
-const ORDER: Difficulty[] = ['facil', 'normal', 'dificil', 'leyenda'];
-/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. Difícil y Leyenda no aflojan: se ganan jugando mejor, no perdiendo. Al que le gana fácil a Leyenda también se le aprieta: la cuenta sigue de largo. */
-const DOWN: Record<Difficulty, number> = { facil: 0.75, normal: 0.3, dificil: 0, leyenda: 0 }, UP = 0.35;
+const ORDER: Difficulty[] = ['facil', 'aficionado', 'casual', 'normal', 'dificil', 'leyenda', 'extremo'];
+/** Cuánto se puede mover, en escalones de dificultad. Nunca llega a la de al lado: la que elegiste sigue mandando. De Difícil para arriba no aflojan: se ganan jugando mejor, no perdiendo. Al que le gana fácil a Leyenda también se le aprieta: la cuenta sigue de largo. */
+const DOWN: Record<Difficulty, number> = { facil: 0.75, aficionado: 0.6, casual: 0.6, normal: 0.6, dificil: 0, leyenda: 0, extremo: 0 }, UP = 0.35;
 const cap = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** Qué parte de la ventaja de tu plantel se borra en una carrera. Un club que creció le saca diez puntos a casi todos: sin esto, Difícil se jugaba como Normal. */
-const NEAR: Record<Difficulty, number> = { facil: 0, normal: 0, dificil: 0.65, leyenda: 0.9 };
+const NEAR: Record<Difficulty, number> = { facil: 0, aficionado: 0, casual: 0, normal: 0, dificil: 0.65, leyenda: 0.9, extremo: 1 };
 /** Cuántos puntos sube el rival de una carrera en la cancha. `mine` y `his`: lo que valen los que arrancan. Nunca pasa al tuyo, y al que ya es mejor no se lo toca. */
 export const seArrima = (level: Difficulty, mine: number, his: number) => Math.max(0, mine - his) * NEAR[level];
 
