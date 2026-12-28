@@ -8,7 +8,7 @@ import { regionsFor, shapeOf, type Region } from '@/features/primera/data/region
 import type { Side } from '@/features/primera/match/core';
 import {
     invented, sortearNombres, alinear, cruising, advance, commonWith, interName, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, others, price, rounds, stamina, RESERVE, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
-    decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, upByKo, whoEnters
+    decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, upByKo, whoEnters, guardarCarta
 } from '@/features/primera/season/club';
 import { budgetText, chances, DILEMMAS, effectText, fansWord, goalAt, goalDone, goalText, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffPay, trustWord, VOICE, wageText, type Role } from '@/features/primera/season/office';
 import { PARTNER } from '@/features/primera/season/continental';
@@ -35,6 +35,7 @@ import type { Around } from '@/features/primera/season/around';
 import { leagueZone } from '@/features/primera/season/zones';
 import { divisionEmblem, EmblemMark, nextEmblem } from './emblem';
 import ClubContracts, { BidCard, Farewell, RenewAll, WeekCard } from './ClubContracts';
+import { enAlbum, MAX_ALBUM } from '@/features/primera/season/album';
 import ClubHistory, { tenure } from './ClubHistory';
 import { PartyWon, Trophy } from './CupWon';
 import Bracket from './Bracket';
@@ -75,6 +76,7 @@ import StartPlan, { confText, type Setup } from './StartPlan';
 import TourEditor from './TourEditor';
 import { BadgeEditor, Shield } from './Shield';
 import { Divisions, Prospects } from './Inferiores';
+import { climaEn, ClimaPlantel } from './Clima';
 import { Energy, PlayerName, TeamBoard } from './squad';
 import { keepOld, protect, today, type Prefs } from './storage';
 import { ShirtTurn } from './Shirt';
@@ -198,7 +200,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {tab === 'contratos' && <ClubContracts c={c} onChange={onChange} />}
             {(tab === 'club' || tab === 'tecnicos') && <Facilities c={c} part={tab} onChange={onChange} />}
             {tab === 'estadio' && <Estadio sport={sport} name={c.you.name} kit={c.you.kit} level={c.you.level} ground={c.you.ground} fixed={groundOf(c)} parts={partsOf(c, onChange)} credits={c.credits} rule={ruleOf(c)} onChange={(ground) => onChange({ ...c, you: { ...c.you, ground } })} />}
-            {tab === 'historia' && <ClubHistory c={c} />}
+            {tab === 'historia' && <ClubHistory c={c} onChange={onChange} />}
         </Pane>
         {team && <ClubSheet key={`${team}-${pid}`} c={c} id={team} pid={pid} around={around} onChange={onChange} onClose={() => setTeam(null)} />}
         {setup && <Settings c={c} taller={taller} onChange={onChange} onLiga={() => { setSetup(false); setTab('editar'); }} onClose={() => setSetup(false)} />}
@@ -211,7 +213,7 @@ function ClubScorers({ c, onPlayer }: { c: Career; onPlayer: (team: string, id: 
         const comun = (q: Career['local']): Result[] => (q ? [...(q.grp?.results ?? []), ...q.ko.flat()] : []), of: Record<string, Result[]> = { conti: c.conti ? [...c.conti.results, ...c.conti.ko.flat()] : [], local: comun(c.local), inter: comun(c.inter), copa: c.cup.ko?.flat() ?? c.cup.results };
         return [{ id: 'liga', label: leagueName(c), games: c.results }, ...cupsOf(c).map((q) => ({ id: q.id, label: q.title, games: of[q.id] ?? [] })).filter((q) => q.games.length)];
     }, [c]), at = l.find((q) => q.id === asked) ?? l[0];
-    return <Scorers key={at.id} sport={c.sport} female={c.gender === 'f'} results={at.games} squad={(id) => teamFor(c, id)} seed={c.open?.seed ?? 0} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} onPlayer={onPlayer}>{l.length > 1 && <Stepper label="Torneo" value={at.id} onChange={setAsked} options={l.map(({ id, label }) => ({ id, label }))} />}</Scorers>;
+    return <Scorers key={at.id} sport={c.sport} female={c.gender === 'f'} results={at.games} squad={(id) => teamFor(c, id)} seed={c.open?.seed ?? 0} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} orden={at.id === 'liga' ? standings(c).map((r) => r.id) : undefined} onPlayer={onPlayer}>{l.length > 1 && <Stepper label="Torneo" value={at.id} onChange={setAsked} options={l.map(({ id, label }) => ({ id, label }))} />}</Scorers>;
 }
 /** Los playoffs en marcha, en la pantalla de inicio: la ronda que se juega y la entrada al cuadro. */
 function TitleNow({ c, onOpen }: { c: Career; onOpen: () => void }) {
@@ -421,7 +423,7 @@ const grown = (c: Career, p: Player) => { const see = shownIn(c); return see(ovr
 /** Cuánto aguanta y cuánto lleva jugado. */
 function legs(c: Career, p: Player) { const n = stamina(c, p), y = Math.round((p.min ?? 0) * 10) / 10; return `${n >= 12 ? 'Puede jugar todas las fechas sin bajar del 80%.' : `Descansado, aguanta ${n} ${n === 1 ? 'partido entero' : 'partidos enteros seguidos'} por encima del 80%.`}${y ? ` Este año lleva jugado el equivalente a ${String(y).replace('.', ',')} ${y === 1 ? 'partido entero' : 'partidos enteros'}.` : ''} Si sale antes, se cansa menos.`; }
 function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
-    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [cartas, setCartas] = useState(false), [part, setPart] = useState('juego');
+    const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [mira, setMira] = useState('clima'), [cartas, setCartas] = useState(false), [part, setPart] = useState('juego');
     const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && founder(c, p), few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id) : null;
     const clear = () => { setSel(null); setFile(false); setSelling(false); };
     useBack(p && !file ? clear : null);
@@ -431,10 +433,10 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     return <>
         {cartas ? <><div className={k.verCartas}><button type="button" className={s.alt} onClick={() => setCartas(false)}>Volver a la cancha</button><p>{c.squad.length} jugadores</p></div>
             <Mosaico c={c} label="El plantel" l={c.squad.slice().sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id))} onOpen={(q) => { setSel(q.id); setFile(true); }} pie={(q) => <Energy p={q} />} /></>
-        : <TeamBoard live cartas={c} sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} female={c.gender === 'f'} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
-            {p ? <><button type="button" className={k.look} onClick={() => setFile(true)}>Ficha de {nameOf(p)}</button><p role="status">Tocá a otro para cambiarlos.</p></> : <><button type="button" className={s.alt} onClick={() => onChange(autoLineup(c))}>Armar el mejor</button><div className={k.dos}><button type="button" className={s.alt} onClick={() => setCartas(true)}>Cartas</button><button type="button" className={s.alt} onClick={() => setEvo(true)}>Evolución</button></div></>}
+        : <TeamBoard live cielo={(q) => climaEn(c, q)?.cielo} cartas={c} sport={c.sport} formation={c.tactics.formation} squad={c.squad} kit={c.you.kit} female={c.gender === 'f'} sel={i} onTap={tap} onClear={clear} blocked={blocked}>
+            {p ? <><button type="button" className={k.look} onClick={() => setFile(true)}>Ficha de {nameOf(p)}</button><p role="status">Tocá a otro para cambiarlos.</p></> : <><button type="button" className={s.alt} onClick={() => onChange(autoLineup(c))}>Armar el mejor</button><div className={k.dos}><button type="button" className={s.alt} onClick={() => setCartas(true)}>Cartas</button><button type="button" className={s.alt} onClick={() => setEvo(true)}>Cómo vienen</button></div></>}
         </TeamBoard>}
-        {evo && <Sheet wide title="Evolución del plantel" onClose={() => setEvo(false)}><p className={s.note}>Cuánto cambió cada uno desde el cierre de la temporada anterior. El que juega seguido crece más.</p><ul className={m.evo}>{c.squad.map((q) => ({ q, by: grown(c, q) })).sort((a, b) => b.by - a.by || ovr(b.q) - ovr(a.q)).map(({ q, by }) => <li key={q.id}><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age} años · techo {see(q.pot)}</small></span><b>{see(ovr(q))}</b><em data-up={by > 0 || undefined}>{by > 0 ? `+${by}` : by < 0 ? `−${-by}` : '='}</em></li>)}</ul></Sheet>}
+        {evo && <Sheet wide title="Cómo viene el plantel" onClose={() => setEvo(false)}><Radio label="Qué ver" value={mira} onChange={setMira} options={[{ id: 'clima', label: 'Clima' }, { id: 'evo', label: 'Evolución' }]} />{mira === 'clima' ? <ClimaPlantel c={c} onOpen={(q) => { setEvo(false); setSel(q.id); setPart('numeros'); setFile(true); }} /> : <><p className={s.note}>Cuánto cambió cada uno desde el cierre de la temporada anterior. El que juega seguido crece más.</p><ul className={m.evo}>{c.squad.map((q) => ({ q, by: grown(c, q) })).sort((a, b) => b.by - a.by || ovr(b.q) - ovr(a.q)).map(({ q, by }) => <li key={q.id}><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age} años · techo {see(q.pot)}</small></span><b>{see(ovr(q))}</b><em data-up={by > 0 || undefined}>{by > 0 ? `+${by}` : by < 0 ? `−${-by}` : '='}</em></li>)}</ul></>}</Sheet>}
         {p && file && <Sheet wide title={nameOf(p)} onClose={clear}><div className={k.player}>
             <div><div className={k.fichaCarta}><Carta c={c} p={p} w="clamp(140px, min(24cqw, 48cqh), 220px)" /></div><p className={s.note}>{p.age} años</p>
                 <div className={s.facts}><span><b>{see(p.pot)}</b>puede llegar</span><span><b>{p.pj}</b>partidos</span><span><b>{p.goals}</b>{c.sport === 'rugby' ? 'tries' : 'goles'}</span></div>
@@ -442,6 +444,7 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
                 <Energy p={p} />
                 <p className={s.note}>{legs(c, p)}</p>
                 <p className={s.note}>{tenure(c, p.id)}{p.caps ? ` ${p.caps} ${p.caps === 1 ? 'partido' : 'partidos'} con su selección.` : ''}{grown(c, p) !== 0 && ` Desde el año pasado: ${grown(c, p) > 0 ? '+' : '−'}${Math.abs(grown(c, p))}.`}</p>
+                {enAlbum(c.album, p.id) ? <p className={s.note}>Su carta está en el álbum del club.</p> : <button type="button" className={s.alt} disabled={(c.album?.length ?? 0) >= MAX_ALBUM} onClick={() => onChange(guardarCarta(c, p.id))}>{(c.album?.length ?? 0) >= MAX_ALBUM ? 'El álbum está completo' : 'Guardar en el álbum'}</button>}
                 {i >= S && <button type="button" className={s.alt} disabled={!!few} onClick={() => setSelling(true)}>{few ?? (own ? 'Dejar libre' : `Vender por ${saleValue(p, c.files[p.id])}`)}</button>}</div>
             <div><Solapas value={part} onChange={setPart} />
                 {part === 'numeros' ? <Numeros c={c} id={p.id} /> : <><ul className={k.skills}>{SKILL_KEYS.map((q) => { const t = trainStep(c, p, q), up = see(p.sk[q] + t.n) - see(p.sk[q]); return <li key={q} data-v={strong(p, q)}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i>

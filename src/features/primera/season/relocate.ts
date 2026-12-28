@@ -5,7 +5,7 @@ import type { Club } from '../data/model.ts';
 import type { Result } from './league.ts';
 
 /** Lo que no se toca: de qué club vino cada jugador y cómo terminó cada copa es historia, y `open` guarda la temporada como empezó. */
-const KEEP = new Set(['squad', 'market', 'files', 'ut', 'p', 'open', 'rec', 'done', 'tell']);
+const KEEP = new Set(['squad', 'market', 'files', 'ut', 'p', 'open', 'rec', 'done', 'tell', 'album']);
 /** Una copia con los ids cambiados, sean un valor o el nombre de un campo. */
 export function swapIds<T>(x: T, to: Map<string, string>): T {
     const go = (v: unknown): unknown => {

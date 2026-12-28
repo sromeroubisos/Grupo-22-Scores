@@ -1,0 +1,21 @@
+/* El álbum del club. El título le cambia el fondo al lugar donde va la carta. */
+.t { --t: #2a3b31; --t2: #1b2821; }
+.t[data-t='idolo'] { --t: #a87a12; --t2: #4a3508; } .t[data-t='casa'] { --t: #1f8a56; --t2: #0d3d27; } .t[data-t='capitan'] { --t: #2b6cc4; --t2: #12305a; }
+.t[data-t='record'] { --t: #b4552a; --t2: #4d2210; } .t[data-t='ascenso'] { --t: #1a8c96; --t2: #0b3d42; } .t[data-t='leyenda'] { --t: #7a4cc2; --t2: #331e57; }
+.arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; } .arriba p { flex: 1 1 260px; margin: 0; font-size: 16px; line-height: 1.35; }
+.album { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; }
+.album li, .marco { background: linear-gradient(160deg, var(--t), var(--t2)); border-radius: 14px; } .album li { container-type: inline-size; }
+.album button { width: 100%; display: grid; justify-items: center; gap: 2px; padding: 18px 10px 12px; font: inherit; color: #fff; text-align: center; background: none; border: 0; border-radius: 14px; cursor: pointer; }
+.album button > b { margin-top: 8px; font-size: 16px; font-weight: 800; line-height: 1.15; } .album button > small { font-size: 14px; line-height: 1.2; }
+.ficha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; } .marco { padding: 22px 18px 16px; } .ficha h3 { margin: 0 0 8px; }
+.titulos { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 7px; margin-bottom: 12px; }
+.titulos button { min-height: 44px; padding: 4px 10px; font: inherit; font-size: 15px; font-weight: 700; line-height: 1.15; color: #fff; background: var(--t2); border: 2px solid transparent; border-radius: 10px; cursor: pointer; } .titulos button[aria-checked='true'] { background: var(--t); border-color: #fff; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .botones button { width: auto; padding-inline: 20px; }
+/* La pared de récords. */
+.pared { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 9px; }
+.pared li { min-width: 0; display: grid; align-content: start; gap: 3px; padding: 13px 15px; color: #fff; background: linear-gradient(150deg, var(--r), var(--r2)); border-radius: 12px; }
+.pared [data-c='verde'] { --r: #1f8a56; --r2: #0f4a2e; } .pared [data-c='rojo'] { --r: #a53a3a; --r2: #571c1c; } .pared [data-c='oro'] { --r: #96700f; --r2: #4a3606; } .pared [data-c='azul'] { --r: #2b67b8; --r2: #143460; }
+.pared small { font-size: 15px; font-weight: 700; line-height: 1.2; } .pared strong { font-size: 32px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .pared span { font-size: 14px; line-height: 1.25; }
+.ver { max-width: 460px; margin-bottom: 14px; } .ver > div > span { display: none; }
+@container (max-width: 560px) { .ficha { grid-template-columns: 1fr; justify-items: center; } .ficha > div:last-child { width: 100%; } }
+@container (max-height: 460px) { .pared strong { font-size: 26px; } .pared li { padding: 10px 13px; } .marco { padding: 16px 12px 10px; } .titulos button { min-height: 40px; } }

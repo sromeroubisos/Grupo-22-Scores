@@ -5,7 +5,7 @@
  */
 import { ASKED, capacity, GRADE, LAWN, people, PERMIT, sizeHolding, SIZES, turnout, type Ground } from '../data/ground.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
-import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, juegaDe, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf } from '../data/model.ts';
+import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, juegaDe, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf, worldly } from '../data/model.ts';
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
 import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, toPlayer, turnKids, youthTour, type Kid, type Nursery, type Youth } from './inferiores.ts';
@@ -37,7 +37,9 @@ export { price, salePrice };
 import { convertNoa, following, FORMAT, isNoa, noaZones, opening, regional, reIds, reTable } from './noa.ts';
 import { SCORES, shareOut, tallyOf } from './scorers.ts';
 import { NOMBRE, premiosDe, propios, IDEAL, type Premios } from './premios.ts';
-import { anotar as anotarRecords, pasaron, type Records, type Suyo } from './records.ts';
+import { congelar, enAlbum, pegar, type Recuerdo, type Titulo } from './album.ts';
+import { anotarPuntaje, puntaje } from './clima.ts';
+import { anotar as anotarRecords, pasaron, topes, type Records, type Suyo } from './records.ts';
 import { areaOf, LEAST, leagueById, ONE_ROUND, type OwnDivision, type SharedCup } from '../data/leagues.ts';
 import { inventClub } from '../data/invent.ts';
 import { plansFor, type Plan } from './caminos.ts';
@@ -142,7 +144,7 @@ export interface Career {
     /** La figura del club. */ fig?: Fig;
     /** Quién tenía el Ranfurly Shield al empezar el año. */ shield?: string;
     /** Desde qué división se juega por grupos regionales (`grupos.ts`), en qué grupo está o caería el club, y la temporada en la que se sumaron si ya estaba empezada: esa vez el club no baja. */ reg?: number; zona?: number; regIn?: number;
-    /** Los récords que no salen de otro lado. */ rec?: Records;
+    /** Los récords que no salen de otro lado. */ rec?: Records; /** Las cartas guardadas de recuerdo. */ album?: Recuerdo[];
     /** El Pie de los forwards ya es el de su puesto. */ foot?: 1;
     /** El club real que se dirige. Falta en las partidas de antes y en los clubes nuevos. */ from?: string; /** Cómo se llamaba el club al arrancar, si después cambió de nombre. */ cuna?: string;
     /** El playoff por el ascenso de una categoría regional, desde que terminan los grupos. */ asc?: { pairs: [string, string][]; byes: string[]; ko: Result[][]; out: string | null } | null;
@@ -1466,12 +1468,14 @@ export function advance(prev: Career, played: Played | null): Career {
         const hojas = played.planilla && Object.keys(played.planilla).length ? played.planilla : null;
         if (hojas && !r.nu) r.nu = tallyOf(hojas, r, ME);
         stepFigura(c, played, won);
-        const antes = suyos(c);
+        const antes = suyos(c), tantos = new Map((r.sc?.[home ? 0 : 1] ?? []).map((q) => [q[0], q[3]])); let mejor: { n: number; name: string; g: number } | null = null;
         for (const p of c.squad) {
             p.goals += played.goals[p.id] ?? 0;
             if (!played.ids.includes(p.id)) continue;
             p.pj++;
             const b = c.files[p.id]; if (hojas && b) { b.yr = sumar(b.yr, hojas[p.id]); b.st = sumar(b.st, hojas[p.id]); }
+            const hoja = hojas?.[p.id], g = played.goals[p.id] ?? 0, nota = hoja && b ? puntaje(c.sport, p, hoja, played.mins?.[p.id], g, tantos.get(p.id)) : null;
+            if (nota !== null) { b.ul = anotarPuntaje(b.ul, nota); if (nota > (mejor?.n ?? 0)) mejor = { n: nota, name: nameOf(p), g }; }
             if (played.injured?.includes(p.id) || rng.chance((0.012 + (100 - p.energy) * 0.0006) * (played.mins?.[p.id] ?? 1))) {
                 const out = Math.max(1, Math.round(rng.int(1, 6) * (1 - 0.13 * (c.fac.medico - 1))));
                 p.inj = out + 1; delete p.ban;
@@ -1487,7 +1491,8 @@ export function advance(prev: Career, played: Played | null): Career {
             if (c.staff.formador && p.age <= 21 && ovrIn(p.sk, p.pos) < p.pot && rng.chance(c.staff.formador * 0.09)) { grow(p, 1, roof(c)); c.news.push(`${nameOf(p)} dio un paso adelante: ${shownIn(c)(ovr(p))} de valoración.`); }
         }
         // Lo que se rompió hoy va primero entre las noticias.
-        if (!played.forfeit) c.news.unshift(...pasaron(c.sport, antes, suyos(c)), ...anotarRecords((c.rec ??= {}), c.sport, { season: c.season, racha: c.run.streak, my, his, rival: rival ? clubOf(c, rival).name : 'el rival', squad: c.squad }));
+        if (!played.forfeit) c.news.unshift(...pasaron(c.sport, antes, suyos(c)), ...anotarRecords((c.rec ??= {}), c.sport, { season: c.season, racha: c.run.streak, my, his, rival: rival ? clubOf(c, rival).name : 'el rival', squad: c.squad, mejor }));
+        else if (c.rec) delete c.rec.van;
     }
     for (const p of c.squad) { p.energy = clamp(Math.round(p.energy + recover(c, p)), 0, 100); if (p.inj > 0 && p.sel !== SRA && --p.inj === 0) { delete p.ban; if (p.sel) home(c, p, rng); } }
     if (c.cal[c.day + 1]) release(c);
@@ -1892,7 +1897,7 @@ export function nextSeason(prev: Career): Career {
         older(p, rng, base, need, roof(c));
         if (p.age < 35 || !rng.chance(0.3 + (p.age - 35) * 0.25)) return p;
         news.push(`${nameOf(p)} se retiró a los ${p.age}.`);
-        const l = legendOf(c, p, 'retiro'); if (l.yrs >= 2) c.byes.push(l);
+        const l = legendOf(c, p, 'retiro'); if (l.idol) alAlbum(c, p, 'idolo'); if (l.yrs >= 2) c.byes.push(l);
         if (worth(l)) c.legends = remember(c.legends, l);
         delete c.files[p.id];
         const at = born(c, rng);
@@ -2167,6 +2172,20 @@ export function legendOf(c: Career, p: Player, why: Legend['why']): Legend {
     const t = careerOf(c, p), from = c.files[p.id]?.since ?? c.season, to = c.closed?.n ?? c.season;
     return { id: p.id, name: nameOf(p), pos: p.pos, age: p.age, from, to, ...t, titles: trophies(c).filter((q) => q.n >= from && q.n <= to).length, why, idol: isIdol(t) };
 }
+/* ---------- el álbum ---------- */
+const recuerdo = (c: Career, p: Player, t: Titulo): Recuerdo => ({ p: congelar(amateurs(c) ? worldly(p) : p), k: c.you.kit, t, n: c.closed?.n ?? c.season, ...careerOf(c, p) });
+/** Un ídolo que se va queda en el álbum solo. Si ya tenía su carta, no se toca. */
+export function alAlbum(c: Career, p: Player, t: Titulo) { if (!enAlbum(c.album, p.id)) c.album = pegar(c.album, recuerdo(c, p, t)); }
+/** El título que se le propone, por lo que hizo. */
+export function tituloDe(c: Career, p: Player): Titulo {
+    if (isIdol(careerOf(c, p))) return 'idolo';
+    const top = topes(suyos(c)); if (top.g?.id === p.id || top.pj?.id === p.id) return 'record';
+    return p.id.startsWith('inf-') ? 'casa' : 'nada';
+}
+/** Guarda la carta de uno del plantel, o la pone al día sin cambiarle el título. */
+export function guardarCarta(prev: Career, id: string): Career { const p = prev.squad.find((q) => q.id === id); return p ? { ...prev, album: pegar(prev.album, recuerdo(prev, p, enAlbum(prev.album, id)?.t ?? tituloDe(prev, p))) } : prev; }
+export const titularCarta = (c: Career, id: string, t: Titulo): Career => ({ ...c, album: c.album?.map((q) => (q.p.id === id ? { ...q, t } : q)) });
+export const sacarCarta = (c: Career, id: string): Career => ({ ...c, album: c.album?.filter((q) => q.p.id !== id) });
 export const taken = (c: Career) => { const l = [...c.squad, ...c.market, ...(c.inf?.kids ?? []), ...(c.tr?.list ?? []).map((q) => q.p)]; return { lasts: new Set(l.map((p) => p.last)), fulls: new Set([...l, ...c.ex.map((q) => q.p)].flatMap((p) => [full(p), claveOf(p)])) }; };
 /** Saca a uno del plantel. Si era titular, entra el mejor que haya para el puesto. */
 export function drop(c: Career, i: number) {
@@ -2178,7 +2197,7 @@ export function drop(c: Career, i: number) {
 function leave(c: Career, p: Player, why: Legend['why'], rng: Rng, to?: string) {
     const l = legendOf(c, p, why), st = c.files[p.id]?.st, bio = { yrs: l.yrs, pj: l.pj, g: l.g, ...(st ? { st } : {}) };
     if (worth(l)) c.legends = remember(c.legends, l);
-    if (l.idol) c.fans = clamp(c.fans - 6, 0, 100);
+    if (l.idol) { alAlbum(c, p, 'idolo'); c.fans = clamp(c.fans - 6, 0, 100); }
     drop(c, c.squad.findIndex((q) => q.id === p.id)); delete c.files[p.id];
     const near = leagueOf(c).filter((id) => id !== ME), club = to ?? rng.pick(near);
     c.ex = [...c.ex, { p: { ...p, energy: 100, inj: 0, pj: 0, goals: 0 }, club, season: l.to, bio }].slice(-10);

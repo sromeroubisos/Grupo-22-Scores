@@ -13,3 +13,6 @@
 .jugadas button[aria-pressed='true'] { background: var(--me); border-color: var(--gold); } .jugadas strong { font-size: 16px; line-height: 1.15; } .jugadas small { font-size: 13px; line-height: 1.2; color: var(--dim); }
 @container (max-width: 620px) { .premios .cuatro, .jugadas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .premios .ideal { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container (max-height: 460px) { .premios, .jugadas { gap: 9px; } .cuatro li { padding: 9px 8px; gap: 3px; } .cuatro strong { font-size: 18px; } .ideal b { font-size: 12.5px; } .ideal small { font-size: 12px; } .ideal small span { display: none; } .premios .ideal { row-gap: 6px; } }
+/* El equipo ideal en vivo: los propios con marco dorado y el lugar que todavía no tiene a nadie. */
+.premios .ideal li[data-me] { box-shadow: inset 0 0 0 2px var(--gold); } .carta[data-nadie] { border: 2px dashed var(--line); border-radius: 8px; }
+.arriba > p { margin: 0; }

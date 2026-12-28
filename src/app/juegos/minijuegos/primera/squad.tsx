@@ -3,10 +3,13 @@
 
 import { useState, type ReactNode } from 'react';
 import { awayWord, boardName, juegaDe, leido, nameOf, ovr, ovrAt, POS_LABEL, slotsOf, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import type { Cielo as Tipo } from '@/features/primera/season/clima';
+import { Cielo } from './Clima';
 import { useEscala } from './escala';
 import { CartaChica, type CardOf } from './PackOpening';
 import Puesto from './Puesto';
 import { Shirt } from './Shirt';
+import q2 from './clima.module.css';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -29,15 +32,15 @@ export function PlayerName({ p, onSave }: { p: Player; onSave: (first: string, l
 }
 
 /** El equipo: los titulares sobre la cancha y los suplentes al costado. Lo usan Mi Club y el editor de equipos. */
-export function TeamBoard({ cartas, sport, formation, squad, kit, female, sel, onTap, onClear, blocked, live, day, children }: { /** Cada uno con su carta, en vez de la camiseta. */ cartas?: CardOf; sport: Sport; formation: string; squad: Player[]; kit: Kit; female?: boolean; /** El lugar elegido, o -1. */ sel: number; onTap: (i: number) => void; onClear?: () => void; blocked?: (i: number) => boolean; /** Muestra cansancio, lesiones y suspensiones. */ live?: boolean; /** Cuántos entran en la planilla del partido, si hay más gente. */ day?: number; /** Lo que va arriba del banco. */ children?: ReactNode }) {
-    const slots = slotsOf(sport, formation), S = slots.length, see = useEscala();
+export function TeamBoard({ cielo, cartas, sport, formation, squad, kit, female, sel, onTap, onClear, blocked, live, day, children }: { /** Cómo viene cada uno, si hay con qué saberlo. */ cielo?: (p: Player) => Tipo | undefined; /** Cada uno con su carta, en vez de la camiseta. */ cartas?: CardOf; sport: Sport; formation: string; squad: Player[]; kit: Kit; female?: boolean; /** El lugar elegido, o -1. */ sel: number; onTap: (i: number) => void; onClear?: () => void; blocked?: (i: number) => boolean; /** Muestra cansancio, lesiones y suspensiones. */ live?: boolean; /** Cuántos entran en la planilla del partido, si hay más gente. */ day?: number; /** Lo que va arriba del banco. */ children?: ReactNode }) {
+    const slots = slotsOf(sport, formation), S = slots.length, see = useEscala(), ve = (p: Player) => { const t = cielo?.(p); return t === 'nubes' ? undefined : t; };
     return <div className={k.team}>
         <div className={k.pitch} data-cartas={!!cartas || undefined} data-seven={S === 7 || undefined} role="group" aria-label="Titulares" onClick={(e) => { if (e.target === e.currentTarget) onClear?.(); }}>{slots.map((q, j) => {
             const p = squad[j], v = see(ovrAt(p, q.pos)), off = !juegaDe(p, q.pos), low = !!live && !p.inj && p.energy < 60, hurt = !!live && !!p.inj;
             return <button key={j} type="button" aria-pressed={sel === j} disabled={blocked?.(j)} style={{ left: `${7 + q.x * 88}%`, top: `${S === 7 ? Math.min(84, 50 + q.z * 60) : 50 + q.z * 44}%` }} onClick={() => onTap(j)} aria-label={`${nameOf(p)}, ${POS_LABEL[q.pos]}, ${v}${off ? ', fuera de puesto' : ''}${low ? ', cansado' : ''}${hurt ? `, ${p.sel === 'SRA' ? 'en el Super Rugby Américas' : p.sel ? 'con su selección' : p.ban ? 'con suspensión' : 'con lesión'}, ${p.inj} ${p.inj === 1 ? 'fecha' : 'fechas'} afuera` : ''}`}>
-                {cartas ? <i className={k.enCarta}><CartaChica c={cartas} p={p} v={v} off={off} /></i> : <><Shirt kit={kit} female={female} sport={sport} size={60} back={sport === 'rugby'} number={sport === 'rugby' ? j + 1 : undefined} /><b data-off={off || undefined}>{v}</b></>}<span translate="no">{boardName(p)}</span>{low && <Energy p={p} />}{hurt && <em>{p.sel === 'SRA' ? 'SRA' : p.sel ? 'Selec.' : p.ban ? 'Susp.' : 'Lesión'} {p.inj}</em>}</button>;
+                {cartas ? <i className={k.enCarta}><CartaChica c={cartas} p={p} v={v} off={off} /></i> : <><Shirt kit={kit} female={female} sport={sport} size={60} back={sport === 'rugby'} number={sport === 'rugby' ? j + 1 : undefined} /><b data-off={off || undefined}>{v}</b></>}<span translate="no">{boardName(p)}</span>{low && <Energy p={p} />}{hurt && <em>{p.sel === 'SRA' ? 'SRA' : p.sel ? 'Selec.' : p.ban ? 'Susp.' : 'Lesión'} {p.inj}</em>}{ve(p) && <span className={q2.enCancha}><Cielo de={ve(p)!} size={14} solo /></span>}</button>;
         })}</div>
         <div className={k.bench}><div className={k.benchHead}>{children}</div>
-            <ul aria-label="Suplentes" data-cartas={!!cartas || undefined}>{squad.slice(S).map((q, n) => <li key={q.id}><button type="button" aria-pressed={sel === S + n} disabled={blocked?.(S + n)} onClick={() => onTap(S + n)}>{cartas && <i className={k.enCarta}><CartaChica c={cartas} p={q} v={see(ovr(q))} /></i>}{!cartas && <b>{see(ovr(q))}</b>}<span>{nameOf(q)}<small><Puesto p={q} /> · {day && S + n >= day ? 'afuera de los ' + day : `${q.age} años`}</small></span>{live && (q.inj || q.energy < 80) && <Energy p={q} />}</button></li>)}</ul></div>
+            <ul aria-label="Suplentes" data-cartas={!!cartas || undefined}>{squad.slice(S).map((q, n) => <li key={q.id}><button type="button" aria-pressed={sel === S + n} disabled={blocked?.(S + n)} onClick={() => onTap(S + n)}>{cartas && <i className={k.enCarta}><CartaChica c={cartas} p={q} v={see(ovr(q))} /></i>}{!cartas && <b>{see(ovr(q))}</b>}<span>{nameOf(q)}{ve(q) && <span className={q2.enBanco}><Cielo de={ve(q)!} size={17} solo /></span>}<small><Puesto p={q} /> · {day && S + n >= day ? 'afuera de los ' + day : `${q.age} años`}</small></span>{live && (q.inj || q.energy < 80) && <Energy p={q} />}</button></li>)}</ul></div>
     </div>;
 }

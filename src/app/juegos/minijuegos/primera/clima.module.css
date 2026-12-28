@@ -1,0 +1,16 @@
+/* El clima de cada jugador: el dibujo, la lista del plantel y los puntajes de la ficha. */
+.cielo { display: block; flex: none; fill: none; }
+.arriba { margin: 10px 0 12px; } .arriba p { margin: 0; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.lista button { width: 100%; min-height: 50px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 12px; font: inherit; color: inherit; text-align: left; background: var(--card); border: 0; border-radius: 10px; cursor: pointer; }
+.lista b { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; } .lista small { font-size: 14px; line-height: 1.2; color: var(--dim); }
+.lista em { font-style: normal; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; } .lista em[data-up] { color: var(--ok); } .lista em[data-down] { color: var(--bad); }
+.puntajes { margin-bottom: 14px; } .puntajes p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; font-size: 16px; line-height: 1.25; } .puntajes p span { color: var(--dim); }
+.puntajes ol { list-style: none; height: 92px; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 46px); gap: 5px; }
+.puntajes li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; } .puntajes small { font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--dim); } .puntajes i { width: 100%; height: calc((100% - 17px) * var(--v)); flex: none; background: var(--up); border-radius: 4px 4px 0 0; }
+.puntajes li[data-hoy] i { background: var(--gold); } .puntajes li[data-hoy] small { color: var(--ink); font-weight: 800; }
+/* Sobre la carta en la cancha, arriba a la derecha; en el banco, al lado del nombre. */
+.enCancha { position: absolute; top: -4px; right: 8px; z-index: 1; display: block; padding: 2px; background: #0c1410; border-radius: 50%; } .enCancha .cielo { width: 15px !important; height: 15px !important; }
+.enBanco { display: inline-block; margin-left: 5px; vertical-align: -3px; }
+@container (max-width: 700px) { .enCancha { right: 2px; } }
+@container (max-height: 460px) { .puntajes { margin-bottom: 8px; } .puntajes ol { height: 66px; } .puntajes p { font-size: 14px; } }

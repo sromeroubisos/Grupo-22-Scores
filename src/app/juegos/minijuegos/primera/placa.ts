@@ -27,10 +27,13 @@ const VAR = /var\((--[\w-]+)(?:,((?:[^()]|\([^()]*\))*))?\)/g;
 /** La carta que está en pantalla, dibujada en la placa: fondo, foto, borde y puntaje. */
 async function carta(g: CanvasRenderingContext2D, el: HTMLElement, x: number, y: number, w: number): Promise<boolean> {
     try {
-        const [a, b] = el.querySelectorAll('svg'), face = el.querySelector('canvas'), vale = el.querySelector('b'), box = el.getBoundingClientRect(), k = w / box.width, h = w * 1.4;
+        const [a, b] = el.querySelectorAll('svg'), face = el.querySelector('canvas'), vale = el.querySelector('b'), box = el.getBoundingClientRect(), k = w / box.width, h = w * 1.4, letras = [...el.querySelectorAll<HTMLElement>('b, small')], entera = letras.length > 1;
         const fondo = await dibujo(a, ''), borde = await dibujo(b, a.querySelector('clipPath')?.outerHTML ?? ''); g.drawImage(fondo, x, y, w, h);
-        if (face?.dataset.ok) { const r = face.getBoundingClientRect(), fx = x + (r.left - box.left) * k, fy = y + (r.top - box.top) * k, fw = r.width * k, fh = r.height * k; g.save(); g.beginPath(); g.rect(fx, fy - fh, fw * 0.85, fh * 2); g.clip(); g.drawImage(face, fx, fy, fw, fh); g.restore(); }
-        g.drawImage(borde, x, y, w, h); if (vale) { const v = getComputedStyle(vale); g.textAlign = 'left'; g.fillStyle = v.color; g.font = `900 ${w * 0.3}px ${v.fontFamily}`; g.fillText(vale.textContent ?? '', x + w * 0.08, y + h * 0.09 + w * 0.25); }
+        if (face?.dataset.ok) { const r = face.getBoundingClientRect(), fx = x + (r.left - box.left) * k, fy = y + (r.top - box.top) * k, fw = r.width * k, fh = r.height * k; g.save(); g.beginPath(); g.rect(entera ? x + w * 0.012 : fx, fy - fh, entera ? w * 0.976 : fw * 0.85, fh * 2); g.clip(); g.drawImage(face, fx, fy, fw, fh); g.restore(); }
+        g.drawImage(borde, x, y, w, h);
+        // La carta entera lleva también el nombre y el puesto: cada texto va donde se lo ve.
+        if (entera) for (const e of letras) { const v = getComputedStyle(e), q = e.getBoundingClientRect(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = v.color; g.font = `${v.fontWeight} ${parseFloat(v.fontSize) * k}px ${v.fontFamily}`; g.fillText(e.textContent ?? '', x + (q.left + q.width / 2 - box.left) * k, y + (q.top + q.height / 2 - box.top) * k, w * 0.9); }
+        else if (vale) { const v = getComputedStyle(vale); g.textAlign = 'left'; g.fillStyle = v.color; g.font = `900 ${w * 0.3}px ${v.fontFamily}`; g.fillText(vale.textContent ?? '', x + w * 0.08, y + h * 0.09 + w * 0.25); }
         return true;
     } catch { return false; }
 }
@@ -53,6 +56,16 @@ export async function placa(q: Placa): Promise<Blob | null> {
         texto(g, `${p.n}. ${p.name}`, x, y + 226, max, 30, 800, p.mio ? GOLD : INK, 'center'); texto(g, p.club, x, y + 251, max, 21, 600, DIM, 'center');
     }
     texto(g, 'Primera · G22 Scores', W / 2, H - 28, W - 120, 28, 700, DIM, 'center');
+    return new Promise((ok) => cv.toBlob(ok, 'image/png'));
+}
+/** Una carta del álbum, sola y en grande. */
+export async function placaCarta(q: { carta: HTMLElement | null; name: string; titulo: string; club: string; sub: string; dato: string; kit: Kit }): Promise<Blob | null> {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), el = q.carta?.querySelector<HTMLElement>('[data-tier]'); if (!g || !el) return null;
+    try { await document.fonts.ready; } catch { /* con la letra que haya */ }
+    const cs = getComputedStyle(q.carta!), f = g.createLinearGradient(0, 0, W, H); f.addColorStop(0, cs.getPropertyValue('--t').trim() || '#134a33'); f.addColorStop(1, cs.getPropertyValue('--t2').trim() || '#0b2e20'); g.fillStyle = f; g.fillRect(0, 0, W, H);
+    await fotos([el]); const w = 560; if (!await carta(g, el, (W - w) / 2, 130, w)) ficha(g, q.kit, W / 2, 480, 200, true);
+    g.textBaseline = 'alphabetic'; texto(g, q.name, W / 2, 1035, W - 120, 104, 900, INK, 'center'); if (q.titulo) texto(g, q.titulo, W / 2, 1105, W - 120, 54, 800, GOLD, 'center');
+    texto(g, `${q.club} · ${q.sub}`, W / 2, 1175, W - 120, 38, 700, INK, 'center'); texto(g, q.dato, W / 2, 1230, W - 120, 38, 700, INK, 'center'); texto(g, 'Primera · G22 Scores', W / 2, H - 28, W - 120, 28, 700, INK, 'center');
     return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }
 /** La manda por donde la persona elija; si el dispositivo no puede, la guarda. */

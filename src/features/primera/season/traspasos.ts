@@ -9,7 +9,7 @@
 import { clamp, locally, worldly, type Player, nameOf, claveOf } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
 import { askRange, cardOf, HOURS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
-import { amateurs, copy, drop, freshCards, join, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
+import { alAlbum, amateurs, copy, drop, freshCards, join, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
@@ -49,7 +49,7 @@ function bye(c: Career, q: Offer) {
     if (!q.bio) return;
     const l = legendOf({ ...c, files: { ...c.files, [q.p.id]: q.bio } }, q.p, 'venta');
     if (worth(l)) c.legends = remember(c.legends, l);
-    if (l.idol) c.fans = clamp(c.fans - 6, 0, 100);
+    if (l.idol) { const d = { ...c, files: { ...c.files, [q.p.id]: q.bio } }; alAlbum(d, q.p, 'idolo'); c.album = d.album; c.fans = clamp(c.fans - 6, 0, 100); }
 }
 /** Lo que entra por la venta rápida. */
 export const quickValue = (q: Offer) => Math.min(q.cap ?? Infinity, saleValue(q.p, q.bio));

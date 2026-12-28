@@ -5,6 +5,7 @@ import type { MatchTeam } from '@/features/primera/data/model';
 import type { Match } from '@/features/primera/match/core';
 import type { Career } from '@/features/primera/season/club';
 import { DATOS, destacados, leer, ROTULO } from '@/features/primera/season/cuenta';
+import { Puntajes } from './Clima';
 import { Crest, Radio } from './ui';
 import s from './game.module.css';
 import n from './numeros.module.css';
@@ -20,7 +21,7 @@ export function Numeros({ c, id }: { c: Career; id: string }) {
     if (!all) return <p className={s.note}>Todavía no tiene números. Se suman en los partidos que jugás: los simulados no cuentan.</p>;
     // En su primer año las dos columnas dirían lo mismo.
     const cols = [...(year ? [{ t: 'Este año', q: year }] : []), ...(year?.n === all.n ? [] : [{ t: 'En el club', q: all }])];
-    return <><table className={n.tabla}>
+    return <><Puntajes l={b?.ul} /><table className={n.tabla}>
         <thead><tr><td />{cols.map((q) => <th key={q.t} scope="col">{q.t}</th>)}</tr></thead>
         <tbody>
             <tr><th scope="row">Partidos contados</th>{cols.map((q) => <td key={q.t}>{miles(q.q.n)}</td>)}</tr>
