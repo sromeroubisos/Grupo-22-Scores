@@ -1843,6 +1843,16 @@ export function toEven(prev: Career): Career {
     c.news = ['Todas las regiones quedaron a la par. Tu plantel, tus créditos y tus sobres siguen con vos.']; c.rng = rng.state;
     return c;
 }
+/** Las épocas de un club, como las camadas: cada uno sube y baja `amp` puntos en ciclos de `years` a `years + more - 1` temporadas. `wear`: lo que gasta cada título seguido. `amateur`: hasta dónde llega persiguiéndote un club que no paga. */
+const CICLO = { years: 7, more: 6, amp: 4, pull: 0.35, wear: 2, most: 6, amateur: 5 };
+/** Cómo le toca estar a ese club en esa temporada, contra su nivel de siempre. Cada uno va con su paso. */
+const moment = (id: string, season: number) => { const h = hashSeed(`epoca:${id}`), years = CICLO.years + (h % CICLO.more); return CICLO.amp * Math.sin((2 * Math.PI * (season + ((h >>> 8) % years))) / years); };
+/** Cuántas ligas seguidas viene ganando, contando la que termina. */
+function titles(c: Career, id: string): number {
+    const l = [...c.history, ...(c.closed ? [c.closed] : [])]; let n = 0;
+    while (n < l.length && l[l.length - 1 - n].rec?.liga.w[0] === id) n++;
+    return n;
+}
 export function nextSeason(prev: Career): Career {
     if (!prev.closed) return prev;
     let c = copy(prev); endDraft(c); const rng = rngFromState(c.rng), news: string[] = []; let ended: string[][] | undefined;
@@ -1890,8 +1900,14 @@ export function nextSeason(prev: Career): Career {
         turnLadder(c, c.region ?? 'ar', prev.divs.map((_, i) => [...(i === prev.div ? [order(standings(prev))] : []), ...rest.filter((t) => t.group === 'tuya' && t.tier === i && !t.knockout).map((t) => order(t.rows))]), c.divs, rng);
         for (const [r, now] of Object.entries(c.mundo!).sort(([a], [b]) => a.localeCompare(b))) turnLadder(c, r as Region, worldOf(prev)[r as Region]!.map((ids, k) => [rest.find((t) => t.id === `mundo-${r}-${k}`)?.rows.map((q) => q.id) ?? ids]), now!, rng);
     } else for (const id of [...c.divs.flat(), ...c.cont]) if (id !== ME) {
-        const top = c.cont.includes(id), chase = leagueOf(c).includes(id) ? clamp((mine - levelOf(c, id)) * (top ? 0.3 : 0.25), 0, 3) : 0, base = baseLevel(c, id), was = c.adj[id] ?? 0;
-        c.adj[id] = clamp(was + rng.normal(0.1, 1.3) + chase, -6, Math.max(-6, Math.min(Math.max(26, was), (top ? 99 : 97) - base)));
+        const top = c.cont.includes(id), am = !!c.real && isAmateur(c.sport, id), base = baseLevel(c, id), was = c.adj[id] ?? 0;
+        // Un club amateur no sale a comprar: te persigue con lo que le dan las juveniles, la mitad y hasta un techo.
+        const chase = leagueOf(c).includes(id) && !(am && was >= CICLO.amateur) ? clamp((mine - levelOf(c, id)) * (top ? 0.3 : 0.25), 0, 3) * (am ? 0.5 : 1) : 0;
+        // Mi Club sigue como estaba: lo de las épocas y el desgaste es del Modo carrera, con las ligas reales.
+        if (!c.real) { c.adj[id] = clamp(was + rng.normal(0.1, 1.3) + chase, -6, Math.max(-6, Math.min(Math.max(26, was), (top ? 99 : 97) - base))); continue; }
+        // Todo club tiene épocas: tira hacia el momento que le toca, y repetir título lo gasta. Si te está persiguiendo, afloja mucho menos.
+        const pull = (moment(id, c.season + 1) - was) * CICLO.pull, next = was + (chase > 0 && pull < 0 ? pull * 0.3 : pull) + rng.normal(0, 1.2) + chase - Math.min(CICLO.most, titles(prev, id) * CICLO.wear);
+        c.adj[id] = clamp(next, -8, Math.max(-8, Math.min(Math.max(am ? CICLO.amateur : 26, was), (top ? 99 : 97) - base)));
     }
     if (c.closed!.aw) delete c.closed!.aw.xv;
     c.history.push(c.closed!); c.history.slice(0, -KEEP_YEARS).forEach((h) => { delete h.rec; });
