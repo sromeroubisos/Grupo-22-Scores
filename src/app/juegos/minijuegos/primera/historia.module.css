@@ -9,3 +9,4 @@
 @container (max-width: 560px) { .box { grid-template-columns: 1fr; } }
 /* Las solapas van en el renglón del título, al lado de cerrar: así la cancha no pierde alto. */
 .tabs { position: absolute; z-index: 1; top: 6px; right: 62px; margin: 0; } @container (max-height: 460px) { .tabs { top: 3px; } }
+.box .pica { grid-column: 1 / -1; margin: 0; padding: 8px 12px; font-weight: 700; background: var(--card); border-radius: 9px; }

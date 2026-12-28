@@ -9,6 +9,7 @@ import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, 
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
 import { conferencia, PROMESA, type Momento } from './prensa.ts';
+import { cuentaDe, estudiada, estudioDe, recordar, REVANCHA, type Cuenta, type Estudio, type Memoria } from './pica.ts';
 import { figuraDe, LLAMADOS, rompio, type Jugo } from './jornada.ts';
 import { BET_EVERY, BETS, divisionsOf, openKids, openLevels, push, RISE_AGE, WIDE, toPlayer, turnKids, youthTour, divisionOf, ovrGrow, type Molde, type Kid, type Nursery, type Youth, SUBEN, RITMO, RITMO_AGE } from './inferiores.ts';
 import { completar } from './planteles.ts';
@@ -127,7 +128,7 @@ export interface Career {
     /** Los diez de la Liga Continental, en las temporadas empezadas cuando existía. */ cont: string[]; /** La Copa Continental de Mi Club, la juegue o no el club. */ conti?: Conti;
     /** Contrato e historial de cada uno del plantel, por id. */ files: Record<string, Bio>;
     /** Los que ya no están. */ legends: Legend[]; /** Despedidas por mostrar. */ byes: Legend[]; /** Los que juegan en otro club. */ ex: Ex[];
-    /** Ganados, empatados y perdidos contra cada rival, desde siempre. */ h2h: Record<string, [number, number, number]>;
+    /** Ganados, empatados y perdidos contra cada rival, desde siempre. */ h2h: Record<string, [number, number, number]>; /** De qué se acuerda cada rival. */ memo?: Memoria;
     /** Quien dirige y su relación con la jefatura, en el Modo carrera. Falta en las partidas de antes: ahí nadie lo despide. */ dt?: Manager;
     bid: Bid | null; /** Confianza de la dirigencia, de 0 a 100. */ trust: number; /** Fichajes hechos en la temporada. */ signed: number;
     works: Record<Work, number>; /** La obra en marcha. */ site: { id: Build; left: number } | null;
@@ -407,9 +408,13 @@ export function facing(c: Career, id: string): number {
     const me = id === ME ? v : levelOf(c, ME);
     return handicapped(c) && me > v && leagueOf(c).includes(id) ? Math.max((v + me) / 2, me - LEAD) : v - thin(c, id);
 }
+/** La cuenta pendiente con un rival, y qué le estudió a tu club. */
+export const cuenta = (c: Career, id: string): Cuenta | null => cuentaDe(c.memo, id, c.season, c.sport);
+export const estudio = (c: Career, id: string): Estudio | null => estudioDe(c.memo, id);
 /** El rival como llega hoy: sin los que están en el Super Rugby Américas. */
 export function dayTeam(c: Career, id: string, level?: number): MatchTeam {
     const t = teamFor(c, id, level), l = id === ME ? [] : lent(c, id, t.players);
+    if (id !== ME) t.tactics = estudiada(t.tactics, estudio(c, id));
     return l.length ? { ...t, players: without(t.players, l.map(full), id, c.gender, countryOf(id, clubOf(c, id).group), SUB_GAP) } : t;
 }
 /** Quiénes de ese plantel están hoy con su franquicia. */
@@ -521,7 +526,7 @@ export function asumir(prev: Career, next: Career, id: string, league: string | 
         if (next.draft && canDraft(c)) c.draft = { on: next.draft.on, ...(next.draft.gone ? { gone: next.draft.gone } : {}) };
         fijarModo(c);
     }
-    c.season = next.season; c.history = []; c.closed = null; c.dt = dt; c.trust = 60; if (next.palm) c.palm = swapIds(next.palm, to); if (next.vidas) c.vidas = swapIds(next.vidas, to); if (next.pago) c.pago = next.pago;
+    c.season = next.season; c.history = []; c.closed = null; c.dt = dt; c.trust = 60; if (next.palm) c.palm = swapIds(next.palm, to); if (next.vidas) c.vidas = swapIds(next.vidas, to); delete c.memo; if (next.pago) c.pago = next.pago;
     c.files = Object.fromEntries(c.squad.map((p, i) => [p.id, { since: c.season, yrs: 0, pj: 0, g: 0, end: c.season + (i % 3), was: ovr(p) }]));
     openSeason(c, rng); if (c.am) abrir(c, true); c.news = [`${dt.name} es el nuevo manager de ${c.you.name}.`, ...c.news]; c.rng = rng.state;
     return c;
@@ -1529,7 +1534,7 @@ export function advance(prev: Career, played: Played | null): Career {
         if (c.credits < 0) c.news.push(`El club debe ${-c.credits} créditos. Hasta que no los cubras, no podés ${c.am ? 'hacer obras' : 'fichar'}.`);
         if (played.note) c.news.push(played.note);
         if (rival && !isForeign(rival)) {
-            const h = c.h2h[rival] ?? [0, 0, 0]; h[won ? 0 : my === his ? 1 : 2]++; c.h2h[rival] = h;
+            const h = c.h2h[rival] ?? [0, 0, 0]; h[won ? 0 : my === his ? 1 : 2]++; c.h2h[rival] = h; if (!played.forfeit) saldar(c, prev, rival, my - his, won);
             if (rival === derby && my !== his) { c.fans = clamp(c.fans + (won ? 6 : -6), 0, 100); c.news.push(`${won ? 'Ganaste' : 'Perdiste'} el clásico. En el historial van ${h[0]} a ${h[2]}${h[1] ? `, con ${h[1]} ${h[1] === 1 ? 'empate' : 'empates'}` : ''}.`); }
         }
         // Cuanto más contenta, más pide: llenar la cancha cuesta y perder ahí se paga doble.
@@ -1632,7 +1637,7 @@ function momentos(c: Career, r: Result | undefined): Momento[] {
     const l: Momento[] = [], m = nextMatch(c), derby = derbyOf(c), sc = scene(c), rows = c.div >= 0 ? standings(c) : [], at = rows.findIndex((q) => q.id === ME), liga = c.cal[c.day]?.k === 'liga';
     if (m?.knockout) l.push(c.cal[c.day].k === 'copa' && c.cup.pairs.length === 1 ? 'final' : 'playoff');
     if (c.dt?.aviso && !c.dt.fuera) l.push('reto');
-    if (derby && m?.rival === derby) l.push('clasico');
+    if (derby && m?.rival === derby) l.push('clasico'); else if (m) { const q = cuenta(c, m.rival); if (q) l.push(q.tuya ? 'revancha' : 'espina'); }
     if (r) {
         const mio = r.h === ME ? r.hs - r.as : r.as - r.hs, vs = r.h === ME ? r.a : r.h, rugby = c.sport === 'rugby';
         if (derby && vs === derby && mio) l.push(mio > 0 ? 'clasico-si' : 'clasico-no');
@@ -1645,7 +1650,7 @@ function momentos(c: Career, r: Result | undefined): Momento[] {
 /** La conferencia de prensa de hoy, si hay. Lo que ya estaba abierto y toca hoy va primero. */
 function hablar(c: Career, rng: Rng, r: Result | undefined): boolean {
     const sc = scene(c); if (c.threads.some((t) => t.day && ripeNow(t, sc) && alive(t, sc))) return false;
-    const l = momentos(c, r), antes = l.some((m) => m === 'final' || m === 'playoff' || m === 'clasico'), rival = antes ? nextMatch(c)?.rival : r && (r.h === ME ? r.a : r.h);
+    const l = momentos(c, r), antes = l.some((m) => m === 'final' || m === 'playoff' || m === 'clasico' || m === 'revancha' || m === 'espina'), rival = antes ? nextMatch(c)?.rival : r && (r.h === ME ? r.a : r.h);
     // La que habla del próximo rival y la que habla del que pasó no se mezclan: si las dos valen, va la del próximo.
     const ask = conferencia(rng, sc, antes ? l.filter((m) => m !== 'clasico-si' && m !== 'clasico-no') : l, rival, c.prensa); if (!ask) return false;
     c.ask = ask; c.prensa = c.day; c.asked.push(ask.id); c.recent = [...c.recent, ask.id].slice(-20);
@@ -1656,6 +1661,13 @@ function cobrar(c: Career, played: Played) {
     delete c.promete; const r = played.result, dif = !r || played.forfeit ? -1 : r.h === ME ? r.hs - r.as : r.as - r.hs, si = dif > 0 || (!dif && !!r && !!nextMatch(c)?.knockout && winnerOf(r) === ME), q = si ? PROMESA.si : PROMESA.no;
     c.fans = clamp(c.fans + q.fans, 0, 100); c.trust = clamp(c.trust + q.trust, 0, 100);
     c.news.push(si ? 'Prometiste ganar y ganaste. La gente lo cantó hasta tarde.' : 'Prometiste ganar y no se pudo. La frase volvió a salir, ahora en contra.');
+}
+/** El rival se acuerda de este partido, y si había una cuenta pendiente, se salda. */
+function saldar(c: Career, prev: Career, rival: string, dif: number, won: boolean) {
+    const q = cuenta(prev, rival), gano = won ? 1 : dif < 0 || nextMatch(prev)?.knockout ? -1 : 0, name = clubOf(c, rival).name;
+    if (q?.tuya && gano > 0) { c.fans = clamp(c.fans + REVANCHA.si.fans, 0, 100); c.trust = clamp(c.trust + REVANCHA.si.trust, 0, 100); c.news.push(`Te sacaste la espina con ${name}. La gente lo esperaba.`); }
+    else if (q && !q.tuya && gano < 0) { c.fans = clamp(c.fans + REVANCHA.no.fans, 0, 100); c.news.push(`${name} se tomó revancha.`); }
+    c.memo = recordar(c.memo, rival, { n: c.season, dif, gano, ko: !nextMatch(prev)?.knockout ? 0 : prev.cal[prev.day].k === 'copa' && prev.cup.pairs.length === 1 ? 2 : 1 }, prev.tactics);
 }
 /** Deja un título para festejar. */
 function crown(c: Career, kind: Party['kind'], title: string, prize: number, played?: Played) {

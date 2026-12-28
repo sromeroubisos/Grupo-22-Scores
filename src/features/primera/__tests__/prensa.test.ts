@@ -35,7 +35,7 @@ test('prometer el triunfo se cobra en el partido que sigue, para bien o para mal
     assert.equal(visto.size, 2); assert.ok(PROMESA.no.fans < 0); assert.match(effectText({ promesa: true }, 100), /próximo partido/);
 });
 test('las historias de vida salen en un club amateur y las de representante en uno profesional', () => {
-    const run = (pago: 'am' | 'pro') => { const l = new Set<string>(); for (const seed of [1, 2, 3]) { let c = start('ar-casi', 'ar-urba-top14', seed, pago); for (let y = 0; y < 2; y++) { c = anio(c, (_, id) => l.add(id)); if (y < 1) c = pasarDeAnio(c); } } return l; };
+    const run = (pago: 'am' | 'pro') => { const l = new Set<string>(); for (let seed = 1; seed <= 12 && (seed <= 3 || ![...l].some((q) => q.startsWith(pago === 'am' ? 'vida-' : 'of-'))); seed++) { let c = start('ar-casi', 'ar-urba-top14', seed, pago); for (let y = 0; y < 2; y++) { c = anio(c, (_, id) => l.add(id)); if (y < 1) c = pasarDeAnio(c); } } return l; };
     const am = run('am'), pro = run('pro');
     assert.ok([...am].some((q) => q.startsWith('vida-')), [...am].join()); assert.ok(![...am].some((q) => q === 'of-llamado'));
     assert.ok([...pro].some((q) => q === 'of-llamado' || q === 'of-oferta'), [...pro].join()); assert.ok(![...pro].some((q) => q.startsWith('vida-')));

@@ -2,6 +2,7 @@
  * La copia de seguridad de un club: un texto que se guarda en un archivo o se copia, y que se revisa entero antes
  * de aceptarlo. Sin servidor. Puro: la pantalla se ocupa del archivo y del portapapeles.
  */
+import { soundMemoria } from './pica.ts';
 import { GRUPOS, LEVELS, PER } from './grupos.ts';
 import { soundFig } from './figura.ts';
 import { hashSeed } from '../../career/engine/random.ts';
@@ -77,7 +78,7 @@ export function sound(c: Career): boolean {
     if (!bios.every((b) => !b || (sana(b.yr) && sana(b.st) && sana(b.ul)))) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
     if (!soundManager(c.dt)) return false;
-    if (!soundVidas(c.vidas) || (c.prensa !== undefined && !Number.isFinite(c.prensa)) || (c.promete !== undefined && c.promete !== 1)) return false;
+    if (!soundVidas(c.vidas) || !soundMemoria(c.memo) || (c.prensa !== undefined && !Number.isFinite(c.prensa)) || (c.promete !== undefined && c.promete !== 1)) return false;
     if (!soundPalmares(c.palm) || !soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.cup.seeds !== undefined && !ids(c.cup.seeds)) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;

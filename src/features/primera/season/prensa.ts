@@ -7,8 +7,8 @@ import type { Ask, Dilemma, Effect, Option, Scene } from './decisions.ts';
 
 const one = (fx: Effect, text: string): Option['out'] => [{ w: 1, fx, text }];
 /** De qué se habla, del más grande al más chico. Sin nada de esto, preguntan por un jugador. */
-export type Momento = 'final' | 'playoff' | 'reto' | 'clasico' | 'clasico-si' | 'clasico-no' | 'paliza' | 'por-poco' | 'mal' | 'bien' | 'punta' | 'fondo';
-const ORDEN: Momento[] = ['final', 'reto', 'clasico', 'playoff', 'clasico-si', 'clasico-no', 'paliza', 'mal', 'por-poco', 'fondo', 'bien', 'punta'];
+export type Momento = 'final' | 'playoff' | 'revancha' | 'espina' | 'reto' | 'clasico' | 'clasico-si' | 'clasico-no' | 'paliza' | 'por-poco' | 'mal' | 'bien' | 'punta' | 'fondo';
+const ORDEN: Momento[] = ['final', 'reto', 'clasico', 'playoff', 'revancha', 'espina', 'clasico-si', 'clasico-no', 'paliza', 'mal', 'por-poco', 'fondo', 'bien', 'punta'];
 /** Cada cuántas fechas como mínimo hay una, y con qué frecuencia si pasó algo y si no. */
 export const CADA = 4;
 const SEGURO: Momento[] = ['final', 'reto', 'clasico'], CON = 0.5, SIN = 0.07;
@@ -29,6 +29,13 @@ export const PRENSA: (Dilemma & { sobre?: Momento })[] = [
         { label: 'Lo ganamos', hint: 'Si ganás, la gente lo festeja doble. Si no, te lo cobran.', out: one({ fans: 3, promesa: true }, 'En {r} recortaron la nota y la pegaron en el vestuario.') },
         { label: 'Es un partido más', hint: 'El plantel se afloja. A la gente no le cae bien.', out: one({ energy: 7, fans: -3 }, 'En la tribuna no estuvieron de acuerdo.') },
         { label: 'Hablar bien de {r}', hint: 'La jefatura lo valora. No enciende a nadie.', out: one({ trust: 3 }, 'Desde {r} mandaron un saludo.') } ] },
+    { id: 'pre-revancha', sobre: 'revancha', by: 'prensa', title: 'Una cuenta pendiente', text: 'El próximo es {r} y nadie se olvidó de la última vez. Preguntan si es una revancha.', options: [
+        { label: 'Sí, la esperábamos', hint: 'Si ganás, vale doble. Si no, te lo cobran.', out: one({ fans: 3, promesa: true }, 'La hinchada ya tenía marcada la fecha.') },
+        { label: 'Eso ya pasó', hint: 'Le saca peso al plantel. La gente no se olvida.', out: one({ energy: 7, fans: -2 }, 'En el vestuario nadie volvió a hablar del tema.') } ] },
+    { id: 'pre-espina', sobre: 'espina', by: 'prensa', title: 'Vienen con sangre en el ojo', text: 'En {r} dicen que este partido lo esperan desde la última vez. Te preguntan qué les contestás.', options: [
+        { label: 'Los esperamos', hint: 'A la gente le encanta. El plantel siente el peso.', out: one({ fans: 5, energy: -4 }, 'Se vendieron más entradas que en todo el mes.') },
+        { label: 'Mostrarles respeto', hint: 'La jefatura lo valora. A la tribuna le sabe a poco.', out: one({ trust: 3, fans: -1 }, 'En {r} bajaron un poco el tono.') },
+        { label: 'Entrenar en silencio', hint: 'Suma entrenamiento. Nadie se lleva un titular.', out: one({ points: 4 }, 'La semana pasó a puertas cerradas.') } ] },
     { id: 'pre-clasico-si', sobre: 'clasico-si', by: 'prensa', title: 'Después del clásico ganado', text: 'Le ganaste a {r} y la sala es una fiesta. Te piden una frase para la tapa.', options: [
         { label: 'Este es de la gente', hint: 'La hinchada lo guarda. Al plantel le hubiera gustado que lo nombres.', out: one({ fans: 6, energy: -2 }, 'La frase ya está pintada en una bandera.') },
         { label: 'Este es del plantel', hint: 'El grupo lo siente. En la tribuna esperaban otra cosa.', out: one({ energy: 8, fans: -1 }, 'Los jugadores se lo mandaron entre ellos.') },

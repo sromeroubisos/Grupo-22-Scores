@@ -361,3 +361,7 @@
 .sala { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; height: 34px; padding: 5px 12px; overflow: hidden; background: var(--up); border-radius: 9px; } .sala b { font-size: 15px; font-weight: 800; color: var(--gold); } .sala i { display: block; height: 24px; opacity: .7; }
 @container (max-height: 430px) { .offer[data-prensa] { gap: 7px; } }
 .cierres { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cierres li { padding: 8px 12px; background: var(--card); border-radius: 9px; } .cierres small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; overflow-wrap: anywhere; }
+/* Lo que hay pendiente con el rival de hoy: un renglón, solo si hay algo. */
+.pica { margin: 0; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+/* Las respuestas a la par: con tres, la última quedaba abajo y había que bajar. */
+.offer[data-prensa] > div { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); }
