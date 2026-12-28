@@ -1,13 +1,13 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { Fragment, useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { emblemOf } from '@/features/primera/data/emblems';
+import { Fragment, useCallback, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { emblemOf, inkOn } from '@/features/primera/data/emblems';
 import { enOrden, faceOff, nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { CONTINENTS } from '@/features/primera/data/names';
 import { FORFEIT } from '@/features/primera/season/club';
 import { DIFFICULTIES, difficultiesOf, type Difficulty, type Side } from '@/features/primera/match/core';
-import { cupWin, advanceCup, agenda, beginCup, callClosed, callSquad, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inCircuit, inPlaces, landIn, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, setCall, titled, tourHint, tourName, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
+import { cupWin, advanceCup, agenda, beginCup, enRev, callClosed, callSquad, canCall, canPlay, compsFor, copasEnd, cupClub, cupGame, cupLevel, cupRounds, cupTables, cupTeam, finish, FOCUS, forfeitCup, inCircuit, inPlaces, landIn, moves, nations, newCup, nextCup, playCup, prepare, qualHint, ranking, rankOf, roadIn, roadPlan,  roadOut, roadTeams, setCall, titled, tourHint, tourName, tourOver, tourTable, type Cup, type CupMode as Mode, type Focus } from '@/features/primera/season/cups';
 import { clubCups } from '@/features/primera/season/clubcups';
 import { clubIn, nextGame, type League } from '@/features/primera/season/custom';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
@@ -38,7 +38,7 @@ import { pasar } from './paso';
 import { Arrow, Confirm, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
 import { SEVEN_TIME, TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
-import { BigCrest, Crest, Flag, MatchPrefs, Table, TeamName, toResult, useBack } from './ui';
+import { BigCrest, Crest, MatchPrefs, Table, TeamName, toResult, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -165,7 +165,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     const sim = (e: MouseEvent) => {
         // Un segundo toque apurado no juega otra fecha.
         if (e.timeStamp - last.current < 700 || !g) return;
-        last.current = e.timeStamp; const n = playCup(c), q = [...n.results, ...n.ko.flatMap((x) => x.results)].filter((x) => x && (x.h === c.me || x.a === c.me)).at(-1);
+        last.current = e.timeStamp; const n = playCup(c), q = [...(n.rev?.results ?? []), ...n.results, ...n.ko.flatMap((x) => x.results)].filter((x) => x && (x.h === c.me || x.a === c.me)).at(-1);
         pasar(() => { if (q) { tell(q); setSimulada(deCopa(c, n, q, name)); } onChange(n); });
     };
     /** El partido que se cortó porque se cerró la página: se sigue desde ahí. */
@@ -198,7 +198,10 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     const step = !!c.road && !!c.road.region || !!c.road && c.road.stage !== 'regional' || !!c.world?.qual;
     const verdict = out ? `No clasificaste. ${road?.why ?? ''}` : c.world?.duel ? (c.champion === c.world.duel[0] ? 'Nadie cambia de división.' : 'Cambian de división.') : step && !c.world?.direct.includes(c.me) ? `${roadIn(c) ? 'Clasificaste al Mundial.' : 'Todavía hay otra chance.'} ${road?.why ?? ''}` : c.champion === c.me || !titled(c) ? '' : `Campeón: ${c.champion && name(c.champion)}.`;
     // El cuadro va al lado del partido si no hay tablas: ninguna columna queda vacía.
-    const bracket = c.ko.slice().reverse().map((k) => <div key={`r-${k.pairs.length}`}><h3>{c.comp === 'repechaje' ? 'Partido único' : roundName(k.pairs.length * 2)}</h3><ul className={s.results}>{k.pairs.map(([h, a], i) => { const r = k.results[i], w = r && winnerOf(r); return <li key={h}><span data-win={w === h || undefined}><Flag id={h} /> {name(h)}</span><b>{r ? `${r.hs}-${r.as}` : 'vs'}</b><span data-win={w === a || undefined}><Flag id={a} /> {name(a)}</span></li>; })}</ul></div>);
+    /** Un lado del cruce: la barra con los colores del club y su escudo. */
+    const barra = (id: string, w: string | undefined) => { const kit = club(id).kit; return <span data-win={w === id || undefined} data-lost={(w && w !== id) || undefined} style={{ background: kit.a, color: inkOn(kit.a), '--orilla': kit.b } as CSSProperties}><Crest id={id} name={name(id)} kit={kit} size={24} /><em>{name(id)}</em><abbr title={name(id)}>{club(id).short}</abbr></span>; };
+    const cruces = (k: Cup['ko'][number], titulo: string) => <div key={titulo} className={m.cruz}><h3>{titulo}</h3><ul className={m.cruces}>{k.pairs.map(([h, a], i) => { const r = k.results[i], w = r && winnerOf(r); return <li key={h} data-mine={h === c.me || a === c.me || undefined}>{barra(h, w)}<b>{r ? `${r.hs}-${r.as}` : 'vs'}</b>{barra(a, w)}</li>; })}</ul></div>, rev = c.rev && cruces(c.rev, 'Reválida');
+    const bracket = enRev(c) ? rev : c.ko.slice().reverse().map((k) => cruces(k, c.comp === 'repechaje' ? 'Partido único' : roundName(k.pairs.length * 2)));
     const games = cupRounds(c); let date = 0; for (let n = c.results.length; date < games.length && n >= games[date].length; date++) n -= games[date].length;
     const main = T[at], here = main ? main.findIndex((r) => r.id === c.me) : -1, from5 = main ? Math.max(0, Math.min(here - 2, main.length - 5)) : 0;
     const items: { id: CupTab; label: string; icon: IconName }[] = ([['inicio', 'Inicio', 'inicio'], ['tabla', T.length ? 'Tabla' : 'Cuadro', 'tabla'], ...(world || c.tour ? [['ranking', c.tour ? 'Circuito' : 'Ranking', 'ranking'] as const] : []), ...(cupos ? [['cupos', 'Cupos', 'ranking'] as const] : []), ...(tours.length > 1 ? [['mundo', 'Torneos', 'mundo'] as const] : []), ...(c.mode !== 'relampago' ? [['plantel', 'Plantel', 'plantel'] as const] : []), ['historia', 'Historia', 'historia']] as [CupTab, string, IconName][]).map(([id, label, icon]) => ({ id, label, icon }));
@@ -244,12 +247,12 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
                     {g && (prep || call) && <ul className={k.todo} aria-label="Para resolver">{call && <li><button type="button" onClick={() => setCalling(true)}><strong>Convocatoria<small>Si no la tocás, la arma el cuerpo técnico</small></strong><Arrow /></button></li>}{prep && <li><button type="button" onClick={() => setPlan(true)}><strong>Prepará {c.year}<small>Una vez por año</small></strong><Arrow /></button></li>}</ul>}
                     {main && <button type="button" className={k.mini} onClick={() => setTab('tabla')}><strong>{groupName(at)}<em>Ver todo</em></strong>
                         {main.slice(from5, from5 + 5).map((r, i) => <span key={r.id} data-me={r.id === c.me || undefined}><u>{from5 + i + 1}</u><Crest id={r.id} name={name(r.id)} kit={club(r.id).kit} size={20} />{name(r.id)}<b>{r.pts}</b></span>)}</button>}
-                    {!T.length && bracket}
+                    {!T.length ? bracket : at < 0 && rev}
                 {c.tour && <p className={s.note}>{tourOver(c) ? `${tourName(c)}: campeón, ${name(tourTable(c)[0].id)}.` : tourHint(c)}</p>}
                 </div>
             </div>}
             {tab === 'tabla' && <><nav className={k.sub} aria-label="Grupos y cruces">{views.map((q) => <button key={q.id} type="button" aria-current={view === q.id ? 'page' : undefined} onClick={() => setView(q.id)}><span>{q.label}</span></button>)}</nav>
-                {onGroup ? [shownGroup].map((i) => <Table onTeam={setTeam} key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? (inside.get(r.id) === 'mundial' ? { kind: 'playoff', label: 'Al Mundial' } : { kind: 'playoff2', label: 'Repechaje' }) : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: c.comp === 'previa' ? 'Pasan de ronda' : one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'todos' ? <>{(qualHint(c) || passText(c)) && <p className={m.bracketNote}>{qualHint(c) || passText(c)}</p>}<Groups q={c} me={c.me} places={inside} name={name} kit={(id) => club(id).kit} onPick={(i) => setView(`g${i}`)} /></> : view === 'cuadro' ? <>{!c.ko.length && <p className={m.bracketNote}>{passText(c)} El cuadro se arma cuando terminan los grupos.</p>}<Bracket stages={cupStages(c)} me={c.me} name={name} kit={(id) => club(id).kit} onTeam={setTeam} /></> : view === 'goleo' ? <CupScorers q={c} me={c.me} name={name} kit={(id) => club(id).kit} /> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture onTeam={setTeam} key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
+                {onGroup ? [shownGroup].map((i) => <Table onTeam={setTeam} key={i} sport={c.sport} rows={T[i]} name={name} kit={(id) => club(id).kit} mine={[c.me]} zone={(r, p) => (p < c.advance ? { kind: 'playoff', label: 'Pasan de ronda' } : inside.has(r.id) ? (inside.get(r.id) === 'mundial' ? { kind: 'playoff', label: 'Al Mundial' } : { kind: 'playoff2', label: 'Repechaje' }) : p < (c.advance ? 0 : one ? 1 : upN) ? { kind: one ? 'copa' : 'ascenso', label: c.comp === 'previa' ? 'Pasan de ronda' : one ? 'Clasifica al Mundial' : 'Ascenso' } : p >= T[i].length - downN ? { kind: 'baja', label: 'Descenso' } : null)} />) : view === 'todos' ? <>{(qualHint(c) || passText(c)) && <p className={m.bracketNote}>{qualHint(c) || passText(c)}</p>}<Groups q={c} me={c.me} places={inside} name={name} kit={(id) => club(id).kit} onPick={(i) => setView(`g${i}`)} /></> : view === 'cuadro' && enRev(c) ? <div className={s.narrow}>{rev}<p className={s.note}>Los que ganan entran al torneo.</p></div> : view === 'cuadro' ? <>{!c.ko.length && <p className={m.bracketNote}>{passText(c)} El cuadro se arma cuando terminan los grupos.</p>}<Bracket stages={cupStages(c)} me={c.me} name={name} kit={(id) => club(id).kit} onTeam={setTeam} />{rev && <div className={s.narrow}>{rev}</div>}</> : view === 'goleo' ? <CupScorers q={c} me={c.me} name={name} kit={(id) => club(id).kit} /> : <div className={s.cols}>{qualHint(c) && <p className={s.note}>{qualHint(c)}</p>}<Fixture onTeam={setTeam} key={date} rounds={games} results={c.results} now={date} mine={c.me} name={name} kit={(id) => club(id).kit} /></div>}</>}
             {tab === 'ranking' && <div className={s.narrow}>
                 {c.tour && <div className={m.rank}><h3>{tourName(c)}</h3><ol>{tourTable(c).map((q, i) => <li key={q.id} value={i + 1} data-me={q.id === c.me || undefined}><u>{i + 1}</u><Crest id={q.id} name={name(q.id)} kit={club(q.id).kit} size={22} /><span>{name(q.id)}{inCircuit(c, q.id) && <small>Ya está en el circuito mundial</small>}</span><b>{q.points}</b></li>)}</ol></div>}
                 {world && <div className={m.rank}><h3>Ranking mundial</h3>{pick}<ol ref={list}>{shown.map(row)}</ol></div>}

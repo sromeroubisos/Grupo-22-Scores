@@ -112,6 +112,8 @@ export interface Cup {
     /** Los lugares de cada país, en la Libertadores y la Sudamericana. */
     cupos?: Cupos;
     /** El último título que se festejó. */ cheered?: string;
+    /** La reválida: se juega antes de los grupos y los que ganan se suman a `fijos`. */
+    rev?: { pairs: [string, string][]; results: Result[]; fijos: string[] };
 }
 
 /* ---------- torneos ---------- */
@@ -329,7 +331,7 @@ export const canCall = (c: Cup) => c.sport === 'rugby' && !isYouth(c.comp) && c.
 /** Los que se pueden convocar este año, y los convocados con su estado. */
 export const callPool = (c: Cup): Player[] => poolOf(cupClub(c, c.me), cupLevel(c, c.me), c.year);
 export const callSquad = (c: Cup): Player[] => calledUp(c.call ?? NEW_CALL(), callPool(c), callSize(c.comp));
-const myGames = (c: Cup) => [...c.results, ...c.ko.flatMap((k) => k.results)].filter((r) => r && (r.h === c.me || r.a === c.me)).length;
+const myGames = (c: Cup) => [...(c.rev?.results ?? []), ...c.results, ...c.ko.flatMap((k) => k.results)].filter((r) => r && (r.h === c.me || r.a === c.me)).length;
 /** Con el torneo empezado la lista está cerrada: solo entra alguien por un lesionado. */
 export const callClosed = (c: Cup) => myGames(c) > 0;
 /** Presenta la lista, en el orden del equipo. */
@@ -575,6 +577,9 @@ export function newCup(o: CupOptions): Cup {
         const side = sideOf(k.id); if (side) c.cupos = o.next?.cupos ?? openCupos();
         const ids = (side ? copaField(c.cupos!, side, o.next ? `${o.next.id}:${o.next.year}` : '', { id: c.me, land: landIn(c, c.me), side }) : k.teams.slice()).sort(byLevel(c)); if (!ids.includes(o.me.id)) ids[ids.length - 1] = o.me.id;
         setup(c, { ...k, zone: undefined, size: ids.length, legs: k.legs ?? 1 }, ids, rng);
+        const sale = k.teams.find((id) => !ids.includes(id)), queda = (id: string) => (id === sale ? c.me : id);
+        if (k.zonas) c.groups = k.zonas.map((g) => g.map(queda));
+        if (k.rev) { const pairs = k.rev.map((p) => p.map(queda) as [string, string]), van = pairs.flat(); c.rev = { pairs, results: [], fijos: ids.filter((id) => !van.includes(id)) }; c.groups = []; }
         if (!k.groups) c.ko = [{ pairs: seeded(ids.sort(byLevel(c))), results: [] }];
     } else if (o.mode === 'relampago') {
         const pool = CLUBS[sport].filter((q) => q.gender === gender && q.id !== o.me.id && (o.me.group === 'propio' ? q.group !== 'sel' : q.group === o.me.group));
@@ -600,20 +605,27 @@ export function newCup(o: CupOptions): Cup {
 }
 
 /* ---------- partidos ---------- */
+/** El fixture del Interior A 2027, por lugar en la zona. Es el mismo en las dos. */
+const TDI_FIXTURE = ['07 16 25 34', '74 53 62 01', '17 20 36 45', '75 64 03 12', '27 31 40 56', '76 05 14 23', '37 42 51 60'].map((r) => r.split(' ').map((p) => [Number(p[0]), Number(p[1])]));
 export function cupRounds(c: Cup): [string, string][][] {
     if (!c.groups.length) return [];
     if (c.cross) {
         const [a, b] = c.groups;
         return a.map((_, r) => a.map((id, i): [string, string] => { const o = b[(i + r) % b.length]; return (i + r) % 2 ? [o, id] : [id, o]; }));
     }
+    // Las copas guardadas de antes tenían grupos de cuatro: siguen con el suyo.
+    if (c.comp === 'c-tdi-a' && c.groups.every((g) => g.length === 8)) return TDI_FIXTURE.map((r) => c.groups.flatMap((g) => r.map(([h, a]): [string, string] => [g[h], g[a]])));
     const each = c.groups.map((g) => fixture(g, c.legs === 2));
     return Array.from({ length: Math.max(...each.map((f) => f.length)) }, (_, r) => each.flatMap((f) => f[r] ?? []));
 }
 /** En los Mundiales de rugby, entre dos empatados manda el partido entre ellos. */
 export const cupTables = (c: Cup): Row[][] => c.groups.map((g) => table(c.sport, g, c.results, c.sport === 'rugby' && (c.comp.endsWith('mundial') || isYouth(c.comp))));
+/** Todavía se está jugando la reválida. */
+export const enRev = (c: Cup) => !!c.rev && c.rev.results.length < c.rev.pairs.length;
 export interface CupGame { h: string; a: string; label: string; knockout: boolean }
 export function cupGame(c: Cup): CupGame | null {
     if (c.champion) return null;
+    if (enRev(c)) { const [h, a] = c.rev!.pairs[c.rev!.results.length]; return { h, a, label: 'Reválida', knockout: true }; }
     const R = cupRounds(c), total = R.reduce((n, r) => n + r.length, 0);
     if (c.results.length < total) {
         let n = c.results.length, r = 0; while (n >= R[r].length) n -= R[r++].length;
@@ -645,6 +657,11 @@ function put(c: Cup, rng: Rng, result?: Result) {
     const plus = (g.h === c.me || g.a === c.me) && esClasico(c.sport, g.h, g.a) ? CLASICO_PLUS / (isAmateur(c.sport, g.h) && isAmateur(c.sport, g.a) ? LOCAL_STEP : 1) : 0;
     const r = result ?? quick(c.sport, g.h, g.a, lh + (g.a === c.me ? plus : 0), la + (g.h === c.me ? plus : 0), rng, g.knockout);
     exchange(c, r);
+    if (enRev(c)) {
+        const v = c.rev!; v.results.push(r);
+        if (!enRev(c)) c.groups = draw(c, [...v.fijos, ...v.results.map(winnerOf)], 4, rng).map((q) => mix(q, rng));
+        return;
+    }
     if (g.knockout) {
         const k = c.ko[c.ko.length - 1];
         k.results.push(r);
@@ -720,12 +737,14 @@ export function order(c: Cup): string[] {
     const per = (r: Row, v: number) => v / Math.max(1, r.pj);
     rows.sort((a, b) => a.p - b.p || per(b.r, b.r.pts) - per(a.r, a.r.pts) || per(b.r, b.r.pf - b.r.pc) - per(a.r, a.r.pf - a.r.pc) || a.r.id.localeCompare(b.r.id));
     for (const { r } of rows) if (!out.includes(r.id)) out.push(r.id);
+    for (const r of c.rev?.results ?? []) for (const id of [r.h, r.a]) if (!out.includes(id)) out.push(id);
     return out;
 }
 /** Cómo terminó tu equipo, en palabras. */
 export function finish(c: Cup): string {
     if (!c.champion) return '';
     if (titled(c) === c.me) return c.comp === 'repechaje' ? 'Ganado' : 'Campeón';
+    if (c.rev?.results.some((r) => (r.h === c.me || r.a === c.me) && winnerOf(r) !== c.me)) return 'Perdiste la reválida';
     const lost = c.ko.find((k) => k.results.some((r) => (r.h === c.me || r.a === c.me) && winnerOf(r) !== c.me));
     if (lost) return c.comp === 'repechaje' ? 'Perdido' : lost.pairs.length === 1 ? 'Finalista' : `Hasta ${roundName(lost.pairs.length * 2).toLowerCase()}`;
     const t = cupTables(c).find((q) => q.some((r) => r.id === c.me)), p = t ? t.findIndex((r) => r.id === c.me) + 1 : 0;

@@ -8,12 +8,21 @@ import type { Gender, Sport } from '../data/model.ts';
 import { field, openCupos, SIDE_CUP, SIDE_NAME, type Cupos, type Side } from './cupos.ts';
 import { EURO_NAME, euroField, euroSide, openEuro } from './eurocopas.ts';
 
-export interface ClubCup { id: string; /** Quiénes la juegan: para no buscar entre veinte. */ zone?: CupZone; /** Ida y vuelta en los grupos. */ legs?: 2; name: string; hint: string; sport: Sport; gender: Gender; /** Cero: mata-mata desde el principio. */ groups: number; advance: number; thirds?: number; teams: string[]; /** Ya no se ofrece: queda para las partidas guardadas. */ old?: boolean }
+export interface ClubCup { id: string; /** Quiénes la juegan: para no buscar entre veinte. */ zone?: CupZone; /** Ida y vuelta en los grupos. */ legs?: 2; name: string; hint: string; sport: Sport; gender: Gender; /** Cero: mata-mata desde el principio. */ groups: number; advance: number; thirds?: number; teams: string[]; /** Ya no se ofrece: queda para las partidas guardadas. */ old?: boolean; /** Los grupos como los armó la organización, en orden de fixture: no se sortean. */ zonas?: string[][]; /** Los cruces que se juegan antes: los que ganan entran a los grupos. */ rev?: [string, string][] }
 export type CupZone = 'América' | 'Europa' | 'Oceanía' | 'De un país';
 /** Los `n` más fuertes de una liga, salteando los primeros `from`. */
 const top = (id: string, n = 1, from = 0) => leagueById('rugby', id)?.clubs.slice(from, from + n) ?? [];
 const each = (ids: string, n = 1) => ids.split(' ').flatMap((id) => top(id, n));
-const inner = LEAGUES.rugby.filter((l) => !l.up && l.a + l.b > 0);
+const ids = (l: string) => l.split(' ').map((q) => `ar-${q}`);
+/** Las dos zonas del Interior A 2027, en el orden en que las publicó la UAR: de ese orden sale el fixture. */
+const TDI_A = [
+    ids('tala-rugby-club estudiantes-de-parana santa-fe-r-c tucuman-rugby-club gimnasia-y-esgrima-de-rosario cordoba-athletic-club club-universitario-de-cordoba curne'),
+    ids('duendes-r-c club-la-tablada jockey-club-de-rosario los-tordos-rugby-club jockey-club-cordoba crai san-martin-de-villa-maria huirapuca'),
+];
+/** Las cuatro reválidas del Interior B 2027, el local primero. */
+const TDI_REV = [ids('neuquen-r-c universitario-de-rosario'), ids('taraguy-r-c universitario-de-tucuman'), ids('ipr-sporting liceo-rugby-club'), ids('club-palermo-bajo c-p-b-m')] as [string, string][];
+/** Los otros doce del B no están publicados: son los más fuertes del Interior que quedan. */
+const TDI_B = ids('marista-rugby-club natacion-y-gimnasia tucuman-lawn-tennis sociedad-sportiva-de-bahia-blanca uru-cure-rugby-club cardenales-r-c mendoza-rugby-club old-resian-club mar-del-plata-club los-tarcos universitario-de-salta carlos-paz-rugby-club');
 /** De cada zona, los dos primeros: los dieciséis más fuertes. */
 const national = (gender: Gender) => { const l = LEAGUES.hockey.filter((q) => !q.up && q.gender === gender); return [...l.flatMap((q) => q.clubs.slice(0, 1)), ...l.flatMap((q) => q.clubs.slice(1, 2))].slice(0, 16); };
 export const CLUB_CUPS: ClubCup[] = [
@@ -33,8 +42,8 @@ export const CLUB_CUPS: ClubCup[] = [
     { old: true, id: 'c-america', name: 'Copa de América de Clubes', hint: 'Ocho argentinos y ocho del resto de América. Mata-mata desde octavos.', sport: 'rugby', gender: 'm', groups: 0, advance: 0, teams: [...top('ar-urba-top14', 4), ...each('ar-centro-top10 ar-litoral-top10 ar-oeste-oro ar-noa-a'), ...each('uy-primera cl-top10', 2), ...each('br-super12 co-liga pe-liga mx-liga')] },
     { old: true, id: 'c-sudamericano', name: 'Sudamericano de Clubes', hint: 'Los campeones de los ocho países, en dos grupos, semis y final.', sport: 'rugby', gender: 'm', groups: 2, advance: 2, teams: each('ar-urba-top14 uy-primera cl-top10 br-super12 py-primera co-liga pe-liga bo-liga') },
     { id: 'c-nacional', zone: 'De un país', name: 'Nacional de Clubes', hint: 'Cuatro de Buenos Aires y cuatro del Interior.', sport: 'rugby', gender: 'm', groups: 2, advance: 2, teams: [...top('ar-urba-top14', 4), ...each('ar-centro-top10 ar-litoral-top10 ar-oeste-oro ar-noa-a')] },
-    { id: 'c-tdi-a', zone: 'De un país', name: 'Torneo del Interior A', hint: 'Los 16 mejores del Interior en cuatro grupos.', sport: 'rugby', gender: 'm', groups: 4, advance: 2, teams: inner.flatMap((l) => l.clubs.slice(0, l.a)) },
-    { id: 'c-tdi-b', zone: 'De un país', name: 'Torneo del Interior B', hint: 'Los 16 que siguen, en cuatro grupos.', sport: 'rugby', gender: 'm', groups: 4, advance: 2, teams: inner.flatMap((l) => l.clubs.slice(l.a, l.a + l.b)) },
+    { id: 'c-tdi-a', zone: 'De un país', name: 'Torneo del Interior A', hint: 'Las zonas y el fixture de 2027: dos zonas de ocho, siete fechas. Pasan cuatro de cada una y siguen los cuartos.', sport: 'rugby', gender: 'm', groups: 2, advance: 4, zonas: TDI_A, teams: TDI_A.flat() },
+    { id: 'c-tdi-b', zone: 'De un país', name: 'Torneo del Interior B', hint: 'Primero, las cuatro reválidas de 2027. Los que ganan se suman a otros doce, en cuatro grupos.', sport: 'rugby', gender: 'm', groups: 4, advance: 2, rev: TDI_REV, teams: [...TDI_B, ...TDI_REV.flat()] },
     { id: 'c-norte-grande', zone: 'De un país', name: 'Liga Norte Grande', hint: 'Cinco clubes de Salta y tres de Santiago del Estero, todos contra todos. No hay final: gana el que más puntos suma.', sport: 'rugby', gender: 'm', groups: 1, advance: 0, teams: ['ar-jockey-club-salta', 'ar-universitario-de-salta', 'ar-tigres-r-c', 'ar-gimnasia-y-tiro', 'ar-tiro-federal-salta', 'ar-santiago-lawn-tennis-club', 'ar-old-lions-r-c', 'ar-santiago-rugby-club'] },
     { id: 'c-cordillerano', zone: 'De un país', name: 'Torneo Cordillerano', hint: 'Siete clubes del Alto Valle y de los Lagos del Sur. Todos contra todos, semis y final. Da tres lugares en el Regional Patagónico.', sport: 'rugby', gender: 'm', groups: 1, advance: 4, teams: ['ar-marabunta-r-c', 'ar-neuquen-r-c', 'ar-roca-r-c', 'ar-san-martin-de-los-andes', 'ar-coihues', 'ar-patagonia-rugby-club', 'ar-pehuenes'] },
     { id: 'c-rey', zone: 'De un país', name: 'Copa del Rey', hint: 'Los clubes de las dos primeras divisiones de España. Seis grupos: pasan los ganadores y los dos mejores segundos.', sport: 'rugby', gender: 'm', groups: 6, advance: 1, thirds: 2, teams: [...top('es-dh', 11), ...top('es-elite', 9)] },

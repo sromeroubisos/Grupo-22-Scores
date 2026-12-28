@@ -21,7 +21,7 @@ interface Teams { name: (id: string) => string; kit: (id: string) => Kit; onTeam
 const LETTER = 'ABCDEFGH';
 export const groupName = (q: Cup, i: number) => (q.groups.length === 1 ? 'Tabla' : q.cross ? (i ? 'Sur' : 'Norte') : `Grupo ${LETTER[i]}`);
 /** Cuántos pasan, en palabras. */
-export const passText = (q: Cup) => (!q.advance || !q.groups.length ? '' : `${q.advance === 1 ? 'Pasa el primero' : 'Pasan los dos primeros'}${q.groups.length > 1 ? ' de cada grupo' : ''}${q.thirds ? ` y los ${q.thirds} mejores terceros` : ''}.`);
+export const passText = (q: Cup) => (!q.advance || !q.groups.length ? '' : `${q.advance === 1 ? 'Pasa el primero' : q.advance === 4 ? 'Pasan los cuatro primeros' : 'Pasan los dos primeros'}${q.groups.length > 1 ? ' de cada grupo' : ''}${q.thirds ? ` y los ${q.thirds} mejores terceros` : ''}.`);
 /** La fecha que se juega. */
 export function dateOf(q: Cup): number { const R = cupRounds(q); let n = q.results.length, r = 0; while (r < R.length && n >= R[r].length) n -= R[r++].length; return r; }
 

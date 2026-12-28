@@ -12,6 +12,8 @@ import { listed } from '@/features/primera/data/regions';
 import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
 import { Escala } from './escala';
 import MatchScreen from './MatchScreen';
+import { viaja } from '@/features/primera/daily/reto';
+import { MandarReto } from './RetoMode';
 import { Arrow, Sheet, Stepper } from './menu';
 import { PaisPicker } from './Paises';
 import { pasar } from './paso';
@@ -46,7 +48,7 @@ export function TeamPicker({ among, just, level, sport, gender, value, onPick, o
 const SHIRT = 150;
 interface Gone { club: Club; kit: Kit; /** 1: se corre a la izquierda; -1: a la derecha. */ by: number; n: number; on: boolean }
 
-export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, extra, fav }: { /** Lo que va a la derecha del título. */ extra?: ReactNode; /** Siete contra siete. */ seven?: boolean; /** El club que dirigís, o tu favorito: se arranca con su clásico. */ fav?: Club; sport: Sport; own: Club[]; prefs: Prefs; onPrefs: (p: Prefs) => void; onBack: () => void }) {
+export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, extra, fav, nombre = '' }: { /** Cómo te llamás: va en el desafío que mandes. */ nombre?: string; /** Lo que va a la derecha del título. */ extra?: ReactNode; /** Siete contra siete. */ seven?: boolean; /** El club que dirigís, o tu favorito: se arranca con su clásico. */ fav?: Club; sport: Sport; own: Club[]; prefs: Prefs; onPrefs: (p: Prefs) => void; onBack: () => void }) {
     const pick = (g: Gender, i: number) => CLUBS[sport].filter((c) => c.gender === g && c.group === 'sel').sort((a, b) => b.level - a.level)[i];
     const first: Gender = sport === 'hockey' ? 'f' : 'm';
     const [gender, setGender] = useState<Gender>(!seven && fav ? fav.gender : first);
@@ -72,7 +74,7 @@ export default function QuickMatch({ sport, own, prefs, onPrefs, onBack, seven, 
     }, [teams, gender, sport]);
     const clasico = !seven && esClasico(sport, teams[0].id, teams[1].id);
     const again = () => pasar(() => setSeed(Math.floor(Math.random() * 2 ** 31))), team = (c: Club) => (seven ? toSevenTeam(c) : toMatchTeam(sport, c)), seconds = seven ? prefs.seven ?? 180 : prefs.seconds;
-    if (seed !== null) { const f = faceOff(sport, team(teams[0]), team(teams[1])); return <Escala local={f.local}><MatchScreen key={seed} sport={sport} home={f.home} away={f.away} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : clasico ? 'El clásico' : undefined} seed={seed} weather={prefs.lluvia ? 'lluvia' : 'seco'} female={gender === 'f'} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} /></Escala>; }
+    if (seed !== null) { const f = faceOff(sport, team(teams[0]), team(teams[1])); return <Escala local={f.local}><MatchScreen key={seed} sport={sport} home={f.home} away={f.away} human={side} difficulty={prefs.difficulty} seconds={seconds} knockout={seven} title={seven ? 'Seven' : clasico ? 'El clásico' : undefined} seed={seed} weather={prefs.lluvia ? 'lluvia' : 'seco'} female={gender === 'f'} reto={teams.every((c) => viaja(sport, c)) ? (score) => <MandarReto suelto label="Desafiar a un amigo" reto={{ sport, seven: !!seven, home: teams[0].id, away: teams[1].id, side, seed, difficulty: prefs.difficulty, seconds, lluvia: !!prefs.lluvia, score, de: nombre }} /> : undefined} onAgain={(easy) => { if (easy) onPrefs({ ...prefs, difficulty: 'facil' }); again(); }} onEnd={() => pasar(() => setSeed(null), true)} onQuit={() => pasar(() => setSeed(null), true)} /></Escala>; }
     const same = teams[0].id === teams[1].id;
     const diff = fresh ? 'facil' : prefs.difficulty, secs = fresh ? 240 : seconds;
     const set = (p: Partial<Prefs>) => { onPrefs({ ...prefs, ...(fresh ? { difficulty: 'facil' as const, seconds: 240 } : {}), ...p }); setFresh(false); };
