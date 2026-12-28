@@ -1,7 +1,7 @@
 import type { Sfx } from '@/features/primera/match/core';
 
 /** Sonido del partido: hinchada, silbato y golpes grabados (public/juegos/primera/sonidos). Lo que no cargó suena sintetizado. */
-export interface Sound { start(): void; play(s: Sfx, /** Con cuánta fuerza, de 0 a 1. Solo cambia los golpes. */ v?: number): void; crowd(v: number): void; mute(on: boolean): void; stop(): void }
+export interface Sound { start(): void; play(s: Sfx, /** Con cuánta fuerza, de 0 a 1. Solo cambia los golpes. */ v?: number): void; crowd(v: number): void; mute(on: boolean): void; /** Lo que se está oyendo, para el video de la jugada. `null` si todavía no hay sonido. */ pista(): { track: MediaStreamTrack; soltar(): void } | null; stop(): void }
 
 const DIR = '/juegos/primera/sonidos/', NAMES = ['cancha', 'aliento', 'aplauso', 'festejo', 'festejo2', 'uh', 'uh2', 'silbato', 'final', 'golpe1', 'golpe2', 'golpe3', 'caida1', 'patada1', 'patada2', 'patada3', 'palo1', 'palo2', 'palo3'];
 export const SOUND_FILES = NAMES.map((n) => `${DIR}${n}.mp3`);
@@ -82,6 +82,7 @@ export function createSound(): Sound {
             if (!muted && ctx.currentTime > chant) { clip(['aliento'], 0.4); chant = ctx.currentTime + 35 + Math.random() * 30; }
         },
         mute(on) { muted = on; if (ctx) out.gain.value = on ? 0 : 0.6; },
+        pista() { if (!ctx) return null; try { const d = ctx.createMediaStreamDestination(), o = out; o.connect(d); return { track: d.stream.getAudioTracks()[0], soltar: () => { try { o.disconnect(d); } catch { /* ya se cerró */ } } }; } catch { return null; } },
         stop() { void ctx?.close(); ctx = null; },
     };
 }

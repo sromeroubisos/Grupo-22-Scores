@@ -6,7 +6,7 @@ export interface Placa { titulo: string; sub: string; lista?: (Uno & { que: stri
 const W = 1080, H = 1350, INK = '#ffffff', DIM = '#b9d3c4', GOLD = '#ffd84a';
 
 /** Lo más grande que entra en ese ancho. */
-function texto(g: CanvasRenderingContext2D, t: string, x: number, y: number, max: number, px: number, peso: number, color: string, al: CanvasTextAlign = 'left') {
+export function texto(g: CanvasRenderingContext2D, t: string, x: number, y: number, max: number, px: number, peso: number, color: string, al: CanvasTextAlign = 'left') {
     const fam = getComputedStyle(document.body).fontFamily || 'sans-serif'; g.textAlign = al; g.fillStyle = color;
     for (; px > 14; px -= 2) { g.font = `${peso} ${px}px ${fam}`; if (g.measureText(t).width <= max) break; }
     g.fillText(t, x, y);
@@ -70,8 +70,8 @@ export async function placaCarta(q: { carta: HTMLElement | null; name: string; t
 }
 /** La manda por donde la persona elija; si el dispositivo no puede, la guarda. */
 export async function compartir(img: Blob, nombre: string, titulo: string): Promise<'enviada' | 'guardada' | 'cancelada'> {
-    const f = new File([img], nombre, { type: 'image/png' });
+    const f = new File([img], nombre, { type: img.type || 'image/png' });
     if (navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f], title: titulo }); return 'enviada'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelada'; }
-    const url = URL.createObjectURL(img), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-    return 'guardada';
+    bajar(img, nombre); return 'guardada';
 }
+export function bajar(b: Blob, nombre: string) { const url = URL.createObjectURL(b), a = document.createElement('a'); a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }

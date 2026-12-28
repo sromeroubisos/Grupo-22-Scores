@@ -33,6 +33,11 @@ import { nombreDe, rotulo, situacionDe, haceEn, type Accion, type Pie, type Situ
 import { apretados, elMando, enUso, laMarca, navegar, usarJoystick } from './joystick';
 import { Kbd } from './Kbd';
 import { Filas } from './Botones';
+import Acomodar, { estiloDe, estiloStick } from './Acomodar';
+import { lugarDe } from './mano';
+import { elFormato, Grabador, type Toma } from './clip';
+import PanelClip, { type Video as Pelicula } from './PanelClip';
+import c5 from './clip.module.css';
 import { enIdioma } from './emblem';
 import { tr } from './idioma/tr';
 import s from './match.module.css';
@@ -67,7 +72,7 @@ interface Hud {
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
 type Device = 'keys' | 'pad' | 'touch';
-type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup';
+type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup' | 'lugar' | 'clip';
 
 const KEYS: Record<string, string> = {
     ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
@@ -323,6 +328,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         fingers.current.delete(id); if (![...fingers.current.values()].some((q) => q.el === f.el)) delete (f.el as HTMLElement).dataset.on;
         if (![...fingers.current.values()].some((q) => q.k === f.k)) touch.current.delete(f.k);
     }, []);
+    /** El video de una jugada: la última que se repitió, si se está grabando y lo que salió. */
+    const toma = useRef<Toma | null>(null), pide = useRef<'graba' | 'corta' | null>(null), [jugada, setJugada] = useState(false), [peli, setPeli] = useState<Pelicula | 'graba' | null>(null), vuelve = useRef<Menu>('none'), [tipoClip] = useState(elFormato);
     const [, redraw] = useState(0), [tip, setTip] = useState<Ayuda | null>(null);
     const [video, setVideoState] = useState<Video>(loadVideo), vid = useRef(video), [toast, setToast] = useState(0);
     const setVideo = useCallback((p: Partial<Video>) => { const n = { ...vid.current, ...p }; vid.current = n; storeVideo(n); setVideoState(n); }, []);
@@ -372,7 +379,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         };
         if (guide) teach(lessonAt.current);
         const juez = new Arbitro(), relator = new Relator(), cuadro = (): Frame => (practice ? snap(m) : { ...snap(m), juez: snapJuez(juez.q) });
-        let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, clip: Frame[] | null = null, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
+        let raf = 0, prev = performance.now(), acc = 0, time = 0, tick = 0, seen = 0, wait = -1, clip: Frame[] | null = null, gr: { q: Toma; t: number; g: Grabador; audio: ReturnType<Sound['pista']> } | null = null, rp: { l: Frame[]; t: number } | null = null, lastHud = 0, hudSig = '', dead = false, step = 0;
 
         let fit = primero, asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0;
         const tune = (dt: number) => {
@@ -515,6 +522,18 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             const real = (now - prev) / 1000, dt = Math.min(0.1, real); prev = now;
             poll();
             if (!paused.current && !sim.current) tune(real);
+            if (pide.current) {
+                const q = toma.current, si = pide.current === 'graba'; pide.current = null; rp = null; void gr?.g.termina(); gr?.audio?.soltar(); gr = null;
+                if (si && q) { const audio = snd.pista(); try { gr = { q, t: 0, audio, g: new Grabador(q.cartel, tipoClip!, audio?.track ?? null) }; scene.cut(); whole = 3; } catch { audio?.soltar(); setPeli(null); } }
+            }
+            if (gr) {
+                // La jugada otra vez, sin nada encima, y cada cuadro va al video.
+                time += dt; if (gr.g.lista(now)) { if (!gr.t) { scene.cut(); snd.play('roar'); } gr.t += dt * 30 * 0.62; } const { q, g, audio } = gr, n = q.l.length - 1, at = Math.min(n, gr.t), i = Math.floor(at), v = i < n ? tween(q.l[i], q.l[i + 1], at % 1) : q.l[n];
+                scene.hype = 1; snd.crowd(1);
+                scene.draw(v, { mode: q.mode, at: q.at, hero: v.views.find((z) => z.i === q.hero), shake: 0, id: vid.current.cam, zoom: vid.current.zoom, attack: q.attack, tight: false }, [], time, dt, true); g.cuadro(cv);
+                if (gr.t > n + 9) { gr = null; stale = true; scene.cut(); whole = 3; void g.termina().then((b) => { audio?.soltar(); if (!dead) setPeli(b && { blob: b, comun: g.comun, url: URL.createObjectURL(b), nombre: `${q.cartel.juego}-${q.cartel.a.short}-${q.cartel.b.short}.${b.type === 'video/mp4' ? 'mp4' : 'webm'}`.toLowerCase().replace(/[^a-z0-9.]+/g, '-') }); }); }
+                return;
+            }
             if (sim.current && !m.over) {
                 // Lo que falta, sin mirarlo: las dos partes las juega la computadora.
                 m.human = -1; m.opt.human = -1; m.ctl = -1; rp = null; const end = performance.now() + 40;
@@ -545,7 +564,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                         if (m.replay !== seen) { seen = m.replay; wait = 3.7; }
                         if (wait > 0) {
                             wait -= DT;
-                            if (wait <= 2.8 && !clip && rec.length > 60) clip = rec.slice(-96);
+                            if (wait <= 2.8 && !clip && rec.length > 60) {
+                                clip = rec.slice(-96); const q = autorDe(m), lado = (t: Side) => ({ short: tr((t ? away : home).short), kit: kits[t], n: m.score[t] });
+                                toma.current = { l: clip, mode: m.cam, at: m.camAt && { ...m.camAt }, hero: m.fiesta?.i ?? -1, attack: m.att((m.human < 0 ? 0 : m.human) as Side), cartel: { juego: sport === 'rugby' ? 'Primera Rugby' : 'Primera Hockey', a: lado(0), b: lado(1), quien: q?.name ?? '', que: q ? `${tr(q.kind)} · ${q.min}′` : '' } }; setJugada(true);
+                            }
                             // El que no lo quiere ver lo saltea entero, con la repetición. El primer segundo no: ahí todavía se está apretando el botón del try.
                             if (skip.current && clip && wait < 2.8) { clip = null; wait = -1; for (let i = 0; i < 400 && m.phase === 'dead' && m.fiesta; i++) m.step(IDLE); break; }
                             if (wait <= 0 && clip) { rp = { l: clip, t: 0 }; clip = null; skip.current = false; break; }
@@ -641,7 +663,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const hide = () => { if (document.hidden) { blur(); setMenu((v) => (v === 'none' ? 'pause' : v)); } };
         addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
         return () => {
-            dead = true; cancelAnimationFrame(raf); ro.disconnect(); snd.stop(); match.current = null; sound.current = null;
+            dead = true; void gr?.g.termina(); cancelAnimationFrame(raf); ro.disconnect(); snd.stop(); match.current = null; sound.current = null;
             // El navegador guarda pocos lienzos 3D: si no se sueltan, al rato de jugar se queda sin lugar y apaga los viejos cuando quiere.
             if (!cv.isConnected) scene.dispose();
             removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide);
@@ -660,7 +682,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     /** Dibuja el stick donde está el dedo. En reposo vuelve a su lugar y queda como guía. */
     const place = (dx = 0, dy = 0) => {
         const b = baseEl.current, o = origin.current; if (!b || !knobEl.current) return;
-        const on = o.id >= 0, free = on && vid.current.stick === 'libre'; b.dataset.on = String(on); b.style.left = free ? `${o.x}px` : ''; b.style.top = free ? `${o.y}px` : ''; b.style.bottom = free ? 'auto' : '';
+        const on = o.id >= 0, free = on && vid.current.stick === 'libre'; b.dataset.on = String(on); b.style.translate = free ? 'none' : ''; b.style.right = free ? 'auto' : ''; b.style.left = free ? `${o.x}px` : ''; b.style.top = free ? `${o.y}px` : ''; b.style.bottom = free ? 'auto' : '';
         knobEl.current.style.transform = `translate(${dx * 50}px, ${dy * 50}px)`;
     };
     const passing = sport === 'rugby' && !!hud?.arrows;
@@ -751,14 +773,19 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const lateOf = (q: Match): Late => ({ score: [...q.score], first: (q as Extra).first ?? -1, held: (q as Extra).held ?? 0 });
     useEffect(() => { if (over && match.current) lateRef.current?.(lateOf(match.current)); }, [over]);
     const closeTip = () => { setTip(null); setMenu('none'); sound.current?.start(); };
-    const goBack = () => { if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
+    const goBack = () => { if (menu === 'clip') cierraClip(); else if (menu === 'lugar') setMenu('video'); else if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
+    const grabar = (from: Menu) => { vuelve.current = from; setPeli('graba'); setMenu('clip'); pide.current = 'graba'; sound.current?.start(); };
+    const cierraClip = () => { if (peli === 'graba') pide.current = 'corta'; setPeli(null); setMenu(vuelve.current); };
+    const conClip = jugada && !!tipoClip && !practice;
     const kickoff = () => setMenu(first ? 'help' : 'none');
-    useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over) goBack(); }; });
-    useBack(() => { if (error) onQuit(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
+    useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over || menu === 'clip') goBack(); }; });
+    useBack(() => { if (error) onQuit(); else if (menu === 'clip') cierraClip(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
 
     /** Cierra la pausa y deja que lo que queda lo juegue la computadora. */
     const rest = () => { sim.current = cut.current = true; setSimming(true); setMenu('none'); };
     const m = match.current, shut = simming || menu !== 'none' || hud?.phase === 'half' || over;
+    /** Dónde puso cada botón, en este momento del partido. */
+    const mov = (k: string) => (coarse && hud ? estiloDe(video.mano, gripOf(sport, hud), k) : undefined);
     const marca = laMarca(), boton = (k: Key, pie?: Pie): string => (device !== 'pad' ? GLYPH[device][k] : nombreDe(hud?.en ?? (sport === 'rugby' ? 'uno' : 'bocha'), k, marca, pie));
     /** La finta va para los costados de la cancha y el choque, a lo largo: en qué sentido queda cada uno depende de la cámara. */
     const cruza = !!hud?.arrows && Math.abs(Math.cos((hud.arrows[1] * Math.PI) / 180)) > 0.7, giro = (k: 'c' | 'x3') => (device === 'pad' && /^(Finta|Regate)/.test(hud?.labels[2] ?? '') && sport === 'rugby' ? `RS ${cruza === (k === 'c') ? '↔' : '↕'}` : boton(k));
@@ -768,12 +795,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         <div className={s.stage} style={vars}><div className={s.panel} role="alert"><h2>Este dispositivo no puede dibujar el partido</h2><p>El juego necesita WebGL 2. Probá con el navegador actualizado.</p><button type="button" className={s.main} onClick={onQuit}>Volver</button></div></div>
     );
     return (
-        <div ref={stage} tabIndex={-1} className={s.stage} style={vars} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined} data-entra={entra || undefined}>
+        <div ref={stage} tabIndex={-1} className={s.stage} style={vars} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined} data-entra={entra || undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} data-clip={menu === 'clip' || menu === 'lugar' || undefined}>
             <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
             {human >= 0 && <div className={s.pad} onPointerDown={sdown} onPointerMove={smove} onPointerUp={sup} onPointerCancel={sup} aria-hidden="true">
             </div>}
             {human >= 0 && coarse && !shut && hud && !hud.choices && !hud.replay && !hud.over && <div className={s.grab} onPointerDown={grab} onPointerMove={slide} onContextMenu={(e) => e.preventDefault()} aria-hidden="true" />}
-            {human >= 0 && coarse && !shut && !hud?.choices && <span ref={baseEl} className={s.base} aria-hidden="true"><i ref={knobEl} /></span>}
+            {human >= 0 && coarse && !shut && !hud?.choices && <span ref={baseEl} className={s.base} style={estiloStick(video.mano)} aria-hidden="true"><i ref={knobEl} /></span>}
 
             {hud && <div className={s.hud} inert={shut}>
                 <div className={s.top}>{practice ? <p className={`${s.board} ${s.practice}`}>{practice}</p> : <div className={s.board} role="group" aria-label={`${home.name} ${hud.score[0]}, ${away.name} ${hud.score[1]}${hud.series ? `. Definición: ${hud.series.goals[0]} a ${hud.series.goals[1]}` : ''}`}>
@@ -788,6 +815,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {hud.goalie && !hud.replay && !hud.over && <button type="button" className={s.goalie} onClick={() => (m as Extra).swapKeeper!(human as Side)}>{hud.goalie === 'fuera' ? 'Que vuelva la arquera' : 'Sacar a la arquera'}{!coarse && <Kbd>G</Kbd>}</button>}
                 {toast > 0 && <p key={`camara-${toast}`} className={s.camName} role="status">{CAMERAS.find((c) => c.id === video.cam)?.label}</p>}
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button> : null}
+                {hud.replay && conClip && menu === 'none' && <button type="button" className={c5.guardar} onClick={() => grabar('none')}>Guardar video</button>}
                 {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || (hud.notice.sub && !hud.autor)) && <span>{hud.why || hud.notice.sub}</span>}</div>}
                 {hud.relato && !hud.over && !hud.asking && hud.phase !== 'half' && !hud.choices && <p key={`relato-${hud.relato.id}`} className={s.relato}>{hud.relato.text}</p>}
                 {hud.autor && !hud.over && <div className={s.autor} style={{ '--k': `var(--k${hud.autor.side ? 'b' : 'a'})`, '--ink': `var(--k${hud.autor.side ? 'b' : 'a'}Ink)` } as CSSProperties} role="status"><b>{hud.autor.n}</b><span><strong translate="no">{hud.autor.name}</strong><small>{hud.autor.kind} · {hud.autor.min}′{hud.autor.nth > 1 && <> · {hud.autor.nth}.º en el partido</>}</small></span></div>}
@@ -802,25 +830,27 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {guide && <div className={s.class}><p className={s.lesson} role="status">{STEPS[sport][lesson] ? <><b>{lesson + 1} de {STEPS[sport].length}</b><strong>{STEPS[sport][lesson][1]}</strong><span>{stepText(STEPS[sport][lesson], device, sport)}</span></> : null}</p>
                     {STEPS[sport][lesson] && <button type="button" className={s.skip} onClick={(e) => { skipLesson.current = true; missed.current++; e.currentTarget.blur(); }}>Saltear</button>}</div>}
                 {video.radar && <canvas ref={radar} className={s.radar} width={220} height={132} aria-hidden="true" />}
-                {human >= 0 && !hud.choices && !hud.over && !hud.replay && (hud.arrows || hud.labels.some(Boolean)) && <div ref={btnsEl} className={`${s.btns} ${coarse ? '' : s.keys}`} data-sport={sport} data-grip={coarse ? gripOf(sport, hud) : undefined} data-pass={coarse && passing ? video.pass : undefined} style={coarse ? { '--pad': video.pad } as CSSProperties : undefined}>
+                {human >= 0 && !hud.choices && !hud.over && !hud.replay && (hud.arrows || hud.labels.some(Boolean)) && <div ref={btnsEl} className={`${s.btns} ${coarse ? '' : s.keys}`} data-sport={sport} data-grip={coarse ? gripOf(sport, hud) : undefined} data-pass={coarse && passing ? video.pass : undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} style={coarse ? { '--pad': video.pad } as CSSProperties : undefined}>
                     {!coarse && (sport === 'hockey' ? hud.phase === 'play' : hud.phase === 'play' || hud.phase === 'base') && <span><Kbd>{device === 'pad' ? rotulo('RT', marca) : 'Shift'}</Kbd>Correr</span>}
-                    {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[k]} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
-                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
+                    {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[coarse ? lugarDe(k, video.mano.zurdo) : k]} style={mov(k)} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
+                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} style={mov(k)} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
                     {device === 'pad' && (hud.en === 'ataque' || hud.en === 'armar') && ([['rastron', 'Rastrón'], ['globo', 'Globo']] as const).map(([id, label]) => <span key={id}><Kbd>{boton('b', id)}</Kbd>{label}</span>)}
                     {/* El lugar vacío de la finta. Con Anular no va: ese botón ocupa el mismo sitio y el hueco se quedaba con el toque. */}
-                    {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
-                    {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} {...press('x3')}><Kbd>{giro('x3')}</Kbd>{hud.bump}</button>}
-                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" className={s.kd} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
+                    {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} style={mov('c')} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
+                    {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} style={mov('x3')} {...press('x3')}><Kbd>{giro('x3')}</Kbd>{hud.bump}</button>}
+                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" className={s.kd} style={mov('x2')} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
                 </div>}
             </div>}
             {hud && <>
                 {hud.phase === 'half' && !over && menu === 'none' && <Panel label="Entretiempo"><h2>Entretiempo</h2><Final home={home} away={away} m={m!} /><div className={s.row}><button type="button" className={s.main} data-first onClick={() => { sound.current?.start(); m?.resume(); }}>Segundo tiempo</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}</div></Panel>}
-                {hud.over && latePanel && <Panel label="Final del desafío">{latePanel(lateOf(m!))}</Panel>}
-                {hud.over && !latePanel && <Panel label="Final del partido"><h2>Final del partido</h2><Final home={home} away={away} m={m!} /><Destacados home={home} away={away} m={m!} />{tuned0 && difficulty !== 'leyenda' && quedaChica(sport, difficulty) && <p>Ganaste los últimos tres por mucho. Probá con más dificultad.</p>}<div className={s.row}>{onAgain && human >= 0 ? <><button type="button" className={s.main} data-first onClick={() => onAgain(false)}>Revancha</button><button type="button" onClick={finish}>Cambiar equipos</button>{difficulty !== 'facil' && m!.winner() === (human ? 0 : 1) && <button type="button" onClick={() => onAgain(true)}>Probá en Fácil</button>}</> : <button type="button" className={s.main} data-first onClick={finish}>Continuar</button>}</div></Panel>}
+                {hud.over && latePanel && menu !== 'clip' && <Panel label="Final del desafío">{latePanel(lateOf(m!))}</Panel>}
+                {hud.over && !latePanel && menu !== 'clip' && <Panel label="Final del partido"><h2>Final del partido</h2><Final home={home} away={away} m={m!} /><Destacados home={home} away={away} m={m!} />{tuned0 && difficulty !== 'leyenda' && quedaChica(sport, difficulty) && <p>Ganaste los últimos tres por mucho. Probá con más dificultad.</p>}<div className={s.row}>{onAgain && human >= 0 ? <><button type="button" className={s.main} data-first onClick={() => onAgain(false)}>Revancha</button><button type="button" onClick={finish}>Cambiar equipos</button>{difficulty !== 'facil' && m!.winner() === (human ? 0 : 1) && <button type="button" onClick={() => onAgain(true)}>Probá en Fácil</button>}</> : <button type="button" className={s.main} data-first onClick={finish}>Continuar</button>}{conClip && <button type="button" onClick={() => grabar('none')}>Video de la última jugada</button>}</div></Panel>}
             </>}
             {guide && lesson >= STEPS[sport].length && menu === 'none' && <Learned next={debut} all={opening === 0 && missed.current >= STEPS[sport].length}><p>{GOAL[sport]}</p><div className={s.row}><button type="button" className={s.main} data-first onClick={finish}>{debut ? `Jugar contra ${away.name}` : 'Jugar un partido'}</button><button type="button" onClick={onSkip ?? onQuit}>{onSkip ? 'Saltear el partido' : 'Volver al menú'}</button></div></Learned>}
             {menu === 'pause' && <Panel label="Pausa"><h2>Pausa</h2>
-                <div className={s.col}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}>Seguir jugando</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}>{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}{human >= 0 && <button type="button" onClick={() => setMenu('help')}>Controles</button>}{human >= 0 && !practice && !late && !debut && !manual && <button type="button" onClick={() => { rest(); }}>Simular lo que falta</button>}<button type="button" onClick={() => setMenu('video')}>Ajustes</button>{canFull && <button type="button" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}<button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}>{mute ? 'Activar el sonido' : 'Silenciar'}</button>{onSkip && <button type="button" onClick={onSkip}>Saltear el tutorial</button>}<button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}>{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
+                <div className={s.col}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}>Seguir jugando</button>{human >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}>{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}{human >= 0 && <button type="button" onClick={() => setMenu('help')}>Controles</button>}{human >= 0 && !practice && !late && !debut && !manual && <button type="button" onClick={() => { rest(); }}>Simular lo que falta</button>}<button type="button" onClick={() => setMenu('video')}>Ajustes</button>{conClip && <button type="button" onClick={() => grabar('pause')}>Video de la última jugada</button>}{canFull && <button type="button" onClick={toggleFull}>{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}<button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}>{mute ? 'Activar el sonido' : 'Silenciar'}</button>{onSkip && <button type="button" onClick={onSkip}>Saltear el tutorial</button>}<button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}>{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
+            {menu === 'lugar' && <Acomodar sport={sport} pass={video.pass} pad={video.pad} mano={video.mano} onChange={(mano) => setVideo({ mano })} onDone={() => setMenu('video')} />}
+            {menu === 'clip' && (peli === 'graba' ? <p className={c5.graba} role="status">Grabando el video</p> : <Panel label="Video de la jugada"><PanelClip v={peli} onDone={cierraClip} /></Panel>)}
             {menu === 'lineup' && <Lineup sport={sport} female={female} team={human === 1 ? away : home} rival={human === 1 ? home : away} kits={human === 1 ? [kits[1], kits[0]] : kits} title={props.title ?? 'Amistoso'} onDone={kickoff} />}
             {entra && menu === 'none' && <button type="button" className={`${s.replay} ${s.entra}`} onClick={() => { skip.current = true; }}>{props.title ?? 'Amistoso'}<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button>}
             {!practice && !guide && !entra && menu !== 'lineup' && <div className={s.intro} aria-hidden="true"><span><Crest id={home.id} name={home.name} kit={home.kit} size={84} /><b>{home.name}</b></span><span><Crest id={away.id} name={away.name} kit={away.kit} size={84} /><b>{away.name}</b></span></div>}
@@ -832,7 +862,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}
                 {human >= 0 && !practice && !late && !debut && <><Radio label="Dificultad que se adapta" value={video.adapt ? 'si' : 'no'} onChange={(v) => { setVideo({ adapt: v === 'si' }); m!.opt.adapt = v === 'si' ? leanOf(sport, difficulty) : undefined; }} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No, siempre igual' }]} /><p>Si vas perdiendo por mucho, afloja un poco. Si ganás fácil, aprieta.</p>{resumenDe(sport, difficulty) && <p>{resumenDe(sport, difficulty)}</p>}</>}
                 {human >= 0 && !practice && <Radio label="Cambios" value={video.subs} onChange={(v) => setVideo({ subs: v as SubsPref })} options={SUBS} />}
-                {coarse && human >= 0 && <><Radio label="Stick" value={video.stick} onChange={(v) => setVideo({ stick: v as StickId })} options={STICKS} /><Radio label="Botones" value={String(video.pad)} onChange={(v) => setVideo({ pad: Number(v) })} options={PADS} /></>}
+                {coarse && human >= 0 && <><Radio label="Stick" value={video.stick} onChange={(v) => setVideo({ stick: v as StickId })} options={STICKS} /><Radio label="Botones" value={String(video.pad)} onChange={(v) => setVideo({ pad: Number(v) })} options={PADS} /><div className={s.col}><button type="button" onClick={() => setMenu('lugar')}>Acomodar los botones</button></div></>}
                 <Radio label="Relato" value={video.relato ? 'si' : 'no'} onChange={(v) => setVideo({ relato: v === 'si' })} options={[{ id: 'si', label: 'Sí' }, { id: 'no', label: 'No' }]} />
                 <Radio label="Mapa chico" value={video.radar ? 'si' : 'no'} onChange={(v) => setVideo({ radar: v === 'si' })} options={[{ id: 'si', label: 'A la vista' }, { id: 'no', label: 'Escondido' }]} />
                 <Radio label="Cámara" value={video.cam} onChange={(v) => setVideo({ cam: v as CamId })} options={CAMERAS} /><p>{CAMERAS.find((c) => c.id === video.cam)?.hint} {!coarse && 'Con la V la cambiás mientras jugás.'}</p>

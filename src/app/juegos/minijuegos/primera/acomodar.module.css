@@ -1,0 +1,11 @@
+/* Acomodar los botones: los del partido sobre la cancha oscurecida, y un cartel angosto en el medio, que es lo que queda libre. */
+.todo { position: absolute; inset: 0; z-index: 4; background: rgba(5, 9, 10, .72); touch-action: none; }
+.cartel { position: absolute; z-index: 1; left: 50%; top: max(8px, var(--st)); translate: -50% 0; width: min(290px, 41cqw); box-sizing: border-box; display: grid; gap: 7px; padding: 10px; text-align: center; background: #11181c; border-radius: 12px; }
+.cartel > strong { font-size: 15px; font-weight: 800; line-height: 1.2; }
+.fila { display: flex; align-items: center; gap: 6px; } .fila b, .fila span { flex: 1; min-width: 0; } .fila b { font-size: 16px; font-weight: 900; color: #ffe14d; } .fila span { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.todo .fila button { min-width: 44px; min-height: 40px; padding: 0 10px; font-size: 14px; font-weight: 800; background: #243038; border: 0; border-radius: 8px; }
+.todo .fila:last-child button { flex: 1 1 auto; padding: 0 8px; font-size: 13.5px; white-space: nowrap; } .todo .fila button:disabled { opacity: .4; } .todo .fila button[aria-pressed='true'] { color: #14181a; background: #ffe14d; } .todo .fila .listo { color: #14181a; background: #ffe14d; }
+/* Un cartel o un festejo de atrás los puede estar escondiendo. */
+.todo .mueve { visibility: visible !important; opacity: 1 !important; pointer-events: auto; touch-action: none; cursor: grab; } .todo .mueve[data-sel] { outline: 4px solid #ffe14d; outline-offset: 3px; }
+@container (max-height: 340px) { .cartel { gap: 5px; padding: 8px; } .todo .fila button { min-height: 36px; } .cartel > strong { font-size: 14px; } }
+@container (max-aspect-ratio: 1/1) { .cartel { width: min(300px, 90cqw); } }

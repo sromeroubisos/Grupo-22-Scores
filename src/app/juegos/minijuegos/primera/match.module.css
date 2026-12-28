@@ -113,6 +113,11 @@
 .btns { position: absolute; right: max(14px, var(--sr)); bottom: max(12px, var(--sb)); width: 0; height: 0; transform: scale(var(--pad, 1)); }
 .grab { position: absolute; inset: 60px 0 0 50%; touch-action: none; }
 .btns button { position: absolute; width: 88px; height: 88px; border-radius: 50%; font-weight: 800; font-size: 15px; line-height: 1.05; border: 2px solid rgba(255, 255, 255, .7); background: rgba(10, 16, 18, .5); touch-action: none; }
+.btns button { translate: calc(var(--dx, 0) * 100cqw / var(--pad, 1)) calc(var(--dy, 0) * 100cqh / var(--pad, 1)); scale: var(--tam, 1); }
+/* Zurdo: todo en espejo. Se da vuelta el conjunto y cada botón se vuelve a dar vuelta, para que se lea. */
+.btns[data-zurdo] { right: auto; left: max(14px, var(--sl)); transform: scale(calc(var(--pad, 1) * -1), var(--pad, 1)); } .btns[data-zurdo] button { scale: calc(var(--tam, 1) * -1) var(--tam, 1); }
+.stage .btns[data-zurdo][data-pass='paleta'] .pr { border-radius: 44px 12px 12px 44px; } .stage .btns[data-zurdo][data-pass='paleta'] .pl { border-radius: 12px 44px 44px 12px; }
+.stage[data-zurdo] .pad { inset: 60px 0 0 50%; } .stage[data-zurdo] .grab { inset: 60px 50% 0 0; } .stage[data-zurdo] .radar { left: auto; right: max(14px, var(--sr)); }
 .btns button:active, .btns button[data-on] { background: rgba(255, 255, 255, .45); transform: scale(.95); }
 /* El botón de patear se llena mientras se carga. */
 .btns .ka::after, .btns .kb::after, .btns .kd::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; background: conic-gradient(#ffe14d calc(var(--p, 0) * 360deg), transparent 0), conic-gradient(transparent calc(var(--lo, 0) * 360deg), #57c93c 0 calc(var(--hi, 0) * 360deg), transparent 0); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); pointer-events: none; }
@@ -188,6 +193,8 @@
 .pad { position: absolute; inset: 60px 50% 0 0; touch-action: none; }
 .base { position: fixed; left: calc(max(20px, var(--sl)) + 84px); bottom: calc(max(16px, var(--sb)) + 8px); opacity: .62; pointer-events: none; width: 132px; height: 132px; margin: -66px 0 0 -66px; will-change: transform; border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; background: rgba(10, 16, 18, .3); }
 .base[data-on='true'] { opacity: 1; }
+.base { translate: calc(var(--dx, 0) * 100cqw) calc(var(--dy, 0) * 100cqh); } [data-zurdo] .base { left: auto; right: calc(max(20px, var(--sr)) + 84px); margin-right: -66px; translate: calc(var(--dx, 0) * -100cqw) calc(var(--dy, 0) * 100cqh); }
+.stage[data-clip] .hud > * { visibility: hidden; }
 .base i { position: absolute; left: 36px; top: 36px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .8); }
 
 .help { width: 100%; border-collapse: collapse; font-size: 15px; }
