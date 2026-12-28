@@ -55,9 +55,9 @@ test('una partida de antes termina su año con mercado y cambia en la siguiente,
     const pro = nuevo('rugby', 3, 'pro'), { modo, pago, ...vieja } = pro; assert.ok(modo && pago); let c = vieja as Career; assert.ok(!conContrato(c)); const p = c.market[0]; assert.notEqual(buy({ ...c, credits: 1e6 }, p.id), c);
     c = nextSeason(año(c)); assert.ok(c.am?.nuevo); assert.ok(c.news.some((t) => t.startsWith('Tu liga es amateur')));
 });
-test('se sube a dos juveniles a mano, sin ficha y desde los 18', () => {
+test('se sube a cuatro juveniles a mano, sin ficha y desde los 18', () => {
     let c = nuevo('rugby', 6); const l = youthOf(c).kids; assert.ok(l.length >= 15 && l.length <= 18, 'alguno pudo subir para cubrir un puesto'); assert.ok(riseBlock(c, l.find((k) => k.age < 18)!));
-    for (const k of l.filter((q) => q.age >= 18).slice(0, 3)) c = raise(c, k.id); assert.equal(c.am!.mano, 2); assert.equal(youthOf(c).kids.length, l.length - 2);
+    for (const k of l.filter((q) => q.age >= 18).slice(0, 5)) c = raise(c, k.id); assert.equal(c.am!.mano, 4); assert.equal(youthOf(c).kids.length, l.length - 4);
     const last = c.squad[c.squad.length - 1]; assert.ok(ovr(last) > 0); assert.ok(letGo(c, last.id).squad.length <= c.squad.length);
 });
 test('una copia rota no entra', () => { const c = nuevo('rugby', 3); assert.ok(sound(c)); assert.ok(!sound({ ...c, am: { ...c.am!, who: { nadie: { k: 'amigo', why: '' } } } })); assert.ok(!sound({ ...c, pago: 'x' as 'am' })); });

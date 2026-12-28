@@ -1,0 +1,27 @@
+/* La carrera de pateador: las etapas, los seis desafíos de cada una y un botón. */
+.modo { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.vos { margin: 0 0 0 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 18px; font-size: clamp(14px, 1.4cqw, 18px); } .vos b { font-size: 1.5em; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.modo .etapas { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .modo .etapas button { padding: 0 6px; font-size: clamp(15px, 1.5cqw, 19px); }
+.lista { list-style: none; min-height: 0; margin: 0; padding: 0; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lista li { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+.lista button { min-width: 0; min-height: 0; display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; align-items: center; gap: 4px 12px; padding: 6px 14px; text-align: left; background: var(--card); border: 0; border-radius: 12px; }
+.lista b { grid-row: 1 / 3; min-width: 1.15em; font-size: clamp(26px, 4.2cqw, 58px); font-weight: 900; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.lista strong { align-self: end; font-size: clamp(15px, 1.7cqw, 23px); font-weight: 800; line-height: 1.1; } .lista small { align-self: start; font-size: clamp(13px, 1.2cqw, 16px); line-height: 1.15; }
+.lista button[aria-pressed='true'] { background: var(--turf); } .lista button:disabled { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--dim); cursor: default; }
+.lugares { display: none; }
+@container (min-width: 1000px) and (min-height: 600px) {
+    .lista button { grid-template-rows: minmax(0, 1fr) auto auto; padding: 14px 18px; } .lista b { grid-row: 2 / 4; } .lugares { grid-column: 1 / -1; justify-self: center; display: block; width: auto; height: 0; min-height: 100%; max-width: 100%; }
+    .lugares path { fill: none; stroke: currentColor; stroke-width: .7; opacity: .4; } .lugares path[data-palos] { stroke-width: 1.2; opacity: 1; } .lugares circle { fill: #ffe14d; } .lista button:disabled circle { fill: currentColor; }
+}
+.estrellas { display: flex; gap: 3px; } .estrellas svg { width: clamp(17px, 1.9cqw, 26px); height: auto; aspect-ratio: 1; fill: rgba(255, 255, 255, .2); } .estrellas svg[data-on] { fill: #ffe14d; }
+.pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; } .pie p { margin: 0; display: grid; gap: 1px; font-size: clamp(14px, 1.5cqw, 20px); line-height: 1.2; } .pie strong { font-size: 1.15em; font-weight: 900; }
+.pie button { min-width: clamp(130px, 22cqw, 300px); }
+.final { display: grid; justify-items: center; text-align: center; } .final > div { justify-self: stretch; }
+.estrellas[data-big] { gap: 8px; margin: 2px 0 12px; } .estrellas[data-big] svg { width: 54px; } .final p.sube.sube { color: #ffe14d; font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+    .estrellas[data-big] svg[data-on] { animation: cae .34s cubic-bezier(.2, .8, .2, 1) backwards; } .estrellas[data-big] svg:nth-child(1) { animation-delay: .15s; } .estrellas[data-big] svg:nth-child(2) { animation-delay: .4s; } .estrellas[data-big] svg:nth-child(3) { animation-delay: .65s; }
+    @keyframes cae { from { opacity: 0; scale: 1.7; } }
+}
+@container (max-height: 460px) {
+    .lista { gap: 6px; } .lista button { padding: 2px 10px; gap: 2px 10px; } .pie button { min-height: 50px; } .estrellas[data-big] { margin: 0 0 8px; } .estrellas[data-big] svg { width: 42px; }
+}

@@ -11,7 +11,7 @@ import { AFTER, crash as clash, missed, shape } from './choque.ts';
 import { costado, empujar, grupo, hombro, JUNTO, leida, libre, listos, lugar, MAUL, mostrada, OCHO, PAR, PIQUE, type Jugada, type Preparada, type Vistas } from './jugadas-forwards.ts';
 import { DICE, lasDe, TIRO, type Id } from './pizarra.ts';
 import { adelanto, ALCANCE, anota, calcada, carrera, CLAVADO, cree, engano, justo, linea, listo, lugar as puesto, olvida, opciones, pideJugada, reparto, sigue, sinMemoria, vencida, type Jugada as DeBacks, type Llamada } from './jugadas-backs.ts';
-import { APOYA, assignByZ, DROP, dropBall, DT, emptyInput, Match, other, SLIDE, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Side } from './core.ts';
+import { APOYA, assignByZ, DROP, dropBall, DT, emptyInput, Match, other, SLIDE, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Serie, type Side } from './core.ts';
 
 export const L = 50; // línea de try
 export const DEAD = 60; // línea de pelota muerta
@@ -355,11 +355,37 @@ export class RugbyMatch extends Match {
         const t = (this.human < 0 ? 0 : this.human) as Side, at = this.att(t), k = this.opt.practice;
         this.adv = null; this.kick = null; this.pass = null; this.ruck = null; this.maul = null; this.base = null; this.meter = null; this.choices = null; this.picks = 0; this.picking = false; this.drillT = 0;
         for (const b of this.bodies) { b.out = 0; b.lock = 0; b.st = 1; }
-        if (k === 'palos') this.setPlace('pen', t, at * this.rng.float(8, L - 14), this.rng.float(-W + 8, W - 8));
+        if (k === 'palos' && this.opt.serie) this.tiro(this.opt.serie, t, at);
+        else if (k === 'palos') this.setPlace('pen', t, at * this.rng.float(8, L - 14), this.rng.float(-W + 8, W - 8));
         else if (k === 'scrum') this.setScrum(t, at * 15, this.rng.float(-14, 14));
         else this.setLine(t, at * this.rng.float(18, L - 8), this.rng.chance(0.5) ? 1 : -1);
     }
     private drillT = 0;
+    /** Cómo salió cada patada de la serie. */
+    tiros: boolean[] = [];
+    get adentro() { return this.tiros.filter(Boolean).length; }
+    /** Sirve la patada que sigue de la serie; después de la última, termina. */
+    private tiro(s: Serie, t: Side, at: 1 | -1) {
+        const n = this.tiros.length, q = s.tiros[n], last = n === s.tiros.length - 1;
+        if (!n && s.partido) this.score = [...s.partido];
+        if (!q) {
+            const won = this.adentro >= s.piden;
+            this.placeKick = null; this.endPending = false; this.play('long'); if (won) this.play('roar');
+            for (const b of this.bodies) this.pose(b, (b.team === t) === won ? 'joy' : 'sad');
+            this.cam = 'joy'; this.camAt = null; this.go('end'); this.over = true; return;
+        }
+        // El viento viene dicho para el que ataca: de cada lugar se ve distinto, pero es el mismo.
+        this.wind = { x: q.viento[0] * at, z: q.viento[1] * at };
+        if (q.minuto !== undefined) { this.period = 2; this.clock = q.minuto * 60; this.endPending = last; }
+        this.setPlace('pen', t, at * (L - q.fondo), at * q.lado);
+        this.say(`Patada ${n + 1} de ${s.tiros.length}`, s.partido ? this.comoVa(t, last) : this.adentro ? `Llevás ${this.adentro} adentro` : undefined);
+    }
+    private comoVa(t: Side, last = false) {
+        const d = this.score[t] - this.score[other(t)];
+        if (d > 0) return last ? `Última jugada, ganás por ${d}` : `Ganás por ${d}`;
+        if (d < 0) return last ? `Última jugada, perdés por ${-d}` : `Perdés por ${-d}`;
+        return 'Están empatados';
+    }
     /** Primeros pasos: deja servida la jugada que se está enseñando. */
     lesson(k: 'correr' | 'pase' | 'finta' | 'patada' | 'defensa' | 'tanto') {
         const t = (this.human < 0 ? 0 : this.human) as Side, at = this.att(t), d = other(t);
@@ -2481,8 +2507,8 @@ export class RugbyMatch extends Match {
     /** Lo que cambia cuando patea la persona: el alcance sale del pie y del viento, y el verde, del pie, la distancia y la dificultad. */
     private setReloj(p: Place, k: Body, D: number, a: number) {
         // Sin viento de partido queda la brisa de siempre, distinta en cada patada.
-        const w = this.wind, calm = !w.x && !w.z, c = Math.cos(a), s = Math.sin(a);
-        p.air = calm ? [Math.cos(p.wind * 40) * 1.6, p.wind * 4.5] : [w.x * c + w.z * s, w.z * c - w.x * s + p.wind * 0.8];
+        const w = this.wind, serie = !!this.opt.serie, calm = !serie && !w.x && !w.z, c = Math.cos(a), s = Math.sin(a);
+        p.air = calm ? [Math.cos(p.wind * 40) * 1.6, p.wind * 4.5] : [w.x * c + w.z * s, w.z * c - w.x * s + (serie ? 0 : p.wind * 0.8)];
         p.need = clamp((D / (RELOJ.reach + k.leg * RELOJ.foot)) * (1 - p.air[0] * 0.018), 0.26, 0.95);
         // De cerca y de frente es ancho; de lejos y contra la raya, finito. Se tiene que ver.
         p.half = clamp(RELOJ.half[this.opt.difficulty] * (0.7 + k.pie * 0.45) * clamp(1.65 - D / 42, 0.55, 1.35) * (0.6 + 0.4 * Math.abs(Math.cos(a))) * (this.wet ? RELOJ.wet : 1), 0.025, 0.19);
@@ -2574,7 +2600,10 @@ export class RugbyMatch extends Match {
             if (res === null && p.t < 3.4) return;
             const pts = p.kind === 'conv' ? 2 : 3, name = p.kind === 'conv' ? 'Conversión' : 'Penal';
             p.good = res === true;
-            if (p.good) { this.credit(p.team, k, name, pts); this.play('roar'); this.say(name, `${nameOf(k.p)} suma ${pts}`, this.toneFor(p.team)); }
+            if (this.opt.serie) {
+                this.tiros.push(p.good); if (p.good) this.credit(p.team, k, name, pts); this.play(p.good ? 'roar' : 'ooh');
+                this.say(p.good ? 'Adentro' : 'Afuera', p.good ? this.opt.serie.partido && this.comoVa(p.team) : p.why, this.toneFor(p.good ? p.team : other(p.team)));
+            } else if (p.good) { this.credit(p.team, k, name, pts); this.play('roar'); this.say(name, `${nameOf(k.p)} suma ${pts}`, this.toneFor(p.team)); }
             else { this.play('ooh'); this.say('Afuera', p.why ?? nameOf(k.p), this.toneFor(other(p.team))); }
             p.stage = 3; p.t = 0;
             return;

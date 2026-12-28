@@ -9,6 +9,7 @@ import { CLUBS, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
 import { humanFiles, loadHuman } from '@/features/primera/render/human';
 import { prepara } from '@/features/primera/render/prepara';
+import { midePantalla } from './ajuste';
 import { bodyLevel } from './video';
 
 export type Offline = 'no' | 'guardando' | 'listo' | 'incompleto' | 'sin-senal';
@@ -29,7 +30,7 @@ export function useOffline(sport: Sport) {
         return () => { removeEventListener('beforeinstallprompt', before); removeEventListener('appinstalled', done); };
     }, []);
     // Con el menú ya a la vista se compilan los programas de dibujo: así ni las fotos ni el partido traban la pantalla.
-    useEffect(() => { const t = setTimeout(() => void prepara(), 300); return () => clearTimeout(t); }, []);
+    useEffect(() => { let corta = () => {}; const t = setTimeout(() => void prepara().then(() => { corta = midePantalla(); }), 300); return () => { clearTimeout(t); corta(); }; }, []);
     useEffect(() => {
         if (!('serviceWorker' in navigator)) return;
         // Los cuerpos se bajan desde la portada: el partido arranca con todo listo y quedan guardados.

@@ -6,7 +6,7 @@ import { nameOf, FORMATIONS, ovr, PATTERNS, type Pattern, POS_LABEL, SKILL_KEYS,
 import { suggest } from '@/features/primera/data/badges';
 import { regionsFor, shapeOf, type Region } from '@/features/primera/data/regions';
 import type { Side } from '@/features/primera/match/core';
-import {
+import { bajar, bajarBlock, deCasa,
     invented, sortearNombres, alinear, advance, commonWith, conContrato, interName, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, others, price, rounds, stamina, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
     setPago, decide, hire, purse, sign, simulateMine, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, upByKo, whoEnters, guardarCarta
 } from '@/features/primera/season/club';
@@ -83,6 +83,7 @@ import StartPlan, { confText, PAGO, type Setup } from './StartPlan';
 import TourEditor from './TourEditor';
 import { BadgeEditor, Shield } from './Shield';
 import { Divisions, Prospects } from './Inferiores';
+import Jornada, { avisoDia } from './Jornada';
 import { climaEn, ClimaPlantel } from './Clima';
 import { Energy, PlayerName, TeamBoard } from './squad';
 import { keepOld, protect, today, type Prefs } from './storage';
@@ -202,7 +203,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
             {inTour ? <nav className={k.sub} aria-label={inTour.name} data-many><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}</nav> : tabs(part.tabs).length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
             {tab === 'inicio' && <Home hoy={hoy} onAparte={(q) => pasar(() => { setSaid(null); setAparte(q); })} onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada|Están? en el Super Rugby Américas|Terminó el Super Rugby Américas)/.test(q)) ?? null} onSay={setSaid} onSim={() => pasar(() => { const q = simulateMine(c), n = after(q.played, { ...c, rng: q.rng }); if (next) setSimulada(deClub(c, n, q.played.result, next.label, next.kind === 'liga')); })} onChange={onChange} onPlay={(como) => { if (canDraw()) pasar(() => { setPlaying(como); }); else setPlaying(como); void protect(); }} onTab={setTab} />}
             {tab === 'plantel' && <Squad c={c} onChange={onChange} />}
-            {tab === 'inferiores' && <Divisions c={c} />}
+            {tab === 'inferiores' && <Divisions c={c} onChange={onChange} />}
             {tab === 'prospectos' && <Prospects c={c} onChange={onChange} />}
             {tab === 'tactica' && <TacticsTab c={c} onChange={onChange} />}
             {(tab === 'liga' || tab === 'objetivos' || tab === 'partidos' || tab === 'torneo') && <League c={c} part={tab} onTeam={setTeam} onChange={onChange} />}
@@ -304,7 +305,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
     // Un segundo toque apurado no juega otra fecha.
     const last = useRef(0), sim = (e: MouseEvent) => { if (e.timeStamp - last.current < 700) return; last.current = e.timeStamp; onSim(); };
     const [sure, setSure] = useState(false), due = c.closed ? expiring(c).length : 0;
-    const [open, setOpen] = useState<'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'todo' | null>(null), close = () => setOpen(null);
+    const [open, setOpen] = useState<'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'todo' | 'dia' | null>(null), close = () => setOpen(null);
     const rest = c.cal[c.day]?.k, champ = !!closedYear(c)?.liga.won;
     const ask = c.closed ? undefined : DILEMMAS.find((q) => q.id === c.ask?.id), wants = c.closed ? undefined : c.squad.find((p) => p.id === c.bid?.pid);
     /** La foto es de la cancha donde se juega: la tuya, o la prestada, de local y la del rival de visitante. */
@@ -312,13 +313,14 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
     const conf = conferences(c), ours = conf && conf.mode !== 'general' ? conf.of.find((z) => z.includes(ME)) : undefined, mini = ours ? rows.filter((r) => ours.includes(r.id)) : rows, at = mini.findIndex((r) => r.id === ME), from = Math.max(0, Math.min(at - 2, mini.length - 5)), cerca = Math.max(0, Math.min(at - 1, mini.length - 3));
     const step = c.closed || seatsShort(c) > 0 ? null : nextStep(c);
     const semana = rivalLabel(c, weekOf(hoy)), figura = figuraLabel(c);
-    const mail = mails(c);
-    const todo: { id: 'mail' | 'sumar' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Aparte; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
+    const mail = mails(c), dia = avisoDia(c);
+    const todo: { id: 'mail' | 'sumar' | 'dia' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Aparte; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
         ...(giftReady(c, hoy) ? [{ id: 'regalo' as const, label: 'Abrí tu regalo de Navidad', sub: 'Un jugador de 85 para tu club. Hasta el 7 de enero' }] : []),
         ...(canEven(c) ? [{ id: 'par' as const, label: 'Todas las regiones a la par', sub: 'Podés pasar tu club hasta que juegues la primera fecha' }] : []),
         ...(mail.length ? [{ id: 'mail' as const, label: mail.length > 1 ? `Te llegaron ${mail.length} mails` : `Mail de ${name(mail[0].q.club)}`, sub: mail.length > 1 ? 'Contestaron por los que estás ojeando' : mail[0].q.ask ? `Piden ${mail[0].q.ask} créditos por ${nameOf(mail[0].p)}` : `Contestaron por ${nameOf(mail[0].p)}` }] : []),
         ...(ask ? [{ id: 'ask' as const, label: ask.by ? `${VOICE[ask.by]}: ${ask.title}` : ask.title, sub: 'Si jugás sin decidir, la oportunidad pasa' }] : []),
         ...(c.am && !c.closed && c.market.some((p) => !sumarBlock(c, p.id)) ? [{ id: 'sumar' as const, label: 'Se acercaron tres al club', sub: 'Podés sumar a uno' }] : []),
+        ...(dia ? [{ id: 'dia' as const, ...dia }] : []),
         ...(wants && c.bid ? [{ id: 'bid' as const, label: `${name(c.bid.club)} quiere a ${nameOf(wants)}`, sub: `Ofrece ${c.bid.pay} créditos` }] : []),
         ...(c.byes.length ? [{ id: 'bye' as const, label: c.byes.length === 1 ? `Se retira ${c.byes[0].name}` : `Se retiran ${c.byes.length} jugadores`, sub: 'La despedida' }] : []),
         ...(!c.closed && c.offers.length > 0 ? [{ id: 'sponsor' as const, label: 'Elegí patrocinador', sub: `Hay ${c.offers.length} ofertas. Esperan ${SPONSOR_DAYS} fechas` }] : []),
@@ -358,6 +360,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
         </div>
         {open === 'par' && <Confirm title="Todas las regiones a la par" text="La Primera de cualquier región pasa a valer lo mismo que la de Europa. Ningún jugador tuyo baja y conservás créditos y sobres. Los sobres tienen otro precio. Antes se guarda una copia de tu club como está hoy." yes="Pasar mi club" no="Seguir como estoy" onClose={close} onYes={() => { if (keepOld(c.sport, packCareer(c))) { const q = toEven(c); onSay(q.news[0]); onChange(q); } else onSay('No hay lugar en este dispositivo para guardar la copia. Tu club sigue como estaba.'); close(); }} />}
         {open === 'todo' && <Sheet title="Novedades del club" onClose={close}><ul className={k.todo}>{todo.filter((q) => q !== primero).map((q) => <li key={q.id}><Pendiente q={q} onClick={() => abrir(q.id)} /></li>)}</ul></Sheet>}
+        {open === 'dia' && <Sheet title="La última fecha" onClose={close}><Jornada c={c} onChange={(q, t) => { onSay(t); onChange(q); close(); }} onTeam={() => { close(); onTab('plantel'); }} /></Sheet>}
         {open === 'ask' && <Sheet title="Para decidir" onClose={close}><Dilemma c={c} onChange={(q) => { onSay(q.news[0]); onChange(q); close(); }} /></Sheet>}
         {open === 'bid' && <Sheet title="Una oferta" onClose={close}><BidCard c={c} onChange={(q) => { onChange(q); close(); }} /></Sheet>}
         {open === 'sponsor' && <Sheet title="Elegí patrocinador" onClose={close}><ul className={k.offers}>{c.offers.map((o, i) => <li key={o.name}><div><strong>{o.name}</strong><small>{sponsorText(o)}</small></div><button type="button" className={s.alt} aria-label={`Firmar con ${o.name}`} onClick={() => { onChange(sign(c, i)); close(); }}>Firmar</button></li>)}</ul></Sheet>}
@@ -441,7 +444,7 @@ const grown = (c: Career, p: Player) => { const see = shownIn(c); return see(ovr
 function legs(c: Career, p: Player) { const n = stamina(c, p), y = Math.round((p.min ?? 0) * 10) / 10; return `${n >= 12 ? 'Puede jugar todas las fechas sin bajar del 80%.' : `Descansado, aguanta ${n} ${n === 1 ? 'partido entero' : 'partidos enteros seguidos'} por encima del 80%.`}${y ? ` Este año lleva jugado el equivalente a ${String(y).replace('.', ',')} ${y === 1 ? 'partido entero' : 'partidos enteros'}.` : ''} Si sale antes, se cansa menos.`; }
 function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const [sel, setSel] = useState<string | null>(null), [file, setFile] = useState(false), [selling, setSelling] = useState(false), [evo, setEvo] = useState(false), [mira, setMira] = useState('clima'), [cartas, setCartas] = useState(false), [part, setPart] = useState('juego');
-    const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && (founder(c, p) || !!c.am), few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id)?.replace(c.am ? ': no se vende' : /$^/, '') : null;
+    const S = STARTERS[c.sport], see = shownIn(c), i = c.squad.findIndex((p) => p.id === sel), p = c.squad[i], own = !!p && (founder(c, p) || !!c.am || deCasa(p)), baja = p && i >= S ? bajarBlock(c, p.id) : null, few = p && i >= S ? (own ? leaveBlock : sellBlock)(c, p.id)?.replace(c.am ? ': no se vende' : /$^/, '') : null;
     const clear = () => { setSel(null); setFile(false); setSelling(false); };
     useBack(p && !file ? clear : null);
     // Tocar uno y después otro los cambia. Tocar dos veces al mismo abre su ficha.
@@ -464,12 +467,13 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
                 <p className={s.note}>{legs(c, p)}</p>
                 <p className={s.note}>{tenure(c, p.id)}{p.caps ? ` ${p.caps} ${p.caps === 1 ? 'partido' : 'partidos'} con su selección.` : ''}{grown(c, p) !== 0 && ` Desde el año pasado: ${grown(c, p) > 0 ? '+' : '−'}${Math.abs(grown(c, p))}.`}</p>
                 {enAlbum(c.album, p.id) ? <p className={s.note}>Su carta está en el álbum del club.</p> : <button type="button" className={s.alt} disabled={(c.album?.length ?? 0) >= MAX_ALBUM} onClick={() => onChange(guardarCarta(c, p.id))}>{(c.album?.length ?? 0) >= MAX_ALBUM ? 'El álbum está completo' : 'Guardar en el álbum'}</button>}
+                {i >= S && !c.closed && <button type="button" className={s.alt} disabled={!!baja} onClick={() => { onChange(bajar(c, p.id)); clear(); }}>{baja ? `No puede bajar: ${baja.toLowerCase()}` : 'Bajar a la Intermedia'}</button>}
                 {i >= S && <button type="button" className={s.alt} disabled={!!few} onClick={() => setSelling(true)}>{few ?? (c.am ? 'Dar el pase' : own ? 'Dejar libre' : `Vender por ${saleValue(p, c.files[p.id])}`)}</button>}</div> : <><ul className={k.skills}>{SKILL_KEYS.map((q) => { const t = trainStep(c, p, q), up = see(p.sk[q] + t.n) - see(p.sk[q]); return <li key={q} data-v={strong(p, q)}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i>
                 <button type="button" disabled={!t.ok} onClick={() => onChange(train(c, p.id, q))} aria-label={`Entrenar ${skillLabel(c.sport, p.pos, q)}: cuesta ${t.cost}`}>+{up || '½'}<small>{t.cost} pts</small></button></li>; })}</ul>
                 <p className={s.note}>{ovr(p) >= p.pot ? `Está en su techo. Quedan ${c.points} puntos, que solo sirven para lo que menos pesa en su puesto.` : `Tenés ${c.points} puntos de entrenamiento.`}</p></>}</div>
         </div></Sheet>}
         {p && selling && c.am && <Confirm danger title={`Dar el pase a ${nameOf(p)}`} text="Se va a jugar a otro club. No entran créditos." yes="Dar el pase" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
-        {p && selling && own && !c.am && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text="Está desde que se fundó el club: no se vende. Se va sin dejar créditos y no vuelve." yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
+        {p && selling && own && !c.am && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text={deCasa(p) ? 'Es de la casa: no se vende. Se va sin dejar créditos y no vuelve.' : 'Está desde que se fundó el club: no se vende. Se va sin dejar créditos y no vuelve.'} yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
         {p && selling && !own && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id])} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id])}`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}
     </>;
 }

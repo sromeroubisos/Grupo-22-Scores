@@ -66,8 +66,8 @@ export function sound(c: Career): boolean {
     if (!nums.every(num) || !lists.every(Array.isArray) || !(c.gender === 'f' || c.gender === 'm')) return false;
     const y = c.you;
     if (!str(y?.name) || !str(y.short) || !hex(y.kit?.a) || !hex(y.kit?.b) || !hex(y.kit?.shorts) || y.id !== ME) return false;
-    if (c.inf !== undefined && (!soundYouth(c.inf) || c.inf.kids.some((k) => c.squad.some((p) => p.id === k.id)))) return false;
-    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(c.riv?.p ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
+    if (c.inf !== undefined && (!soundYouth(c.inf) || [...c.inf.kids, ...(c.inf.abajo ?? []).map((q) => q.p)].some((k) => c.squad.some((p) => p.id === k.id)))) return false;
+    const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(c.inf?.abajo ?? []).map((q) => q.p), ...(c.riv?.p ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= roof(c)))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;

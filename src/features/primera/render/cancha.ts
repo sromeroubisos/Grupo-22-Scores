@@ -63,10 +63,10 @@ ${agua?.piso ?? ''}  c = mix(c, vec3(dot(c,vec3(.3,.59,.11)))*.4+m.rgb/max(m.a,.
   // Las luces, una por una: cada reflector tapado deja su propia sombra.
   float open = 1.-.86*roof(G,L), foot = 1.; vec3 lamp = vec3(1.);
   if (near > .5) {
-    vec2 uv = gl_FragCoord.xy*view; vec4 any = textureLod(shade, uv, 4.);
+    vec2 uv = gl_FragCoord.xy*view; float mas = max(log2((near > 1.5 ? 2. : 3.)*view.x*float(textureSize(shade, 0).x)), 0.); vec4 any = textureLod(shade, uv, 4.+mas);
     if (any.r+any.g+any.b+any.a > .003) {
       // Cuanto más lejos del pie, más blando el borde. El radio va en metros y se pasa a la pantalla con la perspectiva del piso.
-      mat2 J = inverse(mat2(X,Y)); vec4 k = textureLod(shade, uv, 1.2); float high = 1.-max(max(k.r,k.g),k.b), r = mix(.022+.05*high, .035+.17*high, lampw.w), lod = clamp(log2(r/(length(X)*(near > 1.5 ? 3. : 3.6))+.001), 0., 3.); k = vec4(0.);
+      mat2 J = inverse(mat2(X,Y)); vec4 k = textureLod(shade, uv, 1.2+mas); float high = 1.-max(max(k.r,k.g),k.b), r = mix(.022+.05*high, .035+.17*high, lampw.w), lod = clamp(log2(r/(length(X)*(near > 1.5 ? 3. : 3.6))+.001)+mas, 0., 3.+mas); k = vec4(0.);
       int a = near > 1.5 ? 0 : 5, z = near > 1.5 ? 5 : 8; for (int i=a;i<z;i++) k += textureLod(shade, uv+(J*(TAP[i]*r))*view, lod); k /= float(z-a);
       lamp = 1.-clamp(k.rgb*mix(1.18,1.5,lampw.w),0.,1.); foot = 1.-.55*k.a;
     }

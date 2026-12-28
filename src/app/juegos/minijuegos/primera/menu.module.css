@@ -141,6 +141,8 @@
     .rail { grid-auto-rows: minmax(40px, 1fr); gap: 0; padding-top: 2px; padding-bottom: max(2px, var(--sb)); } .rail svg { width: 21px; height: 21px; }
     .big { gap: 6px; padding: 8px 12px; } .big .step > span { display: none; }
 }
+/* Siete en fila: en el celular, más finitos. */
+@container (max-width: 860px) { .foot .tile { padding: 4px 7px; text-align: center; } .foot .tile strong { font-size: 14.5px; hyphens: auto; } .foot .tile strong:lang(ja) { font-size: 13px; } }
 @container (max-width: 700px) { .pitch button { width: 64px; } .pitch button > b { right: 3px; } .tiles { grid-template-columns: 5fr 4fr 3.4fr; } }
 /* Ventana angosta en la computadora: se apila y ahí sí se desliza. */
 @container (max-width: 560px) {
@@ -350,3 +352,5 @@
 @container (max-width: 560px) { .ajustes { grid-auto-flow: row; } .ajustes p { grid-row: auto; } }
 .gestion { display: grid; align-content: start; gap: 9px; }
 @container (max-height: 345px) { .match:has(.ajustes) { gap: 4px; } .match:has(.ajustes) .play button { min-height: 46px; } }
+/* Bajito: los pasos del modo se juntan y los botones quedan siempre enteros abajo. */
+@container (max-height: 340px) { .sheetBody:has(.enter) ol { gap: 7px; margin-top: 7px; } .sheetBody .enter { position: sticky; bottom: -12px; margin-top: 10px; padding-bottom: 12px; margin-bottom: -12px; background: var(--bg); } }

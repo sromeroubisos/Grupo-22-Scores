@@ -27,6 +27,7 @@ import Comunidad from './Comunidad';
 import Crear, { type Taller as Armar } from './Crear';
 import CupMode, { kindOf } from './CupMode';
 import DesafioMode from './DesafioMode';
+import PateadorMode from './PateadorMode';
 import DivisionEditor, { type Taller } from './DivisionEditor';
 import Jugador from './Jugador';
 import LeagueMode from './LeagueMode';
@@ -54,7 +55,7 @@ import { Shield } from './Shield';
 import s from './game.module.css';
 import k from './menu.module.css';
 
-type Screen = 'hola' | 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'nations' | 'vintage' | 'leagues' | 'teams' | 'edits' | 'divisions' | 'daily' | 'intro' | 'perfil' | 'debut' | 'recorrido' | 'crear' | Armar;
+type Screen = 'hola' | 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'nations' | 'vintage' | 'leagues' | 'teams' | 'edits' | 'divisions' | 'daily' | 'pateador' | 'intro' | 'perfil' | 'debut' | 'recorrido' | 'crear' | Armar;
 /** Lo único que se puede abrir sin haber jugado el partido tutorial. */
 const LIBRES: Screen[] = ['practice', 'crear', 'jugador', 'teams', 'edits', 'divisions', 'logos', 'comunidad'];
 /** Lo que se abre desde Crear, y vuelve ahí. */
@@ -163,7 +164,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         busy: (id) => { const c = [save?.career, ...(save?.pros ?? [])].find((q) => q && JSON.stringify(q).includes(`"${id}"`)), d = save?.divisions.find((q) => q.clubs.includes(id)); return c ? `la carrera de ${c.you.name}` : d ? `la división ${d.name}` : undefined; },
     };
     const modo = ask && ask !== 'debut' ? MODOS[sport].find((q) => q.id === ask)! : null;
-    const LABEL: Partial<Record<Screen, string>> = { hola: 'Bienvenida', quick: 'Partido rápido', cup: 'Copas', practice: 'Tutorial', seven: 'Seven', tour: 'Circuito de seven', club: 'Mi Club', pro: 'Modo carrera', nations: 'Selecciones', vintage: 'Vintage', leagues: 'Ligas propias', teams: 'Mis equipos', edits: 'Editar clubes', divisions: 'Ligas y divisiones', logos: 'Pack de equipos', crear: 'Crear', jugador: 'Crear un jugador', comunidad: 'Comunidad', daily: 'Desafío del día', intro: 'Cómo se juega', perfil: 'Tu perfil', debut: 'Partido tutorial', recorrido: 'Qué tiene el juego' };
+    const LABEL: Partial<Record<Screen, string>> = { hola: 'Bienvenida', quick: 'Partido rápido', cup: 'Copas', practice: 'Tutorial', seven: 'Seven', tour: 'Circuito de seven', club: 'Mi Club', pro: 'Modo carrera', nations: 'Selecciones', vintage: 'Vintage', leagues: 'Ligas propias', teams: 'Mis equipos', edits: 'Editar clubes', divisions: 'Ligas y divisiones', logos: 'Pack de equipos', crear: 'Crear', jugador: 'Crear un jugador', comunidad: 'Comunidad', daily: 'Desafío del día', pateador: 'Pateador', intro: 'Cómo se juega', perfil: 'Tu perfil', debut: 'Partido tutorial', recorrido: 'Qué tiene el juego' };
     const tile = (id: Screen, sub: string, art?: ReactNode, main?: boolean) => <button type="button" className={k.tile} data-main={main || undefined} data-side={art ? true : undefined} disabled={!save} onClick={() => enter(id)}>{art && <span className={k.art} aria-hidden="true">{art}</span>}<strong>{LABEL[id]}</strong>{sub && <span>{sub}</span>}</button>;
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
     return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' || !ready ? { visibility: 'hidden' } : undefined}><AvisoJoystick raro={raro} />
@@ -182,13 +183,14 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
                 {tile('nations', count(sel, 'partida guardada', 'partidas guardadas') ?? 'Torneos y Mundial', <BigCrest {...(best.find((q) => q.name === 'Argentina') ?? best[2])} />)}
                 {tile('pro', save?.pros.length === 1 ? at(save.pros[0]) : count(save?.pros.length, 'carrera guardada', 'carreras guardadas') ?? (R ? 'Un club real o tu franquicia' : 'Un club real en su liga'), <BigCrest {...(save?.pros[0]?.you ?? CLUBS[sport].filter((q) => q.group === 'club').sort((a, b) => b.level - a.level)[0])} />)}
                 {R ? tile('seven', count(tours, 'circuito guardado', 'circuitos guardados') ?? 'Partido y circuito', <BigCrest {...best[3]} />) : tile('cup', count(cups, 'guardada', 'guardadas') ?? 'Cuartos, semifinal y final', <BigCrest {...clubs[2]} />)}
-                <div className={k.foot}>{R && tile('daily', '')}{R && tile('cup', '')}{tile('vintage', '')}{tile('practice', fresh ? 'Empezá por acá' : '', undefined, fresh)}<button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(true); setScreen('logos'); }}><strong>Pack de equipos</strong></button><button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(false); setScreen('crear'); }}><strong>Crear</strong></button></div>
+                <div className={k.foot}>{R && tile('daily', '')}{R && tile('pateador', '')}{R && tile('cup', '')}{tile('vintage', '')}{tile('practice', fresh ? 'Empezá por acá' : '', undefined, fresh)}<button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(true); setScreen('logos'); }}><strong>Pack de equipos</strong></button><button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(false); setScreen('crear'); }}><strong>Crear</strong></button></div>
             </div>
         </div>}
         {screen === 'hola' && fase === 'listo' && <Bienvenida onSeguir={() => { marcarSaludo(); setScreen('perfil'); }} />}
         {lost && <p className={s.lost} role="alert">No se pudo guardar en este navegador. Podés seguir, pero al cerrar se pierde.</p>}
         {save && screen === 'seven' && <QuickMatch key="seven" seven extra={sevens('seven')} sport={sport} own={save.teams} prefs={save.prefs} onPrefs={(prefs) => up({ prefs })} onBack={home} />}
         {save && screen === 'daily' && <DesafioMode onBack={home} />}
+        {save && R && screen === 'pateador' && <PateadorMode club={fav} nombre={nombre || 'Pateador'} avance={save.pateador ?? {}} onAvance={(pateador) => up({ pateador })} onBack={home} />}
         {cuenta && !ask && !taken && screen === 'home' && <Sheet title="Tenés un regalo de Navidad" onClose={contar}><p>{c ? 'Es un jugador de 85 para tu club. Podés abrirlo hasta el 7 de enero.' : 'Es un jugador de 85 para tu club. Fundalo en Mi Club y abrilo. Tenés hasta el 7 de enero.'}</p><div className={k.enter}><button type="button" className={s.alt} onClick={contar}>Después</button><button type="button" className={s.go} onClick={() => { contar(); setDirecto(true); if (fresh) enter('club'); else setScreen('club'); }}>{c ? 'Abrir el regalo' : 'Ir a Mi Club'}</button></div></Sheet>}
         {aviso && !cuenta && !ask && !taken && screen === 'home' && <Sheet title="Personalizá tu club" onClose={avisado}><p>En Crear podés cambiar nombres, jugadores y logos, armar ligas y sumar lo que hicieron otros. Te mostramos qué hay en cada sección.</p><div className={k.enter}><button type="button" className={s.alt} onClick={avisado}>Ahora no</button><button type="button" className={s.go} onClick={() => { avisado(); setScreen('crear'); }}>Ver cómo</button></div></Sheet>}
         {ask === 'debut' && (screen === 'home' || screen === 'crear') && <Sheet title="¿Jugás el tutorial?" onClose={() => setAsk(null)}><p>Argentina contra Nueva Zelanda. Son unos minutos para aprender los botones y las reglas. Si lo salteás, queda en Tutorial.</p><div className={k.enter}><button type="button" className={s.alt} onClick={() => saltear(quiso)}>No, saltearlo</button><button type="button" className={s.go} onClick={() => { setAsk(null); setScreen(introVista(sport) ? 'debut' : 'intro'); }}>Jugarlo</button></div></Sheet>}

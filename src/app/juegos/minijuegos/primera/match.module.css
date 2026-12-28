@@ -293,7 +293,7 @@
 }
 /* El reloj de la patada: a la derecha, arriba del botón. En el medio tapaba al que patea, y los palos quedan siempre al centro. */
 .reloj { position: absolute; right: max(14px, var(--sr)); bottom: calc(max(12px, var(--sb)) + 4.6em); display: grid; justify-items: end; gap: .35em; color: #fff; font-weight: 700; font-size: clamp(13px, 1.55cqw, 30px); text-align: center; pointer-events: none; }
-[data-device='touch'] .reloj { bottom: calc(max(12px, var(--sb)) + 100px); }
+[data-device='touch'] .reloj { bottom: calc(max(12px, var(--sb)) + 124px); }
 .reloj > span { padding: .3em .85em; border-radius: 999px; background: #0b1512; white-space: nowrap; }
 .reloj > div { display: grid; grid-template-columns: 4.9em 7.6em 4.9em; align-items: end; gap: .2em; padding: .5em .4em .35em; border-radius: 1.1em; background: #0b1512; }
 .reloj p { display: grid; gap: .1em; margin: 0; padding-bottom: .3em; } .reloj p b { font-size: 1.2em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; } .reloj small { display: flex; align-items: center; justify-content: center; gap: .3em; font-size: .9em; color: #c4d2cb; }

@@ -8,6 +8,9 @@ import { clamp, footOf, makePlayer, ovr, ovrIn, POSITIONS, SKILL_KEYS, skillLabe
 import { faceOf } from '../data/faces.ts';
 import { playTour, type Around, type Tour } from './around.ts';
 import { rename } from './legacy.ts';
+import { soundJornada, type Jugo } from './jornada.ts';
+import { soundJuvenil, type Juvenil } from './sub20.ts';
+import type { Bio } from './legacy.ts';
 import { fixture } from './league.ts';
 
 /** Uno de inferiores. `was`: cuánto valía al empezar la temporada. */
@@ -17,7 +20,16 @@ export interface Youth {
     /** A quiénes les pusiste una ficha este año, y cuántas se gastaron en subir a alguien. */ bets: string[]; used: number;
     /** Lo que queda fijo al empezar el año: el nivel de Primera, los clubes del torneo y cuánto mejor o peor que la media es cada división. */ base: number; ids: string[]; lv: number[];
     /** El número del próximo que entra. */ n: number;
+    /** La Intermedia y la Preintermedia juegan el mismo día y contra el mismo rival que la Primera. Falta en los años que ya habían empezado. */ junto?: 1;
+    /** Cómo les fue en la última fecha, y cuántos subieron este año por haberla roto. */ dia?: Jugo[]; llamados?: number;
+    /** La semilla del club: de acá salen los que completan los planteles. */ sem?: number;
+    /** Los del plantel que ya se fueron a Primera, y cuántos subieron este año sin ficha. */ fuera?: string[]; subio?: number;
+    /** Los de Primera que están jugando en la Intermedia. */ abajo?: Bajo[];
+    /** Suben y bajan solos. */ auto?: 1;
+    /** Los llamados a la selección juvenil de este año. */ sel?: Juvenil;
 }
+/** Uno de Primera que juega en la Intermedia. `f`: cuántas fechas lleva; `sube`: cuánto mejoró ahí. */
+export interface Bajo { p: Player; b: Bio; f: number; sube: number }
 /** De la más cerca de Primera a la más chica. `to`: hasta qué edad se juega. */
 export interface Division { id: string; label: string; to: number }
 const RUGBY: Division[] = [{ id: 'int', label: 'Intermedia', to: 99 }, { id: 'pre', label: 'Preintermedia', to: 99 }, { id: 'm22', label: 'M22', to: 22 }, { id: 'm19', label: 'M19', to: 19 }, { id: 'm17', label: 'M17', to: 17 }, { id: 'm16', label: 'M16', to: 16 }];
@@ -28,15 +40,17 @@ export const divisionsOf = (sport: Sport, near = true): Division[] => (sport ===
 
 /** Cuántas fichas hay por temporada, desde qué edad se sube a Primera y cada cuántas fechas mejora el que tiene una. */
 export const BETS = 3, RISE_AGE = 18, BET_EVERY = 4;
+/** Cuántos suben por año sin ficha, y cada cuántas fechas mejora el que bajó a sumar minutos y hasta qué edad. */
+export const SUBEN = 4, RITMO = 5, RITMO_AGE = 23;
 /** A qué edad llega a su techo el que sigue creciendo. */
 const GROWN = 26;
 const AGES = [15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 21, 22], LAST_AGE = 22;
 /** Cuánto le falta a cada edad para el nivel de los 19. */
-const YOUNG: Record<number, number> = { 15: 14, 16: 10.5, 17: 7, 18: 3.5, 19: 1, 20: 0, 21: 0, 22: 0 };
+export const YOUNG: Record<number, number> = { 15: 14, 16: 10.5, 17: 7, 18: 3.5, 19: 1, 20: 0, 21: 0, 22: 0 };
 const wantAt = (base: number, fac: number, age: number) => base - 7 + fac * 2 - (YOUNG[age] ?? 0);
 /** En un club amateur hay más chicos: son la base del plantel. */
 export const WIDE: Record<Sport, number[]> = { rugby: [15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 21, 22], hockey: [15, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 20, 21, 22] };
-const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
+export const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
 
 export const ovrGrow = (p: Player) => lift(p, 1);
 export interface Nursery { sport: Sport; gender: Gender; /** El nivel de las instalaciones de juveniles. */ fac: number; /** De qué país es cada uno que entra. */ born: (rng: Rng) => string | undefined; }
@@ -75,9 +89,10 @@ export function openLevels(sport: Sport, kids: Kid[], seed: number, base: number
     });
 }
 /** El torneo de una división, a la altura del año en la que está el club. `level`: el nivel de Primera de cada rival. */
-export function youthTour(sport: Sport, y: Pick<Youth, 'ids' | 'lv'>, d: Division, k: number, me: string, seed: number, level: (id: string) => number, done: number): Around {
+export function youthTour(sport: Sport, y: Pick<Youth, 'ids' | 'lv'>, d: Division, k: number, me: string, seed: number, level: (id: string) => number, done: number, /** El fixture de la Primera, si juegan juntas, y cuántas fechas van. */ con?: { rounds: [string, string][][]; ids: string[]; n: number }): Around {
+    if (con) { y = { ...y, ids: con.ids }; done = con.n / Math.max(1, con.rounds.length); }
     const rivals = y.ids.filter((id) => id !== me), mean = rivals.reduce((v, id) => v + level(id), 0) / Math.max(1, rivals.length);
-    const t: Tour = { id: `inf-${d.id}`, name: d.label, zone: '', group: 'copa', tier: k, ids: y.ids, rounds: fixture(y.ids, y.ids.length < 9), cut: 0, up: 0, down: 0 };
+    const t: Tour = { id: `inf-${d.id}`, name: d.label, zone: '', group: 'copa', tier: k, ids: y.ids, rounds: con?.rounds ?? fixture(y.ids, y.ids.length < 9), cut: 0, up: 0, down: 0 };
     return playTour(sport, t, seed, (id) => (id === me ? mean + (y.lv[k] ?? 0) : mean + (level(id) - mean) * 0.5 + createRng(hashSeed(`${seed}:${d.id}:${id}`)).normal(0, 3, -6, 6)), done);
 }
 
@@ -123,5 +138,8 @@ export function reportOf(sport: Sport, p: Player, base: number): Report {
 /** Si el juvenil guardado está entero. */
 export const soundYouth = (y: Youth): boolean => {
     const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v), text = (l: unknown, max: number) => Array.isArray(l) && l.length <= max && l.every((q) => typeof q === 'string' && q.length < 200);
-    return !!y && [y.used, y.base, y.n].every(num) && Array.isArray(y.kids) && y.kids.length <= 40 && y.kids.every((p) => num(p?.was)) && new Set(y.kids.map((p) => p.id)).size === y.kids.length && text(y.bets, BETS) && text(y.ids, 40) && y.ids.length > 1 && Array.isArray(y.lv) && y.lv.every(num);
+    return !!y && [y.used, y.base, y.n].every(num) && Array.isArray(y.kids) && y.kids.length <= 40 && y.kids.every((p) => num(p?.was)) && new Set(y.kids.map((p) => p.id)).size === y.kids.length && text(y.bets, BETS) && text(y.ids, 40) && y.ids.length > 1 && Array.isArray(y.lv) && y.lv.every(num)
+        && (y.junto === undefined || y.junto === 1) && (y.dia === undefined || soundJornada(y.dia)) && (y.llamados === undefined || num(y.llamados))
+        && [y.sem, y.subio].every((v) => v === undefined || num(v)) && (y.fuera === undefined || text(y.fuera, 400)) && (y.auto === undefined || y.auto === 1) && (y.sel === undefined || soundJuvenil(y.sel))
+        && (y.abajo === undefined || (Array.isArray(y.abajo) && y.abajo.length <= 60 && y.abajo.every((q) => !!q?.p && num(q.f) && num(q.sube) && !!q.b && [q.b.end, q.b.yrs, q.b.pj, q.b.g].every(num))));
 };

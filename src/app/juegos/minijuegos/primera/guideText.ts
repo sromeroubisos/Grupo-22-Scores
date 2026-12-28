@@ -2,7 +2,7 @@
 import { LEGENDS } from '@/features/primera/data/legends';
 import type { Sport } from '@/features/primera/data/model';
 import { CAP_GAMES, DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/club';
-import { BETS, RISE_AGE } from '@/features/primera/season/inferiores';
+import { BETS, RISE_AGE, SUBEN } from '@/features/primera/season/inferiores';
 import { ALBUM_STEP, CARDS, MAX_PACKS } from '@/features/primera/season/packs';
 import { FEE } from '@/features/primera/season/carta';
 
@@ -46,7 +46,8 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],
         ['Crecer solos', 'Hasta los 28 suben al cerrar el año, más si jugaron seguido. Desde los 31 pierden velocidad y físico.'],
         ['Los contratos', 'Los primeros duran de una a tres temporadas. Si no renovás antes de empezar la siguiente, se van gratis.'],
-        ['Las inferiores', `Cada división juega su torneo. En Prospectos ves quiénes vienen y hasta dónde pueden llegar. Tenés ${BETS} fichas por temporada: el que tiene una crece más rápido y, desde los ${RISE_AGE}, sube a Primera cuando quieras. Los demás suben de a dos al cerrar el año. Son todos inventados.`],
+        ['Las inferiores', `Cada división juega su torneo. En Prospectos ves quiénes vienen y hasta dónde pueden llegar. Tenés ${BETS} fichas por temporada: el que tiene una crece más rápido y, desde los ${RISE_AGE}, sube a Primera cuando quieras. Son todos inventados.`],
+        ['Los planteles de abajo', `Cada división tiene treinta jugadores. Desde los ${RISE_AGE} podés subir a cualquiera, hasta ${SUBEN} por año sin ficha. A un suplente lo bajás a la Intermedia desde su ficha, y vuelve cuando quieras. Si activás que suban y bajen solos, sube uno y baja uno por fecha, como mucho. La selección juvenil se lleva a los mejores por dos fechas.`],
         ['El club amateur', 'En una liga amateur nadie se ficha: cada tres partidos se acercan tres y sumás a uno. Suben más juveniles, el que vino a estudiar puede volverse y el que casi no juega deja de venir. En los ajustes elegís si tu club es amateur o profesional.'],
         ['El mercado', `En Modo carrera, hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división. En Mi Club se ficha con sobres y traspasos.`],
         ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],

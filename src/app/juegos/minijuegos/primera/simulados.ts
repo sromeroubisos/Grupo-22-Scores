@@ -7,6 +7,7 @@ import { cupClub, cupGame, cupTables, cupTeam, type Cup } from '@/features/prime
 import { clubIn, leagueTables, leagueTeam, nextGame, type League } from '@/features/primera/season/custom';
 import { type Result, type Row } from '@/features/primera/season/league';
 import { fondo } from './fondo';
+import { renglonDia } from './Jornada';
 import type { Marcador } from './tantos';
 
 export interface Lado { id: string; name: string; kit: Kit }
@@ -31,7 +32,7 @@ const sigue = (name?: string) => (name ? [`Próximo partido: ${name}`] : []);
 const tabla = (c: Career) => { const q = conferences(c), mia = q && q.mode !== 'general' ? q.of.find((z) => z.includes(ME)) : undefined, rows = standings(c); return mia ? rows.filter((r) => mia.includes(r.id)) : rows; };
 export function deClub(was: Career, now: Career, r: Marcador & Partial<Pick<Played['result'], 'w'>>, titulo: string, liga: boolean): Uno {
     const n = now.closed ? null : nextMatch(now), misma = liga && was.season === now.season && was.real?.noa?.stage === now.real?.noa?.stage;
-    return { sport: was.sport, h: lado(r.h, clubOf(was, r.h)), a: lado(r.a, clubOf(was, r.a)), r, gana: r.w, mio: r.h === ME ? 0 : 1, titulo, largo: LARGO[was.sport], foto: fondo(was.sport, teamFor(was, r.h).stadium), datos: [...(misma ? movio(tabla(was), tabla(now), ME) : []), ...sigue(n ? clubOf(now, n.rival).name : undefined)] };
+    return { sport: was.sport, h: lado(r.h, clubOf(was, r.h)), a: lado(r.a, clubOf(was, r.a)), r, gana: r.w, mio: r.h === ME ? 0 : 1, titulo, largo: LARGO[was.sport], foto: fondo(was.sport, teamFor(was, r.h).stadium), datos: [...(misma ? movio(tabla(was), tabla(now), ME) : []), ...(liga && renglonDia(now) ? [renglonDia(now)!] : sigue(n ? clubOf(now, n.rival).name : undefined))] };
 }
 /** Los partidos propios que quedaron guardados enteros. */
 const guardados = (c: Career): Result[] => [c.results, c.cup.ko?.flat() ?? c.cup.results, c.conti?.results, c.conti?.ko.flat(), ...[c.local, c.inter].flatMap((q) => [q?.grp?.results, q?.ko.flat()]), c.asc?.ko.flat(), c.champs?.grp?.results, c.real?.noa?.re?.results, c.real?.noa?.first?.results, c.real?.noa?.first?.ko.flat()].flatMap((l) => l ?? []).filter((r) => r.h === ME || r.a === ME);

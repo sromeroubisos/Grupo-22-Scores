@@ -140,6 +140,10 @@ export interface LateStart {
     /** Metros pasando la mitad de la cancha, para el lado que ataca `poss`. */ x: number; z: number;
     /** Diferencia de puntos con la que `poss` cumple, si la sostiene hasta el final. */ need: number;
 }
+/** Una patada a los palos servida de antemano: a cuántos metros de la línea de goal y del medio de la cancha (positivo, a la derecha), con qué viento, en metros por segundo (hacia los palos y hacia la derecha), y en qué minuto, si hay un partido detrás. */
+export interface Tiro { fondo: number; lado: number; viento: [number, number]; minuto?: number }
+/** Varias patadas seguidas y se termina. Se pasa con `piden` adentro. Con `partido`, el marcador se ve y cada una suma. Solo rugby, con la práctica de los palos. */
+export interface Serie { tiros: Tiro[]; piden: number; partido?: [number, number] }
 /** Un golpe fuerte: dónde fue, para dónde empuja y con cuánta fuerza, de 0 a 1. `id` cambia con cada uno. */
 export interface Blow { id: number; t: number; v: number; x: number; z: number; dx: number; dz: number }
 /** Con lluvia casi siempre sopla: suave, de 4 a 14 km/h, y uno de cada seis partidos medio, hasta 22. Tiene su propio azar: no mueve el del partido. */
@@ -147,7 +151,7 @@ export function windOf(seed: number): { x: number; z: number } {
     const r = createRng(hashSeed(`viento:${seed}`)), v = r.chance(1 / 6) ? r.float(4, 6) : r.float(1.2, 4), a = r.float(0, Math.PI * 2);
     return { x: Math.cos(a) * v, z: Math.sin(a) * v };
 }
-export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; /** El equipo que se dirige desde el banco: lo juega la máquina, pero los cambios los hace el usuario. */ coach?: Side; knockout?: boolean; practice?: Practice; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
+export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; /** El equipo que se dirige desde el banco: lo juega la máquina, pero los cambios los hace el usuario. */ coach?: Side; knockout?: boolean; practice?: Practice; /** Con `practice` en los palos: estas patadas y ninguna más. */ serie?: Serie; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
 export interface Change { slot: number; bench: number }
@@ -200,7 +204,7 @@ export abstract class Match {
     /** Llueve: pelota y cancha mojadas durante todo el partido. */
     readonly wet: boolean;
     /** El viento, en metros por segundo sobre los ejes de la cancha: el mismo todo el partido, así que un tiempo se juega a favor y el otro en contra. En seco no hay. */
-    readonly wind: { x: number; z: number };
+    wind: { x: number; z: number };
 
     constructor(home: MatchTeam, away: MatchTeam, opt: MatchOptions) {
         this.teams = [home, away];

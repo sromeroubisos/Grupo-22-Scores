@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { nameOf, ovr, type Sport } from '../data/model.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, autoLineup, bet, betsLeft, levelOf, squadMax, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
+import { advance, autoLineup, bet, betsLeft, cupoLeft, levelOf, squadMax, ME, migrateCareer, newCareer, nextMatch, nextSeason, raise, renamePlayer, riseBlock, simulateMine, upgrade, youthNames, youthOf, youthTours, type Career } from '../season/club.ts';
 import { BETS, divisionOf, divisionsOf, reportOf } from '../season/inferiores.ts';
 import { LEAGUES } from '../data/leagues.ts';
 
@@ -28,14 +28,14 @@ for (const sport of SPORTS) {
         assert.ok(youthTours(c).every((t) => t.now > 0 && !t.champion)); assert.deepEqual(mine(c), mine(c)); same(c);
         c = season(c); assert.ok(youthTours(c).every((t) => t.champion));
     });
-    test(`${sport}: tres fichas por temporada, y solo sube el que tiene una y cumplió 18`, () => {
+    test(`${sport}: tres fichas por temporada, y con una se sube desde los 18 sin gastar cupo`, () => {
         let c = club(sport); const l = youthOf(c).kids, big = l.filter((p) => p.age >= 18), small = l.find((p) => p.age < 18)!;
-        assert.equal(betsLeft(c), BETS); assert.equal(raise(c, big[0].id), c, 'subió sin ficha');
+        assert.equal(betsLeft(c), BETS); assert.equal(cupoLeft(raise(c, big[0].id)), cupoLeft(c) - 1);
         for (const p of [big[0], small, big[1]]) c = bet(c, p.id);
         assert.equal(betsLeft(c), 0); assert.equal(bet(c, big[2].id), c, 'puso una cuarta'); assert.equal(betsLeft(bet(c, small.id)), 1); same(c); assert.ok(sound(c));
         assert.equal(raise(c, small.id), c); assert.match(riseBlock(c, small)!, /18/);
         const up = raise(c, big[0].id); assert.equal(up.squad.length, c.squad.length + 1); assert.ok(up.squad.some((p) => p.id === big[0].id && !('was' in p))); assert.ok(!youthOf(up).kids.some((p) => p.id === big[0].id)); assert.ok(up.files[big[0].id]);
-        assert.equal(betsLeft(up), 0, 'la ficha no se gastó'); same(up); assert.ok(sound(up));
+        assert.equal(betsLeft(up), 0, 'la ficha no se gastó'); assert.equal(cupoLeft(up), cupoLeft(c)); same(up); assert.ok(sound(up));
         // Con el plantel completo no entra nadie.
         const full = { ...c, squad: [...c.squad, ...Array.from({ length: squadMax(c) - c.squad.length }, (_, i) => ({ ...c.squad[0], id: `x${i}` }))] }; assert.equal(raise(full, big[0].id), full);
         // La temporada siguiente están otra vez las tres.
@@ -85,7 +85,7 @@ test('una partida de antes las arma igual cada vez, y quedan guardadas al jugar'
 test('en el Modo carrera también, con tablas que entran enteras', () => {
     for (const sport of SPORTS) for (const l of LEAGUES[sport].filter((_, i) => i % 4 === 0)) {
         const from = l.clubs[1], c = newCareer({ sport, gender: l.gender, seed: 3, from, league: l.id, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: l.gender, group: 'propio' } });
-        const t = youthTours(c); assert.ok(t.every((q) => q.ids.length > 2 && q.ids.length <= 12 && new Set(q.ids).size === q.ids.length && q.ids.includes(ME)), l.id); assert.ok(sound(c), l.id);
+        const t = youthTours(c); assert.ok(t.every((q) => q.ids.length > 2 && q.ids.length <= 14 && new Set(q.ids).size === q.ids.length && q.ids.includes(ME)), l.id); assert.ok(sound(c), l.id);
         assert.ok(youthNames(c).every((d) => d.label)); assert.equal(youthNames(c)[0].label, ['ARG', 'URU', 'CHI', 'PAR'].includes(c.real!.land) ? 'Intermedia' : 'Reserva');
         for (const p of youthOf(c).kids) { const r = reportOf(sport, p, youthOf(c).base); assert.ok(r.verdict && r.text && r.ready); }
     }

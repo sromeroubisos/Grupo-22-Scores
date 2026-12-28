@@ -5,6 +5,7 @@ import { editToWorld, feetOf, type Club, type Sport } from '@/features/primera/d
 import type { Difficulty } from '@/features/primera/match/core';
 import { genteAlDia } from '@/features/primera/data/gente';
 import { rebautizar, type Nombres } from '@/features/primera/data/nombres';
+import { leerAvance, type Avance } from '@/features/primera/daily/pateador';
 import { bautizar, migrateCareer, type Career } from '@/features/primera/season/club';
 import { migrateCup, type Cup } from '@/features/primera/season/cups';
 import type { League } from '@/features/primera/season/custom';
@@ -27,6 +28,7 @@ export interface Save {
     /** Los retoques ya están en la escala mundial. Antes, los de clubes amateurs se guardaban en la local. */ esc?: 1;
     /** Los forwards de los equipos guardados ya tienen el Pie de su puesto. */ foot?: 1;
     /** Los clubes retocados ya siguen al nombre del catálogo. Se hace una vez: después, el que alguien escribe a mano queda. */ nom?: 1;
+    /** La carrera de pateador: cuántas metió, como mucho, en cada desafío. Solo rugby. */ pateador?: Avance;
     prefs: Prefs;
 }
 export type Loaded = { kind: 'none' } | { kind: 'ok'; save: Save } | { kind: 'outdated' };
@@ -55,7 +57,7 @@ function read(sport: Sport): Loaded {
         if ((s.career && !career) || pros.length < was.length) return { kind: 'outdated' };
         const feet = (l: Club[]) => (s.foot || sport !== 'rugby' ? l : l.map((q) => (q.squad ? { ...q, squad: q.squad.map(feetOf) } : q)));
         const hoy = <T,>(v: T): T => (s.nom ? v : rebautizar(sport, v));
-        return { kind: 'ok', save: { ...s, teams: feet(s.teams), edits: hoy(feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)))), ...(s.base ? { base: { ...s.base, antes: hoy(s.base.antes) } } : {}), leagues: rebautizar(sport, s.leagues), esc: 1, foot: 1, nom: 1, career, pros, pro: null, cups: rebautizar(sport, s.cups.map(migrateCup).filter((c) => c !== null)), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
+        return { kind: 'ok', save: { ...s, ...(s.pateador === undefined ? {} : { pateador: leerAvance(s.pateador) }), teams: feet(s.teams), edits: hoy(feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)))), ...(s.base ? { base: { ...s.base, antes: hoy(s.base.antes) } } : {}), leagues: rebautizar(sport, s.leagues), esc: 1, foot: 1, nom: 1, career, pros, pro: null, cups: rebautizar(sport, s.cups.map(migrateCup).filter((c) => c !== null)), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
     } catch { return { kind: 'outdated' }; }
 }
 /** Lo guardado, con cada club como se llama ahora. `antes`: los nombres que se acaban de sacar. */

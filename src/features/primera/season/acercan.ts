@@ -8,7 +8,7 @@ import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { makePlayer, nameOf, ovr, POS_LABEL, POSITIONS, STARTERS, type Player, type Pos } from '../data/model.ts';
 import { price } from './carta.ts';
 import { careerOf, copy, legendOf, ME, needs, rivalLevel, rounds, taken, drop, type Career } from './club.ts';
-import { ovrGrow, RISE_AGE, type Kid } from './inferiores.ts';
+import { ovrGrow, RISE_AGE, SUBEN, type Kid } from './inferiores.ts';
 import { isIdol, remember, rename, worth, type Bio } from './legacy.ts';
 
 export type Tipo = 'juega' | 'amigo' | 'pibe';
@@ -27,7 +27,7 @@ export interface Am {
 /** Lo que cambió al cerrar un año amateur, para contarlo al empezar el otro. */
 export interface Cierre { suben: string[]; quedan: string[]; vuelven: string[]; dejan: string[]; promesa: string[]; vida: string[] }
 
-export const CADA = 3, ALTAS = 3, PROMESAS = 2, SALVAR = 2, SUBIR = 2;
+export const CADA = 3, ALTAS = 3, PROMESAS = 2, SALVAR = 2, SUBIR = SUBEN;
 /** Hasta cuántos se suma gente, hasta cuántos cae uno solo y cuántos quedan al cerrar el año. */
 export const tope = (c: Pick<Career, 'sport'>) => (c.sport === 'rugby' ? { sumar: 41, cae: 44, queda: 36 } : { sumar: 32, cae: 35, queda: 26 });
 const lot = (c: Career, key: string): Rng => createRng(hashSeed(`amateur:${c.open?.seed ?? c.season}:${key}`));
@@ -111,7 +111,7 @@ export function despues(c: Career, mins: Record<string, number>, antes: Set<stri
             else if (!q.av && !stages && q.n - q.v >= left && left > 0) { q.av = true; di(9, `${nameOf(p)} necesita jugar ${Math.min(left, q.n - q.v)} de los ${left} partidos que quedan. Si no, se va a fin de año.`); }
         }
         if (b.est === c.season && left === 4 && !stages) di(6, `${nameOf(p)} termina la carrera a fin de año. Si juega seguido, es más fácil que se quede.`);
-        if (share > 0 && p.id.startsWith('inf-') && !b.pj && p.pj === 1) di(5, `Debutó ${nameOf(p)}, de los juveniles del club.`);
+        if (share > 0 && p.id.startsWith('inf-') && !b.pj && p.pj === 1) di(5, p.id.startsWith('inf-pl-') ? `Debutó ${nameOf(p)}, de las inferiores del club.` : `Debutó ${nameOf(p)}, de los juveniles del club.`);
     }
     if (am.cae === am.pj && c.squad.length < tope(c).cae) {
         const rng = lot(c, 'cae'), names = taken(c), pos = rng.chance(0.5) ? flojos(c)[0] : rng.pick(POSITIONS[c.sport]), p = uno(c, rng, pos, rivalLevel(c) + (rng.chance(0.1) ? rng.float(3, 5) : rng.float(-5, 2)), rng.int(20, 31), names);

@@ -2,8 +2,8 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel } from '@/features/primera/data/model';
-import { bet, betsLeft, clubOf, ME, raise, renamePlayer, riseBlock, youthNames, youthOf, youthTours, type Career } from '@/features/primera/season/club';
+import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Player } from '@/features/primera/data/model';
+import { bet, betsLeft, clubOf, cupoLeft, ME, planteles, raise, renamePlayer, riseBlock, selDe, setAuto, subir, subirBlock, youthNames, youthOf, youthTours, type Career, type Ficha } from '@/features/primera/season/club';
 import { SUBIR } from '@/features/primera/season/acercan';
 import { BETS, divisionOf, reportOf, type Kid } from '@/features/primera/season/inferiores';
 import { useEscala } from './escala';
@@ -17,15 +17,28 @@ import n from './inferiores.module.css';
 
 /* Las inferiores del club: cómo va cada división y el informe de los juveniles. En Mi Club y en el Modo carrera. */
 
-/** Cada división con su puesto, y la tabla entera de la que se elige. */
-export function Divisions({ c }: { c: Career }) {
-    const tours = useMemo(() => youthTours(c), [c]), [at, setAt] = useState(0), t = tours[at];
+/** Cada división con su puesto; al lado, sus treinta jugadores o la tabla. */
+export function Divisions({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
+    const see = useEscala(), tours = useMemo(() => youthTours(c), [c]), teams = useMemo(() => planteles(c), [c]), [at, setAt] = useState(0), [ver, setVer] = useState<'plantel' | 'tabla'>('plantel'), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null);
+    const t = tours[at], name = youthNames(c)[at].label, l = teams[at].l, f = l.find((q) => q.p.id === open), block = f && subirBlock(c, f), auto = !!c.inf?.auto;
+    const marca = (q: Ficha) => (q.sel ? `Con la ${selDe(c, q.p)}` : q.de === 'primera' ? 'Bajó de Primera' : q.de === 'prospecto' ? 'Prospecto' : '');
     return <div className={n.split}>
         <ul className={n.divs} aria-label="Divisiones">{tours.map((q, i) => {
-            const pos = q.rows.findIndex((r) => r.id === ME), r = q.rows[pos];
-            return <li key={q.id}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span><strong>{q.name}</strong><small>{!q.now ? 'Todavía no empezó' : q.champion === ME ? 'Salió campeona' : `${r.g} G · ${r.e} E · ${r.p} P`}</small></span>{q.now > 0 && <b data-top={pos === 0 || undefined}>{pos + 1}º</b>}</button></li>;
+            const pos = q.rows.findIndex((r) => r.id === ME), r = q.rows[pos], hoy = c.inf?.dia?.find((z) => `inf-${z.d}` === q.id);
+            return <li key={q.id}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span><strong>{q.name}</strong><small>{!q.now ? 'Todavía no empezó' : q.champion === ME ? 'Salió campeona' : hoy ? `Última: ${hoy.r[0]}-${hoy.r[1]}` : `${r.g} G · ${r.e} E · ${r.p} P`}</small></span>{q.now > 0 && <b data-top={pos === 0 || undefined}>{pos + 1}º</b>}</button></li>;
         })}</ul>
-        <div className={n.board}><Table sport={c.sport} rows={t.rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={() => null} /></div>
+        <div className={n.board}>
+            <div className={n.bar}>
+                <div role="group" aria-label="Qué ver">{(['plantel', 'tabla'] as const).map((q) => <button key={q} type="button" aria-pressed={ver === q} onClick={() => setVer(q)}>{q === 'plantel' ? 'Plantel' : 'Tabla'}</button>)}</div>
+                <button type="button" className={n.auto} role="switch" aria-checked={auto} onClick={() => { onChange(setAuto(c, !auto)); setSaid(auto ? 'Ahora decidís vos quién sube y quién baja.' : 'Sube uno y baja uno por fecha, como mucho. A los titulares no los toca.'); }}><span>Subir y bajar solos</span><i aria-hidden="true" /></button>
+            </div>
+            <p className={n.said} role="status">{said}</p>
+            {ver === 'tabla' ? <Table sport={c.sport} rows={t.rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={() => null} />
+                : <ul className={n.team} aria-label={`Plantel de ${t.name}`}>{l.map((q) => <li key={q.p.id}><button type="button" onClick={() => setOpen(q.p.id)}><b>{see(ovr(q.p))}</b><span><strong>{nameOf(q.p)}</strong><small>{POS_LABEL[q.p.pos]} · {q.p.age} años</small>{marca(q) && <small data-de={q.sel ? 'sel' : q.de}>{marca(q)}</small>}</span></button></li>)}</ul>}
+        </div>
+        {f && <Sheet wide title={nameOf(f.p)} onClose={() => setOpen(null)}><KidFile c={c} p={f.p} label={name} onChange={f.de === 'prospecto' ? onChange : undefined}>
+            <button type="button" className={`${s.go} ${n.solo}`} disabled={!!block} onClick={() => { onChange(subir(c, f)); setSaid(`${nameOf(f.p)} ya está en el plantel de Primera.`); setOpen(null); }}>{block ?? (f.de === 'primera' ? 'Volver a Primera' : 'Subir a Primera')}</button>
+        </KidFile></Sheet>}
     </div>;
 }
 
@@ -43,7 +56,7 @@ export function Prospects({ c, onChange }: { c: Career; onChange: (c: Career) =>
     const am = !!c.am, chipText = (p: Kid) => (am ? (y.bets.includes(p.id) ? 'Dejar de seguirlo' : c.closed ? 'Volvés a elegir el año que viene' : left < 1 ? `Ya seguís a ${BETS}` : 'Seguir de cerca') : y.bets.includes(p.id) ? 'Sacarle la ficha' : c.closed ? 'Las fichas vuelven el año que viene' : left < 1 ? 'No te quedan fichas' : 'Ponerle una ficha');
     return <>
         <div className={n.head}><span aria-hidden="true">{Array.from({ length: BETS }, (_, i) => <Chip key={i} star={am} on={i < BETS - left} />)}</span>
-            <p role="status">{said ? <b>{said}</b> : am ? <><b>{`Seguís de cerca a ${BETS - left} de ${BETS}.`}</b> {`Crecen más rápido. Desde los 18, subís a Primera hasta ${SUBIR} por año; al cerrar la temporada suben más.`}</> : <><b>{c.closed ? 'Las fichas vuelven con la próxima temporada.' : left ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${BETS} fichas.` : 'Ya pusiste todas tus fichas.'}</b> Con una ficha crecen más rápido y, desde los 18, los subís a Primera cuando quieras.</>}</p></div>
+            <p role="status">{said ? <b>{said}</b> : am ? <><b>{`Seguís de cerca a ${BETS - left} de ${BETS}.`}</b> {`Crecen más rápido. Desde los 18, subís a Primera hasta ${SUBIR} por año; al cerrar la temporada suben más.`}</> : <><b>{c.closed ? 'Las fichas vuelven con la próxima temporada.' : left ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${BETS} fichas.` : 'Ya pusiste todas tus fichas.'}</b> {`Con una ficha crecen más rápido y suben a Primera desde los 18. Sin ficha, podés subir a ${cupoLeft(c)} más este año.`}</>}</p></div>
         <ul className={n.kids} aria-label="Prospectos">{list.map((p) => { const r = reportOf(c.sport, p, y.base), on = y.bets.includes(p.id), up = see(ovr(p)) - see(p.was); return <li key={p.id} data-on={on || undefined}>
             <button type="button" className={n.kid} onClick={() => setOpen(p.id)}><b>{see(ovr(p))}{up > 0 && <i>+{up}</i>}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años</small><small>{label(p)}</small></span><em className={n.grade} data-grade={r.grade}><span>Techo {see(p.pot)}</span>{r.verdict}</em></button>
             <button type="button" className={n.put} aria-pressed={on} disabled={stuck(p)} aria-label={`${chipText(p)}: ${nameOf(p)}`} onClick={() => flip(p)}><Chip star={am} on={on} size={34} /></button></li>; })}</ul>
@@ -54,13 +67,13 @@ export function Prospects({ c, onChange }: { c: Career; onChange: (c: Career) =>
     </>;
 }
 /** La ficha de un juvenil: lo que tiene, lo que le falta y qué se puede hacer. */
-function KidFile({ c, p, label, onChange, children }: { c: Career; p: Kid; label: string; onChange: (c: Career) => void; children: ReactNode }) {
-    const see = useEscala(), r = reportOf(c.sport, p, youthOf(c).base), up = see(ovr(p)) - see(p.was);
+function KidFile({ c, p, label, onChange, children }: { c: Career; p: Kid | Player; label: string; /** Sin esto no se le puede cambiar el nombre. */ onChange?: (c: Career) => void; children: ReactNode }) {
+    const see = useEscala(), r = reportOf(c.sport, p, youthOf(c).base), up = 'was' in p ? see(ovr(p)) - see(p.was) : 0;
     return <div className={k.player}>
         <div><StarCard sport={c.sport} female={c.gender === 'f'} kit={c.you.kit} p={p}><span>{label}</span></StarCard>
             <div className={s.facts}><span><b>{see(p.pot)}</b>puede llegar</span>{up > 0 && <span><b>+{up}</b>este año</span>}</div>
-            <PlayerName key={p.id} p={p} onSave={(a, b) => onChange(renamePlayer(c, p.id, a, b))} /></div>
-        <div><p className={`${n.verdict} ${n.grade}`} data-grade={r.grade}><strong>{r.verdict}</strong><span>{r.ready}. {r.text}</span></p>
+            {onChange && <PlayerName key={p.id} p={p} onSave={(a, b) => onChange(renamePlayer(c, p.id, a, b))} />}</div>
+        <div>{p.age > 21 ? <p className={n.verdict}><span>{r.text}</span></p> : <p className={`${n.verdict} ${n.grade}`} data-grade={r.grade}><strong>{r.verdict}</strong><span>{r.ready}. {r.text}</span></p>}
             <ul className={n.skills}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(c.sport, p.pos, q)}</span><b>{see(p.sk[q])}</b><i><u style={{ width: `${see(p.sk[q])}%` }} /></i></li>)}</ul>
             <div className={n.acts}>{children}</div></div>
     </div>;

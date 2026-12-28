@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { Ajuste, arranque, densidad } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
+import { Ajuste, arranque, conPiso, densidad, refresco } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
 import { batches, dressOf, type View } from '../render/figure.ts';
 import { Crew, HSTRIDE, parseHuman, silueta } from '../render/human.ts';
 import { aLaVista } from '../render/recorte.ts';
@@ -11,7 +11,7 @@ import { CLUBS } from '../data/model.ts';
 /** Juega `s` segundos en un equipo que tarda `cost` milisegundos por cuadro según lo que se le pida, con una pantalla de `hz`. */
 function play(a: Ajuste, s: number, cost: (a: Ajuste) => number, hz = 60) {
     const beat = 1000 / hz; let changes = 0;
-    for (let t = 0; t < s * 1000;) { const ms = Math.max(1, Math.ceil(cost(a) / beat - 1e-6), a.cada) * beat; t += ms; if (a.paso(ms / 1000)) changes++; }
+    for (let t = 0; t < s * 1000;) { const ms = Math.max(1, a.quieto ? 1 : Math.ceil(cost(a) / beat - 1e-6), a.cada) * beat; t += ms; if (a.paso(ms / 1000)) changes++; }
     return changes;
 }
 const pixels = (a: Ajuste) => a.res ** 2 * { alta: 4, media: 2.25, baja: 1 }[a.quality];
@@ -27,7 +27,23 @@ test('los tirones sueltos de la carga no bajan la calidad', () => {
     assert.equal(n, 0);
 });
 test('con la pantalla limitada a 30 por ahorro de batería, no arruina la imagen', () => {
-    const a = new Ajuste('media'); play(a, 60, () => 8, 30); assert.deepEqual([a.quality, a.res], ['media', 1]);
+    const a = new Ajuste('media'); assert.equal(play(a, 60, () => 8, 30), 0); assert.deepEqual([a.quality, a.res], ['media', 1]);
+});
+test('si la pantalla pasa a 30 en pleno partido, por batería o por calor, la imagen no se toca; y si vuelve a 60, tampoco', () => {
+    const a = new Ajuste('media', null, 1000 / 60); assert.equal(play(a, 60, () => 9), 0); assert.equal(play(a, 90, () => 9, 30), 0); assert.ok(a.treinta); assert.equal(play(a, 60, () => 9), 0); assert.ok(!a.treinta); assert.equal(play(a, 60, () => 9, 30), 0); assert.deepEqual([a.quality, a.res], ['media', 1]);
+});
+test('con la pantalla medida antes, nunca baja la imagen para averiguar si va a 30', () => {
+    const a = new Ajuste('media', null, 1000 / 30); assert.equal(play(a, 120, () => 8, 30), 0); assert.deepEqual([a.quality, a.res], ['media', 1]);
+    // Pantalla de 60 y equipo que no llega: baja de a poco, sin el momento con todo abajo.
+    const b = new Ajuste('media', null, 1000 / 60); let peor = 9; play(b, 60, (q) => { peor = Math.min(peor, pixels(q)); return 12 * pixels(q); }); assert.ok(12 * pixels(b) <= 16.8); assert.ok(peor >= pixels(b) * 0.7, `llegó a ${peor}`);
+    assert.equal(refresco(Array(16).fill(1000 / 30)), 1000 / 30); assert.ok(refresco([...Array(12).fill(1000 / 60), 90, 50, 33, 33]) < 17); assert.equal(refresco([33, 50, 70, 90, 60, 50, 70, 90, 60, 50, 70, 90]), 0); assert.equal(refresco([16]), 0);
+});
+test('un momento cargando algo no baja la imagen', () => {
+    const a = new Ajuste('media', null, 1000 / 60); let n = 0; for (let i = 0; i < 1200; i++) if (a.paso(i >= 175 && i < 197 ? 0.05 : 1 / 60)) n++; assert.equal(n, 0);
+});
+test('en un celular nunca queda en cuadraditos; en una tablet se puede bajar igual', () => {
+    for (const [w, h] of [[667, 320], [780, 360], [932, 430]]) { assert.ok(conPiso('media', 0.5, 3, w * h) ** 2 * w * h >= 259_000); assert.ok(conPiso('baja', 0.5, 3, w * h) ** 2 * w * h >= 159_000); }
+    assert.equal(conPiso('media', 1.5, 3, 667 * 320), 1.5); assert.equal(conPiso('media', 0.5, 1, 667 * 320), 1); assert.ok(conPiso('baja', 0.5, 2, 1280 * 800) <= 0.5);
 });
 test('si a 30 el que no llega es el equipo, sí baja', () => {
     const a = new Ajuste('media'); play(a, 60, (q) => 12 * pixels(q)); assert.ok(12 * pixels(a) <= 1000 / 60 + 0.1, `quedó en ${a.quality} ${a.res}`);

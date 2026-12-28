@@ -91,3 +91,5 @@ export function badgeOf(name: string, kit: Kit): Drawn {
     const d = { shape: pick(SHAPES, q.shape, own.shape), field: pick(FIELDS, q.field, own.field), symbol, top: symbol === 'sigla' && q.top === 'sigla' ? 'nada' as const : pick(TOPS, q.top, 'nada'), tone, text, a, b, edge, ink: readable(a, b), ...(img ? { img } : {}) };
     return { ...d, key: Object.values(d).join('|') };
 }
+/** El escudo que arma el juego con los colores, aunque haya una imagen cargada: es el que sale del dispositivo. */
+export const sinImagen = (name: string, kit: Kit): Drawn => ({ ...badgeOf(name, kit), img: undefined });

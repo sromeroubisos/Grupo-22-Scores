@@ -33,8 +33,12 @@ export class Repe {
     lleva(t: number) { this.t = Math.min(this.fin, Math.max(0, t)); if (this.termino) this.anda = false; this.salto = true; this.avisa?.(); }
     /** Pausa, sigue o, si ya terminó, arranca de nuevo. */
     sigue() { if (this.termino) { this.t = 0; this.salto = this.anda = true; } else this.anda = !this.anda; this.avisa?.(); }
+    /** Lo que va al video: desde donde está la barra. Si queda menos de tres segundos, entera. */
+    get resto(): Frame[] { const i = Math.floor(this.t); return this.fin - i < MINIMO ? this.l : this.l.slice(i); }
     velocidad() { this.lenta = !this.lenta; this.avisa?.(); }
     camara() { this.cerca = !this.cerca; this.salto = true; this.avisa?.(); }
 }
+/** Cuánto avanza el video de una repetición, en cuadros por segundo. */
+export const alVideo = (lenta: boolean) => POR_SEG * (lenta ? 0.4 : 1);
 /** Un cuadro, en segundos. */
 export const segundos = (cuadro: number) => cuadro / POR_SEG;

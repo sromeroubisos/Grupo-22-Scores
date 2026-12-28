@@ -11,7 +11,7 @@ const SALTO = 15;
 const hora = (cuadro: number) => `0:${String(Math.floor(segundos(cuadro + 1))).padStart(2, '0')}`;
 
 /** Los controles de la repetición. La imagen la dibuja la pantalla del partido, con lo que se elige acá. */
-export default function Repeticion({ q, joystick, onDone }: { q: Repe; joystick: boolean; onDone: () => void }) {
+export default function Repeticion({ q, joystick, onSave, onDone }: { q: Repe; joystick: boolean; /** Pasarla a video, desde donde está. Falta si el dispositivo no puede grabar. */ onSave?: () => void; onDone: () => void }) {
     const caja = useRef<HTMLDivElement>(null), barra = useRef<HTMLInputElement>(null), va = useRef<HTMLSpanElement>(null), fin = q.fin;
     const [e, setE] = useState({ anda: q.anda, lenta: q.lenta, cerca: q.cerca, termino: q.termino });
     useEffect(() => {
@@ -45,6 +45,7 @@ export default function Repeticion({ q, joystick, onDone }: { q: Repe; joystick:
                 <button type="button" className={r.main} data-first onClick={() => q.sigue()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={e.termino ? 'M12 5V1L6 6l6 5V7.500a5.500 5.500 0 1 1-5.500 5.500H4a8 8 0 1 0 8-8z' : e.anda ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'} /></svg>{e.termino ? 'Ver de nuevo' : e.anda ? 'Pausar' : 'Seguir'}</button>
                 <button type="button" aria-pressed={e.lenta} onClick={() => q.velocidad()}>Cámara lenta</button>
                 <button type="button" aria-pressed={e.cerca} onClick={() => q.camara()}>Ver de cerca</button>
+                {onSave && <button type="button" onClick={onSave}>Guardar video</button>}
                 <button type="button" onClick={onDone}>Volver</button></div>
         </div>
     </div>;

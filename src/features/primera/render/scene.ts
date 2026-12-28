@@ -27,7 +27,7 @@ import { batches, beam, contrast, dressOf, ident, judgeDress, keeperDress, move,
 
 const NO_ROOFS = new Float32Array(8);
 /** Lo que se dibuja en un cuadro. El costado va visto desde el jugador: 1 es su derecha. Las repeticiones guardan una lista de estos. */
-export interface Frame { views: View[]; /** El árbitro: se dibuja, pero no es de ninguno de los dos. */ juez?: View; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
+export interface Frame { views: View[]; /** Cómo iba el partido. Solo en lo que se guarda para volver a verlo. */ n?: [number, number]; /** El árbitro: se dibuja, pero no es de ninguno de los dos. */ juez?: View; ball: { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; /** En un pase: quién la tiró y cuánto va a volar. */ from?: number; fly?: number }; }
 /** En el seven no hay pilares de verdad: los forwards tienen cuerpo de tercera línea. */
 const SEVEN_BUILD = [5, 6, 5, 8, 9, 11, 13];
 type Vec = [number, number, number];
@@ -438,6 +438,8 @@ export const TIER: Record<Quality, { body: 0 | 1 | 2; /** Cuántos van en el mej
     media: { body: 1, near: 8, shadows: 2, crowd: 0.62, scale: 1.5, lines: 2048, fine: 1, mirror: 1 },
     baja: { body: 0, near: 0, shadows: 1, crowd: 0.9, scale: 1, lines: 2048, fine: 0, mirror: 0 },
 };
+/** Cuántas veces más chica que la imagen va la máscara de sombras. */
+export const castScale = (fine: number, w: number, h: number) => Math.max(1, Math.min(fine > 1 ? 2 : 3, Math.min(w, h) / (fine > 1 ? 540 : 400)));
 /** Cuántos píxeles por punto lleva el lienzo. En la PC el juego se dibuja achicado: no se pintan más de los que entran en la pantalla. */
 export function density(cv: HTMLCanvasElement, top: number): number {
     const r = cv.getBoundingClientRect(), real = Math.max(r.width, r.height) / Math.max(1, cv.clientWidth, cv.clientHeight);
@@ -908,7 +910,8 @@ export class Scene {
         const mask = tier.near > 0; if (!mask && this.cast.w) { this.cast.free(); this.mir.free(); } gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
         if (mask) {
             // Las sombras, a media resolución o menos: un color por reflector y, en el alfa, lo que apoya en el piso. Guardan a qué altura está lo que tapa: el borde se ablanda y se pierde lejos del pie.
-            this.cast.open(c.width / (tier.fine > 1 ? 2 : 3), c.height / (tier.fine > 1 ? 2 : 3)); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
+            // Con un piso: en una pantalla chica, a un tercio quedaban en cuadraditos y la cabeza, suelta del cuerpo.
+            const menos = castScale(tier.fine, c.width, c.height); this.cast.open(c.width / menos, c.height / menos); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
             [...lamps, null].forEach((lamp, i) => {
                 const at = lamp ? i : 3; gl.colorMask(at === 0, at === 1, at === 2, at === 3);
                 for (const g of [P, D]) { gl.useProgram(g.p); gl.uniform1f(g.u('shadow'), 2); gl.uniform1f(g.u('dark'), lamp ? (this.bright ? 0.2 : 0.1) : 2.1); gl.uniform3fv(g.u('L'), lamp ?? [0, 1, 0]); if (g === P) { for (const id of parts) this.run(id, out); if (lamp) { fixed('c', ['limb', 'box']); fixed('pw'); fixed('pe'); } } else people(true, true); }

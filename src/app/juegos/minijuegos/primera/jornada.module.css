@@ -1,0 +1,10 @@
+/* Una tarjeta por división: el marcador arriba y abajo el que se destacó. */
+.dia { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dia li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 10px 12px; background: var(--card); border-radius: 10px; }
+.dia h3 { margin: 0; font-size: 17px; line-height: 1.15; } .dia h3 small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--dim); }
+.dia li > b { font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; } .dia b[data-como='G'] { color: var(--ok); } .dia b[data-como='P'] { color: var(--bad); }
+.dia div { grid-column: 1 / -1; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.dia u { font-size: 19px; font-weight: 900; text-decoration: none; font-variant-numeric: tabular-nums; color: var(--dim); } .dia div[data-alto] u { color: #ffe14d; }
+.dia p { margin: 0; } .dia p strong { display: block; font-size: 16px; line-height: 1.15; } .dia p small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.25; color: var(--dim); }
+.dia em { max-width: 150px; font-size: 13px; font-style: normal; line-height: 1.25; text-align: right; color: var(--dim); }
+.dia button { min-height: 44px; padding: 0 14px; font-size: 15px; }
