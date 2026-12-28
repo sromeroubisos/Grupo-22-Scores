@@ -24,6 +24,8 @@ import CupWon, { Trophy } from './CupWon';
 import { ediciones } from './Ediciones';
 import { EditLeague } from './LeagueMode';
 import LeagueView from './LeagueView';
+import Simulado from './Simulado';
+import { deCopa, type Uno } from './simulados';
 import Bracket from './Bracket';
 import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
@@ -153,6 +155,8 @@ const where = (zone: string, l: string[]) => (zone === 'todas' ? l : l.filter((i
 type CupTab = 'inicio' | 'tabla' | 'ranking' | 'cupos' | 'mundo' | 'plantel' | 'historia';
 function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup) => void; onBack: () => void; onDelete: () => void }) {
     const [playing, setPlaying] = useState<'juega' | 'dirige' | null>(null), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [tour, setTour] = useState<string | null>(null), [part, setPart] = useState<TourPart>('grupos'), [group, setGroup] = useState(-1), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
+    /** El partido que se acaba de simular, a pantalla completa. */
+    const [simulada, setSimulada] = useState<Uno | null>(null);
     /** Todos los torneos que se pueden mirar. En una copa suelta hay uno solo. */
     const tours = useMemo(() => (c.mode === 'relampago' ? [] : toursOf(c)), [c]);
     /** Cómo salió el último partido, en una línea. */
@@ -161,7 +165,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         // Un segundo toque apurado no juega otra fecha.
         if (e.timeStamp - last.current < 700 || !g) return;
         last.current = e.timeStamp; const n = playCup(c), q = [...n.results, ...n.ko.flatMap((x) => x.results)].filter((x) => x && (x.h === c.me || x.a === c.me)).at(-1);
-        if (q) tell(q); onChange(n);
+        pasar(() => { if (q) { tell(q); setSimulada(deCopa(c, n, q, name)); } onChange(n); });
     };
     // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
     useEffect(() => { if (c.live && !playing) onChange(forfeitCup(c)); }, [c, playing, onChange]);
@@ -177,6 +181,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
             quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(null), true)} /></Escala>;
     }
+    if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
     const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
     const next = nextCup(c), T = cupTables(c), at = c.groups.findIndex((q) => q.includes(c.me)), world = Object.keys(c.rank).length > 0;

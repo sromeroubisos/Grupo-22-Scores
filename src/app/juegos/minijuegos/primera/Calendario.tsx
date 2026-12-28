@@ -11,7 +11,7 @@ import g from './calendario.module.css';
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'], COMO = { G: 'Ganaste', E: 'Empataste', P: 'Perdiste' };
-const FRENO = { decision: 'Paramos porque hay algo para decidir.', mail: 'Paramos porque te llegó un mail por un jugador que seguís.', titulo: 'Paramos porque hay algo para festejar.', plantel: 'Paramos porque falta un titular y nadie del banco lo reemplaza.', etapa: 'Terminó la primera etapa y empieza otro torneo.', fin: 'Terminó la temporada.' };
+const FRENO = { promesa: 'Paramos porque a uno le prometiste partidos y quedan pocos.', decision: 'Paramos porque hay algo para decidir.', mail: 'Paramos porque te llegó un mail por un jugador que seguís.', titulo: 'Paramos porque hay algo para festejar.', plantel: 'Paramos porque falta un titular y nadie del banco lo reemplaza.', etapa: 'Terminó la primera etapa y empieza otro torneo.', fin: 'Terminó la temporada.' };
 /** Cómo fue el tiempo que pasó, en una línea. */
 export function resumen(p: Paso): string {
     const l = [p.pg && `${p.pg} ${p.pg === 1 ? 'ganado' : 'ganados'}`, p.pe && `${p.pe} ${p.pe === 1 ? 'empatado' : 'empatados'}`, p.pp && `${p.pp} ${p.pp === 1 ? 'perdido' : 'perdidos'}`].filter(Boolean).join(', ');

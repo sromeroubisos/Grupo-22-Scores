@@ -42,6 +42,9 @@ test('una partida de antes sigue en su club, con el nombre de hoy y los mismos r
     ponerNombres('rugby', ANTES); const vieja = dias(start('ar-casi', 'ar-urba-top14'), 6); assert.equal(vieja.you.name, 'CASI'); const guardada = JSON.parse(JSON.stringify(vieja)) as Career, fin = nextSeason(entera(vieja));
     ponerNombres('rugby'); const hoy = migrateCareer(guardada)!; assert.ok(hoy); assert.equal(hoy.you.name, findClub('rugby', 'ar-casi')!.name); assert.equal(hoy.cuna, 'CASI');
     assert.ok(!/"(CASI|Newman|Hindú Club)"/.test(JSON.stringify({ ...hoy, cuna: '' })), 'quedó un nombre de antes');
+    // Los récords también: ahí va el nombre del rival solo.
+    const M = { n: 30, s: 1, q: 'Newman', r: '40-10' }, conRec = migrateCareer({ ...guardada, rec: { golpe: M, caida: M, mejor: { n: 9, s: 1, q: 'Uno', v: 'Hindú Club', g: 2 } } })!.rec!, N = findClub('rugby', 'ar-club-newman')!.name;
+    assert.deepEqual([conRec.golpe!.q, conRec.caida!.q, conRec.mejor!.v, conRec.mejor!.q], [N, N, findClub('rugby', 'ar-hindu-club')!.name, 'Uno']);
     assert.equal(cuenta(nextSeason(entera(hoy))), cuenta(fin));
     // Las que no anotaban de qué club salían se reconocen igual.
     const sin = JSON.parse(JSON.stringify(guardada)) as Career; delete sin.from; assert.equal(migrateCareer(sin)!.you.name, findClub('rugby', 'ar-casi')!.name);

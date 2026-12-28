@@ -34,8 +34,11 @@ const AGES = [15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 21, 22], LAST_AGE = 22;
 /** Cuánto le falta a cada edad para el nivel de los 19. */
 const YOUNG: Record<number, number> = { 15: 14, 16: 10.5, 17: 7, 18: 3.5, 19: 1, 20: 0, 21: 0, 22: 0 };
 const wantAt = (base: number, fac: number, age: number) => base - 7 + fac * 2 - (YOUNG[age] ?? 0);
+/** En un club amateur hay más chicos: son la base del plantel. */
+export const WIDE: Record<Sport, number[]> = { rugby: [15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 21, 22], hockey: [15, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 20, 21, 22] };
 const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
 
+export const ovrGrow = (p: Player) => lift(p, 1);
 export interface Nursery { sport: Sport; gender: Gender; /** El nivel de las instalaciones de juveniles. */ fac: number; /** De qué país es cada uno que entra. */ born: (rng: Rng) => string | undefined; }
 function newKid(o: Nursery, rng: Rng, n: number, pos: Pos, age: number, base: number, lasts: Set<string>, fulls: Set<string>): Kid {
     const at = o.born(rng), p = makePlayer(rng, `inf-${n}`, pos, wantAt(base, o.fac, age), o.gender, age, at), now = ovr(p);
@@ -51,10 +54,10 @@ function spot(sport: Sport, kids: Player[], rng: Rng): Pos {
     return rng.pick(l.filter((q) => n(q) === low));
 }
 /** Los primeros juveniles de un club. */
-export function openKids(o: Nursery, seed: number, base: number): Pick<Youth, 'kids' | 'n'> {
+export function openKids(o: Nursery, seed: number, base: number, ages = AGES): Pick<Youth, 'kids' | 'n'> {
     const rng = createRng(hashSeed(`${seed}:juveniles`)), kids: Kid[] = [], lasts = new Set<string>(), fulls = new Set<string>();
-    AGES.forEach((age, i) => kids.push(newKid(o, rng, i + 1, spot(o.sport, kids, rng), age, base, lasts, fulls)));
-    return { kids, n: AGES.length + 1 };
+    ages.forEach((age, i) => kids.push(newKid(o, rng, i + 1, spot(o.sport, kids, rng), age, base, lasts, fulls)));
+    return { kids, n: ages.length + 1 };
 }
 /** En qué división juega: por edad, y los más grandes que ya están cerca de Primera, más arriba. */
 export function divisionOf(sport: Sport, p: Pick<Player, 'age' | 'sk' | 'pos'>, base: number): string {
@@ -82,7 +85,7 @@ export function youthTour(sport: Sport, y: Pick<Youth, 'ids' | 'lv'>, d: Divisio
 export const push = (y: Youth) => { for (const p of y.kids) if (y.bets.includes(p.id) && ovr(p) < p.pot) lift(p, 1); };
 /** Cierra el año de las inferiores: todos crecen, suben los que están listos, se van los más grandes y entran nuevos.
     `up`: cuántos suben. `won`: las divisiones que salieron campeonas. */
-export function turnKids(o: Nursery, y: Youth, seed: number, base: number, up: number, coach: number, won: string[], names: { lasts: Set<string>; fulls: Set<string> }): { kids: Kid[]; n: number; rise: Player[]; paid: { p: Player; by: number }[] } {
+export function turnKids(o: Nursery, y: Youth, seed: number, base: number, up: number, coach: number, won: string[], names: { lasts: Set<string>; fulls: Set<string> }, /** Un club amateur: cuántos chicos hay de cada edad y quién está para subir. */ am?: { ages: number[]; ok: (k: Kid) => boolean }): { kids: Kid[]; n: number; rise: Player[]; paid: { p: Player; by: number }[] } {
     const rng = createRng(hashSeed(`${seed}:cierre-inferiores`)), club = Math.max(0, base - y.base) * 0.9;
     const l = y.kids.map((q): Kid => {
         const p: Kid = { ...q, sk: { ...q.sk } }, bet = y.bets.includes(p.id), at = divisionOf(o.sport, q, y.base);
@@ -93,12 +96,14 @@ export function turnKids(o: Nursery, y: Youth, seed: number, base: number, up: n
     });
     const paid = l.filter((p) => y.bets.includes(p.id)).map((p) => ({ p, by: ovr(p) - p.was }));
     const first = (p: Kid) => (y.bets.includes(p.id) ? 100 : 0) + ovr(p) + (p.pot - ovr(p)) * 0.25;
-    const rise = l.filter((p) => p.age >= RISE_AGE).sort((a, b) => first(b) - first(a) || a.id.localeCompare(b.id)).slice(0, up);
+    const rise = l.filter((p) => (am ? am.ok(p) : p.age >= RISE_AGE)).sort((a, b) => first(b) - first(a) || a.id.localeCompare(b.id)).slice(0, up);
     const kids = l.filter((p) => !rise.includes(p) && p.age <= LAST_AGE).map((p) => ({ ...p, was: ovr(p) }));
     // Entran los más chicos, y alguno más grande si una edad quedó vacía.
-    let n = y.n;
-    for (const age of AGES) { if (kids.length >= AGES.length) break; if (kids.filter((p) => p.age === age).length < (age <= 16 ? 2 : 1)) kids.push(newKid(o, rng, n++, spot(o.sport, kids, rng), age, base, names.lasts, names.fulls)); }
-    while (kids.length < AGES.length) kids.push(newKid(o, rng, n++, spot(o.sport, kids, rng), 15 + (n % 2), base, names.lasts, names.fulls));
+    let n = y.n; const ages = am?.ages ?? AGES, extra = kids.length > ages.length ? 2 : 0, want = (age: number) => (am ? ages.filter((q) => q === age).length : age <= 16 ? 2 : 1);
+    for (const age of ages) { if (kids.length >= ages.length) break; if (kids.filter((p) => p.age === age).length < want(age)) kids.push(newKid(o, rng, n++, spot(o.sport, kids, rng), age, base, names.lasts, names.fulls)); }
+    while (kids.length < ages.length) kids.push(newKid(o, rng, n++, spot(o.sport, kids, rng), 15 + (n % 2), base, names.lasts, names.fulls));
+    // El que deja de ser amateur tiene chicos de más: siguen entrando dos por año, para que no se corte la camada.
+    for (let i = 0; i < extra; i++) kids.push(newKid(o, rng, n++, spot(o.sport, kids, rng), 15, base, names.lasts, names.fulls));
     return { kids, n, rise: rise.map(toPlayer), paid };
 }
 /** Sale de inferiores: queda un jugador como los demás. */

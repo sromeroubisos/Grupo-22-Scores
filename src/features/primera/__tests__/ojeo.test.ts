@@ -8,7 +8,7 @@ import { copasDe, lugares, mundialIn } from '../season/copas.ts';
 import { EYES, eyeBlock, eyeId, eyesOf, fichar, follow, mails, newEyes, openMail, regatear, signBlock, tantear, unfollow } from '../season/ojeo.ts';
 import { topWork, works } from '../season/scorers.ts';
 
-const real = (seed = 4) => newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', 'ar-hindu-club')!, from: 'ar-hindu-club', league: 'ar-urba-top14', seed });
+const real = (seed = 4) => newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', 'ar-hindu-club')!, from: 'ar-hindu-club', league: 'ar-urba-top14', pago: 'pro', seed });
 const mine = (sport: Sport = 'rugby', gender: Gender = 'm') => newCareer({ sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed: 5 });
 const go = (c: Career, n: number) => { for (let i = 0; i < n && !c.closed; i++) c = advance(c, null); return c; };
 const year = (sport: Sport, gender: Gender, season: number, done = 1) => ({ sport, gender, season, seed: 9, done, level: (id: string) => findClub(sport, id)?.level ?? 50 });

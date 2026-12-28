@@ -23,7 +23,7 @@ export const eyesOf = (c: Career): Seguido[] => (c.eyes ?? []).flatMap((q) => { 
 /** Por qué no se puede seguir a uno, o null. */
 export function eyeBlock(c: Career, club: string): string | null {
     const k = CLUBS[c.sport].find((q) => q.id === club);
-    return !hasMarket(c) ? 'En Mi Club se ficha con sobres y traspasos' : club === ME ? 'Ya es tuyo' : k?.group === 'sel' ? 'Está con su selección: buscalo en su club' : eyesOf(c).length >= EYES ? `Ya seguís a ${EYES}` : null;
+    return !hasMarket(c) ? 'En Mi Club se ficha con sobres y traspasos' : c.am ? 'En un club amateur no se ficha' : club === ME ? 'Ya es tuyo' : k?.group === 'sel' ? 'Está con su selección: buscalo en su club' : eyesOf(c).length >= EYES ? `Ya seguís a ${EYES}` : null;
 }
 export function follow(prev: Career, club: string, p: Pick<Player, 'first' | 'last'>): Career {
     const id = eyeId(club, p); if (eyeBlock(prev, club) || prev.eyes?.some((q) => q.id === id)) return prev;
@@ -33,7 +33,7 @@ export function unfollow(prev: Career, id: string): Career { if (!prev.eyes?.som
 const edit = (prev: Career, id: string, f: (q: Ojeado, c: Career) => void): Career => { if (!prev.eyes?.some((q) => q.id === id)) return prev; const c = copy(prev); f(c.eyes!.find((q) => q.id === id)!, c); return c; };
 const lot = (c: Career, q: Ojeado, key: string) => createRng(hashSeed(`ojeo:${c.open?.seed ?? c.season}:${key}:${c.day}:${q.id}`));
 /** Se puede preguntar: no hay una respuesta en camino ni una oferta en pie. */
-export const canAsk = (c: Career, q: Ojeado) => !c.closed && !q.w && !q.ask && !q.no;
+export const canAsk = (c: Career, q: Ojeado) => !c.closed && !c.am && !q.w && !q.ask && !q.no;
 /** Pregunta cuánto piden. Con un buen ojeador contestan antes. */
 export const tantear = (prev: Career, id: string): Career => edit(prev, id, (q, c) => { if (canAsk(prev, q)) q.w = Math.max(1, lot(c, q, 'espera').int(1, 3) - Math.floor(c.staff.ojeador / 2)); });
 /** Ofrece un poco menos. Una sola vez: pueden aceptar, plantarse o cortar. */
@@ -41,7 +41,7 @@ export const regatear = (prev: Career, id: string): Career => edit(prev, id, (q)
 const five = (v: number) => Math.max(5, Math.round(v / 5) * 5);
 /** Pasa una fecha: llegan las respuestas y vencen los precios. Va desde `advance`. */
 export function stepEyes(c: Career): void {
-    if (!c.eyes?.length) return;
+    if (!c.eyes?.length || c.am) return; // en un club amateur no se ficha: la lista queda guardada
     c.eyes = eyesOf(c).map(({ q: was, p, first }) => {
         const q = { ...was }, name = nameOf(p), club = clubOf(c, q.club).name;
         if (q.w) {
@@ -58,10 +58,10 @@ export function stepEyes(c: Career): void {
 }
 /** Año nuevo: se sigue a los mismos, sin respuestas viejas. */
 export const newEyes = (l: Ojeado[] | undefined) => l?.map(({ id, club, f, l: last }) => ({ id, club, f, l: last }));
-export const mails = (c: Career) => eyesOf(c).filter((x) => x.q.mail);
+export const mails = (c: Career) => (c.am ? [] : eyesOf(c)).filter((x) => x.q.mail);
 export const openMail = (prev: Career, id: string): Career => (prev.eyes?.find((q) => q.id === id)?.mail ? edit(prev, id, (q) => { delete q.mail; }) : prev);
 /** Por qué no se puede firmar, o null. */
-export const signBlock = (c: Career, q: Ojeado): string | null => (!q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : q.ask > c.credits ? `Faltan ${q.ask - c.credits} créditos` : null);
+export const signBlock = (c: Career, q: Ojeado): string | null => (c.am ? 'En un club amateur no se ficha' : !q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : q.ask > c.credits ? `Faltan ${q.ask - c.credits} créditos` : null);
 export function fichar(prev: Career, id: string): Career {
     const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || signBlock(prev, x.q)) return prev;
     const c = copy(prev), { q, p: was } = x, p = fresh(was, `yo-${c.nextId++}`), from = was.from ?? countryOf(q.club, CLUBS[c.sport].find((k) => k.id === q.club)?.group ?? 'club');

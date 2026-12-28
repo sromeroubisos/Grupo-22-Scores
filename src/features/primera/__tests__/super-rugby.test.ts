@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { leagueById, LEAGUES } from '../data/leagues.ts';
-import { awayWord, findClub, slotsOf, STARTERS } from '../data/model.ts';
+import { awayWord, findClub, juegaDe, slotsOf, STARTERS } from '../data/model.ts';
 import { squadOf } from '../data/squads.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import { advance, clubOf, dayTeam, facing, lent, levelOf, ME, minSquad, newCareer, nextMatch, nextSeason, onPitch, others, simulateMine, sraLeft, teamFor, type Career } from '../season/club.ts';
@@ -58,11 +58,11 @@ test('a los rivales les pasa lo mismo: esos no entran a la cancha y el equipo ba
 test('no le toca a quien dirige una franquicia, a otras ligas ni al femenino', () => {
     for (const id of ['club-pampas', 'club-saracens', leagueById('rugby', 'af-nea')!.clubs[0]]) { const c = start(findClub('rugby', id) ? id : leagueById('rugby', 'sra')!.clubs[0]); assert.equal(sraLeft(c), 0, id); assert.equal(gone(c).length, 0, id); }
 });
-for (const part of [0, 1]) test(`ningún club se queda sin equipo ni con gente fuera de puesto por eso (${part + 1})`, () => {
+for (const part of [0, 1]) test(`ningún club se queda sin equipo ni con gente fuera de sus puestos por eso (${part + 1})`, () => {
     for (const id of WITH.filter((_, i) => i % 2 === part)) {
         const c = start(id), out = gone(c).length, slots = slotsOf('rugby', c.tactics.formation); assert.ok(ready(c), id); assert.ok(sound(c), id);
         assert.ok(c.squad.length - out >= minSquad('rugby'), `${id} ${c.squad.length - out}`);
-        slots.forEach((s, i) => { if (c.squad[i].pos !== s.pos) assert.ok(c.squad.filter((p) => p.pos === s.pos && !p.inj).length < slots.filter((q) => q.pos === s.pos).length, `${id}: ${c.squad[i].pos} de ${s.pos}`); });
+        slots.forEach((s, i) => { if (!juegaDe(c.squad[i], s.pos)) assert.ok(c.squad.filter((p) => p.pos === s.pos && !p.inj).length < slots.filter((q) => q.pos === s.pos).length, `${id}: ${c.squad[i].pos} de ${s.pos}`); });
         for (const p of slots.map((s) => s.pos)) assert.ok(c.squad.filter((q) => q.pos === p && !q.inj).length >= slots.filter((s) => s.pos === p).length, `${id}: faltan ${p}`);
         assert.ok(clubOf(c, ME).name);
     }

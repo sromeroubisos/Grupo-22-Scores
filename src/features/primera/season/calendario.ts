@@ -95,7 +95,7 @@ export function antes(c: Career): Fecha[] {
 /** Lo que hay que resolver antes de la próxima fecha: jugar sin contestar es perder la oportunidad. */
 export const pendiente = (c: Career): boolean => !c.closed && ((!!c.ask && DILEMMAS.some((q) => q.id === c.ask!.id)) || (!!c.bid && c.squad.some((p) => p.id === c.bid!.pid)) || c.offers.length > 0);
 /** Por qué se frenó antes: algo para decidir, un mail de los ojeados, un título, un titular que no se puede reemplazar, otra etapa del año o el fin. */
-export type Freno = 'decision' | 'mail' | 'titulo' | 'plantel' | 'etapa' | 'fin' | null;
+export type Freno = 'decision' | 'mail' | 'titulo' | 'plantel' | 'etapa' | 'fin' | null | 'promesa';
 export interface Paso { c: Career; pg: number; pe: number; pp: number; n: number; freno: Freno; news: string[] }
 /**
  * Simula hasta la fecha `hasta`, con esa incluida, igual que si se tocara «Simular» una por una: después de cada partido
@@ -119,7 +119,7 @@ export function pasarHasta(prev: Career, hasta: number, titulares: number): Paso
             while (!c.closed && !nextMatch(c) && !c.party.length && !c.ask && !c.bid && !c.offers.length) { const q = advance(c, null); if (q === c) break; o.news.push(...q.news); c = { ...q, news: [...c.news, ...q.news] }; }
         } else { c = advance(c, null); if (c === was) break; o.news.push(...c.news); }
         if (c.closed) o.freno = 'fin'; else if (c.party.length) o.freno = 'titulo'; else if (pendiente(c)) o.freno = 'decision';
-        else if (c.real?.noa?.stage !== was.real?.noa?.stage) o.freno = 'etapa'; else if (mails(c).length > mails(was).length) o.freno = 'mail';
+        else if (c.real?.noa?.stage !== was.real?.noa?.stage) o.freno = 'etapa'; else if (mails(c).length > mails(was).length) o.freno = 'mail'; else if (c.squad.some((p) => c.files[p.id]?.prom?.av && !was.files[p.id]?.prom?.av)) o.freno = 'promesa';
         if (o.freno) break;
     }
     o.c = c; return o;

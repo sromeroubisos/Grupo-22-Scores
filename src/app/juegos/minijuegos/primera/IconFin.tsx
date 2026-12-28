@@ -15,6 +15,8 @@ import { Sheet } from './menu';
 import { landTeam, PlayerCard } from './PackOpening';
 import { pasar } from './paso';
 import type { Prefs } from './storage';
+import Simulado from './Simulado';
+import { deClub, type Uno } from './simulados';
 import { BigCrest, Flag, toResult, useBack } from './ui';
 import { canDraw } from './video';
 import s from './game.module.css';
@@ -22,7 +24,7 @@ import i from './iconos.module.css';
 
 /** El campeón del mundo contra las Leyendas: el partido y, si lo ganaste, cuál de las tres firma. */
 export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; prefs: Prefs; onChange: (c: Career) => void; onBack: () => void }) {
-    const [playing, setPlaying] = useState(false), now = iconsNow(c), picks = iconPicks(c), [on, setOn] = useState(''), see = shownIn(c);
+    const [playing, setPlaying] = useState(false), now = iconsNow(c), picks = iconPicks(c), [on, setOn] = useState(''), see = shownIn(c), [simulada, setSimulada] = useState<Uno | null>(null);
     // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
     useEffect(() => { if (now?.live && !now.r && !playing) onChange(endIcons(c, null)); }, [c, now, playing, onChange]);
     useBack(playing ? null : onBack);
@@ -30,6 +32,7 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
         const { home, away, see: eye } = onPitch(c, ME, LEYENDAS);
         return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
     }
+    if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
     const p = picks.find((q) => q.id === on) ?? picks[0], full = iconBlock(c), legends = clubOf(c, LEYENDAS), bar = <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Partido de las Leyendas</h2></header>;
     if (now?.r && now.won && p) return <section className={i.page}>
         {bar}
@@ -48,7 +51,7 @@ export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; pre
         {bar}
         <div className={i.face}>{side(ME, c.you.name, c.you.kit, levelOf(c, ME))}<b aria-hidden="true">vs</b>{side(LEYENDAS, legends.name, legends.kit, facing(c, LEYENDAS))}</div>
         <p className={i.lead}>Sos el campeón del mundo y las Leyendas te desafían. Es un solo partido: si lo ganás, una de ellas firma para tu club.</p>
-        <div className={i.foot}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={() => onChange(simulateIcons(c))}>Simular</button></div>
+        <div className={i.foot}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={() => pasar(() => { const n = simulateIcons(c), r = n.ico?.r; onChange(n); if (r) setSimulada(deClub(c, n, { h: ME, a: LEYENDAS, hs: r[0], as: r[1], w: n.ico!.won ? 0 : 1 }, ICONS_CUP, false)); })}>Simular</button></div>
     </section>;
 }
 

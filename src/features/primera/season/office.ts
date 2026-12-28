@@ -9,7 +9,7 @@ import { clamp, type Sport } from '../data/model.ts';
 export type Role = 'fisico' | 'ojeador' | 'formador';
 export const STAFF: { id: Role; label: string; hint: string }[] = [
     { id: 'fisico', label: 'Preparador físico', hint: 'Los titulares terminan los partidos menos cansados.' },
-    { id: 'ojeador', label: 'Ojeador', hint: 'Más nombres en el mercado, mejores y también de otros países.' },
+    { id: 'ojeador', label: 'Ojeador', hint: 'En el mercado, más nombres, mejores y también de otros países. En un club amateur, se acerca mejor gente.' },
     { id: 'formador', label: 'Entrenador de juveniles', hint: 'Los menores de 22 que juegan mejoran durante la temporada.' },
 ];
 export const MAX_STAFF = 3;

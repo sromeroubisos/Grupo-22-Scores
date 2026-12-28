@@ -9,8 +9,8 @@ import { HISTORIAS } from './historias.ts';
 /** Los créditos van en partidos de recaudación de la división; el resto, en puntos. */
 export interface Effect {
     money?: number; points?: number; fans?: number; energy?: number; /** Confianza de la dirigencia. */ trust?: number;
-    /** Al jugador del que habla. `years`: se le extiende el contrato. `sour`: queda con ganas de irse. `leave`: se va a otro club. */
-    own?: { energy?: number; skills?: number; pot?: number; inj?: number; /** Lo que lo deja afuera es una sanción. */ ban?: boolean; /** Fechas que se le descuentan a la lesión. */ heal?: number; years?: number; sour?: boolean; leave?: boolean };
+    /** Al jugador del que habla. `years`: se le extiende el contrato. `sour`: queda con ganas de irse. `leave`: se va a otro club. `chau`: deja el club sin ir a otro, y recomienda a un amigo. `fin`: se va al cerrar el año. */
+    own?: { energy?: number; skills?: number; pot?: number; inj?: number; /** Lo que lo deja afuera es una sanción. */ ban?: boolean; /** Fechas que se le descuentan a la lesión. */ heal?: number; years?: number; sour?: boolean; leave?: boolean; chau?: boolean; fin?: boolean };
     /** Vuelve al plantel el que se había ido. */ back?: boolean;
     /** Lo que esta decisión deja abierto: qué aparece y dentro de cuántas temporadas. Con `days`, además tienen que pasar esas fechas. */ later?: { id: string; in: number; days?: number };
 }
@@ -207,7 +207,9 @@ export function effectText(fx: Effect, purse: number): string {
         if (o.heal) l.push(o.heal > 5 ? 'puede jugar la próxima' : `vuelve ${o.heal} ${o.heal === 1 ? 'fecha' : 'fechas'} antes`);
         if (o.years) l.push(`${o.years} ${o.years === 1 ? 'año' : 'años'} más de contrato`);
         if (o.sour) l.push('queda con ganas de irse');
-        if (o.leave) l.push('deja el club');
+        if (o.leave || o.chau) l.push('deja el club');
+        if (o.chau) l.push('recomienda a un amigo');
+        if (o.fin) l.push('se va a fin de año');
     }
     if (fx.back) l.push('vuelve al plantel');
     if (fx.later) l.push(fx.later.days ? 'sigue en unas fechas' : 'sigue otra temporada');

@@ -38,6 +38,8 @@ import Acomodar, { estiloDe, estiloStick } from './Acomodar';
 import { lugarDe } from './mano';
 import { elFormato, Grabador, type Toma } from './clip';
 import PanelClip, { type Video as Pelicula } from './PanelClip';
+import { Cinta, Repe } from './cinta';
+import Repeticion from './Repeticion';
 import c5 from './clip.module.css';
 import pz from './pausa.module.css';
 import { enIdioma } from './emblem';
@@ -76,7 +78,7 @@ interface Hud {
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
 type Device = 'keys' | 'pad' | 'touch';
-type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup' | 'lugar' | 'clip' | 'ordenes';
+type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup' | 'lugar' | 'clip' | 'repe' | 'ordenes';
 
 const KEYS: Record<string, string> = {
     ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r',
@@ -339,6 +341,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     }, []);
     /** El video de una jugada: la última que se repitió, si se está grabando y lo que salió. */
     const toma = useRef<Toma | null>(null), pide = useRef<'graba' | 'corta' | null>(null), [jugada, setJugada] = useState(false), [peli, setPeli] = useState<Pelicula | 'graba' | null>(null), vuelve = useRef<Menu>('none'), [tipoClip] = useState(elFormato);
+    /** Lo último que se jugó, para volver a verlo desde la pausa, y lo que se está volviendo a ver. En la práctica y el tutorial no se guarda. */
+    const cinta = useRef<Cinta | null>(null), repe = useRef<Repe | null>(null), [vuelta, setVuelta] = useState<Repe | null>(null);
     const [, redraw] = useState(0), [tip, setTip] = useState<Ayuda | null>(null);
     const [video, setVideoState] = useState<Video>(loadVideo), vid = useRef(video), [toast, setToast] = useState(0);
     const setVideo = useCallback((p: Partial<Video>) => { const n = { ...vid.current, ...p }; vid.current = n; storeVideo(n); setVideoState(n); }, []);
@@ -372,7 +376,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) { scene.attach(h); stale = true; } }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
         people(start); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp);
         const snd = createSound(); sound.current = snd; snd.mute(wasMuted());
-        const input = emptyInput(), rec: Frame[] = [];
+        const input = emptyInput(), rec: Frame[] = [], guarda = practice || drill || guide || debut ? null : new Cinta(); cinta.current = guarda;
         // Primeros pasos: qué hay que haber hecho para pasar al siguiente.
         let done = 0, from = { x: 0, z: 0, tackles: 0, score: 0, poss: 0 };
         const teach = (k: number) => { lessonAt.current = k; setLesson(k); const q = STEPS[sport][k]; if (!q) return; (m as Extra).lesson?.(q[0]); const u = m.bodies[Math.max(0, m.ctl)]; from = { x: u.x, z: u.z, tackles: m.stats[human as Side].a, score: m.score[human as Side], poss: (m as Extra).poss }; done = 0; };
@@ -518,7 +522,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         };
         /** Cómo estaba todo un paso atrás: en pantalla va lo que hay en el medio, y así ni la cámara lenta ni una pantalla de 120 cuadros se ven a saltos. */
         let before: Frame | null = null, was: { v: number; label: string; kind: string } | null = null, spot: { x: number; z: number } | null = null;
-        let shown: Frame | null = null, sight = '', whole = 3, tapado = false, vistos = 0, felt = 0, stun = 0, calmHit = 9, counted = false;
+        let shown: Frame | null = null, sight = '', whole = 3, viendo: Frame | null = null, tapado = false, vistos = 0, felt = 0, stun = 0, calmHit = 9, counted = false;
         /** Un golpe fuerte: todo se clava un instante, el celular vibra y el joystick también. */
         const feel = () => {
             const q = m.blow; if (q.id === felt) return; felt = q.id;
@@ -547,11 +551,23 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 if (gr.t > n + 9) { gr = null; stale = true; scene.cut(); whole = 3; void g.termina().then((b) => { audio?.soltar(); if (!dead) setPeli(b && { blob: b, comun: g.comun, url: URL.createObjectURL(b), nombre: `${q.cartel.juego}-${q.cartel.a.short}-${q.cartel.b.short}.${b.type === 'video/mp4' ? 'mp4' : 'webm'}`.toLowerCase().replace(/[^a-z0-9.]+/g, '-') }); }); }
                 return;
             }
+            if (repe.current) {
+                // La repetición que se pidió en la pausa. El partido no da ni un paso y quieta no se redibuja.
+                const q = repe.current, n = q.fin; if (!q.anda && !q.salto && !stale && now - drawn < 250) return;
+                const t = q.t, i = Math.floor(t), a = q.l[i], b = q.l[Math.min(n, i + 1)], v = moved(a, b) ? a : tween(a, b, t % 1), pasa = q.anda ? dt : 0; time += pasa; stale = false; drawn = now;
+                if (!viendo || q.salto || moved(viendo, v)) { scene.cut(); whole = 3; } viendo = v; q.salto = false;
+                const inView = whole > 0 ? v : { ...v, views: aLaVista(v.views, v.ball, (x, y, z) => scene.project(x, y, z), (z) => z.i === v.ball.holder || !!z.gk) }; whole--;
+                scene.hype = 0.18; scene.goza = -1; snd.crowd(0.18);
+                // De lejos se dibuja como en vivo, pero el pasto y las camisetas ya se gastaron una vez: acá no se vuelven a ensuciar.
+                scene.vive = () => {}; scene.draw(inView, { mode: 'tv', at: null, shake: 0, id: 'tv', zoom: 1, attack: m.att(mira()), tight: false }, [], time, pasa, q.cerca); delete (scene as Partial<Scene>).vive;
+                q.pasa(dt); return;
+            }
+            if (viendo) { viendo = null; scene.cut(); whole = 3; stale = true; }
             if (sim.current && !m.over) {
                 // Lo que falta, sin mirarlo: las dos partes las juega la computadora.
                 m.human = -1; m.opt.human = -1; m.opt.coach = undefined; m.ctl = -1; rp = null; const end = performance.now() + 40;
                 for (let n = 0; n < 4000 && !m.over && performance.now() < end; n++) { if (m.phase === 'half') m.resume(); m.step(IDLE); }
-                seen = m.replay; wait = -1; clip = null; rec.length = 0; if (m.over) { sim.current = false; setSimming(false); } else return; // sin dibujar: es más rápido
+                seen = m.replay; wait = -1; clip = null; rec.length = 0; guarda?.borra(); if (m.over) { sim.current = false; setSimming(false); } else return; // sin dibujar: es más rápido
             } else if (!paused.current && entrando.current >= 0) {
                 // Primero la entrada. El partido espera: arranca cuando termina o cuando la salteás.
                 time += dt; if (entrando.current < 0.5) skip.current = false; if (corta(entrando.current, entrando.current + dt)) scene.cut(); entrando.current += dt; acc = 0;
@@ -572,7 +588,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                         feel();
                         // Cómo te fue queda anotado una vez, al terminar: con eso arranca el próximo.
                         if (m.over && !counted) { counted = true; if (tuned && m.human >= 0) { const me = m.human as Side; keepResult(sport, difficulty, m.score[me] - m.score[me ? 0 : 1]); keepLean(sport, difficulty, home.tactics.formation === 'seven' ? 'seven' : sport, m.score[me] - m.score[me ? 0 : 1]); } }
-                        if (step % 2 === 0) { rec.push(cuadro()); if (rec.length > 110) rec.shift(); }
+                        if (step % 2 === 0) { const q = cuadro(); rec.push(q); if (rec.length > 110) rec.shift(); if (m.phase !== 'half' && !m.over) guarda?.mete(q); }
                         // La jugada se guarda apenas termina y se repite después del festejo.
                         if (m.replay !== seen) { seen = m.replay; wait = 3.7; }
                         if (wait > 0) {
@@ -803,9 +819,11 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const lateOf = (q: Match): Late => ({ score: [...q.score], first: (q as Extra).first ?? -1, held: (q as Extra).held ?? 0 });
     useEffect(() => { if (over && match.current) lateRef.current?.(lateOf(match.current)); }, [over]);
     const closeTip = () => { setTip(null); setMenu('none'); sound.current?.start(); };
-    const goBack = () => { if (menu === 'clip') cierraClip(); else if (menu === 'lugar') setMenu('video'); else if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'subs') trasCambios(); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
+    const goBack = () => { if (menu === 'clip') cierraClip(); else if (menu === 'repe') cierraRepe(); else if (menu === 'lugar') setMenu('video'); else if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'subs') trasCambios(); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
     const grabar = (from: Menu) => { vuelve.current = from; setPeli('graba'); setMenu('clip'); pide.current = 'graba'; sound.current?.start(); };
     const cierraClip = () => { if (peli === 'graba') pide.current = 'corta'; setPeli(null); setMenu(vuelve.current); };
+    const verRepe = () => { if (!cinta.current?.alcanza) return; const q = new Repe(cinta.current.todo()); repe.current = q; setVuelta(q); setMenu('repe'); };
+    const cierraRepe = () => { repe.current = null; setVuelta(null); setMenu('pause'); };
     const conClip = jugada && !!tipoClip && !practice;
     const kickoff = () => setMenu(first ? 'help' : 'none');
     useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over || menu === 'clip') goBack(); }; });
@@ -813,7 +831,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
 
     /** Cierra la pausa y deja que lo que queda lo juegue la computadora. */
     const rest = () => { sim.current = cut.current = true; setSimming(true); setMenu('none'); };
-    const conBanco = dirige !== undefined && menu === 'none' && !entra && !simming && !over && !!hud && !hud.replay && hud.phase !== 'half', verPizarra = pizarra && dirige !== undefined && !entra && !over && menu !== 'clip' && menu !== 'lineup';
+    const conBanco = dirige !== undefined && menu === 'none' && !entra && !simming && !over && !!hud && !hud.replay && hud.phase !== 'half', verPizarra = pizarra && dirige !== undefined && !entra && !over && menu !== 'clip' && menu !== 'repe' && menu !== 'lineup';
     useEffect(() => { ritmo.current = marcha; tablero.current = verPizarra; });
     /** Una orden desde el banco: vale para este partido y no toca la táctica guardada. */
     const manda = (t: typeof orden) => { setOrden(t); const q = match.current; if (q && dirige !== undefined) q.teams[dirige].tactics = { ...t }; };
@@ -830,8 +848,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         <div className={s.stage} style={vars}><div className={s.panel} role="alert"><h2>Este dispositivo no puede dibujar el partido</h2><p>El juego necesita WebGL 2. Probá con el navegador actualizado.</p><button type="button" className={s.main} onClick={onQuit}>Volver</button></div></div>
     );
     return (
-        <div ref={stage} tabIndex={-1} className={s.stage} style={vars} onPointerDownCapture={(e) => { /* Dice «Tocá para saltar»: vale en cualquier parte, no solo donde va la palanca. */ if ((entra || hud?.replay) && menu === 'none' && !(e.target as Element).closest('button')) skip.current = true; }} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined} data-entra={entra || undefined} data-dirige={dirige !== undefined || undefined} data-pizarra={verPizarra || undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} data-clip={menu === 'clip' || menu === 'lugar' || undefined}>
-            <canvas ref={canvas} className={s.canvas} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
+        <div ref={stage} tabIndex={-1} className={s.stage} style={vars} onPointerDownCapture={(e) => { /* Dice «Tocá para saltar»: vale en cualquier parte, no solo donde va la palanca. */ if ((entra || hud?.replay) && menu === 'none' && !(e.target as Element).closest('button')) skip.current = true; }} data-device={device} data-phase={hud?.phase} data-replay={hud?.replay || undefined} data-entra={entra || undefined} data-dirige={dirige !== undefined || undefined} data-pizarra={verPizarra || undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} data-clip={menu === 'clip' || menu === 'repe' || menu === 'lugar' || undefined}>
+            <canvas ref={canvas} className={s.canvas} style={menu === 'repe' ? { translate: '0 -11%' } : undefined} role="img" aria-label={`Partido: ${home.name} contra ${away.name}`} />
             {verPizarra && <><div className={b.fondo} /><canvas ref={board} className={b.pizarra} role="img" aria-label="La cancha desde arriba, con el número de cada uno" /></>}
             {human >= 0 && <div ref={padEl} className={s.pad} onPointerDown={sdown} onPointerMove={smove} onPointerUp={sup} onPointerCancel={sup} onLostPointerCapture={sup} aria-hidden="true">
             </div>}
@@ -890,12 +908,14 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                     {human >= 0 && <button type="button" onClick={() => setMenu('help')}><Dibujo d="M7 7h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5.500 1.500L15 15H9l-1.500 1.500A3 3 0 0 1 2 15v-3a5 5 0 0 1 5-5zM8 9.500v4M6 11.500h4M16 11.500h.1" />Controles</button>}
                     <button type="button" onClick={() => setMenu('video')}><Dibujo d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5" />Ajustes</button>
                     {propio >= 0 && !practice && !late && !debut && !manual && <button type="button" onClick={() => { rest(); }}><Dibujo d="M4 5l8 7-8 7zM13 5l8 7-8 7z" />Simular lo que falta</button>}
+                    {cinta.current?.alcanza && <button type="button" onClick={verRepe}><Dibujo d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M10.500 9l5 3-5 3z" />Repetición</button>}
                     {conClip && <button type="button" onClick={() => grabar('pause')}><Dibujo d="M3 7h11v10H3zM15 11l6-4v10l-6-4z" />Video de la última jugada</button>}
                     {canFull && <button type="button" onClick={toggleFull}><Dibujo d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />{full ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>}
                     <button type="button" onClick={() => { keepMuted(!mute); setMute(!mute); }}><Dibujo d={mute ? 'M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6' : 'M4 9v6h4l5 4V5L8 9zM17 8.500a5 5 0 0 1 0 7'} />{mute ? 'Activar el sonido' : 'Silenciar'}</button>
                     {onSkip && <button type="button" onClick={onSkip}><Dibujo d="M5 5l9 7-9 7zM18 5v14" />Saltear el tutorial</button>}
                     <button type="button" className={s.quit} onClick={() => (practice ? onQuit() : setMenu('quit'))}><Dibujo d="M10 4H5v16h5M14 8l5 4-5 4M19 12H9" />{practice ? 'Salir de la práctica' : 'Abandonar el partido'}</button></div></Panel>}
             {menu === 'lugar' && <Acomodar sport={sport} pass={video.pass} pad={video.pad} mano={video.mano} onChange={(mano) => setVideo({ mano })} onDone={() => setMenu('video')} />}
+            {menu === 'repe' && vuelta && <Repeticion q={vuelta} joystick={device === 'pad'} onDone={cierraRepe} />}
             {menu === 'clip' && (peli === 'graba' ? <p className={c5.graba} role="status">Grabando el video</p> : <Panel label="Video de la jugada"><PanelClip v={peli} onDone={cierraClip} /></Panel>)}
             {menu === 'lineup' && <Lineup sport={sport} female={female} team={propio === 1 ? away : home} rival={propio === 1 ? home : away} kits={propio === 1 ? [kits[1], kits[0]] : kits} title={props.title ?? 'Amistoso'} onDone={kickoff} />}
             {entra && menu === 'none' && <button type="button" className={`${s.replay} ${s.entra}`} onClick={() => { skip.current = true; }}>{props.title ?? 'Amistoso'}<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button>}

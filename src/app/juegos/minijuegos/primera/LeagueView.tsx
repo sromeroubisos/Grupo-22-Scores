@@ -19,6 +19,8 @@ import { Confirm, Rail, Sheet, type IconName } from './menu';
 import { pasar } from './paso';
 import { SEVEN_TIME } from './QuickMatch';
 import Scorers from './Scorers';
+import Simulado from './Simulado';
+import { deLiga, deTodas, type Simulado as Simulada } from './simulados';
 import TeamSheet from './TeamSheet';
 import { GroupCards } from './Torneos';
 import { BigCrest, Crest, MatchPrefs, rivalIn, Table, toResult } from './ui';
@@ -34,13 +36,16 @@ function LeagueScorers({ l, own, name, kit }: { l: League; own: Club[]; name: (i
 }
 /** Una liga propia, un torneo de época o un seven de fin de temporada: el partido que viene, las tablas y los cuadros. */
 export default function LeagueView({ l, own, onChange, onBack, onDelete, edit, about, end }: { l: League; own: Club[]; onChange: (l: League) => void; onBack: () => void; onDelete?: () => void; /** El editor, si el formato se puede cambiar. */ edit?: ReactNode; /** Cómo se juega, contado. */ about?: { title: string; body: ReactNode }; /** Lo que se puede hacer al terminar. */ end?: ReactNode }) {
-    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tune, setTune] = useState(false), [how, setHow] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [asked, setView] = useState<string | null>(null), [team, setTeam] = useState<string | null>(null), last0 = useRef(0);
+    const [side, setSide] = useState<Side | null>(null), [sure, setSure] = useState(false), [tune, setTune] = useState(false), [how, setHow] = useState(false), [tab, setTab] = useState<LeagueTab>('inicio'), [asked, setView] = useState<string | null>(null), [team, setTeam] = useState<string | null>(null), last0 = useRef(0), [simulada, setSimulada] = useState<Simulada | null>(null);
     // Un segundo toque apurado no juega otro partido.
-    const sim = (e: MouseEvent) => { if (e.timeStamp - last0.current < 700) return; last0.current = e.timeStamp; onChange(playGame(l, own)); };
+    const sim = (e: MouseEvent) => { if (e.timeStamp - last0.current < 700) return; last0.current = e.timeStamp; const n = playGame(l, own), ver = mine.some(Boolean) ? deLiga(l, n, own) : null; if (ver) pasar(() => { onChange(n); setSimulada(ver); }); else onChange(n); };
+    /** Hasta mi partido, o la liga entera si ya no juego: ahí se ven los últimos resultados. */
+    const todo = () => { const n = skipToMine(l, own), ver = n.champion ? deTodas(l, n, own) : null; if (ver) pasar(() => { onChange(n); setSimulada(ver); }); else onChange(n); };
     const g = nextGame(l), club = (id: string) => clubIn(l, id, own)!, name = (id: string) => club(id)?.name ?? 'Equipo borrado', kit = (id: string) => club(id).kit, played = l.results.length + [...l.ko, ...(l.side ?? []).flat()].reduce((n, q) => n + q.results.length, 0);
     if (side !== null && g) { const f = faceOff(l.sport, leagueTeam(l, g.h, own), leagueTeam(l, g.a, own)); return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs prefs={l} onChange={({ difficulty, seconds }) => onChange({ ...l, difficulty, seconds })} times={l.shape?.seven ? SEVEN_TIME : undefined} />} sport={l.sport} home={f.home} away={f.away} human={side} difficulty={l.difficulty} seconds={l.seconds} seed={(l.rng ^ (played * 7919)) >>> 0} knockout={g.knockout} female={l.gender === 'f'} tryPts={l.shape?.tryPts} title={`${l.name} · ${g.label}`} emblem={emblemOf({ sport: l.sport, name: l.name })}
         onTeam={(q) => { const id = side ? g.a : g.h; onChange(setLeagueSquad(l, id, enOrden(leagueSquad(l, id, own).players, q).map((p) => p.id))); }}
         onEnd={(r: MatchResult) => pasar(() => { setSide(null); onChange(playGame(l, own, toResult(l.sport, g.h, g.a, r, g.knockout))); }, true)} onQuit={() => pasar(() => setSide(null), true)} /></Escala>; }
+    if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
     if (l.champion && l.humans.includes(l.champion) && !l.cheered && club(l.champion)) { const f = l.ko.at(-1)?.results[0], home = f?.h === l.champion; return <CupWon id={l.champion} kit={kit(l.champion)} club={name(l.champion)} female={l.gender === 'f'} where={name(l.champion)} title={l.name} metal={l.copa?.metal} score={f && (home ? `${f.hs}-${f.as}` : `${f.as}-${f.hs}`)} rival={f && name(home ? f.a : f.h)} onClose={() => onChange({ ...l, cheered: true })} />; }
     const stages = leagueBracket(l), more = sideBrackets(l), many = zoned(l), T = hasTable(l) ? leagueTables(l) : [], q = l.shape ?? {}, on = through(l), open = l.second ? firstTables(l) : [];
     const mine = g ? ([g.h, g.a] as const).map((id) => l.humans.includes(id)) : [false, false], one = l.humans.length === 1 ? l.humans[0] : undefined;
@@ -63,7 +68,7 @@ export default function LeagueView({ l, own, onChange, onBack, onDelete, edit, a
                 {g ? <article className={k.big}><h3>{g.label}</h3>
                     <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div><BigCrest id={id} name={name(id)} kit={kit(id)} /><em>{name(id)}{l.humans.includes(id) && !one ? ' · vos' : ''}</em></div></Fragment>)}</div>
                     <div className={k.acts} data-both={(mine[0] && mine[1]) || undefined}>{mine.map((x, i) => x && <button key={i} type="button" className={s.go} onClick={() => pasar(() => setSide(i as Side))}>{mine[0] && mine[1] ? `Jugar con ${club(i ? g.a : g.h).short}` : 'Jugar'}</button>)}
-                        {!mine[0] && !mine[1] && <button type="button" className={s.go} onClick={() => onChange(skipToMine(l, own))}>{l.humans.length && !out ? 'Ir a mi partido' : 'Simular todo'}</button>}
+                        {!mine[0] && !mine[1] && <button type="button" className={s.go} onClick={todo}>{l.humans.length && !out ? 'Ir a mi partido' : 'Simular todo'}</button>}
                         <button type="button" className={s.alt} onClick={sim}>Simular</button></div>
                 </article> : l.champion && <article className={k.big}><h3>{l.gender === 'f' ? 'Campeonas' : 'Campeón'}</h3><div className={k.fixture} data-one><div><BigCrest id={l.champion} name={name(l.champion)} kit={kit(l.champion)} /><em>{name(l.champion)}</em></div></div>{end && <div className={k.acts} data-end>{end}</div>}</article>}
                 {(g || about) && <div className={m.quick}>{g && l.humans.length > 0 && <button type="button" onClick={() => setTune(true)}>Dificultad: {DIFFICULTIES.find((x) => x.id === l.difficulty)?.label}</button>}{about && <button type="button" onClick={() => setHow(true)}>{about.title}</button>}</div>}</div>

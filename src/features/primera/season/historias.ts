@@ -39,4 +39,14 @@ export const HISTORIAS: Dilemma[] = [
     { id: 'dt-oferta', title: 'Vinieron por el entrenador', by: 'entrenador', when: 'bien', text: 'Otro club le ofreció trabajo a tu entrenador. Te lo cuenta antes de contestar.', options: [
         { label: 'Mejorarle el sueldo', hint: 'Cuesta plata. Se queda y redobla el trabajo.', out: one({ money: -1.3, points: 8, trust: 2 }, 'Rompió la carta adelante tuyo.') },
         { label: 'Que decida solo', hint: 'No gastás. Puede irse.', out: [{ w: 60, fx: { energy: 6 }, text: 'Se queda. Dijo que acá todavía hay algo por hacer.' }, { w: 40, fx: { points: -10, fans: -3 }, text: 'Se fue el lunes. Hubo que empezar de nuevo con otro.' }] } ] },
+    /* ---------- los que se van, en un club amateur: las abre `acercan.ts`, una por año como mucho ---------- */
+    { id: 'vida-estudio', title: 'Se va a estudiar', who: 'titular', follow: true, text: '{j} consiguió una beca en otra ciudad. Te lo cuenta después del entrenamiento.', options: [
+        { label: 'Despedida ahora', hint: 'Deja el club ya. Promete mandar a un amigo.', out: one({ fans: 3, own: { chau: true } }, '{j} se fue con una camiseta firmada por todo el plantel.') },
+        { label: 'Pedirle que termine el año', hint: 'Juega hasta el cierre. Después se va.', out: one({ own: { fin: true } }, '{j} se queda hasta el último partido.') } ] },
+    { id: 'vida-trabajo', title: 'Le salió un trabajo', who: 'titular', follow: true, text: 'A {j} le ofrecieron un trabajo lejos y no va a poder venir a entrenar.', options: [
+        { label: 'Despedida ahora', hint: 'Deja el club ya. Promete mandar a un amigo.', out: one({ fans: 3, own: { chau: true } }, 'El tercer tiempo de {j} terminó a las cuatro de la mañana.') },
+        { label: 'Pedirle que termine el año', hint: 'Juega hasta el cierre. Después se va.', out: one({ own: { fin: true } }, '{j} arregló para viajar los fines de semana.') } ] },
+    { id: 'vida-llamado', title: 'Un llamado de afuera', who: 'titular', follow: true, text: 'Un club profesional del exterior llamó a {j}. Es la chance de su vida.', options: [
+        { label: 'Despedida ahora', hint: 'Deja el club ya. Promete mandar a un amigo.', out: one({ fans: 3, own: { chau: true } }, '{j} salió del club entre aplausos.') },
+        { label: 'Pedirle que termine el año', hint: 'Juega hasta el cierre. Después se va.', out: one({ own: { fin: true } }, '{j} quiere despedirse en la cancha.') } ] },
 ];

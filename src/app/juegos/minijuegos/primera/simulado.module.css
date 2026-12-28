@@ -1,0 +1,48 @@
+/* El resultado de lo simulado: los nombres van sueltos sobre la foto. Se mueven solo transform y opacity. */
+.page { position: absolute; inset: 0; z-index: 6; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; gap: 4px; padding: max(12px, var(--st, 0px)) max(16px, var(--sr, 0px)) max(12px, var(--sb, 0px)) max(16px, var(--sl, 0px)); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.page > * { position: relative; }
+.page > .foto { position: absolute; inset: 0; background: linear-gradient(rgb(var(--velo) / .84), rgb(var(--velo) / .58) 34%, rgb(var(--velo) / .7) 66%, rgb(var(--velo) / .94)), var(--fondo, none) center / cover no-repeat var(--card); animation: acerca 6s cubic-bezier(.2, .7, .2, 1) both; }
+.page p, .page h2 { margin: 0; }
+.titulo { max-width: 100%; font-size: clamp(14px, 4.6cqh, 24px); font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
+.titulo[data-grande] { font-size: clamp(22px, 8cqh, 44px); font-weight: 800; letter-spacing: -.02em; animation: sube .5s cubic-bezier(.2, .8, .2, 1) both; }
+.cancha { width: 100%; max-width: 92cqw; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(8px, 2.4cqw, 40px); }
+.lado { display: grid; justify-items: center; align-content: center; grid-template-rows: auto auto minmax(3.7em, auto); gap: clamp(4px, 1.6cqh, 14px); font-size: clamp(14px, 3.4cqh, 22px); text-align: center; animation: llega .8s cubic-bezier(.16, .9, .25, 1) .14s both; --desde: -52cqw; }
+.lado[data-de='1'] { --desde: 52cqw; }
+.lado strong { max-width: 100%; font-size: clamp(16px, min(6.4cqh, 3.3cqw), 38px); font-weight: 800; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; overflow-wrap: break-word; text-shadow: 0 1px 10px rgb(var(--velo)); }
+.cara { width: 100%; height: clamp(76px, 34cqh, 260px); display: grid; grid-template: minmax(0, 100%) / minmax(0, 1fr); place-items: center; will-change: transform; }
+.cara :is(canvas, svg, img) { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
+.cara img { height: 74%; }
+.linea { display: grid; justify-items: center; align-content: start; line-height: 1.22; font-weight: 600; text-shadow: 0 1px 6px rgb(var(--velo)); animation: sube .28s cubic-bezier(.2, .8, .2, 1) both; }
+.linea b { font-weight: 800; color: var(--gold); }
+.centro { display: grid; justify-items: center; gap: clamp(2px, 1cqh, 12px); padding-bottom: clamp(20px, 9cqh, 80px); animation: crece .55s cubic-bezier(.2, .8, .2, 1) .38s both; }
+.tanteador { display: flex; align-items: center; gap: .1em; font-size: min(30cqh, 14cqw, 200px); font-weight: 900; line-height: .95; letter-spacing: -.04em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 22px rgb(var(--velo)); }
+.tanteador b { min-width: 1.24em; font-weight: inherit; text-align: left; } .tanteador b:first-child { text-align: right; }
+.tanteador b { animation: cae .26s cubic-bezier(.2, .8, .2, 1) both; }
+.tanteador i { font-style: normal; font-weight: 500; opacity: .6; }
+.reloj, .final { min-height: 1.2em; font-size: clamp(24px, 9.5cqh, 64px); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.reloj { font-variant-numeric: tabular-nums; } .reloj i { font-style: normal; }
+.final { max-width: 40cqw; text-align: center; text-wrap: balance; animation: afirma .5s cubic-bezier(.2, .9, .2, 1) both; }
+.final[data-como='G'], .filas li[data-como='G'] b { color: var(--ok); }
+.final[data-como='P'], .filas li[data-como='P'] b { color: var(--bad); }
+.final[data-como='E'], .filas li[data-como='E'] b { color: var(--mid); }
+.datos { min-height: 2.5em; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 26px; font-size: clamp(15px, 4.6cqh, 22px); font-weight: 600; line-height: 1.25; text-align: center; }
+.datos p { animation: sube .42s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 90ms + 160ms) both; }
+.page > .go { width: min(300px, 60cqw); min-height: 50px; }
+/* Varias fechas: de a dos por renglón, la última abajo a la derecha. */
+.filas { width: 100%; max-width: 1040px; min-height: 0; align-self: center; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 2.6cqh, 26px) clamp(24px, 6cqw, 80px); font-size: clamp(16px, 4.8cqh, 24px); }
+.filas[data-pocas] { max-width: 520px; grid-template-columns: 1fr; } .filas[data-pocas][data-dos] { max-width: 760px; }
+.filas li { min-width: 0; min-height: 44px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; animation: entra .5s cubic-bezier(.16, .9, .25, 1) calc(var(--i) * 260ms + 320ms) both; }
+.filas[data-dos] li { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font-size: clamp(14px, 4.2cqh, 21px); }
+.filas b { font-size: 1.5em; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 10px rgb(var(--velo)); }
+.club { min-width: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.1; text-shadow: 0 1px 8px rgb(var(--velo)); } .club > span { min-width: 0; overflow-wrap: anywhere; } .club[data-de='1'] { flex-direction: row-reverse; text-align: right; }
+.filas[data-dos] .club :is(canvas, img) { width: 28px !important; height: 28px !important; object-fit: contain; }
+/* Completa de un toque: lo que venía entrando ya está. */
+.page[data-fin] :is(.lado, .centro, .filas li) { animation: none; }
+@keyframes acerca { from { transform: scale(1.09); } }
+@keyframes llega { from { opacity: 0; transform: translateX(var(--desde)); } }
+@keyframes crece { from { opacity: 0; transform: scale(.82); } }
+@keyframes cae { from { opacity: .45; transform: translateY(-9%); } }
+@keyframes afirma { from { opacity: 0; transform: scale(1.35); } }
+@keyframes sube { from { opacity: 0; transform: translateY(10px); } }
+@keyframes entra { from { opacity: 0; transform: translateX(-22px); } }
+@media (prefers-reduced-motion: reduce) { .page, .page * { animation: none !important; } }

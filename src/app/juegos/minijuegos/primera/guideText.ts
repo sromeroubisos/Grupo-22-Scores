@@ -47,6 +47,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Crecer solos', 'Hasta los 28 suben al cerrar el año, más si jugaron seguido. Desde los 31 pierden velocidad y físico.'],
         ['Los contratos', 'Los primeros duran de una a tres temporadas. Si no renovás antes de empezar la siguiente, se van gratis.'],
         ['Las inferiores', `Cada división juega su torneo. En Prospectos ves quiénes vienen y hasta dónde pueden llegar. Tenés ${BETS} fichas por temporada: el que tiene una crece más rápido y, desde los ${RISE_AGE}, sube a Primera cuando quieras. Los demás suben de a dos al cerrar el año. Son todos inventados.`],
+        ['El club amateur', 'En una liga amateur nadie se ficha: cada tres partidos se acercan tres y sumás a uno. Suben más juveniles, el que vino a estudiar puede volverse y el que casi no juega deja de venir. En los ajustes elegís si tu club es amateur o profesional.'],
         ['El mercado', `En Modo carrera, hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división. En Mi Club se ficha con sobres y traspasos.`],
         ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
         ['El estadio', 'En Mi Club, cada división pide que entre cierta cantidad de gente. El primer año es de gracia. Si al siguiente no llegás, jugás de local en una cancha prestada y no entra recaudación. Los tamaños más grandes se habilitan al subir de división.'],
