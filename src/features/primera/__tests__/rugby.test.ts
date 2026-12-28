@@ -789,3 +789,15 @@ test('el que venía de lejos cuando la pelota ya salió vuelve a su línea', () 
     for (let k = 0; k < 120 && m.phase === 'base'; k++) m.step(i);
     assert.equal(m.phase, 'base'); assert.ok((late.x - m.ball.x) * m.att(0) < -0.5, 'quedó adelantado'); assert.ok(Math.hypot(late.vx, late.vz) < 5);
 });
+
+test('sacarse a uno de encima pasa; al tercero casi siempre se cae, y pasar a cuatro es rarísimo', () => {
+    /** Uno lanzado, con finta, contra uno atrás de otro: a cuántos deja en el camino. */
+    const N = 400, past = [0, 0, 0, 0];
+    for (let s = 0; s < N; s++) {
+        const { m, g, at } = make(s, 'facil'), c = m.bodies[11]; clear(m, -at * 30); c.x = 0; c.z = 0; c.dir = at > 0 ? 0 : Math.PI;
+        for (const k of ['vel', 'fue', 'man', 'res', 'st'] as const) c[k] = 0.9;
+        g.give(c); const p = m as unknown as { dodge(c: Body, side: number): void; tryTackle(d: Body, c: Body, b: number): void; tackles(c: Body, i: Input): void; safe: number }, i = emptyInput(); p.safe = 9; p.tackles(c, i);
+        for (let k = 0; k < 4; k++) { const d = m.bodies[15 + 5 + k]; for (const q of ['vel', 'fue', 'def', 'res', 'st'] as const) d[q] = 0.5; d.x = c.x + at * 1.1; d.z = c.z; c.vx = at * m.topSpeed(c); p.dodge(c, 1); c.vz = 0; p.tryTackle(d, c, 0); if (m.phase !== 'play' || m.ball.holder !== c.i || c.anim === 'fall') break; past[k]++; }
+    }
+    const [one, two, three, four] = past; assert.ok(one > N * 0.4, `uno: ${past}`); assert.ok(two > one * 0.35, `dos: ${past}`); assert.ok(three < two * 0.2, `tres: ${past}`); assert.ok(four <= N * 0.01, `cuatro: ${past}`);
+});

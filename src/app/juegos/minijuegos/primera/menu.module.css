@@ -157,11 +157,11 @@
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(3) { left: 88% !important; top: 78% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(4) { left: 74% !important; top: 36% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(5) { left: 74% !important; top: 64% !important; }
-[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(6) { left: 61% !important; top: 17% !important; }
+[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(6) { left: 63% !important; top: 17% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(7) { left: 61% !important; top: 83% !important; }
-[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(8) { left: 59% !important; top: 50% !important; }
-[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(9) { left: 46% !important; top: 34% !important; }
-[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(10) { left: 41% !important; top: 64% !important; }
+[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(8) { left: 61% !important; top: 50% !important; }
+[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(9) { left: 48% !important; top: 34% !important; }
+[data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(10) { left: 44% !important; top: 64% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(11) { left: 23% !important; top: 10% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(12) { left: 28% !important; top: 35% !important; }
 [data-sport='rugby'] .pitch:not([data-seven]) button:nth-child(13) { left: 26% !important; top: 66% !important; }
@@ -170,7 +170,7 @@
 /* Las cartas son más altas que las camisetas: los wines se corren para no cortarse y los centros, para no quedar tapados. */
 [data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(11) { left: 19% !important; top: 13% !important; }
 [data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(14) { left: 19% !important; top: 87% !important; }
-[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(12) { left: 32% !important; top: 35% !important; }
+[data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(12) { left: 30.5% !important; top: 35% !important; }
 [data-sport='rugby'] .pitch[data-cartas]:not([data-seven]) button:nth-child(13) { left: 27% !important; top: 63% !important; }
 /* En hockey van cuatro defensoras en columna: con la carta entera, cada una tapa el nombre de la de arriba. */
 [data-sport='hockey'] .pitch button > .enCarta { --w: clamp(30px, 9.2cqh, 92px); }
@@ -265,7 +265,8 @@
 
 /* La tabla usa todo el alto: en el celular se esconde la barra de arriba. */
 .pane[data-board] { display: flex; flex-direction: column; overflow: hidden; } .pane[data-board] .sub { flex: none; } .pane[data-board] > .team { flex: 1; height: auto; min-height: 0; }
-@container (max-height: 460px) { .hub:has(> .pane[data-board]) > .hubBar { display: none; } .pane[data-board] { padding-top: max(6px, var(--st)); padding-bottom: max(6px, var(--sb)); } .pane[data-board] .sub { margin-bottom: 6px; } .pane[data-board] .sub button { min-height: 40px; } }
+/* En un celular la cabecera del club se guarda en las pantallas con listas: todas las solapas de Liga igual. */
+@container (max-height: 460px) { .hub:has(> .pane:is([data-board], [data-alto])) > .hubBar { display: none; } .pane:is([data-board], [data-alto]) { padding-top: max(6px, var(--st)); padding-bottom: max(6px, var(--sb)); } .pane:is([data-board], [data-alto]) .sub { margin-bottom: 6px; } .pane:is([data-board], [data-alto]) .sub button { min-height: 40px; } }
 
 .sub[data-many] button { padding: 0 14px; }
 @container (max-width: 960px) { .sub[data-many] { gap: 4px; } .sub[data-many] button { flex: 1 1 auto; padding: 0 5px; font-size: 14px; } }

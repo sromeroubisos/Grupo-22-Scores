@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findClub, type Gender } from '../data/model.ts';
 import { advanceCup, agenda, canCall, canPlay, COMPS, cupGame, cupLevel, cupTables, cupTeam, cupWin, finish, nations, newCup, nextCup, playCup, titled, tourOver, tourStages, tourTable, type Cup } from '../season/cups.ts';
+import { isYouth } from '../season/m20.ts';
 import { cupStages, toursOf } from '../season/tours.ts';
 import { LEVEL_NAME, LEVEL_TEAMS, SEVEN_ZONES, sevenCups, STAGES, startHint, swapTiers, turnLevels, WORLD_SEVEN, zoneOf } from '../season/sietes.ts';
 import { codeOf, divName } from '../season/world.ts';
 
 const base = { difficulty: 'normal' as const, seconds: 240, sport: 'rugby' as const };
-const nat = (code: string, gender: Gender = 'm') => nations('rugby', gender).find((q) => codeOf(q.id) === code)!;
+const nat = (code: string, gender: Gender = 'm', sport: 'rugby' | 'hockey' = 'rugby') => nations(sport, gender).find((q) => codeOf(q.id) === code)!;
 const play = (c: Cup) => { let n = 0; for (let q = c; ; q = playCup(q)) { if (!cupGame(q)) return q; assert.ok(++n < 60); } };
 const force = (c: Cup, won: boolean) => { for (let q = c; ;) { const g = cupGame(q); if (!g) return q; const h = (g.h === q.me) === won; q = playCup(q, { h: g.h, a: g.a, hs: h ? 40 : 0, as: h ? 0 : 40, ht: h ? 6 : 0, at: h ? 0 : 6 }); } };
 const comp = (id: string) => COMPS.find((q) => q.id === id)!;
 
 test('todas las selecciones de cada torneo existen y no se repiten', () => {
-    for (const k of COMPS) { assert.equal(new Set(k.teams).size, k.teams.length, k.id); if (k.teams.length) assert.equal(k.teams.length, k.size, k.id); for (const q of k.teams) assert.ok(nat(q, k.gender === 'f' ? 'f' : 'm'), `${k.id} ${q}`); }
+    for (const k of COMPS) { assert.equal(new Set(k.teams).size, k.teams.length, k.id); if (k.teams.length) assert.equal(k.teams.length, k.size, k.id); for (const q of k.teams) assert.ok(nat(q, k.gender === 'f' ? 'f' : 'm', k.sport), `${k.id} ${q}`); }
     assert.ok(comp('r-africa').teams.includes('MAR') && !comp('r-africa').teams.includes('ZAM'));
     // Nadie está en dos divisiones del mismo continente.
     for (const l of [['r-europa', 'r-trophy', 'r-conference'], ['r-asia', 'r-asia1'], ['r-africa', 'r-africa2'], ['r-sudamerica', 'r-sudb', 'r-norte'], ['r-pacifico', 'r-oceania']]) { const all = l.flatMap((id) => comp(id).teams); assert.equal(new Set(all).size, all.length, l.join()); }
@@ -37,6 +38,19 @@ test('Mundial M20: juveniles de 18 a 20, otros cada año, y sin convocatoria', (
     assert.deepEqual(cupStages(c).map((k) => k.games.length), [2, 1]);
     c = play(c); assert.ok(c.champion); assert.equal(nextCup(c)!.year, y + 1); const t = toursOf(advanceCup(c))[1]; assert.equal(t.q!.champion, c.champion); assert.deepEqual(cupTables(t.q!), cupTables(c));
     c = advanceCup(c); assert.ok(cupTeam(c, me.id).players.every((p) => !one.some((q) => q.id === p.id)));
+});
+
+test('los torneos juveniles: otra edad, otro nivel, y todos terminan con una campeona', () => {
+    const young = COMPS.filter((k) => k.juv); assert.equal(young.length, 12);
+    for (const k of young) {
+        assert.ok(isYouth(k.id), k.id); const gender = k.gender as Gender, me = nat(k.teams[0], gender, k.sport), small = k.id.includes('m18');
+        let c = newCup({ ...base, sport: k.sport, mode: 'torneo', comp: k.id, gender, me, seed: 4 }); const l = cupTeam(c, me.id).players;
+        assert.equal(Object.keys(c.rank).length, k.size); assert.ok(l.every((p) => (small ? p.age === 17 || p.age === 18 : p.age >= 18 && p.age <= 20)), k.id); assert.ok(cupLevel(c, me.id) < me.level); assert.equal(canCall(c), false);
+        c = play(c); assert.ok(c.champion && k.teams.includes(codeOf(c.champion)), k.id); c = play(advanceCup(c)); assert.ok(c.champion, `${k.id}, segundo año`);
+    }
+    assert.ok(COMPS.filter((k) => !k.juv).every((k) => !isYouth(k.id)));
+    // Ocho a un solo partido: cuatro, dos y uno.
+    const e = play(newCup({ ...base, mode: 'torneo', comp: 'r-m18europa', gender: 'm', me: nat('ESP'), seed: 2 })); assert.deepEqual(e.ko.map((d) => d.results.length), [4, 2, 1]); assert.equal(e.results.length, 0);
 });
 
 test('las segundas divisiones arrancan como en la realidad', () => {

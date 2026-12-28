@@ -35,7 +35,7 @@ const TIPOS: { id: Tipo; label: string }[] = [{ id: 'grupos', label: 'Grupos y p
 export default function NewCopa({ sport, own, prefs, onCreate, onBack }: { sport: Sport; own: Club[]; prefs: Prefs; onCreate: (l: League) => void; onBack: () => void }) {
     const [name, setName] = useState('Mi copa'), [metal, setMetal] = useState<Metal>('oro'), [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [teams, setTeams] = useState<Club[]>([]), [humans, setHumans] = useState<string[]>([]);
     const [form, setForm] = useState<Form | null>(null), [draw, setDraw] = useState<Sorteo>('nivel'), [seed, setSeed] = useState(1), [zones, setZones] = useState<Area[] | null>(null), [order, setOrder] = useState<string[] | null>(null);
-    const [p, setP] = useState(prefs), [step, setStep] = useState(0), [upto, setUpto] = useState(8), [how, setHow] = useState<Relleno>('nivel');
+    const [p, setP] = useState(prefs), [step, setStep] = useState(0), [upto, setUpto] = useState(8), [how, setHow] = useState<Relleno>('nivel'), [carrera, setCarrera] = useState(false);
     const f = form ?? firstForm(teams.length), raw = teams.map((t) => t.id), level = (id: string) => teams.find((t) => t.id === id)?.level ?? 50, grouped = f.zones > 1 && (f.legs > 0 || f.cross !== 0), direct = !f.legs && !grouped;
     const ids = order ?? sortear(raw, draw, level, seed), areas = grouped ? zones ?? sortearZonas(raw, f.zones, draw, level, seed) : undefined, o = shapeFrom(sport, f, ids, level, undefined, areas);
     const why = problem({ name, teams: ids, legs: o.legs, playoff: o.playoff, shape: o.shape }), seconds = f.seven ? p.seven ?? 180 : p.seconds, few = teams.length < 4;
@@ -49,7 +49,7 @@ export default function NewCopa({ sport, own, prefs, onCreate, onBack }: { sport
     const toggle = (c: Club) => { if (teams.some((t) => t.id === c.id)) put(teams.filter((t) => t.id !== c.id)); else if (teams.length < LEAGUE_MAX) put([...teams, c]); };
     const fill = () => put(completar(CLUBS[sport].filter((c) => c.gender === gender), teams, upto, how, zoneOf, seedNow()));
     const pickDraw = (v: Sorteo) => { if (v === 'mano') { setOrder(ids); setZones(areas ?? null); } else { redraw(); if (v === 'azar') setSeed(seedNow()); } setDraw(v); };
-    const create = () => { const x = seedNow(); onCreate(newLeague({ id: `copa-${x.toString(36)}`, name: name.trim(), sport, gender, teams: ids, humans, ...o, difficulty: p.difficulty, seconds, copa: { metal, draw } }, x)); };
+    const create = () => { const x = seedNow(); onCreate(newLeague({ id: `copa-${x.toString(36)}`, name: name.trim(), sport, gender, teams: ids, humans, ...o, difficulty: p.difficulty, seconds, copa: { metal, draw }, ...(carrera ? { carrera } : {}) }, x)); };
     const bar = (title: string) => <header className={s.bar}><button type="button" className={s.back} onClick={step ? back : onBack}>Volver</button><h2>{title}</h2></header>;
     const next = <button type="button" className={s.go} disabled={!!why && (step === 3 || why !== 'Falta el nombre')} onClick={step === 3 ? create : go}>{why && (step === 3 || why !== 'Falta el nombre') ? why : step === 3 ? 'Crear la copa' : 'Seguir'}</button>;
     if (!step) return <section className={s.quick}>
@@ -83,6 +83,7 @@ export default function NewCopa({ sport, own, prefs, onCreate, onBack }: { sport
             <div className={s.fields}><label>Nombre<input value={name} maxLength={32} onChange={(e) => setName(e.target.value)} /></label></div>
             <div className={n.trofeo}><Trophy kit={(teams.find((t) => t.id === humans[0]) ?? teams[0]).kit} metal={metal} size={64} /><Stepper label="El trofeo" value={metal} onChange={(v) => setMetal(v as Metal)} options={METALES} /></div>
             <MatchPrefs sport={sport} prefs={{ ...p, seconds }} onChange={(q) => setP(f.seven ? { ...q, seconds: p.seconds, seven: q.seconds } : q)} times={f.seven ? SEVEN_TIME : undefined} />
+            <div className={n.figura}><Stepper label="Figura en el Modo carrera" value={carrera ? 'si' : 'no'} onChange={(v) => setCarrera(v === 'si')} options={[{ id: 'no', label: 'No' }, { id: 'si', label: 'Sí' }]} />{carrera && <p className={s.note}>Se juega todas las temporadas y aparece en Torneos. Si está tu club, lo jugás al terminar el año.</p>}</div>
         </div>
         <div className={s.picker} data-tall><p className={s.note}>{humans.length ? 'Marcá los que manejás. El resto se simula.' : 'No manejás ninguno: la copa se simula entera.'}</p>
             <ul>{teams.map((t) => <li key={t.id}><button type="button" role="checkbox" aria-checked={humans.includes(t.id)} data-on={humans.includes(t.id) || undefined} onClick={() => setHumans(humans.includes(t.id) ? humans.filter((h) => h !== t.id) : [...humans, t.id])}><Crest id={t.id} name={t.name} kit={t.kit} size={34} /><span>{t.name}</span><b>{humans.includes(t.id) ? 'Vos' : ''}</b></button></li>)}</ul></div>

@@ -36,7 +36,7 @@ test('cada torneo aparece en un solo lugar y no se pierde ninguno', () => {
         const l = [...others(c), ...copasDe(yearOf(c))], q = lugares(c.sport, c.gender, c.season, l), got = q.flatMap((x) => x.parts.flatMap((p) => p.l.map((t) => t.id)));
         assert.deepEqual(got.slice().sort(), l.map((t) => t.id).sort()); assert.equal(q[0].id, 'tuya'); assert.equal(new Set(q.map((x) => x.id)).size, q.length);
         for (const x of q) assert.ok(x.off || x.kind === 'tuya' || x.parts.length, x.name);
-        assert.ok(!q.find((x) => x.id === 'internacional')?.parts.some((p) => p.l.some((t) => /^Mundial/.test(t.name))));
+        assert.ok(!q.find((x) => x.id === 'internacional')?.parts.some((p) => p.l.some((t) => /^Mundial/.test(t.name) && !t.juv)));
     }
 });
 test('tackles y metros: salen de los partidos, son siempre iguales y lo jugado en la cancha va como fue', () => {
@@ -81,4 +81,13 @@ test('cada modo con lo suyo: el ojeo es del Modo carrera y los sobres, de Mi Clu
         const forced = { ...club, eyes: [{ id: 'x|A|B', club: 'x', f: 'A', l: 'B' }] }; assert.equal(fichar(forced, 'x|A|B'), forced);
     }
     const c = real(); assert.ok(!c.ut && hasMarket(c)); assert.equal(eyeBlock(c, rivals(c)[0]), null);
+});
+
+test('en la carrera se juegan los torneos juveniles y los regionales, cada uno en su año', () => {
+    const names = (s: 'rugby' | 'hockey', g: 'm' | 'f', n: number) => copasDe(year(s, g, n)).filter((t) => t.sel).map((t) => t.name);
+    for (const n of ['Mundial M20', 'Challenger M20', 'Seis Naciones M20', 'Rugby Championship M20', 'Europeo M20', 'Europeo M18', 'Sudamericano M20', 'Sudamericano M18', 'Copa de África M20', 'Asiático M20']) assert.ok(names('rugby', 'm', 1).includes(n), n);
+    for (const n of ['WXV Global Series', 'WXV Challenger', 'Copa de África', 'Campeonato de Asia', 'Copa de Oceanía']) assert.ok(names('rugby', 'f', 1).includes(n), n);
+    for (const g of ['m', 'f'] as const) { assert.ok(names('hockey', g, 1).includes('Mundial Junior') && names('hockey', g, 1).includes('EuroHockey')); assert.ok(!names('hockey', g, 2).includes('Mundial Junior') && !names('hockey', g, 2).includes('EuroHockey')); assert.ok(names('hockey', g, 2).includes('Nations Cup')); }
+    for (const [s, g] of [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'm'], ['hockey', 'f']] as const) for (let n = 1; n < 5; n++) { const l = copasDe(year(s, g, n)).filter((t) => t.sel); assert.equal(new Set(l.map((t) => t.name)).size, l.length); for (const t of l) assert.ok(t.champion, `${s} ${g} ${t.name}`); }
+    const q = lugares('rugby', 'm', 1, copasDe(year('rugby', 'm', 1))).find((x) => x.id === 'internacional')!; assert.equal(q.parts.find((p) => p.title === 'Juveniles')!.l.length, 10);
 });

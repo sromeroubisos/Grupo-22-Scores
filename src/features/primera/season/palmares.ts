@@ -5,6 +5,7 @@
  */
 import { closedYear, contiName, copy, divisionName, extraName, leagueName, ME, nextSeason, others, yearOf, type Career } from './club.ts';
 import { clubCups } from './clubcups.ts';
+import { propiosDe } from './campeonatos.ts';
 import { copasDe, lugares, type Copa } from './copas.ts';
 import { CLUBS } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
@@ -28,7 +29,7 @@ const ligaPropia = (c: Career) => (c.real ? c.real.tiers[c.div]?.id : c.div === 
 /** Los torneos de este año con el lugar de cada uno, y el campeón de los que ya terminaron. */
 function delCatalogo(c: Career): Map<string, { m: Meta; w: string | null }> {
     const out = new Map<string, { m: Meta; w: string | null }>();
-    for (const q of lugares(c.sport, c.gender, c.season, [...others(c), ...copasDe(yearOf(c))])) for (const { title, l } of q.parts) for (const t of l) {
+    for (const q of lugares(c.sport, c.gender, c.season, [...others(c), ...copasDe(yearOf(c)), ...propiosDe(c)])) for (const { title, l } of q.parts) for (const t of l) {
         if (soloGrupo(t)) continue;
         out.set(claveDe(t), { m: { n: t.name, l: q.id, p: title, ...(t.zone ? { z: t.zone } : {}), ...(t.tier > 0 ? { t: t.tier } : {}) }, w: t.champion });
     }
@@ -86,14 +87,14 @@ export type Sitio = 'mundo' | 'tuya' | 'paises';
 export interface Ganador { key: string; t: Torneo; w: string }
 /** Un país, o un grupo de torneos. `code`: el del país, para la bandera. */
 export interface Grupo { id: string; name: string; code?: string; l: Ganador[] }
-const ORDEN = ['Selecciones', COPAS, 'Ligas de varios países'];
+const MIOS = 'Tus campeonatos', ORDEN = ['Selecciones', 'Juveniles', COPAS, 'Ligas de varios países', MIOS];
 /** Los campeones de una temporada, ordenados para encontrarlos: lo internacional, la pirámide propia y país por país. */
 export function delAnio(c: Career, p: Palmares, season: number): Record<Sitio, Grupo[]> {
     const out: Record<Sitio, Grupo[]> = { mundo: [], tuya: [], paises: [] }, force = new Map(CLUBS[c.sport].filter((q) => q.group === 'sel' && q.gender === c.gender).map((q) => [countryOf(q.id, 'sel'), q.level]));
     for (const [key, t] of Object.entries(p)) {
         const w = historial(t).find((q) => q.n === season)?.w; if (!w) continue;
-        const at: Sitio = t.l === 'tuya' ? 'tuya' : /^(internacional|mundial-)/.test(t.l) ? 'mundo' : 'paises', region = t.l.startsWith('r:');
-        const name = at === 'mundo' ? (t.l === 'mundial-sel' ? 'Selecciones' : t.l === 'mundial-clubes' ? COPAS : t.p) : at === 'tuya' ? (/opas/.test(t.p) ? 'Copas' : 'Ligas') : region ? t.l.slice(2) : nombreDePais(t.l), id = at === 'paises' ? t.l : name;
+        const at: Sitio = t.l === 'tuya' ? 'tuya' : /^(internacional|mundial-|propios)/.test(t.l) ? 'mundo' : 'paises', region = t.l.startsWith('r:');
+        const name = at === 'mundo' ? (t.l === 'mundial-sel' ? 'Selecciones' : t.l === 'mundial-clubes' ? COPAS : t.l === 'propios' ? MIOS : t.p) : at === 'tuya' ? (/opas/.test(t.p) ? 'Copas' : 'Ligas') : region ? t.l.slice(2) : nombreDePais(t.l), id = at === 'paises' ? t.l : name;
         let g = out[at].find((q) => q.id === id); if (!g) out[at].push(g = { id, name, ...(at === 'paises' && !region ? { code: t.l } : {}), l: [] });
         g.l.push({ key, t, w });
     }

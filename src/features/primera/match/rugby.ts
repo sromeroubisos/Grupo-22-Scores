@@ -143,6 +143,12 @@ const RUCK = { mid: 1.85, min: 1.25, max: 2.5, quick: 1.6, slow: 2.1 };
 export const SALIDA = { quieta: 0.1, apurada: 0.4, hueco: { rapida: 0.25, media: 0.08, lenta: 0 }, paso: 6.5, maquina: 0.35, carrera: 0.9, hondo: 4.6 };
 /** El que se saca a uno de encima: con cuánta velocidad sigue, cuánto respira antes del próximo tackle, y cuánto tardan en girar los que estaban a `near` metros. */
 const BREAK = { rest: 0.4, turn: 0.5, near: 3.5 };
+/**
+ * Sacarse de encima a uno pasa seguido; a dos, a veces; al tercero, casi nunca si vienen pegados. `suelto` es cuánto más fácil es pasar al primero.
+ * Con dos en el camino, el tackle que sigue se acerca a `dos` del `techo`, y con tres a `mas`. Si corre libre se recompone, a `calma` tackles por
+ * segundo: `pleno` es cuánto tiene que faltarle para que el tercero no pese entero.
+ */
+const RACHA = { suelto: 0.06, pleno: 0.5, dos: 0.92, mas: 0.98, techo: 0.985, calma: 0.45 };
 /** El tackle del botón: cuánto pesa llegar bien perfilado y a tiempo, y cuánto se pierde por cada apretada de más. */
 const CRAFT = { mid: 0.66, gain: 0.42, tap: 0.05, max: 3, calm: 1.4 };
 /** Con el choque trabado y los forwards encima, cada tanto no cae nadie y se arma el maul. */
@@ -1737,7 +1743,10 @@ export class RugbyMatch extends Match {
         this.push(b, (dx / q) * v, (dz / q) * v, 15);
     }
 
+    /** Quién la lleva y a cuántos se sacó de encima en esta corrida. */
+    private racha = { de: -1, n: 0 };
     private tackles(c: Body, inp: Input) {
+        if (this.racha.de !== c.i) this.racha = { de: c.i, n: 0 }; else if (this.racha.n > 0) this.racha.n = Math.max(0, this.racha.n - RACHA.calma * DT);
         const t = other(c.team), at = this.att(c.team);
         // Recién la levantó del ruck: mientras no cruce la línea, nadie puede salir a buscarlo.
         if (this.burst > 0 && (this.burst -= DT) <= 0) this.keepOff = null;
@@ -1797,8 +1806,11 @@ export class RugbyMatch extends Match {
         if (this.wet && !(trick && !c.side)) p += WET.tackle;
         if (trick) p -= this.escape(c, d, help) * (1 - read * 0.2) * (1 - this.brecha(c.team) * MEJOR.trick) * (mano ? this.by(ATAQUE.finta) : 1);
         d.cd = 1.1;
-        if (this.rng.chance(clamp(p, 0.15, 0.97))) { this.tackled(c, d, trick && !c.side && !this.palm); return; }
-        const miss = missed(c, d, trick && !!c.side);
+        const n = this.racha.n, firme = n <= 1 ? 0 : n <= 2 ? RACHA.dos * Math.min(1, (n - 1) / RACHA.pleno) : RACHA.mas;
+        if (n < 1) p -= RACHA.suelto * (1 - n);
+        p = clamp(p, 0.15, 0.97); p += Math.max(0, RACHA.techo - p) * firme;
+        if (this.rng.chance(p)) { this.tackled(c, d, trick && !c.side && !this.palm); return; }
+        const miss = missed(c, d, trick && !!c.side); this.racha.n++;
         if ((trick && !c.side) || miss === 'sacude') {
             // Se lo llevó puesto: el tackleador cae de espaldas y él sigue, más lento.
             this.pose(d, 'fall', 1.5); d.how = 3; d.side = 0; d.dir = Math.atan2(c.z - d.z, c.x - d.x);
@@ -1837,6 +1849,7 @@ export class RugbyMatch extends Match {
         if (Math.abs(dz) < 0.45) { c.side = 0; this.pose(c, 'fend'); } else { c.side = Math.sign(dz); this.pose(c, 'step'); }
     }
     private tackled(c: Body, d: Body, crash = false) {
+        this.racha = { de: -1, n: 0 };
         const at = this.att(c.team), x = c.x, z = c.z;
         this.stats[d.team].a++; this.anota(d.p, 'tackles'); // el segundo que llega ayuda, pero el tackle es uno solo
         const power = this.force(c, d), v0 = [d.vx - c.vx, d.vz - c.vz];

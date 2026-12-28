@@ -17,7 +17,7 @@ import { FORFEIT } from './club.ts';
 import { fixture, quick, roundName, seeded, table, winnerOf, type Result, type Row } from './league.ts';
 import { scoreOf } from './memory.ts';
 import { CONTINENTS, type Continent } from '../data/names.ts';
-import { M20, M20_TEAMS, youthLevel, youthSquad } from './m20.ts';
+import { isYouth, levelInYouth, M20, M20_TEAMS, youthSquad } from './m20.ts';
 import { cupShape, FINALS, LEVEL_NAME, LEVEL_TEAMS, OLD_STAGES, sevenCup, SEVEN_ZONES, sevenLevel, shapeFor, STAGES, swapTiers, TO_WORLD, TOUR_POINTS, turnLevels, WORLD_SEVEN, zoneOf, zoneTiers, type SevenCup, type SevenTier } from './sietes.ts';
 import { allot, buildLadders, codeOf, CYCLE, divName, placeOf, previa, promote, regionOf, retier, type Ladders, type Region } from './world.ts';
 
@@ -34,6 +34,7 @@ export interface Comp {
     /** Está siempre completo: solo lo juegan las que figuran. */
     closed?: boolean;
     /** De dónde es, para elegirlo. */ zone?: Continent;
+    /** Lo juegan las juveniles. */ juv?: true; /** Cada cuántos años, y cuál: el año dividido por el primero da ese resto. */ cada?: [number, number];
 }
 /** La clasificación real del rugby masculino, mientras se juega. `region`: la tuya, o vacío si este año no la jugás. */
 interface Road { slots: string[]; repAA: string[]; repPS: string[]; fqt: string[]; stage: 'regional' | 'repechaje' | 'final' | 'mundial'; region: string }
@@ -120,9 +121,18 @@ export const COMPS: Comp[] = [
     { id: 'r-mundial', name: 'Mundial', hint: '24 selecciones en seis grupos. Pasan las dos primeras y las cuatro mejores terceras.', sport: 'rugby', gender: 'm', teams: WC24, size: 24, groups: 6, legs: 1, advance: 2, thirds: 4 },
     { id: 'r-championship', name: 'Rugby Championship', hint: 'Argentina, Australia, Nueva Zelanda y Sudáfrica, ida y vuelta.', sport: 'rugby', gender: 'm', teams: ['ARG', 'AUS', 'NZL', 'RSA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true },
     { id: 'r-seis', name: 'Seis Naciones', hint: 'Las seis del norte, todas contra todas.', sport: 'rugby', gender: 'm', teams: SIX, size: 6, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Europa' },
-    { id: 'r-naciones', name: 'Nations Championship', hint: 'El norte contra el sur: seis fechas y final entre las primeras.', sport: 'rugby', gender: 'm', teams: [...SIX, 'ARG', 'AUS', 'NZL', 'RSA', 'FIJ', 'JPN'], size: 12, groups: 2, legs: 1, advance: 1, cross: true, closed: true },
-    { id: 'r-copa', name: 'Nations Cup', hint: 'Doce selecciones en dos grupos: cada una juega contra las seis del otro. No hay final: gana la que más puntos suma.', sport: 'rugby', gender: 'm', teams: ['CAN', 'CHI', 'SAM', 'TGA', 'USA', 'URU', 'GEO', 'HKG', 'POR', 'ROU', 'ESP', 'ZIM'], size: 12, groups: 2, legs: 1, advance: 0, cross: true, closed: true },
-    { id: M20, name: 'Mundial M20', hint: '16 selecciones juveniles en cuatro grupos. La primera de cada uno va a semifinales.', sport: 'rugby', gender: 'm', teams: M20_TEAMS, size: 16, groups: 4, legs: 1, advance: 1, closed: true },
+    { id: 'r-naciones', name: 'Nations Championship', hint: 'El norte contra el sur: seis fechas y final entre las primeras.', sport: 'rugby', gender: 'm', teams: [...SIX, 'ARG', 'AUS', 'NZL', 'RSA', 'FIJ', 'JPN'], size: 12, groups: 2, legs: 1, advance: 1, cross: true, closed: true, cada: [2, 0] },
+    { id: 'r-copa', name: 'Nations Cup', hint: 'Doce selecciones en dos grupos: cada una juega contra las seis del otro. No hay final: gana la que más puntos suma.', sport: 'rugby', gender: 'm', teams: ['CAN', 'CHI', 'SAM', 'TGA', 'USA', 'URU', 'GEO', 'HKG', 'POR', 'ROU', 'ESP', 'ZIM'], size: 12, groups: 2, legs: 1, advance: 0, cross: true, closed: true, cada: [2, 0] },
+    { id: M20, name: 'Mundial M20', hint: '16 selecciones juveniles en cuatro grupos. La primera de cada uno va a semifinales.', sport: 'rugby', gender: 'm', teams: M20_TEAMS, size: 16, groups: 4, legs: 1, advance: 1, closed: true, juv: true },
+    { id: 'r-m20b', name: 'Challenger M20', hint: 'La segunda división del Mundial M20: ocho selecciones en dos grupos. Las primeras juegan la final.', sport: 'rugby', gender: 'm', teams: ['BRA', 'CHI', 'ROU', 'HKG', 'POR', 'CAN', 'NAM', 'BEL'], size: 8, groups: 2, legs: 1, advance: 1, closed: true, juv: true },
+    { id: 'r-m20seis', name: 'Seis Naciones M20', hint: 'Las juveniles de las seis del norte, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['ENG', 'FRA', 'IRL', 'ITA', 'SCO', 'WAL'], size: 6, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Europa', juv: true },
+    { id: 'r-m20cuatro', name: 'Rugby Championship M20', hint: 'Las juveniles de Argentina, Australia, Nueva Zelanda y Sudáfrica, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['ARG', 'AUS', 'NZL', 'RSA'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, juv: true },
+    { id: 'r-m20europa', name: 'Europeo M20', hint: 'Las ocho que siguen en Europa, a un solo partido desde cuartos.', sport: 'rugby', gender: 'm', teams: ['NED', 'POR', 'BEL', 'CZE', 'GER', 'ROU', 'SUI', 'POL'], size: 8, groups: 0, legs: 1, advance: 0, closed: true, zone: 'Europa', juv: true },
+    { id: 'r-m18europa', name: 'Europeo M18', hint: 'Ocho selecciones de menores de 18, a un solo partido desde cuartos.', sport: 'rugby', gender: 'm', teams: ['ESP', 'GEO', 'NED', 'CZE', 'GER', 'POR', 'BEL', 'POL'], size: 8, groups: 0, legs: 1, advance: 0, closed: true, zone: 'Europa', juv: true },
+    { id: 'r-m20sud', name: 'Sudamericano M20', hint: 'Uruguay, Chile, Paraguay y Brasil, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['URU', 'CHI', 'PAR', 'BRA'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'América', juv: true },
+    { id: 'r-m18sud', name: 'Sudamericano M18', hint: 'Argentina, Uruguay, Chile, Paraguay y Brasil, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['ARG', 'URU', 'CHI', 'PAR', 'BRA'], size: 5, groups: 1, legs: 1, advance: 0, closed: true, zone: 'América', juv: true },
+    { id: 'r-m20africa', name: 'Copa de África M20', hint: 'Cuatro selecciones: semifinales y final.', sport: 'rugby', gender: 'm', teams: ['KEN', 'NAM', 'ZIM', 'TUN'], size: 4, groups: 0, legs: 1, advance: 0, closed: true, zone: 'África', juv: true },
+    { id: 'r-m20asia', name: 'Asiático M20', hint: 'Hong Kong, Corea, Sri Lanka y Taiwán, todas contra todas.', sport: 'rugby', gender: 'm', teams: ['HKG', 'KOR', 'SRI', 'TPE'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Asia', juv: true },
     { id: 'r-pacifico', name: 'Pacific Nations Cup', hint: 'El Pacífico, Japón y Norteamérica. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['CAN', 'FIJ', 'JPN', 'SAM', 'TGA', 'USA'], size: 6, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Oceanía' },
     { id: 'r-europa', name: 'Rugby Europe Championship', hint: 'Georgia y las que la persiguen. Dos grupos, semis y final.', sport: 'rugby', gender: 'm', teams: ['GEO', 'ESP', 'POR', 'ROU', 'BEL', 'NED', 'POL', 'SUI'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Europa' },
     { id: 'r-sudamerica', name: 'Sudamericano', hint: 'Uruguay, Chile, Paraguay y Brasil, ida y vuelta.', sport: 'rugby', gender: 'm', teams: ['URU', 'CHI', 'PAR', 'BRA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true, zone: 'América' },
@@ -139,8 +149,26 @@ export const COMPS: Comp[] = [
     { id: 'rf-mundial', name: 'Mundial', hint: '16 selecciones en cuatro grupos. Las dos primeras van a cuartos.', sport: 'rugby', gender: 'f', teams: ['ENG', 'USA', 'SAM', 'AUS', 'CAN', 'SCO', 'WAL', 'FIJ', 'NZL', 'IRL', 'JPN', 'ESP', 'FRA', 'ITA', 'RSA', 'BRA'], size: 16, groups: 4, legs: 1, advance: 2 },
     { id: 'rf-seis', name: 'Seis Naciones', hint: 'Las seis del norte, todas contra todas.', sport: 'rugby', gender: 'f', teams: SIX, size: 6, groups: 1, legs: 1, advance: 0, closed: true },
     { id: 'rf-cuatro', name: 'Pacific Four', hint: 'Nueva Zelanda, Australia, Canadá y Estados Unidos, ida y vuelta.', sport: 'rugby', gender: 'f', teams: ['NZL', 'AUS', 'CAN', 'USA'], size: 4, groups: 1, legs: 2, advance: 0, closed: true },
+    { id: 'rf-wxv', name: 'WXV Global Series', hint: 'Las doce mejores: las seis del norte contra las otras seis. No hay final: gana la que más puntos suma.', sport: 'rugby', gender: 'f', teams: ['ENG', 'FRA', 'IRL', 'ITA', 'SCO', 'WAL', 'AUS', 'CAN', 'JPN', 'NZL', 'RSA', 'USA'], size: 12, groups: 2, legs: 1, advance: 0, cross: true, closed: true },
+    { id: 'rf-retador', name: 'WXV Challenger', hint: 'Seis que quieren entrar entre las doce, todas contra todas.', sport: 'rugby', gender: 'f', teams: ['ESP', 'FIJ', 'SAM', 'BRA', 'HKG', 'NED'], size: 6, groups: 1, legs: 1, advance: 0, closed: true },
+    { id: 'rf-europa', name: 'Rugby Europe Championship', hint: 'España, Países Bajos, Bélgica y Portugal, todas contra todas.', sport: 'rugby', gender: 'f', teams: ['ESP', 'NED', 'BEL', 'POR'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Europa' },
+    { id: 'rf-africa', name: 'Copa de África', hint: 'Sudáfrica, Kenia, Uganda y Madagascar, todas contra todas.', sport: 'rugby', gender: 'f', teams: ['RSA', 'KEN', 'UGA', 'MAD'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'África' },
+    { id: 'rf-asia', name: 'Campeonato de Asia', hint: 'Japón, Hong Kong y Kazajistán, todas contra todas.', sport: 'rugby', gender: 'f', teams: ['JPN', 'HKG', 'KAZ'], size: 3, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Asia' },
+    { id: 'rf-oceania', name: 'Copa de Oceanía', hint: 'Fiyi, Samoa, Papúa Nueva Guinea e Islas Cook, todas contra todas.', sport: 'rugby', gender: 'f', teams: ['FIJ', 'SAM', 'PNG', 'COK'], size: 4, groups: 1, legs: 1, advance: 0, closed: true, zone: 'Oceanía' },
     { id: 'h-mundial', name: 'Mundial', hint: '16 selecciones en cuatro grupos. Las dos primeras van a cuartos.', sport: 'hockey', gender: 'x', teams: [], size: 16, groups: 4, legs: 1, advance: 2 },
     { id: 'h-pro', name: 'Pro League', hint: 'Nueve selecciones, todas contra todas. No hay final: gana la que más puntos suma.', sport: 'hockey', gender: 'x', teams: [], size: 9, groups: 1, legs: 1, advance: 0 },
+    { id: 'hm-naciones', name: 'Nations Cup', hint: 'Nueve selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'm', teams: ['NZL', 'JPN', 'MAS', 'SCO', 'KOR', 'FRA', 'RSA', 'IRL', 'USA'], size: 9, groups: 2, legs: 1, advance: 2, closed: true },
+    { id: 'hf-naciones', name: 'Nations Cup', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'f', teams: ['IND', 'USA', 'JPN', 'URU', 'NZL', 'CHI', 'KOR', 'FRA'], size: 8, groups: 2, legs: 1, advance: 2, closed: true },
+    { id: 'hm-europa', name: 'EuroHockey', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'm', teams: ['NED', 'ESP', 'BEL', 'AUT', 'GER', 'FRA', 'ENG', 'POL'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Europa', cada: [2, 1] },
+    { id: 'hf-europa', name: 'EuroHockey', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'f', teams: ['NED', 'GER', 'FRA', 'IRL', 'BEL', 'ESP', 'ENG', 'SCO'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Europa', cada: [2, 1] },
+    { id: 'hm-america', name: 'Copa Panamericana', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'm', teams: ['ARG', 'USA', 'BRA', 'URU', 'CHI', 'CAN', 'MEX', 'TTO'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'América', cada: [2, 1] },
+    { id: 'hf-america', name: 'Copa Panamericana', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'f', teams: ['ARG', 'URU', 'CAN', 'PAR', 'USA', 'CHI', 'MEX', 'TTO'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'América', cada: [2, 1] },
+    { id: 'hm-asia', name: 'Copa de Asia', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'm', teams: ['IND', 'CHN', 'JPN', 'KAZ', 'MAS', 'KOR', 'BAN', 'TPE'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Asia', cada: [2, 1] },
+    { id: 'hf-asia', name: 'Copa de Asia', hint: 'Ocho selecciones en dos grupos, semis y final.', sport: 'hockey', gender: 'f', teams: ['CHN', 'KOR', 'MAS', 'TPE', 'IND', 'JPN', 'SGP', 'THA'], size: 8, groups: 2, legs: 1, advance: 2, closed: true, zone: 'Asia', cada: [2, 1] },
+    { id: 'hm-africa', name: 'Copa de África', hint: 'Todas contra todas y final entre las dos primeras.', sport: 'hockey', gender: 'm', teams: ['RSA', 'EGY', 'KEN', 'NGR', 'GHA', 'ZAM'], size: 6, groups: 1, legs: 1, advance: 2, closed: true, zone: 'África', cada: [2, 1] },
+    { id: 'hf-africa', name: 'Copa de África', hint: 'Todas contra todas y final entre las dos primeras.', sport: 'hockey', gender: 'f', teams: ['RSA', 'GHA', 'KEN', 'NGR', 'EGY'], size: 5, groups: 1, legs: 1, advance: 2, closed: true, zone: 'África', cada: [2, 1] },
+    { id: 'hm-junior', name: 'Mundial Junior', hint: '24 selecciones juveniles en seis grupos. Pasan las primeras y las dos mejores segundas.', sport: 'hockey', gender: 'm', teams: ['GER', 'RSA', 'IRL', 'CAN', 'IND', 'SUI', 'CHI', 'OMA', 'ARG', 'NZL', 'JPN', 'CHN', 'ESP', 'BEL', 'NAM', 'EGY', 'NED', 'ENG', 'MAS', 'AUT', 'FRA', 'AUS', 'BAN', 'KOR'], size: 24, groups: 6, legs: 1, advance: 1, thirds: 2, closed: true, juv: true, cada: [2, 1] },
+    { id: 'hf-junior', name: 'Mundial Junior', hint: '24 selecciones juveniles en seis grupos. Pasan las primeras y las dos mejores segundas.', sport: 'hockey', gender: 'f', teams: ['NED', 'JPN', 'CHI', 'MAS', 'BEL', 'ARG', 'WAL', 'ZIM', 'GER', 'IND', 'IRL', 'NAM', 'CHN', 'ENG', 'RSA', 'AUT', 'AUS', 'ESP', 'SCO', 'CAN', 'USA', 'URU', 'KOR', 'NZL'], size: 24, groups: 6, legs: 1, advance: 1, thirds: 2, closed: true, juv: true, cada: [2, 1] },
 ];
 /** Para la que no tiene torneo regional: un seis con las de su nivel. */
 const NEAR = (sport: Sport, gender: Gender): Comp => ({ id: 'ascenso', name: 'Copa Desafío', hint: 'Seis selecciones de nivel parecido.', sport, gender, teams: [], size: 6, groups: 1, legs: 1, advance: 2 });
@@ -291,13 +319,13 @@ function levelIn(c: Cup, id: string): number {
     const q = cupClub(c, id);
     // De a siete rinden distinto que de a quince, y cada año un poco más o un poco menos.
     if (c.mode === 'siete' && q?.group === 'sel' && (!c.tour || c.tour.divs)) return clamp(sevenLevel(c.gender, codeOf(id), q.level) + (c.year > 2028 || (c.tour && c.year > 2027) ? (hashSeed(`${c.id}:${id}:${c.year}`) % 7) - 3 : 0), 25, 97);
-    const own = !q ? 50 : c.comp === M20 ? youthLevel(id) : isAmateur(c.sport, id) ? toWorld(rawFor(c.sport, q)) : q.level;
+    const own = !q ? 50 : isYouth(c.comp) ? levelInYouth(c.comp, c.sport, id, q.level) : isAmateur(c.sport, id) ? toWorld(rawFor(c.sport, q)) : q.level;
     const base = (c.world?.power[id] ?? own) + (c.cupos ? lift(c.cupos, id, landIn(c, id)) * LOCAL_STEP : 0), r = c.rank[id];
     const prep = id !== c.me ? 0 : c.world?.focus === 'juntos' ? 2 : c.world?.focus === 'juveniles' ? -1 : 0;
     return clamp(prep + (r === undefined ? base : base + clamp((r - base) * 0.3, -5, 5)), isAmateur(c.sport, id) ? 10 : 25, 97);
 }
 /** Si en esta copa se convoca: selecciones mayores de rugby de quince, sin plantel armado a mano. */
-export const canCall = (c: Cup) => c.sport === 'rugby' && c.comp !== M20 && c.mode !== 'siete' && c.mode !== 'relampago' && cupClub(c, c.me).group === 'sel' && !cupClub(c, c.me).squad;
+export const canCall = (c: Cup) => c.sport === 'rugby' && !isYouth(c.comp) && c.mode !== 'siete' && c.mode !== 'relampago' && cupClub(c, c.me).group === 'sel' && !cupClub(c, c.me).squad;
 /** Los que se pueden convocar este año, y los convocados con su estado. */
 export const callPool = (c: Cup): Player[] => poolOf(cupClub(c, c.me), cupLevel(c, c.me), c.year);
 export const callSquad = (c: Cup): Player[] => calledUp(c.call ?? NEW_CALL(), callPool(c), callSize(c.comp));
@@ -320,8 +348,8 @@ function fieldLevel(c: Cup, id: string): number {
     const pool = callPool(c), at = (l: Player[]) => teamLevel('rugby', l, 'xv');
     return v + clamp(at(calledUp(c.call, pool, callSize(c.comp))) - at(pool.slice(0, 15)), -8, 3);
 }
-export const cupTeam = (c: Cup, id: string): MatchTeam => id === c.me && c.call && canCall(c) ? { ...toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year), players: callSquad(c).slice(0, MATCH_DAY) } : c.mode === 'siete' ? toSevenTeam(cupClub(c, id), cupLevel(c, id)) : c.comp === M20 ? youths(c, id) : toMatchTeam(c.sport, cupClub(c, id), cupLevel(c, id), c.mode === 'relampago' ? undefined : c.year);
-const youths = (c: Cup, id: string): MatchTeam => { const t = toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year); return { ...t, players: youthSquad(id, c.year, cupLevel(c, id), t.tactics.formation) }; };
+export const cupTeam = (c: Cup, id: string): MatchTeam => id === c.me && c.call && canCall(c) ? { ...toMatchTeam('rugby', cupClub(c, id), cupLevel(c, id), c.year), players: callSquad(c).slice(0, MATCH_DAY) } : c.mode === 'siete' ? toSevenTeam(cupClub(c, id), cupLevel(c, id)) : isYouth(c.comp) ? youths(c, id) : toMatchTeam(c.sport, cupClub(c, id), cupLevel(c, id), c.mode === 'relampago' ? undefined : c.year);
+const youths = (c: Cup, id: string): MatchTeam => { const t = toMatchTeam(c.sport, cupClub(c, id), cupLevel(c, id), c.year); return { ...t, players: youthSquad(c.comp, c.sport, c.gender, id, c.year, cupLevel(c, id), t.tactics.formation) }; };
 export const ranking = (c: Cup) => Object.keys(c.rank).sort((a, b) => c.rank[b] - c.rank[a] || a.localeCompare(b));
 export const rankOf = (c: Cup, id: string) => ranking(c).indexOf(id) + 1;
 /** Cuántos puestos subió (o bajó) cada selección en la última fecha. */
@@ -452,6 +480,8 @@ function setup(c: Cup, k: Comp, ids: string[], rng: Rng) {
     c.groups = c.groups.map((g) => mix(g, rng));
     c.results = []; c.ko = []; c.champion = null; c.live = false;
 }
+/** Lo mismo para un torneo que se juega suelto. Si no tiene grupos, arranca con los cruces: la mejor contra la más floja. */
+function llave(c: Cup, k: Comp, ids: string[], rng: Rng) { setup(c, k, ids, rng); if (!k.groups) c.ko = [{ pairs: seeded(ids.slice().sort(byLevel(c))), results: [] }]; }
 function field(c: Cup, k: Comp): string[] {
     if (k.teams.length) {
         const ids = k.teams.map((q) => idOf(c.sport, c.gender, q));
@@ -535,7 +565,8 @@ export function newCup(o: CupOptions): Cup {
         v: CUP_VERSION, id: `copa-${o.seed.toString(36)}`, mode: o.mode, sport, gender, me: o.me.id, own: o.me.group === 'propio' ? o.me : null, difficulty: o.difficulty, seconds: o.seconds,
         comp: '', title: '', year: o.mode === 'torneo' && o.comp?.endsWith('mundial') ? wcYear(sport, gender, 2027) : 2027, rng: 0, groups: [], legs: 1, cross: false, advance: 0, thirds: 0, results: [], ko: [], champion: null, rank: {}, was: {}, abroad: [], world: null, history: [], road: null, live: false,
     };
-    if (o.mode === 'torneo' && o.comp === M20) for (const q of M20_TEAMS) { const id = idOf(sport, gender, q); c.rank[id] = youthLevel(id); }
+    const joven = o.mode === 'torneo' && isYouth(o.comp ?? '') ? compsFor(sport, gender).find((q) => q.id === o.comp) : undefined;
+    if (joven) for (const q of joven.teams) { const id = idOf(sport, gender, q); c.rank[id] = levelInYouth(joven.id, sport, id, cupClub(c, id).level); }
     else if (o.mode !== 'relampago' && o.mode !== 'siete') for (const n of nations(sport, gender)) c.rank[n.id] = n.level;
     c.was = { ...c.rank };
     const k = o.mode === 'relampago' && o.comp ? clubCup(o.comp) : undefined;
@@ -562,7 +593,7 @@ export function newCup(o: CupOptions): Cup {
     else if (o.mode === 'carrera') { startWorld(c); c.world!.plan = planYear(c); enter(c, c.world!.plan[0], rng); }
     else {
         const k = compOf(o.comp ?? '', sport, gender);
-        setup(c, k, field(c, k), rng);
+        llave(c, k, field(c, k), rng);
     }
     c.rng = rng.state;
     return toMine(c);
@@ -579,7 +610,7 @@ export function cupRounds(c: Cup): [string, string][][] {
     return Array.from({ length: Math.max(...each.map((f) => f.length)) }, (_, r) => each.flatMap((f) => f[r] ?? []));
 }
 /** En los Mundiales de rugby, entre dos empatados manda el partido entre ellos. */
-export const cupTables = (c: Cup): Row[][] => c.groups.map((g) => table(c.sport, g, c.results, c.sport === 'rugby' && (c.comp.endsWith('mundial') || c.comp === M20)));
+export const cupTables = (c: Cup): Row[][] => c.groups.map((g) => table(c.sport, g, c.results, c.sport === 'rugby' && (c.comp.endsWith('mundial') || isYouth(c.comp))));
 export interface CupGame { h: string; a: string; label: string; knockout: boolean }
 export function cupGame(c: Cup): CupGame | null {
     if (c.champion) return null;
@@ -1081,9 +1112,9 @@ export function advanceCup(prev: Cup): Cup {
         }
     } else {
         // Entre ediciones el ranking se asienta: nadie vive para siempre de una racha.
-        for (const id of Object.keys(c.rank).sort()) c.rank[id] = round2(c.rank[id] + ((c.comp === M20 ? youthLevel(id) : cupClub(c, id).level) - c.rank[id]) * 0.12);
+        for (const id of Object.keys(c.rank).sort()) c.rank[id] = round2(c.rank[id] + ((isYouth(c.comp) ? levelInYouth(c.comp, c.sport, id, cupClub(c, id).level) : cupClub(c, id).level) - c.rank[id]) * 0.12);
         c.year = n.year;
-        const one = c.mode === 'siete' ? sevenCup(c.comp, c.gender) : undefined, k = one ? sevenComp(one) : compOf(c.comp, c.sport, c.gender); setup(c, k, field(c, k), rng);
+        const one = c.mode === 'siete' ? sevenCup(c.comp, c.gender) : undefined, k = one ? sevenComp(one) : compOf(c.comp, c.sport, c.gender); llave(c, k, field(c, k), rng);
     }
     c.rng = rng.state;
     return toMine(c);

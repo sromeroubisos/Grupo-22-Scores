@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL } from '@/features/primera/data/model';
-import { ALTAS, dejan, promesas, proxima, queSiga, SALVAR, sumarBlock, sumarse, type Viene } from '@/features/primera/season/acercan';
+import { ALTAS, dejan, promesas, proxima, queSiga, SALVAR, sumarBlock, sumarse, tope, type Viene } from '@/features/primera/season/acercan';
 import { shownIn, type Career } from '@/features/primera/season/club';
 import { Sheet } from './menu';
 import s from './game.module.css';
@@ -17,6 +17,7 @@ export default function Acercan({ c, onChange }: { c: Career; onChange: (c: Care
     const [done, setDone] = useState(''), see = shownIn(c), am = c.am!, falta = proxima(c), l = promesas(c), cuando = c.closed ? 'Terminó la temporada.' : falta === 1 ? 'Después del próximo partido se acercan otros tres.' : `En ${falta} partidos se acercan otros tres.`;
     return <div className={n.sumar}>
         <p role="status">{done && <><b>{done}</b> </>}<span>{`Sumaste ${am.got} de ${ALTAS} este año.`}</span> <span>{cuando}</span></p>
+        {!c.closed && am.got < ALTAS && c.market.length > 0 && c.squad.length >= tope(c).sumar && <p>{`Son ${c.squad.length} y se puede sumar hasta ${tope(c).sumar - 1}. En Plantel, bajá a un suplente a la Intermedia o dale el pase.`}</p>}
         {c.market.length > 0 ? <ul className={n.tres} aria-label="Se acercaron al club">{c.market.map((p) => { const v = am.who[p.id]; if (!v) return null; const why = sumarBlock(c, p.id), best = Math.max(0, ...c.squad.filter((q) => q.pos === p.pos).map(ovr)); return <li key={p.id} data-k={v.k}>
             <header><b>{see(ovr(p))}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age}</small></span></header>
             <em>{TIPO[v.k]}</em>

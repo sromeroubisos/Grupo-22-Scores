@@ -33,6 +33,7 @@ export interface League {
     /** Las zonas de la segunda fase, desde que se sabe quién juega en cada una. */ second?: Area[];
     /** Las copas de consuelo, en el orden del formato. */ side?: Ko[][]; third?: Ko;
     /** Es una copa armada por el usuario: cómo es el trofeo y cómo se sortea. */ copa?: { metal: Metal; draw: Sorteo };
+    /** Figura en el Modo carrera: se elige al crearla. */ carrera?: true;
     /** Quién ganó las ediciones anteriores, de la primera a la última. */ past?: Edicion[];
     /** Los equipos que solo existen en este torneo: el club de una carrera, un seleccionado armado. */ guests?: Club[];
     /** El orden que el usuario les dio a los suyos, por equipo: los titulares, el banco y la reserva. */ xv?: Record<string, string[]>;
@@ -185,15 +186,24 @@ export function lvl(l: League, id: string, own: Club[]): number {
 export function playGame(prev: League, own: Club[], result?: Result): League {
     const g = nextGame(prev);
     if (!g) return prev;
-    const l: League = JSON.parse(JSON.stringify(prev)), rng = rngFromState(l.rng);
+    const l: League = JSON.parse(JSON.stringify(prev)); step(l, own, g, result); return l;
+}
+/** Simula lo que falta, o hasta que haya `n` partidos jugados desde acá. No espera a los que se juegan a mano. */
+export function playAll(prev: League, own: Club[], n = Infinity): League {
+    const l: League = JSON.parse(JSON.stringify(prev));
+    for (let k = 0; k < Math.min(n, 5000); k++) { const g = nextGame(l); if (!g) break; step(l, own, g); }
+    return l;
+}
+/** Anota un partido. Modifica `l`: se usa sobre una copia. */
+function step(l: League, own: Club[], g: Game, result?: Result) {
+    const rng = rngFromState(l.rng);
     // En un clásico, el que juega contra el usuario llega con algo más.
     const mine = (id: string) => l.humans.includes(id), plus = (id: string, vs: string) => (!mine(id) && mine(vs) && esClasico(l.sport, id, vs) ? CLASICO_PLUS : 0);
     const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own) + plus(g.h, g.a), lvl(l, g.a, own) + plus(g.a, g.h)), rng, g.knockout, l.shape?.tryPts);
     l.rng = rng.state;
-    if (g.knockout) { closeGame(l, live(l)!, r); return l; }
+    if (g.knockout) { closeGame(l, live(l)!, r); return; }
     l.results.push(r);
     if (l.results.length === leagueRounds(l).flat().length) { if (l.shape?.then && !l.second) l.second = nextZones(l.shape, firstTables(l)); else openKo(l); }
-    return l;
 }
 export type LeagueFormat = Pick<League, 'teams' | 'humans' | 'legs' | 'playoff' | 'shape'>;
 /** Lo mismo escrito siempre en el mismo orden: el formato del catálogo y el del editor ordenan distinto sus partes. */

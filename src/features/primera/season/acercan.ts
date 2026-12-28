@@ -79,7 +79,7 @@ export function abrir(c: Career, nuevo: boolean): void {
 /** Por qué no se puede sumar a uno, o null. */
 export function sumarBlock(c: Career, id: string): string | null {
     const v = c.am?.who[id];
-    return !v ? 'Ya no está' : c.closed ? 'Terminó la temporada' : c.am!.got >= ALTAS ? `Ya sumaste ${ALTAS} este año` : c.squad.length >= tope(c).sumar ? 'Lugar para los juveniles' : v.k === 'juega' && promesas(c).length >= PROMESAS ? `Ya tenés ${PROMESAS} promesas` : null;
+    return !v ? 'Ya no está' : c.closed ? 'Terminó la temporada' : c.am!.got >= ALTAS ? `Ya sumaste ${ALTAS} este año` : c.squad.length >= tope(c).sumar ? 'Plantel completo' : v.k === 'juega' && promesas(c).length >= PROMESAS ? `Ya tenés ${PROMESAS} promesas` : null;
 }
 /** El que llegó sin pagar no se revende caro si el club pasa a ser profesional. */
 export const gratis = (p: Player): Pick<Bio, 'cap' | 'hold'> => ({ cap: Math.max(5, Math.round(price(p) * 0.1)), hold: 40 });

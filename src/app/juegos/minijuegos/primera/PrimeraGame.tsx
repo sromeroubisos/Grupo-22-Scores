@@ -11,6 +11,7 @@ import { puestos, type Nombres } from '@/features/primera/data/nombres';
 import { torneoDe } from '@/features/primera/data/molde';
 import type { League } from '@/features/primera/season/custom';
 import { clubOf, divisionName, nextMatch, type Career } from '@/features/primera/season/club';
+import { applyCampeonatos } from '@/features/primera/season/campeonatos';
 import { applyDivisions, LEAGUES } from '@/features/primera/data/leagues';
 import { introVista } from './ayudas';
 import Bienvenida from './Bienvenida';
@@ -106,8 +107,8 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     }, [uid, nombre, de]);
     const saveYou = (p: Perfil) => { guardarPerfil(p); setPerfil(p); };
     const [nombres, setNombres] = useState<Lista | null>(null);
-    useEffect(() => { const lista = leerNombres(sport); ponerNombres(sport, lista?.nombres); ponerApodos(lista?.jugadores); setNombres(lista); const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits, v.teams); applyDivisions(sport, v.divisions); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) put(sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
-    const up = useCallback((patch: Partial<Save>) => setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }), []);
+    useEffect(() => { const lista = leerNombres(sport); ponerNombres(sport, lista?.nombres); ponerApodos(lista?.jugadores); setNombres(lista); const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits, v.teams); applyDivisions(sport, v.divisions); applyCampeonatos(sport, v.leagues); setSave(v); const p = leerPerfil(); setPerfil(p); if (!p.nombre || !p.club[sport]) put(sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
+    const up = useCallback((patch: Partial<Save>) => { if (patch.leagues) applyCampeonatos(sport, patch.leagues); setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }); }, [sport]);
     const setPro = useCallback((i: number, c: Career | null) => setSave((p) => { const pros = p!.pros.slice(); if (c) pros[Math.min(i, pros.length)] = c; else pros.splice(i, 1); const n = { ...p!, pros }; setLost(!store(n)); return n; }), []), setCups = useCallback((cups: Save['cups']) => up({ cups }), [up]);
     // El logo va por el nombre y la camiseta: si se retoca un club, se vuelve a buscar.
     const edits = save?.edits, equipos = save?.teams;
@@ -155,7 +156,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         ponerApodos(lista?.jugadores); applyEdits(sport, n.edits, n.teams); sumarPropios(propios()); setNombres(lista); setSave(n); void cargarLogos(sport); return true;
     };
     /** Pone o quita una base de la Comunidad. Si no entra en el dispositivo, queda todo como estaba. */
-    const cambiar = (q: Armado & { base: Puesta | null; leagues?: League[] }) => { const n = { ...save!, ...q }; if (!store(n)) { store(save!); return false; } applyEdits(sport, n.edits, n.teams); applyDivisions(sport, n.divisions); setSave(n); return true; };
+    const cambiar = (q: Armado & { base: Puesta | null; leagues?: League[] }) => { const n = { ...save!, ...q }; if (!store(n)) { store(save!); return false; } applyEdits(sport, n.edits, n.teams); applyDivisions(sport, n.divisions); applyCampeonatos(sport, n.leagues); setSave(n); return true; };
     const usa = (id: string) => [save!.career, ...save!.pros, ...save!.cups, ...save!.leagues].some((q) => q && JSON.stringify(q).includes(`"${id}"`));
     /** Lo armado a mano, a mano de todos los que lo usan. El catálogo se rehace antes de guardar: la pantalla que sigue ya lo ve. */
     const taller: Taller = {

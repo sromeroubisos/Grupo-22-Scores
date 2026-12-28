@@ -16,6 +16,7 @@ import type { Conf } from '../data/eras.ts';
 import { evened, zoneRounds } from './formato.ts';
 import { SHIELD, SHIELD_FIRST, SHIELD_LEAGUE, shieldRun, type Shield } from './escudo.ts';
 import type { Nat } from './nacional.ts';
+import type { Mio } from './campeonatos.ts';
 import type { Sev } from './sevens.ts';
 import type { Ico } from './iconos.ts';
 import type { Riv } from './rival.ts';
@@ -144,7 +145,7 @@ export interface Career {
     /** El año de gracia para llegar a la capacidad que pide la división: pasado ese, se juega en una cancha prestada. */ due?: number;
     /** Mi Club sin handicap: cada rival juega con su valoración. */ par?: true;
     /** El seven de fin de temporada, si se jugó. */ sev?: Sev; /** El partido contra las Leyendas. */ ico?: Ico;
-    /** El nacional de las universidades, desde que se arma. */ nat?: Nat;
+    /** El nacional de las universidades, desde que se arma. */ nat?: Nat; /** Los campeonatos propios que se jugaron al cerrar el año. */ mios?: Mio[];
     /** El regalo de Navidad: el año en que se abrió o se dejó pasar. */ nav?: number;
     /** El rival de la semana. */ riv?: Riv;
     /** La figura del club. */ fig?: Fig;
@@ -651,7 +652,7 @@ function openSeason(c: Career, rng: Rng) {
     if (c.real) for (let n = 0; n < Math.ceil(Math.log2(Math.max(1, titleCut(c)))); n++) c.cal.push({ k: 'copa', n });
     if (mine !== null) for (let n = 0; n < koDays(ascCut(c, c.div)); n++) c.cal.push({ k: 'ascenso', n });
     if (!c.real) { for (const r of Object.keys(c.mundo!).sort() as Region[]) c.mundo![r] = c.mundo![r]!.map((d) => shuffle(d, lot)); }
-    c.day = 0; c.results = []; c.closed = null; if (c.eyes) c.eyes = newEyes(c.eyes); delete c.done; delete c.tell; delete c.sev; delete c.nat; delete c.ico; if (c.ut) c.ut.bought = 0;
+    c.day = 0; c.results = []; c.closed = null; if (c.eyes) c.eyes = newEyes(c.eyes); delete c.done; delete c.tell; delete c.sev; delete c.nat; delete c.mios; delete c.ico; if (c.ut) c.ut.bought = 0;
     for (const p of c.squad) { p.pj = 0; p.goals = 0; delete p.min; p.energy = 100; p.inj = 0; delete p.ban; delete p.sel; }
     for (const b of [...Object.values(c.files), ...(c.tr?.list ?? []).map((q) => q.bio)]) if (b) delete b.yr;
     c.signed = 0; c.bid = null; c.threads = c.threads.filter((t) => alive(t, scene(c)));

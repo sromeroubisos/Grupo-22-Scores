@@ -263,3 +263,5 @@
 /* El japonés y el chino van con la letra del sistema: sin apretar y cortando por palabra. */
 .page:is(:lang(ja), :lang(zh)) :is(h1, h2, h3, strong, b, span, small, em, p, button) { letter-spacing: 0; }
 .page:lang(ja) { word-break: auto-phrase; }
+/* En un celular los nombres largos de la fecha entran sin partirse al medio. */
+@container (max-width: 700px) { .results li { gap: 6px; font-size: 14px; } .results li .name { font-size: 14px; } .results li span:has(> .name) { gap: 6px; } .results li[data-mine] { padding-inline: 6px; } }

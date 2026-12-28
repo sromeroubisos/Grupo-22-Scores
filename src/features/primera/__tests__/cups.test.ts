@@ -14,7 +14,7 @@ const each = (f: (s: Sport, g: Gender) => void) => { for (const s of ['rugby', '
 test('cada torneo se juega entero con cualquiera de sus selecciones', () => each((sport, gender) => {
     for (const k of compsFor(sport, gender)) for (const me of nations(sport, gender).filter((q, i, l) => canPlay(k, q.id) && (k.closed || i % 9 === 0 || i === l.length - 1))) {
         const c = newCup({ ...base, mode: 'torneo', sport, gender, me, comp: k.id, seed: 7 });
-        const ids = c.groups.flat();
+        const ids = k.groups ? c.groups.flat() : c.ko[0].pairs.flat();
         assert.equal(new Set(ids).size, k.size, `${k.id} sin repetidas`); assert.ok(ids.includes(me.id));
         for (const r of cupRounds(c)) assert.equal(new Set(r.flat()).size, r.flat().length, 'nadie juega dos veces en una fecha');
         const e = play(c);

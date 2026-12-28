@@ -12,7 +12,7 @@ import { clubCups } from '@/features/primera/season/clubcups';
 import { clubIn, nextGame, type League } from '@/features/primera/season/custom';
 import { roundName, winnerOf, type Result } from '@/features/primera/season/league';
 import { sevenCup, sevenCups, sevenLevel, startHint } from '@/features/primera/season/sietes';
-import { M20, youthLevel } from '@/features/primera/season/m20';
+import { isYouth, levelInYouth } from '@/features/primera/season/m20';
 import { cupStages, toursOf } from '@/features/primera/season/tours';
 import { codeOf, placeOf, regionOf, swaps } from '@/features/primera/season/world';
 import { openCupos, SIDE_NAME, sideOf } from '@/features/primera/season/cupos';
@@ -123,10 +123,10 @@ function NewTour({ sport, prefs, full, onPrefs, onCreate, onBack, extra }: NewPr
 function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps) {
     const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [mode, setMode] = useState<Mode>('carrera'), [comp, setComp] = useState(''), [me, setMe] = useState<Club | null>(null), [where, setWhere] = useState('todas'), [find, setFind] = useState('');
     // Son muchos para pasarlos de a uno: primero de dónde es y después cuál.
-    const every = compsFor(sport, gender), comp0 = every.find((q) => q.id === comp) ?? every[0], zones = every.length > 6 ? ['Mundo', ...CONTINENTS.filter((z) => every.some((q) => q.zone === z))] : [], zone = comp0.zone ?? 'Mundo', comps = zones.length ? every.filter((q) => (q.zone ?? 'Mundo') === zone) : every;
+    const every = compsFor(sport, gender), comp0 = every.find((q) => q.id === comp) ?? every[0], zoneIn = (q: typeof comp0): string => (q.juv ? 'Juveniles' : q.zone ?? 'Mundo'), zones = every.length > 6 ? ['Mundo', 'Juveniles', ...CONTINENTS].filter((z) => every.some((q) => zoneIn(q) === z)) : [], zone = zoneIn(comp0), comps = zones.length ? every.filter((q) => zoneIn(q) === zone) : every;
     const all = mode === 'camino' ? roadTeams(sport, gender) : nations(sport, gender).filter((q) => mode !== 'torneo' || canPlay(comp0, q.id));
     const plain = (q: string) => q.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), word = plain(find.trim());
-    const young = mode === 'torneo' && comp0.id === M20, found = all.filter((q) => (word ? plain(q.name).includes(word) : where === 'todas' || regionOf(q.id) === where)), list = young ? found.sort((a, b) => youthLevel(b.id) - youthLevel(a.id) || a.name.localeCompare(b.name)) : found;
+    const young = mode === 'torneo' && isYouth(comp0.id), force = (q: Club) => (young ? levelInYouth(comp0.id, sport, q.id, q.level) : q.level), found = all.filter((q) => (word ? plain(q.name).includes(word) : where === 'todas' || regionOf(q.id) === where)), list = young ? found.sort((a, b) => force(b) - force(a) || a.name.localeCompare(b.name)) : found;
     const pick = me && all.some((q) => q.id === me.id) ? me : null;
     const first = useMemo(() => (pick && mode !== 'torneo' ? newCup({ mode, sport, gender, me: pick, difficulty: 'normal', seconds: 240, seed: 1 }) : null), [pick, mode, sport, gender]), way = first && mode === 'camino' ? roadPlan(first) : null;
     const modes: [Mode, string][] = [['carrera', 'Año tras año'], ['torneo', 'Un torneo'], ['camino', 'Al Mundial']];
@@ -136,7 +136,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Selecciones</h2><nav className={k.two} aria-label="Modo">{modes.map(([id, label]) => <button key={id} type="button" aria-current={mode === id ? 'page' : undefined} onClick={() => setMode(id)}>{label}</button>)}</nav></header>
         <div className={s.setup}>
             <Pair on={mode === 'torneo' && zones.length > 0}><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setMe(null); }} options={GENDERS} />
-                {mode === 'torneo' && zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => setComp(every.find((q) => (q.zone ?? 'Mundo') === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>
+                {mode === 'torneo' && zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => setComp(every.find((q) => zoneIn(q) === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>
             {mode === 'torneo' && <Stepper label="Torneo" value={comp0.id} onChange={setComp} options={comps.map((q) => ({ id: q.id, label: q.name }))} />}
             <MatchPrefs sport={sport} prefs={prefs} onChange={onPrefs} />
             <p className={s.note} aria-live="polite">{hint}</p>
@@ -145,7 +145,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
             <div className={m.filter}><label><span className={s.sr}>Buscar selección</span><input type="search" value={find} placeholder={`Buscar entre ${all.length}`} onChange={(e) => setFind(e.target.value)} /></label>
                 <label><span className={s.sr}>Continente</span><select value={where} onChange={(e) => { setWhere(e.target.value); setFind(''); }}><option value="todas">Todo el mundo</option>{CONTINENTS.map((q) => <option key={q} value={q}>{q}</option>)}</select></label></div>
             {!list.length && <p className={s.note}>{word ? 'Ninguna selección se llama así.' : 'No hay selecciones de ese continente en este torneo.'}</p>}
-            <ul aria-label="Selecciones">{list.map((q) => <li key={q.id}><button type="button" aria-pressed={pick?.id === q.id} onClick={() => setMe(q)}><Crest id={q.id} name={q.name} kit={q.kit} size={34} /><span>{q.name}</span><b>{young ? youthLevel(q.id) : q.level}</b></button></li>)}</ul></div>
+            <ul aria-label="Selecciones">{list.map((q) => <li key={q.id}><button type="button" aria-pressed={pick?.id === q.id} onClick={() => setMe(q)}><Crest id={q.id} name={q.name} kit={q.kit} size={34} /><span>{q.name}</span><b>{force(q)}</b></button></li>)}</ul></div>
         <div className={s.dock}><button type="button" className={s.go} disabled={!pick || full} onClick={() => pick && onCreate(newCup({ mode, sport, gender, me: pick, comp: comp0.id, difficulty: prefs.difficulty, seconds: prefs.seconds, seed: seedNow() }))}>{full ? 'Borrá una copa guardada para empezar otra' : pick ? `Empezar con ${pick.name}` : 'Elegí una selección'}</button></div>
     </section>;
 }
@@ -275,7 +275,7 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
 
 /** El plantel del año: quién debuta y quién se despide. */
 function Squad({ c }: { c: Cup }) {
-    const l = cupTeam(c, c.me).players, own = !!cupClub(c, c.me).squad || c.mode === 'siete' || c.comp === M20;
+    const l = cupTeam(c, c.me).players, own = !!cupClub(c, c.me).squad || c.mode === 'siete' || isYouth(c.comp);
     const tag = (i: number) => { const q = cycleOf(c.me, i, c.year); return own ? '' : q.t === 0 ? 'Debuta' : q.t === q.span - 1 ? 'Último año' : ''; };
     return <div className={m.rank}><h3>Plantel {c.year}</h3><ol>{l.map((p, i) => <li key={p.id}><u>{i < (c.mode === 'siete' ? 7 : STARTERS[c.sport]) ? i + 1 : 'S'}</u><span>{nameOf(p)}<small>{POS_LABEL[p.pos]} · {p.age} años{tag(i) && ` · ${tag(i)}`}</small></span><b>{ovr(p)}</b></li>)}</ol></div>;
 }

@@ -8,6 +8,7 @@ import { SUBIR } from '@/features/primera/season/acercan';
 import { BETS, divisionOf, reportOf, type Kid } from '@/features/primera/season/inferiores';
 import { useEscala } from './escala';
 import { Sheet } from './menu';
+import { usePaginas } from './paginas';
 import { PlayerName } from './squad';
 import { StarCard } from './Star';
 import { Table } from './ui';
@@ -20,7 +21,7 @@ import n from './inferiores.module.css';
 /** Cada división con su puesto; al lado, sus treinta jugadores o la tabla. */
 export function Divisions({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const see = useEscala(), tours = useMemo(() => youthTours(c), [c]), teams = useMemo(() => planteles(c), [c]), [at, setAt] = useState(0), [ver, setVer] = useState<'plantel' | 'tabla'>('plantel'), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null);
-    const t = tours[at], name = youthNames(c)[at].label, l = teams[at].l, f = l.find((q) => q.p.id === open), block = f && subirBlock(c, f), auto = !!c.inf?.auto;
+    const t = tours[at], name = youthNames(c)[at].label, l = teams[at].l, f = l.find((q) => q.p.id === open), block = f && subirBlock(c, f), auto = !!c.inf?.auto, [ref, style, page, pager] = usePaginas(l, t.id, 172, 46);
     const marca = (q: Ficha) => (q.sel ? `Con la ${selDe(c, q.p)}` : q.de === 'primera' ? 'Bajó de Primera' : q.de === 'prospecto' ? 'Prospecto' : '');
     return <div className={n.split}>
         <ul className={n.divs} aria-label="Divisiones">{tours.map((q, i) => {
@@ -29,12 +30,13 @@ export function Divisions({ c, onChange }: { c: Career; onChange: (c: Career) =>
         })}</ul>
         <div className={n.board}>
             <div className={n.bar}>
-                <div role="group" aria-label="Qué ver">{(['plantel', 'tabla'] as const).map((q) => <button key={q} type="button" aria-pressed={ver === q} onClick={() => setVer(q)}>{q === 'plantel' ? 'Plantel' : 'Tabla'}</button>)}</div>
+                <div><button type="button" aria-pressed={ver === 'tabla'} onClick={() => setVer(ver === 'tabla' ? 'plantel' : 'tabla')}>Tabla</button></div>
+                {ver === 'plantel' && pager}
                 <button type="button" className={n.auto} role="switch" aria-checked={auto} onClick={() => { onChange(setAuto(c, !auto)); setSaid(auto ? 'Ahora decidís vos quién sube y quién baja.' : 'Sube uno y baja uno por fecha, como mucho. A los titulares no los toca.'); }}><span>Subir y bajar solos</span><i aria-hidden="true" /></button>
             </div>
             <p className={n.said} role="status">{said}</p>
             {ver === 'tabla' ? <Table sport={c.sport} rows={t.rows} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={() => null} />
-                : <ul className={n.team} aria-label={`Plantel de ${t.name}`}>{l.map((q) => <li key={q.p.id}><button type="button" onClick={() => setOpen(q.p.id)}><b>{see(ovr(q.p))}</b><span><strong>{nameOf(q.p)}</strong><small>{POS_LABEL[q.p.pos]} · {q.p.age} años</small>{marca(q) && <small data-de={q.sel ? 'sel' : q.de}>{marca(q)}</small>}</span></button></li>)}</ul>}
+                : <ul ref={ref} style={style} className={n.team} aria-label={`Plantel de ${t.name}`}>{page.map((q) => <li key={q.p.id}><button type="button" onClick={() => setOpen(q.p.id)}><b>{see(ovr(q.p))}</b><span><strong>{nameOf(q.p)}</strong><small>{POS_LABEL[q.p.pos]} · {q.p.age} años</small>{marca(q) && <small data-de={q.sel ? 'sel' : q.de}>{marca(q)}</small>}</span></button></li>)}</ul>}
         </div>
         {f && <Sheet wide title={nameOf(f.p)} onClose={() => setOpen(null)}><KidFile c={c} p={f.p} label={name} onChange={f.de === 'prospecto' ? onChange : undefined}>
             <button type="button" className={`${s.go} ${n.solo}`} disabled={!!block} onClick={() => { onChange(subir(c, f)); setSaid(`${nameOf(f.p)} ya está en el plantel de Primera.`); setOpen(null); }}>{block ?? (f.de === 'primera' ? 'Volver a Primera' : 'Subir a Primera')}</button>
@@ -51,14 +53,14 @@ export function Chip({ on, size = 30, star }: { on: boolean; size?: number; /** 
 /** El informe: quiénes vienen, hasta dónde pueden llegar y a quiénes se les pone una ficha. */
 export function Prospects({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const see = useEscala(), y = youthOf(c), left = betsLeft(c), [open, setOpen] = useState<string | null>(null), [said, setSaid] = useState<string | null>(null), kid = y.kids.find((p) => p.id === open), label = (p: Kid) => { const id = divisionOf(c.sport, p, y.base); return youthNames(c).find((d) => d.id === id)!.label; };
-    const list = y.kids.slice().sort((a, b) => b.pot - a.pot || ovr(b) - ovr(a) || a.id.localeCompare(b.id)), block = kid && riseBlock(c, kid);
+    const list = y.kids.slice().sort((a, b) => b.pot - a.pot || ovr(b) - ovr(a) || a.id.localeCompare(b.id)), block = kid && riseBlock(c, kid), [ref, style, page, pager] = usePaginas(list, 'prospectos', 256, 48);
     const flip = (p: Kid) => { setSaid(null); onChange(bet(c, p.id)); }, stuck = (p: Kid) => !y.bets.includes(p.id) && left < 1;
     const am = !!c.am, chipText = (p: Kid) => (am ? (y.bets.includes(p.id) ? 'Dejar de seguirlo' : c.closed ? 'Volvés a elegir el año que viene' : left < 1 ? `Ya seguís a ${BETS}` : 'Seguir de cerca') : y.bets.includes(p.id) ? 'Sacarle la ficha' : c.closed ? 'Las fichas vuelven el año que viene' : left < 1 ? 'No te quedan fichas' : 'Ponerle una ficha');
     return <>
         <div className={n.head}><span aria-hidden="true">{Array.from({ length: BETS }, (_, i) => <Chip key={i} star={am} on={i < BETS - left} />)}</span>
-            <p role="status">{said ? <b>{said}</b> : am ? <><b>{`Seguís de cerca a ${BETS - left} de ${BETS}.`}</b> {`Crecen más rápido. Desde los 18, subís a Primera hasta ${SUBIR} por año; al cerrar la temporada suben más.`}</> : <><b>{c.closed ? 'Las fichas vuelven con la próxima temporada.' : left ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${BETS} fichas.` : 'Ya pusiste todas tus fichas.'}</b> {`Con una ficha crecen más rápido y suben a Primera desde los 18. Sin ficha, podés subir a ${cupoLeft(c)} más este año.`}</>}</p></div>
-        <ul className={n.kids} aria-label="Prospectos">{list.map((p) => { const r = reportOf(c.sport, p, y.base), on = y.bets.includes(p.id), up = see(ovr(p)) - see(p.was); return <li key={p.id} data-on={on || undefined}>
-            <button type="button" className={n.kid} onClick={() => setOpen(p.id)}><b>{see(ovr(p))}{up > 0 && <i>+{up}</i>}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]} · {p.age} años</small><small>{label(p)}</small></span><em className={n.grade} data-grade={r.grade}><span>Techo {see(p.pot)}</span>{r.verdict}</em></button>
+            <p role="status">{said ? <b>{said}</b> : am ? <><b>{`Seguís de cerca a ${BETS - left} de ${BETS}.`}</b> {`Crecen más rápido. Desde los 18, subís a Primera hasta ${SUBIR} por año; al cerrar la temporada suben más.`}</> : <><b>{c.closed ? 'Las fichas vuelven con la próxima temporada.' : left ? `Te ${left === 1 ? 'queda' : 'quedan'} ${left} de ${BETS} fichas.` : 'Ya pusiste todas tus fichas.'}</b> {`Con una ficha crecen más rápido y suben a Primera desde los 18. Sin ficha, podés subir a ${cupoLeft(c)} más este año.`}</>}</p>{pager}</div>
+        <ul ref={ref} style={style} className={n.kids} aria-label="Prospectos">{page.map((p) => { const r = reportOf(c.sport, p, y.base), on = y.bets.includes(p.id), up = see(ovr(p)) - see(p.was); return <li key={p.id} data-on={on || undefined}>
+            <button type="button" className={n.kid} onClick={() => setOpen(p.id)}><b>{see(ovr(p))}{up > 0 && <i>+{up}</i>}</b><span><strong>{nameOf(p)}</strong><small>{POS_LABEL[p.pos]}</small><small>{label(p)}</small></span><em className={n.grade} data-grade={r.grade}><span>Techo {see(p.pot)}</span>{r.verdict}<small>{`${p.age} años`}</small></em></button>
             <button type="button" className={n.put} aria-pressed={on} disabled={stuck(p)} aria-label={`${chipText(p)}: ${nameOf(p)}`} onClick={() => flip(p)}><Chip star={am} on={on} size={34} /></button></li>; })}</ul>
         {kid && <Sheet wide title={nameOf(kid)} onClose={() => setOpen(null)}><KidFile c={c} p={kid} label={label(kid)} onChange={onChange}>
             <button type="button" className={y.bets.includes(kid.id) ? s.alt : s.go} disabled={stuck(kid)} onClick={() => flip(kid)}>{chipText(kid)}</button>
