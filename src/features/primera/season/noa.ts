@@ -15,7 +15,7 @@ export interface Noa {
     /** 1: los torneos de clasificación. 2: el Regional. */ stage: 1 | 2;
     /** Cuántos del Anual van al Regional A (los demás lugares son de la Liga Norte Grande) y cuántos del Desarrollo al B. */ q: number; b: number;
     /** Cómo terminó la primera etapa: los cuatro torneos y lo que hizo el club. */
-    first?: { divs: string[][]; div: number; pos: number; cup: string; results: Result[]; ko: Result[][] };
+    first?: { divs: string[][]; div: number; pos: number; cup: string; results: Result[]; ko: Result[][]; /** Las fechas de esa etapa, para el calendario. */ cal?: { k: 'liga' | 'copa' | 'local' | 'inter' | 'conti' | 'campeones' | 'reclas' | 'ascenso'; n: number }[] };
     /** Los cuatro de la reclasificación y sus partidos. */ re?: { ids: string[]; results: Result[] };
 }
 /** `cut`: cuántos van a playoffs. `laps`: ruedas. `top`: cuántos siguen jugando después de la primera rueda, con los puntos puestos. */

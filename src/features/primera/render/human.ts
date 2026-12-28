@@ -634,7 +634,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
         const tint = (k: number, q: RGB, w: number) => { const o = o0 + (HBONES * 3 + k) * 4; D[o] = q[0]; D[o + 1] = q[1]; D[o + 2] = q[2]; D[o + 3] = w; };
         const st = v.look.style, cap = !v.gk && !hk && st === 2 && fwd && !v.photo, face = faceOf(v.look, female), hair = face.hair;
         const mask = (v.gk ? 1 << TAG.keeper : cap ? 1 << TAG.cap : hair < 3 ? 1 << (TAG.hair + hair) : 0) | (hk && female && !v.gk ? 1 << TAG.skirt : 1 << TAG.shorts) | (1 << (TAG.hand + hr)) | (1 << (TAG.hand + 3 + hl));
-        tint(0, d.a, d.mat); tint(1, d.b, v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, face.beard + (hair === 3 || cap ? 8 : 0));
+        tint(0, d.a, d.mat); tint(1, d.b, v.dorsal ?? v.slot + 1); tint(2, d.shorts, mask); tint(3, d.sock, face.beard + (hair === 3 || cap ? 8 : 0));
         tint(4, color(v.look.skin), v.gk ? 1 : 0); tint(5, color(v.look.hair), (v.i * 5) % SHOES);
         // Volumen: los pilares más anchos, los tres cuartos más finos.
         const bulk = hk ? (female ? -0.003 : -0.011) : (v.fue - 0.6) * 0.008;

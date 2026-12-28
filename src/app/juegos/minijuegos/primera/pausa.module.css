@@ -1,0 +1,10 @@
+/* La pausa, en bloques: tres por renglón, con seguir jugando arriba y a lo ancho. */
+.panel { width: min(720px, 94cqw); }
+.bloques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bloques > button { min-width: 0; min-height: 88px; display: grid; justify-items: center; align-content: center; gap: 7px; padding: 8px 10px; font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; background: #243038; border: 0; border-radius: 12px; }
+.bloques > button:hover { background: #30404a; }
+.bloques > button:first-child { grid-column: 1 / -1; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.bloques > button:last-child:nth-child(3n + 2) { grid-column: 1 / -1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bloques svg { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .bloques svg[data-lleno] { width: 20px; height: 20px; fill: currentColor; }
+@container (max-height: 460px) { .bloques { gap: 7px; } .bloques > button { min-height: 62px; gap: 4px; padding: 5px 8px; font-size: 14px; } .bloques > button:first-child { min-height: 46px; font-size: 16px; } .bloques svg { width: 21px; height: 21px; } }
+@container (max-height: 345px) { .bloques { gap: 6px; } .bloques > button { min-height: 54px; } .bloques > button:first-child { min-height: 44px; } }

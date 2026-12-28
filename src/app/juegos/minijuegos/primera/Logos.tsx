@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useMemo } from 'react';
 import { CLUBS, conLogo, nombreDelJuego, originalClub, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { leerBase, type Base } from '@/features/primera/data/base';
 import { imagenesZip, leerPack, MAX_FOTO, MAX_LOGOS, MAX_TEXTO, type Pack } from '@/features/primera/data/pack';
@@ -17,7 +17,7 @@ import { Crest } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
-const NONE: Club[] = [], SPORTS = ['rugby', 'hockey'] as const;
+const SPORTS = ['rugby', 'hockey'] as const;
 const cuantos = (sport: Sport, equipos: Record<string, string>) => conLogo(sport).filter((c) => equipos[c.id]).length;
 /** Los que se llaman igual en el mismo país llevan el mismo logo: el masculino y el femenino. */
 const iguales = (sport: Sport, c: Club) => { const l = conLogo(sport).filter((q) => q.name === c.name && countryOf(q.id, q.group) === countryOf(c.id, c.group)).map((q) => q.id); return l.length ? l : [c.id]; };
@@ -70,6 +70,8 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
         }
         setVa(null); if (out.length) setFotos(out); else { soltar(); setBad('Ahí no hay ninguna imagen que se pueda abrir.'); }
     };
+    // Al poner o quitar nombres, la lista de clubes se vuelve a leer: el catálogo cambia por dentro.
+    const lista = useMemo<Club[]>(() => (nombres ? [] : []), [nombres]);
     const listas = fotos?.filter((q) => q.ids) ?? [], sueltas = fotos?.filter((q) => !q.ids) ?? [];
     const poner = async () => { setVa(99); const ok = await sumarLogos(listas.map((q) => ({ ids: q.ids!, data: q.data })), sport); setVa(null); if (!ok) { setBad(sinLugar); return; } void protect(); cerrar(); setSaid('Logos puestos.'); };
     const ponerUno = async (b: Blob | undefined | null) => {
@@ -91,7 +93,7 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
             <p role="alert" className={m.bad}>{bad}</p>
         </div>
         <ul className={m.fotos}>{[...sueltas, ...listas].slice(0, 240).map((q) => <li key={q.url}><button type="button" data-falta={!q.ids || undefined} onClick={() => setCual(q)}><img src={q.url} alt="" width={44} height={44} loading="lazy" />{q.ids ? <strong translate="no">{q.club}</strong> : <strong>Elegir el club</strong>}<small translate="no">{q.file}</small></button></li>)}</ul>
-        {cual && <Sheet title="¿De qué club es?" wide onClose={() => setCual(null)}>{rama}<TeamPicker key={gender} sport={sport} gender={gender} own={NONE} skip="sel" tall onPick={(c) => { setFotos((l) => l!.map((q) => (q.url === cual.url ? { ...q, ids: iguales(sport, c), club: c.name } : q))); setCual(null); }} /></Sheet>}
+        {cual && <Sheet title="¿De qué club es?" wide onClose={() => setCual(null)}>{rama}<TeamPicker key={gender} sport={sport} gender={gender} own={lista} skip="sel" tall onPick={(c) => { setFotos((l) => l!.map((q) => (q.url === cual.url ? { ...q, ids: iguales(sport, c), club: c.name } : q))); setCual(null); }} /></Sheet>}
     </section>;
     return <section className={s.quick}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Pack de equipos</h2></header>
@@ -105,7 +107,7 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
             {rama}
             <p className={s.note}>O tocá un club para ponerle el suyo. Los logos quedan solo en este dispositivo.</p>
         </div>
-        <TeamPicker key={gender} sport={sport} gender={gender} own={NONE} skip="sel" onPick={(c) => { setMal(''); setUno(CLUBS[sport].find((q) => q.id === c.id) ?? c); }} tall />
+        <TeamPicker key={gender} sport={sport} gender={gender} own={lista} skip="sel" onPick={(c) => { setMal(''); setUno(CLUBS[sport].find((q) => q.id === c.id) ?? c); }} tall />
         {uno && <Sheet title={uno.name} onClose={() => setUno(null)}><div className={m.unLogo}><Crest id={uno.id} name={uno.name} kit={uno.kit} size={96} /><div>
             <button type="button" className={s.go} onClick={() => sola.current?.click()}>Elegir una imagen</button><input ref={sola} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { void ponerUno(e.target.files?.[0]); e.target.value = ''; }} />
             <button type="button" className={s.alt} onClick={() => void pegar()}>Pegar la imagen copiada</button>

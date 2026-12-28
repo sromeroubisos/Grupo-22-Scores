@@ -46,6 +46,7 @@ import { plansFor, type Plan } from './caminos.ts';
 import { allowed, cupAfter, FINAL, type Path } from './clubcups.ts';
 import { copaLand, lift, openCupos, rollYear, SIDE_NAME, type Cupos } from './cupos.ts';
 import { clubsOf, isApart, regionInfo, regionOf, regionsFor, shapeOf, type Region } from '../data/regions.ts';
+import { ligaConContrato } from '../data/profesional.ts';
 import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from '../data/scale.ts';
 import { cupRec, KEEP_YEARS, scoreOf, stepOf as cupStep, type CupRec, type LeagueRec, type Step, type Who, type YearRec } from './memory.ts';
 import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
@@ -582,7 +583,7 @@ function openShared(c: Career) {
     for (const k of ['local', 'inter'] as const) { const q = commonOf(c, c.div, k === 'inter'), ids = q ? idsIn(c, q) : []; if (ids.length > 3 && ids.includes(ME)) openLocal(c, k); }
 }
 export const interName = (c: Pick<Career, 'real' | 'div'>) => commonOf(c, c.div, true)?.name ?? 'Copa internacional';
-const sharedName = (c: Career, k: 'local' | 'inter') => (k === 'inter' ? interName(c) : localName(c, c.div));
+export const sharedName = (c: Career, k: 'local' | 'inter') => (k === 'inter' ? interName(c) : localName(c, c.div));
 /** Cuántas fechas de esa copa ya pasaron. */
 const sharedDone = (c: Career, k: 'local' | 'inter') => c.cal.slice(0, c.day).filter((d) => d.k === k).length;
 /** Lo que se dice al quedar afuera antes del cuadro. */
@@ -1315,7 +1316,7 @@ function nextStage(c: Career) {
     const n = c.real!.noa!, o = noaOrders(c, 4), pos = o[c.div - 4].indexOf(ME) + 1, was = divisionName(c.div, c);
     if (pos === 1 && !hasPlayoffs(c)) { const prize = prizeFor(c, 1); crown(c, 'liga', was, prize); c.credits += prize; c.news.push(`Ganaste el título. ${was}: ${prize} créditos.`); }
     const end = leagueRec(c); c.done = [...(c.done ?? []), end]; if (!hasPlayoffs(c)) tell(c, end);
-    n.first = { divs: c.divs.slice(4), div: c.div, pos, cup: c.cup.out ?? 'No jugó', results: c.results, ko: c.cup.ko ?? [] };
+    n.first = { divs: c.divs.slice(4), div: c.div, pos, cup: c.cup.out ?? 'No jugó', results: c.results, ko: c.cup.ko ?? [], cal: c.cal };
     const lot = createRng(hashSeed(`regional:${openSeed(c)}`)); n.stage = 2; c.divs = [...regional(n, o).map((d) => shuffle(d, lot)), [], [], [], []]; c.div = c.divs.findIndex((d) => d.includes(ME)); c.results = []; c.day = 0;
     c.cup = { size: titleCut(c), pairs: [], results: [], out: null };
     c.cal = [...rounds(c).map((_, i) => ({ k: 'liga' as const, n: i })), ...Array.from({ length: Math.ceil(Math.log2(Math.max(1, titleCut(c)))) }, (_, i) => ({ k: 'copa' as const, n: i })), ...[0, 1, 2].map((i) => ({ k: 'reclas' as const, n: i }))];
@@ -1529,7 +1530,7 @@ function scene(c: Career) {
     if (last.length === 3 && lost === 3) when.push('mal');
     if (c.run.streak >= 3) when.push('bien');
     if (c.credits < 0) when.push('deuda');
-    return { sport: c.sport, season: c.season, day: c.day, squad: c.squad, starters: STARTERS[c.sport], ex: c.ex.map((q) => ({ id: q.p.id, club: q.club })), seen: [...c.asked, ...c.recent], when, threads: c.threads, derby };
+    return { sport: c.sport, season: c.season, day: c.day, squad: c.squad, starters: STARTERS[c.sport], ex: c.ex.map((q) => ({ id: q.p.id, club: q.club })), seen: [...c.asked, ...c.recent, ...(conContrato(c) ? [] : ['mejora', 'of-llamado'])], when, threads: c.threads, derby };
 }
 /** Deja un título para festejar. */
 function crown(c: Career, kind: Party['kind'], title: string, prize: number, played?: Played) {
@@ -1887,7 +1888,9 @@ export function nextSeason(prev: Career): Career {
     c.ex = c.ex.filter((q) => q.p.age < 35 && isAny(c, q.club));
     for (const q of c.tr?.list ?? []) older(q.p, rng, 0, 12, roof(c));
     // Sin contrato, se van.
-    const free = c.squad.filter((p) => (c.files[p.id]?.end ?? c.season) < c.season);
+    const firman = conContrato(prev), free = firman ? c.squad.filter((p) => (c.files[p.id]?.end ?? c.season) < c.season) : [];
+    // Donde no se firma siguen todos. Quedan escalonados: si el club asciende al profesionalismo, no se le vencen todos juntos.
+    if (!firman) c.squad.forEach((p, i) => { const b = c.files[p.id]; if (b) b.end = Math.max(b.end, c.season + (i % 3)); });
     for (const p of free) leave(c, p, 'libre', rng);
     if (free.length) news.push(`${free.length === 1 ? 'Se fue' : 'Se fueron'} sin contrato: ${free.map(nameOf).join(', ')}.`);
     const names = taken(c), turn = turnYouth(prev, c, level, news, names);
@@ -2220,8 +2223,10 @@ function fill(c: Career, rng: Rng, level: number): number {
 }
 
 /* ---------- contratos ---------- */
+/** Si en esta división se firma contrato: la lista está en `data/profesional.ts`. En Mi Club son profesionales desde Primera. */
+export const conContrato = (c: Career): boolean => (c.real ? ligaConContrato(c.sport, c.real.tiers[c.div]?.id ?? '', leagueOf(c).filter((id) => id !== ME)) : c.div <= 0);
 /** A los que se les vence el contrato al terminar esta temporada. */
-export const expiring = (c: Career): Player[] => c.squad.filter((p) => (c.files[p.id]?.end ?? c.season) <= c.season).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id));
+export const expiring = (c: Career): Player[] => !conContrato(c) ? [] : c.squad.filter((p) => (c.files[p.id]?.end ?? c.season) <= c.season).sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id));
 /** Los veteranos firman de a un año. */
 export const maxYears = (p: Player) => (p.age >= 33 ? 1 : 3);
 /** La firma, según los años. El que se quiere ir pide más; el ídolo, menos. Hay un tope: a la figura que tocó en un sobre también se la puede renovar. */

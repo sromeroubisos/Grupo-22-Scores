@@ -2,7 +2,7 @@
    Es global porque los ::view-transition cuelgan de <html>. Solo rige mientras dura el paso. */
 html[data-paso] { view-transition-name: none; }
 html[data-paso] main[data-sport] { view-transition-name: primera; }
-html[data-paso]::view-transition { pointer-events: none; background: #0b130f; }
+html[data-paso]::view-transition { pointer-events: none; background: #06100c; }
 html[data-paso]::view-transition-group(primera) { animation: none; overflow: clip; }
 html[data-paso]::view-transition-image-pair(primera) { isolation: auto; }
 html[data-paso]::view-transition-old(primera), html[data-paso]::view-transition-new(primera) { width: 100%; height: 100%; opacity: 1; mix-blend-mode: normal; }

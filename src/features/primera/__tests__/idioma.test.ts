@@ -115,3 +115,8 @@ test('el idioma con el que arranca: el del juego, el del sitio, el del país o e
         m.delete('g22-primera-idioma'); m.set('g22-idioma', 'it'); assert.equal(detectar(), 'it');
     } finally { for (const [k, d] of [['localStorage', was], ['window', win]] as const) if (d) Object.defineProperty(globalThis, k, d); else Reflect.deleteProperty(globalThis, k); }
 });
+test('cada pantalla pasa por la traducción: sin la primera línea, sale entera en español', () => {
+    // La bienvenida elige el idioma y la escala no escribe nada.
+    const faltan = files(APP).filter((f) => f.endsWith('.tsx') && !/Bienvenida|escala/.test(f) && !readFileSync(f, 'utf8').startsWith('/** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */'));
+    assert.deepEqual(faltan, []);
+});

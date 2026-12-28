@@ -281,7 +281,7 @@ export class Rig {
         }
         const st = v.look.style, cap = v.gk || (st === 2 && fwd), mask = (cap ? 1 << TAG.cap : st === 0 ? 1 << TAG.short : st === 1 ? 1 << TAG.long : st === 3 ? (1 << TAG.short) | (1 << TAG.tail) : 0) | (hk && female && !v.gk ? 1 << TAG.skirt : 1 << TAG.shorts);
         const beard = !female && (v.i * 7 + v.slot * 3) % 5 < 2 ? 1 : 0;
-        this.tint(0, d.a, d.mat); this.tint(1, d.b, v.slot + 1); this.tint(2, d.shorts, mask); this.tint(3, d.sock, beard);
+        this.tint(0, d.a, d.mat); this.tint(1, d.b, v.dorsal ?? v.slot + 1); this.tint(2, d.shorts, mask); this.tint(3, d.sock, beard);
         this.tint(4, color(v.look.skin), v.gk ? 1 : 0); this.tint(5, v.gk ? d.a : cap ? [0.09, 0.09, 0.1] : color(v.look.hair), (v.i * 5) % SHOES.length);
         this.tint(6, d.collar, d.side ? 1 : 0); this.tint(7, d.cuff, 0); this.tint(8, d.side ?? d.a, 0); this.tint(9, d.c, 0); this.tint(10, d.d, 0);
         this.n++;

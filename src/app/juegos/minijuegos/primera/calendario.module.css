@@ -1,0 +1,38 @@
+.cal { --fila: 46px; --vacia: 24px; flex: 1; min-height: 0; display: grid; grid-template: 'mes dia' auto 'grilla dia' minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 4fr); gap: 6px 14px; }
+.mes { grid-area: mes; min-width: 0; display: flex; align-items: center; justify-content: space-between; }
+.mes h3 { margin: 0; font-size: 18px; font-weight: 900; }
+.mes button { width: 52px; height: 44px; display: grid; place-items: center; background: var(--card); border: 0; border-radius: 10px; } .mes button:disabled { opacity: .35; }
+/* Se juega los sábados y, si hay copas, los miércoles: esas columnas se llevan el ancho. */
+.grilla { grid-area: grilla; position: relative; min-width: 0; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(5, minmax(30px, 1fr)) minmax(0, 4fr) minmax(30px, 1fr); gap: 4px; padding: 3px; margin: -3px; }
+.grilla[data-copas] { grid-template-columns: repeat(2, minmax(30px, 1fr)) minmax(0, 3fr) repeat(2, minmax(30px, 1fr)) minmax(0, 3fr) minmax(30px, 1fr); }
+.grilla abbr { position: sticky; top: -3px; z-index: 1; padding: 1px 0 3px; background: var(--bg); font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; color: var(--dim); }
+.grilla > span, .grilla > button { position: relative; min-width: 0; border-radius: 8px; }
+.grilla > span { background: rgba(255, 255, 255, .035); } .grilla > span:empty { background: none; }
+.grilla small { position: absolute; top: 5px; left: 6px; font-size: 13px; font-weight: 700; line-height: 1; color: var(--dim); }
+.grilla > button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 4px 5px 4px 24px; background: var(--up); border: 0; }
+.grilla > button b { font-size: 17px; font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.grilla > button u { font-size: 18px; font-weight: 800; line-height: 1; text-decoration: none; color: var(--dim); }
+.grilla > button[data-como='G'] b { color: var(--ok); } .grilla > button[data-como='E'] b { color: var(--mid); } .grilla > button[data-como='P'] b { color: var(--bad); }
+.grilla > button[aria-current] { background: var(--turf); } .grilla > button[aria-current] :is(small, u) { color: #fff; }
+.grilla > button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--gold); }
+.dia { grid-area: dia; min-width: 0; min-height: 0; overflow: auto; display: grid; grid-template-rows: 1fr auto; align-items: end; gap: 10px; padding: 14px; background: var(--card); border-radius: 12px; }
+.dia > * { margin: 0; } .dia > div { align-self: start; display: grid; gap: 8px; } .dia > div p { margin: 0; font-size: 14px; font-weight: 600; color: var(--dim); }
+.dia > div > .torneo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rival { display: flex; align-items: center; gap: 10px; } .rival > span { flex: 1; min-width: 0; } .dia strong { display: block; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; } .rival small { display: block; font-size: 14px; font-weight: 600; color: var(--dim); }
+.cal .rival strong button { min-height: 44px; padding-block: 13px; margin-block: -13px; }
+.salio { display: flex; align-items: baseline; gap: 10px; font-size: 28px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; } .salio small { font-size: 16px; font-weight: 800; } .salio[data-como='G'] small { color: var(--ok); } .salio[data-como='E'] small { color: var(--mid); } .salio[data-como='P'] small { color: var(--bad); }
+.cal .dia > button { min-height: 48px; padding: 6px 8px; font-size: 17px; line-height: 1.1; }
+@container (min-width: 1000px) and (min-height: 560px) {
+    .mes h3 { font-size: 26px; } .mes button { width: 72px; height: 64px; } .grilla { gap: 6px; } .grilla abbr { font-size: 18px; } .grilla small { top: 9px; left: 10px; font-size: 19px; } .grilla > button { gap: 14px; padding: 26px 10px 8px; }
+    .grilla > button canvas { width: 52px !important; height: 52px !important; } .grilla > button b { font-size: 26px; } .grilla > button u { font-size: 28px; }
+    .dia { grid-template-rows: auto auto; align-content: start; gap: 22px; padding: 22px; } .dia > div { gap: 14px; } .dia > div p, .rival small { font-size: 20px; } .dia strong { font-size: 26px; } .rival { gap: 18px; } .salio { font-size: 40px; } .salio small { font-size: 24px; } .cal .dia > button { min-height: 64px; font-size: 23px; }
+}
+/* En un celular acostado el mes va entero: su nombre pasa a la derecha. */
+@container (max-height: 460px) {
+    .cal { --fila: 44px; --vacia: 14px; grid-template: 'grilla mes' auto 'grilla dia' minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 4fr); } .cal .grilla { gap: 2px 3px; } .grilla abbr { padding: 0; font-size: 13px; line-height: 16px; } .grilla > span small { top: 1px; } .mes button { width: 44px; } .mes h3 { font-size: 15px; line-height: 1.1; text-align: center; }
+    .dia { padding: 10px 12px; }
+}
+/* Con un nombre de tres renglones el panel se pasaba por 8 px. */
+@container (max-height: 340px) { .dia { gap: 6px; } .dia > div { gap: 3px; } }
+@container (max-width: 860px) { .cal { column-gap: 10px; } .grilla { gap: 3px; } .grilla > button { gap: 5px; padding: 2px 3px 2px 19px; } .grilla small { left: 4px; } }
+@container (max-width: 560px) { .cal { grid-template: 'mes' auto 'grilla' auto 'dia' auto / minmax(0, 1fr); overflow: auto; } .grilla { overflow: visible; } }

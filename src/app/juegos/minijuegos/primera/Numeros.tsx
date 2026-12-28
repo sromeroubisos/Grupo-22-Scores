@@ -13,7 +13,7 @@ import n from './numeros.module.css';
 const miles = (v: number) => v.toLocaleString('es-AR');
 
 /** Qué se ve en la ficha: las habilidades para entrenar o lo que lleva hecho. */
-export const Solapas = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <div className={n.solapas}><Radio label="Qué ver" value={value} onChange={onChange} options={[{ id: 'juego', label: 'Juego' }, { id: 'numeros', label: 'Estadísticas' }]} /></div>;
+export const Solapas = ({ value, onChange, gestion }: { /** Con la parte de lo que se le puede hacer: nombre, álbum, venta. */ gestion?: boolean; value: string; onChange: (v: string) => void }) => <div className={n.solapas}><Radio label="Qué ver" value={value} onChange={onChange} options={[{ id: 'juego', label: 'Juego' }, { id: 'numeros', label: 'Estadísticas' }, ...(gestion ? [{ id: 'gestion', label: 'Gestión' }] : [])]} /></div>;
 
 /** Lo que hizo uno del plantel en la cancha: este año y desde que está en el club. Lo que nunca hizo no ocupa un renglón. */
 export function Numeros({ c, id }: { c: Career; id: string }) {

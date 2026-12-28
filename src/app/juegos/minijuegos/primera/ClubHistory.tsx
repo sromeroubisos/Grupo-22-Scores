@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL } from '@/features/primera/data/model';
-import { careerOf, clubOf, contiName, derbyOf, shownIn, trophies, type Career } from '@/features/primera/season/club';
+import { careerOf, clubOf, conContrato, contiName, derbyOf, shownIn, trophies, type Career } from '@/features/primera/season/club';
 import { isIdol, loyalty, type Cup, type Legend } from '@/features/primera/season/legacy';
 import { conComa } from '@/features/primera/season/clima';
 import Album from './Album';
@@ -52,5 +52,5 @@ export default function ClubHistory({ c, onChange }: { c: Career; onChange: (c: 
 /** Lo que un jugador lleva en el club, en una línea. */
 export function tenure(c: Career, id: string): string {
     const p = c.squad.find((q) => q.id === id)!, b = c.files[id], t = careerOf(c, p), up = loyalty(b), left = (b?.end ?? c.season) - c.season;
-    return [`En el club: ${plural(t.pj, 'partido', 'partidos')} y ${t.g} ${t.g === 1 ? (c.sport === 'rugby' ? 'try' : 'gol') : c.sport === 'rugby' ? 'tries' : 'goles'} en ${plural(t.yrs + (c.closed ? 0 : 1), 'temporada', 'temporadas')}.`, left <= 0 ? 'El contrato vence este año.' : `Contrato hasta la temporada ${b.end}.`, up ? `Arraigo: rinde +${up} en la cancha.` : '', b?.sour ? 'Tiene ganas de irse: rinde sin arraigo y pide más para renovar.' : ''].filter(Boolean).join(' ');
+    return [`En el club: ${plural(t.pj, 'partido', 'partidos')} y ${t.g} ${t.g === 1 ? (c.sport === 'rugby' ? 'try' : 'gol') : c.sport === 'rugby' ? 'tries' : 'goles'} en ${plural(t.yrs + (c.closed ? 0 : 1), 'temporada', 'temporadas')}.`, !conContrato(c) ? '' : left <= 0 ? 'El contrato vence este año.' : `Contrato hasta la temporada ${b.end}.`, up ? `Arraigo: rinde +${up} en la cancha.` : '', b?.sour ? 'Tiene ganas de irse: rinde sin arraigo y pide más para renovar.' : ''].filter(Boolean).join(' ');
 }

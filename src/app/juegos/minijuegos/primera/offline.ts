@@ -36,6 +36,8 @@ export function useOffline(sport: Sport) {
         const level = bodyLevel(), bodies = (['m', 'f'] as const).flatMap((x) => { const f = humanFiles(x, level); return [...f.bodies, f.skin]; });
         const mine = loadHuman(sport === 'hockey' ? 'f' : 'm', level).catch(() => {});
         const flags = CLUBS[sport].flatMap((c) => teamFlag(c.id) ?? []);
+        // Las fotos de estadio de este deporte, las cinco: el club crece y no puede quedar sin fondo jugando sin señal.
+        const fotos = [1, 2, 3, 4, 5].map((n) => `/juegos/primera/fondos/${sport}-${n}.webp`);
         const game = `primera-${sport}`, sw = navigator.serviceWorker; let alive = true, timer = 0;
         const msg = (e: MessageEvent) => { if (e.data?.type === 'g22-game-cache-done' && e.data.game === game) { clearTimeout(timer); setState(e.data.failed === 0 ? 'listo' : 'incompleto'); } };
         const send = () => {
@@ -47,7 +49,7 @@ export function useOffline(sport: Sport) {
                 timer = window.setTimeout(() => {
                     if (!alive || !r.active) return;
                     const urls = performance.getEntriesByType('resource').map((x) => x.name).filter((x) => x.startsWith(location.origin));
-                    r.active.postMessage({ type: 'g22-game-cache', game, urls: [...new Set([location.pathname, `/juegos/primera/${sport}.webmanifest`, `/juegos/primera/${sport}-192.png`, ...bodies, ...SOUND_FILES, MUSIC, ...flags, ...urls])] });
+                    r.active.postMessage({ type: 'g22-game-cache', game, urls: [...new Set([location.pathname, `/juegos/primera/${sport}.webmanifest`, `/juegos/primera/${sport}-192.png`, ...bodies, ...SOUND_FILES, MUSIC, ...flags, ...urls, ...fotos])] });
                     timer = window.setTimeout(() => alive && setState('incompleto'), 60_000);
                 }, 2500);
             });

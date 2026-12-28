@@ -24,3 +24,14 @@ export function framing(eye: P3, look: P3, fov: number, asp: number, spots: Spot
     const a = slide(across), b = slide(up);
     return [R[0] * a + U[0] * b - F[0] * t, U[1] * b - F[1] * t, R[2] * a + U[2] * b - F[2] * t];
 }
+/** El peso de una cámara grande: no salta a donde tiene que estar, toma velocidad y frena sin pasarse. Da lo mismo a 30 que a 120 cuadros por segundo. */
+export class Grua {
+    private v = [0, 0, 0, 0, 0, 0, 0];
+    quieta() { this.v.fill(0); }
+    /** Mueve `eye` y `look` hacia `e` y `l`, y devuelve el lente. `w` es cuán rápido llega; el lente va más despacio que el movimiento. */
+    paso(eye: number[], look: number[], fov: number, e: number[], l: number[], to: number, dt: number, w: number): number {
+        const una = (i: number, x: number, goal: number, w: number) => { const c = Math.exp(-w * dt), d = x - goal, a = this.v[i] + w * d; this.v[i] = (this.v[i] - w * a * dt) * c; return goal + (d + a * dt) * c; };
+        for (let i = 0; i < 3; i++) { eye[i] = una(i, eye[i], e[i], w); look[i] = una(i + 3, look[i], l[i], w); }
+        return una(6, fov, to, w * 0.7);
+    }
+}

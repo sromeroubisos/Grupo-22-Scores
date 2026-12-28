@@ -55,7 +55,7 @@ for (const sport of SPORTS) {
         }
     });
     test(`${sport}: los contratos vencen, se renuevan y sin firmar se van`, () => {
-        const c = season(club(sport, 4), free), out = expiring(c); assert.ok(out.length >= 4 && out.length <= 14, `${out.length}`);
+        const c = season(upstairs(sport, 4), free), out = expiring(c); assert.ok(out.length >= 4 && out.length <= 14, `${out.length}`);
         const rich = { ...c, credits: 99999 }, p = out[0], r = renew(rich, p.id, 2);
         assert.equal(r.credits, 99999 - renewCost(rich, p, 2)); assert.equal(r.files[p.id].end, c.season + 2); assert.equal(renew(r, p.id, 1), r); assert.equal(renew({ ...c, credits: 0 }, p.id, 1).credits, 0);
         const all = renewAll(rich, 1); assert.equal(expiring(all).length, 0); assert.equal(99999 - all.credits, renewAllCost(rich, 1));

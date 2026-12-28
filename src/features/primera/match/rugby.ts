@@ -23,10 +23,10 @@ export const POST = 2.8;
  */
 export const RELOJ = {
     /** Cuánto gira la mira por segundo y hasta dónde, en radianes. */ turn: 0.26, max: 0.4, /** Segundos para apuntar. */ time: 15,
-    /** Lo que sube la aguja por segundo, lo que vuelve y cuánto la frena un buen pie. */ up: 0.85, back: 1.3, calm: 0.5, /** Hasta dónde se pasa si nadie la clava. */ end: -0.2,
+    /** Lo que sube la aguja por segundo, lo que vuelve y cuánto la frena un buen pie. */ up: 0.75, back: 1.05, calm: 0.4, /** Lo que tarda el dedo en llegar al juego: se juzga donde se vio la aguja, no donde ya va. */ lag: 0.05, /** Hasta dónde se pasa si nadie la clava. */ end: -0.2,
     /** Desde acá es rojo: llega más lejos, pero el verde se achica hasta esa parte. */ red: 0.82, squeeze: 0.5,
     /** Los metros con toda la fuerza, y lo que suma el pie. */ reach: 30, foot: 37, /** Cuánto la acelera cada metro por segundo de viento. */ blow: 0.5,
-    /** Media zona verde. */ half: { facil: 0.11, normal: 0.082, dificil: 0.064, leyenda: 0.05 }, /** Con la pelota mojada. */ wet: 0.84,
+    /** Media zona verde. */ half: { facil: 0.14, normal: 0.108, dificil: 0.08, leyenda: 0.06 }, /** Con la pelota mojada. */ wet: 0.84,
 };
 const G = 9.8;
 /** Cuánto vuela una patada a los palos que caería a R metros: sale como una de verdad, y de cerca igual pasa por arriba del travesaño. */
@@ -43,7 +43,8 @@ export const powerOf = (b: Body) => b.fue * 0.8 + b.res * 0.2;
  * agrega la carrera, en metros por cada metro por segundo: más corto que esto, la pelota le queda en los pies al que patea.
  * `reach` es desde cuán lejos se llega a pegarle a una que viene rodando, y `step` cuánto tarda en poder pegarle otra vez.
  */
-const GRUB = { min: 13, more: 7, run: 0.5, reach: 1.5, step: 0.55 };
+const GRUB = { min: 13, more: 7, run: 0.5, reach: 1.5, step: 0.55,
+    /** A los que tiene a `near` metros los sorprende `fool` segundos, menos cuanto mejor marcan. Al que está en el camino le puede pegar en las piernas: una sola chance por patada, entre `tapa` y lo que suma marcar bien. */ near: 3.2, fool: 0.2, tapa: 0.12, marca: 0.35 };
 /** El roce del pasto con el rastrón. Con él, la velocidad de salida es metros por roce: rueda justo lo que marca la mira. */
 const ROLL = 1.1;
 const grubFar = (held: number) => GRUB.min + GRUB.more * clamp(held / TAP, 0, 1);
@@ -97,7 +98,7 @@ const BREEZE = [['Viento suave a favor', 'Viento suave en contra', 'Viento suave
  * línea de goal; en una patada los habilita el pateador, o uno que venía de atrás, cuando los pasa.
  */
 interface Ahead { team: Side; why: 'ruck' | 'patada' | 'penal'; who: number[]; /** Hasta dónde vuelven. */ x: number; /** Desde dónde se cuentan los cinco metros que los habilitan. */ from: number }
-interface Kick { team: Side; x0: number; z0: number; kind: 'punt' | 'restart' | 'drop' | 'place' | 'touch'; bounced: boolean; lx: number; lz: number; t: number; T: number; counted?: boolean; /** La había metido en sus 22 su propio equipo. */ back?: boolean; /** Rastrón: va por el piso. */ grub?: boolean; /** Cuántas veces seguidas la volvió a patear sin levantarla. */ toe?: number; /** Lo que la empuja el viento mientras vuela. */ air?: { x: number; z: number }; /** Se le cayó para adelante a uno: quién fue y quiénes de los suyos quedaron adelantados. */ fumble?: { who: number; ahead: number[] } }
+interface Kick { team: Side; x0: number; z0: number; kind: 'punt' | 'restart' | 'drop' | 'place' | 'touch'; bounced: boolean; lx: number; lz: number; t: number; T: number; counted?: boolean; /** La había metido en sus 22 su propio equipo. */ back?: boolean; /** Los rivales a los que un rastrón ya les pasó al lado. */ paso?: number[]; /** Rastrón: va por el piso. */ grub?: boolean; /** Cuántas veces seguidas la volvió a patear sin levantarla. */ toe?: number; /** Lo que la empuja el viento mientras vuela. */ air?: { x: number; z: number }; /** Se le cayó para adelante a uno: quién fue y quiénes de los suyos quedaron adelantados. */ fumble?: { who: number; ahead: number[] } }
 export interface Place { team: Side; kind: 'conv' | 'pen'; x: number; z: number; stage: 0 | 1 | 2 | 3; aim: number; wind: number; need: number; half: number; t: number; good: boolean; /** En el seven se patea de drop: la fuerza elegida mientras la pelota cae. */ go?: number;
     /** Lo que sigue es solo de quien juega. Cuánto giró la mira desde el medio de los palos. */ yaw: number; /** El viento de esta patada: a lo largo y hacia la derecha. */ air: [number, number]; /** La fuerza fijada en el segundo toque. */ pw?: number; /** Cuánto se abrió por el tercer toque, en radianes. */ dev: number; /** Por qué se fue. */ why?: string }
 interface Maul { x: number; z: number; v: number; push: number; still: number; in: number[]; use: number }
@@ -221,7 +222,7 @@ export class RugbyMatch extends Match {
     restartInfo: { team: Side; x: number; drop: boolean; power: number; go: number; aim: number } = { team: 0, x: 0, drop: false, power: 0, go: -1, aim: 0 };
     line: { team: Side; x: number; s: number; call: number; guess: number; t: number; /** Cuándo saltó el que saca y cuándo el que marca (-1: todavía en el piso). */ jump: [number, number]; /** Cómo saltaste: 1 a tiempo, -1 a destiempo, 0 sin tocar. */ timed: number; /** El amague: 0 no se hizo, 1 pedido, 2 ya se vio a quién marcan. */ fake: 0 | 1 | 2 } | null = null;
     scrum: { team: Side; x: number; z: number; push: number; /** Último compás en el que empujaste. */ beat: number; /** El envión del último empujón, de -1 a 1: se ve en el montón y se apaga solo. */ surge: number; /** Hasta cuándo se avisa que tocaste a destiempo. */ off: number } | null = null;
-    pen: { team: Side; x: number; z: number; why: string; by?: Body } | null = null;
+    pen: { team: Side; x: number; z: number; why: string; by?: Body; /** No es un penal: la pelota murió en el fondo y se elige entre scrum y salida de 22. */ fondo?: boolean } | null = null;
     /** Hacia dónde sale la patada que se está cargando, desde el frente. En el drop, a qué altura del ancho apunta. */
     private aim = 0; private dropZ = 0;
     /** El pase que sigue al del saltador: sale apenas el nueve la recibe. */
@@ -742,10 +743,10 @@ export class RugbyMatch extends Match {
     relevo = -1;
     /** En cuántos segundos le corta el camino al que la lleva. Al que ya lo pasaron le cuesta mucho más. */
     private corta(b: Body, c: Body) { return Math.min(6, meet(c.x - b.x, c.z - b.z, c.vx, c.vz, Math.max(4, this.topSpeed(b)))) + ((c.x - b.x) * this.att(c.team) > 0.6 ? 1.6 : 0); }
-    /** El que conviene tomar: el que antes le corta el camino o, si apuntás con el stick, el mejor de los que están para ese lado del que manejás. */
-    private mejorPara(c: Body, inp?: Input): Body | null {
-        const u = this.bodies[this.ctl] ?? c, m = inp ? Math.hypot(inp.mx, inp.mz) : 0;
-        const cost = (b: Body) => { const dx = b.x - u.x, dz = b.z - u.z, l = Math.hypot(dx, dz) || 1, to = m > 0.4 ? (dx * inp!.mx + dz * inp!.mz) / (l * m) : 1; return this.corta(b, c) + (to < 0.35 ? 1.4 : 0) - (b.i === this.relevo ? 0.15 : 0); };
+    /** El que conviene tomar: el que está más cerca de la pelota. El que ya quedó atrás solo cuenta si no hay otro a mano. */
+    private mejorPara(c: Body): Body | null {
+        const u = this.bodies[this.ctl] ?? c;
+        const cost = (b: Body) => Math.hypot(b.x - c.x, b.z - c.z) + ((c.x - b.x) * this.att(c.team) > 0.6 ? 3 : 0) - (b.i === this.relevo ? 0.4 : 0);
         return this.squad(other(c.team)).filter((b) => b !== u && b.lock <= 0 && b.anim !== 'bind' && !this.barred(b)).sort((a, b) => cost(a) - cost(b) || a.i - b.i)[0] ?? null;
     }
     private pickCtl(next = false) {
@@ -1103,7 +1104,7 @@ export class RugbyMatch extends Match {
         const b = this.ball, k = this.kick!; b.y = 0.25; b.vx = ux * sp; b.vz = uz * sp; b.vy = 1.5; k.bounced = true; k.grub = true; k.toe = toe;
         if (toe || this.fooled > 0) return;
         this.fooled = 5;
-        for (const d of this.squad(other(c.team))) if (d.lock <= 0 && Math.hypot(d.x - c.x, d.z - c.z) < 5 && (d.x - c.x) * at > -0.5) d.lock = 0.4;
+        for (const d of this.squad(other(c.team))) if (d.lock <= 0 && Math.hypot(d.x - c.x, d.z - c.z) < GRUB.near && (d.x - c.x) * at > -0.5) d.lock = GRUB.fool * (1.4 - d.def * 0.8);
     }
 
     /** Sin el stick a un costado, la finta sale para el lado que deja libre el que viene. */
@@ -1370,7 +1371,7 @@ export class RugbyMatch extends Match {
         const gx = rolling ? b.x + b.vx * 0.35 : k.lx, gz = rolling ? b.z + b.vz * 0.35 : k.lz;
         this.mark = rolling ? null : { x: k.lx, z: k.lz, r: 1.4 };
         if (Math.abs(b.z) > W) { this.kickOut(k); return; }
-        if (Math.abs(b.x) > DEAD) { this.goneDead(); return; }
+        if (Math.abs(b.x) > DEAD) { this.goneDead(k); return; }
         // Quién va: el que mejor llega de cada lado; el resto acomoda.
         const steering = Math.hypot(inp.mx, inp.mz) > 0.15;
         for (const t of [0, 1] as Side[]) {
@@ -1384,7 +1385,7 @@ export class RugbyMatch extends Match {
                 // Los que quedaron adelante del pateador vuelven, hasta que alguien de atrás los pase.
                 if (this.barred(q)) { q.tx = q.x - at * 2; q.tz = q.z; this.seek(q, 0.4); return; }
                 if (q.i === this.ctl && kicking) { q.tx = gx; q.tz = gz; this.seek(q, 1); return; } // la persigue solo si soltás el stick
-                if (i < (kicking ? 3 : k.toe ? 2 : 1)) { q.tx = gx - at * (rolling ? 0 : kicking ? 1.2 : 0.3); q.tz = gz + (i ? (i === 1 ? 3 : -3) : 0); this.seek(q, 1); }
+                if (i < (kicking ? 3 : k.toe || k.grub ? 2 : 1)) { q.tx = gx - at * (rolling ? 0 : kicking ? 1.2 : 0.3); q.tz = gz + (i ? (i === 1 ? 3 : -3) : 0); this.seek(q, 1); }
                 // El fullback del que patea no corre la patada: se queda atrás, del lado de la pelota, por si la devuelven.
                 else if (kicking && !k.grub && q === this.at(t, 14)) { q.tx = clamp(gx - at * 29, -DEAD + 3, DEAD - 3); q.tz = gz * 0.8; this.seek(q, 0.85); }
                 else if (kicking) { q.tx = clamp(gx - at * 7, -DEAD, DEAD); q.tz = clamp(-W + 5 + ((q.num * 5.1) % 62), -W + 3, W - 3); this.seek(q, i < 6 ? 0.82 : 0.6); }
@@ -1394,6 +1395,12 @@ export class RugbyMatch extends Match {
         if (inp.a.hit) this.pickCtl(true);
         if (this.toe(inp)) return;
         // La que se volvió a patear en carrera la puede jugar el rival apenas sale: no hay sorpresa que lo deje parado.
+        if (k.grub && !k.toe && k.t < 0.35) {
+            // Pasa al lado de un rival: o la tapa, o ya no la frena.
+            const d = this.squad(other(k.team)).find((q) => !k.paso?.includes(q.i) && Math.hypot(q.x - b.x, q.z - b.z) < 0.95);
+            if (d) { (k.paso ??= []).push(d.i); if (this.rng.chance(GRUB.tapa + d.def * GRUB.marca)) { d.lock = 0; this.play('hit'); this.say('Tapada', nameOf(d.p), this.toneFor(d.team)); this.give(d); } }
+            return;
+        }
         if (b.y > 2.3 || k.t < (k.toe ? 0.1 : 0.35)) return;
         const near = this.bodies.filter((q) => q.out <= 0 && (k.t >= 0.35 || q.team !== k.team) && q.lock <= 0 && Math.hypot(q.x - b.x, q.z - b.z) < (k.bounced ? 0.95 : 1.25)
             && !this.barred(q) && !(this.toeT > 0 && q.i === this.ctl));
@@ -1451,20 +1458,27 @@ export class RugbyMatch extends Match {
         return true;
     }
     /** La pelota murió en el ingoal, por el fondo o por el costado: ahí no hay line. */
-    private goneDead() {
+    private goneDead(k?: Kick) {
         const b = this.ball, def: Side = b.x * this.att(0) > 0 ? 1 : 0, rival = other(def);
         if (this.adv) { this.back(); return; }
         this.play('whistle');
         if (this.brought === def) { this.say('Pelota muerta', 'La entró su equipo: scrum a cinco', this.toneFor(rival)); this.stop(() => this.setScrum(rival, -this.att(def) * (L - 5), b.z)); return; }
         // La salida que se va de largo sin que nadie la toque: scrum en el medio para el que la recibía.
         if (this.broughtBy === 'restart') { this.say('Se fue larga', 'Scrum en el medio', this.toneFor(def)); this.stop(() => this.setScrum(def, 0, 0)); return; }
+        // La pateó el otro y se fue sola: el que defendía elige entre el scrum donde la patearon y la salida de 22.
+        if (k && k.team === rival && !k.fumble && (k.kind === 'punt' || k.kind === 'touch') && !this.endPending) {
+            const x = clamp(k.x0, -L + 5, L - 5), z = clamp(k.z0, -W + 5, W - 5);
+            this.say('Pelota muerta', def === this.human ? 'Elegís vos cómo sigue' : undefined, this.toneFor(def));
+            this.stop(() => { this.go('penalty'); this.poss = def; this.pen = { team: def, x, z, why: 'Pelota muerta', fondo: true }; this.ball = { x, y: 0.2, z, vx: 0, vy: 0, vz: 0, holder: -1, spin: 0 }; for (const q of this.bodies) { q.lock = 0; if (q.out <= 0) this.pose(q, 'move'); } this.ctl = def === this.human ? this.at(def, 9).i : -1; });
+            return;
+        }
         this.say('Pelota muerta', 'Salida de 22', this.toneFor(def));
         this.stop(() => this.setRestart(def, -this.att(def) * (L - 22), true));
     }
     /** La patada se fue por la banda: dónde y de quién es el line. */
     private kickOut(k: Kick) {
         const at = this.att(k.team), b = this.ball, rival = other(k.team);
-        if (Math.abs(b.x) > L) { this.goneDead(); return; }
+        if (Math.abs(b.x) > L) { this.goneDead(k); return; }
         if (k.kind === 'touch') { this.intoTouch(b.x, k.team, 'Al touch'); return; }
         if (k.kind === 'restart' && !k.bounced) {
             this.play('whistle'); this.cobra('lado', rival); this.say('Salida directa al touch', 'Scrum en el medio', this.toneFor(rival));
@@ -1578,12 +1592,12 @@ export class RugbyMatch extends Match {
         // El que quedó adelantado vuelve a habilitarse antes de meterse en la jugada.
         if (this.ahead?.team === t) for (const i of this.ahead.who) { const b = this.bodies[i]; if (b.lock > 0 || b.out > 0) continue; if (b.anim === 'bind') this.pose(b, 'move'); b.tx = this.ahead.why === 'patada' ? b.x + at * 2 : this.ahead.x + at * 0.6; b.tz = b.z; this.seek(b, this.ahead.why === 'patada' ? 0.4 : 1); }
         if (human) {
-            const l = this.mejorPara(c, inp);
+            const l = this.mejorPara(c);
             if (inp.a.hit || !fit.some((b) => b.i === this.ctl)) { if (l) this.ctl = l.i; else this.pickCtl(true); this.swapT = 1.5; }
             // Si al tuyo lo pasaron o quedó lejos y otro llega mucho mejor, pasás a ese solo.
             const was = this.bodies[this.ctl], q = this.mejorPara(c);
             if (this.swapT <= 0 && !this.pass && was?.team === t && q && Math.hypot(was.x - c.x, was.z - c.z) > 4 && this.corta(q, c) + 0.8 < this.corta(was, c)) { this.ctl = q.i; this.swapT = 1; }
-            this.relevo = this.mejorPara(c, inp)?.i ?? -1;
+            this.relevo = this.mejorPara(c)?.i ?? -1;
             const u = this.bodies[this.ctl];
             if (u?.team === t && u.lock <= 0) {
                 const m = Math.hypot(inp.mx, inp.mz);
@@ -2434,7 +2448,8 @@ export class RugbyMatch extends Match {
         const w = this.wind, calm = !w.x && !w.z, c = Math.cos(a), s = Math.sin(a);
         p.air = calm ? [Math.cos(p.wind * 40) * 1.6, p.wind * 4.5] : [w.x * c + w.z * s, w.z * c - w.x * s + p.wind * 0.8];
         p.need = clamp((D / (RELOJ.reach + k.leg * RELOJ.foot)) * (1 - p.air[0] * 0.018), 0.26, 0.95);
-        p.half = RELOJ.half[this.opt.difficulty] * (0.7 + k.pie * 0.45) * clamp(1.15 - D / 140, 0.75, 1) * (this.wet ? RELOJ.wet : 1);
+        // De cerca y de frente es ancho; de lejos y contra la raya, finito. Se tiene que ver.
+        p.half = clamp(RELOJ.half[this.opt.difficulty] * (0.7 + k.pie * 0.45) * clamp(1.65 - D / 42, 0.55, 1.35) * (0.6 + 0.4 * Math.abs(Math.cos(a))) * (this.wet ? RELOJ.wet : 1), 0.025, 0.19);
     }
     /** Dónde cruza la línea de los palos si sale derecho para donde apunta. */
     private sight(p: Place, off = 0): number {
@@ -2461,15 +2476,20 @@ export class RugbyMatch extends Match {
         }
         if (p.pw === undefined) {
             const v = Math.min(1, p.t * RELOJ.up); show(v, 'Fijá la fuerza');
-            if ((inp.b.hit && p.t > 0.15) || v >= 1) { p.pw = v; p.t = 0; }
+            if ((inp.b.hit && p.t > 0.15) || v >= 1) { p.pw = v >= 1 ? 1 : Math.max(0, v - RELOJ.up * RELOJ.lag); p.t = 0; }
             return null;
         }
-        const half = p.half * (1 - (RELOJ.squeeze * Math.max(0, p.pw - RELOJ.red)) / (1 - RELOJ.red)), v = p.pw - p.t * RELOJ.back * (1.25 - RELOJ.calm * k.pie);
+        const half = p.half * (1 - (RELOJ.squeeze * Math.max(0, p.pw - RELOJ.red)) / (1 - RELOJ.red)), speed = RELOJ.back * (1.25 - RELOJ.calm * k.pie), v = p.pw - p.t * speed;
         show(Math.max(RELOJ.end, v), 'Clavala en el verde', half);
         if (!(inp.b.hit && p.t > 0.08) && v > RELOJ.end) return null;
-        // Antes de tiempo se cierra a la izquierda; tarde, se abre a la derecha. En el verde casi no se nota.
-        const e = Math.max(RELOJ.end, v) / half, off = Math.min(1, Math.abs(e)) * 0.4 + Math.max(0, Math.abs(e) - 1) * 0.7, seen = Math.atan2(POST * Math.abs(Math.cos(a)), D);
-        p.dev = clamp(-Math.sign(e) * off * seen, -0.6, 0.6);
+        // Lo que se ve es lo que vale: en el verde sale adonde apuntaste. Afuera no entra nunca: antes de tiempo se cierra a la izquierda; tarde, se abre a la derecha.
+        const e = (inp.b.hit ? Math.max(RELOJ.end, v + speed * RELOJ.lag) : RELOJ.end) / half, seen = Math.atan2(POST * Math.abs(Math.cos(a)), D), way = -Math.sign(e);
+        p.dev = way * Math.min(1, Math.abs(e)) * 0.15 * seen;
+        if (Math.abs(e) > 1) {
+            // Ni la mira corrida ni el viento la vuelven a meter.
+            const drift = Math.atan2((p.air[1] * RELOJ.blow * T * T) / 2, D), out = way * (1.3 + Math.min(2, Math.abs(e) - 1) * 0.6) * seen;
+            p.dev = way * Math.max(0.4 * seen, way * (out - p.yaw - drift));
+        }
         p.why = p.pw < p.need - 0.015 ? 'Le faltó fuerza' : e > 1 ? 'Le pegaste antes de tiempo' : e < -1 ? 'Le pegaste tarde' : Math.abs(this.sight(p, p.dev)) < POST ? 'Se la llevó el viento' : 'Apuntaste afuera';
         this.mark = null;
         return p.pw;
@@ -2568,6 +2588,16 @@ export class RugbyMatch extends Match {
         this.base = { x: p.x, z: p.z, gap: 10, kind: 'ruck', think: 0 };
         this.align({ ...inp, mx: 0, mz: 0 });
         let ch = '';
+        if (p.fondo) {
+            if (p.team === this.human) {
+                this.choices = [{ id: 'scrum', label: 'Scrum', hint: 'Donde la patearon', key: 'a' }, { id: 'veintidos', label: 'Salida de 22', hint: 'La pateás vos', key: 'b' }];
+                if (this.pt < 0.25) return;
+                if (inp.a.hit) ch = 'scrum'; else if (inp.b.hit || this.pt > 14) ch = 'veintidos';
+            // La máquina pide el scrum cuando le queda en campo rival.
+            } else if (this.pt > 0.6) ch = p.x * at > 5 ? 'scrum' : 'veintidos';
+            if (ch) this.choose(ch);
+            return;
+        }
         if (p.team === this.human) {
             this.choices = [
                 { id: 'touch', label: 'Al touch', hint: 'Line propio más adelante', key: 'a' },
@@ -2606,6 +2636,7 @@ export class RugbyMatch extends Match {
         }
         if (this.phase !== 'penalty' || !this.pen) return;
         const p = this.pen, at = this.att(p.team);
+        if (p.fondo) { this.choices = null; if (id === 'scrum') this.setScrum(p.team, p.x, p.z); else if (id === 'veintidos') this.setRestart(p.team, -at * (L - 22), true); return; }
         if (id === 'posts') { this.setPlace('pen', p.team, p.x, p.z); return; }
         if (id === 'scrum') { this.setScrum(p.team, p.x, p.z); return; }
         const k = id === 'tap' ? this.nearest(p.team, p.x, p.z)! : this.squad(p.team).slice().sort((a, b) => b.pie - a.pie || a.i - b.i)[0];

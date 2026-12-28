@@ -1,0 +1,25 @@
+/* La barra del banco y la pizarra. Solo cuando se dirige: en el partido común no va nada fijo. */
+.pizarra { position: absolute; inset: calc(max(12px, var(--st, 0px)) + 46px) max(10px, var(--sr, 0px)) calc(max(10px, var(--sb, 0px)) + 56px) max(10px, var(--sl, 0px)); width: calc(100% - max(10px, var(--sr, 0px)) - max(10px, var(--sl, 0px))); height: calc(100% - max(12px, var(--st, 0px)) - max(10px, var(--sb, 0px)) - 102px); }
+.fondo { position: absolute; inset: 0; background: #0b1210; }
+.banco { display: contents; }
+.barra { position: absolute; z-index: 1; left: 50%; bottom: max(8px, var(--sb, 0px)); translate: -50% 0; display: flex; gap: 6px; max-width: calc(100% - 16px); }
+.barra button, .perillas button { min-height: 44px; font-weight: 700; color: #fff; border: 0; border-radius: 9px; white-space: nowrap; }
+.barra button { position: relative; padding: 0 16px; font-size: 15px; background: rgba(10, 16, 18, .86); }
+.barra button[aria-expanded='true'] { color: #14201b; background: #ffe14d; }
+.barra .marcha { min-width: 58px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.barra i { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 7px; font-style: normal; font-size: 13px; font-weight: 900; color: #14201b; background: #ffe14d; border-radius: 10px; }
+.ordenes { position: absolute; z-index: 1; left: 50%; bottom: calc(max(8px, var(--sb, 0px)) + 52px); translate: -50% 0; width: min(720px, calc(100% - 16px)); box-sizing: border-box; padding: 12px 14px 14px; background: rgba(10, 16, 18, .93); border-radius: 12px; }
+.perillas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.perillas > div { display: grid; gap: 5px; min-width: 0; } .perillas strong { font-size: 14px; font-weight: 800; }
+.perillas span { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.perillas button { min-width: 0; padding: 0 4px; font-size: 14px; line-height: 1.1; white-space: normal; background: rgba(255, 255, 255, .13); }
+.perillas button[aria-pressed='true'] { color: #14201b; background: #ffe14d; }
+@container (max-width: 560px) { .perillas { grid-template-columns: minmax(0, 1fr); } .barra button { padding: 0 10px; font-size: 14px; } }
+/* Con la pizarra, la barra va parada a la derecha: lo que manda es el alto, y así la cancha entra más grande. */
+.banco[data-tabla] .barra button:not([aria-expanded='true']) { background: #243038; }
+@container (min-aspect-ratio: 3/2) {
+    .pizarra { inset: calc(max(12px, var(--st, 0px)) + 38px) calc(max(10px, var(--sr, 0px)) + 152px) max(6px, var(--sb, 0px)) max(10px, var(--sl, 0px)); width: calc(100% - max(10px, var(--sr, 0px)) - max(10px, var(--sl, 0px)) - 152px); height: calc(100% - max(12px, var(--st, 0px)) - max(6px, var(--sb, 0px)) - 38px); }
+    .banco[data-tabla] .barra { left: auto; right: max(10px, var(--sr, 0px)); bottom: max(10px, var(--sb, 0px)); translate: none; width: 144px; flex-direction: column; }
+    .banco[data-tabla] .barra button { padding: 0 10px; }
+    .banco[data-tabla] .ordenes { left: max(10px, var(--sl, 0px)); translate: none; bottom: max(10px, var(--sb, 0px)); width: min(720px, calc(100% - max(10px, var(--sl, 0px)) - max(10px, var(--sr, 0px)) - 156px)); }
+}

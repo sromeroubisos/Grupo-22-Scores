@@ -1,5 +1,5 @@
 /* El álbum del club. El título le cambia el fondo al lugar donde va la carta. */
-.t { --t: #2a3b31; --t2: #1b2821; }
+.t { --t: #234035; --t2: #13241c; }
 .t[data-t='idolo'] { --t: #a87a12; --t2: #4a3508; } .t[data-t='casa'] { --t: #1f8a56; --t2: #0d3d27; } .t[data-t='capitan'] { --t: #2b6cc4; --t2: #12305a; }
 .t[data-t='record'] { --t: #b4552a; --t2: #4d2210; } .t[data-t='ascenso'] { --t: #1a8c96; --t2: #0b3d42; } .t[data-t='leyenda'] { --t: #7a4cc2; --t2: #331e57; }
 .arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; } .arriba p { flex: 1 1 260px; margin: 0; font-size: 16px; line-height: 1.35; }

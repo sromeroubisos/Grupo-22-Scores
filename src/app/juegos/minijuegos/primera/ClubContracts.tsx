@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
-import { answer, clubOf, expiring, farewell, matchCost, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
+import { answer, clubOf, conContrato, expiring, farewell, matchCost, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
 import { isIdol } from '@/features/primera/season/legacy';
 import { WEEK_PRIZES, weeklyOf, weekOf } from '@/features/primera/season/weekly';
 import { Sheet } from './menu';
@@ -37,11 +37,11 @@ export default function ClubContracts({ c, onChange }: { c: Career; onChange: Ch
 export function BidCard({ c, onChange }: { c: Career; onChange: Change }) {
     const p = c.squad.find((q) => q.id === c.bid?.pid);
     if (!c.bid || !p || c.closed) return null;
-    const cost = matchCost(c, p), club = clubOf(c, c.bid.club).name;
+    const firma = conContrato(c), cost = matchCost(c, p), club = clubOf(c, c.bid.club).name;
     return <article className={s.ask}><h3>{club} quiere a {nameOf(p)}</h3><p className={s.lead}>Ofrece {c.bid.pay} créditos por {nameOf(p)}: {POS_LABEL[p.pos].toLowerCase()}, {shownIn(c)(ovr(p))} de valoración, {p.age} años.</p>
         <div className={s.actions}>
             <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'vender'))}><strong>Vender</strong><small>+{c.bid.pay} créditos y −4 de hinchada. Lo vas a tener enfrente.</small></button>
-            <button type="button" className={s.alt} disabled={cost > c.credits} onClick={() => onChange(answer(c, 'igualar'))}><strong>Mejorarle el contrato</strong><small>{cost > c.credits ? `Faltan ${cost - c.credits} créditos.` : `−${cost} créditos. Firma dos temporadas más.`}</small></button>
+            <button type="button" className={s.alt} disabled={cost > c.credits} onClick={() => onChange(answer(c, 'igualar'))}><strong>{firma ? 'Mejorarle el contrato' : 'Convencerlo de quedarse'}</strong><small>{cost > c.credits ? `Faltan ${cost - c.credits} créditos.` : firma ? `−${cost} créditos. Firma dos temporadas más.` : `−${cost} créditos. Sigue en el club.`}</small></button>
             <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'rechazar'))}><strong>Decir que no</strong><small>Gratis. {SOUR}%: queda con ganas de irse. {100 - SOUR}%: no pasa nada.</small></button>
         </div><p className={s.note}>Si jugás sin contestar, cuenta como un no.</p></article>;
 }

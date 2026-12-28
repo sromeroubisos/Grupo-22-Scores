@@ -37,8 +37,8 @@ export class Huellas {
     /** Lo que se va juntando de los empujes hasta que alcanza para una marca. */
     private junta = 0;
 }
-/** Lo que se le agrega al piso: va antes de las hebras, para que el pasto de alrededor asome por arriba. */
+/** Lo que se le agrega al piso: primero el pasto pisado, más opaco, y donde se insistió, la tierra. Va antes de las hebras, para que asomen por arriba. */
 export const PISADO = {
     pide: ' uniform sampler2D trod;',
-    piso: `    if (in_) { float h = texture(trod, w/vec2(${LARGO}.,${ANCHO}.)+.5).r; h = smoothstep(.1,.62, h*(.55+.75*mid.a+.35*(fine.g-.5))); c = mix(c, vec3(.37,.3,.2)*(.7+.35*mid.b+.35*fine.g), h*.72); bare = max(bare, h*.8); }\n`,
+    piso: `    if (in_) { float h = texture(trod, w/vec2(${LARGO}.,${ANCHO}.)+.5).r; h *= .5+.6*mid.a+.9*(fine.g-.5)+.5*(fine.r-.5); c *= mix(vec3(1.), vec3(.97,.94,.84), smoothstep(.04,.25,h)); h = smoothstep(.2,.62,h); c = mix(c, vec3(.34,.295,.19)*(.7+.35*mid.b+.35*fine.g), h*.7); bare = max(bare, h*.75); }\n`,
 };

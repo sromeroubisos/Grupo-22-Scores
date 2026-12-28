@@ -1,9 +1,10 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { awayKit, bestShirt, bestTeam, CAMISETAS, dress, nameOf, shirtsOf, slotsOf, thirdFor, type Camiseta, type Kit, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
+import { fondo } from './fondo';
 import { Arrow, Stepper } from './menu';
 import { Shirt } from './Shirt';
 import { TeamBoard } from './squad';
@@ -38,11 +39,12 @@ function Titulares({ sport, female, team, kit, was, onTeam, onClose }: { /** Có
     </section>;
 }
 
-/** Antes de jugar: con qué camiseta salís y quiénes juegan. El rival se cambia solo si se confunden. */
-export default function Vestuario({ sport, female, mine, rival, local, title, was, onTeam, onPlay, onBack }: { /** Cómo estaba tu equipo al llegar al partido. */ was: string[]; /** El orden nuevo de tu equipo, con los titulares primero. */ onTeam: (ids: string[]) => void; sport: Sport; female: boolean; mine: MatchTeam; rival: MatchTeam; /** Jugás de local: tu camiseta va a la izquierda. */ local: boolean; title: string; onPlay: (mine: Kit, rival: Kit) => void; onBack: () => void }) {
+/** Antes de jugar: con qué camiseta salís, quiénes juegan y cómo se juega. El rival se cambia solo si se confunden. */
+export default function Vestuario({ ajustes, sport, female, mine, rival, local, title, was, onTeam, onPlay, onBack }: { ajustes?: ReactNode; /** Cómo estaba tu equipo al llegar al partido. */ was: string[]; /** El orden nuevo de tu equipo, con los titulares primero. */ onTeam: (ids: string[]) => void; sport: Sport; female: boolean; mine: MatchTeam; rival: MatchTeam; /** Jugás de local: tu camiseta va a la izquierda. */ local: boolean; title: string; onPlay: (mine: Kit, rival: Kit) => void; onBack: () => void }) {
     const own = shirtsOf(mine.kit), [on, setOn] = useState<Camiseta>(() => bestShirt(mine.kit, rival.kit)), [team, setTeam] = useState(false), go = useRef<HTMLButtonElement>(null);
     useBack(team ? null : onBack);
     useEffect(() => { if (!team) go.current?.focus({ preventScroll: true }); }, [team]);
+    const cansados = mine.players.slice(0, slotsOf(sport, mine.tactics.formation).length).filter((p) => p.energy < 60).length;
     const kit = dress(mine.kit, on), other = awayKit(kit, rival.kit), turn = (by: number) => setOn(own[(own.indexOf(on) + by + own.length) % own.length]);
     const card = (t: MatchTeam, q: Kit, what: string) => <span className={k.card}><BigCrest id={t.id} name={t.name} kit={t.kit} /><Shirt sport={sport} kit={q} female={female} name={teamFlag(t.id) ? undefined : t.name} size={260} /><span><strong>{t.name}</strong><span>{what}</span></span></span>;
     const yours = <div key="vos" className={k.half} data-me>
@@ -50,10 +52,13 @@ export default function Vestuario({ sport, female, mine, rival, local, title, wa
         <button type="button" className={k.who} aria-live="polite" onClick={() => turn(1)}>{card(mine, kit, CAMISETAS.find((q) => q.id === on)!.label)}</button>
         <button type="button" className={k.turn} aria-label="Camiseta siguiente" onClick={() => turn(1)}><Arrow /></button></div>;
     const theirs = <div key="rival" className={k.half}><span /><div className={k.who}>{card(rival, other, 'Rival')}</div><span /></div>, vs = <b key="vs" aria-hidden="true">vs</b>;
-    if (team) return <Titulares sport={sport} female={female} team={mine} kit={kit} was={was} onTeam={onTeam} onClose={() => setTeam(false)} />;
-    return <section className={k.match} aria-label="Elegir la camiseta">
-        <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Elegí tu camiseta</h2><div className={k.end}><span>{title}</span></div></header>
+    // Se juega en la cancha del local: esa es la foto.
+    const lugar = fondo(sport, (local ? mine : rival).stadium);
+    if (team) return <div className={`${k.foto} ${k.vest}`} style={lugar} data-lista><Titulares sport={sport} female={female} team={mine} kit={kit} was={was} onTeam={onTeam} onClose={() => setTeam(false)} /></div>;
+    return <div className={`${k.foto} ${k.vest}`} style={lugar}><section className={k.match} aria-label="Antes del partido">
+        <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Antes del partido</h2><div className={k.end}><span>{title}</span></div></header>
         <div className={k.face}>{local ? [yours, vs, theirs] : [theirs, vs, yours]}</div>
-        <div className={k.play} data-pair><button type="button" className={s.alt} onClick={() => setTeam(true)}>Elegir titulares</button><button ref={go} type="button" className={s.go} onClick={() => onPlay(kit, other)}>Salir a la cancha</button></div>
-    </section>;
+        {ajustes && <div className={k.ajustes}>{ajustes}</div>}
+        <div className={k.play} data-pair><button type="button" className={s.alt} onClick={() => setTeam(true)}>Elegir titulares{cansados > 0 && <small>{cansados === 1 ? 'Hay uno cansado' : `Hay ${cansados} cansados`}</small>}</button><button ref={go} type="button" className={s.go} onClick={() => onPlay(kit, other)}>Salir a la cancha</button></div>
+    </section></div>;
 }

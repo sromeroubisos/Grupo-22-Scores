@@ -44,12 +44,12 @@
 /* El rugby suma la columna del seven. */
 
 /* Salir campeón. */
-.won { position: relative; isolation: isolate; overflow: hidden; min-height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); align-items: center; gap: 24px; padding: max(20px, var(--st)) max(32px, var(--sr)) max(20px, var(--sb)) max(32px, var(--sl)); background: var(--bg); color: #fff; }
+.won { position: relative; isolation: isolate; overflow: clip; min-height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); align-items: center; gap: 24px; padding: max(20px, var(--st)) max(32px, var(--sr)) max(20px, var(--sb)) max(32px, var(--sl)); background: var(--bg); color: #fff; }
 .wonArt { display: flex; align-items: flex-end; justify-content: center; }
-.wonArt svg:first-child { width: min(100%, 62cqh); height: auto; } .wonArt svg + canvas { width: min(34%, 26cqh); height: auto; margin-left: -9%; }
-.wonText { display: grid; gap: 10px; max-width: 620px; }
+.wonArt svg:first-child { width: min(100%, 58cqh); height: auto; } .wonArt svg + canvas { width: min(34%, 26cqh); height: auto; margin-left: -9%; }
+.wonText { min-width: 0; display: grid; gap: 10px; max-width: 620px; }
 .wonText p { margin: 0; color: inherit; font-size: 16px; line-height: 1.4; }
-.wonText h2 { margin: 0; font: 900 clamp(44px, 11cqw, 120px)/.88 'Dharma Gothic Expanded Heavy', 'Dharma Gothic Expanded', var(--font-primary, 'Outfit'), sans-serif; color: #ffe14d; outline: none; }
+.wonText h2 { margin: 0; overflow-wrap: anywhere; font: 900 clamp(34px, min(11cqw, 21cqh), 150px)/.92 'Dharma Gothic Expanded Heavy', 'Dharma Gothic Expanded', var(--font-primary, 'Outfit'), sans-serif; color: #ffe14d; outline: none; }
 .wonText .wonCup { font-size: 24px; font-weight: 800; line-height: 1.15; }
 .wonText .wonScore { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; } .wonScore span { font-size: 16px; font-weight: 600; }
 .wonText ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 700; }
@@ -58,7 +58,8 @@
 @media (prefers-reduced-motion: no-preference) { .paper i { animation: caer linear infinite; } }
 @keyframes caer { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: .7; transform: translateY(110cqh) rotate(560deg); } }
 @container (max-width: 560px) { .won { grid-template-columns: minmax(0, 1fr); align-content: center; } .wonArt svg:first-child { width: 34cqh; } }
-@container (max-height: 460px) { .won { gap: 16px; } .wonText { gap: 6px; } .wonText h2 { font-size: clamp(40px, 8cqw, 64px); } .wonText .wonCup { font-size: 20px; } .wonText .wonScore { font-size: 26px; } .wonText p { font-size: 14px; } .wonText .wonScore span { font-size: 14px; } }
+@container (max-height: 460px) { .won { gap: 16px; } .wonText { gap: 6px; }  .wonText .wonCup { font-size: 20px; } .wonText .wonScore { font-size: 26px; } .wonText p { font-size: 14px; } .wonText .wonScore span { font-size: 14px; } }
+@container (max-height: 345px) { .won { padding-block: 10px; } .wonText { gap: 4px; } .wonText .wonCup { font-size: 18px; } .wonText .wonScore { flex-wrap: nowrap; font-size: 22px; } .wonText .wonScore span { font-size: 13px; line-height: 1.15; } .wonText p { line-height: 1.25; } .wonText ul { gap: 0 14px; font-size: 14px; } .wonText button { min-height: 44px; } }
 
 /* Historia, contratos y copia del club. */
 .shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px; }

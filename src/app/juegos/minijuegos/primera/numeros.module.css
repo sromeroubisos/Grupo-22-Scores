@@ -1,5 +1,5 @@
 /* La ficha: habilidades o estadísticas, en el mismo lugar. */
-.solapas > div > span { display: none; } .solapas > div > div { display: grid; grid-template-columns: 1fr 1fr; }
+.solapas > div > span { display: none; } .solapas > div > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
 .tabla { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .tabla :is(th, td) { padding: 6px 0; } .tabla tbody tr { border-top: 1px solid var(--line); }
 .tabla thead th { padding-top: 0; text-align: right; font-size: 13px; font-weight: 600; color: var(--dim); }

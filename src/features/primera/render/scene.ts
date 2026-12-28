@@ -5,7 +5,7 @@
 import { COLS, FILAS, Huellas, PISADO } from './huellas.ts';
 import { Laid, LAY, LET, POSADA } from './caida.ts';
 import { ALCANZA, GOLPE } from './patada.ts';
-import { framing, type P3, type Spot } from './encuadre.ts';
+import { Grua, framing, type P3, type Spot } from './encuadre.ts';
 import { APOYA, DROP, dropBall, type Blow, type Match, type Side } from '../match/core.ts';
 import type { Juez } from '../match/arbitro.ts';
 import type { Sport } from '../data/model.ts';
@@ -20,7 +20,7 @@ import { gfs, GVS, POOL } from './cancha.ts';
 import { BRUMA, EMPAPA, FRIO, Lluvia, MANCHA, MOJADO, nublado, TAPADO } from './lluvia.ts';
 import { Sheet } from './lienzo.ts';
 import { clothGrain, GRAIN, turfGrain } from './materia.ts';
-import { cfs, CVS, paintCrowd } from './publico.ts';
+import { AFS, AVS, BANDERA, cfs, CVS, LEYENDAS, LOCAL, NADIE, paintCrowd, paintSigns, PIEL, ROPA, TRAPO, VISITA } from './publico.ts';
 import { KNIT, TOWERS, Wear, worn } from './tela.ts';
 import { crane, precinct, scaffold, type Edges, type Pen, type Sign, type Area, type Place } from './predio.ts';
 import { batches, beam, contrast, dressOf, ident, judgeDress, keeperDress, move, mul, rotY, rotZ, scale, STRIDE, type Batches, type Dress, type M4, type MeshId, type RGB, type View } from './figure.ts';
@@ -39,7 +39,7 @@ export function snap(m: Match): Frame {
     const h = m.bodies[m.ball.holder], loose = h && h.anim === 'drop' && h.at < DROP ? dropBall(h) : null; // en el drop ya no la tiene en las manos
     const p = m.sport === 'rugby' ? (m as unknown as { pass: { from: number; T: number; y0?: number } | null }).pass : null, thrown = p && p.y0 === undefined && m.ball.holder < 0 ? { from: p.from, fly: p.T } : null; // la que levanta del piso sale de donde está
     return {
-        views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: lookOf(b.p), name: b.p.last, gk: b.pos === 'AR' })),
+        views: m.bodies.filter((b) => b.out <= 0).map((b) => ({ i: b.i, team: b.team, slot: b.slot, dorsal: m.dorsal(b), num: m.bodies.length < 20 ? SEVEN_BUILD[b.slot] : b.num, x: b.x, z: b.z, dir: b.dir, vx: b.vx, vz: b.vz, anim: b.anim, at: b.at, phase: b.phase, lift: b.lift, side: b.side * (Math.cos(b.dir) < 0 ? -1 : 1), tie: b.tie, how: b.how, hug: b.hug, fue: b.fue, out: 0, look: lookOf(b.p), name: b.p.last, gk: b.pos === 'AR' })),
         ball: { x: m.ball.x, y: m.ball.y, z: m.ball.z, vx: m.ball.vx, vy: m.ball.vy, vz: m.ball.vz, holder: loose ? -1 : m.ball.holder, ...loose, ...thrown },
     };
 }
@@ -90,7 +90,7 @@ in vec3 N, O, P; flat in vec4 A, B; out vec4 C;
 uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark, lamp, haze, dusk;${ROOF}
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void main(){
-  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)); return; }
+  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)*(dark < .15 ? .78 : 1.)); return; } // al sol, la sombra igual recibe cielo
   if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
   vec3 c = A.rgb; float m = A.w, own = 1.;
   // El vidrio de los palcos: ventanas parejas, algunas con luz.
@@ -103,7 +103,7 @@ void main(){
   float d = max(dot(nn,L),0.), h = nn.y*.5+.5;
   vec3 S = sun*(1.-.85*roof(P,L))*own;
   if (m < .5) c *= .97+.06*h2(floor(P.xz*2.)+floor(P.y*3.));
-  vec3 lit = c * (amb*(.5+.6*h)*own + S*(d*.95));
+  vec3 lit = c * (amb*mix(vec3(.5,.52,.47), vec3(1.1), h)*own + S*(d*.95)); // de abajo llega el rebote del pasto
   lit += S * pow(1.-max(dot(nn,V),0.),3.) * .16 * h;
   lit += S * pow(max(dot(reflect(-L,nn),V),0.),18.) * .1;
   C = vec4(mix(lit*dusk, fog, smoothstep(70., 260., length(eye-P)*haze)*.75), 1.);
@@ -131,7 +131,7 @@ uniform vec3 L, sun, amb, eye, fog; uniform float shadow, dark, fine; uniform sa
 vec4 t(int k){ return texelFetch(bones, ivec2(${BONES * 3}+k, I), 0); }
 float el(vec2 p, vec2 r){ return length(p/r); }
 void main(){
-  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)); return; }
+  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)*(dark < .15 ? .78 : 1.)); return; } // al sol, la sombra igual recibe cielo
   if (shadow > .5) { C = vec4(0.,.02,.05,dark); return; }
   vec4 A = t(0), B = t(1), S = t(4), H = t(5); int r = int(R+.5);
   vec3 c = S.rgb, nn = normalize(N); float gloss = .1, warm = 0., cloth = 0., ao = 1., side = abs(O.z);
@@ -262,7 +262,7 @@ void main(){
   if (only > .5 && r != ${PART.shirt}) discard; // la camiseta sola, para los menús
   vec4 X = r == 0 || (r > 5 && r < 9) ? texture(skin, U.xy) : vec4(1.);
   if ((r == ${PART.hair} || r == ${PART.brow}) && X.a < .4) discard;
-  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)); return; }
+  if (shadow > 1.5) { C = vec4(max(1.-N.x*dark, 0.)*(dark < .15 ? .78 : 1.)); return; } // al sol, la sombra igual recibe cielo
   if (abs(shadow) > .5) { C = vec4(0.,.02,.05,dark); return; }
   vec4 A = t(0), B = t(1), S = t(4), H = t(5), T = t(6);
   vec3 c = S.rgb, nn = normalize(N); if (!gl_FrontFacing) nn = -nn;
@@ -329,10 +329,10 @@ ${play ? worn(PART) : `  if (cloth > 0.) {
 `}  vec3 V = normalize(eye-P); float raw = dot(nn,L), d = max(mix(raw, (raw+.3)/1.3, warm*.6), 0.)*mix(1., ao, .45), h = nn.y*.5+.5, v = max(dot(nn,V),0.);
   // Lo que el propio cuerpo, o el de al lado, le tapa a la luz.
   float open = 1.-.88*roof(P,L);
-  if (self > .5 && open > .05) { vec3 g = (LM*vec4(P+normalize(N)*.03,1.)).xyz*.5+.5; if (all(lessThan(abs(g-.5), vec3(.49)))) { float s = 0., e = .7/float(textureSize(smap,0).x); for (int i=0;i<4;i++) s += texture(smap, vec3(g.xy+e*(vec2(i&1,i>>1)*2.-1.), g.z-.0007)); open *= mix(.18, 1., s*.25); } }
+  if (self > .5 && open > .05) { vec3 g = (LM*vec4(P+normalize(N)*.03,1.)).xyz*.5+.5; if (all(lessThan(abs(g-.5), vec3(.49)))) { float s = 0., e = 1.25/float(textureSize(smap,0).x); for (int i=0;i<4;i++) s += texture(smap, vec3(g.xy+e*(vec2(i&1,i>>1)*2.-1.), g.z-.0007)); open *= mix(.18, 1., s*.25); } }
   vec3 sun = sun*open, side = vec3(0.);
   ${play ? TOWERS : ''}
-  vec3 lit = c * (amb*(.4+.66*h)*(.25+.75*ao) + sun*d*.98 + side);
+  vec3 lit = c * (amb*mix(vec3(.42,.46,.36), vec3(1.06), h)*(.25+.75*ao) + sun*d*.98 + side);
   lit += c*vec3(.35,.1,.05)*warm*smoothstep(.0,.3,d)*(1.-smoothstep(.3,.75,d))*.45;
   lit += sun * pow(1.-v,4.) * .16 * h * ao + sun * pow(max(dot(normalize(L+V),nn),0.),sharp) * gloss * ao;
   C = vec4(mix(lit, fog, smoothstep(70., 260., length(eye-P))*.75), ${play ? 'shadow > .1 ? exp(-max(P.y,0.)*.8) : 1.' : '1.'});
@@ -349,28 +349,23 @@ float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(
 void main(){
   vec3 d = normalize(ff+rr*u.x+uu*u.y); if (wet > .5) d.y = abs(d.y);
   if (d.y < -.01) { C = vec4(mix(fog, vec3(.13,.17,.18), clamp(-d.y*9.,0.,1.)),1.); return; }
-  float k = max(d.y,0.), g = max(dot(d,L),0.); vec3 c = mix(fog, top, pow(min(k*1.5,1.),.6));
+  float k = max(d.y,0.), g = max(dot(d,L),0.); float to = dot(d.xz,L.xz)/max(length(L.xz),.01); vec3 c = mix(mix(mix(fog,top,.3*(1.-night)), fog, smoothstep(-.7,.7,to)), top, pow(min(k*1.5,1.),.6)); // del lado del sol, el horizonte es más claro
+  if (night > .5) c += vec3(.045,.055,.075)*exp(-k*7.); // el resplandor del estadio en el aire
 ${gris || `  c += sun*(pow(g,6.)*.16 + pow(g,60.)*.3)*(1.-night);
   // Nubes: una sola capa que se aleja hacia el horizonte.
   vec2 q = d.xz/(k+.12)*1.1 + time*.004; float n = ns(q)*.5+ns(q*2.1+4.)*.27+ns(q*4.3+9.)*.15+ns(q*9.1)*.08, m = smoothstep(.5,.78,n)*smoothstep(.0,.14,k);
   float lit = clamp((n-(ns(q+L.xz*.25)*.5+ns((q+L.xz*.25)*2.1+4.)*.27+.12))*2.2+.62, 0., 1.);
   c = mix(c, mix(fog*.62+top*.12, vec3(.55)+sun*.45, lit)*(night > .5 ? .13 : 1.), m*(night > .5 ? .7 : .85));
 `}  if (wet > .5) { C = vec4(c,1.); return; } // en el reflejo, sin estrellas ni ciudad
-${gris ? '' : `  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(floor(z)))*smoothstep(.42,.1,length(fract(z)-.5))*(1.-m)*.5; }
+${gris ? '' : `  if (night > .5) { vec2 z = d.xz/(k+.3)*60.; c += step(.9965, h(floor(z)))*smoothstep(.3,.05,length(fract(z)-.5))*(1.-m)*.16; }
 `}  // La ciudad, lejos.
   float az = atan(d.z,d.x)*42., b = floor(az), t = .012+.05*pow(h(vec2(b,1.)),3.)+.012*h(vec2(floor(az*3.),2.));
-  if (d.y < t) { vec3 e = mix(fog*.72, top*.5+.04, .35)*(.86+.2*h(vec2(b,5.))); vec2 w = vec2(az*9., d.y*420.); c = e*(night > .5 ? .5 : 1.) + (night > .5 ? step(.8, h(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*vec3(1.,.75,.42)*.5 : vec3(0.)); }
+  if (d.y < t) { vec3 e = mix(fog*.72, top*.5+.04, .35)*(.86+.2*h(vec2(b,5.))); vec2 w = vec2(az*9., d.y*420.); c = e*(night > .5 ? .5 : 1.) + (night > .5 ? step(.8, h(floor(w)))*step(.3,fract(w.x))*step(.35,fract(w.y))*vec3(1.,.8,.55)*.28 : vec3(0.)); }
   C = vec4(c,1.);
 }`;
 const SFS = sfs();
 /** Los carteles: una sola textura con ocho leyendas. Las últimas cuatro son del juego, no de una marca. */
 export const LEMAS: [string, string][] = [['Tercer tiempo', '#0f5c3a'], ['Respeto al árbitro', '#f2c230'], ['El club es tu casa', '#8f1d2c'], ['Jugá limpio', '#1d4f91']];
-const AVS = `#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec2 uv; uniform mat4 VP; out vec2 u; out vec3 P; void main(){ u=uv; P=p; gl_Position=VP*vec4(p,1.); }`;
-const AFS = `#version 300 es
-precision highp float; in vec2 u; in vec3 P; out vec4 C; uniform sampler2D ads; uniform vec3 lit, fog, eye; uniform float haze;
-void main(){ C = vec4(mix(texture(ads,u).rgb*lit, fog, smoothstep(70.,260.,length(eye-P)*haze)*.75),1.); }`;
-
 export function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
     const p = gl.createProgram()!;
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as [number, string][]) {
@@ -429,9 +424,12 @@ const GEO: Record<MeshId, () => Geo> = {
 
 /* ---------- escena ---------- */
 export interface Light { L: [number, number, number]; sun: RGB; amb: RGB; fog: RGB; top: RGB }
-const DAY: Light = { L: [0.46, 0.7, 0.5], sun: [1.3, 1.17, 0.94], amb: [0.56, 0.63, 0.74], fog: [0.74, 0.84, 0.92], top: [0.2, 0.44, 0.78] };
-const DUSK: Light = { L: [-0.52, 0.46, 0.6], sun: [1.5, 1.0, 0.62], amb: [0.54, 0.56, 0.7], fog: [0.95, 0.68, 0.5], top: [0.22, 0.3, 0.55] };
+const DAY: Light = { L: [0.46, 0.7, 0.5], sun: [1.38, 1.26, 1.04], amb: [0.6, 0.67, 0.78], fog: [0.74, 0.84, 0.92], top: [0.2, 0.44, 0.78] };
+const DUSK: Light = { L: [-0.52, 0.46, 0.6], sun: [1.52, 1.12, 0.76], amb: [0.53, 0.59, 0.73], fog: [0.9, 0.73, 0.61], top: [0.24, 0.35, 0.58] };
 const NIGHT: Light = { L: [0.62, 0.8, 0.55], sun: [1.22, 1.22, 1.2], amb: [0.58, 0.61, 0.68], fog: [0.07, 0.1, 0.19], top: [0.015, 0.025, 0.07] };
+
+/** Cómo expone la cámara a cada hora: exposición por balance de blancos, y el color del aire. */
+const TOMA: Record<'dia' | 'tarde' | 'noche', [RGB, RGB]> = { dia: [[1.13, 1.11, 1.1], [0.74, 0.82, 0.9]], tarde: [[1.07, 1.08, 1.13], [0.82, 0.74, 0.7]], noche: [[1.12, 1.11, 1.13], [0.2, 0.24, 0.31]] };
 
 export type Quality = 'alta' | 'media' | 'baja';
 /** Qué se dibuja en cada nivel. `scale` es el tope de píxeles por punto de pantalla. */
@@ -447,9 +445,11 @@ export function density(cv: HTMLCanvasElement, top: number): number {
 }
 /** Con cuántos segundos de anticipación se abre la cámara para una patada que sube. */
 const AHEAD = 0.9;
-export type CamId = 'tv' | 'baja' | 'opuesta' | 'esquina' | 'detras' | 'frente' | 'hombro' | 'aerea';
+/** Cuánto acompaña el ojo del teleobjetivo a la jugada a lo largo de la cancha: el resto lo hace girando. */
+const RIEL = 0.74;
+export type CamId = 'tv' | 'baja' | 'opuesta' | 'esquina' | 'detras' | 'frente' | 'hombro' | 'aerea' | 'tele';
 /** `dir` es hacia dónde mira: fijo, o según para dónde ataca tu equipo ('ataque' y 'contra'). */
-interface CamDef { id: CamId; label: string; hint: string; dir: [number, number] | 'ataque' | 'contra'; /** Cambia de rincón con el entretiempo: los palos del fondo son siempre los que atacás. */ turn?: boolean; d: number; h: number; ahead: number; fov: number; follow: number }
+interface CamDef { id: CamId; label: string; hint: string; dir: [number, number] | 'ataque' | 'contra'; /** Cambia de rincón con el entretiempo: los palos del fondo son siempre los que atacás. */ turn?: boolean; d: number; h: number; ahead: number; fov: number; follow: number; /** Teleobjetivo: el ojo queda lejos y casi quieto, y lo que cambia es el lente. Son los metros de alto que entran en la imagen. */ alto?: number }
 export const CAMERAS: CamDef[] = [
     { id: 'tv', label: 'Transmisión', hint: 'Desde la tribuna, como en la tele.', dir: [0, -1], d: 31, h: 13.6, ahead: 4.5, fov: 0.5, follow: 0.72 },
     { id: 'baja', label: 'Al ras', hint: 'Desde la línea de touch, bien cerca.', dir: [0, -1], d: 17, h: 4.6, ahead: 3, fov: 0.62, follow: 0.94 },
@@ -459,6 +459,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'frente', label: 'De frente', hint: 'Tu equipo viene hacia la cámara.', dir: 'contra', d: 18, h: 8, ahead: 4, fov: 0.62, follow: 1 },
     { id: 'hombro', label: 'Al hombro', hint: 'Pegada al que lleva la pelota.', dir: 'ataque', d: 7.4, h: 3.3, ahead: 7, fov: 0.8, follow: 1 },
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
+    { id: 'tele', label: 'Teleobjetivo', hint: 'De lo alto y de lejos, siguiendo la jugada con el lente.', dir: [0, -1], d: 66, h: 27, ahead: 4, fov: 0.31, follow: 0.5, alto: 22 },
 ];
 export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean; /** De qué costado del scrum está el nueve: la cámara va atrás de él. */ nine?: number } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
 
@@ -485,9 +486,9 @@ export class Scene {
     quality: Quality;
     /** Hacia dónde mira la cámara sobre el piso: los controles se mueven según esto. */
     fwd: [number, number] = [0, -1];
-    hype = 0;
+    hype = 0; /** Quién festeja: 0 el local, 1 la visita, -1 toda la tribuna. */ goza: 0 | 1 | -1 = -1; private led = false;
     /** Los que miran, dibujados aparte. */ private crowd: Prog;
-    private signs: Prog; private signsTex: WebGLTexture; private signsMesh: { g: Group; vao: WebGLVertexArrayObject; n: number }[]; private bright = false; /** Se está mirando el estadio: no se esconde ninguna tribuna. */ private flying = false; private solo: Place | null = null; private outside: boolean; private board: { vao: WebGLVertexArrayObject; buf: WebGLBuffer; n: number } | null = null; private turf = 1;
+    private signs: Prog; private signsTex: WebGLTexture; private signsMesh: { g: Group; vao: WebGLVertexArrayObject; n: number; /** Dónde empieza el reflejo en el pasto. */ piso: number }[]; private bright = false; private dusk = false; /** Se está mirando el estadio: no se esconde ninguna tribuna. */ private flying = false; private solo: Place | null = null; private outside: boolean; private board: { vao: WebGLVertexArrayObject; buf: WebGLBuffer; n: number } | null = null; private turf = 1;
     private names: WebGLTexture; private namesCv = document.createElement('canvas'); private cells = new Map<string, number>();
     private post: Post; private smap: { f: WebGLFramebuffer; t: WebGLTexture; n: number } | null = null; private roofs = new Float32Array(8);
     /** La máscara de sombras, el reflejo del piso mojado y el grano del pasto. */ private cast: Sheet; private mir: Sheet; private grain: WebGLTexture;
@@ -544,8 +545,8 @@ export class Scene {
         this.nums = this.texture(paintNumbers(), true); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.texture(paintCrowd(), true, true)); gl.activeTexture(gl.TEXTURE0);
         this.namesCv.width = 1024; this.namesCv.height = 1024; this.names = this.texture(this.namesCv, true);
         const [A, B] = m.teams;
-        this.signsTex = this.texture(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])]), true);
-        this.signsMesh = signGeo(m.sport).map(({ g, v }) => ({ g, ...this.sheet(v) }));
+        this.signsTex = this.texture(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])], contrast, TIER[opt.quality].near ? 1 : 0.5), true);
+        this.signsMesh = signGeo(m.sport).map(({ g, v, piso }) => ({ g, piso, ...this.sheet(v) }));
         this.build(m);
     }
     /** Triángulos con su lugar en la textura de los carteles. */
@@ -561,7 +562,7 @@ export class Scene {
         const base = hour === 'noche' ? NIGHT : hour === 'tarde' ? DUSK : DAY;
         const green = A.ground?.turf ?? st, sown = A.ground?.site?.at === 'pasto' ? A.ground.site.done * 0.85 : 0, soon = GRADE.find((q) => q > green) ?? 5; this.turf = (TURF[green - 1] ?? 1) * (1 - sown) + (TURF[soon - 1] ?? 1) * sown; // con la obra en marcha, el pasto va creciendo
         const glow = hour === 'noche' ? [0.74, 0.84, 0.94, 1, 1.05][(A.ground?.lights ?? st) - 1] ?? 1 : 1; // con pocas luces, la noche se juega más oscura
-        this.light = { ...base, L: unit(base.L), sun: base.sun.map((v) => v * glow) as RGB, amb: base.amb.map((v) => v * (0.5 + glow * 0.5)) as RGB }; this.bright = hour === 'noche'; this.roofs.fill(0);
+        this.light = { ...base, L: unit(base.L), sun: base.sun.map((v) => v * glow) as RGB, amb: base.amb.map((v) => v * (0.5 + glow * 0.5)) as RGB }; this.bright = hour === 'noche'; this.led = st >= LED; this.dusk = hour === 'tarde'; this.roofs.fill(0);
         if (this.rain) this.light = nublado(this.light, this.bright);
         // De día, las tribunas con techo le hacen sombra a la cancha. Con el cielo tapado, no.
         if (!this.bright && !this.rain) roofsOf(this.sport, st, more).filter(([x, z]) => x * this.light.L[0] + z * this.light.L[2] > 0.05).slice(0, 2).forEach((r, i) => this.roofs.set(r, i * 4));
@@ -571,7 +572,7 @@ export class Scene {
         this.statics = [];
         const boards: Sign[] = [], all = stadium(this.sport, st, [A.kit.a, A.kit.b], [B.kit.a, B.kit.b], TIER[this.quality].crowd, A.ground, this.outside ? boards : undefined, this.solo);
         if (this.board) { gl.deleteVertexArray(this.board.vao); gl.deleteBuffer(this.board.buf); this.board = null; }
-        if (boards.length) this.board = this.sheet(boards.flatMap((q) => { const p = (a: number, b: number) => [q.x + q.dir * a * q.w * 0.5, q.y + b * q.h * 0.5, q.z, (a + 1) / 2, (b > 0 ? 0.02 : 0.98) / 8]; return [p(-1, -1), p(1, -1), p(1, 1), p(-1, -1), p(1, 1), p(-1, 1)].flat(); }));
+        if (boards.length) this.board = this.sheet(boards.flatMap((q) => { const p = (a: number, b: number) => [q.x + q.dir * a * q.w * 0.5, q.y + b * q.h * 0.5, q.z, (a + 1) / 2, (b > 0 ? 0.02 : 0.98) / LEYENDAS]; return [p(-1, -1), p(1, -1), p(1, 1), p(-1, -1), p(1, 1), p(-1, 1)].flat(); }));
         for (const g of Object.keys(all) as Group[]) for (const id of Object.keys(all[g]) as MeshId[]) { const b = all[g][id]; if (b.n) { const k = this.mesh(id, b.data.subarray(0, b.n * STRIDE)); this.statics.push({ id, vao: k.vao, buf: k.buf, n: k.n, count: b.n, g }); } }
     }
     /** El cuerpo con modelo, en el detalle pedido o el que haya bajado. */
@@ -701,13 +702,15 @@ export class Scene {
     private judge!: Dress;
     /** Hace cuánto que se festeja. */
     private joy = 0;
+    /** El peso de la cámara de lejos. */
+    private get riel() { return (this.grua ??= new Grua()); } private grua?: Grua;
     private camera(f: Frame, cam: CamAsk, dt: number, time: number, replay: boolean) {
         const W = this.canvas.width, H = this.canvas.height, asp = W / H, rugby = this.sport === 'rugby';
         const b = f.ball, def = CAMERAS.find((q) => q.id === cam.id) ?? CAMERAS[0];
         let e: number[], l: number[], fov = 0.5, snapTo = this.first, k = 4; this.flying = !!cam.fly;
         let fw: [number, number] = def.dir === 'ataque' ? [cam.attack, 0] : def.dir === 'contra' ? [-cam.attack, 0] : def.turn ? [def.dir[0] * cam.attack, def.dir[1]] : def.dir;
         // En vertical se ve menos ancho: se aleja y se abre.
-        const tall = asp < 1 ? 1.35 : asp > 1.9 ? 0.94 : 1;
+        const tall = asp < 1 ? 1.35 : asp > 1.9 ? 0.94 : 1, tele = def.alto && (cam.mode === 'tv' || (cam.mode === 'set' && !cam.at?.nine)) && !cam.fly && !replay ? def.alto * cam.zoom * (asp > 1.9 ? 0.84 : 1) * (rugby ? 1 : 0.9) : 0, lente = (alto: number) => 2 * Math.atan(alto / 2 / Math.hypot(def.d, def.h));
         if (cam.mode !== 'joy') this.joy = 0;
         if (cam.fly) {
             e = [...cam.fly.eye]; l = [...cam.fly.look]; fov = cam.fly.fov; k = 9;
@@ -727,16 +730,21 @@ export class Scene {
         } else if (cam.mode === 'set' && cam.at?.nine && cam.id !== 'aerea') {
             // Se arma el scrum: por encima del hombro del que la mete, a la altura de los ojos.
             const c = cam.at, s = fw[1] ? -Math.sign(fw[1]) : cam.at.nine; /* Siempre del lado de la cámara elegida: si no, al abrirse se da vuelta la cancha. */ e = [c.x + c.dx * 0.8, 2.05, c.z + s * 4.5]; l = [c.x, 0.85, c.z - s * 0.6]; fov = 0.66; k = 5;
+        } else if (tele && cam.mode === 'set' && cam.at) {
+            // Scrum y line con el teleobjetivo: no se mueve de su lugar, cierra el lente.
+            const c = cam.at; e = [c.x * RIEL, def.h, c.z * def.follow - fw[1] * def.d]; l = [c.x, 1, c.z + fw[1]]; fov = lente(tele * (c.near ? 0.6 : 0.74)); k = 1.9;
         } else if (cam.mode === 'set' && cam.at) {
             // Scrum y line: la cámara elegida, pero encima de la jugada.
             const c = cam.at, up = cam.id === 'aerea', d = up ? 8 : c.near ? 14 : 18.5, h = up ? (c.near ? 18 : 23) : c.near ? 5.6 : 8; e = [c.x - fw[0] * d, h, c.z - fw[1] * d]; l = [c.x + fw[0], 1, c.z + fw[1]]; fov = 0.56;
         } else {
             // En hockey, detrás y defendiendo, hace falta ver a las que vienen: más lejos y centrada en la bocha.
-            const wide = !rugby && cam.defend && def.id === 'detras', near = cam.zoom * tall * (rugby ? 1 : 0.9) * (cam.tight ? 0.76 : 1) * (wide ? 1.3 : 1), lead = Math.max(-3.5, Math.min(3.5, b.vx * 0.25)), mx = rugby ? 57 : 45;
+            const wide = !rugby && cam.defend && def.id === 'detras', near = tele ? 1 : cam.zoom * tall * (rugby ? 1 : 0.9) * (cam.tight ? 0.76 : 1) * (wide ? 1.3 : 1), lead = tele ? Math.max(-7, Math.min(7, b.vx * 0.72)) : Math.max(-3.5, Math.min(3.5, b.vx * 0.25)), mx = rugby ? 57 : 45;
             const x = Math.max(-mx, Math.min(mx, b.x + (fw[0] ? 0 : lead))), z = b.z * def.follow, d = def.d * near, h = def.h * near;
-            e = [(fw[0] ? x : x * 0.94) - fw[0] * d, h, z - fw[1] * d]; l = [x + fw[0] * (wide ? 3 : def.ahead), def.id === 'hombro' || def.id === 'baja' ? 1.1 : 0, z + fw[1] * def.ahead];
+            e = [(fw[0] ? x : x * (tele ? RIEL : 0.94)) - fw[0] * d, h, z - fw[1] * d]; l = [x + fw[0] * (wide ? 3 : def.ahead), def.id === 'hombro' || def.id === 'baja' ? 1.1 : 0, z + fw[1] * def.ahead];
             // Un paso a la derecha: los botones no tapan al compañero de ese lado.
             if (rugby && def.id === 'detras') for (const v of [e, l]) v[2] += fw[0] * 1.8; fov = def.fov; k = cam.id === 'hombro' ? 7 : 3.6;
+            // El lente abre cuando la jugada corre y cierra cuando se frena o se arma un ruck.
+            if (tele) { fov = lente(tele * (0.96 + 0.2 * Math.min(1, Math.hypot(b.vx, b.vz) / 9)) * (cam.tight ? 0.9 : 1)); k = 2.2; }
             const flying = rugby && b.holder < 0 && (b.y > 3.5 || (b.vy > 5 && Math.hypot(b.vx, b.vz) > 6)), aim = flying ? null : cam.aim ?? null;
             this.air += ((flying || aim ? 1 : 0) - this.air) * (1 - Math.exp(-dt * (aim ? 3 : flying ? 1.5 : 2.4)));
             const gk = cam.duel === undefined ? undefined : f.views.find((v) => v.gk && v.team !== cam.duel), me = f.views.find((v) => v.i === cam.me);
@@ -760,14 +768,14 @@ export class Scene {
             }
             if (flying || aim) {
                 // Patada en el aire o por salir: la cámara se aleja, sin girar, hasta que entran el que manejás, la pelota y el lugar donde cae. Si no alcanza, el jugador no se pierde nunca.
-                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), to = aim ?? { x: b.x + b.vx * t, z: b.z + b.vz * t }, open = asp < 1 ? fov * 1.25 : fov;
+                const t = Math.min(4, (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 19.6 * b.y))) / 9.8), to = aim ?? { x: b.x + b.vx * t, z: b.z + b.vz * t }, open = asp < 1 ? fov * 1.25 : tele ? (fov += (fov * 1.4 - fov) * this.air) : fov;
                 const spots: Spot[] = [{ at: [Math.max(-62, Math.min(62, to.x)), 0, Math.max(-39, Math.min(39, to.z))], edge: [0.9, 0.86, 0.8] }, { at: [b.x, b.y, b.z], edge: [0.92, 0.9, 0.86] }];
                 // Subiendo, la cámara va adelante de la pelota: si la siguiera, se le escaparía por arriba.
                 if (b.vy > 0 && !aim) { const n = Math.min(AHEAD, b.vy / 9.8); spots.push({ at: [b.x + b.vx * n, b.y + (b.vy - 4.9 * n) * n, b.z + b.vz * n], edge: [0.92, 0.9, 0.86] }); }
                 if (me) for (const y of [0, 2.1]) spots.push({ at: [me.x, y, me.z], fixed: true, edge: [0.8, 0.78, 0.62] });
                 // Si justo quedó afuera (te tocó uno que estaba lejos), llega más rápido.
                 const late = !this.first && framing(this.eye as P3, this.look as P3, this.fov, asp, spots.filter((q) => q.fixed), 0).some((v) => Math.abs(v) > 0.05); if (late) this.air += (1 - this.air) * (1 - Math.exp(-dt * 8));
-                const by = framing(e as P3, l as P3, open, asp, spots, asp < 1 ? 110 : 82); for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i] * this.air;
+                const by = framing(e as P3, l as P3, open, asp, spots, tele ? 150 : asp < 1 ? 110 : 82); for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i] * this.air;
                 k = late ? 6.5 : aim ? 3.2 : 2.6;
             } else if (b.y > 5) { l[1] += (b.y - 5) * 0.35; fov += Math.min(0.08, (b.y - 5) * 0.02); }
         }
@@ -778,10 +786,12 @@ export class Scene {
         if (tag !== this.last || Math.hypot(this.eye[0] - e[0], this.eye[1] - e[1], this.eye[2] - e[2]) > 45) snapTo = snapTo || !cam.fly;
         this.last = tag;
         const q = snapTo ? 1 : 1 - Math.exp(-dt * k);
-        for (let i = 0; i < 3; i++) { this.eye[i] += (e[i] - this.eye[i]) * q; this.look[i] += (l[i] - this.look[i]) * q; }
+        // El teleobjetivo tiene peso: arranca y frena de a poco. Las demás van como siempre.
+        const pesa = tele && !snapTo; if (pesa) this.fov = this.riel.paso(this.eye, this.look, this.fov, e, l, asp < 1 ? fov * 1.25 : fov, dt, k * 1.55); else this.riel.quieta();
+        if (!pesa) for (let i = 0; i < 3; i++) { this.eye[i] += (e[i] - this.eye[i]) * q; this.look[i] += (l[i] - this.look[i]) * q; }
         const fx = this.face[0] + (f0[0] / fl - this.face[0]) * q, fz = this.face[1] + (f0[1] / fl - this.face[1]) * q, n = Math.hypot(fx, fz);
         this.face = n > 0.05 ? [fx / n, fz / n] : [f0[0] / fl, f0[1] / fl];
-        this.fov += ((asp < 1 ? fov * 1.25 : fov) - this.fov) * q; this.first = false;
+        if (!pesa) this.fov += ((asp < 1 ? fov * 1.25 : fov) - this.fov) * q; this.first = false;
         const hit = cam.blow, push = hit && !replay && cam.shake > 0 ? hit.v * hit.v * Math.exp(-hit.t * 9) : 0; // el golpe empuja la cámara para el lado del choque y la acerca
         const sh = cam.shake * 0.12, ey = [this.eye[0] + Math.sin(time * 61) * sh + (hit?.dx ?? 0) * push * 0.45, this.eye[1] + Math.cos(time * 53) * sh - push * 0.12, this.eye[2] + (hit?.dz ?? 0) * push * 0.45];
         return { VP: mul(perspective(this.fov * (1 - push * 0.07), asp, this.flying ? 1 : 0.5, this.flying ? 4000 : 420), lookAt(ey, this.look)), ey, asp };
@@ -836,8 +846,8 @@ export class Scene {
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.nums);
         const P = this.main, D = this.skinned ?? this.body, parts = ['limb', 'ball', 'box'] as MeshId[], outside = this.outside && this.flying, haze = outside ? 0.42 : this.rain ? BRUMA : 1; // de lejos, sin tanta bruma
         // De noche alumbran varias torres, cada una con su parte; de día, el sol solo.
-        const lamps = this.lamps.slice(0, tier.shadows), parted = this.bright ? (lamps.length > 2 ? [0.62, 0.23, 0.15, 1] : [0.66, 0.34, 0, 1]) : [1, 0, 0, 0], other = (i: number) => this.lamps[i] ?? li.L;
-        const lights = (g: Prog) => { gl.uniform4fv(g.u('lampw'), parted); gl.uniform3fv(g.u('L2'), other(1)); gl.uniform3fv(g.u('L3'), other(2)); gl.uniform3f(g.u('spread'), rugby ? 0.0125 : 0.016, rugby ? 0.0165 : 0.021, this.bright && !outside ? 1 : 0); };
+        const lamps = this.lamps.slice(0, tier.shadows), parted = this.bright ? (lamps.length > 2 ? [0.5, 0.28, 0.22, 1] : [0.6, 0.4, 0, 1]) : [1, 0, 0, 0], other = (i: number) => this.lamps[i] ?? li.L;
+        const lights = (g: Prog) => { gl.uniform4fv(g.u('lampw'), parted); gl.uniform3fv(g.u('L2'), other(1)); gl.uniform3fv(g.u('L3'), other(2)); gl.uniform3f(g.u('spread'), rugby ? 0.0125 : 0.016, rugby ? 0.0165 : 0.021, this.bright && !outside ? 0.6 : 0); };
         for (const g of [P, D]) {
             gl.useProgram(g.p);
             gl.uniformMatrix4fv(g.u('VP'), false, VP); gl.uniform3fv(g.u('L'), li.L); gl.uniform3fv(g.u('sun'), li.sun); gl.uniform3fv(g.u('amb'), li.amb);
@@ -875,9 +885,9 @@ export class Scene {
         // La tribuna desde donde se filma no se dibuja, y la que queda a la espalda tampoco.
         const hidden = (g: Group) => { const [ox, oz] = OUT[g]; if (this.flying) return !!this.solo && this.solo !== 'estadio' && !!(ox || oz) && g !== this.solo; return !!(ox || oz) && (this.eye[0] * ox + this.eye[2] * oz > (ox ? X : Z) || (vx * ox + vz * oz) / vl < -0.7); };
         // De noche las torres apuntan a la cancha: las tribunas quedan en penumbra. De día, el cemento lleno de gente también oscurece.
-        const shady = outside || this.flying ? 1 : this.bright ? 0.56 : 0.74;
+        const shady = outside || this.flying ? 1 : this.bright ? 0.64 : 0.78;
         const fans = (M: M4) => {
-            const Q = this.crowd; gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u('VP'), false, M); gl.uniform1i(Q.u('crowd'), 10); gl.uniform1f(Q.u('time'), time); gl.uniform1f(Q.u('hype'), this.hype); gl.uniform1f(Q.u('night'), this.bright && shady < 1 ? 1 : 0); gl.uniform1f(Q.u('haze'), haze);
+            const Q = this.crowd; gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u('VP'), false, M); gl.uniform1i(Q.u('crowd'), 10); gl.uniform1f(Q.u('time'), time); gl.uniform1f(Q.u('hype'), this.hype); gl.uniform1f(Q.u('goza'), this.goza); gl.uniform1f(Q.u('night'), this.bright && shady < 1 ? 1 : 0); gl.uniform1f(Q.u('haze'), haze);
             gl.uniform3fv(Q.u('eye'), ey); gl.uniform3fv(Q.u('L'), li.L); gl.uniform3fv(Q.u('sun'), li.sun); gl.uniform3fv(Q.u('amb'), li.amb); gl.uniform3fv(Q.u('fog'), li.fog); gl.uniform4fv(Q.u('roofs'), this.roofs); lights(Q);
             for (const s of this.statics) if (s.id === 'fan' && !hidden(s.g)) { gl.bindVertexArray(s.vao); gl.drawElementsInstanced(gl.TRIANGLES, s.n, gl.UNSIGNED_SHORT, 0, s.count); }
         };
@@ -885,7 +895,11 @@ export class Scene {
             const Q = this.signs, k = this.bright ? (shady < 1 ? [0.78, 0.78, 0.76] : [1, 1, 1]) : [0, 1, 2].map((i) => Math.min(1, li.amb[i] * 0.55 + li.sun[i] * 0.38));
             gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u('VP'), false, M); gl.uniform3fv(Q.u('lit'), k); gl.uniform3fv(Q.u('fog'), li.fog); gl.uniform3fv(Q.u('eye'), ey); gl.uniform1f(Q.u('haze'), haze); gl.uniform1i(Q.u('ads'), 0);
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.signsTex);
-            for (const q of this.signsMesh) if (!hidden(q.g)) { gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.n); }
+            // Los estadios tienen carteles con luz propia; las canchas chicas, chapas pintadas.
+            const glow = !this.led ? 0 : this.bright ? 1.45 : 1.12; gl.uniform1f(Q.u('led'), glow); gl.uniform1f(Q.u('time'), time); gl.uniform1f(Q.u('piso'), 0);
+            for (const q of this.signsMesh) if (!hidden(q.g)) { gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.piso); }
+            if (glow && this.bright && tier.near) { gl.uniform1f(Q.u('piso'), 0.13); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); for (const q of this.signsMesh) if (!hidden(q.g)) { gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, q.piso, q.n - q.piso); } gl.depthMask(true); gl.disable(gl.BLEND); }
+            gl.uniform1f(Q.u('led'), 0); gl.uniform1f(Q.u('piso'), 1);
             if (outside && this.board) { gl.bindVertexArray(this.board.vao); gl.drawArrays(gl.TRIANGLES, 0, this.board.n); }
             gl.bindTexture(gl.TEXTURE_2D, this.nums);
         };
@@ -963,7 +977,11 @@ export class Scene {
         }
         gl.uniform1f(P.u('dusk'), 1); fans(VP);
         this.rain?.dibuja(this.quality, { VP, ojo: ey, ff, rr, tan, w: c.width, h: c.height, pelota: b, mira: this.look, noche: this.bright, liso: !rugby }, replay ? dt * 0.62 : dt); // la repetición va a 0,62
-        if (post) this.post.end(tan, this.bright, this.rain ? FRIO : this.bright ? [1.02, 1, 0.97] : [1.06, 1, 0.93], replay && !this.flying ? sl : 0);
+        if (post) {
+            // Con el cielo tapado, la cámara abre el diafragma.
+            const [wb, aire] = TOMA[this.bright ? 'noche' : this.dusk ? 'tarde' : 'dia'];
+            this.post.end(tan, this.bright, this.rain ? FRIO : this.bright ? [1.01, 1, 0.98] : [1.04, 1, 0.95], this.rain && !this.bright ? [1.3, 1.3, 1.3] : wb, [...(this.rain ? li.fog : aire), (this.bright ? 0.2 : 0.15) * (outside ? 0.4 : 1)], replay && !this.flying ? sl : 0);
+        }
         gl.bindVertexArray(null);
         return VP;
     }
@@ -1030,9 +1048,9 @@ function paintLines(sport: Sport, half: [number, number], w: number) {
                 g.arc(s * L, -1.83, r, s > 0 ? Math.PI * 1.5 : Math.PI * 1.5, s > 0 ? Math.PI : Math.PI * 2, s > 0);
                 g.lineTo(s * (L - r), 1.83);
                 g.arc(s * L, 1.83, r, s > 0 ? Math.PI : 0, Math.PI * 0.5, s > 0);
+                if (!dash.length) { g.globalAlpha = 0.08; g.fill(); g.globalAlpha = 1; } // el área, apenas más clara, justo hasta la línea
                 g.stroke(); g.setLineDash([]);
             };
-            g.save(); g.globalAlpha = 0.1; g.beginPath(); g.arc(s * L, 0, 15.4, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fill(); g.restore();
             area(14.63, []); area(19.63, [0.3, 3]);
             g.beginPath(); g.arc(s * (L - 6.4), 0, 0.17, 0, 7); g.fill();
             for (const z of [5, 10, -5, -10]) ln(s * L, z, s * (L + 0.35), z);
@@ -1041,29 +1059,23 @@ function paintLines(sport: Sport, half: [number, number], w: number) {
     return c;
 }
 
-/** Las cuatro leyendas de los carteles, una por renglón, con el color de cada club. */
-function paintSigns(rows: [string, string][]) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
-    rows.forEach(([t, bg], i) => {
-        g.fillStyle = bg; g.fillRect(0, i * 128, 1024, 128); g.fillStyle = contrast(bg); let px = 92; const s = t.toUpperCase();
-        do g.font = `900 ${px}px Outfit, Arial, sans-serif`; while (g.measureText(s).width > 940 && --px > 30);
-        g.fillText(s, 512, i * 128 + 69);
-    });
-    return c;
-}
 /** En qué orden van: una de los clubes y una del juego. */
 const FILA = [0, 4, 1, 5, 3, 6, 2, 7];
 /** Los frentes de los carteles, apoyados sobre las cajas de la tribuna: mismos lugares y mismo orden. */
-function signGeo(sport: Sport): { g: Group; v: number[] }[] {
-    const X = sport === 'rugby' ? 66 : 53, Z = sport === 'rugby' ? 42 : 34, l: Record<string, number[]> = { n: [], s: [], w: [], e: [] };
-    const quad = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, y: number) => v.push(x + dx * s * 3.6, y, z + dz * s * 3.6, (s + 1) / 2, (row + (y > 0.5 ? 0.02 : 0.98)) / 8); p(-1, 0); p(1, 0); p(1, 0.9); p(-1, 0); p(1, 0.9); p(-1, 0.9); };
-    for (const s of [-1, 1]) { for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) quad(s < 0 ? l.n : l.s, x, s * (Z - 1.7), -s, 0, FILA[i % 8]); for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) quad(s < 0 ? l.w : l.e, s * (X - 1.3), z, 0, s, FILA[(i + 1) % 8]); }
-    return Object.entries(l).map(([g, v]) => ({ g: g as Group, v }));
+function signGeo(sport: Sport): { g: Group; v: number[]; piso: number }[] {
+    const X = sport === 'rugby' ? 66 : 53, Z = sport === 'rugby' ? 42 : 34, l: Record<string, number[]> = { n: [], s: [], w: [], e: [] }, f: Record<string, number[]> = { n: [], s: [], w: [], e: [] };
+    // La luz que tiran sobre el pasto: una tira acostada delante de cada uno.
+    const floor = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, k: number) => v.push(x + dx * s * 3.7 - dz * k * 3, 0.02, z + dz * s * 3.7 + dx * k * 3, (s + 1) / 2, (row + 0.02 + k * 0.96) / LEYENDAS); p(-1, 0); p(1, 0); p(1, 1); p(-1, 0); p(1, 1); p(-1, 1); };
+    const quad = (v: number[], x: number, z: number, dx: number, dz: number, row: number) => { const p = (s: number, y: number) => v.push(x + dx * s * 3.7, y, z + dz * s * 3.7, (s + 1) / 2, (row + (y > 0.5 ? 0.02 : 0.98)) / LEYENDAS); p(-1, 0); p(1, 0); p(1, 0.9); p(-1, 0); p(1, 0.9); p(-1, 0.9); };
+    for (const s of [-1, 1]) { const A = s < 0 ? 'n' : 's', B = s < 0 ? 'w' : 'e'; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) { quad(l[A], x, s * (Z - 1.7), -s, 0, FILA[i % 8]); floor(f[A], x, s * (Z - 1.72), -s, 0, FILA[i % 8]); } for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) { quad(l[B], s * (X - 1.3), z, 0, s, FILA[(i + 1) % 8]); floor(f[B], s * (X - 1.32), z, 0, s, FILA[(i + 1) % 8]); } }
+    return Object.keys(l).map((g) => ({ g: g as Group, v: [...l[g], ...f[g]], piso: l[g].length / 5 }));
 }
 
 /* ---------- estadio ---------- */
 const WHITEST: RGB = [0.93, 0.94, 0.96];
 const ROWS = [3, 6, 10, 15, 20];
+/** Desde qué tamaño los carteles tienen luz propia. */
+const LED = 3;
 /** Los escalones de una tribuna: los del tamaño, más los que sumaron las obras. Con cero, no hay tribuna. */
 const rowsAt = (lv: number, side: Stand, more: Ground['more'] = {}) => {
     const up = GROW[more[side] ?? 0] ?? 0, base = side === 'n' ? ROWS[lv - 1] : side === 's' ? (lv >= 2 ? ROWS[lv - 1] : 0) : lv >= 3 ? Math.round(ROWS[lv - 1] * 0.75) : 0;
@@ -1092,10 +1104,14 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
     let seed = 7 + lv; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const box = (x: number, y: number, z: number, sx: number, sy: number, sz: number, c: RGB, mat = 0, ry = 0, ex = 0) => { const m = ident(); move(m, x, y, z); if (ry) rotY(m, ry); o.box.add(scale(m, sx, sy, sz), c, mat, c, ex); };
     const H = kh.map(rgb), A = ka.map(rgb), seat = ground?.seats ? paint(ground.seats, H[0]) : ([H[0][0] * 0.5 + 0.03, H[0][1] * 0.5 + 0.03, H[0][2] * 0.5 + 0.04] as RGB), trim = paint(ground?.roof, H[0]), chairs = lv >= 3 || !!ground?.seats, conc: RGB = lv >= 4 ? [0.3, 0.32, 0.38] : lv === 3 ? [0.46, 0.48, 0.52] : [0.57, 0.57, 0.56];
-    const coats: RGB[] = [[0.1, 0.12, 0.17], [0.07, 0.07, 0.08], [0.17, 0.2, 0.28], [0.25, 0.26, 0.28], [0.62, 0.6, 0.56], [0.36, 0.14, 0.13], [0.16, 0.24, 0.38], [0.44, 0.36, 0.25], [0.2, 0.24, 0.18], [0.12, 0.13, 0.15], [0.42, 0.44, 0.47]], skins: RGB[] = [[0.94, 0.78, 0.65], [0.82, 0.62, 0.46], [0.56, 0.38, 0.26]];
+    /** Cuánto adorno lleva: 0 en la calidad baja, que queda como estaba; 2 en la alta. */
+    const rico = st < 0.6 ? 2 : st < 0.8 ? 1 : 0;
+    /** Una carta: su matriz, la ropa, qué es, la piel o el número, el segundo color y de quién es. */
+    const carta = (m: M4, c: RGB, mat: number, skin: RGB, ph: number, two: RGB, de: number) => { m[3] = two[0]; m[7] = two[1]; m[11] = two[2]; m[15] = de; o.fan.add(m, c, mat, skin, ph); };
+    const piel = () => PIEL[Math.floor(rnd() ** 1.5 * PIEL.length)], ropa = () => ROPA[Math.floor(rnd() * ROPA.length)];
     // Las butacas nuevas van a todo color, con una banda del otro color del club.
     const vivid = ground?.seats ? paint(ground.seats, H[0]) : H[0], band: RGB = Math.hypot(H[1][0] - vivid[0], H[1][1] - vivid[1], H[1][2] - vivid[2]) > 0.35 ? H[1] : [0.94, 0.95, 0.96];
-    const person = (x: number, y: number, z: number, ry: number, c: RGB, size: number, mat = 7.4) => { const m = ident(), k = size * (0.94 + rnd() * 0.12); move(m, x, y, z); rotY(m, ry); o.fan.add(scale(m, k, k, k), c, mat, skins[Math.floor(rnd() * 3)], rnd()); };
+    const person = (x: number, y: number, z: number, ry: number, c: RGB, size: number, mat = 7.4) => { const m = ident(), k = size * (0.94 + rnd() * 0.12); move(m, x, y, z); rotY(m, ry); carta(scale(m, k, k, k), c, mat, piel(), rnd(), [c[0] * 0.6, c[1] * 0.6, c[2] * 0.6], NADIE); };
     const tree = (x: number, z: number, h: number, g = 0.75 + rnd() * 0.4) => {
         beam(o, x, h * 0.5, z, x, 0, z, 0.3, [0.33, 0.24, 0.17]);
         // La copa: varios manojos chicos de hojas, más claros arriba.
@@ -1129,17 +1145,23 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
         // Banderines
         for (const x of rugby ? [-50, -28, 0, 28, 50] : [-45.7, 45.7]) for (const s of [-1, 1]) { const z = s * (rugby ? 35.6 : 27.8); beam(o, x, 1.3, z, x, 0, z, 0.025, wh); box(x + 0.2, 1.15, z, 0.4, 0.28, 0.02, H[0]); }
         // Carteles
-        const bases: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], A[0], ...LEMAS.map(([, c]) => rgb(c))], ads = FILA.map((q) => bases[q]);
-        for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), 7.2, 0.9, 0.14, ads[i % 8], night ? 8 : 0); }
-        for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, 0.9, 7.2, ads[(i + 1) % 8], night ? 8 : 0); }
+        const bases: RGB[] = [H[0], [0.95, 0.95, 0.95], [0.07, 0.09, 0.14], A[0], ...LEMAS.map(([, c]) => rgb(c))], ads = FILA.map((q) => bases[q]), marco: RGB = [0.05, 0.055, 0.07];
+        for (const s of [-1, 1]) { o = s < 0 ? all.n : all.s; for (let i = 0, x = -X + 6; x < X - 3; x += 7.4, i++) box(x, 0.45, s * (Z - 1.6), lv >= LED ? 7.42 : 7.2, lv >= LED ? 0.98 : 0.9, 0.14, lv >= LED ? marco : ads[i % 8], night && lv < LED ? 8 : 0); }
+        for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (let i = 0, z = -Z + 6; z < Z - 3; z += 7.4, i++) box(s * (X - 1.2), 0.45, z, 0.14, lv >= LED ? 0.98 : 0.9, lv >= LED ? 7.42 : 7.2, lv >= LED ? marco : ads[(i + 1) % 8], night && lv < LED ? 8 : 0); }
     }
     /** Una tribuna de `rows` escalones; `u` corre a lo largo y `v` se aleja de la cancha. */
-    const stand = (id: Stand, len: number, rows: number, put: (u: number, v: number) => [number, number], ry: number, fill: number, roof: boolean, side: number) => {
+    const stand = (id: Stand, len: number, rows: number, put: (u: number, v: number) => [number, number], ry: number, fill: number, roof: boolean) => {
         const stage = more[id] ?? 0, tier = tiered(id, more), fancy = id === 'n' ? stage >= 1 : id === 's' && stage >= 2, deep = tier ? rows + UPPER / 2 : rows, v1 = rows - UPPER / 2, y1 = 1 + rows * 0.62 + LIFT, heightAt = (v: number) => (tier && v >= v1 ? y1 + (v - v1) * 0.8 : 1 + v * 0.62);
-        const gap = len / Math.max(2, Math.round(len / 13)), some = (put2: [number, number], h: number, aw: boolean) => {
-            const t = rnd(), k = 0.62 + rnd() * 0.3, c = t < 0.3 ? ((aw ? A : H)[rnd() < 0.75 ? 0 : 1].map((q) => q * k + 0.02) as RGB) : coats[Math.floor(rnd() * coats.length)], ph = rnd(); // la camiseta del club, gastada; el resto, campera
-            const m = ident(); move(m, put2[0], h, put2[1]); if (ry) rotY(m, ry); const big = 0.94 + rnd() * 0.12; o.fan.add(scale(m, big, big, big), c, 7, skins[Math.floor(rnd() * 3)], ph);
+        // De quién es cada lugar: la visita va junta en el rincón del fondo, con un claro que la separa; la barra, en el medio de la popular.
+        const border = lv < 2 ? null : id === 'n' ? len * 0.28 : id === 'e' ? -2 : null, away = (u: number) => border !== null && (id === 'n' ? u > border : u < border), barra = (u: number) => (id === 'w' && Math.abs(u) < len * 0.3) || (border !== null && away(u) && Math.abs(u - border) < len * 0.18), share = { w: 0.74, s: 0.55, n: 0.46, e: 0.6 }[id];
+        const gap = len / Math.max(2, Math.round(len / 13)), some = (put2: [number, number], h: number, de: 0 | 1, hin: number, hop = false) => {
+            const t = rnd(), K = de ? A : H, k = 0.78 + rnd() * 0.26, one = rnd() < 0.72 ? 0 : 1, wash = (q: number) => q * k + 0.025, c = t < hin ? (K[one].map(wash) as RGB) : ropa(), two = t < hin ? (K[1 - one].map(wash) as RGB) : ([c[0] * 0.6, c[1] * 0.6, c[2] * 0.6] as RGB), ph = rnd(); // la camiseta del club, gastada; el resto, ropa de calle
+            const m = ident(); move(m, put2[0], h, put2[1]); if (ry) rotY(m, ry); const big = 0.92 + rnd() * 0.16; carta(scale(m, big, big, big), c, hop ? 7.2 : 7, piel(), ph, two, t < hin ? (de ? VISITA : LOCAL) : NADIE);
+            // Las banderas las llevan los que vinieron con los colores.
+            if (rico && t < hin && fill > 0.3 && rnd() < (hop ? 0.03 : 0.011) * rico) { const f = ident(), tall = 2 + rnd() * 1.1; move(f, put2[0], h + 0.9, put2[1]); carta(scale(f, tall, tall, tall), K[0], BANDERA, K[0], rnd(), K[1], de ? VISITA : LOCAL); }
         };
+        // El túnel por donde salen, en el medio de la platea, y las bocas de acceso entre pasillo y pasillo.
+        const tunel = id === 'n' && lv >= 3, bocas: number[] = []; if (lv >= 4 && rows >= 10) for (let a = -len / 2 + gap * 0.5, i = 0; a < len / 2 - 2; a += gap, i++) if (i % 2) bocas.push(a);
         const tread = (v0: number, y0: number, rise: number, n: number, hung: boolean) => {
             for (let r = 0; r < n; r++) {
                 const [x, z] = put(0, v0 + r + 0.5), h = y0 + r * rise, g = 0.86 + (r % 2) * 0.14;
@@ -1148,18 +1170,38 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
                 for (let a = -len / 2 + gap; a < len / 2 - 1; a += gap) { const [ax, az] = put(a, v0 + r + 0.2); box(ax, h - 0.12, az, 1, 0.36, 0.5, [0.74, 0.73, 0.68], 0, ry); }
                 for (let u = -len / 2 + 0.6; u < len / 2 - 0.4; u += st) {
                     const q = ((u + len / 2) / gap) % 1; if (Math.min(q, 1 - q) * gap < 0.72) continue;
-                    if (rnd() > fill) { if (chairs || fancy) { const [sx, sz] = put(u, v0 + r + 0.78), c = fancy ? ((u + r * 1.15 + 400) % 17 < 4.2 ? band : vivid) : seat; box(sx, h + (fancy ? 0.26 : 0.2), sz, fancy ? 0.62 : 0.5, fancy ? 0.48 : 0.36, 0.1, c, 0, ry); if (fancy) { const [bx, bz] = put(u, v0 + r + 0.58); box(bx, h + 0.1, bz, 0.6, 0.07, 0.36, c, 0, ry); } } continue; }
-                    some(put(u + (rnd() - 0.5) * 0.24, v0 + r + 0.5 + rnd() * 0.24), h, side > 0 && u > len * 0.26);
+                    if (!hung && ((tunel && r < 3 && Math.abs(u) < 3) || (r > 3 && r < 8 && bocas.some((a) => Math.abs(u - a) < 1.6)))) continue;
+                    // Los lugares vacíos vienen en grupos: arriba y en las puntas primero.
+                    const lejos = away(u), claro = border !== null && Math.abs(u - border) < 1.7, knot = Math.sin(Math.floor(u / 2.6) * 12.9 + Math.floor(r / 2) * 78.2 + len) * 43758.5, clump = knot - Math.floor(knot), f = lejos ? Math.min(0.97, fill + 0.12) : Math.min(0.985, fill + (0.5 - r / n) * (1 - fill) * 0.7 + (0.55 - Math.abs(u / len) * 2) * (1 - fill) * 0.5 + (clump - 0.5) * (1 - fill) * 1.5);
+                    if (claro || rnd() > f) { if (chairs || fancy) { const [sx, sz] = put(u, v0 + r + 0.78), c = fancy ? ((u + r * 1.15 + 400) % 17 < 4.2 ? band : vivid) : seat; box(sx, h + (fancy ? 0.26 : 0.2), sz, fancy ? 0.62 : 0.5, fancy ? 0.48 : 0.36, 0.1, c, 0, ry); if (fancy) { const [bx, bz] = put(u, v0 + r + 0.58); box(bx, h + 0.1, bz, 0.6, 0.07, 0.36, c, 0, ry); } } continue; }
+                    const de = lejos || (lv < 2 && rnd() < 0.2) ? 1 : 0; some(put(u + (rnd() - 0.5) * 0.24, v0 + r + 0.5 + rnd() * 0.24), h, de, lejos ? 0.82 : barra(u) ? 0.92 : share, rico > 0 && fill > 0.4 && barra(u));
                 }
+                // La seguridad, en el claro entre las dos hinchadas.
+                if (rico && border !== null && r % 7 === 3) { const [gx, gz] = put(border, v0 + r + 0.55); person(gx, h, gz, ry, [0.52, 0.42, 0.12], 1); }
             }
         };
         tread(0, 1, 0.62, rows, false);
+        const at = (u: number, v: number, y: number, sx: number, sy: number, sz: number, c: RGB, mat = 0, ex = 0) => { const [x, z] = put(u, v); box(x, y, z, sx, sy, sz, c, mat, ry, ex); };
+        if (lv >= 2) {
+            // La baranda del frente, con los trapos colgados, y los pasamanos de las escaleras.
+            const steel: RGB = [0.66, 0.68, 0.72]; at(0, 0.02, 1.92, len, 0.07, 0.07, steel); at(0, 0.02, 1.5, len, 0.04, 0.04, steel);
+            if (rico) {
+                for (let u = -len / 2; u <= len / 2; u += gap / 3) at(u, 0.02, 1.45, 0.07, 0.95, 0.07, steel);
+                for (let u = -len / 2 + 1 + rnd() * 3; u < len / 2 - 3;) { const w = 2.2 + rnd() * 4, c = u + w / 2, de = away(c); if (u + w < len / 2 - 0.5 && !(tunel && Math.abs(c) < 3 + w / 2) && rnd() < fill * (id === 'w' || de ? 1.1 : 0.8)) { const [tx, tz] = put(c, -0.05), m = ident(), K = de ? A : H, i = rnd() < 0.7 ? 0 : 1; move(m, tx, 1.02, tz); if (ry) rotY(m, ry); carta(scale(m, w, 0.92, 1), K[i], TRAPO, K[i], rnd(), K[1 - i], de ? VISITA : LOCAL); } u += w + 0.5 + rnd() * (id === 'w' ? 1.5 : 5); }
+            }
+            if (rico > 1) for (let a = -len / 2 + gap; a < len / 2 - 1; a += gap) { if (tunel && Math.abs(a) < 3.2) continue; const v = tier ? v1 : rows, [ax, az] = put(a, 0.3), [cx, cz] = put(a, v - 0.4); beam(o, cx, 1.95 + (v - 0.9) * 0.62, cz, ax, 1.95, az, 0.035, steel); for (let r = 0; r < v; r += 3) at(a, r + 0.4, 1 + r * 0.62 + 0.48, 0.05, 0.98, 0.05, steel); }
+        }
+        const boca: RGB = lit ? [0.2, 0.17, 0.12] : [0.05, 0.055, 0.07];
+        for (const a of bocas) { const y = heightAt(4); at(a, 5.9, y + 1.15, 2.7, 2.5, 3.6, [conc[0] * 1.08, conc[1] * 1.08, conc[2] * 1.08]); at(a, 4.08, y + 1.05, 1.9, 2.1, 0.06, boca, lit ? 8 : 0); at(a, 4.07, y + 1.75, 1.9, 0.5, 0.06, [boca[0] * 0.35, boca[1] * 0.35, boca[2] * 0.4]); }
+        if (tunel) { at(0, 1.1, 1.5, 5.2, 3, 3, [conc[0] * 0.8, conc[1] * 0.8, conc[2] * 0.85]); at(0, -0.42, 1.2, 4.2, 2.4, 0.06, [0.035, 0.04, 0.05]); at(0, -0.44, 2.36, 4.2, 0.07, 0.08, [1, 0.96, 0.86], lit ? 8 : 0); at(0, -0.46, 2.74, 5.2, 0.5, 0.08, trim); at(0, -0.48, 2.52, 5.2, 0.07, 0.08, H[1]); at(0, 0.3, 3.04, 5.4, 0.08, 1.7, [trim[0] * 0.6, trim[1] * 0.6, trim[2] * 0.6]); }
         if (tier) {
             // La bandeja alta: su baranda con el color del club, las vigas que la sostienen y sus propias filas.
             const [fx, fz] = put(0, v1 - 0.1); box(fx, y1 + 0.1, fz, len, 1.5, 0.24, trim, 0, ry); box(fx, y1 + 0.92, fz, len, 0.12, 0.3, [0.95, 0.96, 1], night ? 8 : 0, ry, 1);
             for (let u = -len / 2 + 0.3; u <= len / 2; u += gap / 2) { const [ax, az] = put(u, v1), [cx, cz] = put(u, deep + 0.3); beam(o, ax, y1 - 0.9, az, cx, y1 - 2.4, cz, 0.16, [0.5, 0.52, 0.56]); }
             tread(v1, y1, 0.8, UPPER, true);
         }
+        // Al pie de la tribuna, entre los carteles y la baranda: la seguridad, de espaldas a la cancha.
+        if (rico && lv >= 3) for (let u = -len / 2 + 5; u < len / 2 - 3; u += 19) { if (tunel && Math.abs(u) < 4) continue; const [gx, gz] = put(u, -0.75); person(gx, 0, gz, ry + (id === 'n' || id === 'e' ? Math.PI : 0), (u + 200) % 3 < 1.5 ? [0.6, 0.47, 0.12] : [0.47, 0.56, 0.16], 1); }
         const top = topOf(lv, id, more), [bx, bz] = put(0, deep + 0.5);
         const wall = top + (roof ? 5 : 1.4), dark: RGB = [conc[0] * 0.62, conc[1] * 0.62, conc[2] * 0.68];
         box(bx, wall / 2, bz, len, wall, 0.5, dark, 0, ry);
@@ -1169,7 +1211,7 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
             for (let u = -len / 2 + gap / 2 + 0.4, i = 0; u < len / 2; u += gap, i++) { const [ax, az] = put(u, deep + 0.8), wide = i % 2 ? 3 : 5; box(ax, 1.4, az, wide, 2.8, 0.14, [0.09, 0.11, 0.14], 0, ry); box(ax, 3.1, az, wide + 0.8, 0.5, 0.5, H[1], 0, ry); }
             if (wall > 9) { const [ax, az] = put(0, deep + 0.79), y = wall * 0.56; box(ax, y, az, len - 1, wall > 14 ? 3.4 : 1.9, 0.12, [0.75, 0.76, 0.78], 10, ry, y - (wall > 14 ? 1.7 : 0.95)); } }
         // Con mucha gente aparecen los trapos.
-        if (id === 'w' && fill > 0.5) for (const [k, u] of [-0.36, -0.12, 0.13, 0.37].entries()) { const [tx, tz] = put(u * len, tier ? v1 - 0.26 : -0.06), y = tier ? y1 + 0.05 : 0.95; box(tx, y, tz, len * 0.17, 1.15, 0.06, k % 2 ? H[1] : H[0], 0, ry); box(tx, y, tz, len * 0.17, 0.34, 0.1, k % 2 ? H[0] : H[1], 0, ry); }
+        if (id === 'w' && fill > 0.5 && (tier || !rico)) for (const [k, u] of [-0.36, -0.12, 0.13, 0.37].entries()) { const [tx, tz] = put(u * len, tier ? v1 - 0.26 : -0.06), y = tier ? y1 + 0.05 : 0.95; box(tx, y, tz, len * 0.17, 1.15, 0.06, k % 2 ? H[1] : H[0], 0, ry); box(tx, y, tz, len * 0.17, 0.34, 0.1, k % 2 ? H[0] : H[1], 0, ry); }
         if (roof) {
             // El fondo de vidrio, la franja del club y las columnas que sostienen el techo.
             const [gx, gz] = put(0, deep + 0.18), [fx, fz] = put(0, deep + 0.12);
@@ -1179,6 +1221,10 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
             // El techo visto de arriba: las chapas claras del borde, la banda del club y las costillas.
             // De noche las torres alumbran la cancha, no las chapas.
             { const dim = night ? 0.42 : 1, at = (v: number, d: number, h: number, c: RGB) => { const [x, z] = put(0, v); box(x, top + 5.36 + h / 2, z, len + 2, h, d, c.map((q) => q * dim) as RGB, 0, ry); }; at(deep * 0.49, deep * 1.09, 0.03, [0.55, 0.58, 0.63]); at(deep * 0.03, deep * 0.2, 0.06, [0.74, 0.8, 0.86]); at(deep * 0.2, deep * 0.09, 0.08, trim); for (let u = -len / 2; u <= len / 2; u += gap / 2) { const [x, z] = put(u, deep * 0.46); box(x, top + 5.45, z, 0.22, 0.24, deep * 1.1, [0.66 * dim, 0.69 * dim, 0.74 * dim], 0, ry); } } box(ex, top + 5.1, ez, len + 2, 1.1, 0.3, trim, 0, ry); box(ex, top + 5.72, ez, len + 2, 0.16, 0.36, [0.95, 0.96, 1], night ? 8 : 0, ry, 1.4);
+            // Por debajo: las correas a lo largo y, en la calidad alta, el reticulado del borde.
+            if (rico) for (const q of [0.1, 0.3, 0.52, 0.74]) at(0, deep * q, top + 4.96, len, 0.16, 0.14, [0.4, 0.42, 0.46]);
+            if (rico > 1) for (let i = 0; i < n * 2; i++) { const p = (k: number): [number, number] => put(-len / 2 + 0.6 + (k / (n * 2)) * (len - 1.2), deep * 0.03), [ax, az] = p(i), [cx, cz] = p(i + 1); beam(o, ax, top + (i % 2 ? 4.05 : 4.95), az, cx, top + (i % 2 ? 4.95 : 4.05), cz, 0.05, [0.62, 0.64, 0.68]); }
+            if (rico > 1) at(0, deep * 0.03, top + 4.03, len - 1.2, 0.09, 0.09, [0.62, 0.64, 0.68]);
             for (let i = 0; i <= n; i++) {
                 const u = -len / 2 + 0.6 + (i / n) * (len - 1.2), [ax, az] = put(u, -deep * 0.06), [cx, cz] = put(u, deep + 0.1), [px, pz] = put(u, deep * 0.72);
                 beam(o, ax, top + 4.9, az, cx, top + 4.2, cz, 0.11, [0.62, 0.64, 0.68]); beam(o, px, top + 4.7, pz, px, heightAt(deep * 0.72), pz, 0.13, [0.66, 0.68, 0.72]);
@@ -1190,7 +1236,7 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
             const k = Math.max(4, Math.round(len / 6)), w = len / k, at = (u: number, v: number, y: number, sx: number, sy: number, sz: number, c: RGB, mat = 0, ex = 0) => { const [x, z] = put(u, v); box(x, y, z, sx, sy, sz, c, mat, ry, ex); };
             at(0, rows - 0.9, top + 1, len, 0.3, 2.5, [0.9, 0.9, 0.92]); at(0, rows - 0.9, top + 4, len, 0.24, 2.5, [0.9, 0.9, 0.92]); at(0, rows - 2.05, top + 1.45, len, 0.75, 0.16, trim);
             for (let i = 0; i <= k; i++) at(-len / 2 + i * w, rows - 0.9, top + 2.5, 0.2, 3, 2.4, [0.9, 0.9, 0.92]);
-            for (let i = 0; i < k; i++) { const u = -len / 2 + (i + 0.5) * w; at(u, rows - 0.35, top + 2.55, w - 0.4, 2.7, 0.1, lit ? [1, 0.86, 0.6] : [0.3, 0.38, 0.45], lit ? 8 : 0, 0.1); at(u, rows - 0.42, top + 2.55, 0.08, 2.7, 0.12, [0.9, 0.9, 0.92]); for (let j = 0; j < 4; j++) if (rnd() < fill) some(put(u + (j - 1.5) * (w / 5), rows - 1.55 + rnd() * 0.3), top + 1.2, false); }
+            for (let i = 0; i < k; i++) { const u = -len / 2 + (i + 0.5) * w; at(u, rows - 0.35, top + 2.55, w - 0.4, 2.7, 0.1, lit ? [1, 0.86, 0.6] : [0.3, 0.38, 0.45], lit ? 8 : 0, 0.1); at(u, rows - 0.42, top + 2.55, 0.08, 2.7, 0.12, [0.9, 0.9, 0.92]); for (let j = 0; j < 4; j++) if (rnd() < fill) some(put(u + (j - 1.5) * (w / 5), rows - 1.55 + rnd() * 0.3), top + 1.2, 0, 0.3); }
         }
         if (id === 'n' && stage >= 3) {
             // Las cabinas de prensa cuelgan del techo, con sus cámaras.
@@ -1199,17 +1245,35 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
             for (const u of [-15.5, 15.5]) { at(u, 1.6, top + 2.4, 3, 0.2, 2.4, [0.5, 0.52, 0.56]); at(u, 1.3, top + 3.4, 0.6, 0.6, 1.1, [0.08, 0.09, 0.1]); at(u, 0.7, top + 3.4, 0.34, 0.34, 0.3, [0.2, 0.24, 0.3]); at(u, 1.3, top + 3.8, 0.16, 0.16, 0.16, [1, 0.15, 0.1], 8, 1); at(u, 1.5, top + 3.7, 0.12, 2.6, 0.12, [0.5, 0.52, 0.56]); }
         }
     };
-    const fill = ground?.fill ?? usualFill(lv), len = [52, 84, X * 2 - 6, X * 2, X * 2 + 4][lv - 1], raise = (side: Stand, long: number, put: (u: number, v: number) => [number, number], ry: number, share: number, away: number) => { const r = rowsAt(lv, side, more); o = all[side]; if (r) stand(side, long, r, put, ry, share, covered(lv, side, more), away);
+    const fill = ground?.fill ?? usualFill(lv), len = [52, 84, X * 2 - 6, X * 2, X * 2 + 4][lv - 1], raise = (side: Stand, long: number, put: (u: number, v: number) => [number, number], ry: number, share: number) => { const r = rowsAt(lv, side, more); o = all[side]; if (r) stand(side, long, r, put, ry, share, covered(lv, side, more));
         else if (share > 0.02) {
             // Sin tribuna, la gente se arrima a la baranda.
             for (let u = -long / 2; u <= long / 2; u += 4) { const [x, z] = put(u, 0.4); beam(o, x, 1.05, z, x, 0, z, 0.05, WHITEST); } const [x, z] = put(0, 0.4); box(x, 1.05, z, long, 0.08, 0.08, WHITEST, 0, ry);
-            for (let i = 0, n = Math.round(long * share * 0.5); i < n; i++) { const [px, pz] = put((rnd() - 0.5) * long, 1.1 + rnd() * (rnd() < 0.3 ? 3 : 0.8)); person(px, 0, pz, ry + (side === 'n' || side === 'e' ? 0 : Math.PI), rnd() < 0.3 ? H[rnd() < 0.7 ? 0 : 1] : coats[Math.floor(rnd() * coats.length)], 1, 7.2); }
+            for (let i = 0, n = Math.round(long * share * 0.5); i < n; i++) { const [px, pz] = put((rnd() - 0.5) * long, 1.1 + rnd() * (rnd() < 0.3 ? 3 : 0.8)); person(px, 0, pz, ry + (side === 'n' || side === 'e' ? 0 : Math.PI), rnd() < 0.3 ? H[rnd() < 0.7 ? 0 : 1] : ropa(), 1, 7.2); }
         }
         // La obra en marcha: los andamios contra la tribuna y la grúa detrás.
         if (ground?.site?.at === side) { const deep = r ? edgesOf(sport, lv, more)[side] - (side === 'n' || side === 's' ? Z : X) : 2; scaffold(pen, put, ry, Math.min(long * 0.62, 60), deep + 0.8, r ? topOf(lv, side, more) + 3 : 5, ground.site.done); const [cx, cz] = put(long * 0.16, deep + 6.5); crane(pen, cx, cz, (r ? topOf(lv, side, more) : 4) + 17, side === 'n' ? 2.2 : side === 's' ? -2.2 : side === 'w' ? 0.5 : 2.7, lit); }
     };
-    raise('n', len, (u, v) => [u, -Z - v], 0, fill, 1); raise('s', len, (u, v) => [u, Z + v], 0, fill, 1);
-    raise('w', Z * 2 - 4, (u, v) => [-(X + v), u], Math.PI / 2, fill * 0.9, 0); raise('e', Z * 2 - 4, (u, v) => [X + v, u], Math.PI / 2, fill * 0.9, 0);
+    raise('n', len, (u, v) => [u, -Z - v], 0, fill); raise('s', len, (u, v) => [u, Z + v], 0, fill);
+    if (rico && shows('n')) {
+        o = all.n; const dark: RGB = [0.13, 0.14, 0.17];
+        if (lv >= 2) for (const s of [-1, 1]) {
+            // Los bancos de suplentes, a los costados del túnel: techo curvo, butacas y los que esperan, con el buzo de su club.
+            const K = s < 0 ? H : A, w = lv >= 3 ? 9 : 6, x = s * (lv >= 3 ? 13 : 11), z = -Z + 3.3; box(x, 0.95, z - 0.72, w, 1.9, 0.06, dark); box(x, 1.93, z - 0.3, w + 0.1, 0.07, 1, K[0]); box(x, 2.0, z - 0.3, w + 0.1, 0.05, 0.3, K[1]); for (const q of [-1, 1]) box(x + (q * w) / 2, 0.95, z - 0.35, 0.06, 1.9, 0.8, dark); box(x, 0.22, z - 0.3, w - 0.3, 0.44, 0.42, K[1]);
+            for (let i = 0, n = Math.round(w / 1.05); i < n; i++) { const m = ident(); move(m, x + (i - (n - 1) / 2) * 1.02, 0.02, z - 0.28); carta(m, i % 3 ? K[0] : [0.12, 0.13, 0.16], 6.9, piel(), rnd(), K[1], NADIE); }
+            for (const q of [-0.62, 0.68]) person(x + q * w * 0.5, 0, z + 0.5, 0, q < 0 ? K[0] : [0.1, 0.11, 0.14], 1);
+        }
+        // Los fotógrafos, sentados detrás de cada fondo, y las cámaras de la transmisión.
+        if (lv >= 3) for (const s of [-1, 1]) { o = s < 0 ? all.w : all.e; for (const q of [-19, -13.5, -10, 9, 12.5, 18]) { const x = s * (X - 2.5), z = q + rnd() * 1.6, m = ident(); move(m, x, 0, z); carta(m, q % 2 ? [0.1, 0.32, 0.62] : dark, 6.9, piel(), rnd(), dark, NADIE); box(x - s * 0.34, 0.82, z, 0.5, 0.2, 0.2, [0.03, 0.03, 0.04]); } }
+        if (lv >= 4) { o = all.n; for (const x of [-34, 34]) { const z = -Z + 2.8; box(x, 0.55, z, 0.1, 1.1, 0.1, dark); box(x, 1.4, z + 0.1, 0.42, 0.5, 0.9, [0.16, 0.17, 0.2]); box(x, 1.4, z + 0.62, 0.26, 0.26, 0.16, [0.03, 0.03, 0.05]); person(x, 0, z - 0.75, 0, dark, 1); } }
+    }
+    if (lv === 1 && shows('n')) {
+        // La canchita: un alambrado bajo a cada lado de la tribuna, los que miran parados y el cerco verde del fondo.
+        o = all.n; const wood: RGB = [0.72, 0.72, 0.7]; for (const s of [-1, 1]) { const w = X - len / 2 - 3, x = s * (len / 2 + 1.5 + w / 2); box(x, 1.02, -Z - 0.3, w, 0.08, 0.08, wood); for (let i = 0; i <= 9; i++) box(x + (i / 9 - 0.5) * w, 0.5, -Z - 0.3, 0.08, 1, 0.08, wood);
+            for (let i = 0; i < 9 + 8 * fill; i++) person(x + (rnd() - 0.5) * w, 0, -Z - 0.9 - rnd() * (i % 3 ? 0.6 : 2.6), 0, i % 3 ? ropa() : H[i % 2], 1, 7.2); }
+        for (let x = -X - 14; x < X + 14; x += 9) box(x, 1.05, -Z - 9.5 - rnd() * 0.5, 9.3, 1.9 + rnd() * 0.5, 1.5, [0.13, 0.27, 0.11], 11);
+    }
+    raise('w', Z * 2 - 4, (u, v) => [-(X + v), u], Math.PI / 2, fill * 0.9); raise('e', Z * 2 - 4, (u, v) => [X + v, u], Math.PI / 2, fill * 0.9);
     // La pantalla gigante, arriba de la cabecera.
     if ((more.e ?? 0) >= 3) { const r = rowsAt(lv, 'e', more), y = 1 + r * 0.62 + 10, x = X + r + 0.4; o = all.e; box(x, y, 0, 0.6, 7, 19, [0.1, 0.11, 0.13]); box(x - 0.34, y, 0, 0.1, 6.2, 18, trim, 8); box(x - 0.4, y + 1, 0, 0.1, 1.5, 12, [0.96, 0.97, 1], 8); box(x - 0.4, y - 1.4, 0, 0.1, 0.7, 7, [0.96, 0.97, 1], 8); for (const z of [-6, 6]) beam(o, x, y - 3, z, x, y - 7, z, 0.3, [0.5, 0.52, 0.56]); }
     o = all.c;
@@ -1219,6 +1283,8 @@ export function stadium(sport: Sport, lv: number, kh: string[], ka: string[], st
         for (const [x, z] of spots) {
             const t = li === 1 && lv === 1 ? 0 : x * z > 0 ? 0.6 : -0.6, w = cols * 1.05 + 0.3, h = rows * 0.95 + 0.2, y = tall + h / 2;
             o = !shows('luces') ? bin : solo === 'luces' ? all.c : li === 1 && lv === 1 ? all.n : x < 0 ? all.w : all.e; beam(o, x, tall, z, x, 0, z, li < 3 ? 0.14 : 0.2 + li * 0.03, li < 3 ? [0.42, 0.33, 0.25] : [0.6, 0.62, 0.66]); box(x, y, z, w, h, 0.5, [0.3, 0.31, 0.34], 0, t);
+            // La pasarela de los técnicos, las riendas del tablero y los escalones del poste.
+            if (rico && li >= 3) { box(x, tall - 0.1, z, w + 0.5, 0.1, 1.3, [0.42, 0.44, 0.48], 0, t); box(x, tall + 0.5, z, w + 0.5, 0.05, 1.34, [0.7, 0.72, 0.75], 0, t); for (const q of [-1, 1]) beam(o, x + Math.cos(t) * q * w * 0.42, tall, z - Math.sin(t) * q * w * 0.42, x, tall - 2.6, z, 0.07, [0.55, 0.57, 0.6]); if (rico > 1) for (let q = 2; q < tall - 1; q += 1.6) box(x, q, z, 0.9, 0.06, 0.06, [0.5, 0.52, 0.55], 0, t); }
             for (let i = 0; i < cols * rows; i++) { const u = ((i % cols) - (cols - 1) / 2) * 1.02; for (const f of [-0.3, 0.3]) box(x + Math.cos(t) * u + Math.sin(t) * f, tall + 0.58 + Math.floor(i / cols) * 0.95, z - Math.sin(t) * u + Math.cos(t) * f, 0.8, 0.72, 0.12, [1, 0.98, 0.9], lit ? 8 : 0, t, night ? 4 : 0.6); }
         }
     }

@@ -142,7 +142,7 @@ export function windOf(seed: number): { x: number; z: number } {
     const r = createRng(hashSeed(`viento:${seed}`)), v = r.chance(1 / 6) ? r.float(4, 6) : r.float(1.2, 4), a = r.float(0, Math.PI * 2);
     return { x: Math.cos(a) * v, z: Math.sin(a) * v };
 }
-export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; knockout?: boolean; practice?: Practice; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
+export interface MatchOptions { /** Cuánto vale el try. Antes de 1971 valía tres y hasta 1992, cuatro. */ tryPts?: number; /** Cómo venís jugando, de -1 a 1: la máquina se acomoda al partido. Sin esto, la dificultad queda fija. */ adapt?: number; seed: number; seconds: number; difficulty: Difficulty; human: Side | -1; /** El equipo que se dirige desde el banco: lo juega la máquina, pero los cambios los hace el usuario. */ coach?: Side; knockout?: boolean; practice?: Practice; start?: LateStart; /** Cómo está el tiempo. Sin el dato, es seco. */ weather?: 'seco' | 'lluvia' }
 
 /** Un cambio: el puesto que sale y quién entra, por su lugar en la lista del equipo. */
 export interface Change { slot: number; bench: number }
@@ -302,6 +302,8 @@ export abstract class Match {
         const pl = this.teams[t].players;
         if (this.subs[t] >= max || !pl[bench] || !this.canEnter(pl[bench]) || this.serving(t, slot)) return false;
         if (this.sport === 'rugby') this.gone.add(pl[slot].id);
+        // El que entra viste su número de suplente; si ya había jugado, el que tenía.
+        for (const [q, n] of [[pl[slot], slot + 1], [pl[bench], bench + 1]] as const) if (!this.dorsales.has(`${t}${q.id}`)) this.dorsales.set(`${t}${q.id}`, n);
         [pl[slot], pl[bench]] = [pl[bench], pl[slot]];
         const b = this.bodies.find((q) => q.team === t && q.slot === slot)!;
         b.p = pl[slot];
@@ -310,6 +312,9 @@ export abstract class Match {
         return true;
     }
 
+    /** El número de la espalda: el del lugar que tenía al empezar. El que entra trae el suyo, no el del que sale. */
+    dorsal(b: Body): number { return this.dorsales.get(`${b.team}${b.p.id}`) ?? b.slot + 1; }
+    private readonly dorsales = new Map<string, number>();
     /** Hacia dónde ataca cada equipo: +1 o -1 en x. */
     att(t: Side): 1 | -1 { return ((t === 0) !== this.flip ? 1 : -1); }
     private role = ''; private old = { a: false, b: false, c: false, d: false };
@@ -329,7 +334,7 @@ export abstract class Match {
         return out;
     }
     say(text: string, sub?: string, tone: Tone = 'info') { this.notice = { text, sub, tone, id: ++this.noticeId }; }
-    toneFor(t: Side): Tone { return this.human === -1 ? 'info' : t === this.human ? 'good' : 'bad'; }
+    toneFor(t: Side): Tone { const yo = this.human < 0 ? this.opt.coach ?? -1 : this.human; return yo === -1 ? 'info' : t === yo ? 'good' : 'bad'; }
     play(s: Sfx) { this.sfx.push(s); }
     /** Lo último que se cobró, y a favor de quién: con eso hace la seña el árbitro. */
     cobro: { id: number; que: Seña; team: Side } = { id: 0, que: 'lado', team: 0 };
@@ -539,7 +544,7 @@ export abstract class Match {
     protected cpuSubs(n: number) {
         const S = this.bodies.length / 2;
         for (const t of [0, 1] as Side[]) {
-            if (t === this.human) continue;
+            if (t === this.human || t === this.opt.coach) continue;
             const tired = this.squad(t).slice().sort((a, b) => this.fuelOf(a.p) - this.fuelOf(b.p) || a.i - b.i);
             let done = 0;
             for (const b of tired) {

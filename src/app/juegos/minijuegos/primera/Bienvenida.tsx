@@ -79,14 +79,16 @@ export default function Bienvenida({ onSeguir }: { onSeguir: () => void }) {
         raf = requestAnimationFrame(paso);
         return () => cancelAnimationFrame(raf);
     }, [listo, sale, total]);
-    const todo = () => { if (listo) return; apurado.current = performance.now(); setN(total); };
+    // También si terminó sola: el que iba a tocar «Mostrar todo» no se la saltea sin leerla.
+    useEffect(() => { if (listo) apurado.current = performance.now(); }, [listo]);
+    const todo = () => { if (!listo) setN(total); };
     // El que toca dos veces seguidas quería ver el texto, no pasarlo.
     const seguir = () => { if (listo && performance.now() - apurado.current > 500) onSeguir(); };
     return <section className={w.cartel} onClick={todo}>
         <Escena />
         <div className={w.texto}>
             <h2>{saludo && <strong><Leido p={saludo} n={n} /> </strong>}<span data-solo={!saludo || undefined}><Leido p={titulo} n={n} /></span></h2>
-            {parrafos.map((l, i) => <p key={i}>{l.map((p) => (p.href ? <a key={p.desde} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de Salida de 22: ${p.texto}`} tabIndex={listo ? undefined : -1}><Escrito p={p} n={n} /></a> : <Leido key={p.desde} p={p} n={n} />))}</p>)}
+            {parrafos.map((l, i) => <p key={i}>{l.map((p) => (p.href ? <a key={p.desde} href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Instagram de Salida de 22: ${p.texto}`} tabIndex={listo ? undefined : -1} onClick={(e) => { /* A medio escribir, un toque la completa: no abre el enlace. */ if (!listo) e.preventDefault(); }}><Escrito p={p} n={n} /></a> : <Leido key={p.desde} p={p} n={n} />))}</p>)}
             <button type="button" className={listo ? s.go : s.alt} onClick={seguir}>{tr(listo ? 'Empezar' : 'Mostrar todo')}</button>
         </div>
     </section>;

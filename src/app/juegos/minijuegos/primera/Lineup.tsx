@@ -35,7 +35,10 @@ function One({ sport, female, team, rival, kits: [worn, theirs], title, onDone, 
     // Las del rival se van sacando mientras se presenta el tuyo.
     useEffect(() => { ask.current = () => ready([...shots(team, worn), ...(onRival ? shots(rival, theirs) : [])]); });
     useEffect(() => { ask.current(); }, []);
-    const next = () => { if (at >= lines.length) end.current(); else { setOut(false); setAt(at + 1); } };
+    // Lo que acaba de aparecer no se pasa con un toque que venía de antes: ni el de «Salir a la cancha» ni el que llega justo cuando cambia de línea.
+    const desde = useRef(Infinity), firme = (ms = 350) => performance.now() - desde.current > ms;
+    useEffect(() => { desde.current = performance.now(); }, [at]);
+    const next = () => { if (!firme(at < 0 ? 700 : 350)) return; if (at >= lines.length) end.current(); else { setOut(false); setAt(at + 1); } };
     const home = countryOf(team.id, /^n(at|atf|d|c)-/.test(team.id) ? 'sel' : 'pro'), flag = (p: Player) => flagOf(p.from ?? home), line = lines[at];
     const spot = (r: number, i: number, n: number): [number, number] => [50 + (i - (n - 1) / 2) * (lines.length > 5 ? 16 : 17.5), 50 + (r - (lines.length - 1) / 2) * (92 / lines.length)];
     const who = (p: Player, num: number) => ({ sport, female, kit: worn, p, num });
@@ -55,6 +58,6 @@ function One({ sport, female, team, rival, kits: [worn, theirs], title, onDone, 
         </div>
         <aside className={s.band}><small>{title}</small><Crest id={team.id} name={team.name} kit={team.kit} size={64} /><strong key={at} role="status">{line?.name ?? (at < 0 ? 'Formación' : 'El equipo')}</strong></aside>
         {onRival && <button type="button" className={s.toRival} onClick={(e) => { e.stopPropagation(); onRival(); }}>Ver rival</button>}
-        <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); onDone(); }}>Saltear</button>
+        <button ref={go} type="button" className={s.skip} onClick={(e) => { e.stopPropagation(); if (at >= 0 || firme(600)) onDone(); }}>Saltear</button>
     </section>;
 }

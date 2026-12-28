@@ -29,6 +29,7 @@ import Fixture from './Fixture';
 import TeamSheet from './TeamSheet';
 import { CupScorers, groupName as nameGroup, Groups, partsOf, passText, TourBar, TourList, TourView, type TourPart } from './Torneos';
 import { Escala } from './escala';
+import { fondo } from './fondo';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { pasar } from './paso';
 import { Arrow, Confirm, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
@@ -151,7 +152,7 @@ function NewNations({ sport, prefs, full, onPrefs, onCreate, onBack }: NewProps)
 const where = (zone: string, l: string[]) => (zone === 'todas' ? l : l.filter((id) => regionOf(id) === zone));
 type CupTab = 'inicio' | 'tabla' | 'ranking' | 'cupos' | 'mundo' | 'plantel' | 'historia';
 function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup) => void; onBack: () => void; onDelete: () => void }) {
-    const [playing, setPlaying] = useState(false), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [tour, setTour] = useState<string | null>(null), [part, setPart] = useState<TourPart>('grupos'), [group, setGroup] = useState(-1), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
+    const [playing, setPlaying] = useState<'juega' | 'dirige' | null>(null), [team, setTeam] = useState<string | null>(null), [sure, setSure] = useState(false), [tab, setTab] = useState<CupTab>('inicio'), [asked, setView] = useState<string | null>(null), [plan, setPlan] = useState(false), [calling, setCalling] = useState(false), [how, setHow] = useState(false), [tune, setTune] = useState(false), [zone, setZone] = useState('todas'), [tour, setTour] = useState<string | null>(null), [part, setPart] = useState<TourPart>('grupos'), [group, setGroup] = useState(-1), [said, setSaid] = useState<string | null>(null), last = useRef(0), list = useRef<HTMLOListElement>(null);
     /** Todos los torneos que se pueden mirar. En una copa suelta hay uno solo. */
     const tours = useMemo(() => (c.mode === 'relampago' ? [] : toursOf(c)), [c]);
     /** Cómo salió el último partido, en una línea. */
@@ -166,13 +167,15 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     useEffect(() => { if (c.live && !playing) onChange(forfeitCup(c)); }, [c, playing, onChange]);
     /** En las copas de América, cada club va con su país. */
     const g = cupGame(c), club = (id: string) => cupClub(c, id), name = (id: string) => { const land = c.cupos && id !== c.me ? landIn(c, id) : null; return land ? `${club(id).name} (${land})` : club(id).name; };
+    /** La foto es de la cancha del local. */
+    const foto = useMemo(() => { const q = cupGame(c); return q ? fondo(c.sport, cupTeam(c, q.h).stadium) : undefined; }, [c]);
     const closed = copasEnd(c), cupos = closed?.cupos ?? c.cupos;
     if (playing && g) {
         const side: Side = g.h === c.me ? 0 : 1;
-        const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(false); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
-        const f = faceOff(c.sport, cupTeam(c, g.h), cupTeam(c, g.a));
-        return <Escala local={f.local}><MatchScreen sport={c.sport} home={f.home} away={f.away} human={side} difficulty={c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
-            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
+        const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(null); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
+        const f = faceOff(c.sport, cupTeam(c, g.h), cupTeam(c, g.a)), banco = playing === 'dirige';
+        return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
+            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(null), true)} /></Escala>;
     }
     const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;
     const prep = c.mode === 'carrera' && !!c.world && !c.world.focus, call = canCall(c) && !c.call?.seen && !callClosed(c);
@@ -214,10 +217,10 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         <Rail<CupTab> label="Secciones" value={tab} onChange={setTab} items={items} />
         <Pane key={tab} at={tab === 'tabla' ? views.findIndex((q) => q.id === view) : inTour ? 1 + partsOf(inTour).indexOf(part) * 10 + (part === 'grupos' ? group + 1 : 0) : 0} data-fix={tab === 'inicio' || undefined} data-board={(tab === 'tabla' && (onGroup || view === 'todos')) || (inTour?.q && part === 'grupos') || undefined}>
             {tab === 'inicio' && <div className={k.start}>
-                <div data-foot={!!g || undefined}>{g ? <article className={k.big}>
+                <div data-foot={!!g || undefined}>{g ? <article className={`${k.big} ${k.foto}`} style={foto}>
                     <h3>{g.label}</h3>
                     <div className={k.fixture}>{[g.h, g.a].map((id, i) => <Fragment key={id}>{i === 1 && <b aria-hidden="true">vs</b>}<div data-tap onClick={() => setTeam(id)}><BigCrest id={id} name={name(id)} kit={club(id).kit} /><em><TeamName onClick={() => setTeam(id)}>{name(id)} · {cupLevel(c, id)}</TeamName></em></div></Fragment>)}</div>
-                    <div className={k.acts}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying(true); })}>Jugar</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
+                    <div className={k.acts} data-both style={{ gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr)' }}><button type="button" className={s.go} onClick={() => pasar(() => { setPlaying('juega'); })}>Jugar</button><button type="button" className={s.alt} onClick={() => pasar(() => { setPlaying('dirige'); })}>Dirigir</button><button type="button" className={s.alt} onClick={sim}>Simular</button></div>
                 </article> : <article className={s.next} data-top>
                     <h3>Terminó: {c.title}</h3>
                     <p className={s.lead}>{road?.why ? '' : `${finish(c)}. `}{verdict}</p>
