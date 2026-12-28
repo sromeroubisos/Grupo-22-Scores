@@ -25,7 +25,9 @@ import TeamLogo from '@/components/TeamLogo';
 import { formatDateInTimeZone } from '@/lib/timezone';
 import type { LocalPlayerProfile, PlayerProfileMatch } from '@/lib/services/localPlayerProfile';
 import { otherActionsOf, seasonKeyOf, totalsOf } from '@/lib/services/playerProfileAggregate';
+import { buildPlayerYear } from '@/lib/services/playerYear';
 import PlayerShareOverlay from './PlayerShareOverlay';
+import PlayerYearPanel from './PlayerYearPanel';
 import {
     EmptyMatches,
     MatchRow,
@@ -41,10 +43,12 @@ import styles from './PlayerProfileV2.module.css';
 // solo se descarga cuando alguien abre el modal.
 const PlayerExportModal = dynamic(() => import('./PlayerExportModal'), { ssr: false });
 
-type TabId = 'resumen' | 'partidos' | 'estadisticas' | 'trayectoria';
+type TabId = 'resumen' | 'anio' | 'partidos' | 'estadisticas' | 'trayectoria';
 
 const TABS: Array<{ id: TabId; label: string }> = [
     { id: 'resumen', label: 'Perfil' },
+    // El rótulo es el año jugado; la solapa no existe si no jugó ningún partido.
+    { id: 'anio', label: '' },
     { id: 'partidos', label: 'Partidos' },
     { id: 'estadisticas', label: 'Estadísticas' },
     { id: 'trayectoria', label: 'Trayectoria' },
@@ -71,6 +75,14 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
     const [exportando, setExportando] = useState(false);
     const [seasonKey, setSeasonKey] = useState<string>(ALL_SEASONS);
     const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+    const year = useMemo(() => buildPlayerYear(profile.matches), [profile.matches]);
+    const tabs = useMemo(
+        () =>
+            TABS.filter((item) => item.id !== 'anio' || year).map((item) =>
+                item.id === 'anio' && year ? { ...item, label: year.year } : item,
+            ),
+        [year],
+    );
 
     useEffect(() => {
         const read = () => {
@@ -95,11 +107,11 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
             if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
             event.preventDefault();
             const delta = event.key === 'ArrowRight' ? 1 : -1;
-            const next = (index + delta + TABS.length) % TABS.length;
-            selectTab(TABS[next].id);
+            const next = (index + delta + tabs.length) % tabs.length;
+            selectTab(tabs[next].id);
             tabRefs.current[next]?.focus();
         },
-        [selectTab],
+        [selectTab, tabs],
     );
 
     const age = ageFrom(profile.birthDate);
@@ -207,8 +219,57 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
 
     const seasonChips = profile.seasons.length > 1 ? profile.seasons : [];
 
+    // En escritorio van en la columna fija del jugador; en el celular, dentro de "Perfil".
+    const factsCard = facts.length > 0 && (
+        <section className={styles.card} aria-label="Datos del jugador">
+            <dl className={styles.facts}>
+                {facts.map((fact) => (
+                    <div key={fact.key} className={styles.fact}>
+                        <dd className={styles.factValue} data-idioma-tipo={fact.key === 'pos' ? 'puesto' : undefined}>{fact.value}</dd>
+                        <dt className={styles.factLabel}>{fact.label}</dt>
+                        {fact.note && <span className={styles.factNote}>{fact.note}</span>}
+                    </div>
+                ))}
+            </dl>
+        </section>
+    );
+    const formCard = form.length > 0 && (
+        <section className={styles.card} aria-label="Forma reciente">
+            <header className={styles.cardHead}>
+                <h2 className={styles.cardTitle}>Forma</h2>
+                <span className={styles.cardHeadMeta}>Últimos {form.length}</span>
+            </header>
+            <ul className={styles.form}>
+                {form.map((match) => {
+                    const own = match.side === 'away' ? match.away : match.home;
+                    const rival = match.side === 'away' ? match.home : match.away;
+                    const score = own.score !== null && rival.score !== null ? `${own.score}-${rival.score}` : '–';
+                    return (
+                        <li key={match.id}>
+                            <Link
+                                href={`/matches/${match.id}`}
+                                className={styles.formItem}
+                                aria-label={`${rival.name}, ${score}, ${formatMatchDate(match.date)}`}
+                            >
+                                <span className={`${styles.formScore} ${match.result ? styles[`form_${match.result}`] : styles.form_none}`}>
+                                    {score}
+                                </span>
+                                <span aria-hidden="true" className={styles.formCrest}>
+                                    <TeamLogo name={rival.name} teamId={rival.id} shortName={rival.shortName} size={28} />
+                                </span>
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+    const yearTotals = year ? totalsOf(year.matches) : null;
+
     return (
         <div className={styles.page}>
+            <div className={styles.layout}>
+            <aside className={styles.side}>
             <header className={styles.hero}>
                 <div className={`container ${styles.heroInner}`}>
                     <div className={styles.topbar}>
@@ -282,9 +343,39 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                             )}
                         </div>
                     </div>
+                </div>
+            </header>
 
+            <div className={styles.sideCards}>
+                {factsCard}
+                {formCard}
+                {year && yearTotals && (
+                    <section className={styles.card} aria-label="Números del año">
+                        <header className={styles.cardHead}>
+                            <h2 className={styles.cardTitle}>{`En ${year.year}`}</h2>
+                        </header>
+                        <dl className={styles.facts}>
+                            {[
+                                { label: 'Partidos', value: yearTotals.matches },
+                                { label: 'Tries', value: yearTotals.tries },
+                                { label: 'Puntos', value: yearTotals.points },
+                                { label: 'Ganados', value: yearTotals.wins },
+                            ].map((item) => (
+                                <div key={item.label} className={styles.fact}>
+                                    <dd className={styles.factValue}>{item.value}</dd>
+                                    <dt className={styles.factLabel}>{item.label}</dt>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                )}
+            </div>
+            </aside>
+
+            <div className={styles.content}>
+                <div className={`container ${styles.tabsBar}`}>
                     <div className={styles.tabs} role="tablist" aria-label="Secciones de la ficha">
-                        {TABS.map((item, index) => (
+                        {tabs.map((item, index) => (
                             <button
                                 key={item.id}
                                 ref={(node) => {
@@ -308,7 +399,6 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                         ))}
                     </div>
                 </div>
-            </header>
 
             <main className={`container ${styles.main}`}>
                 {profile.truncated && (
@@ -319,23 +409,18 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                 )}
 
                 {tab === 'resumen' && (
-                    <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" className={styles.panel}>
-                        {facts.length > 0 && (
-                            <section className={styles.card} aria-label="Datos del jugador">
-                                <dl className={styles.facts}>
-                                    {facts.map((fact) => (
-                                        <div key={fact.key} className={styles.fact}>
-                                            <dd className={styles.factValue} data-idioma-tipo={fact.key === 'pos' ? 'puesto' : undefined}>{fact.value}</dd>
-                                            <dt className={styles.factLabel}>{fact.label}</dt>
-                                            {fact.note && <span className={styles.factNote}>{fact.note}</span>}
-                                        </div>
-                                    ))}
-                                </dl>
-                            </section>
+                    <div id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" className={`${styles.panel} ${styles.summaryPanel}`}>
+                        {year && (
+                            <button type="button" className={`${styles.card} ${styles.yearTeaser}`} onClick={() => selectTab('anio')}>
+                                <span>{`Reviví su ${year.year}`}</span>
+                                <span aria-hidden="true">→</span>
+                            </button>
                         )}
 
+                        <div className={styles.onlyNarrow}>{factsCard}</div>
+
                         {latest && (
-                            <section className={styles.card} aria-label="Competición más reciente">
+                            <section className={`${styles.card} ${styles.areaLatest}`} aria-label="Competición más reciente">
                                 <header className={styles.cardHead}>
                                     <h2 className={styles.cardTitle}>
                                         {latest.tournamentId ? (
@@ -370,50 +455,16 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                             </section>
                         )}
 
-                        {form.length > 0 && (
-                            <section className={styles.card} aria-label="Forma reciente">
-                                <header className={styles.cardHead}>
-                                    <h2 className={styles.cardTitle}>Forma</h2>
-                                    <span className={styles.cardHeadMeta}>Últimos {form.length}</span>
-                                </header>
-                                <ul className={styles.form}>
-                                    {form.map((match) => {
-                                        const own = match.side === 'away' ? match.away : match.home;
-                                        const rival = match.side === 'away' ? match.home : match.away;
-                                        const score =
-                                            own.score !== null && rival.score !== null ? `${own.score}-${rival.score}` : '–';
-                                        return (
-                                            <li key={match.id}>
-                                                <Link
-                                                    href={`/matches/${match.id}`}
-                                                    className={styles.formItem}
-                                                    aria-label={`${rival.name}, ${score}, ${formatMatchDate(match.date)}`}
-                                                >
-                                                    <span
-                                                        className={`${styles.formScore} ${
-                                                            match.result ? styles[`form_${match.result}`] : styles.form_none
-                                                        }`}
-                                                    >
-                                                        {score}
-                                                    </span>
-                                                    <span aria-hidden="true" className={styles.formCrest}>
-                                                        <TeamLogo
-                                                            name={rival.name}
-                                                            teamId={rival.id}
-                                                            shortName={rival.shortName}
-                                                            size={28}
-                                                        />
-                                                    </span>
-                                                </Link>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </section>
+                        <div className={styles.onlyNarrow}>{formCard}</div>
+
+                        {hasMatches && (
+                            <div className={`${styles.onlyWide} ${styles.areaScoring}`}>
+                                <StatGroup title="Anotación" tiles={groups.scoring} />
+                            </div>
                         )}
 
                         {hasMatches ? (
-                            <section className={styles.card} aria-label="Últimos partidos">
+                            <section className={`${styles.card} ${styles.areaRecent}`} aria-label="Últimos partidos">
                                 <header className={styles.cardHead}>
                                     <h2 className={styles.cardTitle}>Últimos partidos</h2>
                                     {profile.matches.length > RECENT_MATCHES && (
@@ -431,6 +482,12 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                         ) : (
                             <EmptyMatches profile={profile} />
                         )}
+                    </div>
+                )}
+
+                {tab === 'anio' && year && (
+                    <div id="panel-anio" role="tabpanel" aria-labelledby="tab-anio" className={styles.panel}>
+                        <PlayerYearPanel year={year} name={profile.name} photo={profile.photo} />
                     </div>
                 )}
 
@@ -542,6 +599,8 @@ export default function PlayerProfileV2({ profile }: { profile: LocalPlayerProfi
                     </div>
                 )}
             </main>
+            </div>
+            </div>
 
             {exportando && <PlayerExportModal profile={profile} onClose={() => setExportando(false)} />}
 
