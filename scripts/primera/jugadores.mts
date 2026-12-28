@@ -21,7 +21,7 @@ type Como = (t: string, one: (last: string, head: string) => string) => string;
 const filas: Como = (t, one) => t.replace(FILA, (_, h: string, l: string) => h + one(l, h));
 const linea = (re: RegExp): Como => (t, one) => t.replace(re, (_, h: string, l: string, z: string) => h + one(l, h) + z);
 const FILES: [string, Como][] = [
-    ['squads.generated', filas], ['squads.clubs.generated', filas], ['squads.epoca.generated', filas], ['squads.past.generated', filas], ['sra2027', filas], ['legends', filas],
+    ['squads.generated', filas], ['squads.clubs.generated', filas], ['squads.epoca.generated', filas], ['squads.past.generated', filas], ['squads.m20.generated', filas], ['sra2027', filas], ['legends', filas],
     ['top', linea(/((?:^|\||`)\p{Lu}\d? )([^|\r\n]+?)( [A-Z]{2} [A-Z]{3})(?=[|\r\n`])/gmu)],
     ['logros', linea(/(^[a-z][\w-]+\|\p{L}\d*\|)([^|\n]+)(\|(?:anio|try|gol)\|)/gmu)],
     ['origen', (t, one) => t.replace(/^( {4}'[\w-]+': ')([^\n]*)(',)$/gmu, (_, a: string, row: string, z: string) => a + row.replace(/(\p{L}\d*\/)([^,=]+)/gu, (_q, h: string, l: string) => h + one(l, h)) + z)],
