@@ -114,6 +114,7 @@ export interface Cup {
     /** El último título que se festejó. */ cheered?: string;
     /** La reválida: se juega antes de los grupos y los que ganan se suman a `fijos`. */
     rev?: { pairs: [string, string][]; results: Result[]; fijos: string[] };
+    /** El club que se eligió para que deje su lugar, si el propio no estaba clasificado. */ sale?: string;
 }
 
 /* ---------- torneos ---------- */
@@ -560,7 +561,15 @@ function startWorld(c: Cup) {
     };
 }
 
-export interface CupOptions { mode: CupMode; sport: Sport; gender: Gender; me: Club; comp?: string; difficulty: Difficulty; seconds: number; seed: number; /** Otro año de las copas de América: los lugares como quedaron, y de qué partida viene. */ next?: { cupos: Cupos; id: string; year: number } }
+/** Los que juegan una copa de clubes si no se mete nadie. `off`: uno que no cuenta. */
+function clasificados(comp: string, off?: string): string[] { const side = sideOf(comp); return side ? copaField(openCupos(), side, '', undefined, off) : clubCup(comp)!.teams.slice(); }
+/** Quiénes están clasificados, los más flojos primero, y en lugar de cuál entraría `me`. Null: ya está adentro. */
+export function cupEntry(o: Omit<CupOptions, 'out' | 'next'> & { comp: string }): { ids: string[]; sale: string | null } {
+    const c = newCup(o), van = clasificados(o.comp), ids = (van.includes(c.me) ? van : clasificados(o.comp, c.me)).sort(byLevel(c)).reverse();
+    const on = new Set([...c.groups.flat(), ...(c.rev ? [...c.rev.pairs.flat(), ...c.rev.fijos] : []), ...c.ko.flatMap((k) => k.pairs.flat())]);
+    return { ids, sale: van.includes(c.me) ? null : ids.find((id) => !on.has(id)) ?? ids[0] };
+}
+export interface CupOptions { mode: CupMode; sport: Sport; gender: Gender; me: Club; comp?: string; difficulty: Difficulty; seconds: number; seed: number; /** Otro año de las copas de América: los lugares como quedaron, y de qué partida viene. */ next?: { cupos: Cupos; id: string; year: number }; /** En lugar de quién entra el que no está clasificado. Sin elegir, del más flojo. */ out?: string }
 export function newCup(o: CupOptions): Cup {
     const rng = createRng(o.seed), { sport, gender } = o;
     const c: Cup = {
@@ -576,6 +585,9 @@ export function newCup(o: CupOptions): Cup {
         // Entra cualquiera: el que no está clasificado juega en lugar del más flojo.
         const side = sideOf(k.id); if (side) c.cupos = o.next?.cupos ?? openCupos();
         const ids = (side ? copaField(c.cupos!, side, o.next ? `${o.next.id}:${o.next.year}` : '', { id: c.me, land: landIn(c, c.me), side }) : k.teams.slice()).sort(byLevel(c)); if (!ids.includes(o.me.id)) ids[ids.length - 1] = o.me.id;
+        // Con uno elegido, los demás quedan como estaban y sale ese.
+        const de = o.out && !o.next ? clasificados(k.id, c.me) : null, i = de && !clasificados(k.id).includes(c.me) ? de.indexOf(o.out!) : -1;
+        if (de && i >= 0) { de[i] = c.me; ids.splice(0, ids.length, ...de.sort(byLevel(c))); c.sale = o.out; }
         setup(c, { ...k, zone: undefined, size: ids.length, legs: k.legs ?? 1 }, ids, rng);
         const sale = k.teams.find((id) => !ids.includes(id)), queda = (id: string) => (id === sale ? c.me : id);
         if (k.zonas) c.groups = k.zonas.map((g) => g.map(queda));
@@ -1058,7 +1070,7 @@ export function copasEnd(c: Cup): CopasEnd | null {
     const had = ENDED.get(c); if (had) return had;
     const key = c.history.length ? `${c.id}:${c.year}` : '', land = landIn(c, c.me), other: Side = side === 'lib' ? 'sud' : 'lib', last = c.ko[c.ko.length - 1].results[0];
     const mine = { results: [...c.results, ...c.ko.flatMap((k) => k.results)], champion: c.champion, runner: last.h === c.champion ? last.a : last.h };
-    const rest = playCopa(copaField(c.cupos, other, key, { id: c.me, land, side }), copaLevel(c), createRng(hashSeed(`${c.id}:${c.year}:otra`)));
+    const rest = playCopa(c.sale ? copaField(c.cupos, other, key, undefined, c.me) : copaField(c.cupos, other, key, { id: c.me, land, side }), copaLevel(c), createRng(hashSeed(`${c.id}:${c.year}:otra`)));
     // Cuántas rondas del cuadro jugó, y una más si salió campeón.
     const far = c.ko.filter((k) => k.pairs.flat().includes(c.me)).length + Number(c.champion === c.me), won = c.champion === c.me;
     let to: Side = side === 'lib' ? (far ? 'lib' : 'sud') : far >= 4 ? 'lib' : 'sud';
@@ -1100,7 +1112,7 @@ export function advanceCup(prev: Cup): Cup {
         return { ...q, id: c.id, history: c.history, year: n.year };
     }
     if (c.mode === 'relampago') {
-        const again = newCup({ mode: 'relampago', comp: clubCup(c.comp)?.id, sport: c.sport, gender: c.gender, me: cupClub(c, c.me), difficulty: c.difficulty, seconds: c.seconds, seed: rng.int(1, 2 ** 31 - 1) });
+        const again = newCup({ mode: 'relampago', out: c.sale, comp: clubCup(c.comp)?.id, sport: c.sport, gender: c.gender, me: cupClub(c, c.me), difficulty: c.difficulty, seconds: c.seconds, seed: rng.int(1, 2 ** 31 - 1) });
         return { ...again, id: c.id, history: c.history, year: n.year };
     }
     if (c.tour) {

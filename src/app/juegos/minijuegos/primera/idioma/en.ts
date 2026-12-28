@@ -2,6 +2,8 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    '{0} Podés jugarla con cualquier club, aunque no esté clasificado.': '{0} You can play it with any club, even one that has not qualified.',
+    '¿En lugar de quién entrás?': 'Who do you replace?',
     'Las zonas y el fixture de 2027: dos zonas de ocho, siete fechas. Pasan cuatro de cada una y siguen los cuartos.': 'The 2027 pools and fixtures: two pools of eight, seven rounds. Four from each go through to the quarter-finals.',
     'Primero, las cuatro reválidas de 2027. Los que ganan se suman a otros doce, en cuatro grupos.': 'First, the four 2027 play-offs. The winners join twelve others in four groups.',
     'Reválida': 'Play-off',
@@ -5787,7 +5789,6 @@ export const DIC: Diccionario = {
     '{0} se queda. Tiene contrato hasta la temporada {1}.': '{0} stays. Under contract until season {1}.',
     '{0} se retiró a los {1}.': '{0} retired at {1}.',
     '{0} se suma al plantel.': '{0} joins the squad.',
-    '{0} Si elegís otro club, entra en lugar del más flojo{1}.': '{0} If you pick another club, it replaces the weakest one{1}.',
     '{0} sigue y no hizo problema.': '{0} stays and did not make a fuss.',
     '{0} sin contrato: {1}.': '{0} without a contract: {1}.',
     '{0} sube de juveniles.': '{0} moves up from the academy.',

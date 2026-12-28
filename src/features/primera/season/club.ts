@@ -1266,6 +1266,11 @@ const playedOn = (c: Career): Ground => (lentOut(c) ? { name: 'Cancha prestada',
 /** El estadio propio: el tamaño y las tribunas salen de las obras, y la gente, de la hinchada. */
 export const groundOf = (c: Career): Ground => ({ ...c.you.ground, size: c.fac.estadio, more: moreOf(c), turf: Math.max(GRADE[c.works.cesped ?? 0], topFlight(c, c.div) ? LAWN : 0), lights: GRADE[c.works.luces ?? 0], fill: Math.min(0.97, turnout(c.fans) + 0.02 * (c.works.luces ?? 0)),
     club: { sede: c.works.sede, cancha: c.works.cancha, entrenamiento: c.fac.entrenamiento, inferiores: c.fac.inferiores, medico: c.fac.medico }, ...(c.site && { site: { at: placeOf(c.site.id), done: 1 - c.site.left / (buildDays(c.site.id, stageOf(c, c.site.id)) || 1) } }) });
+/** Tu club de Mi Club para jugar una copa suelta: el plantel de hoy, descansado y sin lesionados, en la escala mundial. Lo que pase ahí no vuelve a la carrera. */
+export function clubEnCopa(c: Career): Club {
+    const squad = c.squad.slice(0, STARTERS[c.sport] + BENCH[c.sport]).map((p) => { const q = { ...p, energy: 100, inj: 0, sk: { ...p.sk } }; return amateurs(c) ? worldly(q) : q; });
+    return { ...c.you, id: 'propio-mi-club', group: 'propio', squad, tactics: { ...c.tactics }, ground: groundOf(c), level: Math.round(teamLevel(c.sport, squad, c.tactics.formation)) };
+}
 export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c, id), /** Todos en su versión de siempre, como salen en los sobres. */ plain = false): MatchTeam {
     const ground = id === ME ? playedOn(c) : undefined;
     if (ground) return { id: ME, name: c.you.name, short: c.you.short, kit: c.you.kit, players: c.squad.map((p) => { const up = loyalty(c.files[p.id]), sk = { ...p.sk }; if (up) for (const k of Object.keys(sk).sort() as SkillKey[]) sk[k] = clamp(sk[k] + up, 12, roof(c)); return { ...p, sk }; }), tactics: c.tactics, stadium: ground.size!, ground };

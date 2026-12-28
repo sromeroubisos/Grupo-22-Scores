@@ -57,7 +57,7 @@
 .picker ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; align-content: start; overflow: auto; max-height: calc(100cqh - 190px); }
 .picker li button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 8px; text-align: left; font-weight: 600; background: var(--card); border: 2px solid transparent; border-radius: 8px; }
 .picker li button:is([aria-pressed='true'], [data-on]) { border-color: var(--turf); }
-.picker li span { flex: 1; line-height: 1.15; }
+.picker li span { flex: 1; line-height: 1.15; } .picker li small { display: block; font-size: 13px; font-weight: 400; color: var(--dim); }
 .picker li b { font-variant-numeric: tabular-nums; }
 .setup { display: grid; gap: 13px; align-content: start; }
 .page .go { min-height: 58px; font-size: 20px; font-weight: 900; background: #ffe14d; color: #14201b; border: 0; border-radius: 9px; }

@@ -2,6 +2,8 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    '{0} Podés jugarla con cualquier club, aunque no esté clasificado.': '{0} 任何俱乐部都可以参加，即使没有获得资格。',
+    '¿En lugar de quién entrás?': '你要替换哪支球队？',
     'Las zonas y el fixture de 2027: dos zonas de ocho, siete fechas. Pasan cuatro de cada una y siguen los cuartos.': '2027年的分组和赛程：两组各八队，共七轮。每组四队晋级四分之一决赛。',
     'Primero, las cuatro reválidas de 2027. Los que ganan se suman a otros doce, en cuatro grupos.': '先进行2027年的四场附加赛。胜者与另外十二家俱乐部会合，分四组。',
     'Reválida': '附加赛',
@@ -5884,7 +5886,6 @@ export const DIC: Diccionario = {
     '{0} se queda. Tiene contrato hasta la temporada {1}.': '{0}留队。合同至第{1}赛季。',
     '{0} se retiró a los {1}.': '{0}退役，{1}。',
     '{0} se suma al plantel.': '{0}加入阵容。',
-    '{0} Si elegís otro club, entra en lugar del más flojo{1}.': '{0}如果选择其他俱乐部，它将取代最弱的一家{1}。',
     '{0} sigue y no hizo problema.': '{0}留队，没有怨言。',
     '{0} sin contrato: {1}.': '{0}（合同到期）：{1}。',
     '{0} sube de juveniles.': '{0}从青训升入一队。',

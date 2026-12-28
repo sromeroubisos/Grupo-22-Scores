@@ -28,7 +28,7 @@ export const SEVEN_TIME = [{ id: '120', label: '2 min' }, { id: '180', label: '3
 export { norm };
 
 /** Buscador de equipos: el mismo para partido rápido y para armar ligas. */
-export function TeamPicker({ among, just, level, sport, gender, value, onPick, own, only, skip, tall }: { /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
+export function TeamPicker({ pin, among, just, level, sport, gender, value, onPick, own, only, skip, tall }: { /** Uno que va primero en todas las listas. */ pin?: Club; /** Solo se puede elegir entre estos. */ just?: string[]; /** Cuánto valen, si en ese torneo rinden distinto. */ level?: (c: Club) => number; /** Los que ya juegan ese torneo: van primero, en su propia lista. */ among?: string[]; /** Un grupo que no se ofrece. */ skip?: Club['group']; sport: Sport; gender: Gender; value?: string | string[]; onPick: (c: Club) => void; own: Club[]; only?: Club['group']; tall?: boolean }) {
     const [group, setGroup] = useState<Club['group'] | 'torneo'>(among ? 'torneo' : only ?? (skip === 'sel' ? 'club' : 'sel')), [q, setQ] = useState(''), [more, setMore] = useState(false);
     const all = useMemo(() => [...own, ...CLUBS[sport]].filter((c) => c.gender === gender && (!only || c.group === only) && c.group !== skip && (!just || just.includes(c.id))).map((c) => (level ? { ...c, level: level(c) } : c)), [sport, gender, own, only, skip, just, level]);
     const groups = ([...(among ? [['torneo', 'Los del torneo']] : []), ['sel', 'Selecciones'], ['pro', 'Franquicias'], ['club', 'Clubes'], ['propio', 'Propios']] as [Club['group'] | 'torneo', string][]).filter(([g]) => g === 'torneo' || all.some((c) => c.group === g));
@@ -39,9 +39,9 @@ export function TeamPicker({ among, just, level, sport, gender, value, onPick, o
             {groups.length > 1 && <Radio label="Grupo" value={group} onChange={(v) => { setGroup(v as Club['group'] | 'torneo'); setQ(''); }} options={groups.map(([id, label]) => ({ id, label }))} />}
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre o zona" aria-label="Buscar equipo por nombre o zona" />
         </div>
-        <ul>{list.map((c) => <li key={c.id}><button type="button" aria-pressed={on(c.id)} onClick={() => onPick(c)}><Crest id={c.id} name={c.name} kit={c.kit} size={34} /><span>{c.name}</span><b>{c.level}</b></button></li>)}</ul>
+        <ul>{[...(pin && (!q || norm(pin.name).includes(norm(q))) ? [pin] : []), ...list].map((c) => <li key={c.id}><button type="button" aria-pressed={on(c.id)} onClick={() => onPick(c)}><Crest id={c.id} name={c.name} kit={c.kit} size={34} /><span>{c.name}{c === pin && <small>Mi Club</small>}</span><b>{c.level}</b></button></li>)}</ul>
         {found.length > list.length && <button type="button" className={s.alt} onClick={() => setMore(true)}>Ver los {found.length - list.length} que faltan</button>}
-        {!list.length && <><p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p><p className={s.empty}>En Crear podés cambiarles el nombre a los clubes.</p></>}
+        {!list.length && !pin && <><p className={s.empty}>No hay equipos con ese nombre ni de esa zona.</p><p className={s.empty}>En Crear podés cambiarles el nombre a los clubes.</p></>}
     </div>;
 }
 

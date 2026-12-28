@@ -2,6 +2,8 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    '{0} Podés jugarla con cualquier club, aunque no esté clasificado.': '{0} 出場権のないクラブでもプレーできます。',
+    '¿En lugar de quién entrás?': 'どのクラブと入れ替わる？',
     'Las zonas y el fixture de 2027: dos zonas de ocho, siete fechas. Pasan cuatro de cada una y siguen los cuartos.': '2027年の組分けと日程。8クラブずつの2組で全7節。各組4クラブが準々決勝へ。',
     'Primero, las cuatro reválidas de 2027. Los que ganan se suman a otros doce, en cuatro grupos.': 'まず2027年のプレーオフ4試合。勝者が他の12クラブに加わり、4グループで戦います。',
     'Reválida': 'プレーオフ',
@@ -5884,7 +5886,6 @@ export const DIC: Diccionario = {
     '{0} se queda. Tiene contrato hasta la temporada {1}.': '{0}は残留します。契約は{1}シーズンまでです。',
     '{0} se retiró a los {1}.': '{0}が{1}歳で引退しました。',
     '{0} se suma al plantel.': '{0}がスカッドに加わりました。',
-    '{0} Si elegís otro club, entra en lugar del más flojo{1}.': '{0}別のクラブを選ぶと、{1}最も弱いクラブと入れ替わります。',
     '{0} sigue y no hizo problema.': '{0}は残留し、不満も言いませんでした。',
     '{0} sin contrato: {1}.': '契約満了による{0}{1}。',
     '{0} sube de juveniles.': '{0}がユースから昇格しました。',

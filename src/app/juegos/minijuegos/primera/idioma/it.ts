@@ -2,6 +2,8 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    '{0} Podés jugarla con cualquier club, aunque no esté clasificado.': '{0} Puoi giocarla con qualsiasi club, anche se non è qualificato.',
+    '¿En lugar de quién entrás?': 'Al posto di chi entri?',
     'Las zonas y el fixture de 2027: dos zonas de ocho, siete fechas. Pasan cuatro de cada una y siguen los cuartos.': 'I gironi e il calendario 2027: due gironi da otto, sette giornate. Quattro per girone vanno ai quarti.',
     'Primero, las cuatro reválidas de 2027. Los que ganan se suman a otros doce, en cuatro grupos.': 'Prima, i quattro spareggi 2027. Chi vince si unisce ad altri dodici, in quattro gironi.',
     'Reválida': 'Spareggio',
@@ -5884,7 +5886,6 @@ export const DIC: Diccionario = {
     '{0} se queda. Tiene contrato hasta la temporada {1}.': '{0} resta. Ha un contratto fino alla stagione {1}.',
     '{0} se retiró a los {1}.': '{0} si ritira a {1} anni.',
     '{0} se suma al plantel.': '{0} entra nella rosa.',
-    '{0} Si elegís otro club, entra en lugar del más flojo{1}.': '{0} Se scegli un altro club, entra al posto del più debole{1}.',
     '{0} sigue y no hizo problema.': '{0} resta e non ha fatto storie.',
     '{0} sin contrato: {1}.': '{0} senza contratto: {1}.',
     '{0} sube de juveniles.': '{0} sale dalle giovanili.',
