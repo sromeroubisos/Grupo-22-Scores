@@ -4,7 +4,7 @@
  */
 import { contiGames, GROUP_DAYS } from './continental.ts';
 import { comunGames, groupDays, type Comun } from './comun.ts';
-import { advance, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, rounds, sharedName, simulateMine, type Career } from './club.ts';
+import { leido, advance, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, rounds, sharedName, simulateMine, type Career } from './club.ts';
 import { DILEMMAS } from './decisions.ts';
 import { fixture, winnerOf, type Result } from './league.ts';
 import { mails } from './ojeo.ts';
@@ -95,7 +95,7 @@ export function antes(c: Career): Fecha[] {
 /** Lo que hay que resolver antes de la próxima fecha: jugar sin contestar es perder la oportunidad. */
 export const pendiente = (c: Career): boolean => !c.closed && ((!!c.ask && DILEMMAS.some((q) => q.id === c.ask!.id)) || (!!c.bid && c.squad.some((p) => p.id === c.bid!.pid)) || c.offers.length > 0);
 /** Por qué se frenó antes: algo para decidir, un mail de los ojeados, un título, un titular que no se puede reemplazar, otra etapa del año o el fin. */
-export type Freno = 'decision' | 'mail' | 'titulo' | 'plantel' | 'etapa' | 'fin' | null | 'promesa';
+export type Freno = 'decision' | 'mail' | 'titulo' | 'plantel' | 'etapa' | 'fin' | null | 'promesa' | 'jefatura';
 export interface Paso { c: Career; pg: number; pe: number; pp: number; n: number; freno: Freno; news: string[] }
 /**
  * Simula hasta la fecha `hasta`, con esa incluida, igual que si se tocara «Simular» una por una: después de cada partido
@@ -107,6 +107,8 @@ export function pasarHasta(prev: Career, hasta: number, titulares: number): Paso
     // El tope es un día y no un lugar: en el camino se pueden sumar o caer fechas de copa.
     const orden = (q: Dia) => q.y * 10000 + q.m * 100 + q.d, dia = dias(prev)[hasta], tope = dia ? orden(dia) : Infinity, S = titulares;
     const roto = (q: Career) => q.squad.slice(0, S).some((p) => p.inj), cansados = (q: Career) => q.squad.slice(0, S).filter((p) => p.energy < 60).length;
+    if (c.dt?.fuera && !c.closed) return { ...o, freno: 'jefatura' };
+    if (c.dt?.aviso) c = o.c = leido(c);
     if (c.party.length) return { ...o, freno: 'titulo' }; if (pendiente(c)) return { ...o, freno: 'decision' };
     while (!c.closed && c.cal[c.day] && orden(dias(c)[c.day]) <= tope) {
         const was = c, n = nextMatch(c);
@@ -118,7 +120,7 @@ export function pasarHasta(prev: Career, hasta: number, titulares: number): Paso
             c = advance({ ...c, rng: s.rng }, s.played); o.news.push(...c.news);
             while (!c.closed && !nextMatch(c) && !c.party.length && !c.ask && !c.bid && !c.offers.length) { const q = advance(c, null); if (q === c) break; o.news.push(...q.news); c = { ...q, news: [...c.news, ...q.news] }; }
         } else { c = advance(c, null); if (c === was) break; o.news.push(...c.news); }
-        if (c.closed) o.freno = 'fin'; else if (c.party.length) o.freno = 'titulo'; else if (pendiente(c)) o.freno = 'decision';
+        if (c.closed) o.freno = 'fin'; else if (c.dt?.aviso || c.dt?.fuera) o.freno = 'jefatura'; else if (c.party.length) o.freno = 'titulo'; else if (pendiente(c)) o.freno = 'decision';
         else if (c.real?.noa?.stage !== was.real?.noa?.stage) o.freno = 'etapa'; else if (mails(c).length > mails(was).length) o.freno = 'mail'; else if (c.squad.some((p) => c.files[p.id]?.prom?.av && !was.files[p.id]?.prom?.av)) o.freno = 'promesa';
         if (o.freno) break;
     }

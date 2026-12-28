@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { LEYENDAS } from '@/features/primera/data/especiales';
 import { LEGENDS } from '@/features/primera/data/legends';
@@ -11,6 +11,7 @@ import { endIcons, iconBlock, iconPicks, ICONS_CUP, iconsNow, iconsReady, simula
 import { Trophy } from './CupWon';
 import { Escala } from './escala';
 import MatchScreen from './MatchScreen';
+import { useSinTerminar, type Guardado } from './guardado';
 import { Sheet } from './menu';
 import { landTeam, PlayerCard } from './PackOpening';
 import { pasar } from './paso';
@@ -25,12 +26,13 @@ import i from './iconos.module.css';
 /** El campeón del mundo contra las Leyendas: el partido y, si lo ganaste, cuál de las tres firma. */
 export default function IconFin({ c, prefs, onChange, onBack }: { c: Career; prefs: Prefs; onChange: (c: Career) => void; onBack: () => void }) {
     const [playing, setPlaying] = useState(false), now = iconsNow(c), picks = iconPicks(c), [on, setOn] = useState(''), see = shownIn(c), [simulada, setSimulada] = useState<Uno | null>(null);
-    // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
-    useEffect(() => { if (now?.live && !now.r && !playing) onChange(endIcons(c, null)); }, [c, now, playing, onChange]);
+    /** El partido que se cortó porque se cerró la página: se sigue desde ahí. */
+    const [retoma, setRetoma] = useState<Guardado | undefined>(), clave = `${c.season}:${c.rng}`;
+    const deja = useSinTerminar(!!now?.live && !now.r, playing, 'leyendas', clave, (q) => { setRetoma(q.copia ? q : undefined); setPlaying(true); }, () => onChange(endIcons(c, null)));
     useBack(playing ? null : onBack);
     if (playing && iconsReady(c)) {
         const { home, away, see: eye } = onPitch(c, ME, LEYENDAS);
-        return <Escala see={eye}><MatchScreen sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => setPlaying(false), true)} /></Escala>;
+        return <Escala see={eye}><MatchScreen lugar={{ modo: 'leyendas', clave, como: 'juega' }} retoma={retoma} sport="rugby" home={home} away={away} human={0} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(c.rng ^ 0x1e9e) >>> 0} knockout female={false} title={ICONS_CUP} emblem={emblemOf({ sport: 'rugby', name: ICONS_CUP })} quitNote="Si te vas, el partido se da por perdido. Se juega una sola vez por título." onTeam={(q) => onChange(alinear(c, q))} onStart={() => { if (canDraw()) onChange(startIcons(c)); }} onEnd={(r) => pasar(() => { setPlaying(false); onChange(endIcons(c, toResult('rugby', ME, LEYENDAS, r, true))); }, true)} onQuit={() => pasar(() => { deja(); setPlaying(false); }, true)} /></Escala>;
     }
     if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
     const p = picks.find((q) => q.id === on) ?? picks[0], full = iconBlock(c), legends = clubOf(c, LEYENDAS), bar = <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Partido de las Leyendas</h2></header>;

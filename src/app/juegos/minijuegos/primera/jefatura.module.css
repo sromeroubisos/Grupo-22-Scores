@@ -1,0 +1,8 @@
+/* La jefatura: la barra de la relación y los clubes que llaman. */
+.rel { display: grid; gap: 7px; padding: 12px 14px; background: var(--card); border-radius: 8px; }
+.rel p { display: flex; justify-content: space-between; gap: 12px; margin: 0; } .rel small { font-size: 14px; line-height: 1.35; }
+.rel i { display: block; height: 9px; background: var(--line); border-radius: 5px; overflow: hidden; } .rel u { display: block; height: 100%; background: var(--ok); border-radius: 5px; } .rel [data-duda] u { background: #e5b53a; } .rel [data-mal] u { background: #c8452f; }
+.paso { display: flex; align-items: center; gap: 10px; }
+.ofertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ofertas li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 9px 12px; background: var(--card); border-radius: 9px; }
+.ofertas small { display: block; font-size: 13px; font-weight: 500; line-height: 1.25; } .ofertas b { font-size: 21px; text-align: center; font-variant-numeric: tabular-nums; }

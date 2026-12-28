@@ -42,20 +42,28 @@ export const sponsorText = (s: Sponsor) => (s.kind === 'fijo' ? `${s.pay} crédi
 
 /* ---------- objetivos ---------- */
 /** Lo que se cuenta en la temporada para saber si se cumplieron. */
-export interface Run { wins: number; cup: number; young: number; scored: number; streak: number; best: number }
+export interface Run { wins: number; cup: number; young: number; scored: number; streak: number; best: number; /** Jóvenes que mejoraron, obras hechas y obras en el estadio, en el Modo carrera. */ crecen?: number; obras?: number; estadio?: number; /** Cómo terminó: con el año cerrado. */ move?: number }
 export const NEW_RUN = (): Run => ({ wins: 0, cup: 0, young: 0, scored: 0, streak: 0, best: 0 });
-export interface Goal { kind: 'puesto' | 'copa' | 'juveniles' | 'racha' | 'anotar'; n: number; pay: number }
+export interface Goal { kind: 'puesto' | 'copa' | 'juveniles' | 'racha' | 'anotar' | 'salvarse' | 'ultimo' | 'ascenso' | 'crecer' | 'obra' | 'estadio'; n: number; pay: number }
 export function goalText(g: Goal, sport: Sport): string {
     switch (g.kind) {
         case 'puesto': return g.n === 1 ? 'Salir campeón' : `Terminar entre los ${g.n} primeros`;
         case 'copa': return `Pasar ${g.n} ${g.n === 1 ? 'ronda' : 'rondas'} de copa`;
         case 'juveniles': return `Poner de titular ${g.n} veces a menores de 22`;
         case 'racha': return `Ganar ${g.n} seguidos`;
+        case 'salvarse': return 'No descender';
+        case 'ultimo': return 'No salir último';
+        case 'ascenso': return 'Ascender';
+        case 'crecer': return `Hacer mejorar a ${g.n} menores de 23`;
+        case 'obra': return 'Mejorar una instalación o el estadio';
+        case 'estadio': return 'Empezar una obra en el estadio';
         case 'anotar': return `Hacer ${g.n} ${sport === 'rugby' ? 'tries' : 'goles'}`;
     }
 }
-export const goalAt = (g: Goal, r: Run, pos: number) => ({ puesto: pos, copa: r.cup, juveniles: r.young, racha: r.best, anotar: r.scored })[g.kind];
-export const goalDone = (g: Goal, r: Run, pos: number) => (g.kind === 'puesto' ? pos > 0 && pos <= g.n : goalAt(g, r, pos) >= g.n);
+export const goalAt = (g: Goal, r: Run, pos: number) => ({ puesto: pos, copa: r.cup, juveniles: r.young, racha: r.best, anotar: r.scored, salvarse: pos, ultimo: pos, ascenso: pos, crecer: r.crecen ?? 0, obra: r.obras ?? 0, estadio: r.estadio ?? 0 })[g.kind];
+/** Los que se miden en la tabla. */
+export const enTabla = (g: Goal) => g.kind === 'puesto' || g.kind === 'salvarse' || g.kind === 'ultimo' || g.kind === 'ascenso';
+export const goalDone = (g: Goal, r: Run, pos: number) => (g.kind === 'ascenso' ? r.move === -1 : g.kind === 'salvarse' && r.move !== undefined ? r.move <= 0 : enTabla(g) ? pos > 0 && pos <= g.n : goalAt(g, r, pos) >= g.n);
 /** `rank`: en qué puesto está el plantel propio entre los de la división, por nivel. */
 export function goalsFor(rng: Rng, sport: Sport, purse: number, rank: number, games: number, /** No hay copa. */ solo = false): Goal[] {
     const pay = (k: number) => Math.round((purse * k) / 10) * 10;

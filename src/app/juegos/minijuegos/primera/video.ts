@@ -21,7 +21,7 @@ export const PASSES: { id: PassId; label: string; hint: string }[] = [
 export const PADS = [{ id: '0.88', label: 'Chicos' }, { id: '1', label: 'Normales' }, { id: '1.14', label: 'Grandes' }];
 export const ZOOMS = [{ id: '0.78', label: 'Cerca' }, { id: '1', label: 'Normal' }, { id: '1.3', label: 'Lejos' }];
 export const QUALITIES: { id: QualityPref; label: string; hint: string }[] = [
-    { id: 'auto', label: 'Automática', hint: 'Se ajusta sola para que el partido vaya fluido.' },
+    { id: 'auto', label: 'Automática', hint: 'La elige según tu equipo. No cambia durante el partido.' },
     { id: 'alta', label: 'Alta', hint: 'Para PC con placa de video.' },
     { id: 'media', label: 'Media', hint: 'Para notebooks y celulares nuevos.' },
     { id: 'baja', label: 'Baja', hint: 'Para equipos viejos.' },
@@ -50,8 +50,9 @@ export function loadVideo(): Video {
 export function storeVideo(v: Video) {
     try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* sin acceso: vale para este partido */ }
 }
-const RITMO = 'g22-primera-ritmo';
-/** Lo que este equipo aguantó la última vez: el partido siguiente arranca ahí, sin volver a trabarse mientras lo averigua. */
+/** Clave nueva: la de antes guardaba bajas de un mal momento, y con eso un celular bueno arrancaba pixelado. */
+const RITMO = 'g22-primera-nivel';
+/** Con qué conviene dibujar en este equipo, si el partido anterior mostró que no llegaba o que le sobraba. */
 export function loadRitmo(): Ritmo | null {
     try { const q = JSON.parse(localStorage.getItem(RITMO) ?? 'null') as Partial<Ritmo> | null; return q && (q.quality === 'baja' || q.quality === 'media' || q.quality === 'alta') && Number.isFinite(q.res) ? { quality: q.quality, res: q.res! } : null; } catch { return null; }
 }

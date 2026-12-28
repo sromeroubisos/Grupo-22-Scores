@@ -7,11 +7,13 @@ import type { Kit } from '@/features/primera/data/model';
 import { CONTI_DAYS, contiBracket, contiGames, contiTables, inConti } from '@/features/primera/season/continental';
 import { LAND_NAME } from '@/features/primera/season/cupos';
 import { EURO_LAND, euroSide } from '@/features/primera/season/eurocopas';
-import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraName, localName, localRound, interName, sharedNext, firstName, IN_GROUPS, ME, plansOf, rounds, shieldOf, standings, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraBracket, extraDays, extraName, localName, localRound, interName, sharedNext, firstName, IN_GROUPS, ME, plansOf, rounds, shieldOf, standings, titleBracket, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career } from '@/features/primera/season/club';
+import { marcha, type Stage } from '@/features/primera/season/bracket';
+import { caida } from '@/features/primera/season/llave';
 import { groupTables, type Comun } from '@/features/primera/season/comun';
 import { SHIELD } from '@/features/primera/season/escudo';
 import { nationalOf, qualified } from '@/features/primera/season/nacional';
-import { roundName, table, winnerOf, type Result, type Row } from '@/features/primera/season/league';
+import { table, type Result, type Row } from '@/features/primera/season/league';
 import { titlePrizes } from '@/features/primera/season/zones';
 import { cuadro } from './Around';
 import Bracket from './Bracket';
@@ -26,8 +28,7 @@ import { Crest, Table, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
-export interface CupState { id: string; title: string; /** Cómo viene tu club. */ state: string; /** Sigue en carrera. */ on: boolean; hint: string; next: { name: string; pairs: [string, string][] } | null; ko: { name: string; day: Result[] }[]; /** Si empieza con grupos. */ cup?: Comun }
-const names = (ko: Result[][], first?: string) => ko.map((day, i) => ({ name: !i && first ? first : roundName(day.length * 2), day }));
+export interface CupState { id: string; title: string; /** Cómo viene tu club. */ state: string; /** Sigue en carrera. */ on: boolean; hint: string; next: { name: string; pairs: [string, string][] } | null; /** Las rondas jugadas del cuadro. */ ko: Result[][]; /** Los que esperan rival en la ronda siguiente. */ byes?: string[]; /** Cómo se llama la primera ronda, si no es por la cantidad. */ first?: string; /** Si empieza con grupos. */ cup?: Comun }
 const word = (out: string | null, on: boolean, now: string, wait: boolean) => (out === 'Campeón' ? 'La ganaste' : out ? `Quedaste afuera: ${out.toLowerCase()}` : !on ? 'No la jugás' : wait ? 'Pasaste directo a la ronda siguiente' : `Seguís en carrera: ${now.toLowerCase()}`);
 /** Cuántas fechas de la Copa Continental se jugaron. */
 const contiDone = (c: Career) => c.cal.slice(0, c.day).filter((d) => d.k === 'conti').length;
@@ -37,9 +38,9 @@ export function cupsOf(c: Career): CupState[] {
     if (q && inConti(q, ME)) { const n = contiDone(c), stage = contiStage(Math.min(n, CONTI_DAYS - 1)); out.push({ id: 'conti', title: contiName(c), state: word(q.out, true, stage, false), on: !q.out, hint: '', next: n < CONTI_DAYS ? { name: stage, pairs: contiGames(q, n) } : null, ko: [] }); }
     for (const [k, l] of [['local', c.local], ['inter', c.inter]] as const) if (l) {
         const next = sharedNext(c, k), groups = !!l.grp && !l.ko.length && !l.pairs.length, on = !l.out && (groups || [...l.byes, ...l.pairs.flat()].includes(ME)), with_ = commonWith(c, k === 'inter').join(', ');
-        out.push({ id: k, title: k === 'inter' ? interName(c) : localName(c, c.div), state: word(l.out, on, groups ? IN_GROUPS : localRound(c, k), l.byes.includes(ME)), on, hint: c.real ? (l.grp ? `En grupos y después a un partido, con clubes de: ${with_}.` : `A un partido, con los clubes de: ${with_}.`) : isReg(c, c.div) ? 'La juegan los clubes de tu grupo.' : 'La juegan los clubes de tu división.', next, ko: names(l.ko, firstName(l)), ...(l.grp ? { cup: l } : {}) });
+        out.push({ id: k, title: k === 'inter' ? interName(c) : localName(c, c.div), state: word(l.out, on, groups ? IN_GROUPS : localRound(c, k), l.byes.includes(ME)), on, hint: c.real ? (l.grp ? `En grupos y después a un partido, con clubes de: ${with_}.` : `A un partido, con los clubes de: ${with_}.`) : isReg(c, c.div) ? 'La juegan los clubes de tu grupo.' : 'La juegan los clubes de tu división.', next, ko: l.ko, byes: l.byes, first: l.byes.length ? 'Primera ronda' : firstName(l), ...(l.grp ? { cup: l } : {}) });
     }
-    if (!c.real || cut > 0) out.push({ id: 'copa', title: c.real ? (upByKo(c) ? `${divisionName(c.div, c)}: por el ascenso` : `${divisionName(c.div, c)}: por el título`) : cupName(c), state: c.real && !c.cup.pairs.length && !ko.length ? 'Se juega al terminar la liga' : word(c.cup.out, mine || wait, cupRound(c), wait), on: !c.cup.out && (mine || wait), hint: c.real ? `${whoEnters(c)} El campeón es el que gana la final.` : `${c.cup.size} clubes de ${homeName(c)}, de todas las divisiones, a un solo partido.`, next: c.cup.pairs.length ? { name: cupRound(c), pairs: c.cup.pairs } : null, ko: names(ko, ko.length && cut === 6 && c.real ? 'Cuartos de final' : undefined) });
+    if (!c.real || cut > 0) out.push({ id: 'copa', title: c.real ? (upByKo(c) ? `${divisionName(c.div, c)}: por el ascenso` : `${divisionName(c.div, c)}: por el título`) : cupName(c), state: c.real && !c.cup.pairs.length && !ko.length ? 'Se juega al terminar la liga' : word(c.cup.out, mine || wait, cupRound(c), wait), on: !c.cup.out && (mine || wait), hint: c.real ? `${whoEnters(c)} El campeón es el que gana la final.` : `${c.cup.size} clubes de ${homeName(c)}, de todas las divisiones, a un solo partido.`, next: c.cup.pairs.length ? { name: cupRound(c), pairs: c.cup.pairs } : null, ko, byes: c.cup.byes });
     return out;
 }
 interface Teams { c: Career; name: (id: string) => string; kit: (id: string) => Kit; onTeam: (id: string) => void }
@@ -48,7 +49,7 @@ function Continental({ c, name, kit, onTeam }: Teams) {
     const q = c.conti!, [open, setOpen] = useState<number | null>(null), n = contiDone(c), T = contiTables(q, c.sport), mine = inConti(q, ME), next = n < CONTI_DAYS ? contiGames(q, n).find((p) => p.includes(ME)) : undefined, title = (i: number) => `Grupo ${'ABCD'[i]}`;
     const groups = <div className={m.contiGroups}><GroupCards tables={T} title={title} pass={2} me={ME} name={name} kit={kit} onPick={setOpen} /></div>, tree = <Bracket stages={contiBracket(q)} me={ME} name={name} kit={kit} onTeam={onTeam} />;
     return <>
-        <p className={s.note}>{mine ? '' : 'Entran los ocho primeros de Primera que no bajaron. '}Dieciséis clubes: ocho de {homeName(c)} y ocho de la región vecina. Pasan los dos primeros de cada grupo. El campeón juega el {WORLD_CUP} al año siguiente. Los de afuera se acercan al nivel de los de acá, para que sea pareja.</p>
+        <p className={s.note}>{mine ? '' : 'Entran los ocho primeros de Primera que no bajaron. '}Dieciséis clubes: ocho de {homeName(c)} y ocho de la región vecina. Pasan los dos primeros de cada grupo. El campeón juega el {WORLD_CUP} al año siguiente.</p>
         {next && !q.out && <p className={m.cupState}>Lo que viene: {name(next[0] === ME ? next[1] : next[0])}</p>}
         {q.ko.length || q.pairs.length ? <>{tree}{groups}</> : <>{groups}{tree}</>}
         {open !== null && <Sheet wide title={title(open)} onClose={() => setOpen(null)}><Table sport={c.sport} rows={T[open]} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < 2 ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}
@@ -61,17 +62,26 @@ function Grupos({ c, q, name, kit, onTeam }: Teams & { q: Comun }) {
     return <>{first ? <>{tree}{groups}</> : <>{groups}{tree}</>}
         {open !== null && <Sheet wide title={title(open)} onClose={() => setOpen(null)}><Table sport={c.sport} rows={T[open]} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < g.pass ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
 }
-/** El torneo que se ganó con la temporada anterior: el grupo, si lo hay, y un rival por ronda. */
+/** El cuadro de una copa. Con muchas rondas se ven tres por vez, desde la que se está jugando. */
+function Llave({ stages, name, kit, onTeam }: Omit<Teams, 'c'> & { stages: Stage[] }) {
+    const now = stages.findIndex((q) => q.games.some((g) => !g.r)), last = Math.max(0, stages.length - VISTAS), [from, setFrom] = useState(Math.min(last, now < 0 ? last : now));
+    if (!stages.length) return null;
+    return <div className={m.llave}>{last > 0 && <div role="group" aria-label="Rondas" className={m.rondas}>{stages.slice(0, last + 1).map((q, i) => <button key={q.name} type="button" className={s.alt} aria-pressed={i === from} onClick={() => setFrom(i)}>{i === last ? 'La definición' : q.name}</button>)}</div>}
+        <Bracket stages={stages.slice(from, from + VISTAS)} me={ME} name={name} kit={kit} onTeam={onTeam} /></div>;
+}
+const VISTAS = 3;
+/** El torneo que se ganó con la temporada anterior: el grupo, si lo hay, y el cuadro. */
 function Extra({ c, name, kit, onTeam }: Teams) {
-    const q = c.champs!, [open, setOpen] = useState(false), done = c.cal.slice(0, c.day).filter((d) => d.k === 'campeones').length - (q.skip ?? 0), R = cupStages(q), pre = Number(!!q.previa), lost = q.out && q.out !== 'Campeón' ? (q.grp && q.out === R[pre] ? pre + 2 : R.indexOf(q.out)) : -1, rows = q.grp ? table(c.sport, q.grp.ids, q.grp.results) : [];
-    // En los grupos los partidos se ven en la tabla; acá van las rondas a un partido, hasta donde se llegó.
-    const list = q.rivals.map((id, i) => ({ id, i })).filter(({ i }) => (lost < 0 || i <= lost) && !(q.grp && i >= pre && i < pre + 3) && (!q.grp || i <= Math.max(done, pre - 1)));
-    return <>{(q.before ?? []).map((t) => <p key={t} className={m.cupState} data-on>{t}: campeón</p>)}{q.then && <p className={s.note}>Después jugás la {q.then}.</p>}{q.lv && <p className={s.note}>Los rivales se acercan a tu nivel, para que se pueda ganar.</p>}
+    const q = c.champs!, [open, setOpen] = useState(false), done = extraDays(c), R = cupStages(q), pre = Number(!!q.previa), lost = caida(q), rows = q.grp ? table(c.sport, q.grp.ids, q.grp.results) : [];
+    // La fase previa es un partido suelto, antes de los grupos; el resto, en el cuadro.
+    const list = q.rivals.slice(0, pre).map((id, i) => ({ id, i }));
+    return <>{(q.before ?? []).map((t) => <p key={t} className={m.cupState} data-on>{t}: campeón</p>)}{q.then && <p className={s.note}>Después jugás la {q.then}.</p>}
         {rows.length > 0 && <div className={m.contiGroups}><GroupCards tables={[rows]} title={() => 'Tu grupo'} pass={2} me={ME} name={name} kit={kit} onPick={() => setOpen(true)} /></div>}
-        <ul className={s.results}>{list.map(({ id, i }) => <li key={i}><span>{R[i]}</span><b>{i === lost ? 'Perdido' : i < done ? 'Ganado' : 'vs'}</b><span><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span></li>)}</ul>
+        {(!q.grp || q.grp.results.length > 5) && <Llave stages={extraBracket(c)} name={name} kit={kit} onTeam={onTeam} />}
+        {list.length > 0 && <ul className={s.results}>{list.map(({ id, i }) => <li key={i}><span>{R[i]}</span><b>{i === lost ? 'Perdido' : i < done ? 'Ganado' : 'vs'}</b><span><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span></li>)}</ul>}
         {open && <Sheet wide title="Tu grupo" onClose={() => setOpen(false)}><Table sport={c.sport} rows={rows} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < 2 ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
 }
-const extraState = (c: Career) => { const q = c.champs!; return q.out === 'Campeón' ? 'La ganaste' : q.out ? `Quedaste afuera: ${q.out.toLowerCase()}` : `Seguís en carrera: ${(cupStages(q)[c.cal.slice(0, c.day).filter((d) => d.k === 'campeones').length - (q.skip ?? 0)] ?? 'por jugar').toLowerCase()}`; };
+const extraState = (c: Career) => { const q = c.champs!; return q.out === 'Campeón' ? 'La ganaste' : q.out ? `Quedaste afuera: ${q.out.toLowerCase()}` : `Seguís en carrera: ${(cupStages(q)[extraDays(c)] ?? 'por jugar').toLowerCase()}`; };
 /** A qué copa por cupos se iría con el puesto de hoy. */
 function today(c: Career): string {
     const pos = standings(c).findIndex((r) => r.id === ME) + 1, played = c.results.length > 0, to = copaFor(c, pos, false), cut = titleCut(c), won = pos <= cut && !mixOf(c) ? titlePrizes(cut, (p) => copaFor(c, p, p === 1)) : [];
@@ -81,9 +91,7 @@ function today(c: Career): string {
 export default function Cups({ c, onTeam, onEdit }: { c: Career; onTeam: (id: string) => void; /** Abre el editor del torneo, donde se elige qué copas hay. */ onEdit?: () => void }) {
     const name = (id: string) => clubOf(c, id).name, kit = (id: string): Kit => clubOf(c, id).kit, teams = { c, name, kit, onTeam }, q = c.conti, own = cupsOf(c), cupos = c.real?.path === 'pais' || c.real?.path === 'liga' ? undefined : cuposOf(c), euro = euroOf(c), land = c.real?.land ?? '', league = c.real?.tiers.find((t) => t.id in EURO_LAND)?.id;
     const side = (id: string, won?: boolean) => <span data-win={won || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>, me = (h: string, a: string) => h === ME || a === ME || undefined;
-    const rows = (k: CupState) => <><p className={s.note}>{k.hint}</p>
-        {k.next && <div><h3>Lo que viene: {k.next.name.toLowerCase()}</h3><ul className={s.results}>{k.next.pairs.slice().sort((a, b) => Number(b.includes(ME)) - Number(a.includes(ME))).map(([h, a]) => <li key={h} data-mine={me(h, a)}>{side(h)}<b>vs</b>{side(a)}</li>)}</ul></div>}
-        {k.ko.slice().reverse().map((x, i) => <div key={k.ko.length - i}><h3>{x.name}</h3><ul className={s.results}>{x.day.slice().sort((a, b) => Number(!!me(b.h, b.a)) - Number(!!me(a.h, a.a))).map((r) => <li key={r.h} data-mine={me(r.h, r.a)}>{side(r.h, winnerOf(r) === r.h)}<b>{r.hs}-{r.as}</b>{side(r.a, winnerOf(r) === r.a)}</li>)}</ul></div>)}</>;
+    const rows = (k: CupState) => <><p className={s.note}>{k.hint}</p>{k.cup && k.next && !k.ko.length && k.next.pairs.some((p) => p.includes(ME)) && <p className={m.cupState}>Lo que viene: {name(k.next.pairs.find((p) => p.includes(ME))!.find((id) => id !== ME)!)}</p>}{!k.cup && <Llave stages={k.id === 'copa' && c.real ? titleBracket(c)?.stages ?? [] : marcha(k.ko, k.next?.pairs ?? [], k.byes ?? [], k.first)} name={name} kit={kit} onTeam={onTeam} />}</>;
     const nat = useMemo(() => nationalOf(c), [c]), shield = shieldOf(c);
     /** Cuándo se vuelve a poner en juego: la próxima fecha en la que el dueño es local. */
     const duel = shield && !c.closed ? rounds(c).slice(c.cal.slice(0, c.day).filter((d) => d.k === 'liga').length).flat().find(([h]) => h === shield.now) : undefined;
@@ -100,10 +108,10 @@ export default function Cups({ c, onTeam, onEdit }: { c: Career; onTeam: (id: st
         ...(c.history.length || c.closed ? [{ id: 'campeones', title: 'Campeones', state: 'De todos los torneos', plain: true, body: () => <Campeones c={c} /> }] : []),
         ...(c.history.length ? [{ id: 'antes', title: 'Temporadas anteriores', state: 'Cómo te fue cada año', plain: true, body: () => <YearList c={c} /> }] : []),
     ];
-    const [asked, pick] = useState<string | null>(null), on = list.find((k) => k.id === asked) ?? list.find((k) => k.on) ?? list[0], plan = canPath(c) ? plansOf(c).find((p) => p.path === c.real!.path) : undefined;
+    const [asked, pick] = useState<string | null>(null), /** En un teléfono se ve la lista o la copa, no las dos: el cuadro necesita el ancho. */ [lista, setLista] = useState(false), on = list.find((k) => k.id === asked) ?? list.find((k) => k.on) ?? list[0], plan = canPath(c) ? plansOf(c).find((p) => p.path === c.real!.path) : undefined;
     if (!on) return <div className={s.stack}><p className={s.lead}>En esta liga el campeón sale de la tabla y este año no clasificaste a otro torneo.</p>{plan && onEdit && <button type="button" className={s.alt} onClick={onEdit}>Cambiar las copas que jugás</button>}</div>;
-    return <div className={m.cupBox}><div>
-        <ul aria-label="Copas">{list.map((k) => <li key={k.id}><button type="button" aria-pressed={k === on} onClick={() => pick(k.id)}>{k.plain ? <i aria-hidden="true" /> : <EmblemMark emblem={emblemOf({ sport: c.sport, name: k.id === 'america' ? 'Libertadores' : k.id === 'europa' ? 'Liga de Campeones' : k.title })} size={38} />}<span><strong>{k.title}</strong><small data-on={k.on || undefined}>{k.state}</small></span></button></li>)}</ul>
+    return <div className={m.cupBox} data-lista={lista || undefined}><div>
+        <ul aria-label="Copas">{list.map((k) => <li key={k.id}><button type="button" aria-pressed={k === on} onClick={() => { pick(k.id); setLista(false); }}>{k.plain ? <i aria-hidden="true" /> : <EmblemMark emblem={emblemOf({ sport: c.sport, name: k.id === 'america' ? 'Libertadores' : k.id === 'europa' ? 'Liga de Campeones' : k.title })} size={38} />}<span><strong>{k.title}</strong><small data-on={k.on || undefined}>{k.state}</small></span></button></li>)}</ul>
         {plan && onEdit && <button type="button" className={s.alt} onClick={onEdit}>Cambiar las copas</button>}
-    </div><div key={on.id} className={m.cupIn}><h3>{on.title}</h3><p className={m.cupState} data-on={on.on || undefined}>{on.state}</p>{on.id === 'extra' && c.champs?.name && euroSide(c.champs.name) && c.champs.previa && <p className={s.note}>Tu liga entra por la fase previa. Si la perdés, seguís en la copa de abajo.</p>}{on.body()}</div></div>;
+    </div><div key={on.id} className={m.cupIn}><h3>{on.title}<button type="button" className={`${s.alt} ${m.aLista}`} onClick={() => setLista(true)}>Todas las copas</button></h3><p className={m.cupState} data-on={on.on || undefined}>{on.state}</p>{on.id === 'extra' && c.champs?.name && euroSide(c.champs.name) && c.champs.previa && <p className={s.note}>Tu liga entra por la fase previa. Si la perdés, seguís en la copa de abajo.</p>}{on.body()}</div></div>;
 }

@@ -187,6 +187,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .bracket li { padding: 3px 10px; background: var(--card); border-radius: 9px; } .bracket li[data-mine] { background: var(--me); box-shadow: inset 4px 0 0 var(--gold); }
 .bracket li > span { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 6px 0; font-size: 15px; font-weight: 600; line-height: 1.15; } .bracket li > span + span { border-top: 1px solid var(--line); }
 .bracket li > span > em { grid-column: 1 / 3; font-style: normal; font-weight: 500; } .bracket li b { font-size: 17px; font-variant-numeric: tabular-nums; } .bracket [data-win] { font-weight: 900; } .bracket [data-out] b { font-weight: 500; } .bracket li small { display: block; padding: 2px 0 4px; font-size: 12.5px; }
+.llave { display: grid; gap: 10px; } .rondas { display: flex; flex-wrap: wrap; gap: 6px; } .rondas button { min-height: 40px; padding: 6px 12px; font-size: 14px; }
 .bracket section > p { margin: 8px 0 0; padding: 8px 12px; background: #ffe14d; color: #14201b; border-radius: 8px; }
 .bracketNote, .yearEnd p, .fresh p { color: inherit; } .bracketNote { margin: 0 0 10px; font-size: 15px; line-height: 1.35; } .fresh h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }
 .cross { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; } .cross > :last-child { text-align: right; }
@@ -205,6 +206,9 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .wonArt svg + img { width: min(34%, 26cqh); height: auto; margin-left: -9%; }
 @container (min-width: 1000px) and (min-height: 560px) { .yearEnd { gap: 44px; } .yearEnd > div { gap: 16px; } .yearEnd p { font-size: 18px; } .yearEnd h2 { font-size: 36px; } .yearEnd h3 { font-size: 22px; } .yearBig strong { font-size: 84px; } .yearBig span { font-size: 24px; } .yearBig svg { width: 104px; height: 104px; } .yearEnd .champion { padding: 11px 18px 11px 12px; } .yearEnd .champion strong { font-size: 20px; } .yearEnd .champion small, .yearEnd .champion em { font-size: 15px; } }
 @container (max-width: 700px) { .yearEnd { grid-template-columns: minmax(0, 1fr); align-content: start; } .bracket { grid-template-columns: minmax(0, 1fr); } }
+/* Las copas se ven siempre como cuadro, también en el celular. */
+.llave .bracket { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; } .llave .bracket h3 { font-size: 15px; }
+@container (max-width: 900px) { .llave .bracket { gap: 8px; } .llave .bracket li { padding: 2px 7px; } .llave .bracket li > span { gap: 6px; min-height: 32px; padding: 4px 0; font-size: 14px; } .llave .bracket li b { font-size: 15px; } }
 @container (max-height: 460px) { .yearEnd { gap: 20px; padding-top: max(10px, var(--st)); padding-bottom: max(10px, var(--sb)); } .yearEnd > div { gap: 7px; } .yearEnd p { font-size: 14px; line-height: 1.25; } .yearEnd h2 { font-size: 21px; } .yearEnd button { font-size: 17px; } .yearBig strong { font-size: 38px; } .yearBig span { font-size: 16px; } .yearBig svg { width: 44px; height: 44px; } .yearNext { padding: 6px 12px; } .champs { gap: 4px; } .champion { padding: 3px 12px 3px 8px; gap: 10px; } .champion strong { font-size: 15px; } .champion small { font-size: 12.5px; line-height: 1.15; } .bracket { gap: 12px; } .bracket ol { gap: 5px; } .bracket li { padding: 1px 9px; } .bracket li > span { min-height: 26px; font-size: 14px; } .bracket h3 { margin-bottom: 4px; font-size: 15px; } .bracketNote { margin-bottom: 6px; font-size: 14px; } }
 .yearEnd button { text-wrap: balance; }
 .titleBox { margin-bottom: 18px; } .titleBox .bracketNote { font-weight: 700; }
@@ -218,7 +222,9 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .contiGroups .groups { grid-auto-rows: calc(var(--n) * 32px); }
 @media (prefers-reduced-motion: no-preference) { .cupIn { animation: entraCopa .3s cubic-bezier(.22, .8, .3, 1); } .cupBox > :first-child li button { transition: border-color .16s ease-out; } }
 @keyframes entraCopa { from { opacity: 0; transform: translateX(26px); } }
-@container (max-width: 640px) { .cupBox { grid-template-columns: minmax(0, 1fr); } .cupBox > :first-child { position: static; } }
+/* En un teléfono, la lista o la copa elegida: juntas, los nombres del cuadro no entran. */
+.aLista { display: none; } .cupIn > h3:has(.aLista) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@container (max-width: 900px) { .cupBox { grid-template-columns: minmax(0, 1fr); } .cupBox > :first-child { position: static; display: none; } .cupBox[data-lista] > :first-child { display: grid; } .cupBox[data-lista] > .cupIn { display: none; } .cupBox > div > ul:not([class]) { grid-template-columns: 1fr 1fr; } .aLista { display: block; min-height: 40px; padding: 4px 14px; font-size: 14px; } .cupIn { gap: 8px; } .llave .bracket li > span { grid-template-columns: 22px minmax(0, 1fr) auto; font-size: 13.5px; } }
 /* Con un escudo subido o una nota, el renglón ocupa las dos columnas. */
 .badge > div:last-child > :is(p, h3) { grid-column: 1 / -1; margin: 0; } .badge > .badgeOwn { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; }
 /* El pack de logos: cómo quedan los equipos. */

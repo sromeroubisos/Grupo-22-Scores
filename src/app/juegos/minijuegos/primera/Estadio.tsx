@@ -64,7 +64,7 @@ function View({ sport, name, kit, size, ground, at = 'todo', solo = false, full 
         const seen = new ResizeObserver(fit); seen.observe(cv); fit();
         const wheel = (w: WheelEvent) => { w.preventDefault(); near(Math.exp(Math.max(-90, Math.min(90, w.deltaY)) * 0.0022)); }; cv.addEventListener('wheel', wheel, { passive: false });
         const loop = (t: number) => {
-            raf = requestAnimationFrame(loop); const real = (t - prev) / 1000, dt = Math.min(0.05, real); prev = t; if (document.hidden) return; if (q === 'auto' && ritmo.paso(real)) { sc.quality = ritmo.quality; fit(); } if (!still) time += dt;
+            raf = requestAnimationFrame(loop); const dt = Math.min(0.05, (t - prev) / 1000); prev = t; if (document.hidden) return; if (!still) time += dt;
             const c = cam.current, out = c.look !== 'asiento' && c.look !== 'medio';
             // Al soltar sigue girando un poco, como algo que pesa. Sin tocarlo, gira solo.
             if (!fingers.current.size && (c.vx || c.vy)) { turn(c.vx * dt, c.vy * dt); const f = Math.exp(-dt * 4.2); c.vx *= f; c.vy *= f; if (Math.hypot(c.vx, c.vy) < 6) c.vx = c.vy = 0; }

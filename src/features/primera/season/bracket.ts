@@ -29,3 +29,11 @@ export function bracketOf(seeds: string[], ko: Result[][] = []): Stage[] {
     }
     return out;
 }
+/** Un mata-mata en marcha: lo jugado, los cruces que vienen y, en blanco, lo que falta. Los que esperan rival entran en la ronda siguiente. */
+export function marcha(ko: Result[][], pairs: [string, string][], byes: string[], first?: string): Stage[] {
+    const label = (n: number, i: number) => (!i && first ? first : NAME[n] ?? roundName(n * 2)), out: Stage[] = ko.map((day, i) => ({ name: label(day.length, i), day: i + 1, games: day.map((r) => ({ h: r.h, a: r.a, from: ['', ''], r })) }));
+    let left = pairs.length + byes.length; if (!pairs.length) return out;
+    out.push({ name: label(pairs.length, out.length), day: out.length + 1, games: pairs.map(([h, a]) => ({ h, a, from: ['', ''], r: null })) });
+    for (; left > 1; left = Math.ceil(left / 2)) out.push({ name: label(left / 2, out.length), day: out.length + 1, games: Array.from({ length: Math.ceil(left / 2) }, () => ({ h: null, a: null, from: ['Por definir', 'Por definir'] as [string, string], r: null })) });
+    return out;
+}

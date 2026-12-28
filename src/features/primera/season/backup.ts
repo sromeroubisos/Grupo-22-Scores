@@ -14,6 +14,7 @@ import { soundPalmares } from './palmares.ts';
 import { soundAlbum } from './album.ts';
 import { sana } from './cuenta.ts';
 import { soundEyes } from './ojeo.ts';
+import { soundManager } from './jefatura.ts';
 import { soundAm } from './acercan.ts';
 import { EVEN_VERSION, leagueOf, ME, migrateCareer, minSquad, nextMatch, roof, standings, teamFor, trophies, type Career } from './club.ts';
 import type { Conf } from '../data/eras.ts';
@@ -74,6 +75,7 @@ export function sound(c: Career): boolean {
     const bios: (Pick<Bio, 'yr' | 'st' | 'ul'> | undefined)[] = [...Object.values(c.files), ...c.ex.map((q) => q.bio), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.bio) : [])];
     if (!bios.every((b) => !b || (sana(b.yr) && sana(b.st) && sana(b.ul)))) return false;
     if (![c.fac, c.staff, c.works, c.run, c.week].every((o) => o && Object.values(o).every((v) => num(v) || typeof v === 'boolean'))) return false;
+    if (!soundManager(c.dt)) return false;
     if (!soundPalmares(c.palm) || !soundCups(c.done) || !soundCups(c.tell) || (c.seen !== undefined && !str(c.seen)) || ![...c.history, ...(c.closed ? [c.closed] : [])].every((h) => soundYear(h.rec))) return false;
     if (c.cup.seeds !== undefined && !ids(c.cup.seeds)) return false;
     if (c.guests !== undefined && !(Array.isArray(c.guests) && c.guests.every((q) => str(q?.id) && str(q.name) && str(q.short) && num(q.level) && hex(q.kit?.a) && hex(q.kit?.b) && hex(q.kit?.shorts)))) return false;

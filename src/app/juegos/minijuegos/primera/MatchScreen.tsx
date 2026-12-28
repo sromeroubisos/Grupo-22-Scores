@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
 import { enOrden, awayWord, nameOf, awayKit, type Kit, lum, ovr, ovrAt, POS_LABEL, reforzado, STARTERS, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { CLASICO_PLUS, esClasico } from '@/features/primera/data/clasicos';
-import { DT, emptyInput, feed, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Serie, type Side, type Stats } from '@/features/primera/match/core';
+import { DT, emptyInput, feed, type MatchOptions, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Serie, type Side, type Stats } from '@/features/primera/match/core';
 import { seArrima } from '@/features/primera/match/adapt';
 import { createMatch } from '@/features/primera/match/run';
 import { contrast } from '@/features/primera/render/figure';
@@ -18,13 +18,16 @@ import { Relator, type Linea } from '@/features/primera/match/relato';
 import { LEMAS, CAMERAS, Scene, moved, snap, snapJuez, tween, TIER, type CamId, type Frame, type Quality } from '@/features/primera/render/scene';
 import { useEscala } from './escala';
 import { useQuietMusic } from './music';
-import { Ajuste, arranque, conPiso, densidad, laPantalla, midePantalla, nitidez } from './ajuste';
+import { Ajuste, arranque, conPiso, densidad, nitidez } from './ajuste';
 import { quieto } from './paso';
 import { keepLean, keepResult, leanOf, quedaChica, resumenDe } from './ritmo';
 import { corta, DURA, entrada } from '@/features/primera/render/entrada';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
 import Vestuario from './Vestuario';
+import { copiar, retomar, type Copia } from '@/features/primera/match/guarda';
+import { borrar, guardar, type Guardado, type Lugar } from './guardado';
+import { soltarFotos } from './Face';
 import Lineup from './Lineup';
 import Banco, { dibujarPizarra, Ordenes, type Marcha } from './Banco';
 import { Destacados } from './Numeros';
@@ -51,6 +54,7 @@ export interface MatchResult { score: [number, number]; scores: Score[]; stats: 
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
+    /** Dónde se va guardando, para seguirlo si la página se cierra. */ lugar?: Lugar; /** El que se cortó, para seguirlo desde ahí. */ retoma?: Guardado;
     /** Un partido de carrera: en Difícil y Leyenda, el rival más flojo se arrima al plantel propio. */ carrera?: boolean;
     /** Es un clásico. Sin el dato, se fija por los dos equipos: en una carrera el tuyo no va con su id. */ clasico?: boolean;
     /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
@@ -292,23 +296,28 @@ const elegidos = new Map<string, string[]>();
 /** Primero se eligen la camiseta y los titulares, y después se juega. En la práctica, el tutorial y el desafío del día no se elige nada. */
 export default function MatchScreen(props: MatchProps) {
     const { home, away, practice, guide, start, debut, onStart, onTeam } = props, human = props.dirige ?? props.human, asks = human >= 0 && !practice && !guide && !start && !debut;
-    const [kits, setKits] = useState<[Kit, Kit] | null>(null), own = human === 1 ? away : home, llave = `${props.sport}:${own.id}:${own.tactics.formation}`;
+    const [kits, setKits] = useState<[Kit, Kit] | null>(props.retoma?.kits ?? null), /** Cuántas veces el teléfono soltó la cancha, y dónde iba el partido. */ [corte, setCorte] = useState<{ n: number; copia?: Copia; cut?: boolean }>({ n: 0, copia: props.retoma?.copia, cut: props.retoma?.cut }), own = human === 1 ? away : home, llave = `${props.sport}:${own.id}:${own.tactics.formation}`;
     // Si el plantel ya no es el mismo, lo elegido antes no corre.
     const [ids, setIds] = useState<string[] | null>(() => { const q = asks && !onTeam ? elegidos.get(llave) : undefined; return q?.length === own.players.length && own.players.every((p) => q.includes(p.id)) ? q : null; });
     const [was] = useState(() => own.players.map((p) => p.id));
     const mio = ids ? { ...own, players: enOrden(own.players, ids) } : own, elegir = (q: string[]) => { setIds(q); if (onTeam) onTeam(q); else elegidos.set(llave, q); };
-    if (asks && !kits) return <Vestuario ajustes={props.ajustes} sport={props.sport} female={props.female} mine={mio} was={was} onTeam={elegir} rival={human ? home : away} local={!human} title={props.title ?? 'Amistoso'} onBack={props.onQuit} onPlay={(mine, rival) => { onStart?.(); setKits(human ? [rival, mine] : [mine, rival]); }} />;
-    return <Partido {...props} home={human === 1 ? home : mio} away={human === 1 ? mio : away} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
+    if (asks && !kits) return <Vestuario ajustes={props.ajustes} sport={props.sport} female={props.female} mine={mio} was={was} onTeam={elegir} rival={human ? home : away} local={!human} title={props.title ?? 'Amistoso'} onBack={props.onQuit} onPlay={(mine, rival) => { const k: [Kit, Kit] = human ? [rival, mine] : [mine, rival]; if (props.lugar) void guardar(props.lugar, { kits: k }); onStart?.(); setKits(k); }} />;
+    return <Partido key={corte.n} {...props} desde={corte} onCorte={(copia, cut) => setCorte((q) => ({ n: q.n + 1, copia, cut }))} home={human === 1 ? home : mio} away={human === 1 ? mio : away} kits={kits ?? [home.kit, awayKit(home.kit, away.kit)]} />;
 }
-function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit] }) {
+/** Cada cuánto se guarda lo que se está jugando, en milisegundos. */
+const GUARDA_CADA = 5000;
+function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit, Kit]; /** Por dónde iba, si se cortó, y cuántas veces se cortó. */ desde: { n: number; copia?: Copia; cut?: boolean }; /** El teléfono soltó la cancha: hay que armarla de nuevo. */ onCorte: (copia?: Copia, cut?: boolean) => void }) {
     // En un clásico el rival juega con algo más. Va solo al motor: las fichas muestran lo de siempre. `ver` dice cuánto vale acá un punto de los que se ven.
     const ver = useEscala(), plus = props.human >= 0 && !props.practice && !props.guide && !props.start && !props.debut && (props.clasico ?? esClasico(props.sport, props.home.id, props.away.id)) ? (CLASICO_PLUS * 60) / (ver(80) - ver(20)) : 0;
+    const [vuelve0] = useState(() => retomar(props.desde.copia)), sigue = !!vuelve0;
     const { kits, sport, home, away, human, difficulty, seconds, seed, knockout, tryPts, female, onEnd, onQuit, quitNote, practice, drill, dirige, guide, first: opening = 0, onAgain, start: late, onLate, latePanel, debut, onSkip, manual } = props;
     /** El lado propio: el que manejás o el que dirigís. */
     const propio: Side | -1 = dirige ?? human;
-    const [orden, setOrden] = useState(() => (dirige ? away : home).tactics), [marcha, setMarcha] = useState<Marcha>(1), [pizarra, setPizarra] = useState(false), [cansados, setCansados] = useState(0), ritmo = useRef<Marcha>(1), tablero = useRef(false), board = useRef<HTMLCanvasElement>(null);
-    const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), cut = useRef(false), [simming, setSimming] = useState(false);
+    const [orden, setOrden] = useState(() => (vuelve0 && dirige !== undefined ? vuelve0.teams[dirige] : dirige ? away : home).tactics), [marcha, setMarcha] = useState<Marcha>(1), [pizarra, setPizarra] = useState(false), [cansados, setCansados] = useState(0), ritmo = useRef<Marcha>(1), tablero = useRef(false), board = useRef<HTMLCanvasElement>(null);
+    const meterBox = useRef<HTMLDivElement>(null), vientoEl = useRef<SVGSVGElement>(null), aimAt = useRef<{ id: number; k: string; x: number; y: number; dx: number; dy: number; on?: boolean } | null>(null), sim = useRef(false), cut = useRef(!!props.desde.cut), [simming, setSimming] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null), radar = useRef<HTMLCanvasElement>(null);
+    /** El partido se cerró: ya no se guarda. */
+    const cerrado = useRef(false), donde = props.lugar?.modo;
     const match = useRef<Match | null>(null), sound = useRef<Sound | null>(null);
     const keys = useRef(new Set<string>()), stick = useRef({ x: 0, y: 0, on: false }), touch = useRef(new Set<string>());
     const told = useRef({ id: 0, why: '' }), paused = useRef(false), skip = useRef(false);
@@ -318,10 +327,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const clockEl = useRef<HTMLSpanElement>(null), stEl = useRef<HTMLElement>(null), meterEl = useRef<HTMLElement>(null), kickEl = useRef<HTMLButtonElement>(null), altEl = useRef<HTMLButtonElement>(null), passEl = useRef<HTMLButtonElement>(null), btnsEl = useRef<HTMLDivElement>(null), swipe = useRef<{ id: number; x: number; y: number; k: string; t: number } | null>(null), baseEl = useRef<HTMLSpanElement>(null), padEl = useRef<HTMLDivElement>(null), knobEl = useRef<HTMLElement>(null);
     const [hud, setHud] = useState<Hud | null>(null);
     /** Se está viendo la entrada a la cancha. En el primer partido no: ahí se explican los controles. */
-    const [entra, setEntra] = useState(() => propio >= 0 && !practice && !drill && !guide && !late && !debut && (dirige !== undefined || seenHelp(sport)) && loadVideo().entrada && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [entra, setEntra] = useState(() => !sigue && propio >= 0 && !practice && !drill && !guide && !late && !debut && (dirige !== undefined || seenHelp(sport)) && loadVideo().entrada && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     const entrando = useRef(entra ? 0 : -1), [huboEntrada] = useState(entra), tuned0 = human >= 0 && !practice && !late && !debut;
     const [first, setFirst] = useState(() => human >= 0 && !seenHelp(sport));
-    const [menu, setMenu] = useState<Menu>(() => (!practice && !guide && !late && loadVideo().lineup ? 'lineup' : first ? 'help' : 'none'));
+    const [menu, setMenu] = useState<Menu>(() => (sigue ? (vuelve0.over ? 'none' : 'pause') : !practice && !guide && !late && loadVideo().lineup ? 'lineup' : first ? 'help' : 'none'));
     const [device, setDevice] = useState<Device>(() => (enUso() ? 'pad' : matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys')), dev = useRef<Device>(device);
     const using = useCallback((d: Device) => { usarJoystick(d === 'pad'); if (dev.current !== d) { dev.current = d; setDevice(d); } }, []);
     const [lesson, setLesson] = useState(opening), lessonAt = useRef(opening), skipLesson = useRef(false), missed = useRef(0);
@@ -356,7 +365,6 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         else { keys.current.clear(); touch.current.clear(); fingers.current.clear(); }
     }, [menu]);
     useEffect(() => { sound.current?.mute(mute); }, [mute]);
-    useEffect(() => midePantalla(), []);
 
     /** Pone el partido en marcha. Devuelve cómo apagarlo. */
     const arm = (): (() => void) | undefined => {
@@ -364,13 +372,18 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const touchy = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // Se acomoda en los partidos de verdad: ni en la práctica, ni en el tutorial, ni en el desafío del día, que es igual para todos.
         const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut;
-        const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo()), laPantalla()); };
+        const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo())); };
         const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality), start: Quality = primero.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
         const vale = (t: MatchTeam) => { const l = t.players.slice(0, t.tactics.formation === 'seven' ? 7 : STARTERS[sport]); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
         const sube = plus + (props.carrera && human >= 0 ? seArrima(difficulty, vale(human ? B : A), vale(human ? A : B)) : 0);
-        const m = createMatch(sport, sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B, { seed, seconds, difficulty, human, coach: dirige, knockout, tryPts, practice: drill, serie: props.serie, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined });
+        const antes = props.desde.copia, lados: [MatchTeam, MatchTeam] = vuelve0 && antes ? antes.equipos : [sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B], opt: MatchOptions = vuelve0 && antes ? antes.opt : { seed, seconds, difficulty, human, coach: dirige, knockout, tryPts, practice: drill, serie: props.serie, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined };
+        // En desarrollo se arma dos veces: cada armado sale de la copia, que no se mueve.
+        const m = (vuelve0 && retomar(antes)) || createMatch(sport, lados[0], lados[1], opt);
         match.current = m;
+        const entero = !practice && !drill && !guide && !late && !props.serie, saca = () => copiar(m, lados, opt), lugar = entero ? props.lugar : undefined;
+        let salvado = 0; const salva = () => { if (!lugar || cerrado.current) return; salvado = performance.now(); try { void guardar(lugar, { kits, copia: saca(), cut: cut.current }); } catch { /* sin guardar, se sigue jugando */ } };
+        soltarFotos();
         let scene: Scene;
         try { scene = new Scene(cv, m, { female, calm: still, quality: start, signs: [tr(home.name), tr(away.name)], lemas: LEMAS.map(([t]) => tr(t)) }); } catch { setError(true); return; }
         const badge = props.emblem ?? emblemOf({ sport, name: practice && !props.serie ? 'Entrenamiento' : props.title ?? 'Amistoso' }), paint = document.createElement('canvas');
@@ -404,7 +417,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             const want = vid.current.quality;
             if (want !== asked) { asked = want; fit = want === 'auto' ? auto() : new Ajuste(want); scene.quality = fit.quality; people(scene.quality); size(); return; }
             if (want !== 'auto' || document.hidden) return;
-            if (fit.paso(dt)) { scene.quality = fit.quality; size(); storeRitmo(fit); }
+            // Lo medido vale para el partido que viene: en este, la imagen no se toca.
+            fit.paso(dt);
         };
         const size = () => {
             // Lo que ocupa de verdad en la pantalla. Se compara el área porque en el celular parado está girado.
@@ -537,11 +551,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const frame = (now: number) => {
             if (dead) return;
             raf = requestAnimationFrame(frame);
+            if (now - salvado > GUARDA_CADA && !paused.current && !m.over) salva();
             if (fit.cada > 1 && ++turnOf % fit.cada) return;
             // El primer cuadro puede traer una hora anterior a la del armado: para atrás no se va, o la entrada quedaba trabada.
             const real = Math.max(0, now - prev) / 1000, dt = Math.min(0.1, real); prev = now;
             poll();
-            if (!paused.current && !sim.current) { tune(real); if (fit.quieto && !gr && !repe.current) return; }
+            if (!paused.current && !sim.current) { tune(real); }
             if (pide.current) {
                 const q = deRepe.current ?? toma.current, si = pide.current === 'graba'; pide.current = deRepe.current = null; rp = null; void gr?.g.termina(); gr?.audio?.soltar(); gr = null;
                 if (si && q) { const audio = snd.pista(); try { gr = { q, t: 0, audio, g: new Grabador(q.cartel, tipoClip!, audio?.track ?? null) }; scene.cut(); whole = 3; grabado = null; } catch { audio?.soltar(); setPeli(null); } }
@@ -706,9 +721,15 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         };
         const ku = (e: KeyboardEvent) => { const k = KEYS[e.code]; if (k) keys.current.delete(k); };
         const blur = () => { keys.current.clear(); touch.current.clear(); tapped.current.clear(); fingers.current.clear(); origin.current.id = -1; stick.current = { x: 0, y: 0, on: false }; };
-        const hide = () => { if (document.hidden) { blur(); setMenu((v) => (v === 'none' ? 'pause' : v)); } };
+        const hide = () => { if (document.hidden) { blur(); salva(); setMenu((v) => (v === 'none' ? 'pause' : v)); } };
+        // El teléfono puede soltar la cancha, por memoria o al volver de otra aplicación: se arma de nuevo donde iba, en pausa.
+        const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); if (dead) return; if (props.desde.n >= 4) { setError(true); return; } props.onCorte(entero ? saca() : undefined, cut.current); };
+        const seCorta = (e: Event) => { e.preventDefault(); if (dead) return; salva(); cancelAnimationFrame(raf); if (document.hidden) document.addEventListener('visibilitychange', otra); else otra(); };
+        cv.addEventListener('webglcontextlost', seCorta);
         addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur); document.addEventListener('visibilitychange', hide);
         return () => {
+            cv.removeEventListener('webglcontextlost', seCorta); document.removeEventListener('visibilitychange', otra);
+            const nivel = vid.current.quality === 'auto' ? fit.proximo() : null; if (nivel) storeRitmo(nivel);
             dead = true; void gr?.g.termina(); cancelAnimationFrame(raf); ro.disconnect(); snd.stop(); match.current = null; sound.current = null;
             // El navegador guarda pocos lienzos 3D: si no se sueltan, al rato de jugar se queda sin lugar y apaga los viejos cuando quiere.
             if (!cv.isConnected) scene.dispose();
@@ -806,9 +827,9 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     useEffect(() => { for (const [id, f] of [...fingers.current]) if (!f.el.isConnected) lift(id); });
 
     const finish = useCallback(() => {
-        const m = match.current!;
+        const m = match.current!; cerrado.current = true; if (donde) void borrar(donde);
         onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, cut: cut.current });
-    }, [onEnd]);
+    }, [onEnd, donde]);
 
     const closeHelp = () => { try { localStorage.setItem(helpKey(sport), '1'); } catch { /* se vuelve a mostrar */ } sound.current?.start(); setMenu(first ? 'none' : 'pause'); setFirst(false); setTable(false); };
     const begin = (turn: boolean) => { try { localStorage.setItem(TURN, turn ? '1' : '0'); } catch { /* se vuelve a preguntar */ } if (turn) void goFull(); closeHelp(); };
@@ -933,7 +954,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             {/* Si ya salieron a la cancha, no hace falta otra presentación. */}{!practice && !guide && !huboEntrada && menu !== 'lineup' && <div className={s.intro} aria-hidden="true"><span><Crest id={home.id} name={home.name} kit={home.kit} size={84} /><b>{home.name}</b></span><span><Crest id={away.id} name={away.name} kit={away.kit} size={84} /><b>{away.name}</b></span></div>}
             {simming && <p className={s.simming} role="status">Simulando lo que falta</p>}
             {menu === 'quit' && <Panel label="Abandonar el partido"><h2>¿Abandonás el partido?</h2><p>{quitNote ?? 'Lo que jugaste en este partido se pierde.'}</p>
-                <div className={s.row}><button type="button" className={s.main} data-first onClick={() => setMenu('pause')}>Seguir jugando</button><button type="button" className={s.quit} onClick={onQuit}>Abandonar</button></div></Panel>}
+                <div className={s.row}><button type="button" className={s.main} data-first onClick={() => setMenu('pause')}>Seguir jugando</button><button type="button" className={s.quit} onClick={() => { cerrado.current = true; onQuit(); }}>Abandonar</button></div></Panel>}
             {menu === 'video' && <Panel label="Ajustes" className={s.video}><h2>Ajustes</h2>
                 {human >= 0 && <><Radio label={sport === 'rugby' ? 'Cámara lenta al patear' : 'Cámara lenta al tirar'} value={String(video.slow)} onChange={(v) => setVideo({ slow: Number(v) })} options={SLOWS} /><p>{sport === 'rugby' ? 'En juego, mientras cargás y apuntás. A los palos, solo en el golpe: después la pelota vuela a velocidad normal.' : 'Mientras cargás y apuntás, todo el partido va más despacio.'}</p>
                 <Radio label="Ayudas en el partido" value={video.tips ? 'si' : 'no'} onChange={(v) => { if (v === 'si') olvidarVistas(sport); setVideo({ tips: v === 'si' }); }} options={[{ id: 'si', label: 'Explicar cada situación' }, { id: 'no', label: 'No' }]} /></>}

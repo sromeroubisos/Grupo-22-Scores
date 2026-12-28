@@ -53,7 +53,7 @@ test('un club de los Países Bajos juega la previa, los grupos y el resto hasta 
     assert.deepEqual(cupStages(c.champs!), ['Fase previa', 'Fase de grupos', 'Fase de grupos', 'Fase de grupos', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final']);
     assert.equal(new Set(c.champs!.rivals).size, 8); for (const id of c.champs!.rivals) assert.ok(!leagueOf(c).includes(id));
     // Los rivales se dejan jugar: ninguno queda lejísimos del nivel del club.
-    for (const id of c.champs!.rivals) assert.ok(Math.abs(levelOf(c, id) - levelOf(c, ME)) < 22, `${id} ${levelOf(c, id)} ${levelOf(c, ME)}`);
+    for (const id of c.champs!.rivals) assert.equal(levelOf(c, id), levelOf({ ...c, champs: null }, id));
     const seen: string[] = [], d = season(c, (l, n) => { if (n === EURO_NAME.cl && l.startsWith(n)) seen.push(l.slice(n.length + 3)); return true; });
     assert.deepEqual(seen, ['Fase previa', 'Grupo, fecha 1 de 3', 'Grupo, fecha 2 de 3', 'Grupo, fecha 3 de 3', 'Octavos de final', 'Cuartos de final', 'Semifinal', 'Final']); assert.equal(d.champs!.out, 'Campeón');
     const n = nextSeason(d); assert.equal(n.champs!.previa, undefined, 'el campeón entra directo'); assert.equal(n.real!.euro!.champs[0].cl, n.you.name); assert.equal(n.real!.copas, undefined); assert.deepEqual(JSON.parse(JSON.stringify(n)), n);

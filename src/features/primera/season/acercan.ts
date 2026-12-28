@@ -7,7 +7,7 @@
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { makePlayer, nameOf, ovr, POS_LABEL, POSITIONS, STARTERS, type Player, type Pos } from '../data/model.ts';
 import { price } from './carta.ts';
-import { careerOf, copy, legendOf, ME, needs, rivalLevel, rounds, taken, drop, type Career } from './club.ts';
+import { careerOf, copy, legendOf, levelOf, ME, needs, rivalLevel, rounds, taken, drop, type Career } from './club.ts';
 import { ovrGrow, RISE_AGE, SUBEN, type Kid } from './inferiores.ts';
 import { isIdol, remember, rename, worth, type Bio } from './legacy.ts';
 
@@ -41,6 +41,8 @@ const PORQUE = ['Se mudó a tres cuadras.', 'Vino a buscar al primo y se quedó 
 export const faltan = (c: Career): number => { const all = rounds(c); return c.closed ? 0 : c.cal.slice(c.day).filter((d) => d.k === 'liga' && all[d.n]?.some((q) => q.includes(ME))).length; };
 /** Lo que mejora a los que se acercan: el centro de entrenamiento y el ojeador. */
 const tira = (c: Career) => Math.min(2, (c.fac.entrenamiento - 1) * 0.5) + c.staff.ojeador * 0.7;
+/** A la altura de quién llega la gente: la del club. En una liga que le queda grande no se le acercan los de los rivales; en una que le queda chica, los de esa liga. */
+const altura = (c: Career) => Math.min(rivalLevel(c), levelOf(c, ME));
 /** Los puestos, del más flojo de gente al más cubierto. */
 function flojos(c: Career): Pos[] { const n = (q: Pos) => c.squad.filter((p) => p.pos === q).length / Math.max(1, needs(c, q)); return POSITIONS[c.sport].slice().sort((a, b) => n(a) - n(b) || a.localeCompare(b)); }
 function uno(c: Career, rng: Rng, pos: Pos, level: number, age: number, names: ReturnType<typeof taken>): Player {
@@ -53,7 +55,7 @@ export const promesas = (c: Career) => c.squad.filter((p) => c.files[p.id]?.prom
 
 /** Se acercan tres: el que quiere jugar, el amigo y el que vino a estudiar. */
 export function tanda(c: Career): void {
-    const am = c.am!, rng = lot(c, `tanda:${am.t++}`), base = rivalLevel(c), plus = tira(c), at = flojos(c).slice(0, 5), names = (c.market = [], taken(c)), left = faltan(c), f = c.gender === 'f';
+    const am = c.am!, rng = lot(c, `tanda:${am.t++}`), base = altura(c), plus = tira(c) / 2, at = flojos(c).slice(0, 5), names = (c.market = [], taken(c)), left = faltan(c), f = c.gender === 'f';
     am.who = {}; delete am.vista;
     const spot = () => at.splice(rng.int(0, Math.min(2, at.length - 1)), 1)[0], add = (p: Player, v: Viene) => { c.market.push(p); am.who[p.id] = v; };
     const amigo = (rec: boolean) => {
@@ -114,7 +116,7 @@ export function despues(c: Career, mins: Record<string, number>, antes: Set<stri
         if (share > 0 && p.id.startsWith('inf-') && !b.pj && p.pj === 1) di(5, p.id.startsWith('inf-pl-') ? `Debutó ${nameOf(p)}, de las inferiores del club.` : `Debutó ${nameOf(p)}, de los juveniles del club.`);
     }
     if (am.cae === am.pj && c.squad.length < tope(c).cae) {
-        const rng = lot(c, 'cae'), names = taken(c), pos = rng.chance(0.5) ? flojos(c)[0] : rng.pick(POSITIONS[c.sport]), p = uno(c, rng, pos, rivalLevel(c) + (rng.chance(0.1) ? rng.float(3, 5) : rng.float(-5, 2)), rng.int(20, 31), names);
+        const rng = lot(c, 'cae'), names = taken(c), pos = rng.chance(0.5) ? flojos(c)[0] : rng.pick(POSITIONS[c.sport]), p = uno(c, rng, pos, altura(c) + (rng.chance(0.1) ? rng.float(3, 5) : rng.float(-5, 2)), rng.int(20, 31), names);
         entra(c, p); di(8, `Cayó ${nameOf(p)} de otro club: ${POS_LABEL[p.pos].toLowerCase()}, ${p.age} años. ${rng.pick(PORQUE)}`);
     }
     if (am.pj % CADA === 0) tanda(c);

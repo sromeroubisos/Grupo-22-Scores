@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { enOrden, faceOff, nameOf, cycleOf, ovr, POS_LABEL, STARTERS, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { CONTINENTS } from '@/features/primera/data/names';
@@ -33,6 +33,7 @@ import { CupScorers, groupName as nameGroup, Groups, partsOf, passText, TourBar,
 import { Escala } from './escala';
 import { fondo } from './fondo';
 import MatchScreen, { type MatchResult } from './MatchScreen';
+import { useSinTerminar, type Guardado } from './guardado';
 import { pasar } from './paso';
 import { Arrow, Confirm, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
 import { SEVEN_TIME, TeamPicker } from './QuickMatch';
@@ -167,8 +168,9 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
         last.current = e.timeStamp; const n = playCup(c), q = [...n.results, ...n.ko.flatMap((x) => x.results)].filter((x) => x && (x.h === c.me || x.a === c.me)).at(-1);
         pasar(() => { if (q) { tell(q); setSimulada(deCopa(c, n, q, name)); } onChange(n); });
     };
-    // Un partido empezado que no se está jugando se abandonó: con el botón, recargando o cerrando la página.
-    useEffect(() => { if (c.live && !playing) onChange(forfeitCup(c)); }, [c, playing, onChange]);
+    /** El partido que se cortó porque se cerró la página: se sigue desde ahí. */
+    const [retoma, setRetoma] = useState<Guardado | undefined>(), modo = `copa:${c.sport}`, clave = `${c.title}:${c.results.length}:${c.ko.length}:${c.rng}`;
+    const deja = useSinTerminar(!!c.live, !!playing, modo, clave, (q) => { if (!q.copia) { onChange({ ...c, live: false }); return; } setRetoma(q); setPlaying(q.modo); }, () => onChange(forfeitCup(c)));
     /** En las copas de América, cada club va con su país. */
     const g = cupGame(c), club = (id: string) => cupClub(c, id), name = (id: string) => { const land = c.cupos && id !== c.me ? landIn(c, id) : null; return land ? `${club(id).name} (${land})` : club(id).name; };
     /** La foto es de la cancha del local. */
@@ -176,10 +178,10 @@ function CupView({ c, onChange, onBack, onDelete }: { c: Cup; onChange: (c: Cup)
     const closed = copasEnd(c), cupos = closed?.cupos ?? c.cupos;
     if (playing && g) {
         const side: Side = g.h === c.me ? 0 : 1;
-        const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setPlaying(null); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
+        const end = (r: MatchResult) => { const q = toResult(c.sport, g.h, g.a, r, g.knockout); setRetoma(undefined); setPlaying(null); tell(q); onChange(playCup(c, q, { injured: r.injured, bans: r.bans })); };
         const f = faceOff(c.sport, cupTeam(c, g.h), cupTeam(c, g.a)), banco = playing === 'dirige';
-        return <Escala local={f.local}><MatchScreen ajustes={<MatchPrefs sport={c.sport} prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
-            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => setPlaying(null), true)} /></Escala>;
+        return <Escala local={f.local}><MatchScreen lugar={{ modo, clave, como: playing }} retoma={retoma} ajustes={<MatchPrefs sport={c.sport} prefs={c} onChange={({ difficulty, seconds }) => onChange({ ...c, difficulty, seconds })} times={c.mode === 'siete' ? SEVEN_TIME : undefined} />} sport={c.sport} home={f.home} away={f.away} human={banco ? -1 : side} dirige={banco ? side : undefined} difficulty={banco ? 'normal' : c.difficulty} seconds={c.seconds} seed={(c.rng ^ ((c.results.length + c.ko.length * 97) * 7919)) >>> 0} knockout={g.knockout} female={c.gender === 'f'} title={`${c.title} · ${g.label}`} emblem={emblemOf({ sport: c.sport, name: c.title })}
+            quitNote={`Si te vas, el partido se da por perdido 0-${FORFEIT[c.sport]}, como si no te hubieras presentado. Si no lo querés seguir jugando, desde la pausa podés simular lo que falta.`} onTeam={canCall(c) && c.call ? (q) => onChange(setCall(c, enOrden(callSquad(c), q).map((p) => p.id))) : undefined} onStart={() => onChange(beginCup(c))} onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { deja(); setRetoma(undefined); setPlaying(null); }, true)} /></Escala>;
     }
     if (simulada) return <Simulado q={simulada} onClose={() => setSimulada(null)} />;
     const win = cupWin(c); if (win) return <CupWon key={win.key} id={c.me} kit={club(c.me).kit} club={name(c.me)} female={c.gender === 'f'} where={`${name(c.me)}${c.mode === 'relampago' && !c.cupos ? '' : ` · ${c.year}`}`} title={win.title} score={win.score} rival={win.rival} onClose={() => onChange({ ...c, cheered: win.key })} />;

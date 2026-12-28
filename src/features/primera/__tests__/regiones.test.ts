@@ -69,8 +69,8 @@ test('se arranca abajo y se puede subir: los saltos entre divisiones son parejos
         const c = club(sport, gender, region), avg = (l: string[]) => { const q = l.filter((id) => id !== ME); return q.reduce((v, id) => v + levelOf(c, id), 0) / q.length; }, l = c.divs.map(avg), at = `${sport} ${gender} ${region}: ${l.map((v) => v.toFixed(1)).join(' ')}`;
         for (let i = 1; i < l.length; i++) assert.ok(l[i - 1] > l[i] && l[i - 1] - l[i] <= 14, at);
         assert.ok(Math.abs(levelOf(c, ME) - rivalLevel(c)) < 4, at);
-        // En la Copa Continental, las dos regiones son parejas.
-        if (c.conti) { const all = c.conti.groups.flat(), lv = (id: string) => levelOf(c, id) + (c.conti!.lv[id] ?? 0), mean = (x: string[]) => x.reduce((v, id) => v + lv(id), 0) / x.length, home = all.filter((id) => c.divs[0].includes(id)), away = all.filter((id) => !home.includes(id)); assert.ok(Math.abs(mean(home) - mean(away)) < 2, `${at} / ${mean(home)} ${mean(away)}`); assert.ok(away.every((id) => Math.abs(lv(id) - mean(home)) < 13), `${at}: ${away.map((id) => lv(id).toFixed(0)).join(' ')}`); }
+        // En la Copa Continental cada uno juega con su nivel, y las dos regiones no quedan a un mundo de distancia.
+        if (c.conti) { const all = c.conti.groups.flat(), lv = (id: string) => levelOf(c, id), mean = (x: string[]) => x.reduce((v, id) => v + lv(id), 0) / x.length, home = all.filter((id) => c.divs[0].includes(id)), away = all.filter((id) => !home.includes(id)); assert.ok(Math.abs(mean(home) - mean(away)) < 14, `${at} / ${mean(home)} ${mean(away)}`); assert.ok(away.every((id) => Math.abs(lv(id) - mean(home)) < 24), `${at}: ${away.map((id) => lv(id).toFixed(0)).join(' ')}`); }
     }
 });
 test('la liga internacional y las copas se llaman por lo que son', () => {

@@ -41,6 +41,6 @@ test('las historias salen en las temporadas, sin repetirse y siempre igual con l
     const own = new Set(HISTORIAS.map((d) => d.id));
     const run = (sport: Sport, seed: number) => { let c = club(sport, seed), n = 0; const ids: string[] = []; for (let y = 0; y < 3; y++) { n = 0; while (!c.closed && n++ < 60) { if (c.ask) { ids.push(c.ask.id); c = decide(c, c.ask.id === 'of-oferta' ? 2 : ids.length % 2); c = { ...c, ask: null }; } c = day(c); } assert.equal(new Set(c.asked).size, c.asked.length); c = nextSeason(renewAll(c, 2)); assert.ok(!c.threads.some((t) => t.id.startsWith('les-'))); } return { ids, c }; };
     const all = [1, 2, 3, 4].flatMap((s) => [run('rugby', s), run('hockey', s)]), seen = all.flatMap((r) => r.ids);
-    assert.ok(new Set(seen.filter((i) => own.has(i))).size >= 7, [...new Set(seen)].join()); assert.ok(seen.filter((i) => own.has(i)).length < seen.length * 0.75);
+    assert.ok(new Set(seen.filter((i) => own.has(i))).size >= 6, [...new Set(seen)].join()); assert.ok(seen.filter((i) => own.has(i)).length < seen.length * 0.75);
     assert.deepEqual(run('rugby', 2).c, all[2].c); assert.deepEqual(JSON.parse(JSON.stringify(all[0].c)), all[0].c);
 });

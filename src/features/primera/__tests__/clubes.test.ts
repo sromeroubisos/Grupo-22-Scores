@@ -6,7 +6,7 @@ import { leagueById, LEAGUES, partOf, PARTS, systemOf, tops } from '../data/leag
 import { CLUBS, findClub } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { packCareer, unpackCareer } from '../season/backup.ts';
-import { advance, extraName, levelOf, ME, newCareer, nextMatch, nextSeason, others, rivalLevel, simulateMine, trophies, type Career } from '../season/club.ts';
+import { advance, extraName, levelOf, ME, newCareer, nextMatch, nextSeason, others, simulateMine, trophies, type Career } from '../season/club.ts';
 import { CLUB_CUPS, clubCup, cupAfter, cupFor, cupRivals } from '../season/clubcups.ts';
 import { advanceCup, cupGame, cupRounds, finish, newCup, order, playCup, type Cup } from '../season/cups.ts';
 
@@ -57,7 +57,7 @@ test('de campeón de Perú a la Sudamericana y la Libertadores, con todo en la v
     let c = nextSeason(season(start('pe-liga', 1), () => true));
     assert.equal(c.champs!.name, 'Sudamericana'); assert.equal(c.champs!.rivals.length, 3);
     // Los rivales quedan a tiro: ni un paseo ni una pared.
-    const top = rivalLevel(c); c.champs!.rivals.forEach((id, i) => { const v = levelOf(c, id) - top; assert.ok(v >= -14 && v <= 24, `${id} ${i} ${v}`); });
+    for (const id of c.champs!.rivals) assert.ok(Math.abs(levelOf(c, id) - levelOf({ ...c, champs: null }, id)) < 8, id);
     c = season(c, () => true); assert.equal(c.closed!.extra, 'Sudamericana'); assert.equal(c.closed!.champs, 'Campeón');
     // El campeón de la Sudamericana va a la Libertadores del año siguiente, y ahí termina: no hay Mundial de Clubes.
     c = nextSeason(c); assert.equal(c.champs!.name, 'Libertadores'); c = season(c, () => true);
@@ -75,7 +75,7 @@ test('la partida guardada a mitad de una copa sigue igual, y una de antes tambi�
     while (!c.champs!.before) { const m = nextMatch(c); if (!m) { c = advance(c, null); continue; } const q = simulateMine(c), h = m.h === ME; q.played.result = { ...q.played.result, hs: h ? 40 : 3, as: h ? 3 : 40, ...(m.knockout ? { w: h ? 0 as const : 1 as const } : {}) }; c = advance({ ...c, rng: q.rng }, q.played); }
     const back = unpackCareer(packCareer(c)); assert.ok(back && typeof back === 'object');
     assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
-    const old = JSON.parse(JSON.stringify(c)) as Career; delete old.champs!.lv; delete old.champs!.before; delete old.champs!.skip; assert.ok(season(old, () => true).closed);
+    const old = JSON.parse(JSON.stringify(c)) as Career; delete old.champs!.by; delete old.champs!.ramas; delete old.champs!.before; delete old.champs!.skip; assert.ok(season(old, () => true).closed);
 });
 test('ganar la Challenge lleva a la Champions, y el puesto nueve a la Challenge', () => {
     assert.equal(cupFor('rugby', 'top14', 9, false), 'Challenge Cup'); assert.equal(cupFor('rugby', 'top14', 12, false, 'Challenge Cup'), 'Champions Cup'); assert.equal(cupFor('rugby', 'top14', 3, false), 'Champions Cup');

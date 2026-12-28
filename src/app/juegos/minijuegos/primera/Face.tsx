@@ -21,7 +21,9 @@ async function work() {
     while (waiting.length) { await quieto(); const i = waiting.findIndex((q) => q.shot === 'busto'); await waiting.splice(Math.max(0, i), 1)[0].run(); }
     busy = false;
 }
-const MAX = 160;
+const MAX = 90;
+/** Suelta las fotos: en el partido no se ven, y en un teléfono son decenas de megas. Al volver se sacan de nuevo. */
+export const soltarFotos = () => { shots.clear(); };
 async function studio(female: boolean): Promise<Studio> {
     const key = female ? 'f' : 'm', had = studios.get(key), was = had && await had.catch(() => null);
     if (was && !was.lost) return was;

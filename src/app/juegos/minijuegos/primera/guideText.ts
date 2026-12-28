@@ -53,6 +53,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
         ['El estadio', 'En Mi Club, cada división pide que entre cierta cantidad de gente. El primer año es de gracia. Si al siguiente no llegás, jugás de local en una cancha prestada y no entra recaudación. Los tamaños más grandes se habilitan al subir de división.'],
         ['La dirigencia', 'Pone objetivos. Si los cumplís, suma presupuesto. Si no, recorta. Si guardás demasiada plata, al cerrar el año usa una parte de lo que sobra.'],
+        ['El manager', 'En Modo carrera elegís cuánto te exige la jefatura. Pide según el nivel de tu plantel en la liga: al más flojo, no descender. Si cumplís, te llaman clubes mejores. Un club profesional te advierte durante el año y te puede despedir a mitad de temporada. Uno amateur te evalúa a fin de año. Si te despiden, te llama uno bastante más chico. Con la exigencia tranquila no hay despidos.'],
         ['El arraigo', 'El que hace años que está rinde un poco más: hasta tres puntos.'],
     ],
     modos: (sport) => [

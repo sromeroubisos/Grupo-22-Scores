@@ -13,13 +13,15 @@ import type { Path } from '@/features/primera/season/clubcups';
 import { DRAFT_LEAGUES, DRAFT_ROUNDS } from '@/features/primera/season/draft';
 import { EmblemMark } from './emblem';
 import { cutOf, teamsIn, usual, type Format } from './Format';
+import type { Exigencia } from '@/features/primera/season/jefatura';
+import { Datos } from './Jefatura';
 import { Stepper } from './menu';
 import { Crest, useBack } from './ui';
 import s from './game.module.css';
 import n from './start.module.css';
 
 /** Lo que se eligió en la segunda etapa. */
-export interface Setup { short: boolean; past?: string[]; cut?: number; /** El formato de otra época. */ era?: string; path?: Path; draft: boolean; /** Si el club es amateur o profesional; sin eso, como en la realidad. */ pago?: 'am' | 'pro' }
+export interface Setup { short: boolean; /** Quién dirige y cuánto le exigen. */ dt: { name: string; modo: Exigencia }; past?: string[]; cut?: number; /** El formato de otra época. */ era?: string; path?: Path; draft: boolean; /** Si el club es amateur o profesional; sin eso, como en la realidad. */ pago?: 'am' | 'pro' }
 export const PAGO = [{ id: '', label: 'Como en la realidad' }, { id: 'am', label: 'Amateur' }, { id: 'pro', label: 'Profesional' }];
 export const at = (i: number) => ({ '--i': i }) as CSSProperties;
 
@@ -50,12 +52,14 @@ export default function StartPlan({ sport, gender, league, club, fixed, extra = 
     const back = !!era && !extra && !era.teams.includes(club.id), teams = era ? era.teams.length + Number(extra || back) : old ? teamsIn(league, format, extra) : l.clubs.length + Number(extra), long = !era && teams > 10, cut = cutOf(format, teams), flip = (id: string) => setFormat({ ...format, past: format.past.includes(id) ? format.past.filter((q) => q !== id) : [...format.past, id] });
     // La liga con el formato cambiado en Crear se juega así.
     const mix = era ? undefined : crosses(sport).get(league), own = era ? undefined : l.fmt, how = [own?.conf ? confText(own.conf, own.laps ?? 2) : own?.laps ? (own.laps > 1 ? 'Todos contra todos, ida y vuelta.' : 'Todos contra todos, una vez.') : '', mix ? `Playoffs cruzados con ${leagueById(sport, mix.with)!.name}: entran ${mix.n} de cada liga.` : own?.cut !== undefined ? cutText(own.cut) : ''].filter(Boolean);
+    const [name, setName] = useState(''), [modo, setModo] = useState<Exigencia>('normal');
     const firma = pago ? pago === 'pro' : ligaConContrato(sport, league, l.clubs);
     useBack(onBack);
     return <section className={s.quick}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Cómo se juega tu temporada</h2></header>
         <div className={s.setup}>
             <div className={n.who}><Crest id={club.id} name={club.name} kit={club.kit} size={52} /><span><strong>{club.name}</strong><small>{l.name}, {teams} equipos</small></span></div>
+            <Datos pro={firma} name={name} modo={modo} onName={setName} onModo={setModo} />
             {eras.length > 0 && <><Stepper label="Formato de qué año" value={when} onChange={setWhen} options={[{ id: '', label: 'El de hoy' }, ...eras.map((q) => ({ id: q.id, label: eraName(q) }))]} />{era && <p className={s.note}>{eraText(era)}{back && ' Tu club no estaba ese año: entra igual.'}</p>}</>}
             {how.length > 0 && <p className={s.note}>{how.map((q, i) => <span key={q}>{i > 0 && ' '}{q}</span>)}</p>}
             {long && !own?.laps && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa, ida y vuelta' }, { id: 'corta', label: 'Corta, una rueda' }]} />}
@@ -71,6 +75,6 @@ export default function StartPlan({ sport, gender, league, club, fixed, extra = 
             {era && (era.conf ? era.conf.names.map((q, i) => ({ q, l: era.conf!.of[i] })) : [{ q: 'Los equipos', l: era.teams }]).map(({ q, l }) => <div key={q}><h3>{q}</h3><ul className={n.teams}>{l.map((id, i) => { const c = findClub('rugby', id)!; return <li key={id} style={at(i)}><div data-me={id === club.id || undefined}><Crest id={id} name={c.name} kit={c.kit} size={34} /><span>{c.name}{id === club.id && <small>Es tu club</small>}</span><b>{c.level}</b></div></li>; })}</ul></div>)}
             {old && !era && <div><h3>Sumá clubes históricos</h3><ul className={n.teams}>{Object.entries(old).map(([id, q], i) => { const c = findClub('rugby', id)!; return <li key={id} style={at(i)}><button type="button" aria-pressed={format.past.includes(id)} disabled={id === fixed} onClick={() => flip(id)}><Crest id={id} name={c.name} kit={c.kit} size={34} /><span>{c.name}<small>{id === fixed ? 'Es tu club' : q.years}</small></span><b>{c.level}</b></button></li>; })}</ul></div>}
         </div></div>
-        <div className={s.dock}><button type="button" className={s.go} onClick={() => onStart({ short: long && short, ...(era ? { era: era.id } : old ? { past: format.past, cut } : {}), path, draft, ...(pago ? { pago: pago as 'am' | 'pro' } : {}) })}>{go}</button></div>
+        <div className={s.dock}><button type="button" className={s.go} onClick={() => onStart({ dt: { name, modo }, short: long && short, ...(era ? { era: era.id } : old ? { past: format.past, cut } : {}), path, draft, ...(pago ? { pago: pago as 'am' | 'pro' } : {}) })}>{go}</button></div>
     </section>;
 }
