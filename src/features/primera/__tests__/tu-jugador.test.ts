@@ -71,14 +71,16 @@ test('tu jugador: para el Mundial M20 hay que quedar entre los treinta de una li
     for (const [r, juega] of [[bien, true], [mal, false]] as const) { y = Y.nacer(CLUB, { first: 'Juan', last: 'Prueba', pos: 'WI' }, 3); for (let n = 0; n < 60 && y.ult?.corte === undefined; n++) y = Y.cerrar(y, Y.proxima(y) ? r : undefined); assert.equal(y.sel !== null, juega); assert.equal(y.ult!.corte! > 0 && y.ult!.corte! <= Y.CORTE, juega); }
     const grande = structuredClone(y); grande.p.age = 21; assert.equal(Y.lista(grande), null);
 });
+const BIEN = (ko: boolean): NonNullable<Parameters<typeof Y.cerrar>[1]> => ({ score: [24, 17], ht: 3, at: 2, ...(ko ? { w: 0 as const } : {}), q: { tackles: 5, metros: 30, quiebres: 2, robos: 1, pases: 5, errados: 1, perdidas: 0, penales: 0 }, mins: 1, tries: 0, pts: 0 });
 test('tu jugador: el Super Rugby Américas se juega primero, se vuelve al club y abre la puerta de Europa', () => {
     const afuera = (id: string) => !id.startsWith('ar-') && !Y.enFranquicia(id); let con = 0, sin = 0;
     for (const llama of [true, false]) for (let seed = 1; seed <= 6; seed++) {
         let y = Y.nacer(CLUB, { first: 'Juan', last: 'Prueba', pos: 'WI' }, seed);
         for (let n = 0; n < 400 && y.p.age < 25; n++) {
-            if (!Y.termino(y)) { y = Y.cerrar(y); continue; }
+            // Juega bien: con partidos del montón tarda mucho más en llegar.
+            if (!Y.termino(y)) { const q = Y.proxima(y); y = Y.cerrar(y, q && q.rol !== 'afuera' ? BIEN(q.ko) : undefined); continue; }
             const f = Y.franquicia(y); if (Y.ofertas(y).some(afuera)) { if (llama) con++; else sin++; }
-            if (llama && f) { const s = Y.otroAnio(y, f); assert.equal(s.club, f); assert.equal(s.casa!.club, y.club); assert.ok(Y.soundYo(s)); assert.ok(!Y.puedeRetirarse(s)); let z = s; while (!Y.termino(z)) z = Y.cerrar(z); assert.ok(Y.vuelve(z)); assert.deepEqual(Y.ofertas(z), []); y = Y.otroAnio(z); assert.equal(y.club, s.casa!.club); assert.equal(y.casa, undefined); assert.equal(y.p.age, s.p.age); assert.equal(y.year, s.year); assert.ok(Y.pasoPorSra(y)); }
+            if (llama && f) { const s = Y.otroAnio(y, f); assert.equal(s.club, f); assert.equal(s.casa!.club, y.club); assert.ok(Y.soundYo(s)); assert.ok(!Y.puedeRetirarse(s)); let z = s; while (!Y.termino(z)) { const q = Y.proxima(z); z = Y.cerrar(z, q && q.rol !== 'afuera' ? BIEN(q.ko) : undefined); } assert.ok(Y.vuelve(z)); assert.deepEqual(Y.ofertas(z), []); y = Y.otroAnio(z); assert.equal(y.club, s.casa!.club); assert.equal(y.casa, undefined); assert.equal(y.p.age, s.p.age); assert.equal(y.year, s.year); assert.ok(Y.pasoPorSra(y)); }
             else y = Y.otroAnio(y);
         }
     }

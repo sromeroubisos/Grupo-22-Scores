@@ -63,6 +63,7 @@ import { cupRec, KEEP_YEARS, scoreOf, stepOf as cupStep, type CupRec, type Leagu
 import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
 import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Euro } from './eurocopas.ts';
 import { bajanDe, below, byRun, climbs, commonCups, confOf, crossSeeds, drawCup, drawEuro, drops, extraAfter, extraFor, farIn, fitConf, fmtOf, inLocal, laps, mixes, openReal, ownCut, playoffs, reshuffle, rise, type Common, type Edit, type Extra, type Mix, type Mixed, type Real, type Roster, playoutAt, propiosDe } from './real.ts';
+import { jugarVeco, vaAlVeco, VECO, zonasVeco } from './veco.ts';
 import { spotFor, type Places, type Zone } from './zones.ts';
 import { stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
 import { calledAway, WINDOW, windowsOf } from './windows.ts';
@@ -147,7 +148,7 @@ export interface Career {
     /** Si el club es amateur o profesional: lo que se eligió (sin elegir, como en la realidad), lo que rige este año, y cómo va el año amateur. Una partida de antes termina su año sin `modo`. */ pago?: 'am' | 'pro'; modo?: 'am' | 'pro'; am?: Am; /** Quiénes subieron y quiénes se fueron al cerrar un año amateur. */ cierre?: Cierre;
     /** Las divisiones inferiores. Falta en las partidas de antes: ahí sale de la semilla del año (youthOf). */ inf?: Youth;
     /** En Mi Club, las ligas de las otras regiones: quién está en cada división este año. */ mundo?: World;
-    /** Los que se llevó Mi Club con un sobre o en un traspaso, por club: allá ya no juegan. */ gone?: Record<string, string[]>;
+    /** Los que fichó el Modo carrera, por club: allá ya no juegan. En Mi Club no se usa: ver `idos`. */ gone?: Record<string, string[]>;
     /** El draft de fin de temporada: si se juega, el de este año y los que ya salieron en los de antes. */ draft?: { on: boolean; now?: Draft; gone?: string[] };
     /** La lista de traspasos de Mi Club. Falta en las partidas de antes: ahí está vacía. */ tr?: Tr;
     /** El año de gracia para llegar a la capacidad que pide la división: pasado ese, se juega en una cancha prestada. */ due?: number;
@@ -1054,7 +1055,7 @@ export const copy = (c: Career): Career => JSON.parse(JSON.stringify(c));
 function noaRounds(i: number, ids: string[], results: Result[]) { const f = FORMAT[i], l = fixture(ids, f.laps > 1); return f.top ? splitRounds('rugby', ids, results, f.top, true) : f.laps > 2 ? [...l, ...l] : l; }
 /** El calendario con conferencias sale de una cuenta larga y se pide muchas veces: quedan los últimos. */
 const CONFS = new Map<string, [string, string][][]>();
-function confRounds(q: Conf, n: number): [string, string][][] {
+export function confRounds(q: Conf, n: number): [string, string][][] {
     const key = `${n}:${q.cross}:${q.of.map((z) => z.join()).join('|')}`;
     let days = CONFS.get(key); if (!days) { if (CONFS.size > 7) CONFS.clear(); CONFS.set(key, (days = zoneRounds(q.of, n, q.cross, evened(q.of, n, q.cross)))); }
     return days;
@@ -1377,11 +1378,13 @@ export function clubEnCopa(c: Career): Club {
     const squad = c.squad.slice(0, STARTERS[c.sport] + BENCH[c.sport]).map((p) => { const q = { ...p, energy: 100, inj: 0, sk: { ...p.sk } }; return amateurs(c) ? worldly(q) : q; });
     return { ...c.you, id: 'propio-mi-club', group: 'propio', squad, tactics: { ...c.tactics }, ground: groundOf(c), level: Math.round(teamLevel(c.sport, squad, c.tactics.formation)) };
 }
+/** Los que dejaron ese club. En Mi Club nadie se va: tener su carta, la de siempre o una especial, no lo saca de su plantel. */
+const idos = (c: Career, id: string) => (c.ut ? undefined : c.gone?.[id]);
 export function teamFor(c: Career, id: string, level = id === ME ? 0 : levelOf(c, id), /** Todos en su versión de siempre, como salen en los sobres. */ plain = false): MatchTeam {
     const ground = id === ME ? playedOn(c) : undefined;
     if (ground) return { id: ME, name: c.you.name, short: c.you.short, kit: c.you.kit, players: c.squad.map((p) => { const up = loyalty(c.files[p.id]), sk = { ...p.sk }; if (up) for (const k of Object.keys(sk).sort() as SkillKey[]) sk[k] = clamp(sk[k] + up, 12, roof(c)); return { ...p, sk }; }), tactics: c.tactics, stadium: ground.size!, ground };
     const club = clubOf(c, id), men = c.sport === 'rugby' && c.gender === 'm' && !club.squad, off = men && c.real && !amateurs(c) ? awayFrom(id) : undefined;
-    const t = crossed(c, id) ? teamAs(c.sport, club, amateurs(c), level, off) : rawTeam(c.sport, club, level, undefined, off), slots = slotsOf(c.sport, t.tactics.formation), left = c.gone?.[id];
+    const t = crossed(c, id) ? teamAs(c.sport, club, amateurs(c), level, off) : rawTeam(c.sport, club, level, undefined, off), slots = slotsOf(c.sport, t.tactics.formation), left = idos(c, id);
     // El Super Rugby Américas es del Modo carrera: en Mi Club, su gente juega en su club. En la carrera de un club de la región también es suya, y falta mientras se juega (`lent`); en las demás está siempre en la franquicia.
     if (men && !off) t.players = withPros(id, t.players, slots.length, c.even ? logrosDe(id).map((q) => `${q.first} ${q.last}`) : []);
     if (topFlight(c, c.divs.findIndex((d) => d.includes(id)))) t.ground = { ...t.ground, turf: Math.max(LAWN, t.ground?.turf ?? t.stadium) };
@@ -2277,6 +2280,12 @@ function openYouth(c: Career) {
 function turnYouth(prev: Career, c: Career, level: number, news: string[], names: { lasts: Set<string>; fulls: Set<string> }): Player[] {
     const y = youthOf(prev), tours = youthTours(prev, true), won = tours.filter((t) => t.champion === ME);
     for (const t of won) news.push(`La ${t.name} salió campeona.`);
+    // La M19 campeona de su región juega el Veco Villegas contra las de las otras.
+    const liga = prev.real?.tiers[prev.div]?.id, de19 = tours.findIndex((t) => t.id === 'inf-m19');
+    if (liga && prev.sport === 'rugby' && prev.gender === 'm' && vaAlVeco(liga) && won.includes(tours[de19])) {
+        const lv = startLevel(prev), mio = Math.round(homeLevel(prev)) + (y.lv[de19] ?? 0), of = (id: string) => (id === ME ? mio : lv(id)), v = jugarVeco(zonasVeco(openSeed(prev), { liga, id: ME }), 4, (k, h, a, ko) => quick('rugby', h, a, of(h), of(a), createRng(hashSeed(`${openSeed(prev)}:veco:${k}:${h}:${a}`)), ko));
+        news.push(v.campeon === ME ? `La M19 ganó el ${VECO}, contra los campeones de las otras regiones.` : v.final?.includes(ME) ? `La M19 perdió la final del ${VECO}.` : `La M19 jugó el ${VECO} y no pasó de la zona.`);
+    }
     const { kids, n, rise, paid } = turnKids(nursery(c), y, openSeed(prev), Math.round(level), Math.max(0, Math.min(prev.am ? cuantosSuben(prev) : 2, squadMax(c) - c.squad.length)), c.staff.formador, won.map((t) => t.id.slice(4)), names, c.am && { ages: WIDE[c.sport], ok: listo(c) });
     c.inf = { ...y, kids, n, sem: y.sem ?? openSeed(prev) };
     // El que ya tendría más de 35 no hace falta recordarlo.
@@ -2539,8 +2548,8 @@ function evenPros(c: Career, id: string): Player[] {
 /** Los que pueden salir en una carta de ese club. Los de una franquicia salen con el club del que vienen y lo que valen en ella, así que no se repiten entre los de su club. */
 function cardsFrom(c: Career, id: string): Player[] {
     if (c.sport !== 'rugby' || c.gender !== 'm') return teamFor(c, id, levelOf(c, id), true).players;
-    if (isFranchise(id) && c.even) return evenPros(c, id).filter((p) => !c.gone?.[p.club!]?.includes(full(p)));
-    if (isFranchise(id)) return proCards(id).filter((p) => !c.gone?.[p.club!]?.includes(full(p))).map((p) => (amateurs(c) ? locally(p, LOCAL_TOP) : p));
+    if (isFranchise(id) && c.even) return evenPros(c, id).filter((p) => !idos(c, p.club!)?.includes(full(p)));
+    if (isFranchise(id)) return proCards(id).filter((p) => !idos(c, p.club!)?.includes(full(p))).map((p) => (amateurs(c) ? locally(p, LOCAL_TOP) : p));
     const pros = new Set(prosOf(id).map((q) => q.key)); return teamFor(c, id, levelOf(c, id), true).players.filter((p) => !pros.has(full(p)));
 }
 /** Las leyendas que todavía no están en el club, como se guardan en esta partida. */
@@ -2583,7 +2592,7 @@ export function welcome(c: Career, p: Player, pack: Pack) {
     const ut = c.ut!; join(c, p); Object.assign(c.files[p.id], { cap: cardSale(pack, p, shopOf(c)), hold: CAP_GAMES });
     if (p.club && !ut.album.includes(p.club)) { ut.album.push(p.club); if (ut.album.length % ALBUM_STEP === 0) gift(c, 'bronce', `por llegar a ${ut.album.length} clubes en el álbum`); }
 }
-/** Uno que llega de otro club: firma, y su club pone a otro del mismo puesto y la misma valoración. */
+/** Uno que llega de otro club: firma y, en el Modo carrera, su club pone a otro del mismo puesto y la misma valoración. */
 export function join(c: Career, p: Player, bio?: Bio) {
     const now = c.season + (c.closed ? 1 : 0);
     c.squad.push({ ...p }); c.files[p.id] = bio ? { ...bio, end: Math.max(bio.end, now) } : { since: now, yrs: 0, pj: 0, g: 0, end: now + 1 };
@@ -2591,8 +2600,8 @@ export function join(c: Career, p: Player, bio?: Bio) {
     const was = c.even && (p.esp === 'mejor' || p.esp === 'tots') && p.club ? c.squad.findIndex((q) => q.id !== p.id && (!q.esp || (p.esp === 'tots' && q.esp === 'mejor')) && q.club === p.club && claveOf(q) === claveOf(p)) : -1;
     if (was >= 0) { const old = c.squad[was]; c.squad[was] = c.squad.pop()!; c.files[p.id] = { ...c.files[old.id], end: Math.max(c.files[old.id].end, now + 1) }; delete c.files[old.id]; }
     if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return;
-    // El club no pierde a su figura: sigue con la especial. Y la del equipo de la temporada es otra carta: el jugador sigue en su club.
-    if (p.esp === 'tots' || (c.even && logroOf(p.club, p))) return;
+    // En Mi Club se juntan cartas: el jugador sigue en su club, y puede haber uno igual enfrente.
+    if (c.ut) return;
     // Puede haber dos con la misma inicial y el mismo apellido: primero el que es, y si no aparece, el que se lee igual.
     const l = teamFor(c, p.club).players, exactly = l.findIndex((q) => full(q) === full(p)), at = exactly >= 0 ? exactly : l.findIndex((q) => claveOf(q) === claveOf(p));
     // El de una franquicia que no entraba entre los del partido también deja su club: no vuelve a salir en un sobre.

@@ -2,6 +2,17 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'M19が他地域の王者を破り{0}で優勝。',
+    'La M19 perdió la final del {0}.': 'M19は{0}の決勝で敗れた。',
+    'La M19 jugó el {0} y no pasó de la zona.': 'M19は{0}に出場したがグループ敗退。',
+    'Final del {0}': '{0} 決勝',
+    '{0}, partido {1} de {2}': '{0} {2}試合中の第{1}試合',
+    'Y campeones del {0}, contra los mejores M19 del país.': 'さらに国内最高のM19勢を破り{0}も優勝。',
+    'Jugaron el {0}, con los campeones M19 de cada región.': '各地域のM19王者が集う{0}に出場。',
+    'Los campeones M19 de cada región, y uno más del NOA. Los primeros de cada zona juegan la final.': '各地域のM19王者に北西部からもう1クラブ。各組1位が決勝へ。',
+    'Te saca el entrenador': '監督に交代させられた',
+    'No es tu día. Entra {0}': '今日は調子が悪い。{0}が入る',
+    'Estás muy cansado. Entra {0}': '疲れきっている。{0}が入る',
     'Bajan los dos clubes andinos peor ubicados y el último de los demás.': 'アンデス勢の下位2クラブと、それ以外の最下位が降格します。',
     'Tu club no lo juega.': 'あなたのクラブは出場しません。',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': '優勝クラブは{0}の最下位と入替戦を行います。勝者が枠を得ます。',

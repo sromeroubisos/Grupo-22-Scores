@@ -6,8 +6,11 @@ import { conComa } from '@/features/primera/season/clima';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { countryOf } from '@/features/primera/data/names';
 import { findClub, faceOff, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, type Club, type Player, type Pos, type SkillKey } from '@/features/primera/data/model';
-import { cerrar, clubDe, conPais, CORTE, divisiones, elegibles, eligePais, enFranquicia, equipos, franquicia, hace, ligaDe, libre, lista, LISTA, llave, metas, nacer, ofertas, otroAnio, proxima, puedeRetirarse, RETIRO, seleccion, soundYo, SUBE, tabla, termino, TITULAR, total, vuelve, type Cita, type Citado, type Hecho, type Yo } from '@/features/primera/season/yo';
+import { cerrar, clubDe, conPais, CORTE, divisiones, elegibles, eligePais, enFranquicia, equipos, franquicia, ganoVeco, hace, ligaDe, libre, lista, LISTA, llave, metas, nacer, ofertas, otroAnio, proxima, puedeRetirarse, RETIRO, seleccion, soundYo, SUBE, termino, TITULAR, total, vuelve, type Cita, type Citado, type Hecho, type Yo } from '@/features/primera/season/yo';
+import { VECO } from '@/features/primera/season/veco';
 import Face from './Face';
+import { LigaYo, PlantelYo, TorneosYo } from './MundoYo';
+import Nota from './Nota';
 import { pideMeta } from './metas';
 import { Escala } from './escala';
 import type { Guardado } from './guardado';
@@ -19,19 +22,19 @@ import { usePaginas } from './paginas';
 import { pasar } from './paso';
 import { TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
-import { Crest, Flag, MatchPrefs, Table, useBack } from './ui';
+import { Crest, Flag, MatchPrefs, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import c from './crear.module.css';
 import t from './tujugador.module.css';
 
-type Part = 'inicio' | 'tabla' | 'm20' | 'carrera';
-const PARTS: { id: Part; label: string; icon: IconName }[] = [{ id: 'inicio', label: 'Inicio', icon: 'inicio' }, { id: 'tabla', label: 'Tabla', icon: 'tabla' }, { id: 'm20', label: 'Lista M20', icon: 'mundo' }, { id: 'carrera', label: 'Carrera', icon: 'historia' }];
+type Part = 'inicio' | 'plantel' | 'liga' | 'torneos' | 'm20' | 'carrera';
+const PARTS: { id: Part; label: string; icon: IconName }[] = [{ id: 'inicio', label: 'Inicio', icon: 'inicio' }, { id: 'plantel', label: 'Plantel', icon: 'plantel' }, { id: 'liga', label: 'Liga', icon: 'tabla' }, { id: 'torneos', label: 'Torneos', icon: 'mundo' }, { id: 'm20', label: 'Lista M20', icon: 'ranking' }, { id: 'carrera', label: 'Carrera', icon: 'historia' }];
 const ROL = { titular: 'Arrancás de titular', suplente: 'Entrás en el segundo tiempo', afuera: 'No jugás: te estás recuperando' };
 const azar = () => Math.floor(Math.random() * 2 ** 31);
 const deQuien = (id: string) => findClub('rugby', id)!, prom = (q: { nota: number; pj: number }) => (q.pj ? conComa(q.nota / q.pj) : '–');
 /** Qué se juega. */
-const que = (q: Cita) => (q.etapa === 'semi' ? 'Semifinal' : q.etapa === 'final' ? 'Final' : q.etapa === 'juvenil' ? `Mundial M20, partido ${q.n} de ${q.de}` : q.etapa === 'seleccion' ? `Selección, partido ${q.n} de ${q.de}` : `Fecha ${q.n} de ${q.de}`);
+const que = (q: Cita) => (q.etapa === 'semi' ? 'Semifinal' : q.etapa === 'final' ? 'Final' : q.etapa === 'veco' ? (q.ko ? `Final del ${VECO}` : `${VECO}, partido ${q.n} de ${q.de}`) : q.etapa === 'juvenil' ? `Mundial M20, partido ${q.n} de ${q.de}` : q.etapa === 'seleccion' ? `Selección, partido ${q.n} de ${q.de}` : `Fecha ${q.n} de ${q.de}`);
 /** Con qué equipo juega: la división de su club o, en una franquicia, el torneo. */
 const enQue = (id: string, div: number) => (enFranquicia(id) ? ligaDe(id)?.name ?? '' : divisiones(deQuien(id))[div]);
 /** Dónde está, en un renglón. */
@@ -82,7 +85,7 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
     useBack(juega || ask || ajusta ? null : onBack);
     const cancha = useMemo(() => { if (!juega || !q) return null; const e = equipos(y, q); return { ...faceOff('rugby', e.home, e.away), lado: e.lado }; }, [juega, q, y]);
     if (juega && q && cancha) {
-        const liga = ligaDe(y.club), sel = q.etapa === 'juvenil' || q.etapa === 'seleccion', name = q.etapa === 'juvenil' ? 'Mundial M20' : sel ? 'Selecciones' : liga?.name ?? '';
+        const liga = ligaDe(y.club), sel = q.etapa === 'juvenil' || q.etapa === 'seleccion', name = q.etapa === 'veco' ? VECO : q.etapa === 'juvenil' ? 'Mundial M20' : sel ? 'Selecciones' : liga?.name ?? '';
         const end = (r: MatchResult) => {
             const id = y.p.id, tries = (team: number) => r.scores.filter((g) => g.team === team && g.kind.startsWith('Try')).length, mios = r.scores.filter((g) => g.pid === id && g.team === cancha.lado);
             setRetoma(undefined); setJuega(false); setPart('inicio');
@@ -90,11 +93,13 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
         };
         return <Escala local={cancha.local}><MatchScreen lugar={{ modo: 'yo', clave, como: 'juega' }} retoma={retoma} mio={{ id: y.p.id, metas: pide, ...(q.rol === 'suplente' ? { entra: 50 } : {}) }} sport="rugby" home={cancha.home} away={cancha.away} human={cancha.lado} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(y.seed ^ (y.casa ? 65537 : 0) ^ (y.year * 104729) ^ (y.k * 7919) ^ ((y.sel?.k ?? 0) * 31)) >>> 0} knockout={q.ko} female={club.gender === 'f'} title={que(q)} torneo={sel ? 'copa' : 'liga'} emblem={emblemOf({ sport: 'rugby', name, zone: sel ? undefined : liga?.zone })} quitNote="Si te vas, la fecha se simula y no cuenta lo que hiciste." onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { deja(); setRetoma(undefined); setJuega(false); }, true)} /></Escala>;
     }
+    // Al lado del nombre va lo del último partido; al empezar el año, lo que viene promediando.
+    const jugado = y.ult?.nota ?? (y.t.pj ? y.t.nota / y.t.pj : null), notaAhora = jugado === null ? null : Math.round(jugado * 10) / 10;
     const jugar = () => pasar(() => { onChange({ ...y, vivo: true }); setJuega(true); }), u = y.ult;
     return <section className={k.hub}>
-        <header className={k.hubBar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{nameOf(y.p)}<small>{dondeVa(y)}</small></h2></header>
+        <header className={k.hubBar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2><span className={t.conNota}>{nameOf(y.p)}{notaAhora !== null && <Nota v={notaAhora} />}</span><small>{dondeVa(y)}</small></h2></header>
         <Rail<Part> label="Tu jugador" value={part} onChange={setPart} items={PARTS.filter((x) => x.id !== 'm20' || m20)} />
-        <div key={part} className={k.pane} data-fix={part === 'inicio' || part === 'm20' ? '' : undefined} data-board={part === 'tabla' ? '' : undefined}>
+        <div key={part} className={k.pane} data-fix={part === 'inicio' || part === 'm20' ? '' : undefined} data-board={part === 'plantel' || part === 'liga' ? '' : undefined} data-alto={part === 'torneos' ? '' : undefined}>
             {part === 'inicio' && <div className={t.inicio}>
                 <div className={t.carta}><PlayerCard c={{ sport: 'rugby', gender: club.gender, you: club }} p={{ ...y.p, club: club.id }} /></div>
                 <div className={t.lado}>
@@ -107,7 +112,9 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
                         {m20 && !termino(y) && y.ult?.corte === undefined && !y.sel && <button type="button" className={t.m20} data-on={(m20.puesto > 0 && m20.puesto <= CORTE) || undefined} onClick={() => setPart('m20')}><strong>{m20.puesto ? `Mundial M20: vas ${m20.puesto} de ${LISTA}` : 'Mundial M20: todavía no estás en la lista'}</strong><span>{`Entran ${CORTE}`}</span></button>}
                     </>}
                 </div></div>}
-            {part === 'tabla' && <Table sport="rugby" rows={tabla(y)} name={(id) => deQuien(id).name} kit={(id) => deQuien(id).kit} mine={[y.club]} zone={(_, i) => (tabla(y).length >= 6 && i < 4 ? { kind: 'copa', label: 'Semifinales' } : null)} />}
+            {part === 'plantel' && <PlantelYo y={y} />}
+            {part === 'liga' && <LigaYo y={y} />}
+            {part === 'torneos' && <TorneosYo y={y} onLiga={() => setPart('liga')} />}
             {part === 'm20' && m20 && <Lista l={m20.l} puesto={m20.puesto} />}
             {part === 'carrera' && <Carrera y={y} onFoco={(foco) => onChange({ ...y, foco })} />}
         </div>
@@ -130,19 +137,19 @@ function Confianza({ y, divs }: { y: Yo; divs: string[] }) {
 }
 function Ultimo({ y, divs }: { y: Yo; divs: string[] }) {
     const u = y.ult!, cosas = [u.paso === 1 ? `Subís a ${divs[y.div]}` : u.paso === -1 ? `Bajás a ${divs[y.div]}` : null, u.campeon ? 'Salieron campeones' : null, u.corte === undefined ? null : u.corte > 0 && u.corte <= CORTE ? `Quedaste entre los ${CORTE} del Mundial M20` : u.corte ? `Quedaste afuera del Mundial M20: puesto ${u.corte}` : 'No estuviste en la lista del Mundial M20', u.ovr ? `Tu valoración sube a ${u.ovr}` : u.baja ? `Tu valoración baja a ${u.baja}` : null, u.fuera ? (u.fuera === 1 ? 'Te perdés la próxima fecha' : `Te perdés ${u.fuera} fechas`) : null].filter((x): x is string => !!x);
-    return <div className={t.ultimo} role="status" data-w={u.mio > u.suyo ? 'G' : u.mio < u.suyo ? 'P' : 'E'}><b>{u.mio}-{u.suyo}</b><span className={t.contra}>contra {deQuien(u.rival).name}</span>{u.nota !== null && <span>Tu puntaje: {conComa(u.nota)}</span>}{u.metas && <span>{`Objetivos: ${u.metas.filter((m) => m.ok).length} de ${u.metas.length}`}</span>}{cosas.map((x) => <strong key={x}>{x}</strong>)}</div>;
+    return <div className={t.ultimo} role="status" data-w={u.mio > u.suyo ? 'G' : u.mio < u.suyo ? 'P' : 'E'}><b>{u.mio}-{u.suyo}</b><span className={t.contra}>contra {deQuien(u.rival).name}</span>{u.nota !== null && <span>Tu puntaje: <Nota v={u.nota} /></span>}{u.metas && <span>{`Objetivos: ${u.metas.filter((m) => m.ok).length} de ${u.metas.length}`}</span>}{cosas.map((x) => <strong key={x}>{x}</strong>)}</div>;
 }
 /** Se terminó el torneo: cómo salió, quién lo quiere y seguir. */
 function Cierre({ y, divs, onGo, onEnd }: { y: Yo; divs: string[]; onGo: (id?: string) => void; onEnd: () => void }) {
     const l = useMemo(() => ofertas(y), [y]), fr = useMemo(() => franquicia(y), [y]), campeon = llave(y)?.campeon, sel = seleccion(y), corte = y.ult?.corte, sra = fr ? ligaDe(fr)?.name : '';
     return <div className={t.cierre}><h3>{campeon === y.club ? `Campeones con ${y.casa ? clubDe(y).name : divs[y.div]}` : campeon ? `Salió campeón ${deQuien(campeon).name}` : 'Terminó la temporada'}</h3>
-        <p>{`${y.t.pj} partidos, ${y.t.tries} tries, puntaje ${prom(y.t)}`}</p>{y.sel && sel && <p>{y.sel.mayor ? `Jugaste con la selección: ${sel.name}` : `Jugaste el Mundial M20 con ${sel.name}`}</p>}{!y.sel && corte !== undefined && <p>{corte ? `Quedaste afuera del Mundial M20: puesto ${corte} de ${LISTA}, y entraban ${CORTE}.` : 'No estuviste en la lista del Mundial M20.'}</p>}
+        <p>{`${y.t.pj} partidos, ${y.t.tries} tries, puntaje ${prom(y.t)}`}</p>{y.veco && <p>{ganoVeco(y) ? `Y campeones del ${VECO}, contra los mejores M19 del país.` : `Jugaron el ${VECO}, con los campeones M19 de cada región.`}</p>}{y.sel && sel && <p>{y.sel.mayor ? `Jugaste con la selección: ${sel.name}` : `Jugaste el Mundial M20 con ${sel.name}`}</p>}{!y.sel && corte !== undefined && <p>{corte ? `Quedaste afuera del Mundial M20: puesto ${corte} de ${LISTA}, y entraban ${CORTE}.` : 'No estuviste en la lista del Mundial M20.'}</p>}
         {fr && <><p>{`Te llaman para el ${sra}. Lo jugás primero y después volvés a tu club. Es la mejor puerta para irte afuera.`}</p><div className={t.ofertas}><button type="button" className={s.go} onClick={() => onGo(fr)}><Crest id={fr} name={deQuien(fr).name} kit={deQuien(fr).kit} size={30} />{`Jugar en ${deQuien(fr).name}`}</button></div></>}
         {l.length > 0 && <><p>Te quieren estos clubes. Ahí hay que ganarse el lugar de nuevo.</p><div className={t.ofertas}>{l.map((id) => <button key={id} type="button" className={s.alt} onClick={() => onGo(id)}><Crest id={id} name={deQuien(id).name} kit={deQuien(id).kit} size={30} />{`Pasar a ${deQuien(id).name}`}</button>)}</div></>}
         <div className={t.botones}><button type="button" className={fr ? s.alt : s.go} onClick={() => onGo()}>{vuelve(y) ? `Volver a ${deQuien(y.casa!.club).name}` : y.p.age + 1 >= RETIRO ? 'Terminar la carrera' : l.length || fr ? 'Quedarme en mi club' : 'Otra temporada'}</button>{puedeRetirarse(y) && <button type="button" className={s.alt} onClick={onEnd}>Retirarme</button>}</div></div>;
 }
 function Retirado({ y, onNew }: { y: Yo; onNew: () => void }) {
-    const q = total(y), copas = y.hist.filter((x) => x.campeon).length;
+    const q = total(y), copas = y.hist.reduce((v, x) => v + Number(!!x.campeon) + Number(!!x.veco), 0);
     return <div className={t.cierre}><h3>{`Colgó los botines a los ${y.p.age}`}</h3><Numeros l={[['Partidos', q.pj], ['Tries', q.tries], ['Partidos con la selección', y.caps], ['Campeonatos', copas]]} /><div className={t.botones}><button type="button" className={s.go} onClick={onNew}>Empezar con otro</button></div></div>;
 }
 const Numeros = ({ l }: { l: [string, string | number][] }) => <dl className={t.numeros}>{l.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>;

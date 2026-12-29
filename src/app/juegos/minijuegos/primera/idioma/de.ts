@@ -2,6 +2,17 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'Die U19 gewann das {0} gegen die Meister der anderen Regionen.',
+    'La M19 perdió la final del {0}.': 'Die U19 verlor das Finale des {0}.',
+    'La M19 jugó el {0} y no pasó de la zona.': 'Die U19 spielte das {0} und schied in der Gruppe aus.',
+    'Final del {0}': 'Finale des {0}',
+    '{0}, partido {1} de {2}': '{0}, Spiel {1} von {2}',
+    'Y campeones del {0}, contra los mejores M19 del país.': 'Und Sieger des {0} gegen die besten U19 des Landes.',
+    'Jugaron el {0}, con los campeones M19 de cada región.': 'Sie spielten das {0} mit den U19-Meistern jeder Region.',
+    'Los campeones M19 de cada región, y uno más del NOA. Los primeros de cada zona juegan la final.': 'Die U19-Meister jeder Region und einer mehr aus dem Nordwesten. Die Gruppensieger spielen das Finale.',
+    'Te saca el entrenador': 'Der Trainer nimmt dich raus',
+    'No es tu día. Entra {0}': 'Nicht dein Tag. {0} kommt',
+    'Estás muy cansado. Entra {0}': 'Du bist erschöpft. {0} kommt',
     'Bajan los dos clubes andinos peor ubicados y el último de los demás.': 'Die beiden schlechtesten Andenklubs und der Letzte der übrigen steigen ab.',
     'Tu club no lo juega.': 'Dein Klub spielt es nicht.',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': 'Der Meister spielt eine Relegation gegen den Letzten von {0}. Der Sieger bekommt den Platz.',

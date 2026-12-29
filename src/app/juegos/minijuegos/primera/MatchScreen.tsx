@@ -2,7 +2,7 @@
 'use client';
 
 import { conComa } from '@/features/primera/season/clima';
-import { jugadas, lleva as llevaQ, llevaDe, notaVivo, type Jugada, type Lleva, type Meta } from '@/features/primera/season/yo';
+import { jugadas, lleva as llevaQ, llevaDe, loSacan, notaVivo, type Jugada, type Lleva, type Meta } from '@/features/primera/season/yo';
 import { pideMeta } from './metas';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
 import { enOrden, nameOf, awayKit, type Kit, lum, ovr, POS_LABEL, reforzado, STARTERS, type MatchTeam, type Sport } from '@/features/primera/data/model';
@@ -57,6 +57,7 @@ import { marcadorDe, type Marcador as Estilo, type Torneo } from '@/features/pri
 import { tr } from './idioma/tr';
 import b from './banco.module.css';
 import { anotar, perdio3d } from './cierre';
+import Nota from './Nota';
 import s from './match.module.css';
 
 export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Las veces que bajaron a cada uno donde la recibió, por id. */ enseguida?: Record<string, number>; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
@@ -174,7 +175,7 @@ function autorDe(m: Match): Hud['autor'] {
     const b = m.bodies[m.fiesta!.i], same = (k: string) => (m.sport === 'hockey' ? true : k.startsWith('Try'));
     return { side: q.team, n: m.dorsal(b), name: q.who, kind: q.kind, min: q.minute, nth: m.scores.filter((x) => x.pid === q.pid && same(x.kind)).length };
 }
-const BIG = /^(Try|Gol|Tarjeta|Penal$|Knock-on|Drop$|Final|Entretiempo|Tiempo extra|Última jugada|Definición|Lesión)/;
+const BIG = /^(Try|Gol|Tarjeta|Penal$|Knock-on|Drop$|Final|Entretiempo|Tiempo extra|Última jugada|Definición|Lesión|Te saca)/;
 /** La primera vez que aparece cada regla, se explica. */
 export const WHY: Record<Sport, Record<string, string>> = {
     rugby: {
@@ -287,7 +288,7 @@ const STRIKE = 0.22;
 /** En la pausa: cómo viene «Tu jugador» y qué le falta. */
 function Pedido({ m, mio, seg }: { m: Match; mio: { id: string; entra?: number; metas?: Meta[] }; seg: number }) {
     const c = llevaDe(m, mio.id), l = mio.metas ?? [];
-    return <p className={s.pedido}><b>{`Vas ${conComa(notaVivo(c, l, seg, mio.entra))}`}</b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
+    return <p className={s.pedido}><b>Tu puntaje <Nota v={Math.round(notaVivo(c, l, seg, mio.entra) * 10) / 10} /></b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
 }
 type Extra = Match & { mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
@@ -352,9 +353,9 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const clockEl = useRef<HTMLSpanElement>(null), stEl = useRef<HTMLElement>(null), meterEl = useRef<HTMLElement>(null), kickEl = useRef<HTMLButtonElement>(null), altEl = useRef<HTMLButtonElement>(null), passEl = useRef<HTMLButtonElement>(null), btnsEl = useRef<HTMLDivElement>(null), swipe = useRef<{ id: number; x: number; y: number; k: string; t: number } | null>(null), baseEl = useRef<HTMLSpanElement>(null), padEl = useRef<HTMLDivElement>(null), knobEl = useRef<HTMLElement>(null);
     const [hud, setHud] = useState<Hud | null>(null);
     /** «Tu jugador»: lo último que le movió el puntaje. Aparece y se va. */
-    const [punto, setPunto] = useState<{ n: number; l: { id: Jugada; v: number }[]; nota: number } | null>(null), llevaba = useRef<Lleva | null>(null);
+    const [punto, setPunto] = useState<{ n: number; l: { id: Jugada; v: number }[]; nota: number } | null>(null), llevaba = useRef<Lleva | null>(null), [vivo, setVivo] = useState<number | null>(null);
     const califica = (m: Match) => {
-        const q = props.mio!, l = q.metas ?? [], b = llevaDe(m, q.id), a = llevaba.current; llevaba.current = b; if (!a) return;
+        const q = props.mio!, l = q.metas ?? [], b = llevaDe(m, q.id), a = llevaba.current; llevaba.current = b; setVivo(Math.round(notaVivo(b, l, seconds, q.entra) * 10) / 10); if (!a) return;
         const hizo = jugadas(a, b, l, seconds, q.entra); if (hizo.length) setPunto((p) => ({ n: (p?.n ?? 0) + 1, l: hizo.slice(0, 2), nota: notaVivo(b, l, seconds, q.entra) }));
     };
     /** Se está viendo la entrada a la cancha. En el primer partido no: ahí se explican los controles. */
@@ -551,7 +552,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             calm += dt; const h = m.ball.holder, now = situacion(sport, { phase: m.phase, labels: labelsOf(m), mine: (m as Extra).poss === m.human, choices: !!m.choices, own: h >= 0 && h === m.ctl }); const id = now === 'ataque' && sport === 'rugby' && known.includes(now) ? 'patada' : now; // después de correr y pasar, la patada
             if (!id || id !== same) { same = id ?? ''; return; }
             if (calm < 10 && known.length || m.pt < 0.35 || known.includes(id) || input.b.down || input.d.down || input.a.down) return;
-            known = [...known, id]; marcarVista(sport, id); calm = 0; setTip(AYUDAS[sport].find((q) => q.id === id)!); setMenu('tip'); paused.current = true;
+            known = [...known, id]; marcarVista(sport, id); calm = 0; const ayuda = AYUDAS[sport].find((q) => q.id === id)!; setTip(uno ? { ...ayuda, rows: ayuda.rows.filter(([, q]) => q !== 'Cambiar' && q !== 'Presionar') } : ayuda); setMenu('tip'); paused.current = true;
         };
         // Con la jugada terminada, desde la mitad del partido y tres veces como mucho: a quiénes conviene cambiar.
         // Se espera a la salida, con el festejo y la conversión ya hechos. Si pasa mucho sin que nadie sume, sirve un scrum o un line que recién se arma.
@@ -566,6 +567,14 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             if (vid.current.subs === 'avisa') { setMenu('relevos'); paused.current = true; return; }
             const into = l.map((q) => nameOf(m.teams[side].players[q.bench])); l.forEach((q) => m.substitute(side, q.slot, q.bench));
             m.say(l.length === 1 ? 'Cambio' : 'Cambios', `${into.length === 1 ? 'Entra' : 'Entran'} ${into.join(', ')}`);
+        };
+        /** «Tu jugador»: el entrenador lo saca si viene mal o si no le da más el físico. Una vez, con la jugada terminada. */
+        let sacado = false;
+        const loSaca = () => {
+            const q = props.mio, u = q && m.bodies.find((b) => b.p.id === q.id && b.out <= 0); if (!q || !u || sacado || rp || m.over || !settled(0.5)) return;
+            const por = loSacan((m.clock / m.whole) * 80, notaVivo(llevaDe(m, q.id), q.metas ?? [], seconds, q.entra), m.fuelOf(u.p), q.entra); if (!por) return;
+            const pl = m.teams[u.team].players, S = m.bodies.length / 2, l = pl.map((_, i) => i).filter((i) => i >= S && pl[i] && m.canEnter(pl[i])).sort((a, b) => Number(pl[b].pos === u.pos) - Number(pl[a].pos === u.pos) || a - b);
+            sacado = true; for (const i of l) if (m.substitute(u.team, u.slot, i)) { m.say('Te saca el entrenador', por === 'mal' ? `No es tu día. Entra ${nameOf(pl[u.slot])}` : `Estás muy cansado. Entra ${nameOf(pl[u.slot])}`); break; }
         };
         /** Mientras cargás una patada, el partido entero baja la velocidad si así lo elegiste. */
         let pace = 1;
@@ -645,7 +654,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                     if (skip.current || rp.t >= rp.l.length - 1) rp = null;
                 } else {
                     pace += (speed() - pace) * Math.min(1, dt * 14);
-                    const tope = 6 * ritmo.current; calmHit += dt; acc += dt * pace * ritmo.current * (stun > 0 ? 0.3 : 1); stun -= dt; teachNow(dt); if (!paused.current) restNow();
+                    const tope = 6 * ritmo.current; calmHit += dt; acc += dt * pace * ritmo.current * (stun > 0 ? 0.3 : 1); stun -= dt; teachNow(dt); if (!paused.current) { restNow(); if (uno) loSaca(); }
                     // Si salió lesionado, cambiado o con roja, lo que falta se juega solo.
                     if (uno && !m.over && !rp) { const u = m.bodies.find((b) => b.p.id === uno); sinEl = u && u.out < 1e8 ? 0 : sinEl + dt; if (sinEl > 3.5) { sinEl = 0; sim.current = cut.current = true; setSimming(true); } }
                     for (let n = 0; acc >= DT && n < tope; n++) {
@@ -937,7 +946,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
 
             {hud && <div className={s.hud} inert={shut}>
                 <div className={s.top}>{props.serie && !props.serie.partido ? null : practice && !props.serie ? <p className={`${s.board} ${s.practice}`}>{practice}</p> : <Marcador home={home} away={away} score={hud.score} period={hud.period} clock={clockEl} estilo={estilo} emblem={insignia} label={`${home.name} ${hud.score[0]}, ${away.name} ${hud.score[1]}${hud.series ? `. Definición: ${hud.series.goals[0]} a ${hud.series.goals[1]}` : ''}`} />}
-                {human >= 0 && hud.who && !hud.over && !hud.replay && <div className={s.who}><b>{hud.who.n}</b><span>{hud.who.name}<i><u ref={stEl} /></i></span></div>}
+                {human >= 0 && hud.who && !hud.over && !hud.replay && <div className={s.who}><b>{hud.who.n}</b><span><span className={s.conNota}>{hud.who.name}{vivo !== null && <Nota v={vivo} />}</span><i><u ref={stEl} /></i></span></div>}
                     {hud.adv && !hud.replay && !hud.over && <p className={s.adv} style={{ '--k': `var(--k${hud.adv.team ? 'b' : 'a'})`, '--ink': `var(--k${hud.adv.team ? 'b' : 'a'}Ink)` } as CSSProperties}><b>Ventaja {(hud.adv.team ? away : home).short}</b><span>{hud.adv.what}</span></p>}
                     {hud.outs.length > 0 && !hud.over && !hud.replay && <ul className={s.outs} aria-label="Afuera por tarjeta">{hud.outs.slice(-3).map((q) => <li key={q.id} style={{ '--k': `var(--k${q.team ? 'b' : 'a'})` } as CSSProperties} aria-label={`${q.name}, ${(q.team ? away : home).short}. ${backIn(q.left)}`}><i data-card={q.card} /><span>{q.name}</span><b>{q.left < 0 ? 'No vuelve' : `${q.left} min`}</b></li>)}</ul>}</div>
                 <button type="button" className={s.pause} aria-label="Pausa" onClick={() => setMenu('pause')}><i /><i />{!coarse && <Kbd>{device === 'pad' ? rotulo('Start', marca) : 'Esc'}</Kbd>}</button>
@@ -946,7 +955,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {toast > 0 && <p key={`camara-${toast}`} className={s.camName} role="status">{CAMERAS.find((c) => c.id === video.cam)?.label}</p>}
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button> : null}
                 {hud.replay && conClip && menu === 'none' && <button type="button" className={c5.guardar} onClick={() => grabar('none')}>Guardar video</button>}
-                {punto && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`punto-${punto.n}`} className={s.punto} role="status">{punto.l.map((q) => <span key={q.id} data-mal={q.v < 0 || undefined}><b>{conSigno(q.v)}</b> {JUGADA[q.id]}</span>)}<em>{`Vas ${conComa(punto.nota)}`}</em></div>}
+                {punto && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`punto-${punto.n}`} className={s.punto} role="status">{punto.l.map((q) => <span key={q.id} data-mal={q.v < 0 || undefined}><b>{conSigno(q.v)}</b> {JUGADA[q.id]}</span>)}</div>}
                 {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || (hud.notice.sub && !hud.autor)) && <span>{hud.why || hud.notice.sub}</span>}</div>}
                 {hud.relato && !hud.over && !hud.asking && hud.phase !== 'half' && !hud.choices && <p key={`relato-${hud.relato.id}`} className={s.relato}>{hud.relato.text}</p>}
                 {hud.autor && !hud.over && <div className={s.autor} style={{ '--k': `var(--k${hud.autor.side ? 'b' : 'a'})`, '--ink': `var(--k${hud.autor.side ? 'b' : 'a'}Ink)` } as CSSProperties} role="status"><b>{hud.autor.n}</b><span><strong translate="no">{hud.autor.name}</strong><small>{hud.autor.kind} · {hud.autor.min}′{hud.autor.nth > 1 && <> · {hud.autor.nth}.º en el partido</>}</small></span></div>}

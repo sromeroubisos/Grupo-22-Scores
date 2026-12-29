@@ -32,3 +32,9 @@
 @container (max-height: 460px) { .metas { gap: 4px; } .metas li { padding: 2px 8px; font-size: 13px; } .contra { display: none; } .lado { gap: 4px; } .cita { gap: 2px; padding: 5px 12px; } .cruce strong { line-height: 1; } .cruce :is(canvas, img, svg) { width: 28px; height: 28px; } }
 /* En los celulares más bajos, con el resultado a la vista, la lista del Mundial M20 queda en su solapa. */
 @container (max-height: 345px) { .ultimo ~ .m20 { display: none; } }
+.conNota { display: inline-flex; align-items: center; gap: 10px; }
+/* El plantel de cada división: el mismo renglón que la lista del M20, que se toca. */
+.plantel { flex: 1; min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; } .plantel nav { flex: none; margin: 0; } .plantel ul { flex: 1; list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; display: grid; }
+.plantel li { min-width: 0; display: grid; } .plantel li button { min-width: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 12px; text-align: left; color: inherit; background: var(--card); border: 0; border-radius: 8px; } .plantel li i { font-style: normal; font-weight: 800; color: var(--dim); font-variant-numeric: tabular-nums; }
+.plantel li button > span { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .plantel li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .plantel li small { flex: none; font-size: 13px; color: var(--dim); } .plantel li b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.plantel li[data-banco] button { background: none; box-shadow: inset 0 0 0 1px var(--line); } .plantel li[data-yo] button { background: var(--gold); } .plantel li[data-yo] :is(strong, i, small, b) { color: #14201b; }

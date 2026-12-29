@@ -25,13 +25,12 @@ test('las cartas salen de los planteles: cada uno juega hoy en el club que dice,
     }
     assert.ok(same / all > 0.8, `${same} de ${all}`);
 });
-test('te quedás con todos: van a la reserva, y cada uno deja su club, que pone a otro igual', () => {
+test('te quedás con todos: van a la reserva, y cada uno sigue también en su club', () => {
     for (let seed = 1; seed <= 8; seed++) {
         const a = openPack(rich(mine('rugby', seed)), 'oro'), l = freshCards(a), b = keepCards(a); assert.equal(b.squad.length, a.squad.length + l.length); assert.deepEqual(b.squad.slice(0, a.squad.length), a.squad, 'el equipo no se toca'); assert.equal(b.ut!.open, null);
         for (const p of l) {
-            const was = teamFor(a, p.club!), i = was.players.findIndex((x) => full(x) === full(p)), now = teamFor(b, p.club!);
-            assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(b.files[p.id]); assert.ok(b.ut!.album.includes(p.club!)); /* El que tiene versión especial sigue en su club con ella. */ assert.ok(!now.players.some((x) => full(x) === full(p) && !x.esp));
-            assert.equal(now.players.length, was.players.length); assert.equal(now.players[i].pos, was.players[i].pos); assert.ok(Math.abs(ovr(now.players[i]) - ovr(was.players[i])) <= 1);
+            const was = teamFor(a, p.club!), now = teamFor(b, p.club!);
+            assert.ok(b.squad.some((x) => full(x) === full(p))); assert.ok(b.files[p.id]); assert.ok(b.ut!.album.includes(p.club!)); /* Tener su carta no lo saca de su plantel. */ assert.deepEqual(now, was); assert.equal(b.gone, undefined);
             assert.equal(new Set(now.players.map(full)).size, now.players.length); assert.deepEqual(teamFor(b, p.club!), now); assert.ok(slotsOf('rugby', now.tactics.formation).length === 15);
         }
         assert.match(b.news[0], /reserva/); assert.ok(sound(b)); const back = migrateCareer(JSON.parse(JSON.stringify(b)))!; assert.deepEqual(teamFor(back, l[0].club!), teamFor(b, l[0].club!));

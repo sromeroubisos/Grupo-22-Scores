@@ -2,6 +2,17 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'M19击败其他地区冠军，夺得{0}冠军。',
+    'La M19 perdió la final del {0}.': 'M19在{0}决赛中落败。',
+    'La M19 jugó el {0} y no pasó de la zona.': 'M19参加了{0}，小组赛出局。',
+    'Final del {0}': '{0} 决赛',
+    '{0}, partido {1} de {2}': '{0} 第{1}场，共{2}场',
+    'Y campeones del {0}, contra los mejores M19 del país.': '并击败全国最强的M19球队，夺得{0}冠军。',
+    'Jugaron el {0}, con los campeones M19 de cada región.': '参加了{0}，与各地区的M19冠军交锋。',
+    'Los campeones M19 de cada región, y uno más del NOA. Los primeros de cada zona juegan la final.': '各地区的M19冠军，外加一支西北地区球队。小组第一进入决赛。',
+    'Te saca el entrenador': '教练把你换下',
+    'No es tu día. Entra {0}': '今天状态不佳。{0}上场',
+    'Estás muy cansado. Entra {0}': '你太累了。{0}上场',
     'Bajan los dos clubes andinos peor ubicados y el último de los demás.': '排名最低的两家安第斯俱乐部和其余俱乐部的最后一名降级。',
     'Tu club no lo juega.': '你的俱乐部不参加。',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': '冠军与{0}的最后一名进行升降级附加赛，胜者获得席位。',

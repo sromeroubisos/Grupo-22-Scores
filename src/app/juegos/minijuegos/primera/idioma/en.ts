@@ -2,6 +2,17 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'The under-19s won the {0}, against the champions of the other regions.',
+    'La M19 perdió la final del {0}.': 'The under-19s lost the {0} final.',
+    'La M19 jugó el {0} y no pasó de la zona.': 'The under-19s played the {0} and went out in the group stage.',
+    'Final del {0}': '{0} final',
+    '{0}, partido {1} de {2}': '{0}, match {1} of {2}',
+    'Y campeones del {0}, contra los mejores M19 del país.': 'And {0} champions, against the best under-19 sides in the country.',
+    'Jugaron el {0}, con los campeones M19 de cada región.': 'They played the {0}, with the under-19 champions of every region.',
+    'Los campeones M19 de cada región, y uno más del NOA. Los primeros de cada zona juegan la final.': 'The under-19 champions of every region, plus one more from the north-west. The two group winners play the final.',
+    'Te saca el entrenador': 'The coach takes you off',
+    'No es tu día. Entra {0}': 'It is not your day. {0} comes on',
+    'Estás muy cansado. Entra {0}': 'You are exhausted. {0} comes on',
     'Bajan los dos clubes andinos peor ubicados y el último de los demás.': 'The two lowest-placed Andean clubs and the last of the rest go down.',
     'Tu club no lo juega.': 'Your club isn\'t in it.',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': 'The champions play a play-out against the bottom club of {0}. The winner takes the place.',

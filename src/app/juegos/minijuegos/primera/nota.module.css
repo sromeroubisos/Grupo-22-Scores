@@ -1,0 +1,3 @@
+/* El puntaje sobre diez, en una ficha de color. */
+.nota { display: inline-block; min-width: 2.3em; padding: .12em .42em; font-size: 1em; font-weight: 900; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; text-shadow: none; white-space: nowrap; color: #10180f; background: #ffd83d; border-radius: .4em; }
+.nota[data-v='mal'] { color: #fff; background: #cf2e2e; } .nota[data-v='flojo'] { background: #ff9838; } .nota[data-v='bien'] { background: #4fcf6b; } .nota[data-v='nueve'] { background: #1fe0c0; } .nota[data-v='diez'] { color: #fff; background: #2563eb; }

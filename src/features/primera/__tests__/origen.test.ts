@@ -52,9 +52,10 @@ test('en Mi Club juegan en su club, que sigue con la misma fuerza', () => {
     const same = rawTeam('rugby', findClub('rugby', 'ar-los-tilos')!).players; assert.equal(withPros('ar-los-tilos', same, 15), same);
 });
 
-test('al que te llevás, su club deja de tenerlo', () => {
+test('al que te llevás en Mi Club, su club lo sigue teniendo, también en una partida de antes', () => {
     const c = mine(), p = { ...proCards('club-pampas').find((q) => q.last === 'Morguery')!, id: 'yo-900' }; join(c, p);
-    assert.ok(!teamFor(c, 'ar-club-newman').players.some((q) => claveOf(q) === 'L. Morguery')); assert.deepEqual(c.gone, { 'ar-club-newman': ['L Morguery'] });
+    const esta = (o: Career) => teamFor(o, 'ar-club-newman').players.some((q) => claveOf(q) === 'L. Morguery');
+    assert.ok(esta(c)); assert.equal(c.gone, undefined); assert.ok(esta({ ...c, gone: { 'ar-club-newman': ['L Morguery'] } }));
 });
 
 test('en la carrera de una franquicia, sus jugadores no están además en su club, y el club no pierde fuerza', () => {
