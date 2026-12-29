@@ -4,6 +4,7 @@
  * inventado y el que alguien nombró a mano quedan igual. Puro.
  */
 import { limar } from './apellidos.ts';
+import { todosLosDeAbajo } from './bajo.ts';
 import { LEGENDS } from './legends.ts';
 import { EPOCA_SQUADS } from './squads.epoca.generated.ts';
 import { allSquads } from './squads.ts';
@@ -18,6 +19,7 @@ function hoy(first: string, last: string): string | undefined {
     if (!known) {
         known = new Set(); const add = (f: string, l: string) => { known!.add(`${f}/${l}`).add(`${f[0]}/${l}`); };
         for (const q of [...allSquads(), ...LEGENDS, ...TOP_100]) add(q.first, q.last);
+        for (const [f, l] of todosLosDeAbajo()) add(f, l);
         for (const t of Object.values(EPOCA_SQUADS)) for (const row of Object.values(t)) for (const q of row.split(/[,;]/)) { const [f, l] = q.split('/'); if (l) add(f, l); }
     }
     if (known.has(`${first}/${last}`)) return undefined;

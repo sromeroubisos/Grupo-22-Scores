@@ -2223,7 +2223,7 @@ export interface Ficha { p: Player; de: 'prospecto' | 'plantel' | 'primera'; /**
 export function planteles(c: Career): { id: string; l: Ficha[] }[] {
     const y = youthOf(c), at = (p: Player) => divisionOf(c.sport, p, y.base), bajos = y.abajo ?? [], ya: Record<string, Player[]> = { int: bajos.map((q) => q.p) };
     for (const p of y.kids) (ya[at(p)] ??= []).push(p);
-    const mas = completar({ ...nursery(c), sem: y.sem ?? openSeed(c), season: c.season, base: y.base, fuera: y.fuera ?? [] }, ya);
+    const mas = completar({ ...nursery(c), sem: y.sem ?? openSeed(c), season: c.season, base: y.base, fuera: y.fuera ?? [], club: c.from }, ya);
     return divisionsOf(c.sport).map((d) => ({ id: d.id, l: [
         ...(ya[d.id] ?? []).map((p): Ficha => ({ p, de: bajos.some((q) => q.p === p) ? 'primera' : 'prospecto', ...(afuera(y, p.id) ? { sel: true as const } : {}) })), ...(mas[d.id] ?? []).map((p): Ficha => ({ p, de: 'plantel' })),
     ].sort((a, b) => ovr(b.p) - ovr(a.p) || a.p.id.localeCompare(b.p.id)) }));
