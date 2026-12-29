@@ -34,7 +34,7 @@ function Ficha({ y, q, id, pid, onClose }: { y: Yo; q: Copa; id: string; pid?: s
 /** Un torneo por dentro, con sus solapas. */
 function Torneo({ y, q, onBack }: { y: Yo; q: Copa; onBack?: () => void }) {
     const propia = escalones(y).some((d) => claveDiv(d) === q.id), vistas = viewsOf(q).filter((x) => x !== 'campeones' || (!propia && q.id !== CLAVE_VECO)), [asked, setView] = useState<View>(q.knockout ? 'partidos' : inPlayoffs(q) || (q.cut > 1 && q.champion) ? 'playoffs' : 'tabla'), view = vistas.includes(asked) ? asked : vistas[0], [team, setTeam] = useState<[string, string?] | null>(null);
-    const num = useMemo(() => (view === 'goleo' ? enNumeros(y, q) : q), [y, q, view]), abre: Abre = (id, pid) => setTeam([id, pid]);
+    const num = view === 'goleo' ? enNumeros(y, q) : q, abre: Abre = (id, pid) => setTeam([id, pid]);
     return <>
         <nav className={k.sub} aria-label={q.name} data-many>{onBack && <button type="button" onClick={onBack}><span>Otros torneos</span></button>}<strong className={m.tourBar}>{q.name}</strong>{vistas.map((x) => <button key={x} type="button" aria-current={view === x ? 'page' : undefined} onClick={() => setView(x)}><span>{VIEW_NAME[x]}</span></button>)}</nav>
         {view === 'campeones' ? <Ganadores y={y} q={q} /> : <AroundView sport="rugby" t={num} part={view} female={clubDe(y).gender === 'f'} seed={y.seed} squad={(id) => plantelDe(y, q, id)} name={nombre} kit={ropa} onTeam={abre} mine={propia || q.id === CLAVE_VECO ? [y.club] : []} />}
