@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Cargar un pack de nombres y escudos': '名前とエンブレムのパックを読み込む',
     'Liga Mundial de Clubes': 'ワールドクラブリーグ',
     'Copa de Campeones de Región': '地域王者カップ',
     'Va por la {0} y juega la {1}': '{0}昇格をかけて戦い、{1}に出場',

@@ -27,7 +27,7 @@ const comoLista = (b: Base): Lista => ({ nombre: b.nombre, autor: '', nombres: b
 const SUELTAS = 60;
 
 /** Un archivo con nombres, jugadores y logos; también muchas imágenes juntas o de a una. Nada sale de este dispositivo. */
-export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sport; /** El complemento de nombres que está puesto. */ nombres: Lista | null; /** Lo cambia o lo quita. Falso si no entró en el dispositivo. */ onNombres: (n: Lista | null) => boolean; onBack: () => void }) {
+export default function Logos({ sport, nombres, trae, onListo, onNombres, onBack }: { sport: Sport; /** Los archivos que ya se eligieron en otra pantalla: se leen al abrir. */ trae?: File[]; /** Quedó puesto: el que la abrió con archivos sigue con lo suyo. */ onListo?: (aviso: string) => void; /** El complemento de nombres que está puesto. */ nombres: Lista | null; /** Lo cambia o lo quita. Falso si no entró en el dispositivo. */ onNombres: (n: Lista | null) => boolean; onBack: () => void }) {
     useSyncExternalStore(alCambiar, versionEscudos, () => 0);
     const [said, setSaid] = useState(''), [bad, setBad] = useState(''), [va, setVa] = useState<number | null>(null), [ask, setAsk] = useState<Pack | 'quitar' | 'nombres' | null>(null), [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm');
     const [fotos, setFotos] = useState<Foto[] | null>(null), [cual, setCual] = useState<Foto | null>(null), [uno, setUno] = useState<Club | null>(null), [mal, setMal] = useState('');
@@ -35,9 +35,10 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
     const soltar = () => { for (const u of urls.current) URL.revokeObjectURL(u); urls.current = []; };
     useEffect(() => soltar, []);
     const cerrar = () => { soltar(); setFotos(null); setCual(null); }, sinLugar = 'No queda lugar en este dispositivo para guardar los logos.';
+    const listo = (aviso: string) => { setSaid(aviso); onListo?.(aviso); };
     const put = async (p: Pack) => {
         setAsk(null); setVa(99); const ok = await instalarLogos(p, sport); setVa(null); if (!ok) { setBad(sinLugar); return; }
-        void protect(); setSaid(p.malos ? `Pack listo. ${p.malos} imágenes no son PNG de 500 × 500 y quedaron afuera.` : 'Pack listo.');
+        void protect(); listo(p.malos ? `Pack listo. ${p.malos} imágenes no son PNG de 500 × 500 y quedaron afuera.` : 'Pack listo.');
     };
     const pick = async (l: File[]) => {
         if (!l.length) return; setBad(''); setSaid(''); setVa(0); let todas: { name: string; abrir: () => Promise<Blob | null> }[] = [];
@@ -48,7 +49,7 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
             const b = textos.map((q) => (q ? leerBase(q) : null)).flatMap((r) => (r?.ok && r.base.nombres ? [r.base] : [])), mia = b.find((q) => q.sport === sport);
             if (!mia) { if (!zips.size) { setVa(null); setBad(b.length ? 'Ese archivo es del otro deporte.' : 'Ese archivo no trae nombres de clubes.'); return; } }
             else if (!onNombres(comoLista(mia))) { setVa(null); setBad(sinLugar); return; } else { void protect(); setSaid('Nombres puestos.'); }
-            l = l.filter((f) => !/\.json$/i.test(f.name)); if (!l.length || (zips.size === l.length && [...zips.values()].every((r) => r.ok && !r.indice && !r.fotos.length))) { setVa(null); if (!mia) setBad(b.length ? 'Ese archivo es del otro deporte.' : 'Ese archivo no trae nombres de clubes.'); return; }
+            l = l.filter((f) => !/\.json$/i.test(f.name)); if (!l.length || (zips.size === l.length && [...zips.values()].every((r) => r.ok && !r.indice && !r.fotos.length))) { setVa(null); if (!mia) setBad(b.length ? 'Ese archivo es del otro deporte.' : 'Ese archivo no trae nombres de clubes.'); else listo('Nombres puestos.'); return; }
         }
         for (const f of l) {
             if (!/\.zip$/i.test(f.name)) { todas.push({ name: f.name, abrir: async () => (f.size > MAX_FOTO ? null : f) }); continue; }
@@ -70,10 +71,13 @@ export default function Logos({ sport, nombres, onNombres, onBack }: { sport: Sp
         }
         setVa(null); if (out.length) setFotos(out); else { soltar(); setBad('Ahí no hay ninguna imagen que se pueda abrir.'); }
     };
+    // Una sola vez: en desarrollo React arranca los efectos dos veces.
+    const leido = useRef(false);
+    useEffect(() => { if (trae && !leido.current) { leido.current = true; void pick(trae); } });
     // Al poner o quitar nombres, la lista de clubes se vuelve a leer: el catálogo cambia por dentro.
     const lista = useMemo<Club[]>(() => (nombres ? [] : []), [nombres]);
     const listas = fotos?.filter((q) => q.ids) ?? [], sueltas = fotos?.filter((q) => !q.ids) ?? [];
-    const poner = async () => { setVa(99); const ok = await sumarLogos(listas.map((q) => ({ ids: q.ids!, data: q.data })), sport); setVa(null); if (!ok) { setBad(sinLugar); return; } void protect(); cerrar(); setSaid('Logos puestos.'); };
+    const poner = async () => { setVa(99); const ok = await sumarLogos(listas.map((q) => ({ ids: q.ids!, data: q.data })), sport); setVa(null); if (!ok) { setBad(sinLugar); return; } void protect(); cerrar(); listo('Logos puestos.'); };
     const ponerUno = async (b: Blob | undefined | null) => {
         if (!b || !uno) return; setMal(''); const data = b.size > MAX_FOTO ? null : await prepararFoto(b); if (!data) { setMal('Ahí no hay ninguna imagen que se pueda abrir.'); return; }
         if (await sumarLogos([{ ids: iguales(sport, uno), data }], sport)) { void protect(); setUno(null); } else setMal(sinLugar);

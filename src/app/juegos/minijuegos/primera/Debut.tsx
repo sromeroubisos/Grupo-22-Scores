@@ -2,27 +2,33 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { CLUBS, findClub, toMatchTeam, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { limpio, valido } from '@/features/primera/daily/nombre';
 import { AYUDAS, INTRO, marcarIntro, olvidarVistas } from './ayudas';
 import { aparato, Filas } from './Botones';
+import Logos from './Logos';
 import MatchScreen, { arrancar, doneSteps, STEPS } from './MatchScreen';
 import { Stepper } from './menu';
 import { MODOS, PORTADA, type Modo } from './modos';
 import { consultar, reservar } from './desafioTiempos';
+import type { Lista } from './nombres';
 import type { Perfil } from './perfil';
 import { TeamPicker } from './QuickMatch';
 import b from './botones.module.css';
 import Registro from './Registro';
+import { useBack } from './ui';
 import s from './game.module.css';
 
 const NONE: Club[] = [];
 /** Nombre y club favorito. La primera vez no se puede saltear. */
-export function PerfilForm({ sport, perfil, uid, tomado, idioma, onSave, onBack }: { sport: Sport; /** El botón para cambiar de idioma: es lo primero que ve el que entra. */ idioma: ReactNode; perfil: Perfil; /** La cuenta abierta. */ uid: string | null; /** El nombre que tenía es de otro jugador. */ tomado?: boolean; onSave: (nombre: string, club: string, de?: string) => void; onBack?: () => void }) {
+export function PerfilForm({ sport, perfil, uid, tomado, idioma, nombres, onNombres, onSave, onBack }: { /** El complemento de nombres que está puesto. */ nombres: Lista | null; onNombres: (n: Lista | null) => boolean; sport: Sport; /** El botón para cambiar de idioma: es lo primero que ve el que entra. */ idioma: ReactNode; perfil: Perfil; /** La cuenta abierta. */ uid: string | null; /** El nombre que tenía es de otro jugador. */ tomado?: boolean; onSave: (nombre: string, club: string, de?: string) => void; onBack?: () => void }) {
     const was = perfil.club[sport] ? findClub(sport, perfil.club[sport]!) : undefined;
     const [nombre, setNombre] = useState(perfil.nombre), [club, setClub] = useState<Club | null>(was ?? null), [gender, setGender] = useState<Gender>(was?.gender ?? (sport === 'hockey' ? 'f' : 'm'));
     const [error, setError] = useState(tomado ? 'Ese nombre ya lo tiene otro jugador. Elegí otro.' : null), [busy, setBusy] = useState(false);
+    // Un pack se puede cargar antes de elegir: la lista ya sale con sus nombres y sus logos. El club elegido se vuelve a leer, que pudo cambiar de nombre.
+    const file = useRef<HTMLInputElement>(null), [trae, setTrae] = useState<File[] | null>(null), [puesto, setPuesto] = useState('');
+    const volver = () => { setTrae(null); setClub((c) => (c && findClub(sport, c.id)) ?? null); }; useBack(trae ? volver : null);
     /** No se repite: con cuenta queda reservado. Sin cuenta se mira que esté libre. Sin señal se sigue y se resuelve después. */
     const save = async () => {
         const n = limpio(nombre); setBusy(true); setError(null);
@@ -30,10 +36,11 @@ export function PerfilForm({ sport, perfil, uid, tomado, idioma, onSave, onBack 
         setBusy(false); if (r === 'tomado') setError('Ese nombre ya lo tiene otro jugador. Elegí otro.'); else onSave(n, club!.id, r === 'ok' ? uid! : undefined);
     };
     const ok = valido(nombre), falta = !ok && !club ? 'Escribí tu nombre y elegí un club' : !ok ? 'Tu nombre va de 3 a 16 letras o números' : !club ? 'Elegí tu club favorito' : null;
+    if (trae) return <Logos sport={sport} nombres={nombres} trae={trae} onNombres={onNombres} onListo={(aviso) => { setPuesto(aviso); volver(); }} onBack={volver} />;
     return <section className={s.quick}>
-        <header className={s.bar}>{onBack && <button type="button" className={s.back} onClick={onBack}>Volver</button>}<h2>{onBack ? 'Tu perfil' : '¿Quién juega?'}</h2><span className={b.lang}>{idioma}</span></header>
+        <header className={s.bar}>{onBack && <button type="button" className={s.back} onClick={onBack}>Volver</button>}<h2>{onBack ? 'Tu perfil' : '¿Quién juega?'}</h2><span className={b.lang}>{!onBack && <button type="button" className={s.alt} onClick={() => file.current?.click()}>{puesto ? 'Cambiar el pack' : 'Cargar un pack de nombres y escudos'}</button>}{idioma}</span></header>
         <div className={s.setup}>
-            {onBack && <Registro />}
+            {onBack ? <Registro /> : <><p role="status" className={s.done}>{puesto}</p><input ref={file} type="file" multiple accept="image/png,image/jpeg,image/webp,.zip,application/zip,.json,application/json" hidden onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; if (l.length) { setPuesto(''); setTrae(l); } }} /></>}
             <label className={b.name}>Nombre de usuario<input value={nombre} onChange={(e) => { setNombre(e.target.value); setError(null); }} aria-invalid={!!error} maxLength={16} autoComplete="nickname" enterKeyHint="done" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />{error ? <span role="alert">{error}</span> : <span>No se repite: es uno por jugador.{!uid && <> <Link href={`/login?returnTo=/juegos/minijuegos/primera-${sport}`}>Entrá con tu cuenta</Link> para reservarlo.</>}</span>}</label>
             <Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); setClub(null); }} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />
             <p className={s.note}>{club ? `Tu club: ${club.name}.` : 'Elegí tu club favorito en la lista.'} Se puede cambiar después.</p>

@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Cargar un pack de nombres y escudos': 'Charger un pack de noms et de blasons',
     'Liga Mundial de Clubes': 'Ligue mondiale des clubs',
     'Copa de Campeones de Región': 'Coupe des champions régionaux',
     'Va por la {0} y juega la {1}': 'Vise la {0} et joue la {1}',
