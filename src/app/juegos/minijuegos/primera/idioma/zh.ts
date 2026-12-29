@@ -1561,6 +1561,7 @@ export const DIC: Diccionario = {
     'En Partido rápido, en Especiales, están las Leyendas, el World XV, el Hemisferio Norte, el Hemisferio Sur y Lo mejor de 2026': '在“快速比赛”的“特别”里，有传奇队、World XV、北半球、南半球和2026年最佳',
     'Entrá con tu cuenta para puntuar': '登录后即可评分',
     'Equipo de la semana': '本周最佳阵容',
+    'Equipo de la semana {0}.': '本周最佳阵容 {0}。',
     'Es peligro levantarla hacia alguien a menos de cinco metros, o pegarle fuerte de cerca.': '向五米内的人挑球，或近距离大力击球，属于危险动作。',
     'Es una carta especial: no se vende': '特别卡：不可出售',
     'Esa jugada no se puede armar': '无法组织该战术',

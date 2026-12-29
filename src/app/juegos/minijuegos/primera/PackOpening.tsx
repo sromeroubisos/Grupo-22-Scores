@@ -3,6 +3,7 @@
 
 import { logroLabel, logroOf } from '@/features/primera/data/logros';
 import { totOf } from '@/features/primera/data/tots';
+import { totwOf } from '@/features/primera/data/totw';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Esp, type Player } from '@/features/primera/data/model';
@@ -39,7 +40,7 @@ export function PackArt({ pack, sport }: { pack: Pack | 'navidad'; sport: string
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
 /** Lo que dice el pie de una carta especial, al lado del puesto: el color solo no alcanza. */
-const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · Semana', tots: ' · TOTS' };
+const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · TOTW', tots: ' · TOTS' };
 /** El país de una leyenda: en su carta va la camiseta de su selección. */
 export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
 /** De quién es la carta: sirve la partida entera. */
@@ -67,7 +68,7 @@ export function PlayerCard({ c, p, rep }: { c: CardOf; p: Player; rep?: boolean 
         {/* eslint-disable-next-line @next/next/no-img-element -- SVG local estático */}
         {club && <span className={g.crest}>{flag ? <img src={flag} alt="" width={64} height={46} loading="lazy" decoding="async" /> : <Shield name={club.name} kit={club.kit} size={64} big />}</span>}
         {club && <span className={g.from}><span data-long={club.name.length > 15 || undefined}>{club.name}</span></span>}
-        <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : <>{POS_LABEL[p.pos]}{logro ? <> · {logroLabel(logro)}</> : p.esp ? PIE[p.esp] : ''}</>}</small></span>
+        <span className={g.name}><b data-long={nameOf(p).length > 10 || undefined}>{nameOf(p)}</b><small data-rep={rep || undefined}>{rep ? 'Repetido' : <>{POS_LABEL[p.pos]}{logro ? <> · {logroLabel(logro)}</> : p.esp ? <>{PIE[p.esp]}{p.esp === 'semana' && ` ${totwOf(p.club, p)?.n ?? ''}`}</> : ''}</>}</small></span>
     </span>;
 }
 /** La carta en chico, para la cancha y el banco: el mismo diseño, con la cara y el puntaje. El nombre va afuera, que ahí adentro no se lee. */
@@ -173,7 +174,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onSwap, on
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltear</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp === 'mejor' ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : p.esp === 'tots' ? `Equipo de la temporada: ${totOf(p.club, p)?.of ?? '2026'}. ` : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (misma ? 'Es igual al que ya tenés.' : entro ? 'Te quedás con este. El de antes está en tu lista de traspasos.' : doble ? `Ya lo tenés, y el tuyo vale ${see(ovr(tuyo))}. ¿Con cuál te quedás?` : mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && at >= 0 && ' Entra por el que ya tenés, que pasa a tu lista de traspasos.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp === 'mejor' ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : p.esp === 'tots' ? `Equipo de la temporada: ${totOf(p.club, p)?.of ?? '2026'}. ` : p.esp === 'semana' ? `Equipo de la semana ${totwOf(p.club, p)?.n ?? ''}. ` : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (misma ? 'Es igual al que ya tenés.' : entro ? 'Te quedás con este. El de antes está en tu lista de traspasos.' : doble ? `Ya lo tenés, y el tuyo vale ${see(ovr(tuyo))}. ¿Con cuál te quedás?` : mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && at >= 0 && ' Entra por el que ya tenés, que pasa a tu lista de traspasos.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure !== 'una' ? setSure('una') : entro ? onSell(p.id) : ir('venta', [p], () => onSell(p.id)))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : entro ? `Vender el de antes: ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {doble && !misma ? <button type="button" className={s.alt} disabled={!!vuelo} onClick={() => { setSure(null); onSwap(p.id); }}>{entro ? 'Volver al de antes' : 'Quedarme con este'}</button> : (mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!vuelo} onClick={keep}>{left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo'}</button></>}
         </div>

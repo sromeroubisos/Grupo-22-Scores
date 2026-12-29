@@ -1561,6 +1561,7 @@ export const DIC: Diccionario = {
     'En Partido rápido, en Especiales, están las Leyendas, el World XV, el Hemisferio Norte, el Hemisferio Sur y Lo mejor de 2026': 'In Partita rapida, sotto Speciali, trovi le Leggende, il World XV, l’Emisfero Nord, l’Emisfero Sud e il Meglio del 2026',
     'Entrá con tu cuenta para puntuar': 'Accedi per votare',
     'Equipo de la semana': 'Squadra della settimana',
+    'Equipo de la semana {0}.': 'Squadra della settimana {0}.',
     'Es peligro levantarla hacia alguien a menos de cinco metros, o pegarle fuerte de cerca.': 'È pericoloso alzarla verso qualcuno a meno di cinque metri, o colpirla forte da vicino.',
     'Es una carta especial: no se vende': 'È una carta speciale: non si vende',
     'Esa jugada no se puede armar': 'Questo schema non si può fare',

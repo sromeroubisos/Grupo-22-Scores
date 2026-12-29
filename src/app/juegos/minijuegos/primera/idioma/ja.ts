@@ -1561,6 +1561,7 @@ export const DIC: Diccionario = {
     'En Partido rápido, en Especiales, están las Leyendas, el World XV, el Hemisferio Norte, el Hemisferio Sur y Lo mejor de 2026': 'クイックマッチの「スペシャル」に、レジェンド、World XV、北半球、南半球、2026年ベストがあります',
     'Entrá con tu cuenta para puntuar': '評価するにはログインしてください',
     'Equipo de la semana': '週間ベストチーム',
+    'Equipo de la semana {0}.': '週間ベストチーム {0}。',
     'Es peligro levantarla hacia alguien a menos de cinco metros, o pegarle fuerte de cerca.': '5メートル以内の相手に向けて浮かせたり、近くから強く打ったりするのは危険なプレーです。',
     'Es una carta especial: no se vende': '特別カードのため売却できません',
     'Esa jugada no se puede armar': 'このサインプレーは組めません',
