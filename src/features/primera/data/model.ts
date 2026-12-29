@@ -82,7 +82,7 @@ export const POSITIONS: Record<Sport, Pos[]> = {
 export const skillWeight = (pos: Pos, k: SkillKey) => W[pos][k];
 
 export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3; /** El número de la cara (faces.ts). */ f?: number }
-export type Esp = 'navidad' | 'figura' | 'mejor' | 'semana';
+export type Esp = 'navidad' | 'figura' | 'mejor' | 'semana' | 'tots';
 export interface Player {
     id: string;
     first: string;
@@ -108,7 +108,7 @@ export interface Player {
     from?: string;
     /** Una leyenda del rugby (`legends.ts`): tiene su carta y no se vende en el mercado de traspasos. */
     leg?: 1;
-    /** Carta especial: el regalo de Navidad, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres. */ esp?: Esp;
+    /** Carta especial: el regalo de Navidad, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres, salvo la del equipo de la temporada (`tots.ts`), que se vende. */ esp?: Esp;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
     /** El nombre lo escribió alguien: se muestra con la inicial. */ ini?: 1;
     /** Temporada en curso. */
@@ -404,6 +404,8 @@ const blanco = (h: string) => Math.min(...rgb(h)) > 0.85, vivo = (h: string) => 
 export const dibujo = (k: Kit): Pattern => (k.c && k.pattern === 'aros' ? 'tres' : k.c && k.pattern === 'bastones' ? 'tresb' : k.pattern);
 /** El tercer color de una camiseta de tres: el elegido, el del pantalón si es otro, o el que se despega de los dos. */
 export const tercero = (k: Kit): string => k.c ?? ([k.shorts, '#f4f4f4', '#14201b', '#c8102e'].find((h) => lejos(h, k.a) && lejos(h, k.b)) ?? k.a);
+/** La camiseta con otro dibujo. Los aros y los bastones de dos colores pierden el tercero: con él serían los tricolores. */
+export function conDibujo(k: Kit, pattern: Pattern): Kit { const { c, ...q } = k; return { ...q, pattern, ...(pattern === 'aros' || pattern === 'bastones' ? {} : pattern === 'tres' || pattern === 'tresb' ? { c: tercero(k) } : c ? { c } : {}) }; }
 /** Los clubes a rayas horizontales de dos colores con pantalón de otro llevan los tres en la camiseta. Los de camiseta con blanco quedan como están: ahí el pantalón oscuro no es un color del club. `DOS`: los que son de dos y se reconocen por eso. */
 const DOS = /hindu|belgrano|regatas-de-bella/;
 const tricolor = (id: string, k: Kit): Kit => (!DOS.test(id) && k.pattern === 'aros' && !blanco(k.a) && !blanco(k.b) && (blanco(k.shorts) || vivo(k.shorts)) && lejos(k.shorts, k.a) && lejos(k.shorts, k.b) ? { ...k, c: k.shorts } : k);

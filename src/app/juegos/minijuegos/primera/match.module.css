@@ -61,7 +61,7 @@
 /* Primeros pasos */
 .class { position: absolute; left: 50%; top: 17%; translate: -50% 0; width: max-content; max-width: 90cqw; display: grid; justify-items: center; gap: 8px; pointer-events: none; } .class .skip { pointer-events: auto; }
 .stage .lesson { margin: 0; text-align: center; display: grid; justify-items: center; gap: 1px; padding: 8px 18px; color: #fff; background: rgba(10, 16, 18, .84); border-radius: 8px; pointer-events: none; }
-.lesson b { font-size: 12px; color: #ffe14d; } .lesson strong { font-size: 21px; line-height: 1.1; } .lesson span { font-size: 14px; } .lesson:empty { display: none; }
+.lesson b { font-size: 12px; color: #ffe14d; } .lesson strong { font-size: 21px; line-height: 1.1; } .lesson span { font-size: 14px; } .lesson:empty { display: none; } @container (max-height: 420px) { .class[data-gesto] .lesson { padding: 5px 14px; } .class[data-gesto] .lesson strong { display: none; } } .stage .lesson[data-va='si'] { background: #12703f; } .stage .lesson[data-va='no'] { background: #8c2f1b; }
 .stage .skip { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 700; color: #fff; background: rgba(10, 16, 18, .84); border: 0; border-radius: 8px; }
 
 /* Medidores y elecciones */

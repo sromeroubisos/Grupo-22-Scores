@@ -3,6 +3,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Kit } from '@/features/primera/data/model';
+import { REPECHAJE } from '@/features/primera/season/mundial';
 import { closedYear, clubOf, contiName, cupName, divisionName, localName, WORLD_CUP, type Career, type Season } from '@/features/primera/season/club';
 import { reached, type CupRec, type Step } from '@/features/primera/season/memory';
 import { palmaresDe, temporadas } from '@/features/primera/season/palmares';
@@ -24,7 +25,7 @@ export const mineIn = (q: CupRec, pos?: number) => { const at = reached(q); retu
 /** La temporada en un renglón. */
 export function yearLine(c: Career, q: Season): string {
     const what = c.sport === 'rugby' ? 'tries' : 'goles';
-    return [q.pre && `${divisionName(q.pre.div, c)}: ${q.pre.cup === 'Campeón' ? 'campeón' : `${q.pre.pos}º`}`, c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `${cupName(c)}: ${q.cup.toLowerCase()}`, q.asc && q.asc !== 'No jugó' && `Playoff por el ascenso: ${q.asc.toLowerCase()}`, q.conti && `${contiName(c)}: ${q.conti.toLowerCase()}`, q.local && `${localName(c, q.div)}: ${q.local.toLowerCase()}`, q.inter && `${q.inter[0]}: ${q.inter[1].toLowerCase()}`, ...(q.cups ?? []).map((t) => `${t}: campeón`), q.champs && `${q.extra ?? WORLD_CUP}: ${q.champs.toLowerCase()}`,
+    return [q.pre && `${divisionName(q.pre.div, c)}: ${q.pre.cup === 'Campeón' ? 'campeón' : `${q.pre.pos}º`}`, c.real ? (q.cup === 'No jugó' ? 'Sin playoffs' : `Playoffs: ${q.cup.toLowerCase()}`) : `${cupName(c)}: ${q.cup.toLowerCase()}`, q.asc && q.asc !== 'No jugó' && `Playoff por el ascenso: ${q.asc.toLowerCase()}`, q.sube && `${REPECHAJE}: ${q.sube.toLowerCase()}`, q.conti && `${contiName(c)}: ${q.conti.toLowerCase()}`, q.local && `${localName(c, q.div)}: ${q.local.toLowerCase()}`, q.inter && `${q.inter[0]}: ${q.inter[1].toLowerCase()}`, ...(q.cups ?? []).map((t) => `${t}: campeón`), q.champs && `${q.extra ?? WORLD_CUP}: ${q.champs.toLowerCase()}`,
         q.goals !== undefined && `Objetivos: ${q.goals} de 3`, q.top && `Más ${what}: ${q.top.name}, ${q.top.g}`, q.star && `Figura: ${q.star}`, q.aw && `Figura de la liga: ${q.aw.mvp[1]}`].filter(Boolean).join(' · ');
 }
 const Path = ({ l }: { l?: Step[] }) => (l?.length ? <ol className={m.path} aria-label="Tu camino">{l.map((q, i) => <li key={i} data-won={q.ok || undefined}><span>{q.r}</span><b>{q.s}</b><span>{q.vs[1]}</span></li>)}</ol> : null);

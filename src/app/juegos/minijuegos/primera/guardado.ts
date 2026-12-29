@@ -26,8 +26,9 @@ export const borrar = (modo: string) => enFila(() => con('readwrite', (o) => o.d
 const leer = (modo: string) => enFila(() => con<Guardado | undefined>('readonly', (o) => o.get(modo) as IDBRequest<Guardado | undefined>));
 
 /**
- * Hay un partido empezado y no se está jugando. Si se lo abandonó con el botón, se pierde; si la página se cerró sola, se
- * sigue. `live`: la partida dice que hay uno empezado. Devuelve con qué avisar que se lo abandonó.
+ * Hay un partido empezado y no se está jugando. Solo se pierde si se lo abandonó con el botón. Si la página se cerró sola se
+ * sigue desde lo guardado; y si no quedó nada guardado, porque se cortó enseguida o el teléfono no dejó, se juega de nuevo:
+ * un corte nunca es una derrota. `live`: la partida dice que hay uno empezado. Devuelve con qué avisar que se lo abandonó.
  */
 export function useSinTerminar(live: boolean, playing: boolean, modo: string, clave: string, seguir: (q: Guardado) => void, perder: () => void): () => void {
     const dejo = useRef(false), hace = useRef({ seguir, perder });
@@ -35,7 +36,11 @@ export function useSinTerminar(live: boolean, playing: boolean, modo: string, cl
     useEffect(() => {
         if (!live || playing) return;
         if (dejo.current) { dejo.current = false; void borrar(modo); hace.current.perder(); return; }
-        let on = true; void leer(modo).then((q) => { if (on) { if (q?.clave === clave) hace.current.seguir(q); else hace.current.perder(); } });
+        let on = true; void (async () => {
+            // Recién abierta la página, el teléfono a veces todavía no deja leer: se prueba de nuevo antes de darlo por no guardado.
+            let q = await leer(modo); if (q?.clave !== clave) { await new Promise((r) => setTimeout(r, 400)); q = await leer(modo); }
+            if (on) hace.current.seguir(q?.clave === clave ? q : { clave, modo: 'juega' });
+        })();
         return () => { on = false; };
     }, [live, playing, modo, clave]);
     return () => { dejo.current = true; };

@@ -15,7 +15,7 @@ import { seNombra, type Nombres } from './nombres.ts';
 
 export const FORMATO_BASE = 'g22-primera-base';
 /** Topes: el archivo tiene que entrar en el celular junto con las partidas. */
-export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 32, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
+export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 92, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
 const MAX_PLANTEL = 45, MAX_LIGA = 20;
 
 /** Lo armado a mano: es una parte de la partida. */

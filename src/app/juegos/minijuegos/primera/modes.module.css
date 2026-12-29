@@ -89,6 +89,14 @@
 /* ---------- tutorial ---------- */
 .guide { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
 .guide li { padding: 12px 14px; background: var(--card); border-radius: 10px; } .guide strong { font-size: 17px; font-weight: 800; line-height: 1.15; } .guide p { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+.gestos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.gestos button { min-height: 56px; display: grid; align-content: center; padding: 6px 14px; text-align: left; background: var(--card); color: inherit; border: 0; border-radius: 10px; }
+.gestos strong { font-size: 17px; font-weight: 800; line-height: 1.1; } .gestos small { font-size: 13px; }
+.gestos button[data-done] { background: var(--turf); } .gestos button[data-done] > * { color: #fff; }
+.gestos + .drills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* En el celular acostado no entran las explicaciones: el nombre alcanza. */
+@media (max-height: 420px) { .gestos button, .gestos + .drills button { min-height: 52px; padding: 5px 12px; } .gestos { margin: 0 0 8px; } .gestos strong, .gestos + .drills strong { font-size: 16px; } .gestos + .drills span { display: none; } }
+@container (max-width: 560px) { .gestos, .gestos + .drills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .steps button { width: 100%; min-height: 72px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 8px 14px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
 .steps + button { min-width: 260px; padding: 0 24px; }

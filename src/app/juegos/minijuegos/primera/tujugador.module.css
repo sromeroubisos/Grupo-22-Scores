@@ -1,0 +1,28 @@
+/* «Tu jugador»: la carta de un lado y, del otro, lo que viene. */
+.ancho { grid-column: 1 / -1; }
+.foto { min-height: 0; display: grid; justify-items: center; gap: 8px; } .foto canvas { height: min(calc(100cqh - 160px), 460px); width: auto; max-width: 34cqw; object-fit: contain; }
+.inicio { height: 100%; display: grid; grid-template-columns: auto minmax(0, 620px); justify-content: center; align-items: center; gap: 28px; }
+.carta { position: relative; --w: min(27cqw, calc((100cqh - 120px) / 1.4), 320px); width: var(--w); aspect-ratio: 200 / 280; }
+.lado { max-height: 100%; overflow: auto; display: grid; gap: 14px; min-width: 0; }
+.cita { display: grid; gap: 8px; padding: 14px 16px; background: var(--card); border-radius: 12px; } .cita p { margin: 0; font-weight: 600; }
+.cruce { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .cruce span { min-width: 0; display: flex; align-items: center; gap: 10px; } .cruce span[data-i='1'] { flex-direction: row-reverse; text-align: right; } .cruce strong { min-width: 0; overflow-wrap: anywhere; font-size: 18px; line-height: 1.1; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; } .botones button { flex: 1 1 84px; padding-inline: 10px; } .botones button:first-child { flex: 2 1 120px; }
+.ultimo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 15px; } .ultimo b { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; } .ultimo[data-w='G'] b { color: var(--ok); } .ultimo[data-w='P'] b { color: var(--bad); } .ultimo strong { color: var(--gold); }
+.confia p { position: relative; margin: 0 0 5px; font-size: 14px; font-weight: 700; } .confia > div { position: relative; height: 12px; background: var(--up); border-radius: 6px; } .confia i { position: absolute; inset: 0 auto 0 0; background: var(--gold); border-radius: 6px; } .confia em { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+.confia p:last-child { height: 18px; margin: 5px 0 0; font-size: 13px; color: var(--dim); } .confia p:last-child span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.m20 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; min-height: 44px; align-items: center; padding: 6px 14px; text-align: left; font-size: 15px; background: var(--card); color: inherit; border: 0; border-radius: 10px; } .m20 span { color: var(--dim); } .m20[data-on] strong { color: var(--ok); }
+.lista { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; } .lista p { margin: 0; font-size: 15px; } .lista ul { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; display: grid; }
+.lista li { min-width: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 12px; font-size: 15px; font-weight: 700; background: var(--card); border-radius: 8px; } .lista li i { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; } .lista li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lista li small { font-size: 13px; font-weight: 500; color: var(--dim); }
+.lista li[data-fuera] { background: none; box-shadow: inset 0 0 0 1px var(--line); } .lista li[data-corte] { box-shadow: inset 0 -3px 0 var(--ok); } .lista li[data-yo] { background: var(--gold); } .lista li[data-yo] :is(span, i, small) { color: #14201b; }
+.cierre { display: grid; gap: 10px; } .cierre h3 { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.1; } .cierre p { margin: 0; }
+.ofertas { display: grid; gap: 6px; } .ofertas button { display: flex; align-items: center; gap: 10px; text-align: left; }
+.numeros { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 14px; } .numeros div { display: flex; flex-direction: column-reverse; } .numeros dt { font-size: 13px; color: var(--dim); } .numeros dd { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.carrera { display: grid; gap: 16px; max-width: 900px; }
+.anios { width: 100%; border-collapse: collapse; font-size: 15px; } .anios :is(th, td) { padding: 7px 8px; text-align: left; border-top: 1px solid var(--line); } .anios thead th { font-size: 13px; color: var(--dim); border: 0; } .anios :is(td, th):nth-child(n + 4) { text-align: right; font-variant-numeric: tabular-nums; } .anios b { color: var(--gold); }
+@container (max-height: 460px) {
+    .inicio { gap: 16px; } .carta { --w: min(25cqw, calc((100cqh - 78px) / 1.4)); } .lado { gap: 5px; } .cita { gap: 3px; padding: 6px 12px; } .cita p { font-size: 14px; } .cruce strong { font-size: 15px; } .cruce :is(canvas, img, svg) { width: 32px; height: 32px; object-fit: contain; }
+    .lado .botones button { min-height: 44px; font-size: 17px; } .ultimo { font-size: 14px; } .ultimo b { font-size: 18px; line-height: 1.1; } .confia p { margin-bottom: 3px; font-size: 13px; } .confia > div { height: 9px; } .confia p:last-child { margin-top: 3px; font-size: 12px; height: 15px; }
+    .m20 { padding: 2px 12px; font-size: 14px; } .lista { gap: 5px; } .lista p { font-size: 13px; }
+    .cierre { gap: 6px; } .cierre h3 { font-size: 19px; } .cierre p { font-size: 14px; } .foto canvas { height: calc(100cqh - 124px); } .ofertas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 560px) { .inicio { height: auto; grid-template-columns: minmax(0, 1fr); } .carta { --w: 170px; justify-self: center; } }

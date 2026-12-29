@@ -1,4 +1,5 @@
 /* El guardado de Primera Rugby y Primera Hockey: uno por juego, en este navegador. */
+import type { Yo } from '@/features/primera/season/yo';
 import type { Puesta } from '@/features/primera/data/base';
 import type { OwnDivision } from '@/features/primera/data/leagues';
 import { editToWorld, feetOf, type Club, type Sport } from '@/features/primera/data/model';
@@ -29,6 +30,7 @@ export interface Save {
     /** Los forwards de los equipos guardados ya tienen el Pie de su puesto. */ foot?: 1;
     /** Los clubes retocados ya siguen al nombre del catálogo. Se hace una vez: después, el que alguien escribe a mano queda. */ nom?: 1;
     /** La carrera de pateador: cuántas metió, como mucho, en cada desafío. Solo rugby. */ pateador?: Avance;
+    /** «Tu jugador». Se revisa al abrirlo. Solo rugby. */ yo?: Yo | null;
     prefs: Prefs;
 }
 export type Loaded = { kind: 'none' } | { kind: 'ok'; save: Save } | { kind: 'outdated' };

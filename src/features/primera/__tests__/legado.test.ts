@@ -87,10 +87,10 @@ for (const sport of SPORTS) {
         for (let y = 0; y < 5 && !seen; y++) { c = season(c, (q) => { if (q.ask?.id === 'vuelve') { seen = true; assert.equal(q.ask.pid, kid.id); assert.ok(askText(q, '{j}').includes(kid.last)); const back = decide({ ...q, credits: 90000 }, 0); assert.ok(back.squad.some((p) => p.id === kid.id)); return back; } return free({ ...q, credits: 90000 }); }); c = nextSeason(renewAll(c, 2)); }
         assert.ok(seen, 'no volvió');
     });
-    test(`${sport}: el que se queda en Primera juega la Copa Continental, y no hay liga más arriba`, () => {
+    test(`${sport}: el que se queda en Primera juega la Copa Continental, y más arriba solo está la Liga Mundial, en rugby`, () => {
         const low = club(sport); assert.ok(low.div > 0 && low.conti && !low.conti.groups.flat().includes(ME)); assert.ok(!low.cal.some((d) => d.k === 'conti'));
         const far = season(low, free); assert.ok(far.conti!.champion); assert.equal(far.conti!.results.length, 24); assert.ok(far.closed!.rec!.otros.some(([t]) => t === 'Copa Continental')); assert.equal(far.closed!.conti, undefined);
-        let c = upstairs(sport); assert.equal(c.div, 0); assert.deepEqual(c.cont, []); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : 10))); round(c);
+        let c = upstairs(sport); assert.equal(c.div, 0); assert.equal(c.cont.length, sport === 'rugby' ? 10 : 0); assert.equal(!!c.mun, sport === 'rugby'); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : 10))); round(c);
         const q = c.conti!, all = q.groups.flat(); assert.equal(q.groups.length, 4); assert.equal(new Set(all).size, 16); assert.ok(all.includes(ME));
         for (const g of q.groups) { assert.equal(g.length, 4); assert.equal(g.filter((id) => c.divs[0].includes(id)).length, 2, 'dos de cada lado por grupo'); }
         assert.equal(c.cal.filter((d) => d.k === 'conti').length, 6); assert.equal(c.local, null, 'ese año no hay copa de la división');

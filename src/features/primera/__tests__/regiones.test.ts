@@ -21,7 +21,8 @@ const inside = (c: Career) => c.divs.flat().filter((id) => id !== ME);
 /** Los argentinos, por el prefijo con el que los trae el catálogo: no depende de la tabla de regiones. */
 const HOME = /^(ar|af|c|d)-/;
 const old = (f: string): Career => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), 'utf8'));
-const mixed = (c: Career) => [...inside(c), ...c.cont].filter((id) => id !== ME && !foreignOf(id) && !HOME.test(id));
+/** Los de la Liga Mundial son de todas las regiones: no cuentan. */
+const mixed = (c: Career) => [...inside(c), ...(c.mun ? [] : c.cont)].filter((id) => id !== ME && !foreignOf(id) && !HOME.test(id));
 const clean = (c: Career) => { assert.deepEqual(mixed(c), []); assert.equal(new Set([...c.divs.flat(), ...c.cont]).size, c.divs.flat().length + c.cont.length); assert.ok(sound(c)); assert.deepEqual(JSON.parse(JSON.stringify(c)), c); };
 
 test('cada región se ofrece donde le alcanzan los clubes', () => {
@@ -50,7 +51,7 @@ for (const { sport, gender, region } of EACH) test(`${sport} ${gender}, ${region
         assert.equal(c.div, c.reg ?? n - 1); assert.equal(homeName(c), regionInfo(region).label);
         for (let y = 0; y < 3; y++) {
             for (const id of inside(c)) assert.equal(regionOf(id), region, clubOf(c, id).name);
-            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : size))); assert.deepEqual(c.cont, []); assert.equal(new Set(c.divs.flat()).size, c.divs.flat().length);
+            assert.equal(c.divs.length, n); assert.ok(c.divs.every((d, i) => d.length === (isReg(c, i) ? 100 : size))); assert.equal(c.cont.length, c.mun ? 10 : 0); assert.equal(!!c.mun, sport === 'rugby'); assert.ok(!c.cont.some((id) => c.divs.flat().includes(id))); assert.equal(new Set(c.divs.flat()).size, c.divs.flat().length);
             // La Copa Continental junta a los de Primera con los de la región vecina. Norteamérica no la tiene.
             const q = c.conti?.groups.flat() ?? []; assert.equal(q.length, region === 'na' ? 0 : 16); assert.equal(new Set(q).size, q.length); assert.equal(q.filter((id) => c.divs[0].includes(id)).length, q.length / 2); assert.ok(q.every((id) => c.divs[0].includes(id) || foreignOf(id) || regionOf(id) !== region));
             assert.ok(c.cup.pairs.flat().every((id) => id === ME || regionOf(id) === region && !foreignOf(id)), 'copa');

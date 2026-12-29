@@ -30,7 +30,7 @@ test('en Mi Club nadie sale de una franquicia: la carta dice su club y vale lo q
         let c = mine(seed, old); c.ut!.own = { basico: 0, bronce: 0, plata: 4, oro: 4 };
         for (const pack of ['plata', 'oro', 'plata', 'oro', 'plata', 'oro'] as Pack[]) {
             c = openPack(c, pack); const l = c.ut!.open!.cards;
-            for (const p of l) { assert.ok(!p.club || !isFranchise(p.club), `${full(p)} ${p.club}`); const q = worth.get(full(p)); if (q && p.club === q.home) { pros++; const h = old ? undefined : teamFor({ ...c, gone: undefined }, q.home, levelOf(c, q.home), true).players.find((x) => full(x) === q.key && x.pos === p.pos); assert.ok(p.esp || Math.abs((old ? shownLocal(ovr(p)) : ovr(p)) - Math.max(q.q.ovr, h ? ovr(h) : 0)) <= 1, `${old ? 'de antes' : 'pareja'} ${q.key} ${p.club} ${p.pos} ${ovr(p)} ${shownLocal(ovr(p))} ${q.q.ovr} ${h && ovr(h)}`); } }
+            for (const p of l) { assert.ok(!p.club || !isFranchise(p.club), `${full(p)} ${p.club}`); const q = worth.get(full(p)); if (q && p.club === q.home) { pros++; const h = old ? undefined : teamFor({ ...c, gone: undefined }, q.home, levelOf({ ...c, adj: {} }, q.home), true).players.find((x) => full(x) === q.key && x.pos === p.pos); assert.ok(p.esp || Math.abs((old ? shownLocal(ovr(p)) : ovr(p)) - Math.max(q.q.ovr, h ? ovr(h) : 0)) <= 1, `${old ? 'de antes' : 'pareja'} ${q.key} ${p.club} ${p.pos} ${ovr(p)} ${shownLocal(ovr(p))} ${q.q.ovr} ${h && ovr(h)}`); } }
             // Con el primero se queda; los otros los deja pasar, que en el plantel no entran todos.
             if (!c.ut!.album.length) { c = keepCards(c); assert.ok(c.ut!.album.length && !c.ut!.album.some(isFranchise)); } else c.ut!.open = null;
         }

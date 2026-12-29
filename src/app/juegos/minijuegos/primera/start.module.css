@@ -72,3 +72,5 @@ ul.people.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300
 
 /* Acostado y con poca altura, el botón de empezar va arriba, al lado del título: abajo tapaba lo que se elige. */
 @container (max-height: 430px) { .alta.alta { grid-template-rows: auto 1fr; } .alta.alta > header { grid-column: 1; } .alta.alta > :last-child { grid-column: 2; grid-row: 1; position: sticky; top: 0; bottom: auto; padding: 0; align-self: center; } .alta.alta > [data-tall] { grid-row: 2; } }
+/* Los cambios sin guardar del torneo: la barra queda pegada abajo mientras se recorre el formulario. */
+.guardar { position: sticky; bottom: calc(-1 * max(12px, var(--sb))); z-index: 3; margin-top: 14px; padding: 10px 0 max(10px, var(--sb)); display: flex; justify-content: flex-end; align-items: center; gap: 8px; background: var(--bg); box-shadow: 0 -1px 0 var(--line); } .guardar p { flex: 1; min-width: 0; margin: 0; font-weight: 700; } .guardar button { padding: 0 22px; }

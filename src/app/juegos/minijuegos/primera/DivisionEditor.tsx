@@ -9,6 +9,7 @@ import { clamp, findClub, type Club, type Gender, type Sport } from '@/features/
 import { countryOf } from '@/features/primera/data/names';
 import { cuts } from '@/features/primera/data/past';
 import { MAX_DIVISION } from '@/features/primera/season/club';
+import { MAX_PROPIAS } from '@/features/primera/season/mi-liga';
 import { drawConf, fitConf } from '@/features/primera/season/real';
 import CruceField from './Cruce';
 import { ConfMode, CopaField, copaWhy, KoField } from './Formatos';
@@ -27,7 +28,7 @@ import n from './start.module.css';
 /** Los equipos y las divisiones armados a mano, y cómo se guardan. `busy`: en qué carrera se usa uno; mientras tanto no se borra. */
 export interface Taller { teams: Club[]; divisions: OwnDivision[]; put: (q: { teams?: Club[]; divisions?: OwnDivision[] }) => void; busy: (id: string) => string | undefined }
 /** Cuántas divisiones se guardan. */
-const MAX_OWN = 12, MAX_EDITS = 20, FREE: never[] = [];
+const MAX_OWN = MAX_PROPIAS, MAX_EDITS = 20, FREE: never[] = [];
 const code = () => Math.floor(Math.random() * 2 ** 31).toString(36);
 const mark = (sport: Sport, d: { name: string; zone: string }, size = 46) => <EmblemMark emblem={emblemOf({ sport, name: d.name, zone: d.zone })} size={size} />;
 const mean = (sport: Sport, id: string | null) => { const l = (id && leagueById(sport, id)?.clubs) || []; return l.length ? l.reduce((v, q) => v + (findClub(sport, q)?.level ?? 45), 0) / l.length : null; };
@@ -59,19 +60,19 @@ function Where({ sport, gender, zone: first, only, onPick, onLeague, onBack }: {
 const ordered = (was: string[], ids: string[], level: (id: string) => number) => ids.filter((id) => !was.includes(id)).reduce((l, id) => { const i = l.findIndex((q) => level(q) < level(id)); return i < 0 ? [...l, id] : [...l.slice(0, i), id, ...l.slice(i)]; }, ids.filter((id) => was.includes(id)).sort((a, b) => was.indexOf(a) - was.indexOf(b)));
 
 /** Cómo se juega una liga: las conferencias, las vueltas y los playoffs, propios o cruzados con otra. Lo que no se toca queda automático. */
-function Formato({ sport, d, club, onChange }: { sport: Sport; d: OwnDivision; club: (id: string) => Club | undefined; onChange: (f: Fmt | undefined) => void }) {
+export function Formato({ sport, d, club, solo, onChange }: { /** El formato para todas las divisiones de una liga: sin cruces con otras ni reparto a mano. */ solo?: boolean; sport: Sport; d: OwnDivision; club: (id: string) => Club | undefined; onChange: (f: Fmt | undefined) => void }) {
     const [zoning, setZoning] = useState(false), f = d.fmt ?? {}, size = d.clubs.length, conf = f.conf ? fitConf(f.conf, d.clubs) : null, most = conf ? Math.min(...conf.of.map((z) => z.length)) : 0, options = [0, ...cuts(size)].filter((x) => !x || !conf || conf.mode === 'general' || x >= conf.of.length), cut = f.cut === undefined ? undefined : options.filter((x) => x <= f.cut!).at(-1) ?? 0;
     const put = (p: Partial<Fmt>) => { const q = Object.fromEntries(Object.entries({ ...f, ...p }).filter(([, v]) => v !== undefined && v !== null)) as Fmt; onChange(Object.keys(q).length ? q : undefined); };
     // Otra liga ya eligió cruzarse con esta: se cambia desde aquella.
     const back = f.cruce ? undefined : crosses(sport).get(d.id), from = back && leagueById(sport, back.with)?.fmt?.cruce?.with === d.id ? leagueById(sport, back.with) : undefined;
     return <div className={n.form}><h3>Cómo se juega</h3>
         {(size >= 6 || conf) && <Stepper label="Conferencias" value={String(conf?.of.length ?? 0)} onChange={(v) => put({ conf: Number(v) ? { ...drawConf(sport, d.clubs, Number(v), conf?.cross ?? 1), ...(!conf ? { mode: 'grupos' as const } : conf.mode ? { mode: conf.mode } : {}) } : undefined })} options={[0, 2, 3, 4].filter((x) => x * 3 <= size || x === conf?.of.length).map((x) => ({ id: String(x), label: x ? String(x) : 'Una sola tabla' }))} />}
-        {conf && <><ConfMode conf={conf} onChange={(q) => put({ conf: q })} /><Stepper label="Contra cada una de las otras" value={String(Math.min(conf.cross, most))} onChange={(v) => put({ conf: { ...conf, cross: Number(v) } })} options={Array.from({ length: most + 1 }, (_, x) => ({ id: String(x), label: x ? `${x} ${x === 1 ? 'partido' : 'partidos'}` : 'Ninguno' }))} /><p className={s.note}>{confText(conf, f.laps ?? 2)}</p><div className={s.actions}><button type="button" className={s.alt} onClick={() => setZoning(true)}>Repartir los equipos</button></div></>}
+        {conf && <><ConfMode conf={conf} onChange={(q) => put({ conf: q })} /><Stepper label="Contra cada una de las otras" value={String(Math.min(conf.cross, most))} onChange={(v) => put({ conf: { ...conf, cross: Number(v) } })} options={Array.from({ length: most + 1 }, (_, x) => ({ id: String(x), label: x ? `${x} ${x === 1 ? 'partido' : 'partidos'}` : 'Ninguno' }))} /><p className={s.note}>{confText(conf, f.laps ?? 2)}</p>{!solo && <div className={s.actions}><button type="button" className={s.alt} onClick={() => setZoning(true)}>Repartir los equipos</button></div>}</>}
         <Stepper label={conf ? 'Dentro de la conferencia' : 'Todos contra todos'} value={String(f.laps ?? '')} onChange={(v) => put({ laps: v ? (Number(v) as 1 | 2) : undefined })} options={[{ id: '', label: 'Automático' }, { id: '1', label: 'Una vez' }, { id: '2', label: 'Ida y vuelta' }]} />
         {!f.cruce && !from && <><Stepper label="Clasifican a playoffs" value={cut === undefined ? '' : String(cut)} onChange={(v) => put({ cut: v ? Number(v) : undefined })} options={[{ id: '', label: 'Automático' }, ...options.map((x) => ({ id: String(x), label: x ? `${x} de ${size}` : 'Sin playoffs' }))]} />
             <p className={s.note}>{cut === undefined ? (d.up ? 'Sin playoffs: asciende el primero de la tabla.' : 'Los primeros juegan los playoffs por el título.') : d.up && !cut ? 'Sin playoffs: asciende el primero de la tabla.' : cutText(cut)}{d.up && cut ? ' Asciende el que los gana.' : ''}</p>
             <KoField cut={cut ?? (d.up || size < 6 ? 0 : 4)} conf={conf} value={f.ko} onChange={(ko) => put({ ko })} /></>}
-        {from ? <p className={s.note}>{`Cruza los playoffs con ${from.name}. Se cambia desde esa liga.`}</p> : !isFixed(sport, d.id) && size >= 2 && <CruceField sport={sport} league={d.id} zone={d.zone} gender={d.gender} up={d.up} size={size} value={f.cruce ?? null} onChange={(q) => put({ cruce: q })} />}
+        {from ? <p className={s.note}>{`Cruza los playoffs con ${from.name}. Se cambia desde esa liga.`}</p> : !solo && !isFixed(sport, d.id) && size >= 2 && <CruceField sport={sport} league={d.id} zone={d.zone} gender={d.gender} up={d.up} size={size} value={f.cruce ?? null} onChange={(q) => put({ cruce: q })} />}
         {zoning && conf && <Sheet wide title="Repartir los equipos" onClose={() => setZoning(false)}><Reparto min={2} groups={conf.of.map((z, i) => ({ name: conf.names[i], ids: z }))} club={club} hint="Tocá un equipo y después la conferencia a la que va." onChange={(g) => put({ conf: { ...conf, of: g.map((z) => z.ids) } })} /></Sheet>}
     </div>;
 }
@@ -115,12 +116,14 @@ function Form({ sport, start, taller, onSave, onReset, onBack }: { sport: Sport;
 }
 
 /** Cambiar las ligas del juego y crear divisiones: cuelgan de una liga real o van aparte, y se juegan en el Modo carrera. */
-export default function DivisionEditor({ sport, taller, near, onMade, onBack }: { sport: Sport; taller: Taller; /** Abierto desde una carrera: arranca en su zona, y al guardar vuelve. */ near?: { zone: string; gender: Gender; only: string[] }; onMade?: (d: OwnDivision) => void; onBack: () => void }) {
-    const [gender, setGender] = useState<Gender>(near?.gender ?? (sport === 'hockey' ? 'f' : 'm')), [step, setStep] = useState<'lista' | 'lugar' | 'liga'>(near ? 'lugar' : 'lista'), [on, setOn] = useState<OwnDivision | null>(null), [gone, setGone] = useState<OwnDivision | null>(null), l = taller.divisions;
-    const close = () => pasar(() => { setOn(null); setStep('lista'); if (near) onBack(); }, true); useBack(on || step !== 'lista' || gone ? null : onBack);
+export default function DivisionEditor({ sport, taller, near, open, onMade, onBack }: { sport: Sport; taller: Taller; /** La liga que se cambia, para ir derecho a ella: al guardar o volver, se sale. */ open?: string; /** Abierto desde una carrera: arranca en su zona, y al guardar vuelve. */ near?: { zone: string; gender: Gender; only: string[] }; onMade?: (d: OwnDivision) => void; onBack: () => void }) {
+    const [gender, setGender] = useState<Gender>(near?.gender ?? (sport === 'hockey' ? 'f' : 'm')), [step, setStep] = useState<'lista' | 'lugar' | 'liga'>(near ? 'lugar' : 'lista'), [on, setOn] = useState<OwnDivision | null>(() => { const q = open ? leagueById(sport, open) : undefined; return !q ? null : isOwn(q.id) ? taller.divisions.find((d) => d.id === q.id) ?? null : editOf(q); }), [gone, setGone] = useState<OwnDivision | null>(null), l = taller.divisions;
+    const close = () => pasar(() => { setOn(null); setStep('lista'); if (near || open) onBack(); }, true); useBack(on || step !== 'lista' || gone ? null : onBack);
+    /** Un club que se suma a una división deja la otra de esa misma liga armada a mano. */
+    const sinRepetir = (all: OwnDivision[], d: OwnDivision) => { const same = new Set(systemOf(sport, d.id).filter((q) => q.own && q.id !== d.id).map((q) => q.id)); return all.map((q) => { const rest = same.has(q.id) ? q.clubs.filter((id) => !d.clubs.includes(id)) : q.clubs; return rest.length < q.clubs.length && rest.length >= LEAST ? { ...q, clubs: rest } : q; }); };
     /** Una liga del juego se guarda última, que es la que manda; si quedó igual que la original, no se guarda nada. */
     const same = (d: OwnDivision) => { const q = originalLeague(sport, d.id), key = (x: OwnDivision) => JSON.stringify([x.name, x.swap, x.clubs, x.cup, x.inter, x.fmt]); return !!q && key(editOf(q)) === key(d); }, reset = (id: string) => taller.put({ divisions: l.filter((q) => q.id !== id) });
-    const save = (d: OwnDivision) => { const was = l.some((q) => q.id === d.id); taller.put({ divisions: !isOwn(d.id) ? [...l.filter((q) => q.id !== d.id), ...(same(d) ? [] : [d])] : was ? l.map((q) => (q.id === d.id ? d : q)) : [...l, d] }); onMade?.(d); close(); };
+    const save = (d: OwnDivision) => { const was = l.some((q) => q.id === d.id); taller.put({ divisions: !isOwn(d.id) ? [...l.filter((q) => q.id !== d.id), ...(same(d) ? [] : [d])] : was ? sinRepetir(l.map((q) => (q.id === d.id ? d : q)), d) : [...l, d] }); onMade?.(d); close(); };
     if (on) return <Form key={on.id} sport={sport} start={on} taller={taller} onSave={save} onReset={!isOwn(on.id) && l.some((q) => q.id === on.id) ? () => { reset(on.id); close(); } : undefined} onBack={close} />;
     if (step === 'liga') return <Where sport={sport} gender={gender} zone={null} onBack={() => pasar(() => setStep('lista'), true)} onPick={() => {}} onLeague={(q) => pasar(() => setOn(editOf(q)))} />;
     if (step === 'lugar') return <Where sport={sport} gender={gender} only={near?.only} zone={near?.zone ?? null} onBack={() => (near ? onBack() : pasar(() => setStep('lista'), true))} onPick={(q) => pasar(() => setOn({ id: `${OWN_DIVISION}${code()}`, name: '', gender, swap: 1, clubs: [], ...q }))} />;

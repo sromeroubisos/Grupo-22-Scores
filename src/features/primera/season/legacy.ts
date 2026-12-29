@@ -6,6 +6,7 @@ import type { Rng } from '../../career/engine/random.ts';
 import { folkOf, moreLasts } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
 import type { Cuenta } from './cuenta.ts';
+import { REPECHAJE } from './mundial.ts';
 
 /** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
 export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number; /** Lo que hizo en la cancha este año, y desde que está en el club con este año adentro. Faltan en las partidas de antes y hasta que juega uno. */ yr?: Cuenta; st?: Cuenta; /** Sus últimos puntajes, del más viejo al más nuevo (`clima.ts`). */ ul?: number[]; /** En un club amateur (`acercan.ts`): los partidos prometidos y los que lleva, el año en que se recibe y de dónde vino, los partidos que no pudo jugar este año, y si se va al cerrarlo. */ prom?: { n: number; v: number; av?: boolean }; est?: number; de?: string; fuera?: number; fin?: boolean }
@@ -27,10 +28,11 @@ export const remember = (list: Legend[], l: Legend): Legend[] => [...list, l].so
 export type Cup = 'liga' | 'copa' | 'campeones' | 'continental';
 export interface Trophy { n: number; kind: Cup; label: string }
 /** Los títulos no se guardan: salen de las temporadas jugadas, también de las que son de antes de la vitrina. */
-export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string; conti?: string }[], division: (i: number) => string, conti = 'Copa Continental'): Trophy[] {
+export function trophiesOf(seasons: { n: number; div: number; pos: number; cup: string; champs?: string; conti?: string; sube?: string }[], division: (i: number) => string, conti = 'Copa Continental'): Trophy[] {
     return seasons.flatMap((h): Trophy[] => [
         ...(h.pos === 1 ? [{ n: h.n, kind: h.div < 0 ? 'continental' as const : 'liga' as const, label: division(h.div) }] : []),
         ...(h.cup === 'Campeón' ? [{ n: h.n, kind: 'copa' as const, label: 'Copa Nacional' }] : []),
+        ...(h.sube === 'Campeón' ? [{ n: h.n, kind: 'continental' as const, label: REPECHAJE }] : []),
         ...(h.conti === 'Campeón' ? [{ n: h.n, kind: 'continental' as const, label: conti }] : []),
         ...(h.champs === 'Campeón' ? [{ n: h.n, kind: 'campeones' as const, label: 'Mundial de Clubes' }] : []),
     ]);

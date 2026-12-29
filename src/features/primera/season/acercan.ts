@@ -43,8 +43,14 @@ export const faltan = (c: Career): number => { const all = rounds(c); return c.c
 const tira = (c: Career) => Math.min(2, (c.fac.entrenamiento - 1) * 0.5) + c.staff.ojeador * 0.7;
 /** A la altura de quién llega la gente: la del club. En una liga que le queda grande no se le acercan los de los rivales; en una que le queda chica, los de esa liga. */
 const altura = (c: Career) => Math.min(rivalLevel(c), levelOf(c, ME));
-/** Los puestos, del más flojo de gente al más cubierto. */
-function flojos(c: Career): Pos[] { const n = (q: Pos) => c.squad.filter((p) => p.pos === q).length / Math.max(1, needs(c, q)); return POSITIONS[c.sport].slice().sort((a, b) => n(a) - n(b) || a.localeCompare(b)); }
+/** El puesto que se quedó sin suplentes, si hay alguno: el más urgente. */
+function corto(c: Career): Pos | undefined { const n = (q: Pos) => c.squad.filter((p) => p.pos === q).length - needs(c, q); return POSITIONS[c.sport].filter((q) => n(q) <= 0).sort((a, b) => n(a) - n(b) || a.localeCompare(b))[0]; }
+/** Los tres puestos de una tanda. Van en rueda: hasta que no pasaron todos no se repite ninguno. Si uno se quedó sin suplentes, entra primero. */
+export function puestosDe(c: Career, t: number): Pos[] {
+    const all = POSITIONS[c.sport], rueda = (n: number) => { const rng = lot(c, `puestos:${n}`), l = all.slice(); for (let i = l.length - 1; i > 0; i--) { const j = rng.int(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+    const out: Pos[] = []; for (let i = t * 3; out.length < 3; i++) { const q = rueda(Math.floor(i / all.length))[i % all.length]; if (!out.includes(q)) out.push(q); }
+    const falta = corto(c); return falta ? [falta, ...out.filter((q) => q !== falta)].slice(0, 3) : out;
+}
 function uno(c: Career, rng: Rng, pos: Pos, level: number, age: number, names: ReturnType<typeof taken>): Player {
     const land = c.real!.land, p = makePlayer(rng, `yo-${c.nextId++}`, pos, level, c.gender, age, land); if (land !== 'ARG') p.from = land;
     return rename(rng, p, c.gender, names.lasts, names.fulls);
@@ -55,9 +61,9 @@ export const promesas = (c: Career) => c.squad.filter((p) => c.files[p.id]?.prom
 
 /** Se acercan tres: el que quiere jugar, el amigo y el que vino a estudiar. */
 export function tanda(c: Career): void {
-    const am = c.am!, rng = lot(c, `tanda:${am.t++}`), base = altura(c), plus = tira(c) / 2, at = flojos(c).slice(0, 5), names = (c.market = [], taken(c)), left = faltan(c), f = c.gender === 'f';
+    const am = c.am!, rng = lot(c, `tanda:${am.t}`), base = altura(c), plus = tira(c) / 2, at = puestosDe(c, am.t++), names = (c.market = [], taken(c)), left = faltan(c), f = c.gender === 'f';
     am.who = {}; delete am.vista;
-    const spot = () => at.splice(rng.int(0, Math.min(2, at.length - 1)), 1)[0], add = (p: Player, v: Viene) => { c.market.push(p); am.who[p.id] = v; };
+    const spot = () => at.shift()!, add = (p: Player, v: Viene) => { c.market.push(p); am.who[p.id] = v; };
     const amigo = (rec: boolean) => {
         const by = rec ? am.rec : propios(c).length ? nameOf(rng.pick(propios(c))) : undefined; if (rec) delete am.rec;
         add(uno(c, rng, spot(), base + rng.float(-4, 0) + plus + (rec && by ? 2 : 0), rng.int(20, 30), names), { k: 'amigo', why: rec && by ? `Viene de parte de ${by}.` : by ? (f ? `Amiga de ${by}.` : `Amigo de ${by}.`) : f ? 'La trae una compañera.' : 'Lo trae un compañero.' });
@@ -116,7 +122,7 @@ export function despues(c: Career, mins: Record<string, number>, antes: Set<stri
         if (share > 0 && p.id.startsWith('inf-') && !b.pj && p.pj === 1) di(5, p.id.startsWith('inf-pl-') ? `Debutó ${nameOf(p)}, de las inferiores del club.` : `Debutó ${nameOf(p)}, de los juveniles del club.`);
     }
     if (am.cae === am.pj && c.squad.length < tope(c).cae) {
-        const rng = lot(c, 'cae'), names = taken(c), pos = rng.chance(0.5) ? flojos(c)[0] : rng.pick(POSITIONS[c.sport]), p = uno(c, rng, pos, altura(c) + (rng.chance(0.1) ? rng.float(3, 5) : rng.float(-5, 2)), rng.int(20, 31), names);
+        const rng = lot(c, 'cae'), names = taken(c), pos = corto(c) ?? rng.pick(POSITIONS[c.sport]), p = uno(c, rng, pos, altura(c) + (rng.chance(0.1) ? rng.float(3, 5) : rng.float(-5, 2)), rng.int(20, 31), names);
         entra(c, p); di(8, `Cayó ${nameOf(p)} de otro club: ${POS_LABEL[p.pos].toLowerCase()}, ${p.age} años. ${rng.pick(PORQUE)}`);
     }
     if (am.pj % CADA === 0) tanda(c);

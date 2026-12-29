@@ -42,3 +42,9 @@ const NAVIDAD = 'g22-primera-navidad';
 export const navidadVista = (sport: string): number => { try { return Number(localStorage.getItem(`${NAVIDAD}-${sport}`)) || 0; } catch { return 0; } };
 export function marcarNavidad(sport: string, year: number) { try { localStorage.setItem(`${NAVIDAD}-${sport}`, String(year)); } catch { /* se vuelve a mostrar */ } }
 export function marcarGuia(v: 'aviso' | 'listo') { try { localStorage.setItem(GUIA, v); } catch { /* se vuelve a mostrar */ } }
+const EQUIPOS = 'g22-primera-tots';
+/** El anuncio de los equipos de la temporada va hasta fin de enero. Las cartas y el sobre quedan. `hoy`: AAAA-MM-DD. */
+export const equiposEnPie = (hoy: string) => hoy <= '2027-01-31';
+/** 'aviso': ya salió la ventana. 'visto': ya entró a mirarlos. */
+export function totsVisto(): 'aviso' | 'visto' | null { try { const v = localStorage.getItem(EQUIPOS); return v === 'aviso' || v === 'visto' ? v : null; } catch { return null; } }
+export function marcarTots(v: 'aviso' | 'visto') { try { if (v === 'visto' || totsVisto() !== 'visto') localStorage.setItem(EQUIPOS, v); } catch { /* se vuelve a mostrar */ } }

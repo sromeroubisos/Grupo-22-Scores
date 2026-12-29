@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BENCH, clamp, CLUBS, clubTactics, defaultTactics, FORMATIONS, FULL, genericSquad, leido, makeSquad, origin, ovr, PATTERNS, rawFor, rearrange, POS_LABEL, SKILL_KEYS, nameOf, skillLabel, STARTERS, teamLevel, type Club, type Gender, type Pattern, type Player, type SkillKey, type Skills, type Sport } from '@/features/primera/data/model';
+import { BENCH, clamp, conDibujo, dibujo, CLUBS, clubTactics, defaultTactics, FORMATIONS, FULL, genericSquad, leido, makeSquad, origin, ovr, PATTERNS, rawFor, rearrange, POS_LABEL, SKILL_KEYS, nameOf, skillLabel, STARTERS, teamLevel, type Club, type Gender, type Pattern, type Player, type SkillKey, type Skills, type Sport } from '@/features/primera/data/model';
 import { elegido } from '@/features/primera/data/clasicos';
 import { countryOf } from '@/features/primera/data/names';
 import type { League } from '@/features/primera/season/custom';
@@ -81,7 +81,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
             <button type="button" className={`${s.go} ${k.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
         <Rail<Part> label="Partes del equipo" value={part} onChange={setPart} items={PARTS} />
         <div key={part} className={k.pane} data-fix={part === 'plantel' || part === 'estadio' || undefined}>
-            {part === 'camiseta' && <div className={k.shirtBig}><ShirtTurn sport={sport} kit={ropa.shown} female={t.gender === 'f'} name={t.name || 'Club'} size={240} /><div>{ropa.pick}<Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} /><KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}</div></div>}
+            {part === 'camiseta' && <div className={k.shirtBig}><ShirtTurn sport={sport} kit={ropa.shown} female={t.gender === 'f'} name={t.name || 'Club'} size={240} /><div>{ropa.pick}<Stepper label="Diseño" value={dibujo(ropa.shown)} onChange={(v) => ropa.put(conDibujo(ropa.shown, v as Pattern))} options={PATTERNS} /><KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}</div></div>}
             {part === 'escudo' && <BadgeEditor name={t.name} kit={t.short ? { ...t.kit, ...(t.kit.badge ? { badge: { ...t.kit.badge, text: tag } } : {}) } : t.kit} onChange={(kit) => setT({ ...t, kit })} />}
             {part === 'plantel' && <TeamBoard sport={sport} formation={t.tactics!.formation} squad={t.squad!} kit={t.kit} female={t.gender === 'f'} sel={swap ?? -1} day={t.squad!.length > day ? day : undefined} onTap={tap} onClear={() => setSwap(null)}><p>{swap === null ? 'Tocá a un jugador para cambiarlo.' : `Elegí por quién cambiás a ${nameOf(t.squad![swap])}.`}</p></TeamBoard>}
             {part === 'estadio' && <Estadio sport={sport} name={t.name || 'Club'} kit={t.kit} level={rawFor(sport, t)} ground={t.ground} onChange={(ground) => setT({ ...t, ground })} />}

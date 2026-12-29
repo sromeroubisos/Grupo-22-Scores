@@ -2,13 +2,13 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { nameOf, FORMATIONS, ovr, PATTERNS, type Pattern, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Club, type Gender, type Kit, type Player, type Sport } from '@/features/primera/data/model';
+import { conDibujo, dibujo, nameOf, FORMATIONS, ovr, PATTERNS, type Pattern, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Club, type Gender, type Kit, type Player, type Sport } from '@/features/primera/data/model';
 import { suggest } from '@/features/primera/data/badges';
 import { regionsFor, shapeOf, type Region } from '@/features/primera/data/regions';
 import type { Side } from '@/features/primera/match/core';
 import { bajar, bajarBlock, deCasa,
     invented, sortearNombres, alinear, advance, commonWith, conContrato, interName, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, others, price, rounds, stamina, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
-    setPago, decide, hire, purse, sign, simulateMine, cuenta, estudio, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, salaryOf, takings, workBlock, type Career, type Played, contiName, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, upByKo, whoEnters, guardarCarta
+    setPago, decide, hire, purse, sign, simulateMine, cuenta, estudio, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, packable, salaryOf, takings, workBlock, type Career, type Played, contiName, porMundial, zonasMundial, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, upByKo, whoEnters, guardarCarta
 , leagueOf } from '@/features/primera/season/club';
 import { chances, DILEMMAS, effectText, fansWord, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffPay, VOICE, wageText, type Role } from '@/features/primera/season/office';
 import { PARTNER } from '@/features/primera/season/continental';
@@ -67,12 +67,15 @@ import { sevensOn } from '@/features/primera/season/sevens';
 import { circuitIn, nationalNow, nationalOn, openNational, qualified, sealNational } from '@/features/primera/season/nacional';
 import Nacional, { nationalLabel } from './Nacional';
 import { canDraw } from './video';
+import { LIGA_MUNDIAL, REPECHAJE } from '@/features/primera/season/mundial';
 import SeasonEnd, { ChampionNote, moveText, SeasonStart, type Extra } from './SeasonEnd';
 import Fixture from './Fixture';
 import MatchScreen, { type MatchResult } from './MatchScreen';
 import { useSinTerminar, type Guardado } from './guardado';
 import { Arrow, Confirm, Icon, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
 import ClubPacks from './ClubPacks';
+import EquiposTemporada from './EquiposTemporada';
+import { equiposEnPie, totsVisto } from './cartel';
 import Traspasos from './Traspasos';
 import { useMercado } from './traspasosRed';
 import DraftRoom from './DraftRoom';
@@ -118,7 +121,7 @@ const toBracket = (c: Career) => hasPlayoffs(c) || isReg(c, c.div);
 /** Para arrancar sin escribir: en el celular el teclado sale parado. */
 const NAMES = ['Los Zorzales', 'Deportivo Ribera', 'La Loma', 'Club del Puerto', 'Los Jacarandás', 'Defensores del Norte', 'Barrio Jardín', 'El Molino', 'Los Horneros', 'San Telmo del Sur'];
 type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tactica' | 'liga' | 'calendario' | 'objetivos' | 'partidos' | 'torneo' | 'otros' | 'copas' | 'editar' | 'sumar' | 'mercado' | 'ojeados' | 'traspasos' | 'sobres' | 'contratos' | 'club' | 'estadio' | 'tecnicos' | 'historia';
-type Aparte = 'regalo' | 'rival' | 'figura';
+type Aparte = 'regalo' | 'rival' | 'figura' | 'tots';
 type Part = 'inicio' | 'plantel' | 'tactica' | 'fichajes' | 'liga' | 'club';
 const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
     { id: 'inicio', label: 'Inicio', icon: 'inicio', tabs: ['inicio'] }, { id: 'plantel', label: 'Plantel', icon: 'plantel', tabs: ['plantel', 'contratos', 'inferiores', 'prospectos'] }, { id: 'tactica', label: 'Táctica', icon: 'tactica', tabs: ['tactica'] },
@@ -127,11 +130,11 @@ const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
 const VIEWS: View[] = ['tabla', 'playoffs', 'partidos', 'goleo', 'campeones'];
 const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inferiores', prospectos: 'Prospectos', sumar: 'Sumar', mercado: 'Mercado', ojeados: 'Ojeados', traspasos: 'Traspasos', sobres: 'Sobres', contratos: 'Contratos', liga: 'Tabla', calendario: 'Calendario', objetivos: 'Jefatura', partidos: 'Partidos', goleo: 'Estadísticas', torneo: 'Formato', copas: 'Copas', otros: 'Torneos', editar: 'Editar', estadio: 'Estadio', club: 'Instalaciones', tecnicos: 'Técnicos', historia: 'Historia' };
 
-type Props = { /** Entra derecho al regalo de Navidad, si está sin abrir. */ regalo?: boolean; /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
+type Props = { /** La sección con la que abre. */ abre?: Tab; /** Entra derecho al regalo de Navidad, si está sin abrir. */ regalo?: boolean; /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
 /** Mi Club y el Modo carrera. En una liga amateur con handicap, las valoraciones se muestran en la escala mundial. */
 export default function ClubMode(p: Props) { return <Escala local={!!p.career && amateurs(p.career)}><Hub {...p} /></Escala>; }
-function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, onBack, regalo }: Props) {
-    const [tab, setTab] = useState<Tab>('inicio'), [playing, setPlaying] = useState<'juega' | 'dirige' | null>(null), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false), [mio, setMioAt] = useState<string | null>(null), [aparte, setAparte] = useState<Aparte | null>(regalo ? 'regalo' : null), [hoy] = useState(today);
+function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPrefs, onBack, regalo }: Props) {
+    const [tab, setTab] = useState<Tab>(abre ?? 'inicio'), [playing, setPlaying] = useState<'juega' | 'dirige' | null>(null), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false), [mio, setMioAt] = useState<string | null>(null), [aparte, setAparte] = useState<Aparte | null>(regalo ? 'regalo' : null), [hoy] = useState(today);
     /** Lo que pasó al simular desde el calendario, y cuándo fue: un segundo toque apurado no juega otra fecha. */
     const [paso, setPaso] = useState<string | null>(null), toque = useRef(0);
     /** El resultado de lo que se acaba de simular, a pantalla completa. La partida ya está guardada. */
@@ -141,11 +144,12 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     useBack(career && tab === 'otros' && (tour || lugar) && !team ? () => (tour ? setTour(null) : setLugar(null)) : null);
     /** El partido que se cortó porque se cerró la página: se sigue desde ahí. */
     const [retoma, setRetoma] = useState<Guardado | undefined>(), modo = `${real ? 'carrera' : 'club'}:${sport}`, clave = career ? `${career.season}:${career.day}:${career.rng}` : '';
-    const deja = useSinTerminar(!!career?.live, !!playing, modo, clave, (q) => { if (!career) return; if (!q.copia) { onChange({ ...career, live: false }); setSaid('El partido se cortó antes de empezar. Lo podés jugar de nuevo.'); return; } setRetoma(q); setPlaying(q.modo); }, () => { if (career) onChange(forfeit(career)); });
+    const deja = useSinTerminar(!!career?.live, !!playing, modo, clave, (q) => { if (!career) return; if (!q.copia) { onChange({ ...career, live: false }); setSaid('El partido se cortó. Lo podés jugar de nuevo.'); return; } setRetoma(q); setPlaying(q.modo); }, () => { if (career) onChange(forfeit(career)); });
     const around = useMemo(() => (career && (tab === 'otros' || team) ? [...others(career), ...copasDe(yearOf(career), (q) => !!career.champs && q === extraName(career)), ...propiosDe(career)] : []), [career, tab, team]);
     // Lo que se vendió mientras no estabas se cobra al entrar.
-    const red = useMercado(career, onChange, setSaid), { alDia } = red, waiting = !!career?.ut && !!career.tr && (!!career.tr.buy || career.tr.list.some((q) => q.net));
-    useEffect(() => { if (waiting) void alDia(); }, [waiting, alDia]);
+    const red = useMercado(career, onChange, setSaid), { alDia } = red, waiting = !!career?.ut && !!career.tr && (!!career.tr.buy || !!career.tr.pujas?.length || career.tr.list.some((q) => q.net)), quieto = !playing;
+    // Lo vendido se cobra aunque no entres a Traspasos: al abrir, al volver a la pestaña y cada minuto. En el partido no, para no tocarle la partida.
+    useEffect(() => { if (!waiting || !quieto) return; const ver = () => { if (document.visibilityState === 'visible') void alDia(); }, id = setInterval(ver, 60_000); ver(); document.addEventListener('visibilitychange', ver); return () => { clearInterval(id); document.removeEventListener('visibilitychange', ver); }; }, [waiting, quieto, alDia]);
     const born = (q: Career) => { setTab('inicio'); setAparte(giftReady(q, hoy) ? 'regalo' : null); setSetup(false); setSaid(null); onChange(q); if (!prefs.met && prefs.difficulty === 'normal') onPrefs({ ...prefs, difficulty: 'facil', seconds: 240 }); };
     if (!career) return real ? <RealStart taller={taller} sport={sport} onCreate={(q) => pasar(() => born(q))} onBack={onBack} /> : <NewClub taller={taller} sport={sport} onCreate={(q) => pasar(() => born(q))} onBack={onBack} />;
     const c = career, next = nextMatch(c);
@@ -191,6 +195,7 @@ function Hub({ real = false, taller, sport, career, prefs, onChange, onPrefs, on
     const inicio = () => pasar(() => { setAparte(null); setTab('inicio'); }, true), week = weekOf(hoy);
     if (aparte === 'regalo' && giftReady(c, hoy)) return <Regalo c={c} fecha={hoy} fav={leerPerfil().club[sport]} onChange={onChange} onBack={inicio} />;
     if (aparte === 'rival' && rivalOn(c) && week !== null) return <RivalSemana c={c} week={week} prefs={prefs} onChange={onChange} onBack={inicio} />;
+    if (aparte === 'tots') return <EquiposTemporada c={c} onSobre={packable(c) ? () => pasar(() => { setAparte(null); setTab('sobres'); }) : undefined} onBack={inicio} />;
     if (aparte === 'figura' && c.ut) return <FiguraClub c={c} onChange={onChange} onBack={inicio} />;
     const open = (set: (v: boolean) => void) => () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); set(true); });
     const torneo: Extra | undefined = nationalOn(c) ? { label: nationalLabel(c, circuitIn(c)!.name), main: qualified(c) && !nationalNow(c)?.l.champion, onOpen: () => pasar(() => { onChange(openNational(turnOf(c) ? seeTurn(c) : c, prefs)); setSaid(null); setSeven(true); }) } : sevensOn(c) ? { label: sevenLabel(c), onOpen: open(setSeven) } : undefined;
@@ -301,7 +306,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
             <ClasicoBtn club={clasico} onOpen={() => setVs(true)} />
             </div><div className={k.parte}>
             {ropa.pick}
-            <Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />
+            <Stepper label="Diseño" value={dibujo(ropa.shown)} onChange={(v) => ropa.put(conDibujo(ropa.shown, v as Pattern))} options={PATTERNS} />
             <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={name} kit={full} size={40} />Cambiar escudo</button>
             <KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}
         </div></div></div>
@@ -334,6 +339,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
     const llaman = ofertasDe(c).length, fuera = !!c.dt?.fuera;
     const todo: { id: 'jefa' | 'llaman' | 'mail' | 'sumar' | 'dia' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Aparte; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
         ...(giftReady(c, hoy) ? [{ id: 'regalo' as const, label: 'Abrí tu regalo de Navidad', sub: 'Un jugador de 85 para tu club. Hasta el 7 de enero' }] : []),
+        ...(c.sport === 'rugby' && c.gender === 'm' && equiposEnPie(hoy) ? [{ id: 'tots' as const, label: 'Salieron los equipos de la temporada', sub: 'Mirá los ocho y votá al mejor jugador', soft: totsVisto() === 'visto', half: totsVisto() === 'visto' }] : []),
         ...(canEven(c) ? [{ id: 'par' as const, label: 'Todas las regiones a la par', sub: 'Podés pasar tu club hasta que juegues la primera fecha' }] : []),
         ...(llaman && !fuera ? [{ id: 'llaman' as const, label: llaman === 1 ? 'Un club te quiere' : `${llaman} clubes te quieren`, sub: 'Mirá las ofertas antes de empezar otro año' }] : []),
         ...(c.real && !c.dt ? [{ id: 'jefa' as const, label: 'La jefatura quiere conocerte', sub: 'Decile tu nombre y elegí cuánto te exige' }] : []),
@@ -350,13 +356,13 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
         ...(figura ? [{ id: 'figura' as const, label: figura.title, sub: figura.sub, soft: !figura.hot, half: true }] : []),
     ];
     /** En Inicio va una sola cosa: la más urgente. El resto espera en una ventana. */
-    const primero = todo.find((q) => !q.soft && !q.half), abrir = (id: (typeof todo)[number]['id']) => { setOpen(null); if (id === 'mail') onTab('ojeados'); else if (id === 'sumar') onTab('sumar'); else if (id === 'estadio' || id === 'club') onTab(id); else if (id === 'regalo' || id === 'rival' || id === 'figura') onAparte(id); else setOpen(id); };
+    const primero = todo.find((q) => !q.soft && !q.half), abrir = (id: (typeof todo)[number]['id']) => { setOpen(null); if (id === 'mail') onTab('ojeados'); else if (id === 'sumar') onTab('sumar'); else if (id === 'estadio' || id === 'club') onTab(id); else if (id === 'regalo' || id === 'rival' || id === 'figura' || id === 'tots') onAparte(id); else setOpen(id); };
     return <div className={k.start}>
         <div data-next>
             {c.closed ? <article className={k.over}>
                 <h3>Temporada {c.closed.n} terminada</h3>
                 <p className={champ ? k.champ : undefined}>{champ && <Trophy kit={c.you.kit} size={64} />}<strong>{champ ? (c.gender === 'f' ? 'Campeonas' : 'Campeones') : `${c.closed.pos}º`}</strong>{divisionName(c.closed.div, c)}. {moveText(c)}</p>
-                <p>{c.closed.conti && `${contiName(c)}: ${c.closed.conti.toLowerCase()}. `}{!c.real ? `${cupName(c)}: ${c.closed.cup.toLowerCase()}.${c.closed.local ? ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.` : ''}${c.closed.asc && c.closed.asc !== 'No jugó' ? ` Playoff por el ascenso: ${c.closed.asc.toLowerCase()}.` : ''}` : c.closed.cup !== 'No jugó' && `Por el título: ${c.closed.cup.toLowerCase()}.`}{c.real && c.closed.local && ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.`}{c.closed.inter && ` ${c.closed.inter[0]}: ${c.closed.inter[1].toLowerCase()}.`}{c.closed.cups?.map((t) => ` ${t}: campeón.`).join('')}{c.closed.champs && ` ${c.closed.extra ?? WORLD_CUP}: ${c.closed.champs.toLowerCase()}.`}{c.closed.top && ` ${c.closed.top.name} fue quien más anotó, con ${c.closed.top.g}.`}{c.closed.star && ` La figura del año: ${c.closed.star}.`}</p>
+                <p>{c.closed.conti && `${contiName(c)}: ${c.closed.conti.toLowerCase()}. `}{!c.real ? `${cupName(c)}: ${c.closed.cup.toLowerCase()}.${c.closed.local ? ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.` : ''}${c.closed.asc && c.closed.asc !== 'No jugó' ? ` Playoff por el ascenso: ${c.closed.asc.toLowerCase()}.` : ''}${c.closed.sube ? ` ${REPECHAJE}: ${c.closed.sube.toLowerCase()}.` : ''}` : c.closed.cup !== 'No jugó' && `Por el título: ${c.closed.cup.toLowerCase()}.`}{c.real && c.closed.local && ` ${localName(c, c.closed.div)}: ${c.closed.local.toLowerCase()}.`}{c.closed.inter && ` ${c.closed.inter[0]}: ${c.closed.inter[1].toLowerCase()}.`}{c.closed.cups?.map((t) => ` ${t}: campeón.`).join('')}{c.closed.champs && ` ${c.closed.extra ?? WORLD_CUP}: ${c.closed.champs.toLowerCase()}.`}{c.closed.top && ` ${c.closed.top.name} fue quien más anotó, con ${c.closed.top.g}.`}{c.closed.star && ` La figura del año: ${c.closed.star}.`}</p>
                 {c.dt && <p>{veredicto(c)}</p>}
                 {onDraft && <button type="button" className={s.go} onClick={onDraft}>Ir al draft</button>}
                 {extras.filter((q) => q.main).map((q) => <button key={q.label} type="button" className={onDraft ? s.alt : s.go} onClick={q.onOpen}>{q.label}</button>)}
@@ -369,7 +375,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
                 {(pica || sabe) && <p className={k.pica}>{pica ? cuentaTexto(pica, name(n.rival)) : ESTUDIO[sabe!]}</p>}
                 <div className={k.acts} data-both={!hurt || undefined} style={hurt ? undefined : TRES}><button type="button" className={s.go} disabled={hurt && !fixes} onClick={() => { if (hurt) onChange(best); else onPlay('juega'); }}>{!hurt ? 'Jugar' : fixes ? `Reemplazar ${f ? 'a la' : 'al'} ${who}` : `Hay ${f ? 'una' : 'un'} titular ${who}`}</button>{!hurt && <button type="button" className={s.alt} onClick={() => onPlay('dirige')}>Dirigir</button>}<button type="button" className={s.alt} disabled={hurt} onClick={sim}>Simular</button></div>
             </article> : <article className={s.next} data-top>
-                <h3>{rest === 'liga' ? 'Fecha libre' : rest === 'ascenso' ? 'Playoff por el ascenso' : rest === 'campeones' ? extraName(c) : rest === 'local' ? localName(c, c.div) : rest === 'inter' ? interName(c) : c.real ? 'Playoffs' : cupName(c)}</h3><p className={s.lead}>{rest === 'liga' ? 'Esta fecha no jugás.' : rest === 'ascenso' && c.asc?.out === 'No jugó' ? 'Tu club no entró al playoff.' : c.cup.byes?.includes(ME) && rest === 'copa' ? 'Terminaste entre los dos primeros: esperás en la semifinal.' : (rest === 'local' || rest === 'inter') && c[rest]?.grp && !c[rest]?.ko.length && !c[rest]?.out ? 'Esta fecha no jugás.' : (rest === 'local' || rest === 'inter') && !c[rest]?.out && c[rest]?.byes.includes(ME) ? 'Tu club pasó directo a la ronda siguiente.' : c.real && rest === 'copa' ? 'Tu club no juega por el título.' : 'Tu club ya quedó afuera.'} El plantel descansa.</p>
+                <h3>{rest === 'liga' ? 'Fecha libre' : rest === 'ascenso' ? (porMundial(c) ? REPECHAJE : 'Playoff por el ascenso') : rest === 'campeones' ? extraName(c) : rest === 'local' ? localName(c, c.div) : rest === 'inter' ? interName(c) : c.real ? 'Playoffs' : cupName(c)}</h3><p className={s.lead}>{rest === 'liga' ? 'Esta fecha no jugás.' : rest === 'ascenso' && c.asc?.byes.includes(ME) ? 'Tu club pasó directo a la ronda siguiente.' : rest === 'ascenso' && c.asc?.out === 'No jugó' ? 'Tu club no entró al playoff.' : c.cup.byes?.includes(ME) && rest === 'copa' ? 'Terminaste entre los dos primeros: esperás en la semifinal.' : (rest === 'local' || rest === 'inter') && c[rest]?.grp && !c[rest]?.ko.length && !c[rest]?.out ? 'Esta fecha no jugás.' : (rest === 'local' || rest === 'inter') && !c[rest]?.out && c[rest]?.byes.includes(ME) ? 'Tu club pasó directo a la ronda siguiente.' : c.real && rest === 'copa' ? 'Tu club no juega por el título.' : 'Tu club ya quedó afuera.'} El plantel descansa.</p>
                 <button type="button" className={s.go} onClick={() => { onSay(null); onChange(advance(c, null)); }}>Avanzar la fecha</button>
             </article>}
         </div>
@@ -412,7 +418,8 @@ function League({ c, part, onTeam, onChange }: { onTeam: (id: string) => void; o
     if ((part === 'liga' || part === 'torneo') && c.real) return <RealLeague c={c} part={part} onTeam={onTeam} />;
     // El año en que se suman las regionales, el club propio no baja: el lugar es del que sigue.
     const falls = c.div >= 0 && c.div < c.divs.length - 1 ? rows.map((r) => r.id).filter((id) => id !== ME || !spared(c)).slice(-2) : [], zonal = isReg(c, c.div) ? groupZones(c, c.div, rows.length) : null;
-    if (part === 'liga') return <Table next={nextIn(c)} onTeam={onTeam} sport={c.sport} rows={rows} name={name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={(r, i) => (zonal ? zonal[i] : drop.includes(r.id) || falls.includes(r.id) ? { kind: 'baja', label: 'Descenso' } : c.div > 0 && i < 2 ? { kind: 'ascenso', label: `Ascenso a ${divisionName(c.div - 1)}` } : c.div === 0 && (near ? i < 8 : !i) ? { kind: 'copa', label: near ? contiName(c) : WORLD_CUP } : null)} />;
+    if (part === 'liga') return <Table next={nextIn(c)} onTeam={onTeam} sport={c.sport} rows={rows} name={name} kit={(id) => clubOf(c, id).kit} mine={[ME]} zone={(r, i) => (zonal ? zonal[i] : c.mun && c.div < 0 ? zonasMundial(rows.length)[i] : porMundial(c) && !i ? { kind: 'playoff', label: near ? `Va por la ${LIGA_MUNDIAL} y juega la ${contiName(c)}` : `Va por la ${LIGA_MUNDIAL}` } : drop.includes(r.id) || falls.includes(r.id) ? { kind: 'baja', label: 'Descenso' } : c.div > 0 && i < 2 ? { kind: 'ascenso', label: `Ascenso a ${divisionName(c.div - 1)}` } : c.div === 0 && (near ? i < 8 : !i) ? { kind: 'copa', label: near ? contiName(c) : WORLD_CUP } : null)} />;
+    if (part === 'torneo' && c.mun) return <Regional c={c} onTeam={onTeam} onChange={onChange} />;
     if (part === 'torneo' && c.reg !== undefined) return <Regional c={c} onTeam={onTeam} onChange={onChange} />;
     if (part === 'torneo') return <div className={k.wide}><p className={s.note}>{rounds(c).length} fechas. {c.div > 0 && `Los dos primeros suben a ${divisionName(c.div - 1)}. `}{c.div === 0 && (near ? `Los ocho primeros juegan la ${contiName(c)} al año siguiente, contra clubes de otros países. ` : `El campeón juega el ${WORLD_CUP} al año siguiente. `)}{c.div < 0 ? `Es internacional: cuatro clubes de ${homeName(c)} y seis de afuera. Vuelven a Primera los dos peores de ${homeName(c)}. Hoy son ${drop.map(name).join(' y ')}.` : c.div < c.divs.length - 1 && 'Bajan los dos últimos.'}</p></div>;
     if (part === 'objetivos') return <div className={s.cols}>
@@ -427,13 +434,13 @@ function League({ c, part, onTeam, onChange }: { onTeam: (id: string) => void; o
 
 /** Cómo se sube y se baja donde abajo se juega por grupos: el cuadro del ascenso, las reglas y la pirámide entera. */
 function Regional({ c, onTeam, onChange }: { onTeam: (id: string) => void; onChange: (c: Career) => void; c: Career }) {
-    const reg = c.reg!, b = useMemo(() => (isReg(c, c.div) ? titleBracket(c) : null), [c]), days = rounds(c).length, near = PARTNER[c.region ?? 'ar'];
-    const how = (i: number) => (i === c.dev ? 'Los dos primeros suben.' : i === reg ? 'Diez grupos por región. Los primeros y los seis mejores segundos juegan el playoff: suben los dos finalistas. El último de cada grupo baja.' : i > reg ? ['Diez grupos por región. Los cuatro primeros de cada uno juegan un playoff: sube el campeón.', ...(c.dev === i + 1 ? ['De tu grupo bajan dos.'] : [])].join(' ') : i === 0 ? [near ? `Los ocho primeros juegan la ${contiName(c)} al año siguiente.` : `El campeón juega el ${WORLD_CUP} al año siguiente.`, 'Bajan los dos últimos.'].join(' ') : i === reg - 1 ? 'Los dos primeros suben. Los dos últimos bajan al grupo de su región.' : 'Los dos primeros suben y los dos últimos bajan.');
+    const reg = c.reg ?? 99, b = useMemo(() => (isReg(c, c.div) ? titleBracket(c) : null), [c]), days = rounds(c).length, near = PARTNER[c.region ?? 'ar'];
+    const how = (i: number) => (i === c.dev ? 'Los dos primeros suben.' : i === reg ? 'Diez grupos por región. Los primeros y los seis mejores segundos juegan el playoff: suben los dos finalistas. El último de cada grupo baja.' : i > reg ? ['Diez grupos por región. Los cuatro primeros de cada uno juegan un playoff: sube el campeón.', ...(c.dev === i + 1 ? ['De tu grupo bajan dos.'] : [])].join(' ') : i === 0 ? [near ? `Los ocho primeros juegan la ${contiName(c)} al año siguiente.` : `El campeón juega el ${WORLD_CUP} al año siguiente.`, ...(c.mun ? ['El campeón va por el ascenso contra los campeones de las otras regiones. Sube uno.'] : []), 'Bajan los dos últimos.'].join(' ') : i === reg - 1 ? 'Los dos primeros suben. Los dos últimos bajan al grupo de su región.' : i === c.divs.length - 1 ? 'Los dos primeros suben.' : 'Los dos primeros suben y los dos últimos bajan.');
     return <div className={k.wide}>
         {b && <div className={m.titleBox}>{!b.on && <p className={m.bracketNote}>{c.results.length ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'} Entran los {HOW_MANY[ascCut(c, c.div)] ?? ascCut(c, c.div)} mejores.</p>}<Bracket stages={b.stages} last={b.last} me={ME} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={onTeam} /></div>}
         <p className={s.note}>{days} fechas.{spared(c) && ' Las categorías de abajo se sumaron con la temporada empezada: este año tu club no puede bajar.'}</p>
-        <ol className={m.ladder} aria-label="Tu pirámide">{c.divs.map((d, i) => <li key={i} data-me={i === c.div || undefined}><EmblemMark emblem={divisionEmblem(c, i)} size={46} /><span><strong>{i === c.div ? leagueName(c) : divisionName(i, c)}</strong>{d.length} clubes. {how(i)}</span></li>)}</ol>
-        {!isReg(c, c.div) && c.div !== c.dev && <div className={s.stack}><h3>Si tu club baja</h3><Stepper label="Región" value={String(GRUPOS[c.zona ?? 0].zona)} onChange={(v) => onChange(setZona(c, firstGroup(Number(v))))} options={ZONAS.map((z, i) => ({ id: String(i), label: z.label }))} /><p className={s.note}>De la {divisionName(reg - 1, c)} se baja a un grupo de esa región.</p></div>}
+        <ol className={m.ladder} aria-label="Tu pirámide">{c.mun && <li data-me={c.div < 0 || undefined}><EmblemMark emblem={divisionEmblem(c, -1)} size={46} /><span><strong>{LIGA_MUNDIAL}</strong>{c.cont.length} clubes. Los cuatro primeros juegan el {WORLD_CUP} al año siguiente. Baja el último.</span></li>}{c.divs.map((d, i) => <li key={i} data-me={i === c.div || undefined}><EmblemMark emblem={divisionEmblem(c, i)} size={46} /><span><strong>{i === c.div ? leagueName(c) : divisionName(i, c)}</strong>{d.length} clubes. {how(i)}</span></li>)}</ol>
+        {c.reg !== undefined && c.div >= 0 && !isReg(c, c.div) && c.div !== c.dev && <div className={s.stack}><h3>Si tu club baja</h3><Stepper label="Región" value={String(GRUPOS[c.zona ?? 0].zona)} onChange={(v) => onChange(setZona(c, firstGroup(Number(v))))} options={ZONAS.map((z, i) => ({ id: String(i), label: z.label }))} /><p className={s.note}>De la {divisionName(reg - 1, c)} se baja a un grupo de esa región.</p></div>}
     </div>;
 }
 /** La tabla del Modo carrera, con lo que se juega en cada punta y la pirámide entera. */
@@ -567,7 +574,7 @@ function Settings({ c, taller, onChange, onLiga, onClose }: { /** Abre la edici�
     const [vs, setVs] = useState(false), [otros, setOtros] = useState(false), [jefa, setJefa] = useState(false), clasico = elegido(c.sport, c.you), inventados = invented(c).length;
     const [sure, setSure] = useState(false), [crest, setCrest] = useState(false), kit = c.you.kit, put = (q: Kit) => onChange({ ...c, you: { ...c.you, kit: q } }), ropa = useCamisetas(kit, put);
     return <><Sheet title="Ajustes del club" onClose={onClose}><div className={k.set}>
-        <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={ropa.shown} female={c.gender === 'f'} name={c.you.name} size={132} /><div className={k.ropa}>{ropa.pick}<Stepper label="Diseño" value={ropa.shown.pattern} onChange={(v) => ropa.put({ ...ropa.shown, pattern: v as Pattern })} options={PATTERNS} />{ropa.extra}</div><KitColors kit={ropa.shown} onChange={ropa.put} /></div>
+        <div className={k.shirt}><ShirtTurn className={k.shirtMid} sport={c.sport} kit={ropa.shown} female={c.gender === 'f'} name={c.you.name} size={132} /><div className={k.ropa}>{ropa.pick}<Stepper label="Diseño" value={dibujo(ropa.shown)} onChange={(v) => ropa.put(conDibujo(ropa.shown, v as Pattern))} options={PATTERNS} />{ropa.extra}</div><KitColors kit={ropa.shown} onChange={ropa.put} /></div>
         <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={c.you.name} kit={kit} size={40} />Cambiar escudo</button>
         {!c.from && <ClasicoBtn club={clasico} onOpen={() => setVs(true)} />}
         {inventados > 0 && <><h3>Nombres del plantel</h3><p className={s.note}>Cambian el nombre y el apellido de los jugadores inventados. Lo demás queda igual.</p><button type="button" className={s.alt} onClick={() => setOtros(true)}>Sortear otros nombres</button></>}

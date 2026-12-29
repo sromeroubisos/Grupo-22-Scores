@@ -1,6 +1,6 @@
 /*
  * Los sobres de Mi Club: cinco jugadores de clubes reales, y son todos tuyos: al que no te sirve lo vendés, de a uno. Se ganan
- * jugando o se pagan con los créditos del juego; nunca con plata. Las chances se muestran antes de abrir. Puro.
+ * jugando o se pagan con los créditos del juego; nunca con plata. Las chances de las cartas raras viven acá y no se anuncian. Puro.
  */
 import { regionOf } from '../data/regions.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
@@ -8,7 +8,7 @@ import { countryOf } from '../data/names.ts';
 import { clamp, CLUBS, makePlayer, ovr, POSITIONS, type Club, type Gender, type Player, type Sport, claveOf } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
-export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad';
+export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'tots';
 export type Pack = Exclude<Tier, 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad'>;
 export interface TierInfo {
     id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number;
@@ -49,13 +49,19 @@ export const FIGURE: TierInfo = { id: 'figura', label: 'Figura', name: 'de figur
 export const WEEKLY: TierInfo = { id: 'semana', label: 'Equipo de la semana', name: 'del equipo de la semana', from: 0, to: 99, low: 0, fade: 1 };
 export const XMAS: TierInfo = { id: 'navidad', label: 'Navidad', name: 'de Navidad', from: 0, to: 99, low: 0, fade: 1 };
 export const BEST: TierInfo = { id: 'mejor', label: 'Lo mejor de 2026', name: 'de lo mejor de 2026', from: 87, to: 97, low: 87, fade: 1 };
+export const SEASON: TierInfo = { id: 'tots', label: 'Equipo de la temporada', name: 'TOTS', from: 0, to: 99, low: 76, fade: 0.75, bands: [[76, 79, 9000], [80, 83, 700], [84, 89, 270], [90, 90, 15], [91, 97, 15]] };
+/** El sobre TOTS: caro, y casi siempre trae lo mismo que uno de oro. */
+export const TOTS_PACK = { ...SEASON, id: 'tots' as const, label: 'Sobre TOTS', cost: 10_000 };
+/** De cada diez mil cartas de cada sobre, cuántas son del equipo de la temporada. En los comunes solo salen las de su nivel. */
+export const TOTS_RATE: Partial<Record<Tier, number>> = { tots: 81, oro: 5, plata: 5, bronce: 5 };
+/** Y cuando sale una, de qué valoración. En el sobre TOTS queda una cada 25 sobres, una de 76 o más cada 70 y una de 91 o más cada 330. */
+const TOTS_BANDS: [from: number, w: number][] = [[91, 75], [76, 279], [0, 646]];
 /** El color de la carta de un jugador. `v`: su valoración, de las que se ven. */
-export const cardTier = (p: Pick<Player, 'leg' | 'esp'>, v: number, sport: Sport): TierInfo => (p.leg ? LEGEND : p.esp === 'figura' ? FIGURE : p.esp === 'mejor' ? BEST : p.esp === 'semana' ? WEEKLY : p.esp === 'navidad' ? XMAS : tierOf(v, sport));
-/** De cada diez mil cartas de un sobre de oro, cuántas son de una leyenda o de uno de lo mejor de 2026: comparten la misma suerte. */
-export const LEGEND_RATE = 40;
+export const cardTier = (p: Pick<Player, 'leg' | 'esp'>, v: number, sport: Sport): TierInfo => (p.leg ? LEGEND : p.esp === 'figura' ? FIGURE : p.esp === 'mejor' ? BEST : p.esp === 'semana' ? WEEKLY : p.esp === 'navidad' ? XMAS : p.esp === 'tots' ? SEASON : tierOf(v, sport));
+/** De cada diez mil cartas de un sobre de oro, cuántas son de una leyenda o de uno de lo mejor de 2026: comparten la misma suerte. Queda una cada 150 sobres. */
+export const LEGEND_RATE = 13;
 /** Y cuántas son la versión especial de uno que se destacó en el año. Va aparte: no le quita lugar a las leyendas. */
 export const LOGRO_RATE = 50;
-export const LOGRO_EVERY = Math.round(1 / (1 - (1 - LOGRO_RATE / 10000) ** 5) / 10) * 10;
 /** Cada cuántos sobres de oro sale una. */
 export const LEGEND_EVERY = Math.round(1 / (1 - (1 - LEGEND_RATE / 10000) ** 5) / 10) * 10;
 /** Las mejores son más raras: cuánto pesa cada punto de más. */
@@ -74,7 +80,7 @@ export interface Ut { /** Sin abrir. */ own: Partial<Record<Pack, number>>; /** 
 export const NEW_UT = (): Ut => ({ own: { bronce: 1, plata: 0, oro: 0 }, bought: 0, open: null, album: [] });
 /** Lo que hace falta de la partida para los sobres: el paso de lo que se ve a cómo se guarda, y al revés. */
 export interface Shop { sport: Sport; gender: Gender; into: (shown: number) => number; see: (v: number) => number; /** Mi Club con las regiones a la par. */ even?: boolean }
-const infoOf = (w: Shop, id: Pack) => TIERS[w.sport].find((q) => q.id === id) ?? TIERS[w.sport][0];
+const infoOf = (w: Shop, id: Pack) => id === 'tots' ? TOTS_PACK : TIERS[w.sport].find((q) => q.id === id) ?? TIERS[w.sport][0];
 const bandsOf = (t: TierInfo) => t.bands ?? [[t.low, t.to, 10000] as [number, number, number]];
 /** Lo que cuesta. En rugby, lo que vale un jugador del medio del sobre y un poco más. */
 export const packCost = (id: Pack, w: Shop) => { const q = infoOf(w, id); return (w.even ? EVEN_COST[id] : undefined) ?? q.cost ?? Math.max(40, Math.round((40 * 1.068 ** (w.into(q.mid!) - 35) * 1.56) / 10) * 10); };
@@ -90,15 +96,27 @@ export function draw(rng: Rng, pack: Pack, w: Shop): number {
 export const packChance = (id: Pack, from: number, w: Shop) => (1 - (1 - bandsOf(infoOf(w, id)).reduce((a, [f, , n]) => a + (f >= from ? n : 0), 0) / 10000) ** CARDS) * 100;
 /** Lo que devuelven por una carta. Casi siempre las cinco juntas son menos de lo que costó el sobre: para salir ganando tiene que tocar uno de los rarísimos. */
 export function cardSale(pack: Pack, p: Player, w: Shop): number {
+    // Una del equipo de la temporada paga por lo que vale, salga de donde salga. Las otras de ese sobre, como las de uno de oro.
+    if (p.esp === 'tots') return Math.round((packCost('oro', w) * 0.08 * 1.07 ** (w.see(ovr(p)) - 61)) / 5) * 5;
+    if (pack === 'tots') return cardSale('oro', p, w);
     // Un sobre abierto antes puede traer a alguien de otro nivel: ahí cuenta como lo mejor del suyo.
     const { from, to } = packRange(pack, w), v = w.see(ovr(p)), k = clamp((v - from) / (to - from), 0, 1) ** 2, rare = pack === 'oro' && v > to;
     return Math.max(5, Math.round((packCost(pack, w) * (rare ? 1.2 : 0.04 + 0.16 * k)) / 5) * 5);
 }
 
 /** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel (si uno trae `club`, la carta dice ese), el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */
-export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[]; /** Las leyendas que pueden salir. */ legends?: Player[]; /** Los de lo mejor de 2026 que pueden salir: comparten la chance de las leyendas. */ bests?: Player[]; /** Las versiones especiales que pueden salir. */ logros?: Player[] }
+export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[]; /** Las leyendas que pueden salir. */ legends?: Player[]; /** Los de lo mejor de 2026 que pueden salir: comparten la chance de las leyendas. */ bests?: Player[]; /** Las versiones especiales que pueden salir. */ logros?: Player[]; /** Las del equipo de la temporada que pueden salir. */ tots?: Player[] }
 /** Las versiones especiales del nivel de ese sobre: en uno de plata no sale una de oro, ni al revés. */
 export const logrosIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'logros'>): Player[] => (w.logros ?? []).filter((p) => { const t = tierOf(w.see(ovr(p)), w.sport).id; return (t === 'platino' ? 'oro' : t) === pack; });
+/** Las del equipo de la temporada que pueden salir en ese sobre: en el suyo, todas; en los comunes, las de su nivel. */
+export const totsIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'tots'>): Player[] => (w.tots ?? []).filter((p) => { if (pack === 'tots') return true; const t = tierOf(w.see(ovr(p)), w.sport).id; return (t === 'platino' ? 'oro' : t) === pack; });
+/** De qué valoraciones pueden salir y con qué peso, según las que quedan. */
+const totsBands = (l: Player[], see: (v: number) => number) => TOTS_BANDS.map(([from, k], i) => { const to = i ? TOTS_BANDS[i - 1][0] : 100; return { from, k, l: l.filter((p) => { const v = see(ovr(p)); return v >= from && v < to; }) }; }).filter((q) => q.l.length);
+/** Cada cuántos sobres sale una del equipo de la temporada de `from` puntos o más. Cero: no sale. */
+export function totsEvery(pack: Pack, from: number, w: Pick<Where, 'sport' | 'see' | 'tots'>): number {
+    const l = totsBands(totsIn(pack, w), w.see), all = l.reduce((a, q) => a + q.k, 0), k = l.reduce((a, q) => a + (q.from >= from ? q.k : 0), 0); if (!k) return 0;
+    const n = 1 / (1 - (1 - ((TOTS_RATE[pack] ?? 0) / 10000) * (k / all)) ** CARDS); return n < 20 ? Math.round(n) : Math.round(n / 10) * 10;
+}
 /** Cinco de los planteles de verdad: cada uno juega hoy en el club que dice la carta. */
 export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { cards: Player[]; rep: string[] } {
     const { sport, gender } = w, lasts = new Set(w.lasts), fulls = new Set(w.fulls), rep: string[] = [], own = (w.mine ?? []).filter((p) => !p.esp).slice().sort((a, b) => a.id.localeCompare(b.id)), worth = (p: Player) => w.see(ovr(p));
@@ -106,7 +124,10 @@ export function cards(rng: Rng, pack: Pack, nextId: () => string, w: Where): { c
     const lands = w.even ? [...new Set(pool.map((q) => regionOf(q.club.id)))].sort().map((r) => pool.filter((q) => regionOf(q.club.id) === r)) : [];
     const greats = pack === 'oro' ? [...(w.legends ?? []), ...(w.bests ?? [])].sort((a, b) => a.id.localeCompare(b.id)) : [];
     const stars = logrosIn(pack, w).sort((a, b) => a.id.localeCompare(b.id));
+    const season = totsIn(pack, w).sort((a, b) => a.id.localeCompare(b.id));
     const out = Array.from({ length: CARDS }, () => {
+        // Lo más raro: una del equipo de la temporada. Vale aunque tengas la de siempre.
+        if (season.length && rng.int(1, 10000) <= (TOTS_RATE[pack] ?? 0)) { const l = season.filter((p) => !fulls.has(claveOf(p)) || w.fulls.has(claveOf(p))); if (l.length) { const q = rng.pick(rng.weighted(totsBands(l, w.see), (b) => b.k).l); season.splice(season.indexOf(q), 1); lasts.add(q.last); fulls.add(claveOf(q)); return { ...q, sk: { ...q.sk }, look: { ...q.look }, id: nextId() }; } }
         // Más raro todavía: la versión especial. Vale aunque tengas la de siempre, pero no las dos en el mismo sobre.
         if (stars.length && rng.int(1, 10000) <= LOGRO_RATE) { const l = stars.filter((p) => !fulls.has(claveOf(p)) || w.fulls.has(claveOf(p))); if (l.length) { const q = rng.pick(l); stars.splice(stars.indexOf(q), 1); lasts.add(q.last); fulls.add(claveOf(q)); return { ...q, id: nextId() }; } }
         // Muy de vez en cuando, una leyenda o uno de lo mejor de 2026, si no salió ya en este sobre con su carta de siempre.

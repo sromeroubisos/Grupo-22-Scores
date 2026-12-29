@@ -25,7 +25,7 @@ test('cada semana hay un rival, pasan todos antes de repetir y existen de verdad
 });
 
 test('todos entran a la cancha con su valoración de siempre, en todas las ramas, en Europa y con cualquier plantel', () => {
-    for (const c of [...BRANCHES.map(([s, g]) => born(s, g)), born('rugby', 'm', { region: 'eu' as never }), { ...born(), even: undefined } as Career]) {
+    for (const c of [...BRANCHES.map(([s, g]) => born(s, g)), born('rugby', 'm', { region: 'eu' as never }), { ...born(), even: undefined, mun: undefined, mundo: undefined, cont: [], adj: {} } as Career]) {
         const was = JSON.stringify(c);
         c.squad[0].energy = 40;
         rivalsFor(c.sport, c.gender).forEach((_, k) => {

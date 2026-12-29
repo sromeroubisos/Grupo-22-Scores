@@ -7,14 +7,15 @@ import { limar } from '../data/apellidos.ts';
 import { findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
 import { toLocal } from '../data/scale.ts';
 import { allSquads } from '../data/squads.ts';
+import { totOf } from '../data/tots.ts';
 import { homeOf, isFranchise } from '../data/origen.ts';
 
 /** Las cartas van siempre en la valoración que se ve, venga de la liga que venga (`data/scale.ts`). Es la segunda forma: la primera las mandaba como estaban guardadas. */
 export const MARKET = 2;
 /** Con nombres cortos: es lo único que se baja por cada jugador en venta. `f`: la inicial. */
-export interface Card { f: string; l: string; pos: Pos; age: number; /** En el orden de SKILL_KEYS. */ sk: number[]; pot: number; club?: string; from?: string; /** Piel, pelo, peinado y cara. */ look: [string, string, number, number] }
+export interface Card { f: string; l: string; pos: Pos; age: number; /** En el orden de SKILL_KEYS. */ sk: number[]; pot: number; club?: string; from?: string; /** Piel, pelo, peinado y cara. */ look: [string, string, number, number]; /** Es la carta del equipo de la temporada. */ t?: 1 }
 
-type Priced = Pick<Player, 'age' | 'pot' | 'sk' | 'pos'>;
+type Priced = Pick<Player, 'age' | 'pot' | 'sk' | 'pos' | 'esp'>;
 const five = (v: number) => Math.round(v / 5) * 5;
 const cost = (v: number, pot: number, age: number) => 40 * 1.068 ** (v - 35) * (age <= 23 ? 1.25 : age >= 30 ? 0.65 : 1) * (1 + (pot - v) * 0.02);
 /** Lo que vale uno en el juego. */
@@ -24,8 +25,8 @@ export const salePrice = (p: Player) => Math.round((price(p) * 0.3) / 5) * 5;
 const fair = (sport: Sport, p: Priced) => { const v = ovr(p as Player); return sport === 'rugby' ? cost(toLocal(v), toLocal(p.pot), p.age) : cost(v, p.pot, p.age); };
 /** Lo que vale en el mercado, en créditos de ahí. */
 export const worthOf = (sport: Sport, p: Priced) => five(fair(sport, p));
-/** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. De 80 para arriba hay pocos: se puede pedir más. */
-export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.35)), max: Math.min(100_000, Math.max(100, v * (ovr(p as Player) >= 80 ? 5 : 2))) }; };
+/** Lo menos y lo más que se puede pedir en un traspaso, en créditos del mercado. El jugador, como en su carta. De 80 para arriba hay pocos: se puede pedir más, y por una del equipo de la temporada, el doble, sin pasar lo que se puede gastar en un día. */
+export const askRange = (sport: Sport, p: Priced) => { const v = five(fair(sport, p)); return { min: Math.max(10, five(v * 0.35)), max: Math.min(p.esp === 'tots' ? SPEND : 100_000, Math.max(100, v * (p.esp === 'tots' ? 10 : ovr(p as Player) >= 80 ? 5 : 2))) }; };
 /** En una liga profesional de rugby el mismo jugador vale menos créditos: cuántos de esos son uno del mercado. */
 export const proRate = (p: Priced) => cost(ovr(p as Player), p.pot, p.age) / fair('rugby', p);
 /** De cada cien créditos de una venta, diez quedan en el mercado. */
@@ -33,6 +34,10 @@ export const FEE = 10;
 export const net = (ask: number) => ask - Math.ceil((ask * FEE) / 100);
 /** Cuántas horas puede estar en venta, y cuántos a la vez. */
 export const HOURS = [1, 6, 24, 72] as const, MAX_LIVE = 8;
+/** Cuántas pujas se pueden tener en pie a la vez. */
+export const MAX_BIDS = 5;
+/** Lo que hay que poner para superar una puja: un cinco por ciento más. La misma cuenta la hace la base. */
+export const nextBid = (bid: number) => bid + Math.max(5, Math.ceil(bid * 0.05));
 
 let lasts: Set<string> | null = null;
 /** Si es un apellido del juego. En el mercado no entra texto escrito por la gente. */
@@ -43,29 +48,32 @@ function isLast(l: string): boolean {
 /** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */
 export function cardOf(was: Player, local = false): Card | null {
     const p = local ? worldly(was) : was, [first, last] = p.aka ?? [p.first, p.last];
-    if (p.leg || p.esp || !isLast(last)) return null;
-    const f = initialOf({ first });
-    return { f: /^\p{L}$/u.test(f) ? f : '', l: last, pos: p.pos, age: p.age, sk: SKILL_KEYS.map((k) => p.sk[k]), pot: p.pot, ...(p.club ? { club: p.club } : {}), ...(p.from ? { from: p.from } : {}), look: [p.look.skin, p.look.hair, p.look.style, p.look.f ?? 0] };
+    const f = initialOf({ first }), tot = p.esp === 'tots' ? totOf(p.club, { first, last }) : undefined;
+    if (p.leg || (p.esp ? !tot : !isLast(last))) return null;
+    return { f: /^\p{L}$/u.test(f) ? f : '', l: last, pos: p.pos, age: p.age, sk: SKILL_KEYS.map((k) => p.sk[k]), pot: p.pot, ...(p.club ? { club: p.club } : {}), ...(p.from ? { from: p.from } : {}), look: [p.look.skin, p.look.hair, p.look.style, p.look.f ?? 0], ...(tot ? { t: 1 as const } : {}) };
 }
 const int = (v: unknown, a: number, b: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= a && v <= b;
 const hex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 /** Una carta que llega de afuera, armada de nuevo con lo que se reconoce; null si algo no es del juego. */
 export function readCard(sport: Sport, gender: Gender, raw: unknown): Card | null {
     let c = raw as Partial<Card> | null; if (!c || typeof c !== 'object') return null;
+    // Una del equipo de la temporada tiene que ser de las que hay, y no valer menos que recién salida.
+    const tot = c.t === undefined ? undefined : c.t === 1 && sport === 'rugby' && gender === 'm' && typeof c.club === 'string' && typeof c.f === 'string' && typeof c.l === 'string' ? totOf(c.club, { first: c.f, last: c.l }) ?? null : null;
+    if (tot === null || (tot && tot.p.pos !== c.pos)) return null;
     // Una carta publicada cuando ese apellido se escribía de otra forma.
-    if (typeof c.l === 'string' && c.l.length < 60 && !isLast(c.l) && isLast(limar(c.l))) c = { ...c, l: limar(c.l) };
+    if (!tot && typeof c.l === 'string' && c.l.length < 60 && !isLast(c.l) && isLast(limar(c.l))) c = { ...c, l: limar(c.l) };
     const sk = c.sk, look = c.look, club = c.club === undefined ? undefined : typeof c.club === 'string' ? findClub(sport, c.club) ?? null : null;
-    if (typeof c.f !== 'string' || !/^\p{L}?$/u.test(c.f) || typeof c.l !== 'string' || !isLast(c.l) || !POSITIONS[sport].includes(c.pos as Pos) || !int(c.age, 16, 45) || !int(c.pot, 1, 99)) return null;
+    if (typeof c.f !== 'string' || !/^\p{L}?$/u.test(c.f) || typeof c.l !== 'string' || (!tot && !isLast(c.l)) || !POSITIONS[sport].includes(c.pos as Pos) || !int(c.age, 16, 45) || !int(c.pot, 1, 99)) return null;
     if (!Array.isArray(sk) || sk.length !== SKILL_KEYS.length || !sk.every((v) => int(v, 1, 99)) || club === null || (club && (club.gender !== gender || club.group === 'sel'))) return null;
     if ((c.from !== undefined && !(typeof c.from === 'string' && /^[A-Z]{3,5}$/.test(c.from) && known(c.from))) || !Array.isArray(look) || look.length !== 4 || !hex(look[0]) || !hex(look[1]) || !int(look[2], 0, 3) || !int(look[3], 0, 0xffffffff)) return null;
-    const out: Card = { f: c.f, l: c.l, pos: c.pos as Pos, age: c.age, sk: [...sk], pot: c.pot, ...(club ? { club: club.id } : {}), ...(c.from ? { from: c.from } : {}), look: [look[0], look[1], look[2], look[3]] };
+    const out: Card = { f: c.f, l: c.l, pos: c.pos as Pos, age: c.age, sk: [...sk], pot: c.pot, ...(club ? { club: club.id } : {}), ...(c.from ? { from: c.from } : {}), look: [look[0], look[1], look[2], look[3]], ...(tot ? { t: 1 as const } : {}) };
     return c.pot >= ovr(playerOf(out, 'x')) ? out : null;
 }
 /** El jugador de una carta, listo para jugar. */
 export function playerOf(c: Card, id: string): Player {
     // Una carta puesta en venta cuando el Super Rugby Américas estaba en Mi Club dice la franquicia: se lee con el club del que viene.
     const club = c.club && isFranchise(c.club) ? homeOf(c.club, `${c.f} ${c.l}`) : c.club;
-    return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(club ? { club } : {}), ...(c.from ? { from: c.from } : {}) };
+    return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(club ? { club } : {}), ...(c.from ? { from: c.from } : {}), ...(c.t ? { esp: 'tots' as const } : {}) };
 }
 
 /* ---------- los topes por persona: los aplica el servidor ---------- */

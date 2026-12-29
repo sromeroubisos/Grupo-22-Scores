@@ -176,6 +176,8 @@ function getUp(p: Pose0, t: number, back: boolean) {
     p.armR = all(A.armR, B.armR, C.armR) as Pose0['armR']; p.armL = all(A.armL, B.armL, C.armL) as Pose0['armL']; p.legR = all(A.legR, B.legR, C.legR) as Pose0['legR']; p.legL = all(A.legL, B.legL, C.legL) as Pose0['legL'];
 }
 /** Gestos que no tocan las piernas, y golpes que las tocan solo si va despacio. */
+/** Las manos van a la pelota apenas está bien agarrado. */
+const kPesca = (at: number) => ease((at - 0.1) / 0.2);
 const UPPER = new Set<View['anim']>(['pass', 'grab', 'sad', 'fend', 'charge', 'amague']), STROKES = new Set<View['anim']>(['swing', 'flick', 'back', 'scoop']);
 /** La pelota, para el que la espera. */
 export interface Flight { x: number; y: number; z: number; vx: number; vy: number; vz: number; holder: number; from?: number; fly?: number }
@@ -409,7 +411,7 @@ export class Crew {
         const aim = an !== 'pass' || hk ? 0 : Number.isNaN(m.aim) ? v.side * 1.2 : Math.max(-2, Math.min(2, Math.atan2(Math.sin(m.aim - v.dir), Math.cos(m.aim - v.dir))));
         const ruck = !hk && an === 'bind' && !v.how; if (ruck) this.lean(v, m, bl); else m.press = m.nudge = 0;
         // El montón entero se corre para el que empuja menos: así se ve quién lo gana, sin nada escrito.
-        const gana = ruck ? (v.hug ?? 0) * m.press : 0, corre = m.nudge + gana * 0.42;
+        const gana = ruck ? (v.hug ?? 0) * m.press : 0, manos = ruck && at0.side ? kPesca(v.at) : 0, corre = m.nudge + gana * 0.55 + manos * 0.22;
         if (ruck && corre) v = { ...v, x: v.x + Math.cos(v.dir) * corre, z: v.z + Math.sin(v.dir) * corre };
         // El motor cobra el golpe con los cuerpos a un metro: el que llega se adelanta en el dibujo para tocarlo de verdad.
         if (!hk) { this.close(v, m, dip ? prize! : null); if (m.rush[0] || m.rush[1]) v = { ...v, x: v.x + m.rush[0], z: v.z + m.rush[1] }; }
@@ -611,7 +613,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             }
         }
         if (!hk && an === 'fend') this.palm(v, m, local);
-        if (an === 'bind' && v.how > 0) this.pack(v.how - 1, v.hug, kIn); else if (an === 'bind') this.bind(v, m, world, local, kIn, c, s); if (an !== 'bind' || v.how > 0) m.gripping = false;
+        if (an === 'bind' && v.how > 0) this.pack(v.how - 1, v.hug, kIn); else if (an === 'bind') { this.bind(v, m, world, local, kIn, c, s); if (manos && bl && bl.holder < 0 && Math.hypot(bl.x - v.x, bl.z - v.z) < 1.9) for (const h of [0, 1]) { const e = h ? -1 : 1, to = local(bl.x, bl.y + 0.06, bl.z); this.reach(h, lerpV(P[CLAV[h] + 3], [to[0], to[1], to[2] + e * 0.12], manos), [-0.3, -0.4, e]); } } if (an !== 'bind' || v.how > 0) m.gripping = false;
         if (left && !armed) { this.fade(m, ARMS, LEGS, left); this.fk(); }
         if (hr === 2) {
             // La pelota va donde quedó la mano, también a mitad del fundido.

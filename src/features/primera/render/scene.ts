@@ -465,7 +465,7 @@ export const CAMERAS: CamDef[] = [
     { id: 'aerea', label: 'Aérea', hint: 'Desde arriba, para leer los espacios.', dir: [0, -1], d: 13, h: 40, ahead: 1, fov: 0.6, follow: 0.85 },
     { id: 'tele', label: 'Teleobjetivo', hint: 'De lo alto y de lejos, siguiendo la jugada con el lente.', dir: [0, -1], d: 66, h: 27, ahead: 4, fov: 0.31, follow: 0.5, alto: 22 },
 ];
-export interface CamAsk { mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean; /** De qué costado del scrum está el nueve: la cámara va atrás de él. */ nine?: number } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
+export interface CamAsk { /** «Tu jugador»: `me` es siempre el mismo, aunque la jugada esté en la otra punta. */ solo?: boolean; mode: 'tv' | 'kick' | 'set' | 'joy'; at: { x: number; z: number; dx: number; dz: number; /** Todo pasa en un metro cuadrado: más encima. */ near?: boolean; /** De qué costado del scrum está el nueve: la cámara va atrás de él. */ nine?: number } | null; /** El que hizo el try o el gol, mientras festeja. */ hero?: { x: number; z: number }; shake: number; /** El último golpe, para que la cámara y el pasto lo acusen. */ blow?: Blow; id: CamId; zoom: number; attack: number; tight: boolean; /** Tu equipo no tiene la pelota. */ defend?: boolean; /** Quién ataca en el mano a mano de hockey. */ duel?: Side; /** El jugador que manejás, para no perderlo en las patadas. */ me?: number; /** A dónde va la patada que estás apuntando. */ aim?: { x: number; z: number } | null; /** Para mirar el estadio: el ojo y el punto que mira. */ fly?: { eye: [number, number, number]; look: [number, number, number]; fov: number } }
 
 type Group = 'c' | 'n' | 's' | 'e' | 'w' | /** Los palos de cada lado: si quedan delante de la cámara se dibujan transparentes. */ 'pw' | 'pe' | /** El club alrededor: lo que va pegado al piso y lo que tiene alto. */ 'p' | 'x';
 /** Hacia afuera de la cancha, para saltear la tribuna que queda detrás de la cámara. */
@@ -763,7 +763,11 @@ export class Scene {
                 for (const v of fw[0] && !fw[1] ? [l] : [e, l]) { v[0] += dx * 0.5; v[2] += dz * 0.5 * def.follow; }
                 for (let i = 0; i < 3; i++) e[i] += (e[i] - l[i]) * wide;
             }
-            else if (me && cam.id !== 'aerea') {
+            else if (me && cam.solo) {
+                // Con uno solo para manejar, entran él y la pelota: si están lejos, la cámara se abre lo que haga falta, hasta un tope.
+                const by = framing(e as P3, l as P3, asp < 1 ? fov * 1.25 : fov, asp, [{ at: [b.x, b.y, b.z], edge: [0.8, 0.8, 0.7] }, ...[0, 2].map((y): Spot => ({ at: [me.x, y, me.z], fixed: true, edge: [0.84, 0.76, 0.66] }))], tele ? 130 : 60), out = framing(this.eye as P3, this.look as P3, this.fov, asp, [{ at: [me.x, 1, me.z], fixed: true, edge: [0.86, 0.84, 0.74] }], 0).some((v) => Math.abs(v) > 0.05);
+                for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i]; k = Math.max(k, out ? 7 : 4);
+            } else if (me && cam.id !== 'aerea') {
                 // El que manejás siempre en cuadro: si quedó atrás o a un costado de la pelota, la cámara se corre hasta agarrarlo.
                 const dx = me.x - x, dz = me.z - z, a = dx * fw[0] + dz * fw[1], c = dz * fw[0] - dx * fw[1];
                 const pitch = Math.atan2(e[1] - l[1], d + def.ahead), back = d - e[1] / Math.tan(pitch + fov / 2) - 1.5, side = Math.hypot(d + a, e[1]) * Math.tan(fov / 2) * asp * 0.82;

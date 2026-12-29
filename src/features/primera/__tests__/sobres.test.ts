@@ -7,7 +7,8 @@ import { CARDS, cardSale, draw, MAX_REPEAT, packChance, packCost, packRange, pac
 import { sound } from '../season/backup.ts';
 
 const full = (p: { first: string; last: string }) => `${p.first} ${p.last}`;
-const mine = (sport: 'rugby' | 'hockey', seed: number, gender: 'm' | 'f' = 'm') => newCareer({ sport, gender, club: { ...findClub(sport, sport === 'rugby' ? 'ar-hindu-club' : 'ar-hindu-club')! ?? findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed });
+/** Con los clubes en su nivel de siempre, que es el de las cartas: lo que suben o bajan en cada partida no las toca. */
+const mine = (sport: 'rugby' | 'hockey', seed: number, gender: 'm' | 'f' = 'm'): Career => ({ ...newCareer({ sport, gender, club: { ...findClub(sport, sport === 'rugby' ? 'ar-hindu-club' : 'ar-hindu-club')! ?? findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), adj: {} });
 const rich = (c: Career): Career => ({ ...c, credits: 1e6, ut: { ...c.ut!, own: { basico: 9, bronce: 9, plata: 9, oro: 9, platino: 9 } } });
 
 test('las cartas salen de los planteles: cada uno juega hoy en el club que dice, con esa valoración', () => {

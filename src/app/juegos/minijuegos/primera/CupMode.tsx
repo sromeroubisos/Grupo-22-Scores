@@ -20,6 +20,7 @@ import { CallSheet, NationalTeam } from './Callup';
 import CuposTable, { CuposHelp } from './Cupos';
 import { useBorrar } from './Borrar';
 import NewCopa from './CopaPropia';
+import { EmblemMark } from './emblem';
 import CupWon, { Trophy } from './CupWon';
 import { ediciones } from './Ediciones';
 import { EditLeague } from './LeagueMode';
@@ -80,19 +81,22 @@ const GENDERS = [{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }
 interface NewProps { sport: Sport; prefs: Prefs; full: boolean; onPrefs: (p: Prefs) => void; onCreate: (c: Cup) => void; onBack: () => void }
 
 function NewQuickCup({ sport, mio, own, prefs, full, onPrefs, onCreate, onBack, onMake }: NewProps & { /** El de Mi Club, con su plantel. */ mio?: Club; own: Club[]; /** Abre el armado de una copa propia. */ onMake?: () => void }) {
-    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [me, setMe] = useState<Club | null>(null), [comp, setComp] = useState('relampago'), [places, setPlaces] = useState(false), [entra, setEntra] = useState<ReturnType<typeof cupEntry> | null>(null);
-    const list = clubCups(sport, gender), k = list.find((q) => q.id === comp), pick = (id: string) => { setComp(id); setMe(null); };
+    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [me, setMe] = useState<Club | null>(null), [comp, setComp] = useState<string | null>(null), [places, setPlaces] = useState(false), [entra, setEntra] = useState<ReturnType<typeof cupEntry> | null>(null);
+    const list = clubCups(sport, gender), k = list.find((q) => q.id === comp), pick = (id: string | null) => pasar(() => { setComp(id); setMe(null); }, id === null);
+    useBack(comp && !places && !entra ? () => pick(null) : null);
     // El que no está clasificado entra por otro: se elige al empezar, con el más flojo primero.
     const start = (out?: string) => me && onCreate(newCup({ mode: 'relampago', comp: k?.id, out, sport, gender, me, difficulty: prefs.difficulty, seconds: prefs.seconds, seed: seedNow() }));
     const go = () => { const e = me && k ? cupEntry({ mode: 'relampago', comp: k.id, sport, gender, me, difficulty: 'normal', seconds: 240, seed: 1 }) : null; if (e?.sale) setEntra(e); else start(); };
-    // Son más de veinte: primero quiénes la juegan y después cuál.
-    const zones = list.length > 6 ? ['Mundo', ...new Set(list.flatMap((q) => (q.zone ? [q.zone as string] : [])))] : [], zone = k?.zone ?? 'Mundo', here = zones.length ? list.filter((q) => (q.zone ?? 'Mundo') === zone) : list;
+    // Son más de veinte: todas a la vista, y después el club. Las del mundo van primero y las de un país al final.
+    if (!comp) { const zones = ['Mundo', ...new Set(list.flatMap((q) => (q.zone ? [q.zone as string] : [])).sort((a, b) => Number(a === 'De un país') - Number(b === 'De un país')))], todas = [{ id: 'relampago', name: 'Copa relámpago', zone: 'Mundo', n: 8 }, ...zones.flatMap((z) => list.filter((q) => (q.zone ?? 'Mundo') === z).map((q) => ({ id: q.id, name: q.name, zone: z, n: q.teams?.length ?? 0 })))];
+        return <section className={s.quick}>
+            <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>¿Qué copa jugás?</h2>{onMake && <button type="button" className={s.alt} onClick={onMake}>Armar tu copa</button>}</header>
+            <div className={s.setup}><Stepper label="Rama" value={gender} onChange={(g) => setGender(g as Gender)} options={GENDERS} /><p className={s.note}>Todas se juegan con cualquier club, aunque no esté clasificado.</p></div>
+            <div className={s.picker} data-tall><ul className={m.zones} aria-label="Copas">{todas.map((q) => <li key={q.id}><button type="button" onClick={() => pick(q.id)}><EmblemMark emblem={emblemOf({ sport, name: q.name, zone: q.zone })} size={44} /><span><strong>{q.name}</strong><small>{q.zone}{q.n > 0 && ` · ${q.n} clubes`}</small></span></button></li>)}</ul></div>
+        </section>; }
     return <section className={s.quick}>
-        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Copas</h2>{onMake && <button type="button" className={s.alt} onClick={onMake}>Armar tu copa</button>}</header>
+        <header className={s.bar}><button type="button" className={s.back} onClick={() => pick(null)}>Volver</button><h2>{k?.name ?? 'Copa relámpago'}</h2></header>
         <div className={s.setup}>
-            <Pair on={zones.length > 0}><Stepper label="Rama" value={gender} onChange={(g) => { setGender(g as Gender); pick('relampago'); }} options={GENDERS} />
-                {zones.length > 0 && <Stepper label="Zona" value={zone} onChange={(z) => pick(z === 'Mundo' ? 'relampago' : list.find((q) => q.zone === z)!.id)} options={zones.map((z) => ({ id: z, label: z }))} />}</Pair>
-            <Stepper label="Torneo" value={comp} onChange={pick} options={[...(zone === 'Mundo' ? [{ id: 'relampago', label: 'Copa relámpago' }] : []), ...here.map((q) => ({ id: q.id, label: q.name }))]} />
             <MatchPrefs sport={sport} prefs={prefs} onChange={onPrefs} />
             {k && sideOf(k.id) && <button type="button" className={s.alt} onClick={() => setPlaces(true)}>Ver los cupos de cada país</button>}
             <p className={s.note}>{k ? `${k.hint} Podés jugarla con cualquier club, aunque no esté clasificado.` : 'Ocho equipos de tu nivel. Si perdés, se terminó.'}</p>

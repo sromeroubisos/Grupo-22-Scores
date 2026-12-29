@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findClub, nameOf, ovr, STARTERS, type Sport } from '../data/model.ts';
+import { findClub, nameOf, ovr, POSITIONS, STARTERS, type Sport } from '../data/model.ts';
 import { LEAGUES } from '../data/leagues.ts';
-import { ALTAS, dejan, proxima, queSiga, salidas, sumarBlock, sumarse, tope } from '../season/acercan.ts';
+import { ALTAS, dejan, proxima, puestosDe, queSiga, salidas, sumarBlock, sumarse, tope } from '../season/acercan.ts';
 import { sound } from '../season/backup.ts';
 import { advance, autoLineup, buy, canChoose, conContrato, decide, expiring, letGo, newCareer, nextMatch, nextSeason, raise, riseBlock, sell, setPago, simulateMine, youthOf, type Career } from '../season/club.ts';
 
@@ -61,3 +61,10 @@ test('se sube a cuatro juveniles a mano, sin ficha y desde los 18', () => {
     const last = c.squad[c.squad.length - 1]; assert.ok(ovr(last) > 0); assert.ok(letGo(c, last.id).squad.length <= c.squad.length);
 });
 test('una copia rota no entra', () => { const c = nuevo('rugby', 3); assert.ok(sound(c)); assert.ok(!sound({ ...c, am: { ...c.am!, who: { nadie: { k: 'amigo', why: '' } } } })); assert.ok(!sound({ ...c, pago: 'x' as 'am' })); });
+test('los que se acercan van rotando de puesto: pasan todos antes de repetir', () => {
+    for (const sport of ['rugby', 'hockey'] as const) for (const seed of [3, 8, 21]) {
+        const c = nuevo(sport, seed), all = POSITIONS[sport], seen = new Map<string, number>(); let n = 0;
+        for (let t = 0; t < all.length * 2; t++) { const l = puestosDe(c, t); assert.equal(new Set(l).size, 3); for (const q of l) { seen.set(q, (seen.get(q) ?? 0) + 1); n++; } }
+        for (const q of all) assert.ok((seen.get(q) ?? 0) >= (n / all.length) * 0.5, `${sport} ${seed} ${q} ${seen.get(q)}`);
+    }
+});

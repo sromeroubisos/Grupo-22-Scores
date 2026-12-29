@@ -58,7 +58,7 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
     const tiers = c.real!.tiers.flatMap((_, i) => (c.divs[i].length ? [i] : []));
     if (making) return <div className={n.over}><DivisionEditor sport={c.sport} taller={taller} near={{ zone: c.real!.zone, gender: c.gender, only: tierIds }} onMade={(d) => onChange(planDivision(c, d))} onBack={() => pasar(() => setMaking(false), true)} /></div>;
     if (picking) return <div className={n.over}><PickSquad name={picking.name} kit={picking.kit} land={picking.land ?? 'ARG'} rivals={[...here, ...q.add]} go="Sumarlo al torneo" onDone={(l) => pasar(() => { setSquads({ ...squads, [picking.id]: l }); add(picking.id); setPicking(null); })} onBack={() => pasar(() => setPicking(null), true)} /></div>;
-    return <div className={s.cols}>
+    return <><div className={s.cols}>
         <div className={s.stack}>
             <div><h3>Formato: {name}</h3>
                 {open ? <div className={n.form}>
@@ -73,14 +73,13 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
                     {q.up !== null && <Stepper label="Ascienden" value={String(q.up)} onChange={(v) => put({ up: Number(v) })} options={[0, 1, 2, 3].map((x) => ({ id: String(x), label: x ? String(x) : 'Nadie' }))} />}
                     {q.down !== null && <Stepper label="Descienden" value={String(q.down)} onChange={(v) => put({ down: Number(v) })} options={[0, 1, 2, 3].map((x) => ({ id: String(x), label: x ? String(x) : 'Nadie' }))} />}
                     {(['cup', 'inter'] as const).map((k) => <CopaField key={k} kind={k} sport={c.sport} league={{ id: was.league, zone: c.real!.zone, gender: c.gender, clubs: ids }} from={was[k] ? null : was.from[k]} value={q[k]} onChange={(x) => put({ [k]: x })} />)}
-                    <div className={s.actions}><button type="button" className={s.go} disabled={!dirty || few || !!bad} onClick={save}>{bad ?? (few ? `Hacen falta ${MIN} clubes` : dirty ? 'Guardar los cambios' : 'Sin cambios')}</button>{dirty && <button type="button" className={s.alt} onClick={() => { setQ(was); setEra(''); setSaid(''); }}>Deshacer</button>}</div>
-                    <p className={s.note} role="status">{said || (c.real!.edit ? `Hay cambios guardados para la temporada ${c.season + 1}.` : '')}</p>
+                    {c.real!.edit && <p className={s.note}>{`Hay cambios guardados para la temporada ${c.season + 1}.`}</p>}
                 </div> : <p className={s.note}>{c.closed ? `Terminó la temporada. Cuando empieces la ${c.season + 1} vas a poder cambiar el formato antes de la primera fecha.` : 'Este torneo se juega en dos etapas, según los reglamentos de la región. El formato es fijo.'}</p>}
             </div>
             {open && <div className={n.form}><h3>Divisiones de esta liga</h3><p className={s.note}>Colgá de esta pirámide una división tuya, con los clubes que quieras, y dale una copa en común con otra liga.</p>
                 {mine.length > 0 && <ul className={n.rows}>{mine.map(row)}</ul>}
                 <div className={s.actions}><button type="button" className={s.alt} onClick={() => pasar(() => setMaking(true))}>Crear una división</button>{c.real!.tiers.length > 1 && <button type="button" className={s.alt} disabled={!canMove(c)} onClick={() => setMoving(c.divs)}>{canMove(c) ? 'Mover clubes de división' : 'Mover clubes: antes de la primera fecha'}</button>}</div></div>}
-            {canPath(c) && <div><h3>Copas</h3><Plans sport={c.sport} plans={plansOf(c)} value={can} onChange={(p) => onChange(setPath(c, p))} /><p className={s.note}>Las copas se cambian de un año para el otro.</p></div>}
+            {canPath(c) && <div><h3>Copas</h3><Plans sport={c.sport} plans={plansOf(c)} value={can} onChange={(p) => { onChange(setPath(c, p)); setSaid(`Guardado. Cambia en la temporada ${c.season + 1}.`); }} /><p className={s.note}>Las copas se cambian de un año para el otro.</p></div>}
             {canDraft(c) && <div><h3>Draft</h3><Stepper label="Draft al final del año" value={c.draft?.on ? 'si' : 'no'} onChange={(v) => onChange(setDraft(c, v === 'si'))} options={[{ id: 'no', label: 'No' }, { id: 'si', label: 'Sí' }]} /><p className={s.note}>Al terminar la temporada, los equipos eligen por turno a los mejores jóvenes, en {DRAFT_ROUNDS} vueltas. Arranca el que salió último.</p></div>}
         </div>
         {open && <div><h3>Clubes: {size}</h3><p className={s.note}>Tocá uno para sacarlo del torneo. {c.real!.tiers.length > 1 ? 'El que sacás deja de jugar en la pirámide.' : ''}</p>
@@ -94,5 +93,8 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
         {moving && <Sheet wide title="Mover clubes de división" onClose={() => setMoving(null)}><Reparto min={MIN} max={MAX_DIVISION} fixed={[ME]} groups={tiers.map((i) => ({ name: c.real!.tiers[i].name, ids: moving[i] }))} club={(id) => clubOf(c, id)} hint="Tocá un club y después la división a la que va. El tuyo no se mueve." onChange={(g) => setMoving(moving.map((d, i) => (tiers.includes(i) ? g[tiers.indexOf(i)].ids : d)))} />
             <div className={s.actions}><button type="button" className={s.go} disabled={JSON.stringify(moving) === JSON.stringify(c.divs)} onClick={() => { const o = moveClubs(c, moving); onChange(o); setQ(shapeOfTour(o)); setMoving(null); setSaid('Guardado. Ya se juega así.'); }}>Guardar las divisiones</button></div></Sheet>}
         {ask && <Confirm title={`El plantel de ${ask.name}`} text="En el Super Rugby Américas, las franquicias se arman con jugadores de los clubes de su región. También puede entrar con los que ya tiene, que son inventados." yes="Elegir por región" no="Con los que tiene" onYes={() => pasar(() => { setPicking(ask); setAsk(null); })} onNo={() => { add(ask.id); setAsk(null); }} onClose={() => setAsk(null)} />}
-    </div>;
+    </div>
+        {/* Siempre a la vista: el formulario es largo y el botón de guardar quedaba abajo de todo. */}
+        {open && (dirty || said) && <div className={n.guardar}>{said && <p role="status">{said}</p>}{dirty && <><button type="button" className={s.alt} onClick={() => { setQ(was); setEra(''); setSaid(''); }}>Deshacer</button><button type="button" className={s.go} disabled={few || !!bad} onClick={save}>{bad ?? (few ? `Hacen falta ${MIN} clubes` : 'Guardar los cambios')}</button></>}</div>}
+    </>;
 }

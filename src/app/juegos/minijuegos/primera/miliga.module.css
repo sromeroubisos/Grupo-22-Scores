@@ -1,0 +1,7 @@
+/* «Armá tu liga»: qué ligas se juntan y cómo quedan las divisiones. */
+.ligas button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--gold); }
+.divs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.divs button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; text-align: left; color: inherit; background: var(--card); border: 0; border-radius: 10px; }
+.divs strong { flex: 1 0 92px; font-size: 16px; } .divs small { flex: none; font-size: 14px; color: var(--dim); }
+.divs span { min-width: 0; height: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; overflow: hidden; }
+

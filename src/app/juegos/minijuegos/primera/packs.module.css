@@ -16,6 +16,8 @@
 :is(.front, .halo)[data-tier='figura'] { --c: #38a8e8; --c2: #2496d8; --k: #06142e; --e: #ffe14d; --t: #ffe14d; --pie: #0a2a55; }
 /* El regalo de Navidad: rojo, con copos y nieve sobre el pie. El equipo de la semana: negro y amarillo. */
 :is(.front, .halo)[data-tier='navidad'] { --c: #c4202e; --c2: #a81824; --k: #fff; --e: #fff; --t: #ffd9dc; --pie: #7d0f1a; }
+:is(.front, .halo)[data-tier='tots'] { --c: #06382f; --c2: #0c5445; --k: #8dffd4; --e: #35e6a8; --t: #8dffd4; --pie: #03201b; } .halo[data-tier='tots'] { --c: #35e6a8; }
+.art[data-p='tots'], .full [data-p='tots'] { --c: #06382f; --c2: #0c5445; --k: #8dffd4; }
 :is(.front, .halo)[data-tier='semana'] { --c: #16181b; --c2: #26292e; --k: #ffe14d; --e: #ffe14d; --t: #ffe14d; --pie: #000; } .halo[data-tier='semana'] { --c: #ffe14d; }
 
 .full { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); color: #fff; user-select: none; -webkit-user-select: none;
@@ -38,13 +40,13 @@
 /* El puntaje va escrito en la carta, como en la grande, pero a un tamaño que se lea en el celular. */
 .vale { position: absolute; top: 9%; left: 8%; font-size: max(13px, calc(var(--w) * .34)); font-weight: 900; line-height: 1; letter-spacing: -.05em; color: var(--k); } .vale[data-off] { color: #a80f1c; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 1px; }
 /* Sobre los fondos oscuros o de color, el rojo no se lee. */
-.chica:is([data-tier='mejor'], [data-tier='semana'], [data-tier='platino']) .vale[data-off] { color: #ff9aa4; } .chica[data-tier='navidad'] .vale[data-off] { color: #ffe14d; } .chica[data-tier='figura'] .vale[data-off] { color: #6d0612; }
+.chica:is([data-tier='mejor'], [data-tier='semana'], [data-tier='platino'], [data-tier='tots']) .vale[data-off] { color: #ff9aa4; } .chica[data-tier='navidad'] .vale[data-off] { color: #ffe14d; } .chica[data-tier='figura'] .vale[data-off] { color: #6d0612; }
 /* De qué club viene: un rótulo blanco sobre la foto, arriba del nombre. */
 .from { position: absolute; inset: auto 7% 32%; display: grid; justify-items: center; } .from > span { max-width: 100%; padding: .32em .7em .36em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .075em; font-weight: 900; line-height: 1; letter-spacing: -.01em; background: #fff; color: #14201b; border-radius: .3em; } .from > span[data-long] { white-space: normal; text-wrap: balance; text-align: center; font-size: .062em; line-height: 1.08; }
 /* Sobre el blanco de una leyenda, el rótulo va dorado y la bandera lleva borde. */
 .front[data-tier='leyenda'] .from > span { background: var(--pie); color: var(--nombre); } .front[data-tier='leyenda'] .crest img { box-shadow: 0 0 0 1px rgba(31, 23, 0, .3); }
 /* Sobre el rojo de Navidad y el negro de la semana, el rótulo toma el color de la carta. */
-.front[data-tier='navidad'] .from > span { color: #b3202c; } .front[data-tier='semana'] .from > span { background: var(--e); }
+.front[data-tier='navidad'] .from > span { color: #b3202c; } .front:is([data-tier='semana'], [data-tier='tots']) .from > span { background: var(--e); }
 /* Uno que ya tenés: lo dice donde iría el puesto. */
 .name small[data-rep] { padding: .2em .7em .26em; background: #ffe14d; color: #14201b; border-radius: .3em; }
 .name { position: absolute; inset: 72.5% 4% auto; display: grid; justify-items: center; text-align: center; color: var(--nombre, #fff); } .name b { max-width: 100%; font-size: .16em; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .name b[data-long] { font-size: .115em; line-height: 1.35; } .name small { white-space: nowrap; margin-top: .15em; font-size: .066em; font-weight: 800; color: var(--t); }
@@ -94,8 +96,13 @@
 .shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .shop li { display: grid; grid-template-columns: clamp(76px, 34%, 150px) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; background: var(--card); border-radius: 12px; } .shop li > div { display: grid; gap: 7px; }
 .shop[data-n='todos'] { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-.shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; } .shop small b { display: block; margin-top: 3px; font-size: 15px; font-weight: 800; }
+.shop strong { font-size: 19px; font-weight: 900; line-height: 1.1; } .shop small { font-size: 14px; line-height: 1.3; } .shop b { font-size: 15px; font-weight: 800; }
 @container (max-width: 760px) { .shop { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } }
 @container (max-width: 900px) { .shop li { grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 10px; } }
+/* Lo comprado y el álbum, y a la derecha las leyendas o el sobre abierto: un renglón. */
+.cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; } .cabeza p { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; } .cabeza button { flex: none; padding: 0 18px; }
+/* En el celular van todos en una fila, parados, para que no haga falta bajar. */
+@container (max-height: 460px) { .cabeza { gap: 10px; margin-bottom: 4px; } .cabeza p { font-size: 13px; } .cabeza button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+    .shop, .shop[data-n='todos'] { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; } .shop li { display: flex; flex-direction: column; gap: 3px; padding: 5px 6px; text-align: center; } .shop li > svg { width: auto; height: clamp(34px, 11cqh, 84px); } .shop li > div { width: 100%; flex: 1; gap: 1px; align-content: end; } .shop strong { font-size: 14px; } .shop :is(small, b) { font-size: 12px; line-height: 1.2; } .shop small[data-mas] { display: none; } .shop.shop.shop li > div > button { min-height: 36px; margin-top: 3px; padding: 0 4px; font-size: 13px; line-height: 1.1; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .shop svg { transition: transform .18s ease-out; } .shop li:hover svg { transform: translateY(-3px) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .pack, .halo, .full { animation: none; } .full[data-step='elegir'] .card { transition: none; } }

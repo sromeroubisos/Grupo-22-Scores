@@ -5,7 +5,7 @@ import { SIDEWAYS } from './entrada';
 import { sheetOf, tallySide } from '@/features/primera/season/scorers';
 import type { Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
-import { dibujo, PATTERNS, tercero, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
+import { conDibujo, dibujo, PATTERNS, tercero, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
 import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
 import { contrast } from '@/features/primera/render/figure';
@@ -163,7 +163,7 @@ export function KitColors({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => v
 }
 export function KitFields({ kit, onChange }: { kit: Kit; onChange: (k: Kit) => void }) {
     return <div className={s.kit}>
-        <Radio label="Diseño" value={kit.pattern} onChange={(v) => onChange({ ...kit, pattern: v as Pattern })} options={PATTERNS} />
+        <Radio label="Diseño" value={dibujo(kit)} onChange={(v) => onChange(conDibujo(kit, v as Pattern))} options={PATTERNS} />
         <KitColors kit={kit} onChange={onChange} />
     </div>;
 }

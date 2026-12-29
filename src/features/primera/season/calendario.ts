@@ -4,7 +4,8 @@
  */
 import { contiGames, GROUP_DAYS } from './continental.ts';
 import { comunGames, groupDays, type Comun } from './comun.ts';
-import { leido, advance, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, rounds, sharedName, simulateMine, type Career } from './club.ts';
+import { REPECHAJE } from './mundial.ts';
+import { leido, advance, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, porMundial, rounds, sharedName, simulateMine, type Career } from './club.ts';
 import { DILEMMAS } from './decisions.ts';
 import { fixture, winnerOf, type Result } from './league.ts';
 import { mails } from './ojeo.ts';
@@ -61,7 +62,7 @@ function porElMundo(c: Career): Salio[] {
         return { torneo: t, ronda: p.r, rival: p.vs[0], ...(g ? { local: g.h === ME } : grupo ? {} : { local: n === 0 }), my, his, como: my > his ? 'G' : my < his ? 'P' : grupo ? 'E' : p.ok ? 'G' : 'P' };
     }));
 }
-const torneoDe = (c: Career, k: Fecha['k']) => (k === 'liga' ? leagueName(c) : k === 'local' || k === 'inter' ? sharedName(c, k) : k === 'conti' ? contiName(c) : k === 'campeones' ? extraName(c) : k === 'ascenso' ? 'Playoff por el ascenso' : k === 'reclas' ? 'Reclasificación' : c.real ? 'Playoffs' : cupName(c));
+const torneoDe = (c: Career, k: Fecha['k']) => (k === 'liga' ? leagueName(c) : k === 'local' || k === 'inter' ? sharedName(c, k) : k === 'conti' ? contiName(c) : k === 'campeones' ? extraName(c) : k === 'ascenso' ? (porMundial(c) ? REPECHAJE : 'Playoff por el ascenso') : k === 'reclas' ? 'Reclasificación' : c.real ? 'Playoffs' : cupName(c));
 /** Ya no hay nada propio por jugar en ese torneo. */
 const afuera = (c: Career, k: Fecha['k']) => !!(k === 'local' || k === 'inter' ? !c[k] || c[k]?.out : k === 'conti' ? !c.conti || c.conti.out || !c.conti.groups.some((g) => g.includes(ME)) : k === 'campeones' ? !c.champs || c.champs.out : k === 'copa' ? c.cup.out : k === 'ascenso' ? c.asc?.out : false);
 /** Pasa directo a la ronda siguiente. */

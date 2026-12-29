@@ -80,3 +80,16 @@ test('en las patadas, el que manejás está siempre en pantalla: con todas las c
     }
     assert.deepEqual(bad, []);
 });
+test('con uno solo para manejar, entran él y la pelota: el wing no queda afuera cuando se juega del otro lado', () => {
+    const bad: string[] = [];
+    for (const slot of [0, 10, 14]) {
+        const id = A.players[slot].id, m = new RugbyMatch(A, B, { seed: 11 + slot, seconds: 90, difficulty: 'normal', human: 0, mio: { team: 0, id } }), i = emptyInput(), l: { f: Frame; cam: Omit<CamAsk, 'id'>; since: number }[] = []; let was: Frame | null = null, since = 0;
+        for (let k = 0; k < 60 * 80 && !m.over; k++) { if (m.phase === 'half') m.resume(); m.step(i); const f = snap(m), cut = !!was && moved(was, f), u = m.mio; was = f; since = cut || !u || m.cam !== 'tv' ? 0 : since + 1; l.push({ f, since, cam: { mode: m.cam, at: m.camAt, shake: 0, zoom: 1, attack: m.att(0), tight: false, me: u?.i ?? -1, solo: true, defend: m.poss !== 0 } }); }
+        for (const def of CAMERAS.filter((c) => c.id !== 'aerea')) for (const [name, w, h] of SCREENS) {
+            const eye = lens(w, h); let n = 0, yo = 0, ball = 0;
+            l.forEach((q, k) => { const VP = eye(q.f, { ...q.cam, id: def.id }, k / 60), me = q.f.views.find((v) => v.i === q.cam.me); if (!me || q.since < GRACE) return; n++; const en = ([x, y, z]: P3) => { const p = seen(VP, [x, y, z]); return p.w > 0 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1; }; if (en([me.x, 1, me.z])) yo++; if (en([q.f.ball.x, q.f.ball.y, q.f.ball.z])) ball++; });
+            assert.ok(n > 600, `${n}`); if (yo / n < (w > h ? 0.975 : 0.88)) bad.push(`${slot + 1} ${def.id} ${name}: se lo ve ${(100 * yo / n).toFixed(1)}%`); if (w > h && ball / n < 0.94) bad.push(`${slot + 1} ${def.id} ${name}: la pelota ${(100 * ball / n).toFixed(1)}%`);
+        }
+    }
+    assert.deepEqual(bad, []);
+});

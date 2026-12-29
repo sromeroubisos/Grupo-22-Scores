@@ -2,6 +2,7 @@
 'use client';
 
 import { logroLabel, logroOf } from '@/features/primera/data/logros';
+import { totOf } from '@/features/primera/data/tots';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Esp, type Player } from '@/features/primera/data/model';
@@ -38,7 +39,7 @@ export function PackArt({ pack, sport }: { pack: Pack | 'navidad'; sport: string
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
 /** Lo que dice el pie de una carta especial, al lado del puesto: el color solo no alcanza. */
-const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · Semana' };
+const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · Semana', tots: ' · TOTS' };
 /** El país de una leyenda: en su carta va la camiseta de su selección. */
 export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
 /** De quién es la carta: sirve la partida entera. */
@@ -51,7 +52,7 @@ const COPOS_CHICA = [[158, 48, 26], [32, 150, 22], [184, 112, 17]].map(([x, y, r
 /** La nieve que se junta sobre el pie. */
 const NIEVE = 'M0 188Q14 180 30 187T62 186T98 188T132 185T168 188T200 185V197Q184 203 170 197T138 198T104 197T70 200T36 197T0 199Z';
 /** El dibujo del fondo, uno por cada diseño. Es el mismo en la carta grande y en la chica, donde los copos van menos y más gruesos para que se distingan. */
-const Fondo = ({ de, chica }: { de: string; chica?: boolean }) => <>{de === 'navidad' ? <path d={chica ? COPOS_CHICA : COPOS} fill="none" stroke="#fff" strokeWidth={chica ? 6 : 2.2} strokeLinecap="round" /> : de === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : de === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : de === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />) : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</>;
+const Fondo = ({ de, chica }: { de: string; chica?: boolean }) => <>{de === 'navidad' ? <path d={chica ? COPOS_CHICA : COPOS} fill="none" stroke="#fff" strokeWidth={chica ? 6 : 2.2} strokeLinecap="round" /> : de === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : de === 'tots' ? [96, 74, 52, 30].map((r, i) => <path key={r} d={`M100 ${96 - r}L${100 + r} 96 100 ${96 + r} ${100 - r} 96Z`} fill={i % 2 ? 'var(--c)' : 'var(--c2)'} />) : de === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : de === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />) : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</>;
 /** El color del pie y su borde: la nieve en Navidad, una línea en las otras. */
 const Pie = ({ de }: { de: string }) => <><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" />{de === 'navidad' ? <path d={NIEVE} fill="#fff" /> : <path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" />}</>;
 /** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda y las especiales tienen el suyo. */
@@ -157,7 +158,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
     // Al plantel van de la más floja a la mejor: la buena se guarda última.
     const keep = () => ir('plantel', left.slice().sort((a, b) => ovr(a) - ovr(b)), onKeep), cobra = vuelo ? vuelo.pay.slice(0, llegan).reduce((a, q) => a + q, 0) : 0;
     const key = (e: React.KeyboardEvent) => { if (e.key !== 'Tab') return; const q = [...host.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], a = q[0], z = q[q.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
-    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" data-vuela={vuelo?.a} aria-label={`Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : vuelo ? () => ya.current?.() : undefined}>
+    return <div ref={host} className={g.full} data-step={step} role="dialog" aria-modal="true" data-vuela={vuelo?.a} aria-label={open.pack === 'tots' ? 'Sobre TOTS' : `Sobre ${TIERS[c.sport].find((q) => q.id === open.pack)?.name ?? ''}`} onKeyDown={key} onClick={step === 'abre' ? skip : vuelo ? () => ya.current?.() : undefined}>
         <div ref={stage} className={g.stage}>
             {best && <i className={g.halo} data-tier={cardTier(l[0], see(ovr(l[0])), c.sport).id} data-live={!done || undefined} aria-hidden="true" />}
             {l.map((q, i) => <button key={q.id} ref={(b) => { items.current[i] = b; }} type="button" className={g.card} disabled={!done} aria-hidden={!done || undefined} data-va={vuelo?.at.includes(i) || undefined} aria-pressed={done && q.id === p.id} aria-label={`${nameOf(q)}, ${POS_LABEL[q.pos]}, ${see(ovr(q))}, ${cardTier(q, see(ovr(q)), c.sport).label}`} onClick={() => { if (vuelo) return; setSure(null); setOn(q.id); }}><PlayerCard c={c} p={q} rep={rep(q.id)} /><Back pack={open.pack} />{!i && fresh && best && <Brillo />}</button>)}
@@ -172,7 +173,7 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onList, on
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltear</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp === 'mejor' ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : p.esp === 'tots' ? `Equipo de la temporada: ${totOf(p.club, p)?.of ?? '2026'}. ` : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure === 'una' ? ir('venta', [p], () => onSell(p.id)) : setSure('una'))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {(mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!why || !!vuelo} onClick={keep}>{why ?? (left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo')}</button></>}
         </div>

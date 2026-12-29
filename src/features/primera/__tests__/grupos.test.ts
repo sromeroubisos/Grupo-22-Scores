@@ -19,7 +19,7 @@ const fallen = (zona: number, seed: number): Career => { const c = nextSeason(se
 /** Una partida como las de antes: cinco divisiones de diez, salteadas, y el club en la que se diga. */
 const older = (div: number, seed = 5, dev?: { clubs: string[]; here: boolean }): Career => {
     const c = club(0, seed, dev), l = clubsOf('rugby', 'm', 'ar').map((q) => q.id), nac = [0, 40, 80, 120, 160].map((i) => l.slice(i, i + 10)), own = c.dev === undefined ? [] : [c.divs[c.dev]]; if (!dev?.here) nac[div][9] = ME;
-    const o: Career = { ...c, divs: [...nac, ...own], div: dev?.here ? 5 : div, cal: c.cal.filter((d) => d.k !== 'ascenso') }; delete o.reg; delete o.zona; if (own.length) o.dev = 5; return o;
+    const o: Career = { ...c, divs: [...nac, ...own], div: dev?.here ? 5 : div, cal: c.cal.filter((d) => d.k !== 'ascenso') }; delete o.reg; delete o.zona; delete o.mun; delete o.mundo; o.cont = []; o.adj = {}; if (own.length) o.dev = 5; return o;
 };
 /** Cinco divisiones de diez y dos categorías de diez grupos de diez, sin repetidos y cada uno en su región. */
 const whole = (c: Career) => {
@@ -122,6 +122,6 @@ test('las partidas guardadas de verdad pasan sin perder nada', () => {
     }
 });
 test('las otras ligas muestran los grupos, sin contar el propio', () => {
-    const c = fallen(2, 7), l = others(c).filter((t) => t.group === 'tuya'); assert.equal(l.filter((t) => t.tier < 5).length, 5); assert.equal(l.filter((t) => t.tier === 5).length, 10); assert.equal(l.filter((t) => t.tier === 6).length, 9); assert.equal(new Set(l.map((t) => t.id)).size, l.length);
+    const c = fallen(2, 7), l = others(c).filter((t) => t.group === 'tuya'); assert.equal(l.filter((t) => t.tier >= 0 && t.tier < 5).length, 5); assert.equal(l.filter((t) => t.tier < 0).length, 1, 'la Liga Mundial'); assert.equal(l.filter((t) => t.tier === 5).length, 10); assert.equal(l.filter((t) => t.tier === 6).length, 9); assert.equal(new Set(l.map((t) => t.id)).size, l.length);
     assert.ok(!l.some((t) => t.ids.includes(ME))); assert.ok(l.every((t) => t.rows.length === 10))
 });
