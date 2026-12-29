@@ -3,8 +3,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { keepCards, packable, totsFor, openPack, packBlock, sellPack, shopOf, type Career } from '@/features/primera/season/club';
-import { ALBUM_STEP, MAX_PACKS, packCost, packRange, packsFor, TOTS_PACK, totsEvery, type Pack } from '@/features/primera/season/packs';
-import { listCard, quickCard, trOf } from '@/features/primera/season/traspasos';
+import { ALBUM_STEP, packCost, packRange, packsFor, TOTS_PACK, totsEvery, type Pack } from '@/features/primera/season/packs';
+import { cambiar, listCard, quickCard, trOf } from '@/features/primera/season/traspasos';
 import { LEGENDS } from '@/features/primera/data/legends';
 import { LegendList, legendsIn } from './IconFin';
 import PackOpening, { onTop, PackArt } from './PackOpening';
@@ -23,9 +23,9 @@ export default function ClubPacks({ c, red, onChange }: { c: Career; red: Mercad
     /** Un sobre: qué trae, cuánto cuesta y el botón. */
     const uno = ({ id, label, de, mas }: { id: Pack; label: string; de: string; mas?: ReactNode }) => { const own = ut.own[id] ?? 0, why = packBlock(c, id); return <li key={id} data-tots={id === 'tots' || undefined}><PackArt pack={id} sport={c.sport} /><div><strong>{label}{own > 0 && ` · tenés ${own}`}</strong><small>{de}</small>{mas}<b>{packCost(id, shop).toLocaleString('es-AR')} créditos</b><button type="button" className={own > 0 && !why ? s.go : s.alt} disabled={!!why} onClick={() => { setGot(''); setShow('nuevo'); onChange(openPack(c, id)); }}>{why ?? (own > 0 ? 'Abrir' : 'Comprar')}</button></div></li>; };
     return <>
-        {ut.open && show && onTop(<PackOpening c={c} fresh={show === 'nuevo'} said={got} onLater={() => { setShow(null); setGot(''); }} onKeep={() => shut(keepCards(c))} onSellAll={() => shut(sellPack(c))} onSell={(id) => out(quickCard(c, id))} onList={(id) => { out(listCard(c, id)); setAsk(id); }} />)}
+        {ut.open && show && onTop(<PackOpening c={c} fresh={show === 'nuevo'} said={got} onLater={() => { setShow(null); setGot(''); }} onKeep={() => shut(keepCards(c))} onSellAll={() => shut(sellPack(c))} onSell={(id) => out(quickCard(c, id))} onSwap={(id) => { setGot(''); onChange(cambiar(c, id)); }} onList={(id) => { out(listCard(c, id)); setAsk(id); }} />)}
         {ask && trOf(c).list.some((q) => q.p.id === ask) && onTop(<div className={g.over}><Ponerle c={c} pid={ask} red={red} onChange={onChange} onClose={(said) => { setAsk(null); if (said) setGot(said); }} /></div>)}
-        <div className={g.cabeza}><p role="status">{got || (falta === 1 ? `Compraste ${ut.bought} de ${MAX_PACKS} esta temporada. Te falta 1 club en el álbum para otro sobre.` : `Compraste ${ut.bought} de ${MAX_PACKS} esta temporada. Te faltan ${falta} clubes en el álbum para otro sobre.`)}</p>
+        <div className={g.cabeza}><p role="status">{got || (falta === 1 ? 'Te falta 1 club en el álbum para otro sobre.' : `Te faltan ${falta} clubes en el álbum para otro sobre.`)}</p>
             {ut.open ? <button type="button" className={s.go} onClick={() => setShow('ver')}>Ver el sobre que abriste</button> : greats && <button type="button" className={s.alt} onClick={() => setAll(true)}>Leyendas: {legendsIn(c).size} de {LEGENDS.length}</button>}</div>
         <ul className={g.shop} data-n={c.sport === 'rugby' ? 'todos' : undefined}>{packsFor(c.sport, c.even).map((q) => { const r = packRange(q.id, shop); return uno({ id: q.id, label: q.label, de: `De ${r.from} a ${r.to}`, mas: <>{greats && q.id === 'oro' && <small data-mas>Puede traer una leyenda.</small>}{trae(q.id) && <small data-mas>Puede traer a uno de los equipos de la temporada.</small>}</> }); })}
             {packable(c) && uno({ id: 'tots', label: TOTS_PACK.label, de: 'Especiales', mas: <small data-mas>{trae('tots') ? 'Puede traer a uno de ellos, con su carta especial.' : 'Ya tenés a todos los de los equipos de la temporada.'}</small> })}</ul>

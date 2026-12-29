@@ -4,7 +4,7 @@ import test from 'node:test';
 import { especial } from '../data/especiales.ts';
 import { CLUBS, findClub, nameOf, ovr, teamLevel, type Gender, type Sport } from '../data/model.ts';
 import { sound } from '../season/backup.ts';
-import { advance, clubOf, levelOf, ME, newCareer, shopOf, shownIn, simulateMine, squadMax, type Career } from '../season/club.ts';
+import { advance, clubOf, levelOf, ME, newCareer, shopOf, shownIn, simulateMine, type Career } from '../season/club.ts';
 import { type Result } from '../season/league.ts';
 import { packRange } from '../season/packs.ts';
 
@@ -58,9 +58,9 @@ test('no se ofrece a uno que ya está en un sobre abierto o con la inicial del n
     const in2 = { ...c, squad: [...c.squad, { ...l[1], id: 'z', first: l[1].first.slice(0, 1) }] }; assert.ok(!rivalPicks(in2).some((p) => nameOf(p) === nameOf(l[1])));
 });
 
-test('sin lugar el premio espera, también al pasar la fecha', () => {
-    let c = born(); const l = rivalPicks(c = endRival(c, W, win)).map(nameOf), full = { ...c, squad: [...c.squad, ...Array.from({ length: squadMax(c) - c.squad.length }, (_, k) => ({ ...c.squad[0], id: `z${k}` }))] };
-    assert.ok(rivalBlock(full)); assert.equal(takeRival(full, rivalPicks(full)[0].id), full); assert.ok(rivalPending(full));
+test('el premio espera a que elijas, también al pasar la fecha, y entra aunque haya muchos', () => {
+    let c = born(); const l = rivalPicks(c = endRival(c, W, win)).map(nameOf), full = { ...c, squad: [...c.squad, ...Array.from({ length: 80 }, (_, k) => ({ ...c.squad[0], id: `z${k}` }))] };
+    assert.equal(rivalBlock(full), null); assert.ok(rivalPending(full)); assert.equal(takeRival(full, rivalPicks(full)[0].id).squad.length, full.squad.length + 1);
     const q = simulateMine(c), d = advance({ ...c, rng: q.rng }, q.played); assert.deepEqual(rivalPicks(d).map(nameOf), l);
     // Con uno pendiente, otra semana no lo pisa.
     assert.equal(endRival(d, W + 1, win), d);

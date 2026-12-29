@@ -2,6 +2,22 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Si sale otra versión de uno que ya tenés, elegís con cuál te quedás.': 'If another version of someone you already have comes out, you choose which one to keep.',
+    'No hay tope de jugadores.': 'There is no limit on players.',
+    'Te falta 1 club en el álbum para otro sobre.': '1 more club in the album for another pack.',
+    'Te faltan {0} clubes en el álbum para otro sobre.': '{0} more clubs in the album for another pack.',
+    'Es igual al que ya tenés.': 'Identical to the one you already have.',
+    'Te quedás con este. El de antes está en tu lista de traspasos.': 'You are keeping this one. The old one is on your transfer list.',
+    'Ya lo tenés, y el tuyo vale {0}. ¿Con cuál te quedás?': 'You already have them, and yours is rated {0}. Which one do you keep?',
+    'Entra por el que ya tenés, que pasa a tu lista de traspasos.': 'Replaces the one you already have, who moves to your transfer list.',
+    'Vender el de antes: {0}': 'Sell the old one: {0}',
+    'Volver al de antes': 'Go back to the old one',
+    'Quedarme con este': 'Keep this one',
+    'Te quedaste con la otra versión de {0}.': 'You kept the other version of {0}.',
+    'Cambiarlo por el del plantel': 'Swap with the one in the squad',
+    'Se ganan jugando o se compran con créditos, todos los que quieras.': 'You earn them by playing or buy them with credits, as many as you want.',
+    'Cambiando de pantalla': 'Changing screens',
+    'Armando el partido': 'Setting up the match',
     'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'The under-19s won the {0}, against the champions of the other regions.',
     'La M19 perdió la final del {0}.': 'The under-19s lost the {0} final.',
     'La M19 jugó el {0} y no pasó de la zona.': 'The under-19s played the {0} and went out in the group stage.',

@@ -37,6 +37,8 @@ export class Studio {
         for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     }
     get lost() { return this.gl.isContextLost(); }
+    /** Suelta la placa de video. Queda perdido: la próxima foto arma otro. */
+    suelta() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); this.cv.width = this.cv.height = 1; }
     /** La camiseta sola, de `w` por `h`. Mientras se gira conviene `fast`: se dibuja a tamaño justo. */
     shirt(p: Shirt, w: number, h: number, fast = false): HTMLCanvasElement {
         const { gl } = this;

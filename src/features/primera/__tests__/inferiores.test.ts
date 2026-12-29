@@ -37,7 +37,7 @@ for (const sport of SPORTS) {
         const up = raise(c, big[0].id); assert.equal(up.squad.length, c.squad.length + 1); assert.ok(up.squad.some((p) => p.id === big[0].id && !('was' in p))); assert.ok(!youthOf(up).kids.some((p) => p.id === big[0].id)); assert.ok(up.files[big[0].id]);
         assert.equal(betsLeft(up), 0, 'la ficha no se gastó'); assert.equal(cupoLeft(up), cupoLeft(c)); same(up); assert.ok(sound(up));
         // Con el plantel completo no entra nadie.
-        const full = { ...c, squad: [...c.squad, ...Array.from({ length: squadMax(c) - c.squad.length }, (_, i) => ({ ...c.squad[0], id: `x${i}` }))] }; assert.equal(raise(full, big[0].id), full);
+        const full = { ...c, squad: [...c.squad, ...Array.from({ length: 80 }, (_, i) => ({ ...c.squad[0], id: `x${i}` }))] }; assert.equal(raise(full, big[0].id).squad.length, full.squad.length + 1, 'en Mi Club no hay tope');
         // La temporada siguiente están otra vez las tres.
         const next = nextSeason(season(up)); assert.equal(betsLeft(next), BETS); assert.deepEqual(youthOf(next).bets, []); same(next); assert.ok(sound(next));
     });

@@ -4,7 +4,7 @@ import { CLUBS, findClub, nameOf, ovr, STARTERS, type Gender, type Sport } from 
 import { allSquads } from '../data/squads.ts';
 import { askRange, BUYS, buyStop, cardOf, MAX_LIVE, net, PAIR, playerOf, price, readCard, salePrice, sameMan, sellStop, SPEND, WAIT, type Deal } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
-import { advance, answer, cheer, amateurs, founder, leaveBlock, letGo, sell, sellBlock, squadMax, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
+import { advance, answer, cheer, amateurs, founder, leaveBlock, letGo, sell, sellBlock, migrateCareer, newCareer, nextMatch, nextSeason, shownIn, simulateMine, type Career } from '../season/club.ts';
 import { askFor, backBlock, buyBlock, cardIn, endBuy, FIRST_BUY, fromList, fromMarket, liveOf, listBlock, publish, published, quick, rangeOf, settleSales, startBuy, toList, toMarket, trOf } from '../season/traspasos.ts';
 
 const born = (seed = 3, sport: Sport = 'rugby', gender: Gender = 'm', old?: true): Career => ({ ...newCareer({ old, sport, gender, club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 5000 });
@@ -62,11 +62,11 @@ test('comprar: los créditos se apartan antes, y vuelven si no se pudo', () => {
     const si = endBuy(a, 'v', card()); assert.equal(si.squad.length, c.squad.length + 1); assert.equal(endBuy(si, 'v', card()), si); assert.equal(new Set(si.squad.map((p) => p.id)).size, si.squad.length);
     assert.ok(si.files[si.squad.at(-1)!.id]); assert.ok(sound(si)); assert.equal(startBuy(c, 'v', c.credits + 1), c); assert.match(buyBlock(c, c.credits + 1)!, /Faltan/);
 });
-test('si al llegar no hay lugar o ya lo tenés, queda en la lista', () => {
+test('si al llegar ya lo tenés, queda en la lista; aunque haya muchos, uno nuevo entra al plantel', () => {
     const c = go(), a = startBuy(c, 'v', 300), k = card(), twice = endBuy(startBuy(endBuy(a, 'v', k), 'w', 10), 'w', k);
     assert.equal(trOf(twice).list.length, 1); assert.ok(trOf(twice).list[0].rep);
-    const packed = { ...a, squad: [...a.squad, ...Array.from({ length: squadMax(a) - a.squad.length }, (_, i) => ({ ...a.squad[0], id: `z${i}` }))] }, r = endBuy(packed, 'v', k);
-    assert.equal(r.squad.length, squadMax(a)); assert.equal(trOf(r).list.length, 1); assert.equal(trOf(r).list[0].rep, undefined);
+    const packed = { ...a, squad: [...a.squad, ...Array.from({ length: 80 }, (_, i) => ({ ...a.squad[0], id: `z${i}` }))] }, r = endBuy(packed, 'v', k);
+    assert.equal(r.squad.length, packed.squad.length + 1); assert.equal(trOf(r).list.length, 0);
 });
 test('la carta va y vuelve igual, sin nombre de pila ni nada escrito por la gente', () => {
     for (const [sport, gender] of [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'm'], ['hockey', 'f']] as const) for (const p of go(5, sport, gender).squad) {

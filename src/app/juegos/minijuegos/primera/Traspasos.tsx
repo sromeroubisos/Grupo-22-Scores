@@ -6,10 +6,10 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { useAuth } from '@/context/AuthContext';
 import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
 import { HOURS, MAX_LIVE, net, nextBid } from '@/features/primera/season/carta';
-import { shownIn, type Career } from '@/features/primera/season/club';
+import { igualDe, shownIn, type Career } from '@/features/primera/season/club';
 import { wageText } from '@/features/primera/season/office';
 import { filtrar, GRUPOS, ordenar, puesta, type Filtros, type Orden, type Puesto } from '@/features/primera/season/filtros';
-import { askFor, backBlock, bidBlock, buyBlock, buyCasa, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
+import { askFor, backBlock, bidBlock, buyBlock, buyCasa, cambiar, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
 import Carrusel from './Carrusel';
 import FiltrosMercado from './FiltrosMercado';
@@ -133,7 +133,7 @@ function Sell({ c, q, red, time, onChange, onDone }: { c: Career; q: Offer; red:
             <Radio label="Cómo lo vendés" value={modo} onChange={setModo} options={[{ id: 'fijo', label: 'Precio fijo' }, { id: 'puja', label: 'Con pujas' }]} />
             <Radio label="Tiempo en venta" value={hours} onChange={setHours} options={HOURS.map((h) => ({ id: String(h), label: LABEL[h] }))} /></div>
         <div className={t.cierre}>{signed ? <button type="button" className={s.go} disabled={red.ocupado || full} onClick={async () => { const err = await red.vender(q.p.id, ask, Number(hours), conPujas ? start : undefined); onDone(err ?? (conPujas ? `${nameOf(q.p)} está en venta: pujas desde ${num(start)}, compra rápida por ${num(ask)}.` : `${nameOf(q.p)} está en venta por ${num(ask)}. Si se vende, recibís ${num(net(ask))}.`)); }}>{red.ocupado ? 'Un momento' : full ? `Ya tenés ${MAX_LIVE} en venta` : 'Poner en venta'}</button> : <Enter c={c}>Entrar para venderlo a otros</Enter>}
-        <div className={t.two}>{!q.rep && <button type="button" className={s.alt} disabled={!!back} onClick={() => { onChange(fromList(c, q.p.id)); onDone(`${nameOf(q.p)} volvió al plantel.`); }}>{back ?? 'Volver al plantel'}</button>}<button type="button" className={s.alt} onClick={() => setSure(true)}>Venta rápida: {num(fast)}</button></div></div>
+        <div className={t.two}>{q.rep && igualDe(c, q.p) >= 0 ? <button type="button" className={s.alt} onClick={() => { onChange(cambiar(c, q.p.id)); onDone(`Te quedaste con la otra versión de ${nameOf(q.p)}.`); }}>Cambiarlo por el del plantel</button> : <button type="button" className={s.alt} disabled={!!back} onClick={() => { onChange(fromList(c, q.p.id)); onDone(`${nameOf(q.p)} volvió al plantel.`); }}>{back ?? 'Volver al plantel'}</button>}<button type="button" className={s.alt} onClick={() => setSure(true)}>Venta rápida: {num(fast)}</button></div></div>
         {sure && <Confirm danger title={`Vender a ${nameOf(q.p)}`} text={`Entran ${num(fast)} créditos ahora y no vuelve.`} yes={`Vender por ${num(fast)}`} no="Dejarlo en la lista" onClose={() => setSure(false)} onYes={() => { onChange(quick(c, q.p.id)); onDone(`Vendiste a ${nameOf(q.p)} por ${num(fast)}.`); }} />}
     </>;
 }

@@ -1,11 +1,16 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { anotar } from './cierre';
 import './paso.css';
 
 /* Cómo se pasa de una pantalla a otra. Adelante entra por la derecha y al volver, por la izquierda; las secciones de un
    club se mueven para el lado en que están en la columna. Nada traba los toques, y con movimiento reducido solo se funde. */
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* En Safari, y en todo navegador del iPhone y el iPad, no se usa el barrido con foto de las dos pantallas. Hay cierres de la
+   pestaña reportados al mirar las animaciones mientras dura (github.com/facebook/react/issues/35336), y las dos fotos, a la
+   resolución entera, piden memoria justo cuando se arma el partido: el teléfono cierra la página sin avisar. */
+const safari = () => /^Apple/.test(navigator.vendor);
 type Band = (q: { n: number; back: boolean }) => void;
 let last = 0, pending = false, calm: Promise<unknown> = Promise.resolve(), band: Band = () => { /* todavía no hay franja */ };
 /** El que dibuja la franja de colores que va con el borde del barrido. */
@@ -17,6 +22,17 @@ export function pasar(change: () => void, back = false) {
     if (pending) return;
     const root = document.documentElement, n = ++last;
     if (typeof document.startViewTransition !== 'function' || still() || document.hidden) { change(); return; }
+    if (safari()) {
+        // Después del toque y antes de dibujar, como con el barrido: el cambio nunca corre en medio de otro.
+        pending = true; anotar({ fase: 'Cambiando de pantalla' });
+        calm = new Promise<void>((ok) => queueMicrotask(() => {
+            const fin = () => { if (n === last) anotar({ fase: undefined }); ok(); };
+            pending = false; try { flushSync(change); } catch (e) { fin(); throw e; }
+            const el = document.querySelector('main[data-sport]'); if (!el) { fin(); return; }
+            mover(el, `translateX(${back ? -42 : 42}px)`).finished.then(fin, fin);
+        }));
+        return;
+    }
     // La pantalla nueva ya entra con el barrido: lo que tenga de entrada propia se da por hecho. Un partido trae la suya.
     const settle = () => { for (const a of document.querySelector('main[data-sport]')?.getAnimations({ subtree: true }) ?? []) if (a.effect?.getComputedTiming().endTime !== Infinity && !(a.effect as KeyframeEffect).target?.closest('[data-franja], [data-phase]')) a.finish(); };
     pending = true; root.dataset.paso = back ? 'vuelve' : 'entra';

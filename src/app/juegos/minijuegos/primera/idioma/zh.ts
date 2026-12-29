@@ -2,6 +2,22 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Si sale otra versión de uno que ya tenés, elegís con cuál te quedás.': '若开出已有球员的另一版本，可选择保留哪一张。',
+    'No hay tope de jugadores.': '球员数量没有上限。',
+    'Te falta 1 club en el álbum para otro sobre.': '相册再收集1家俱乐部即可再得一个卡包。',
+    'Te faltan {0} clubes en el álbum para otro sobre.': '相册再收集{0}家俱乐部即可再得一个卡包。',
+    'Es igual al que ya tenés.': '与你已有的完全相同。',
+    'Te quedás con este. El de antes está en tu lista de traspasos.': '你保留了这张，之前的已放入转会名单。',
+    'Ya lo tenés, y el tuyo vale {0}. ¿Con cuál te quedás?': '你已拥有该球员，评分为{0}。要保留哪一张？',
+    'Entra por el que ya tenés, que pasa a tu lista de traspasos.': '将替换你已有的那张，原来的会进入转会名单。',
+    'Vender el de antes: {0}': '出售之前的：{0}',
+    'Volver al de antes': '换回之前的',
+    'Quedarme con este': '保留这张',
+    'Te quedaste con la otra versión de {0}.': '你保留了{0}的另一个版本。',
+    'Cambiarlo por el del plantel': '与阵容中的互换',
+    'Se ganan jugando o se compran con créditos, todos los que quieras.': '可通过比赛获得，也可用积分购买，数量不限。',
+    'Cambiando de pantalla': '正在切换界面',
+    'Armando el partido': '正在准备比赛',
     'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'M19击败其他地区冠军，夺得{0}冠军。',
     'La M19 perdió la final del {0}.': 'M19在{0}决赛中落败。',
     'La M19 jugó el {0} y no pasó de la zona.': 'M19参加了{0}，小组赛出局。',

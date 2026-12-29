@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CLUBS, nameOf, ovr, type Gender, type Sport } from '../data/model.ts';
 import { squadOf } from '../data/squads.ts';
 import { sound } from '../season/backup.ts';
-import { freshCards, amateurs, ME, newCareer, openPack, sell, sellBlock, shownIn, squadMax, teamFor, wages, type Career } from '../season/club.ts';
+import { freshCards, amateurs, ME, newCareer, openPack, sell, sellBlock, shownIn, teamFor, wages, type Career } from '../season/club.ts';
 import { giftBlock, giftClub, giftOf, giftReady, takeGift, xmasOf } from '../season/navidad.ts';
 import { listBlock } from '../season/traspasos.ts';
 import { cardOf } from '../season/carta.ts';
@@ -39,11 +39,11 @@ test('no repite a uno que ya tiene', () => {
     assert.equal(c.squad.filter((p) => p.esp === 'navidad').length, 8); assert.equal(new Set(c.squad.map((p) => p.id)).size, c.squad.length);
     const d = openPack({ ...c, credits: 99999 }, 'oro'); assert.ok(freshCards(d).every((p) => !seen.has(nameOf(p))));
 });
-test('firma por tres temporadas, va a la reserva, ocupa lugar y no se vende', () => {
+test('firma por tres temporadas, va a la reserva y no se vende', () => {
     const c = start(), d = takeGift(c, DAY, 'club-crusaders'), p = d.squad.at(-1)!; assert.equal(p.esp, 'navidad'); assert.equal(d.files[p.id].end, d.season + 2);
     assert.ok(!teamFor(d, 'club-crusaders').players.some((q) => nameOf(q) === nameOf(p))); assert.ok(teamFor(d, ME).players.some((q) => q.id === p.id));
     const more = { ...d, squad: [...d.squad, { ...d.squad.find((q) => q.pos === p.pos)!, id: 'yo-otro' }] }; assert.match(sellBlock(more, p.id)!, /especial/); assert.equal(sell(more, p.id), more); assert.match(listBlock(more, p.id)!, /especiales/); assert.equal(cardOf(p, amateurs(d)), null);
-    const full = { ...c, squad: Array.from({ length: squadMax(c) }, (_, i) => ({ ...c.squad[i % c.squad.length], id: `yo-x${i}` })) }; assert.match(giftBlock(full, DAY)!, /completo/); assert.equal(takeGift(full, DAY), full); assert.ok(giftOf(full, DAY));
+    const full = { ...c, squad: Array.from({ length: 80 }, (_, i) => ({ ...c.squad[i % c.squad.length], id: `yo-x${i}` })) }; assert.equal(giftBlock(full, DAY), null); assert.equal(takeGift(full, DAY).squad.length, 81);
     assert.ok(wages(d) >= wages(c));
 });
 test('en hockey y en la rama femenina también anda', () => {

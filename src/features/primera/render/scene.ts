@@ -544,12 +544,12 @@ export class Scene {
         if (opt.human) this.attach(opt.human);
         this.dress = [dressOf(m.teams[0].kit), dressOf(m.teams[1].kit)]; this.gk = keeperDress([m.teams[0].kit, m.teams[1].kit]); this.judge = judgeDress([m.teams[0].kit, m.teams[1].kit]);
         this.lines2 = m.sport === 'rugby' ? [64, 40] : [51, 32];
-        this.lines = this.texture(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)), true);
+        this.lines = this.unaVez(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)));
         this.badge = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.generateMipmap(gl.TEXTURE_2D);
-        this.nums = this.texture(paintNumbers(), true); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.texture(paintCrowd(), true, true)); gl.activeTexture(gl.TEXTURE0);
+        this.nums = this.unaVez(paintNumbers()); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.unaVez(paintCrowd(), true)); gl.activeTexture(gl.TEXTURE0);
         this.namesCv.width = 1024; this.namesCv.height = 1024; this.names = this.texture(this.namesCv, true);
         const [A, B] = m.teams;
-        this.signsTex = this.texture(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])], contrast, TIER[opt.quality].near ? 1 : 0.5), true);
+        this.signsTex = this.unaVez(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])], contrast, TIER[opt.quality].near ? 1 : 0.5));
         this.signsMesh = signGeo(m.sport).map(({ g, v, piso }) => ({ g, piso, ...this.sheet(v) }));
         this.build(m);
     }
@@ -628,6 +628,8 @@ export class Scene {
         if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8);
         return t;
     }
+    /** Un dibujo que se sube una sola vez: el lienzo se suelta ahí mismo. La cancha sola son decenas de megas que el teléfono seguía contando. */
+    private unaVez(c: HTMLCanvasElement, pre = false) { const t = this.texture(c, true, pre); c.width = c.height = 0; return t; }
     /** Un grano de materia.ts como textura que se repite. */
     private tile(d: Uint8Array) {
         const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GRAIN, GRAIN, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);

@@ -2,6 +2,22 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Si sale otra versión de uno que ya tenés, elegís con cuál te quedás.': 'Se esce un’altra versione di uno che hai già, scegli quale tenere.',
+    'No hay tope de jugadores.': 'Non c’è limite di giocatori.',
+    'Te falta 1 club en el álbum para otro sobre.': 'Ti manca 1 club nell’album per un’altra busta.',
+    'Te faltan {0} clubes en el álbum para otro sobre.': 'Ti mancano {0} club nell’album per un’altra busta.',
+    'Es igual al que ya tenés.': 'È uguale a quello che hai già.',
+    'Te quedás con este. El de antes está en tu lista de traspasos.': 'Tieni questo. Quello di prima è nella tua lista trasferimenti.',
+    'Ya lo tenés, y el tuyo vale {0}. ¿Con cuál te quedás?': 'Ce l’hai già, e il tuo vale {0}. Quale tieni?',
+    'Entra por el que ya tenés, que pasa a tu lista de traspasos.': 'Prende il posto di quello che hai già, che passa alla tua lista trasferimenti.',
+    'Vender el de antes: {0}': 'Vendi quello di prima: {0}',
+    'Volver al de antes': 'Torna a quello di prima',
+    'Quedarme con este': 'Tieni questo',
+    'Te quedaste con la otra versión de {0}.': 'Hai tenuto l’altra versione di {0}.',
+    'Cambiarlo por el del plantel': 'Scambialo con quello in rosa',
+    'Se ganan jugando o se compran con créditos, todos los que quieras.': 'Si vincono giocando o si comprano con i crediti, quante ne vuoi.',
+    'Cambiando de pantalla': 'Cambio di schermata',
+    'Armando el partido': 'Preparazione della partita',
     'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'La M19 ha vinto il {0}, contro i campioni delle altre regioni.',
     'La M19 perdió la final del {0}.': 'La M19 ha perso la finale del {0}.',
     'La M19 jugó el {0} y no pasó de la zona.': 'La M19 ha giocato il {0} e non ha superato il girone.',

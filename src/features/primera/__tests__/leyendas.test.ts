@@ -11,7 +11,7 @@ import { squadOf } from '../data/squads.ts';
 import { REST, TOP_100, topOf } from '../data/top.ts';
 import { cardOf } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
-import { clubOf, facing, handicapped, levelOf, ME, newCareer, nextSeason, onPitch, shownIn, squadMax, type Career } from '../season/club.ts';
+import { clubOf, facing, handicapped, levelOf, ME, newCareer, nextSeason, onPitch, shownIn, type Career } from '../season/club.ts';
 import { endIcons, iconBlock, iconPending, iconPicks, ICONS_CUP, iconsNow, iconsOn, iconsReady, simulateIcons, startIcons, takeIcon } from '../season/iconos.ts';
 import { cards, cardTier, LEGEND_EVERY, LEGEND_RATE } from '../season/packs.ts';
 import { cardBlock, listBlock } from '../season/traspasos.ts';
@@ -71,7 +71,7 @@ test('ganarles da un título, créditos y una de tres leyendas', () => {
     const got = takeIcon(won, l[1].id), p = got.squad.at(-1)!; assert.equal(claveOf(p), claveOf(l[1])); assert.equal(p.leg, 1); assert.ok(sound(got), 'la copia se puede guardar'); assert.ok(!iconPending(got)); assert.equal(takeIcon(got, l[0].id), got);
     // No se vende en el mercado de traspasos, y no vuelve a salir.
     assert.equal(cardOf(p), null); assert.ok(cardBlock(got, p)); assert.ok(listBlock(got, p.id));
-    const full = { ...won, squad: [...won.squad, ...Array.from({ length: squadMax(won) - won.squad.length }, (_, i) => ({ ...won.squad[0], id: `x${i}` }))] }; assert.ok(iconBlock(full)); assert.equal(takeIcon(full, l[0].id), full);
+    const full = { ...won, squad: [...won.squad, ...Array.from({ length: 80 }, (_, i) => ({ ...won.squad[0], id: `x${i}` }))] }; assert.equal(iconBlock(full), null); assert.equal(takeIcon(full, l[0].id).squad.length, full.squad.length + 1);
     const next = nextSeason(got); assert.equal(next.ico, undefined);
 });
 

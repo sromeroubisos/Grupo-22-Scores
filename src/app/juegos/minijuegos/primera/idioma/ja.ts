@@ -2,6 +2,22 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Si sale otra versión de uno que ya tenés, elegís con cuál te quedás.': 'すでに持っている選手の別バージョンが出たら、どちらを残すか選べます。',
+    'No hay tope de jugadores.': '人数の上限はありません。',
+    'Te falta 1 club en el álbum para otro sobre.': 'アルバムにあと1クラブで、もう1パックもらえます。',
+    'Te faltan {0} clubes en el álbum para otro sobre.': 'アルバムにあと{0}クラブで、もう1パックもらえます。',
+    'Es igual al que ya tenés.': 'すでに持っているカードと同じです。',
+    'Te quedás con este. El de antes está en tu lista de traspasos.': 'こちらを残します。前のカードは移籍リストにあります。',
+    'Ya lo tenés, y el tuyo vale {0}. ¿Con cuál te quedás?': 'すでに所持しており、手持ちは{0}です。どちらを残しますか？',
+    'Entra por el que ya tenés, que pasa a tu lista de traspasos.': 'すでに持っているカードと入れ替わり、前のカードは移籍リストに移ります。',
+    'Vender el de antes: {0}': '前のカードを売る：{0}',
+    'Volver al de antes': '前のカードに戻す',
+    'Quedarme con este': 'こちらを残す',
+    'Te quedaste con la otra versión de {0}.': '{0}の別バージョンを残しました。',
+    'Cambiarlo por el del plantel': '登録中のカードと交換',
+    'Se ganan jugando o se compran con créditos, todos los que quieras.': 'プレーで獲得するか、クレジットで好きなだけ購入できます。',
+    'Cambiando de pantalla': '画面の切り替え中',
+    'Armando el partido': '試合の準備中',
     'La M19 ganó el {0}, contra los campeones de las otras regiones.': 'M19が他地域の王者を破り{0}で優勝。',
     'La M19 perdió la final del {0}.': 'M19は{0}の決勝で敗れた。',
     'La M19 jugó el {0} y no pasó de la zona.': 'M19は{0}に出場したがグループ敗退。',

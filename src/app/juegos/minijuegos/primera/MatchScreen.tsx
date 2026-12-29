@@ -793,7 +793,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     useEffect(() => {
         // Armar la cancha traba la pantalla un rato: primero se ve la pantalla nueva y después se arma, con los programas de dibujo ya compilados.
         let alive = true, undo: (() => void) | undefined;
-        void Promise.all([quieto(), Promise.race([prepara(), new Promise((k) => setTimeout(k, 2500))])]).then(() => { if (alive) undo = arm(); });
+        // Queda anotado en qué paso está: si el teléfono cierra la página acá, el registro lo dice.
+        void Promise.all([quieto(), Promise.race([prepara(), new Promise((k) => setTimeout(k, 2500))])]).then(() => { if (!alive) return; anotar({ fase: 'Armando el partido' }); undo = arm(); requestAnimationFrame(() => requestAnimationFrame(() => anotar({ fase: undefined }))); });
         return () => { alive = false; undo?.(); };
         // El partido se arma una sola vez: la pantalla se monta de nuevo por cada partido.
         // eslint-disable-next-line react-hooks/exhaustive-deps

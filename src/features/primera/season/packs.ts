@@ -73,8 +73,8 @@ const EVEN_COST: Partial<Record<Pack, number>> = { bronce: 500, plata: 1600, oro
 /** El sobre de rugby en el que cae una valoración de las que se ven. */
 export const bandOf = (v: number, even?: boolean): Pack => { const l = packsFor('rugby', even); return (l.find((q) => Math.round(v) <= q.to) ?? l[l.length - 1]).id; };
 
-/** `REPEAT`: de cada cien cartas, cuántas son de uno que ya tenés, si tenés a alguien de ese nivel. Los comprados tienen tope por temporada. */
-export const REPEAT = 6, MAX_REPEAT = 2, MAX_PACKS = 4, CARDS = 5, ALBUM_STEP = 20;
+/** `REPEAT`: de cada cien cartas, cuántas son de uno que ya tenés, si tenés a alguien de ese nivel. */
+export const REPEAT = 6, MAX_REPEAT = 2, CARDS = 5, ALBUM_STEP = 20;
 /** Lo que guarda Mi Club de sus sobres. */
 export interface Ut { /** Sin abrir. */ own: Partial<Record<Pack, number>>; /** Comprados en la temporada. */ bought: number; /** Abierto y sin elegir. `rep`: los repetidos, que ya pasaron a la lista de traspasos. */ open: { pack: Pack; cards: Player[]; rep?: string[] } | null; /** Clubes de los que ya tuviste a alguien. */ album: string[]; /** Cuántos se abrieron de cada uno: de ahí sale lo que trae el que sigue. */ seen?: Partial<Record<Pack, number>>; /** Los sobres van por valoración. Falta en las partidas de rugby de antes; con 1, eran siete franjas. */ abs?: 1 | 2 }
 export const NEW_UT = (): Ut => ({ own: { bronce: 1, plata: 0, oro: 0 }, bought: 0, open: null, album: [] });

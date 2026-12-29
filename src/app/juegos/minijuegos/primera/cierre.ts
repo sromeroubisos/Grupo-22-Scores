@@ -9,7 +9,7 @@ const VIVO = 'g22-primera-vivo', CORTES = 'g22-primera-cortes', MAX = 8, CADA = 
 export interface Marca {
     /** Cuándo se abrió y cuándo se renovó por última vez. */ abrio: number; hora: number; /** En qué pantalla. */ donde: string; deporte: string;
     /** Del partido: el minuto, la calidad y los cuadros por segundo. */ partido?: { min: number; calidad: string; fps: number };
-    /** Estaba tapado por otra aplicación. */ oculto?: 1; /** Cuántas veces se perdió el dibujo en 3D. */ cortes3d?: number; /** El último error. */ error?: string; /** Memoria usada, en MB, si el navegador la dice. */ mb?: number;
+    /** En qué paso estaba, si no era jugando ni mirando un menú. */ fase?: string; /** Estaba tapado por otra aplicación. */ oculto?: 1; /** Cuántas veces se perdió el dibujo en 3D. */ cortes3d?: number; /** El último error. */ error?: string; /** Memoria usada, en MB, si el navegador la dice. */ mb?: number;
     /** Cómo se fue: la página avisó que se cerraba, o la recargó el propio sitio por una versión nueva. */ salio?: 'bien' | 'version';
 }
 let marca: Marca | null = null;

@@ -22,8 +22,8 @@ async function work() {
     busy = false;
 }
 const MAX = 90;
-/** Suelta las fotos: en el partido no se ven, y en un teléfono son decenas de megas. Al volver se sacan de nuevo. */
-export const soltarFotos = () => { shots.clear(); };
+/** Suelta las fotos y el estudio, justo antes de armar la cancha: en el partido no se usan, y en un teléfono son decenas de megas. Al volver se arman de nuevo. */
+export const soltarFotos = () => { for (const c of shots.values()) c.width = c.height = 0; shots.clear(); for (const [k, q] of studios) { studios.delete(k); q.then((st) => st.suelta(), () => { /* nunca se armó */ }); } };
 async function studio(female: boolean): Promise<Studio> {
     const key = female ? 'f' : 'm', had = studios.get(key), was = had && await had.catch(() => null);
     if (was && !was.lost) return was;
@@ -39,6 +39,8 @@ function photo({ sport, female, kit, p, num = 9, giro }: Who, shot: Shot, /** Si
         const again = shots.get(key); if (again) return again;
         const st = await studio(female); await new Promise((r) => setTimeout(r, 0));
         const c = st.take({ sport, female, kit, look, gk: p.pos === 'AR', num, fue: p.sk.fue / 100, giro }, SIZE[shot][0] * por, SIZE[shot][1] * por, shot);
+        // Si el estudio se soltó mientras tanto, la foto salió vacía: no se guarda.
+        if (st.lost) throw new Error('se soltó el estudio');
         if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
@@ -51,7 +53,7 @@ export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
     const take = async () => {
         const again = shots.get(key); if (again) return again;
         const st = await studio(p.female); await new Promise((r) => setTimeout(r, 0));
-        await escudo(p); const c = st.shirt(p, px, px); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
+        await escudo(p); const c = st.shirt(p, px, px); if (st.lost) throw new Error('se soltó el estudio'); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
     return new Promise((ok, no) => { waiting.push({ shot: 'ropa', run: () => take().then(ok, no) }); void work(); });
@@ -60,12 +62,17 @@ export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
 export const shirtNow = async (p: Shirt, px: number, fast: boolean) => { const st = await studio(p.female); await escudo(p); return st.shirt(p, px, px, fast); };
 /** La foto de un jugador. Hasta que está lista, o si el equipo no puede con el 3D, queda el lugar vacío. */
 export default function Face({ shot, className, grande, ...who }: Who & { shot: Shot; className?: string; /** Con el doble de detalle: para verla a pantalla entera. */ grande?: boolean }) {
-    const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), key = JSON.stringify([who.p.id, who.p.look, who.kit, who.num, who.giro]), at = useRef(who);
+    const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), [cerca, setCerca] = useState(false), key = JSON.stringify([who.p.id, who.p.look, who.kit, who.num, who.giro]), at = useRef(who);
     useEffect(() => { at.current = who; });
+    // Solo las que están a la vista: en un plantel de cientos, cada una es medio mega que el teléfono tiene abierto.
+    useEffect(() => { const o = box.current; if (!o) return; const v = new IntersectionObserver((l) => setCerca(l[l.length - 1].isIntersecting), { rootMargin: '240px' }); v.observe(o); return () => v.disconnect(); }, []);
     useEffect(() => {
+        const o = box.current; if (!cerca) { if (o) { o.width = Math.round(SIZE[shot][0] / 20); o.height = Math.round(SIZE[shot][1] / 20); } return; }
         let live = true;
         photo(at.current, shot, () => live, grande ? 2 : 1).then((c) => { const o = box.current; if (!live || !o) return; o.width = c.width; o.height = c.height; o.getContext('2d')?.drawImage(c, 0, 0); setOk(true); }).catch(() => { /* sin foto se ve igual quién es: el nombre está al lado */ });
-        return () => { live = false; };
-    }, [key, shot, grande]);
+        return () => { live = false; setOk(false); };
+    }, [key, shot, grande, cerca]);
+    // Al irse suelta su imagen en el momento: el iPhone la seguía contando, y con decenas de fotos cierra la página.
+    useEffect(() => { const o = box.current; return () => { if (o) o.width = o.height = 0; }; }, []);
     return <canvas ref={box} width={SIZE[shot][0]} height={SIZE[shot][1]} className={`${s.photo} ${className ?? ''}`} data-ok={ok || undefined} aria-hidden="true" />;
 }

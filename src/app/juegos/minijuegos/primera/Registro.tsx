@@ -11,7 +11,7 @@ import k from './menu.module.css';
 
 const dos = (n: number) => String(n).padStart(2, '0');
 const cuando = (t: number) => { const d = new Date(t); return `${dos(d.getDate())}/${dos(d.getMonth() + 1)} ${dos(d.getHours())}:${dos(d.getMinutes())}`; };
-const datos = (q: Marca) => [`Abierto ${Math.max(1, Math.round((q.hora - q.abrio) / 60000))} min`, ...(q.partido ? [`Partido al ${q.partido.min}%`, `Calidad ${q.partido.calidad}`, `${q.partido.fps} cuadros`] : []), ...(q.mb ? [`${q.mb} MB`] : []), ...(q.cortes3d ? [`3D perdido: ${q.cortes3d}`] : []), ...(q.salio === 'version' ? ['Se recargó por una versión nueva'] : [])];
+const datos = (q: Marca) => [`Abierto ${Math.max(1, Math.round((q.hora - q.abrio) / 60000))} min`, ...(q.fase ? [q.fase] : []), ...(q.partido ? [`Partido al ${q.partido.min}%`, `Calidad ${q.partido.calidad}`, `${q.partido.fps} cuadros`] : []), ...(q.mb ? [`${q.mb} MB`] : []), ...(q.cortes3d ? [`3D perdido: ${q.cortes3d}`] : []), ...(q.salio === 'version' ? ['Se recargó por una versión nueva'] : [])];
 
 export default function Registro() {
     const [l, setL] = useState(cortes), [open, setOpen] = useState(false), [dicho, setDicho] = useState<string | null>(null); if (!l.length) return null;

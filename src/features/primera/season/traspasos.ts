@@ -9,8 +9,9 @@
 import { clamp, locally, worldly, type Player, nameOf, claveOf } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
 import { askRange, cardOf, HOURS, MAX_BIDS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
-import { alAlbum, amateurs, copy, drop, freshCards, join, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
+import { alAlbum, amateurs, CAP_GAMES, copy, drop, enElAlbum, freshCards, igualDe, join, releva, shopOf, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
+import { cardSale } from './packs.ts';
 
 /** Una publicación. `live`: el servidor ya la tiene. */
 export interface Sale { id: string; /** El de compra rápida. */ price: number; hours: number; live?: boolean; /** Desde cuánto se puja, si va con pujas. */ start?: number }
@@ -42,10 +43,18 @@ export function toList(prev: Career, pid: string): Career {
     return c;
 }
 /** Por qué uno de la lista no puede ir al plantel, o null. */
-export const backBlock = (c: Career, q: Offer): string | null => (q.net ? 'Está en venta' : q.rep ? 'Ya lo tenés' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : null);
+export const backBlock = (c: Career, q: Offer): string | null => (q.net ? 'Está en venta' : q.rep && igualDe(c, q.p) >= 0 ? 'Ya lo tenés' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : null);
 export function fromList(prev: Career, pid: string): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || backBlock(prev, q)) return prev;
-    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); join(c, q.p, q.bio);
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); const id = join(c, q.p, q.bio);
+    // Un repetido que se queda porque el otro ya se fue sigue a precio de sobre.
+    if (!q.bio && q.cap !== undefined) Object.assign(c.files[id], { cap: q.cap, hold: CAP_GAMES });
+    return c;
+}
+/** Dos versiones del mismo jugador: entra al plantel la de la lista y la que estaba queda en la lista. Se puede volver atrás. */
+export function cambiar(prev: Career, pid: string): Career {
+    const q = trOf(prev).list[find(prev, pid)]; if (!q?.rep || q.net || igualDe(prev, q.p) < 0) return prev;
+    const { c, tr } = open(prev); tr.list.splice(find(c, pid), 1); releva(c, igualDe(c, q.p), q.p, q.cap); c.news = [`Te quedaste con la otra versión de ${nameOf(q.p)}.`];
     return c;
 }
 /** Se va del club para siempre: queda en la historia y, si era ídolo, a la hinchada no le gusta. */
@@ -71,10 +80,12 @@ export const cardBlock = (c: Career, p?: Pick<Player, 'leg' | 'esp'>): string | 
 export function listCard(prev: Career, pid: string): Career {
     if (cardBlock(prev, freshCards(prev).find((q) => q.id === pid)) || !freshCards(prev).some((q) => q.id === pid)) return prev;
     const { c, tr } = open(prev), o = c.ut!.open!, card = o.cards.find((q) => q.id === pid)!; c.news = [];
+    // Otra versión de uno que ya tenés va a la lista como repetida, sin tocar al del plantel.
+    if (igualDe(c, card) >= 0) { enElAlbum(c, card); tr.list.push({ p: card, rep: true, cap: cardSale(o.pack, card, shopOf(c)) }); }
     // Firma y sale en el mismo momento: así su club pone a otro, y si vuelve al plantel sigue a precio de sobre.
-    welcome(c, card, o.pack); const bio = c.files[pid], p = drop(c, c.squad.length - 1); delete c.files[pid]; tr.list.push({ p, bio });
+    else { welcome(c, card, o.pack); const bio = c.files[pid], q = drop(c, c.squad.length - 1); delete c.files[pid]; tr.list.push({ p: q, bio }); }
     o.cards = o.cards.filter((q) => q.id !== pid); if (!freshCards(c).length) c.ut!.open = null;
-    c.news.unshift(`${nameOf(p)} está en tu lista de traspasos.`);
+    c.news.unshift(`${nameOf(card)} está en tu lista de traspasos.`);
     return c;
 }
 /** Venta rápida de uno del sobre, también si es repetido. */

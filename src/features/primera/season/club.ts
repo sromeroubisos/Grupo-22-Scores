@@ -40,7 +40,7 @@ import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreig
 import { alive, cashOf, costOf, DILEMMAS, drawDilemma, ripeNow, type Ask, type Effect, type Thread, type When } from './decisions.ts';
 import { isIdol, loyalty, remember, rename, trophiesOf, worth, type Bio, type Ex, type Legend, type Party, type Trophy } from './legacy.ts';
 import { budgetOf, crowd, enTabla, goalDone, goalsFor, goalText, MAX_STAFF, NEW_RUN, NO_STAFF, SCOUTED, sponsorsFor, STAFF, staffCost, verdict, type Goal, type Role, type Run, type Sponsor } from './office.ts';
-import { fresh, ALBUM_STEP, bandOf, cards, cardSale, MAX_PACKS, NEW_UT, packCost, packsFor, without, type Pack, type Shop, type Ut } from './packs.ts';
+import { fresh, ALBUM_STEP, bandOf, cards, cardSale, NEW_UT, packCost, packsFor, without, type Pack, type Shop, type Ut } from './packs.ts';
 import { price, salePrice } from './carta.ts';
 import { balance, despide, nuevoManager, objetivos, revisar, revisiones, vaMal, type Exigencia, type Manager } from './jefatura.ts';
 import type { Tr } from './traspasos.ts';
@@ -100,8 +100,8 @@ export const FACILITIES: { id: Facility; label: string; hint: string }[] = [
 ];
 /** `MAX_SIGN`: fichajes por temporada. */
 export const MAX_LEVEL = 5, MAX_SQUAD = SIZE + 5, MAX_SIGN = 6;
-/** Cuántos entran en el plantel. En Mi Club son más: los de un sobre se quedan todos. */
-export const squadMax = (c: Pick<Career, 'ut'>) => (c.ut ? 50 : MAX_SQUAD);
+/** Cuántos entran en el plantel. En Mi Club se juntan cartas: no hay tope. */
+export const squadMax = (c: Pick<Career, 'ut'>) => (c.ut ? Infinity : MAX_SQUAD);
 export interface Season { n: number; /** Los premios de la liga. */ aw?: Premios; /** La primera etapa del año, donde hay dos. */ pre?: { div: number; pos: number; cup: string }; /** -1 es la Liga Continental de las partidas de antes. */ div: number; /** Hasta dónde llegó en la Copa Continental. */ conti?: string; /** Y en la copa por el ascenso a la Liga Mundial. */ sube?: string; pos: number; cup: string; move: -1 | 0 | 1; /** Hasta dónde llegó en la copa de la división. */ local?: string; /** La copa internacional: cómo se llamaba y hasta dónde llegó. */ inter?: [string, string]; /** Hasta dónde llegó en el playoff por el ascenso, en las categorías regionales. */ asc?: string; /** Objetivos cumplidos. */ goals?: number; /** Hasta dónde llegó en la Copa de Campeones. */ champs?: string; /** Cómo se llamaba, si no era esa. */ extra?: string; /** Las copas que ganó ese año antes de la última. */ cups?: string[]; /** Goleador y figura del año. */ top?: { name: string; g: number }; star?: string; /** Cómo terminaron la liga y las copas. Falta en las temporadas de antes. */ rec?: YearRec; /** En qué lugar quedó para clasificar, si la final lo cambió: primero el campeón, después el otro finalista y el resto según la tabla. */ place?: number }
 /** Un rival quiere a una de tus figuras. */
 export interface Bid { pid: string; club: string; pay: number }
@@ -2516,9 +2516,7 @@ export function packBlock(c: Career, pack: Pack): string | null {
     if (!c.ut) return 'Los sobres son de Mi Club';
     if (pack === 'tots' && !packable(c)) return 'Es para clubes con las regiones a la par';
     if (c.ut.open) return 'Primero cerrá el que abriste';
-    if (c.squad.length >= squadMax(c)) return 'El plantel está completo';
     if ((c.ut.own[pack] ?? 0) > 0) return null;
-    if (c.ut.bought >= MAX_PACKS) return 'Ya compraste los de esta temporada';
     const cost = packCost(pack, shopOf(c));
     return cost > c.credits ? `Faltan ${(cost - c.credits).toLocaleString('es-AR')}` : null;
 }
@@ -2577,11 +2575,9 @@ export function bestsFor(c: Career): Player[] {
 }
 /** Los del sobre abierto que todavía son para decidir: los repetidos ya están en la lista de traspasos. */
 export const freshCards = (c: Career): Player[] => { const o = c.ut?.open; return o ? o.cards.filter((p) => !o.rep?.includes(p.id)) : []; };
-/** Por qué no se puede quedar con todos, o null. */
-export function keepBlock(c: Career): string | null { const over = c.squad.length + freshCards(c).length - squadMax(c); return over > 0 ? `No entran todos: vendé a ${over}` : null; }
 /** Se queda con todos los del sobre: van a la reserva. Cada tantos clubes distintos en el álbum, un sobre de premio. */
 export function keepCards(prev: Career): Career {
-    if (!prev.ut?.open || keepBlock(prev)) return prev;
+    if (!prev.ut?.open) return prev;
     const c = copy(prev), ut = c.ut!, l = freshCards(c), pack = ut.open!.pack; ut.open = null; c.news = [];
     for (const p of l) welcome(c, p, pack);
     if (l.length) c.news.unshift(l.length > 1 ? `Se suman ${l.length} jugadores. Están en la reserva.` : `${nameOf(l[0])} se suma al plantel. Está en la reserva.`);
@@ -2589,24 +2585,42 @@ export function keepCards(prev: Career): Career {
 }
 /** Firma uno del sobre: su club entra en el álbum, y hasta que juegue vale lo del sobre. */
 export function welcome(c: Career, p: Player, pack: Pack) {
-    const ut = c.ut!; join(c, p); Object.assign(c.files[p.id], { cap: cardSale(pack, p, shopOf(c)), hold: CAP_GAMES });
+    const id = join(c, p), b = c.files[id]; Object.assign(b, { cap: cardSale(pack, p, shopOf(c)), hold: b.pj + c.squad.find((q) => q.id === id)!.pj + CAP_GAMES }); enElAlbum(c, p);
+}
+/** El club de una carta entra en el álbum de clubes. */
+export function enElAlbum(c: Career, p: Player) {
+    const ut = c.ut!;
     if (p.club && !ut.album.includes(p.club)) { ut.album.push(p.club); if (ut.album.length % ALBUM_STEP === 0) gift(c, 'bronce', `por llegar a ${ut.album.length} clubes en el álbum`); }
 }
 /** Uno que llega de otro club: firma y, en el Modo carrera, su club pone a otro del mismo puesto y la misma valoración. */
-export function join(c: Career, p: Player, bio?: Bio) {
+export function join(c: Career, p: Player, bio?: Bio): string {
+    // La versión especial ocupa el lugar de la que ya tenías: es el mismo jugador. La de antes pasa a la lista de traspasos.
+    const was = c.ut && (p.esp === 'mejor' || p.esp === 'tots') ? igualDe(c, p) : -1; if (was >= 0) return releva(c, was, p, bio?.cap);
     const now = c.season + (c.closed ? 1 : 0);
     c.squad.push({ ...p }); c.files[p.id] = bio ? { ...bio, end: Math.max(bio.end, now) } : { since: now, yrs: 0, pj: 0, g: 0, end: now + 1 };
-    // La versión especial ocupa el lugar de la que ya tenías: es el mismo jugador.
-    const was = c.even && (p.esp === 'mejor' || p.esp === 'tots') && p.club ? c.squad.findIndex((q) => q.id !== p.id && (!q.esp || (p.esp === 'tots' && q.esp === 'mejor')) && q.club === p.club && claveOf(q) === claveOf(p)) : -1;
-    if (was >= 0) { const old = c.squad[was]; c.squad[was] = c.squad.pop()!; c.files[p.id] = { ...c.files[old.id], end: Math.max(c.files[old.id].end, now + 1) }; delete c.files[old.id]; }
-    if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return;
+    if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return p.id;
     // En Mi Club se juntan cartas: el jugador sigue en su club, y puede haber uno igual enfrente.
-    if (c.ut) return;
+    if (c.ut) return p.id;
     // Puede haber dos con la misma inicial y el mismo apellido: primero el que es, y si no aparece, el que se lee igual.
     const l = teamFor(c, p.club).players, exactly = l.findIndex((q) => full(q) === full(p)), at = exactly >= 0 ? exactly : l.findIndex((q) => claveOf(q) === claveOf(p));
     // El de una franquicia que no entraba entre los del partido también deja su club: no vuelve a salir en un sobre.
     if (at < 0 && prosOf(p.club).some((q) => q.key === full(p)) && !c.gone?.[p.club]?.includes(full(p))) c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(p)] };
     if (at >= 0) { c.gone = { ...c.gone, [p.club]: [...(c.gone?.[p.club] ?? []), full(teamFor(c, p.club).players[at])] }; c.news.push(`${clubOf(c, p.club).name} pone en su lugar a ${nameOf(teamFor(c, p.club).players[at])}.`); }
+    return p.id;
+}
+const deNacido = (p: Player) => claveOf(p.aka ? { first: p.aka[0], last: p.aka[1] } : p);
+/** Dónde está en el plantel otra versión del mismo jugador, o -1. Vale aunque le hayan cambiado el nombre. */
+export const igualDe = (c: Career, p: Player): number => (p.club ? c.squad.findIndex((q) => q.id !== p.id && q.club === p.club && deNacido(q) === deNacido(p)) : -1);
+/** Una versión entra por otra del mismo jugador: sigue con su lugar, su historia, su cansancio y su nombre. La que sale va a la lista de
+    traspasos y se lleva el número de la que entró, así nada de lo que apunta al del plantel se pierde. `cap`: lo que pagan por la que entra. */
+export function releva(c: Career, i: number, p: Player, cap?: number): string {
+    const old = c.squad[i], { cap: tope, hold, was: _, ...b } = c.files[old.id], n = b.pj + old.pj, vale = tope !== undefined && n < (hold ?? 5); void _;
+    const sale: Player = { ...fresh(old, p.id), club: old.club, ...(old.from ? { from: old.from } : {}) };
+    const entra: Player = { ...p, id: old.id, energy: old.energy, inj: old.inj, pj: old.pj, goals: old.goals, ...(old.aka ? { aka: old.aka, first: old.first, last: old.last } : {}) };
+    for (const k of ['min', 'sel', 'caps', 'ban'] as const) if (old[k] !== undefined) Object.assign(entra, { [k]: old[k] });
+    c.squad[i] = entra; c.files[old.id] = { ...b, end: Math.max(b.end, c.season + (c.closed ? 2 : 1)), ...(cap === undefined ? {} : { cap, hold: n + CAP_GAMES }) };
+    (c.tr ??= { list: [], buy: null }).list.push({ p: sale, rep: true, ...(vale ? { cap: tope } : {}) });
+    return old.id;
 }
 /** Lo que devuelven por los que quedan en el sobre. */
 export const saleOf = (c: Career) => freshCards(c).reduce((a, p) => a + cardSale(c.ut!.open!.pack, p, shopOf(c)), 0);
