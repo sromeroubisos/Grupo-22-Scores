@@ -40,7 +40,7 @@ function photo({ sport, female, kit, p, num = 9, giro }: Who, shot: Shot, /** Si
         const st = await studio(female); await new Promise((r) => setTimeout(r, 0));
         const c = st.take({ sport, female, kit, look, gk: p.pos === 'AR', num, fue: p.sk.fue / 100, giro }, SIZE[shot][0] * por, SIZE[shot][1] * por, shot);
         // Si el estudio se soltó mientras tanto, la foto salió vacía: no se guarda.
-        if (st.lost) throw new Error('se soltó el estudio');
+        if (st.lost) throw new Error('estudio suelto');
         if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
@@ -53,7 +53,7 @@ export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
     const take = async () => {
         const again = shots.get(key); if (again) return again;
         const st = await studio(p.female); await new Promise((r) => setTimeout(r, 0));
-        await escudo(p); const c = st.shirt(p, px, px); if (st.lost) throw new Error('se soltó el estudio'); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
+        await escudo(p); const c = st.shirt(p, px, px); if (st.lost) throw new Error('estudio suelto'); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
     return new Promise((ok, no) => { waiting.push({ shot: 'ropa', run: () => take().then(ok, no) }); void work(); });

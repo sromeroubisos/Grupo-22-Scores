@@ -103,7 +103,7 @@ test('sobres: cinco jugadores de clubes reales en el rango prometido, se elige u
         c = openPack(c, id); const l = c.ut!.open!.cards; assert.equal(l.length, 5); assert.equal(c.ut!.own[id], 0); assert.ok(packBlock(c, id));
         for (const p of l) { assert.ok(see(ovr(p)) >= r.from - 1 && see(ovr(p)) <= r.to + 1, `${see(ovr(p))}`); assert.ok(findClub(s, p.club!)); assert.ok(p.pot >= ovr(p) - 1); }
         assert.equal(openPack(c, id), c); c = keepCards(c); assert.equal(c.squad.length, n + 5); assert.equal(c.ut!.open, null); assert.equal(c.ut!.album.length, new Set(l.map((p) => p.club)).size); assert.ok(sound(c));
-        c = { ...c, credits: 99999 }; for (let i = 0; i < 4; i++) { c = openPack(c, 'oro'); c = sellPack(c); } assert.match(packBlock(c, 'oro')!, /temporada/);
+        c = { ...c, credits: 99999 }; for (let i = 0; i < 9; i++) { c = { ...c, credits: 99999 }; c = openPack(c, 'oro'); assert.ok(c.ut!.open, `${i}`); c = sellPack(c); } c = { ...c, credits: 99999 }; assert.equal(packBlock(c, 'oro'), null, 'no hay tope de compra');
         assert.ok(teamFor(c, ME).players.length >= n);
     }
     // Tres titulares del mismo club no rinden más: en Mi Club no hay química.

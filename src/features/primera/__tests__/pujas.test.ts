@@ -23,9 +23,9 @@ test('ganada, llega el jugador y no se devuelve nada', () => {
     const c = go(), n = c.squad.length + trOf(c).list.length, r = settleBids(con(c), va('ganado')).c;
     assert.equal(r.credits, c.credits - 300); assert.equal(r.squad.length + trOf(r).list.length, n + 1); assert.ok(sound(r)); assert.equal(settleBids(r, va('ganado')).c, r);
 });
-test('con el plantel completo, el que ganás te espera en la lista', () => {
+test('no hay tope: el que ganás entra al plantel aunque haya muchos', () => {
     const c = go(); while (c.squad.length < 60) c.squad.push({ ...structuredClone(c.squad[20]), id: `x${c.squad.length}` }); const r = settleBids(con(c), va('ganado')).c;
-    assert.equal(r.squad.length, c.squad.length); assert.equal(trOf(r).list.length, 1); assert.equal(r.credits, c.credits - 300);
+    assert.equal(r.squad.length, c.squad.length + 1); assert.equal(trOf(r).list.length, 0); assert.equal(r.credits, c.credits - 300);
 });
 test('si lo comprás teniendo una puja, vuelve lo de la puja y el jugador llega una vez', () => {
     const c = go(), b = startBuy(con(c), 'a', 900), r = endBuy(b, 'a', carta); assert.equal(r.credits, c.credits - 900); assert.equal(trOf(r).pujas?.length, 0); assert.equal(settleBids(r, va('ganado', 900)).c, r);
