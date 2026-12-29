@@ -69,3 +69,20 @@
     display: flex;
     flex-direction: column;
 }
+
+/* Lo que se ve de Primera hasta que el juego está listo: sus mismos colores. Fijo solo el cartel,
+   para no encerrar al juego en otra capa y cambiar qué queda arriba de qué. */
+.primera > p {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    background: linear-gradient(#0e2219, #06100c 46%) #06100c;
+    color: #ffffff;
+    font: 900 28px/1.2 Outfit, system-ui, sans-serif;
+}
+
+.primera[data-juego='Primera Hockey'] > p {
+    background: linear-gradient(#0c2038, #050d18 46%) #050d18;
+}

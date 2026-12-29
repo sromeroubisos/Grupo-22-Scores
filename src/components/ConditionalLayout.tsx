@@ -13,6 +13,7 @@ import { hasCompletedLocalOnboarding, readLocalPreferences } from '@/lib/localPr
 import { setOnboardingStorageStatus } from '@/lib/onboardingStatus';
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { juegoEnPantalla } from '@/lib/juegoEnPantalla';
 import styles from './ConditionalLayout.module.css';
 
 interface ConditionalLayoutProps {
@@ -59,6 +60,7 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
      * español): si el sitio tradujera los botones sueltos, la pantalla quedaría mezclada.
      */
     const idiomaPropio = /^\/juegos\/minijuegos\/./.test(pathname ?? '') ? '' : undefined;
+    const primera = juegoEnPantalla(pathname);
     const returnTo = pathname || '/';
 
     useEffect(() => {
@@ -111,6 +113,19 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
     // ni asistentes que aparezcan solos en plena transmisión.
     if (isOverlayPage) {
         return <>{children}</>;
+    }
+
+    // Primera ocupa toda la pantalla y no se ve hasta leer la partida: lo que hay detrás es lo que se
+    // muestra mientras carga. Con el encabezado y el pie del sitio parecía que se abría la portada.
+    if (primera) {
+        return (
+            <SportProvider>
+                <div className={styles.primera} data-juego={primera} data-idioma-propio="">
+                    <p aria-hidden="true" translate="no">{primera}</p>
+                    {children}
+                </div>
+            </SportProvider>
+        );
     }
 
     // Onboarding pages get a blank layout (no header/footer/nav)

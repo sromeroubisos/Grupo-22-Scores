@@ -1,4 +1,13 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+import { juegoEnPantalla } from '@/lib/juegoEnPantalla';
+
 export default function HomeLoading() {
+    // Vale para todas las rutas sin carga propia. Primera ya tiene su fondo en ConditionalLayout.
+    const pathname = usePathname();
+    if (juegoEnPantalla(pathname)) return null;
+
     const pulse = { animation: 'pulse 1.5s ease-in-out infinite' } as React.CSSProperties;
     const skeletonBg = { background: 'rgba(255,255,255,0.07)' };
     const skeletonBgDim = { background: 'rgba(255,255,255,0.04)' };
