@@ -52,3 +52,20 @@ test('si lo juegan otros, el que mira desde el C ve siempre la misma pirámide y
     }
     assert.ok(salvo > 0 && bajo > 0, `${salvo} se salvaron, ${bajo} bajaron`);
 });
+test('los andinos tienen dos lugares en el B: suben sus dos mejores, vuelven los dos peor ubicados y el Andino no se vacía', () => {
+    const ANDINOS = new Set([...liga('ar-noa-andina').clubs, ...liga('ar-noa-andina-desarrollo').clubs, 'ar-los-teros-r-c', 'ar-los-hurones', 'ar-catamarca-rugby-club']); let dos = 0, años = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+        let c = start('ar-centro-super8c', seed); const at = (q: Career, id: string) => q.divs[q.real!.tiers.findIndex((t) => t.id === id)];
+        for (let y = 0; y < 5; y++) {
+            const q = anio(c, { liga: false, final: false }).c, e = nextSeason(q), entran = at(e, 'ar-centro-super9b').filter((id) => at(q, 'ar-noa-andina')?.includes(id));
+            años++; if (entran.length === 2) dos++; else { assert.equal(entran.length, 1); /* Uno de los suyos está en el Top 9 o ganó el B: le queda un solo lugar para cambiar. */ assert.ok(at(e, 'ar-centro-top10').some((id) => ANDINOS.has(id))); } for (const [id, n] of [['ar-centro-top10', 9], ['ar-centro-super9b', 8], ['ar-centro-super8c', 10], ['ar-noa-andina', 5]] as const) if (at(e, id)) assert.equal(at(e, id).length, n, id); assert.ok(sound(e)); c = e;
+        }
+    }
+    assert.ok(dos >= años * 0.8, `${dos} de ${años}`);
+});
+test('un club andino sube al B si termina entre los dos primeros, y del B baja si es de los dos andinos peor ubicados', () => {
+    const sube = anio(start('ar-noa-andina'), { liga: true, final: true }).c; assert.equal(sube.closed!.move, -1); assert.equal(nombre(nextSeason(sube)), 'ar-centro-super9b');
+    const l = liga('ar-centro-super9b'), club = findClub('rugby', 'ar-los-teros-r-c')!, c = newCareer({ sport: 'rugby', gender: 'm', club, from: club.id, league: l.id, short: false, seed: 5 });
+    const baja = anio(c, { liga: false, final: false }).c; assert.equal(baja.closed!.move, 1); assert.equal(nombre(nextSeason(baja)), 'ar-noa-andina');
+    const otro = anio(start('ar-centro-super9b'), { liga: false, final: false }).c; assert.equal(otro.closed!.move, 1); assert.equal(nombre(nextSeason(otro)), 'ar-centro-super8c');
+});

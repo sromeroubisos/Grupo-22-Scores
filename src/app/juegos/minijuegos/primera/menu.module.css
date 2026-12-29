@@ -381,7 +381,8 @@
 .card[data-figuras] { overflow: visible; } .who:has(> [data-figuras]) { overflow: visible; }
 .vest[data-elige] .half { height: 100%; grid-template-rows: minmax(0, 1fr) auto; } .vest[data-elige] .half > div { grid-column: 1 / -1; } .vest[data-elige] .face { align-items: stretch; } .vest[data-elige] .face > b { align-self: center; }
 /* En el celular, de a una parte: los dos botones quedan a un costado y la que se elige usa todo el lugar. */
-@container (max-height: 460px) or (max-width: 700px) {
+/* Hasta 600 de alto: un celular con el zoom del navegador en 75 u 85 % dice tener más de 460. */
+@container (max-height: 600px) or (max-width: 700px) {
     .tiles { grid-template-columns: clamp(96px, 15cqw, 128px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 46px; gap: 7px; }
     .partes { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 7px; } .partes button { min-width: 0; padding: 4px 6px; font-size: clamp(16px, 2.5cqw, 20px); font-weight: 900; color: inherit; background: none; border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; } .partes button[aria-checked='true'] { color: #fff; background: #1d7a43; box-shadow: none; }
     .grupo, .grupo .modos { gap: 7px; } .grupo { grid-template-rows: minmax(0, 1fr); } .grupo h2 { display: none; } .tiles[data-parte='carrera'] .grupo[data-g='partidos'], .tiles[data-parte='partidos'] .grupo[data-g='carrera'] { display: none; }

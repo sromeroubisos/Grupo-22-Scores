@@ -380,7 +380,7 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     // Córdoba 2027: el Top 9 A, el Súper 8 B, al que también se sube desde el Andino, el Súper 8 C y el Desarrollo, que son dos ligas. Quiénes juegan cada una está en ligas-argentina.txt.
     if (d.id === 'ar-centro-top10') return [{ ...l, name: 'Top 9 A' }];
     if (d.id === 'ar-centro-super9b') return [{ ...l, name: 'Súper 8 B' }];
-    if (d.id === 'ar-noa-andina') return [{ ...l, up: 'ar-centro-super9b' }];
+    if (d.id === 'ar-noa-andina') return [{ ...l, up: 'ar-centro-super9b', swap: 2 }];
     if (d.id === 'ar-centro-desarrollo') return CBA_DESARROLLO_ZONES.map((zone, i) => ({ ...l, id: `${d.id}-${i + 1}`, up: 'ar-centro-super8c', clubs: zone.filter((id) => id !== 'ar-cba-los-toros-de-brinkmann'), name: `Desarrollo ${i ? 'Sur y Centro' : 'Capital y Este'}` }));
     if (d.id === 'ar-noa-b') {
         const low = (id: string, name: string, up: string, rows: string[]): Lg => ({ id, name, zone: l.zone, g: 'm', up, swap: 1, est: true, clubs: rows.map((r) => r.split('|')[0]) });

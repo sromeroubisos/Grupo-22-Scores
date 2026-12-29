@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Bajan los dos clubes andinos peor ubicados y el último de los demás.': 'Retrocedono i due club andini peggio piazzati e l\'ultimo degli altri.',
     'Tu club no lo juega.': 'Il tuo club non lo gioca.',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': 'Il campione gioca uno spareggio con l\'ultima di {0}. Chi vince si prende il posto.',
     'El último juega un play-out con el campeón de la división de abajo. Si pierde, baja.': 'L\'ultima gioca uno spareggio con il campione della divisione inferiore. Se perde, retrocede.',

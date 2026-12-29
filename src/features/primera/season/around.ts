@@ -49,7 +49,7 @@ export function blankBracket(cut: number, q?: Pick<Conf, 'of' | 'names' | 'mode'
 export interface Tour {
     id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
-    /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** El que sube o el que baja juega antes un play-out. */ po?: 'sube' | 'baja';
+    /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** El que sube o el que baja juega antes un play-out. */ po?: 'sube' | 'baja'; /** Una liga de abajo tiene `n` lugares propios acá: quiénes son los suyos. */ propios?: { ids: string[]; n: number; m: number };
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
     /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
     /** Las conferencias, y cómo se llaman. */ conf?: Omit<Conf, 'cross'>; /** Cómo se arma el cuadro. */ form?: KoForm; /** El formato de una copa entre varias ligas. */ cup?: CupForm; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string;

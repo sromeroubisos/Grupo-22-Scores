@@ -1,6 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
+import { bajanDe } from '@/features/primera/season/real';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { flagOf } from '@/features/primera/data/flags';
@@ -65,11 +66,12 @@ const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n ==
 /** Un torneo por dentro. */
 export function AroundView({ places, sport, t, part, name, kit, onTeam, female, seed, squad }: Teams & { /** Con qué se reparten las copas del año que viene. */ places?: Places; sport: Sport; t: Copa; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
     const [open, setOpen] = useState<number | null>(null), games = useMemo(() => [...t.results, ...t.ko.flat()], [t]);
+    const b = t.propios && bajanDe(t.rows.map((q) => q.id), t.propios.ids, t.propios.n, t.propios.m), baja = b && new Set([...b.propios, ...b.otros]);
     const grupo = (i: number) => (t.mia ? areasOf(t.mia)[i]?.name : undefined) ?? `Grupo ${'ABCDEFGH'[i]}`;
     if (part === 'goleo') return <Scorers sport={sport} female={female} results={games} squad={squad} seed={seed} name={name} kit={kit} onPlayer={onTeam} />;
     if (part === 'tabla' && t.tables) return <>{t.hint && <p className={s.note}>{t.hint}</p>}<div className={m.contiGroups}><GroupCards tables={t.tables} title={grupo} pass={t.pass ?? 0} me="" name={name} kit={kit} onPick={setOpen} /></div>
         {open !== null && <Sheet wide title={grupo(open)} onClose={() => setOpen(null)}><Table sport={sport} rows={t.tables[open]} name={name} kit={kit} mine={[]} onTeam={(id) => { setOpen(null); onTeam(id); }} zone={(_, i) => (i < (t.pass ?? 0) ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
-    if (part === 'tabla' && !t.knockout) return <ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(_, i) => t.zones ? t.zones[i] ?? null : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...places }, i)} />;
+    if (part === 'tabla' && !t.knockout) return <ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={[]} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(r, i) => t.zones ? t.zones[i] ?? null : baja?.has(r.id) ? { kind: 'baja', label: 'Descenso' } : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: baja ? 0 : t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...places }, i)} />;
     if (part === 'playoffs') {
         const on = t.now === t.rounds.length, first = t.ko[0]?.flatMap((r) => [r.h, r.a]);
         return <>{!on && <p className={m.bracketNote}>{t.tables ? 'El cuadro se arma cuando terminan los grupos.' : t.now ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket stages={t.mia ? leagueBracket(t.mia) : t.tables ? cuadro(t.cut, first ?? null, t.ko) : t.seeds?.length ? bracketOf(t.seeds, t.ko) : t.now && !t.mix ? bracketOf(t.rows.slice(0, t.cut).map((r) => r.id), t.ko) : blankBracket(t.cut, t.conf, t.form)} last={t.rounds.length} name={name} kit={kit} onTeam={onTeam} /></>;

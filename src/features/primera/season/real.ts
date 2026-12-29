@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
+import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, PROPIOS, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -17,7 +17,7 @@ import { euroPlace, euroRivals, type Euro } from './eurocopas.ts';
 import { fixture, winnerOf, type Result, type Row } from './league.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
-export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. */ po?: true }
+export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. */ po?: true; /** Tiene `swap` lugares propios en la de arriba: suben esos y vuelven los suyos peor ubicados. */ propio?: true }
 export interface Real {
     zone: string; tiers: Tier[];
     /** Una sola rueda en las ligas largas. */ short: boolean;
@@ -59,7 +59,7 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
     const sys = all.filter((l) => l.id === league || !moved || here(l).length >= LEAST);
     const divs = sys.map((l) => here(l).filter((id) => findClub(sport, id)));
     const local = inLocal(sport, sys.map((l) => l.id), divs.flat()), mean = (d: string[]) => d.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, local), 0) / Math.max(1, d.length);
-    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}) }));
+    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}), ...(PROPIOS.includes(l.id) && !crosses(sport).has(l.id) ? { propio: true as const } : {}) }));
     // Subir siempre paga más: cada división mueve al menos medio escalón más que las que ascienden a ella.
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
     const home: Record<string, string> = {};
@@ -105,10 +105,23 @@ export function byRun(ids: string[], ko: Result[][] | undefined): string[] {
 export const below = (tiers: Tier[], i: number): number[] => tiers.flatMap((t, k) => (t.up === i ? [k] : []));
 /** Con cuántos clubes una división no manda a nadie arriba, donde varias ascienden a la misma. */
 const FEW = 4;
+/** Qué división tiene lugares propios en `i`, o -1. */
+const propioEn = (tiers: Tier[], i: number) => { const kids = below(tiers, i); return kids.length > 1 ? kids.find((k) => tiers[k].propio) ?? -1 : -1; };
+/** Quiénes bajan de una tabla donde una liga tiene lugares propios: los `n` suyos peor ubicados y los `m` últimos de los demás. El primero no baja nunca. */
+export function bajanDe(order: string[], propios: string[], n: number, m: number): { propios: string[]; otros: string[] } {
+    const l = order.slice(1), suyos = l.filter((id) => propios.includes(id)).slice(-n), resto = l.filter((id) => !propios.includes(id)), otros = m ? (resto.length >= m ? resto : l.filter((id) => !suyos.includes(id))).slice(-m) : [];
+    // Si no le queda ninguno arriba, igual sube el campeón y baja el que sigue.
+    return { propios: suyos.length ? suyos : l.filter((id) => !otros.includes(id)).slice(-1), otros };
+}
+/** Los que tienen lugar propio en `i` y cuántos son, o null si los descensos van por la tabla. */
+export function propiosDe(real: Pick<Real, 'tiers' | 'home'>, divs: string[][], i: number): { ids: string[]; n: number; m: number } | null {
+    const k = propioEn(real.tiers, i); return k < 0 || divs[k].length <= real.tiers[k].swap ? null : { ids: divs[i].filter((id) => real.home[id] === real.tiers[k].id), n: real.tiers[k].swap, m: below(real.tiers, i).filter((q) => q !== k && divs[q].length).length };
+}
 /** Cuántos bajan de `i`. Si cuelgan varias, de cada una sube solo el campeón: no baja nadie más que los que suben. */
 export function drops(tiers: Tier[], divs: string[][], i: number): number {
     const kids = below(tiers, i);
     if (!kids.length) return 0;
+    const own = propioEn(tiers, i); if (own >= 0) return tiers[own].swap + kids.length - 1;
     const cap = Math.max(1, Math.floor(divs[i].length / 4)), want = kids.reduce((v, k) => v + tiers[k].swap, 0);
     return Math.min(cap, want, kids.length > 1 ? kids.filter((k) => divs[k].length > FEW).length : want);
 }
@@ -116,7 +129,7 @@ export function drops(tiers: Tier[], divs: string[][], i: number): number {
 export function climbs(tiers: Tier[], divs: string[][], i: number): number {
     const up = tiers[i].up;
     if (up < 0) return 0;
-    return below(tiers, up).length > 1 ? 1 : drops(tiers, divs, up);
+    return below(tiers, up).length > 1 ? (tiers[i].propio ? tiers[i].swap : 1) : drops(tiers, divs, up);
 }
 /** Entre qué divisiones hay play-out, o null: la de arriba y la de abajo. Solo si sube uno y es la única que asciende ahí. */
 export function playoutAt(tiers: Tier[], divs: string[][]): { up: number; kid: number } | null {
@@ -156,6 +169,8 @@ export interface Mixed { of: [number, number]; order: string[] }
 /** Quiénes suben a `i` donde varias ligas ascienden a la misma. Los campeones pelean los lugares; si dos cruzaron los playoffs, de ahí sube el que los ganó y, si queda lugar, el otro finalista. */
 export function rise(real: Real, divs: string[][], orders: string[][], i: number, me: string, level: (id: string) => number, mixed: Mixed[] = []): { q: number; id: string }[] {
     const kids = below(real.tiers, i), here = mixed.filter((m) => m.of.every((q) => kids.includes(q))), from = (id: string) => kids.find((q) => divs[q].includes(id))!, first = (id: string) => here.some((m) => m.order[0] === id) || kids.some((q) => !here.some((m) => m.of.includes(q)) && orders[q][0] === id);
+    const own = propiosDe(real, divs, i);
+    if (own) { const k = propioEn(real.tiers, i), n = bajanDe(orders[i], own.ids, own.n, own.m).propios.length; return kids.filter((q) => divs[q].length).flatMap((q) => orders[q].slice(0, q === k ? n : 1).map((id) => ({ q, id }))); }
     // El campeón propio sube siempre, también desde una división donde nadie más tendría lugar.
     const n = drops(real.tiers, divs, i) || Number(kids.length > 1 && first(me));
     // La que ya se quedó con pocos clubes no manda a nadie.
@@ -171,6 +186,15 @@ export function reshuffle(real: Real, divs: string[][], orders: string[][], me: 
         if (i === queda) return;
         const kids = below(tiers, i), champs = kids.length > 1 ? rise(real, divs, orders, i, me, level, mixed) : [], n = kids.length > 1 ? champs.length : drops(tiers, divs, i);
         if (!n) return;
+        const own = propiosDe(real, divs, i);
+        if (own) {
+            // Uno por uno: cada liga recupera tantos como mandó.
+            const k = propioEn(tiers, i), b = bajanDe(orders[i], own.ids, own.n, own.m), otras = champs.filter((e) => e.q !== k);
+            for (const { q, id } of champs) { real.home[id] = tiers[q].id; move(id, q, i); }
+            for (const id of b.propios) { real.home[id] = tiers[k].id; move(id, i, k); }
+            b.otros.forEach((id, j) => { const to = otras[j].q; real.home[id] = tiers[to].id; move(id, i, to); });
+            return;
+        }
         const down = orders[i].slice(-n);
         if (kids.length === 1) { for (const id of orders[kids[0]].slice(0, n)) move(id, kids[0], i); for (const id of down) move(id, i, kids[0]); return; }
         for (const { q, id } of champs) { real.home[id] = tiers[q].id; move(id, q, i); }

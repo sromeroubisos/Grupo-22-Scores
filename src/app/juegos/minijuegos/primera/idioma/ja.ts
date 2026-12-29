@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Bajan los dos clubes andinos peor ubicados y el último de los demás.': 'アンデス勢の下位2クラブと、それ以外の最下位が降格します。',
     'Tu club no lo juega.': 'あなたのクラブは出場しません。',
     'El campeón juega un play-out con el último de {0}. El que gana se queda con el lugar.': '優勝クラブは{0}の最下位と入替戦を行います。勝者が枠を得ます。',
     'El último juega un play-out con el campeón de la división de abajo. Si pierde, baja.': '最下位は下部リーグの優勝クラブと入替戦を行います。負ければ降格です。',

@@ -149,5 +149,7 @@ export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
 ] as const).flatMap(([l, ids]) => ids.split(' ').map((q) => [q, l])));
 /** De estas ligas no se sube directo: el campeón le juega un partido al último de la de arriba, y el que gana se queda con el lugar. */
 export const PLAYOUT = ['ar-centro-super9b'];
+/** Tienen lugares propios en la de arriba: suben los mejores y vuelven los suyos peor ubicados, en la misma cantidad. */
+export const PROPIOS = ['ar-noa-andina'];
 /** Ligas largas que en la realidad se juegan a una sola rueda: así arranca la temporada, y se puede cambiar. */
 export const ONE_ROUND = ['nz-npc', 'ar-litoral-entre-rios'];

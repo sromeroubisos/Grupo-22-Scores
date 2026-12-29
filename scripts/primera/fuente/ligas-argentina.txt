@@ -13,7 +13,7 @@
 # ---------- Córdoba ----------
 # El formato de 2027: Top 9 A, Súper 8 B, Súper 8 C y Desarrollo de 28 clubes (niveles y torneos que publicó la Unión Cordobesa en
 # diciembre de 2026). El último del Top 9 juega un play-out con el campeón del Súper 8 B. En el B están los cinco cordobeses, Los Teros,
-# Los Hurones y Catamarca Rugby, y desde ahí sube también el campeón del Andino. En el C van los diez clubes del nivel 3, los que tienen
+# Los Hurones y Catamarca Rugby, y los andinos tienen dos lugares propios: suben los dos mejores y vuelven los dos peor ubicados. En el C van los diez clubes del nivel 3, los que tienen
 # asterisco incluidos. Los Hurones de Arroyito no son los de Catamarca. Los Toros de Brinkmann no están en la lista: quedan sin torneo.
 # Dolores, de General Cabrera, es el que figuraba como Las Iguanas. Los colores de los siete nuevos son aproximados.
 +|ar-centro-super9b
