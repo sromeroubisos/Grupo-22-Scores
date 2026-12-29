@@ -3592,4 +3592,10 @@
 "1 punto en {1n} partidos.":"1 point in {1n} matches.",
 "Minutos":"Minutes",
 "En {1n}":"In {1n}",
-"Números del año":"Year in numbers"}
+"Números del año":"Year in numbers",
+"Agendar":"Add to calendar",
+"Agendar los partidos":"Add matches to your calendar",
+"Si cambia un horario, tu calendario se actualiza solo. Puede tardar unas horas.":"If a kick-off time changes, your calendar updates by itself. It may take a few hours.",
+"iPhone, Mac u Outlook":"iPhone, Mac or Outlook",
+"Copiar el enlace":"Copy link",
+"No se pudo copiar el enlace":"Could not copy the link"}

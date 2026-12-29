@@ -3592,4 +3592,10 @@
 "1 punto en {1n} partidos.":"1 point en {1n} matchs.",
 "Minutos":"Minutes",
 "En {1n}":"En {1n}",
-"Números del año":"Chiffres de l'année"}
+"Números del año":"Chiffres de l'année",
+"Agendar":"Ajouter au calendrier",
+"Agendar los partidos":"Ajouter les matchs au calendrier",
+"Si cambia un horario, tu calendario se actualiza solo. Puede tardar unas horas.":"Si un horaire change, votre calendrier se met à jour tout seul. Cela peut prendre quelques heures.",
+"iPhone, Mac u Outlook":"iPhone, Mac ou Outlook",
+"Copiar el enlace":"Copier le lien",
+"No se pudo copiar el enlace":"Impossible de copier le lien"}

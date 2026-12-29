@@ -7,6 +7,7 @@ import styles from './page.module.css';
 import { useBannerColor } from './useBannerColor';
 import { getTournamentById } from '@/lib/data/tournaments';
 import { ArrowLeft, Calendar, Trophy, Users, ChevronRight, Share2, MapPin, Star } from 'lucide-react';
+import BotonCalendario from '@/components/calendario/BotonCalendario';
 import ExportImage from '@/components/ExportImage';
 import ShareLinkButton from '@/components/ShareLinkButton';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -5351,6 +5352,9 @@ export default function TournamentDetailPage({
                                     />
                                     {isLeagueFavorite(favoriteTournamentId) ? 'Siguiendo' : 'Seguir'}
                                     </button>
+                                )}
+                                {adminTournamentId && Number(stats.upcoming) > 0 && (
+                                    <BotonCalendario tipo="torneo" id={adminTournamentId} className={styles.followBtn} />
                                 )}
                             </div>
                         </div>
