@@ -8,18 +8,24 @@
 .homeBar > div { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; text-align: right; } .homeBar p { margin: 0; }
 .homeBar > div button { min-height: 44px; padding: 0 14px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 10px; }
 .tiles button:focus-visible { outline-color: #fff; }
-.tiles { grid-row: 3; min-height: 0; margin: 0 calc(-1 * max(20px, var(--sr))) calc(-1 * var(--pb)) calc(-1 * max(20px, var(--sl))); padding: 12px max(20px, var(--sr)) var(--pb) max(20px, var(--sl)); display: grid; grid-template-columns: 5fr 4fr 3fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) minmax(52px, .34fr); gap: 10px; }
+.tiles { grid-row: 3; min-height: 0; margin: 0 calc(-1 * max(20px, var(--sr))) calc(-1 * var(--pb)) calc(-1 * max(20px, var(--sl))); padding: 12px max(20px, var(--sr)) var(--pb) max(20px, var(--sl)); display: grid; grid-template-columns: 8fr 5fr; grid-template-rows: minmax(0, 1fr) minmax(52px, .15fr); gap: 10px 22px; }
+/* La portada va en dos partes: lo que sigue de un día para el otro, y lo que se juega y listo. */
+.grupo { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px 10px; } .grupo[data-g='carrera'] { grid-template-columns: 5fr 3fr; } .grupo h2 { grid-column: 1 / -1; margin: 0; font-size: 20px; font-weight: 900; line-height: 1.1; }
+.modos { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 10px; } .grupo[data-g='partidos'] .modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.partes { display: none; }
+.modos .tile[data-side] .art :is(svg, canvas, img) { max-width: 6.6cqw; height: auto; max-height: 100%; object-fit: contain; align-self: flex-start; }
+.modos .tile > strong + span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .home > p { margin: 0; padding: 8px 12px; font-weight: 600; background: #ffe9a8; color: #14201b; border-radius: 8px; }
 .tile { position: relative; overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 12px 14px; text-align: left; background: var(--card); border: 0; border-radius: 12px; }
 .tile strong { font-size: clamp(18px, 2.2cqw, 30px); font-weight: 900; line-height: 1.05; }
 .tile > span { font-size: clamp(13px, 1.25cqw, 17px); line-height: 1.2; } .tile > strong + span { color: var(--dim); } .tile[data-main] > strong + span { color: inherit; }
-.tile[data-big] { grid-row: 1 / 3; } .tile[data-big] strong { font-size: clamp(24px, 3.2cqw, 46px); }
+.tile[data-big] strong { font-size: clamp(24px, 3.2cqw, 46px); }
 .tile[data-main] { background: #ffe14d; color: #14201b; }
 .tile[data-side] .art { position: absolute; right: 10px; top: 8px; height: 52%; display: flex; justify-content: flex-end; }
 .tile[data-side] .art :is(svg, canvas, img) { width: auto; height: 100%; } .tile .art :is(svg, canvas, img) + :is(svg, canvas, img) { margin-left: 8px; } .art img[data-big] { height: 62%; } .fixture img[data-big] { height: 58%; object-fit: contain; }
 .foot { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .tile > .regalo[data-tots] { color: #03201b; background: #35e6a8; } .tile > .regalo { position: absolute; z-index: 1; top: 10px; left: 12px; padding: 6px 12px 7px; font-size: clamp(13px, 1.3cqw, 18px); font-weight: 900; line-height: 1.1; color: #fff; background: #c4202e; border-radius: 8px; }
-.foot .tile { justify-content: center; padding: 6px 14px; } .foot .tile strong { font-size: clamp(16px, 1.6cqw, 22px); }
+.foot .tile { justify-content: center; align-items: center; padding: 6px 14px; } .foot .tile strong { font-size: clamp(16px, 1.6cqw, 22px); }
 .fixture { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
 .fixture > div, .fixture > span { min-height: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 4px; } .tile .fixture > :is(div, span) { grid-template-rows: fit-content(100%) auto; align-content: center; gap: 8px; }
 .fixture :is(svg, canvas, img) { height: 100%; width: auto; max-width: 100%; max-height: 46cqh; } .tile .fixture canvas { height: auto; aspect-ratio: 1; } .fixture em { font-style: normal; font-size: clamp(13px, 1.3cqw, 18px); font-weight: 700; line-height: 1.1; text-align: center; } .fixture b { font-size: 20px; font-weight: 900; }
@@ -134,8 +140,8 @@
 
 /* Celular acostado: poca altura. */
 @container (max-height: 460px) {
-    .home { --pb: max(8px, var(--sb)); gap: 6px; padding-top: max(4px, var(--st)); } .tiles, .foot { gap: 7px; } .tile { padding: 8px 12px; }
-    .tiles { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) 48px; }
+    .home { --pb: max(8px, var(--sb)); gap: 6px; padding-top: max(4px, var(--st)); } .tiles, .modos, .foot { gap: 7px; } .tile { padding: 8px 12px; }
+    .modos .tile { padding: 5px 12px 7px; } .modos .tile > strong + span { -webkit-line-clamp: 1; } .modos .tile strong { font-size: clamp(16px, 2.15cqw, 24px); }
     .match { gap: 6px; padding-top: max(6px, var(--st)); padding-bottom: max(8px, var(--sb)); } .match h2 { font-size: 21px; } .step > span { margin-bottom: 1px; } .step button { height: 44px; }
     .card { gap: 2px 8px; padding: 6px 0; } .card > :is(svg, canvas, img) { max-height: 27cqh; } .card > span:not(:last-child) { max-height: 32cqh; } .card span span { margin-top: 1px; } .hubBar { padding-top: max(4px, var(--st)); padding-bottom: 4px; } .hubBar h2 { font-size: 18px; }
     .rail { grid-auto-rows: minmax(40px, 1fr); gap: 0; padding-top: 2px; padding-bottom: max(2px, var(--sb)); } .rail svg { width: 21px; height: 21px; }
@@ -143,10 +149,10 @@
 }
 /* Siete en fila: en el celular, más finitos. */
 @container (max-width: 860px) { .foot .tile { padding: 4px 7px; text-align: center; } .foot .tile strong { font-size: 14.5px; hyphens: auto; } .foot .tile strong:lang(ja) { font-size: 13px; } }
-@container (max-width: 700px) { .pitch button { width: 64px; } .pitch button > b { right: 3px; } .tiles { grid-template-columns: 5fr 4fr 3.4fr; } }
+@container (max-width: 700px) { .pitch button { width: 64px; } .pitch button > b { right: 3px; } }
 /* Ventana angosta en la computadora: se apila y ahí sí se desliza. */
 @container (max-width: 560px) {
-    .homeBar { flex-wrap: wrap; } .tiles { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 56px; } .tile[data-big] { grid-row: auto; grid-column: 1 / -1; }
+    .homeBar { flex-wrap: wrap; }
     .face { grid-template-columns: minmax(0, 1fr); justify-items: center; } .half { width: 100%; height: 150px; } .opts { grid-template-columns: 1fr 1fr; } .opts > :last-child:nth-child(odd) { grid-column: 1 / -1; } .found { grid-template-columns: minmax(0, 1fr); } .found > span { height: min(100%, 420px); min-height: 0; display: grid; grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); justify-items: center; gap: 8px; } .found > span > * { width: auto; height: 100%; min-height: 0; max-width: 100%; } .found > span { height: 200px; }
     .hub { grid-template: 'bar' auto 'pane' minmax(0, 1fr) 'rail' auto / minmax(0, 1fr); } .hubBar { flex-wrap: wrap; } .rail { grid-auto-flow: column; grid-auto-rows: 56px; grid-auto-columns: minmax(0, 1fr); border-radius: 0; }
     .start, .team { height: auto; grid-template-columns: minmax(0, 1fr); } .pane[data-fix] { overflow: auto; } .pitch { height: 420px; } .player, .shirtBig, .data { grid-template-columns: minmax(0, 1fr); }
@@ -374,3 +380,15 @@
 .card[data-figuras] { position: relative; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: 14px 0 10px; } .card[data-figuras][data-out] { position: absolute; } .card[data-figuras] > :first-child { position: absolute; z-index: 2; top: 14px; left: -34px; height: 9.5cqh; width: auto; } .card[data-figuras] > span:nth-child(2):not(:last-child) { height: 100%; max-height: none; width: 100%; aspect-ratio: auto; }
 .card[data-figuras] { overflow: visible; } .who:has(> [data-figuras]) { overflow: visible; }
 .vest[data-elige] .half { height: 100%; grid-template-rows: minmax(0, 1fr) auto; } .vest[data-elige] .half > div { grid-column: 1 / -1; } .vest[data-elige] .face { align-items: stretch; } .vest[data-elige] .face > b { align-self: center; }
+/* En el celular, de a una parte: los dos botones quedan a un costado y la que se elige usa todo el lugar. */
+@container (max-height: 460px) or (max-width: 700px) {
+    .tiles { grid-template-columns: clamp(96px, 15cqw, 128px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 46px; gap: 7px; }
+    .partes { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 7px; } .partes button { min-width: 0; padding: 4px 6px; font-size: clamp(16px, 2.5cqw, 20px); font-weight: 900; color: inherit; background: none; border: 0; box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; } .partes button[aria-checked='true'] { color: #fff; background: #1d7a43; box-shadow: none; }
+    .grupo, .grupo .modos { gap: 7px; } .grupo { grid-template-rows: minmax(0, 1fr); } .grupo h2 { display: none; } .tiles[data-parte='carrera'] .grupo[data-g='partidos'], .tiles[data-parte='partidos'] .grupo[data-g='carrera'] { display: none; }
+    .grupo[data-g='carrera'] { grid-template-columns: 5fr 4fr; } .grupo[data-g='partidos'] .modos { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grupo[data-g='partidos'] .modos[data-pocos] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grupo[data-g='carrera'] .modos .tile { justify-content: center; padding-right: 64px; } .grupo[data-g='carrera'] .modos .tile .art { top: 0; bottom: 0; right: 12px; width: 44px; height: auto; align-items: center; justify-content: center; } .grupo[data-g='carrera'] .modos .tile .art :is(svg, canvas, img) { width: 100%; height: auto; max-width: none; max-height: 76%; align-self: center; object-fit: contain; }
+}
+@container (max-width: 560px) {
+    .tiles { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr) 56px; } .partes { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .grupo[data-g='carrera'] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } .grupo[data-g='partidos'] .modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

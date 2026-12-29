@@ -1,13 +1,14 @@
 /* Cómo es cada modo, en tres pasos. Se muestra al entrar y en el recorrido del final del tutorial. */
 import type { Sport } from '@/features/primera/data/model';
 
-export type ModoId = 'club' | 'pro' | 'nations' | 'quick' | 'seven' | 'daily' | 'pateador' | 'cup' | 'vintage' | 'leagues' | 'teams' | 'edits';
+export type ModoId = 'club' | 'pro' | 'yo' | 'nations' | 'quick' | 'seven' | 'daily' | 'pateador' | 'cup' | 'vintage' | 'leagues' | 'teams' | 'edits';
 export interface Modo { id: ModoId; title: string; what: string; steps: string[] }
 
 export const MODOS: Record<Sport, Modo[]> = {
     rugby: [
         { id: 'club', title: 'Mi Club', what: 'Fundás un club y lo llevás hasta Primera.', steps: ['Elegís nombre, camiseta y escudo. Arrancás desde abajo.', 'Con los partidos ganás créditos, sobres y puntos para entrenar.', 'Fichás, renovás contratos y mejorás las instalaciones.'] },
         { id: 'pro', title: 'Modo carrera', what: 'Un club real en su liga real, año tras año.', steps: ['Elegís la liga y el club, o creás tu franquicia.', 'Jugás la temporada con sus ascensos y descensos.', 'Tus jugadores crecen, envejecen y se retiran. Podés tener cuatro carreras a la vez.'] },
+        { id: 'yo', title: 'Tu jugador', what: 'Manejás a uno solo, de la M19 a la Primera.', steps: ['Elegís su país, su puesto y el club donde empieza.', 'En cada partido tenés tres objetivos y un puntaje sobre 10.', 'Si jugás bien, mejora y sube de división. Si jugás mal, empeora y puede bajar.'] },
         { id: 'nations', title: 'Selecciones', what: 'Dirigís una selección, con convocatorias y ranking.', steps: ['Elegís un torneo suelto, año tras año o el camino al Mundial.', 'Convocás a los jugadores.', 'El ranking se mueve con los resultados.'] },
         { id: 'quick', title: 'Partido rápido', what: 'Un partido suelto, con los equipos que quieras.', steps: ['Elegís los dos equipos y con cuál jugás.', 'Ponés la dificultad y la duración.', 'No suma para ninguna tabla.'] },
         { id: 'seven', title: 'Seven', what: 'Siete contra siete, con más espacio y menos tiempo.', steps: ['Partido: uno suelto.', 'Circuito mundial: tres niveles. Al tercero se llega desde el torneo de tu zona.', 'Torneos: el de cada zona, con sus divisiones, y el de los Juegos.'] },
@@ -21,6 +22,6 @@ export const MODOS: Record<Sport, Modo[]> = {
     ],
     hockey: [],
 };
-MODOS.hockey = MODOS.rugby.filter((q) => q.id !== 'seven' && q.id !== 'daily' && q.id !== 'pateador').map((q) => (q.id === 'pro' ? { ...q, steps: ['Elegís la liga y el club.', 'Jugás la temporada con sus ascensos y descensos.', 'Tus jugadoras crecen, envejecen y se retiran. Podés tener cuatro carreras a la vez.'] } : q.id === 'nations' ? { ...q, steps: [q.steps[0], 'Convocás a las jugadoras.', q.steps[2]] } : q));
+MODOS.hockey = MODOS.rugby.filter((q) => q.id !== 'yo' && q.id !== 'seven' && q.id !== 'daily' && q.id !== 'pateador').map((q) => (q.id === 'pro' ? { ...q, steps: ['Elegís la liga y el club.', 'Jugás la temporada con sus ascensos y descensos.', 'Tus jugadoras crecen, envejecen y se retiran. Podés tener cuatro carreras a la vez.'] } : q.id === 'nations' ? { ...q, steps: [q.steps[0], 'Convocás a las jugadoras.', q.steps[2]] } : q));
 /** Los de la portada, en el orden en que conviene conocerlos. */
-export const PORTADA: ModoId[] = ['quick', 'club', 'pro', 'nations', 'seven', 'daily', 'cup'];
+export const PORTADA: ModoId[] = ['quick', 'club', 'pro', 'yo', 'nations', 'seven', 'daily', 'cup'];

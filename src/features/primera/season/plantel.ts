@@ -14,7 +14,7 @@ export const ZONES: Zone[] = [
     { id: 'ar-cordoba', label: 'Córdoba', land: 'ARG', leagues: ['ar-centro-top10'] },
     { id: 'ar-litoral', label: 'Litoral', land: 'ARG', leagues: ['ar-litoral-top10'] },
     { id: 'ar-cuyo', label: 'Cuyo', land: 'ARG', leagues: ['ar-oeste-oro'] },
-    { id: 'ar-noa', label: 'Noroeste', land: 'ARG', leagues: ['ar-noa-a', 'ar-noa-andina'] },
+    { id: 'ar-noa', label: 'Noroeste', land: 'ARG', leagues: ['ar-noa-a'] },
     { id: 'ar-nea', label: 'Nordeste', land: 'ARG', leagues: ['ar-nea-a'] },
     { id: 'ar-pampeana', label: 'Pampeana', land: 'ARG', leagues: ['ar-pampeana-a'] },
     { id: 'ar-patagonia', label: 'Patagonia', land: 'ARG', leagues: ['ar-patagonia-regional'] },

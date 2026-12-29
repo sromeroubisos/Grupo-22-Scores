@@ -11,13 +11,36 @@
 # Entran los clubes que jugaron de 2022 en adelante. No entran los equipos B, los combinados ni los del torneo Empresarial (son de empresas).
 
 # ---------- Córdoba ----------
-# Juegan la Preintermedia B del Torneo Cordobés 2026 y no tienen primera en ningún torneo: van uno a cada Desarrollo, y el que
-# sobra al que tiene menos clubes. Los Hurones de Arroyito no son los de Catamarca, que juegan el Andino.
-+|ar-centro-desarrollo-1
+# El formato de 2027: Top 9 A, Súper 8 B, Súper 8 C y Desarrollo de 28 clubes (niveles y torneos que publicó la Unión Cordobesa en
+# diciembre de 2026). El último del Top 9 juega un play-out con el campeón del Súper 8 B. En el B están los cinco cordobeses, Los Teros,
+# Los Hurones y Catamarca Rugby, y desde ahí sube también el campeón del Andino. En el C van los diez clubes del nivel 3, los que tienen
+# asterisco incluidos. Los Hurones de Arroyito no son los de Catamarca. Los Toros de Brinkmann no están en la lista: quedan sin torneo.
+# Dolores, de General Cabrera, es el que figuraba como Las Iguanas. Los colores de los siete nuevos son aproximados.
++|ar-centro-super9b
+C|ar-carlos-paz-rugby-club
+C|ar-los-teros-r-c
+C|ar-los-hurones
+C|ar-catamarca-rugby-club
+L|ar-centro-super8c|Súper 8 C|Córdoba|ar-centro-super9b|aprox|2027: nivel 3 de la Unión Cordobesa
+C|ar-san-francisco-r-c
+C|ar-santa-rosa-de-cordoba
+C|ar-aero-club-rio-iv
+C|ar-rio-tercero-r-c
+C|ar-c-s-la-carlota
+C|ar-cba-jockey-club-rio-cuarto
+C|ar-cba-ranqueles
 C|ar-cba-taborin|Taborín RC|TAB|#044c34|#f4f4f4|#044c34|aros|40
 C|ar-cba-hurones-de-arroyito|Hurones de Arroyito|HUA|#04a884|#f4f4f4|#2b292b|cuartos|39
-+|ar-centro-desarrollo-2
 C|ar-cba-universidad-nacional|Universidad Nacional de Córdoba|UNC|#0c9cd8|#141414|#141414|mitades|40
++|ar-centro-desarrollo-1
+C|ar-cba-freyre|Freyre Rugby|FRE|#1f4fa3|#f4c430|#1f4fa3|aros|39
+C|ar-cba-san-marcos-sierras|San Marcos Sierras Rugby|SMS|#2f7a3a|#f4f4f4|#2f7a3a|liso|38
+C|ar-cba-san-nicolas|San Nicolás de Córdoba|SNR|#f4f4f4|#0c2040|#0c2040|franjas|38
+C|ar-cba-murcielagos|Murciélagos RC|MUR|#1c1c20|#7a3fa0|#1c1c20|liso|39
++|ar-centro-desarrollo-2
+C|ar-cba-buitres|Buitres de Coronel Moldes|BUI|#1c1c20|#c8102e|#1c1c20|aros|39
+C|ar-cba-san-basilio|San Basilio RC|SBA|#c8102e|#f4f4f4|#141414|liso|38
+C|ar-cba-tucuras|Tucuras Rugby|TUC|#7ab82e|#141414|#141414|mitades|38
 
 # ---------- Nordeste ----------
 +|ar-nea-bc

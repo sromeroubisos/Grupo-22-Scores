@@ -33,10 +33,12 @@ const DE: Record<string, string | number> = {
 /** De los diez más fuertes sale el equipo: de más abajo no entra nadie. */
 const CLUBES = 10;
 export const idDeUnion = (u: string) => `vint-${u}`;
+/** Los anotados con nombre y apellido en una unión: son de esa, aunque jueguen la liga de otra. */
+const ANOTADOS = new Set(Object.values(DE).filter((de) => typeof de === 'string' && !/^\p{Lu}/u.test(de)).flatMap((de) => (de as string).split(' ').map((id) => `ar-${id}`)));
 /** Los clubes de una unión que están en el juego, del más fuerte al más flojo. */
 export function clubesDe(u: string): Club[] {
     const de = DE[u]; if (typeof de !== 'string') return [];
-    const ids = /^\p{Lu}/u.test(de) ? LEAGUES.rugby.filter((l) => l.zone === de && l.gender === 'm').flatMap((l) => l.clubs) : de.split(' ').map((id) => `ar-${id}`);
+    const ids = /^\p{Lu}/u.test(de) ? LEAGUES.rugby.filter((l) => l.zone === de && l.gender === 'm').flatMap((l) => l.clubs).filter((id) => !ANOTADOS.has(id)) : de.split(' ').map((id) => `ar-${id}`);
     return [...new Set(ids)].flatMap((id) => findClub('rugby', id) ?? []).sort((a, b) => b.level - a.level || a.id.localeCompare(b.id));
 }
 /** Uno por nombre, el mejor: a los clubes sin plantel cargado se les inventa la gente, y entre dos puede repetirse. */

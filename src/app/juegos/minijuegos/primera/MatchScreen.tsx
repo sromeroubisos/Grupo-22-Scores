@@ -1,6 +1,9 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
+import { conComa } from '@/features/primera/season/clima';
+import { jugadas, lleva as llevaQ, llevaDe, notaVivo, type Jugada, type Lleva, type Meta } from '@/features/primera/season/yo';
+import { pideMeta } from './metas';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
 import { enOrden, nameOf, awayKit, type Kit, lum, ovr, POS_LABEL, reforzado, STARTERS, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { CLASICO_PLUS, esClasico } from '@/features/primera/data/clasicos';
@@ -56,7 +59,7 @@ import b from './banco.module.css';
 import { anotar, perdio3d } from './cierre';
 import s from './match.module.css';
 
-export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
+export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Las veces que bajaron a cada uno donde la recibió, por id. */ enseguida?: Record<string, number>; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
@@ -65,7 +68,7 @@ export interface MatchProps {
     /** Es un clásico. Sin el dato, se fija por los dos equipos: en una carrera el tuyo no va con su id. */ clasico?: boolean;
     /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
-    sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; /** «Tu jugador»: del lado de `human` se maneja solo a este. `entra`: arranca de suplente y pisa la cancha a ese minuto. */ mio?: { id: string; entra?: number }; /** El lado que se dirige desde el banco. Va con `human` en -1: juega la máquina y vos das las órdenes. */ dirige?: Side; difficulty: Difficulty; seconds: number; seed: number;
+    sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; /** «Tu jugador»: del lado de `human` se maneja solo a este. `entra`: arranca de suplente y pisa la cancha a ese minuto. */ mio?: { id: string; entra?: number; /** Lo que le pidieron para este partido. */ metas?: Meta[] }; /** El lado que se dirige desde el banco. Va con `human` en -1: juega la máquina y vos das las órdenes. */ dirige?: Side; difficulty: Difficulty; seconds: number; seed: number;
     knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; /** Liga o copa: cada una con su marcador. Sin el dato, un partido suelto. */ torneo?: Torneo; onEnd: (r: MatchResult) => void; onQuit: () => void;
     /** Qué pasa si abandonás. Se lee antes de confirmar. */ quitNote?: string;
     /** Nombre del ejercicio. En la práctica no hay reloj ni resultado, y salir no cuesta nada. */ practice?: string;
@@ -88,6 +91,9 @@ interface Hud {
     /** La arquera: 'fuera' si ya salió, 'ofrece' si conviene pensarlo. */ goalie: 'fuera' | 'ofrece' | null;
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
+/** Cómo se le dice a cada cosa que le cambia el puntaje a «Tu jugador». */
+const JUGADA: Record<Jugada, string> = { try: 'Try', robos: 'Pelota robada', quiebres: 'Rompiste el tackle', tackles: 'Tackle', penales: 'Hiciste un penal', perdidas: 'Perdiste la pelota', errados: 'Erraste el tackle', enseguida: 'Te bajaron enseguida', meta: 'Objetivo cumplido' };
+const conSigno = (v: number) => `${v < 0 ? '−' : '+'}${conComa(Math.max(0.1, Math.abs(v)))}`;
 type Device = 'keys' | 'pad' | 'touch';
 type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup' | 'lugar' | 'clip' | 'repe' | 'ordenes' | 'defensa';
 
@@ -278,6 +284,11 @@ function Reloj({ m, r, aguja }: { m: NonNullable<Match['meter']>; r: NonNullable
 const Flecha = ({ r, to }: { r?: RefObject<SVGSVGElement | null>; to?: number }) => <svg ref={r} viewBox="0 0 24 24" aria-hidden="true" style={to === undefined ? undefined : { rotate: `${to}deg` }}><path d="M12 2l7 9h-4.5v11h-5V11H5z" /></svg>;
 /** Lo que dura el golpe a los palos en cámara lenta, en segundos de partido. */
 const STRIKE = 0.22;
+/** En la pausa: cómo viene «Tu jugador» y qué le falta. */
+function Pedido({ m, mio, seg }: { m: Match; mio: { id: string; entra?: number; metas?: Meta[] }; seg: number }) {
+    const c = llevaDe(m, mio.id), l = mio.metas ?? [];
+    return <p className={s.pedido}><b>{`Vas ${conComa(notaVivo(c, l, seg, mio.entra))}`}</b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
+}
 type Extra = Match & { mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
@@ -340,6 +351,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const insignia = props.emblem ?? emblemOf({ sport, name: practice && !props.serie ? 'Entrenamiento' : props.title ?? 'Amistoso' });
     const clockEl = useRef<HTMLSpanElement>(null), stEl = useRef<HTMLElement>(null), meterEl = useRef<HTMLElement>(null), kickEl = useRef<HTMLButtonElement>(null), altEl = useRef<HTMLButtonElement>(null), passEl = useRef<HTMLButtonElement>(null), btnsEl = useRef<HTMLDivElement>(null), swipe = useRef<{ id: number; x: number; y: number; k: string; t: number } | null>(null), baseEl = useRef<HTMLSpanElement>(null), padEl = useRef<HTMLDivElement>(null), knobEl = useRef<HTMLElement>(null);
     const [hud, setHud] = useState<Hud | null>(null);
+    /** «Tu jugador»: lo último que le movió el puntaje. Aparece y se va. */
+    const [punto, setPunto] = useState<{ n: number; l: { id: Jugada; v: number }[]; nota: number } | null>(null), llevaba = useRef<Lleva | null>(null);
+    const califica = (m: Match) => {
+        const q = props.mio!, l = q.metas ?? [], b = llevaDe(m, q.id), a = llevaba.current; llevaba.current = b; if (!a) return;
+        const hizo = jugadas(a, b, l, seconds, q.entra); if (hizo.length) setPunto((p) => ({ n: (p?.n ?? 0) + 1, l: hizo.slice(0, 2), nota: notaVivo(b, l, seconds, q.entra) }));
+    };
     /** Se está viendo la entrada a la cancha. En el primer partido no: ahí se explican los controles. */
     const [entra, setEntra] = useState(() => !sigue && propio >= 0 && !practice && !drill && !guide && !late && !debut && (dirige !== undefined || seenHelp(sport)) && loadVideo().entrada && !props.mio?.entra && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     const entrando = useRef(entra ? 0 : -1), [huboEntrada] = useState(entra), uno = props.mio?.id, tuned0 = human >= 0 && !practice && !late && !debut && !uno;
@@ -715,6 +732,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             altEl.current?.style.setProperty('--lo', String(input.d.down ? m.meter?.lo ?? 0 : 0)); altEl.current?.style.setProperty('--hi', String(input.d.down ? m.meter?.hi ?? 0 : 0));
             if (now - lastHud > 50) {
                 lastHud = now;
+                if (props.mio && !rp && !m.over) califica(m);
                 const [clock, period] = clockOf(m), u = w, labels = labelsOf(m), z = lateral(), [fx, fz] = scene.fwd;
                 if (clockEl.current && clockEl.current.textContent !== clock) clockEl.current.textContent = clock;
                 // Con el tiempo cumplido, el reloj va en rojo: queda la última jugada.
@@ -856,7 +874,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const elGesto = GESTOS[sport].find((q) => q.id === gesto);
     const finish = useCallback(() => {
         const m = match.current!; cerrado.current = true; if (donde) void borrar(donde);
-        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, cut: cut.current });
+        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, enseguida: m.enseguida, cut: cut.current });
     }, [onEnd, donde]);
 
     const closeHelp = () => { try { localStorage.setItem(helpKey(sport), '1'); } catch { /* se vuelve a mostrar */ } sound.current?.start(); setMenu(first ? 'none' : 'pause'); setFirst(false); setTable(false); };
@@ -928,6 +946,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {toast > 0 && <p key={`camara-${toast}`} className={s.camName} role="status">{CAMERAS.find((c) => c.id === video.cam)?.label}</p>}
                 {hud.replay ? <button type="button" className={s.replay} onClick={() => { skip.current = true; }}>Repetición<small>{device === 'touch' ? 'Tocá para saltar' : `Apretá ${device === 'pad' ? rotulo('A', marca) : 'J'} para saltar`}</small></button> : null}
                 {hud.replay && conClip && menu === 'none' && <button type="button" className={c5.guardar} onClick={() => grabar('none')}>Guardar video</button>}
+                {punto && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`punto-${punto.n}`} className={s.punto} role="status">{punto.l.map((q) => <span key={q.id} data-mal={q.v < 0 || undefined}><b>{conSigno(q.v)}</b> {JUGADA[q.id]}</span>)}<em>{`Vas ${conComa(punto.nota)}`}</em></div>}
                 {hud.notice && !hud.replay && !hud.over && hud.phase !== 'half' && <div key={`aviso-${hud.notice.id}`} className={`${BIG.test(hud.notice.text) ? s.notice : s.brief} ${s[hud.notice.tone]}`} data-why={hud.why ? '' : undefined} role="status"><strong>{hud.notice.text}</strong>{(hud.why || (hud.notice.sub && !hud.autor)) && <span>{hud.why || hud.notice.sub}</span>}</div>}
                 {hud.relato && !hud.over && !hud.asking && hud.phase !== 'half' && !hud.choices && <p key={`relato-${hud.relato.id}`} className={s.relato}>{hud.relato.text}</p>}
                 {hud.autor && !hud.over && <div className={s.autor} style={{ '--k': `var(--k${hud.autor.side ? 'b' : 'a'})`, '--ink': `var(--k${hud.autor.side ? 'b' : 'a'}Ink)` } as CSSProperties} role="status"><b>{hud.autor.n}</b><span><strong translate="no">{hud.autor.name}</strong><small>{hud.autor.kind} · {hud.autor.min}′{hud.autor.nth > 1 && <> · {hud.autor.nth}.º en el partido</>}</small></span></div>}
@@ -961,7 +980,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             </>}
             {gesto && van.listo && menu === 'none' && <Panel label="Ya te sale"><h2>Ya te sale</h2><p>{elGesto?.title}</p><div className={s.row}>{onSigue && <button type="button" className={s.main} data-first onClick={onSigue}>Seguir con otro</button>}<button type="button" onClick={onQuit}>Volver al menú</button></div></Panel>}
             {guide && !gesto && lesson >= STEPS[sport].length && menu === 'none' && <Learned next={debut} all={opening === 0 && missed.current >= STEPS[sport].length}><p>{GOAL[sport]}</p><div className={s.row}><button type="button" className={s.main} data-first onClick={finish}>{debut ? `Jugar contra ${away.name}` : 'Jugar un partido'}</button><button type="button" onClick={onSkip ?? onQuit}>{onSkip ? 'Saltear el partido' : 'Volver al menú'}</button></div></Learned>}
-            {menu === 'pause' && <Panel label="Pausa" className={pz.panel}><h2>Pausa</h2>
+            {menu === 'pause' && <Panel label="Pausa" className={pz.panel}><h2>Pausa</h2>{props.mio?.metas && m && <Pedido m={m} mio={props.mio} seg={seconds} />}
                 <div className={pz.bloques}><button type="button" className={s.main} data-first onClick={() => setMenu('none')}><Dibujo d="M7 4l13 8-13 8z" lleno />Seguir jugando</button>
                     {propio >= 0 && !props.serie && !uno && <button type="button" onClick={() => setMenu('subs')}><Dibujo d="M7 4v15M3 8l4-4 4 4M17 20V5M13 16l4 4 4-4" />Cambios</button>}
                     {human >= 0 && m && (m as Extra).canSwapKeeper?.(human as Side) && <button type="button" onClick={() => { (m as Extra).swapKeeper!(human as Side); setMenu('none'); }}><Dibujo d="M4 20V6h16v14M4 11h16M10 6v14M15 6v14" />{(m as Extra).empty![human as Side] ? 'Que vuelva la arquera' : 'Sacar a la arquera'}</button>}

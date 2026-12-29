@@ -172,6 +172,8 @@ export abstract class Match {
      * `errados` queda en 0. Los metros van con decimales: se redondean al mostrarlos. Es solo contar: no decide nada.
      */
     planilla: Record<string, Planilla> = {};
+    /** Cuántas veces lo bajaron casi donde la recibió, por id. Va aparte: solo lo mira el puntaje de «Tu jugador». */
+    enseguida: Record<string, number> = {};
     subs: [number, number] = [0, 0];
     phase = 'start';
     /** Segundos dentro de la fase. */
@@ -251,6 +253,8 @@ export abstract class Match {
     }
     /** Terminó la corrida: valen los metros que ganó. El que terminó más atrás no resta. */
     protected cierra() { const p = this.lleva; if (!p) return; this.lleva = null; const m = (this.hasta - this.desde) * this.rumbo; if (m > 0) this.anota(p, 'metros', m); }
+    /** Lo tacklean en `x`: si no llegó a ganar dos metros con la pelota, queda anotado. */
+    protected bajan(p: Player, x: number) { if (p === this.lleva && (x - this.desde) * this.rumbo < 2) this.enseguida[p.id] = (this.enseguida[p.id] ?? 0) + 1; }
     /** Cuánto le queda a cada uno para el resto del partido, de 0 a 1, por id. Arranca en su energía y no vuelve en la cancha. */
     private readonly fuel = new Map<string, number>();
     fuelOf(p: Player) { return this.fuel.get(p.id) ?? p.energy / 100; }

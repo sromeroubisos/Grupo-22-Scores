@@ -4,20 +4,22 @@
 import { useMemo, useState } from 'react';
 import { conComa } from '@/features/primera/season/clima';
 import { emblemOf } from '@/features/primera/data/emblems';
+import { countryOf } from '@/features/primera/data/names';
 import { findClub, faceOff, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, type Club, type Player, type Pos, type SkillKey } from '@/features/primera/data/model';
-import { cerrar, clubDe, CORTE, divisiones, elegibles, enFranquicia, equipos, franquicia, ligaDe, libre, lista, LISTA, llave, nacer, ofertas, otroAnio, proxima, puedeRetirarse, RETIRO, seleccion, soundYo, SUBE, tabla, termino, TITULAR, total, vuelve, type Cita, type Citado, type Hecho, type Yo } from '@/features/primera/season/yo';
+import { cerrar, clubDe, conPais, CORTE, divisiones, elegibles, eligePais, enFranquicia, equipos, franquicia, hace, ligaDe, libre, lista, LISTA, llave, metas, nacer, ofertas, otroAnio, proxima, puedeRetirarse, RETIRO, seleccion, soundYo, SUBE, tabla, termino, TITULAR, total, vuelve, type Cita, type Citado, type Hecho, type Yo } from '@/features/primera/season/yo';
 import Face from './Face';
+import { pideMeta } from './metas';
 import { Escala } from './escala';
 import type { Guardado } from './guardado';
 import { useSinTerminar } from './guardado';
 import MatchScreen, { type MatchResult } from './MatchScreen';
-import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
+import { Arrow, Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { PlayerCard } from './PackOpening';
 import { usePaginas } from './paginas';
 import { pasar } from './paso';
 import { TeamPicker } from './QuickMatch';
 import type { Prefs } from './storage';
-import { Crest, MatchPrefs, Table, useBack } from './ui';
+import { Crest, Flag, MatchPrefs, Table, useBack } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import c from './crear.module.css';
@@ -25,7 +27,7 @@ import t from './tujugador.module.css';
 
 type Part = 'inicio' | 'tabla' | 'm20' | 'carrera';
 const PARTS: { id: Part; label: string; icon: IconName }[] = [{ id: 'inicio', label: 'Inicio', icon: 'inicio' }, { id: 'tabla', label: 'Tabla', icon: 'tabla' }, { id: 'm20', label: 'Lista M20', icon: 'mundo' }, { id: 'carrera', label: 'Carrera', icon: 'historia' }];
-const ROL = { titular: 'Arrancás de titular', suplente: 'Vas al banco: entrás en el segundo tiempo', afuera: 'No jugás: te estás recuperando' };
+const ROL = { titular: 'Arrancás de titular', suplente: 'Entrás en el segundo tiempo', afuera: 'No jugás: te estás recuperando' };
 const azar = () => Math.floor(Math.random() * 2 ** 31);
 const deQuien = (id: string) => findClub('rugby', id)!, prom = (q: { nota: number; pj: number }) => (q.pj ? conComa(q.nota / q.pj) : '–');
 /** Qué se juega. */
@@ -34,6 +36,13 @@ const que = (q: Cita) => (q.etapa === 'semi' ? 'Semifinal' : q.etapa === 'final'
 const enQue = (id: string, div: number) => (enFranquicia(id) ? ligaDe(id)?.name ?? '' : divisiones(deQuien(id))[div]);
 /** Dónde está, en un renglón. */
 export const dondeVa = (y: Yo) => (y.fin ? `${clubDe(y).name} · Se retiró a los ${y.p.age}` : `${clubDe(y).name} · ${enQue(y.club, y.div)} · ${y.p.age} años`);
+
+/** El país por el que juega, y el botón para elegirlo. */
+function Pais({ from, gender, onPick }: { from: string; gender: Club['gender']; onPick: (from: string) => void }) {
+    const [abre, setAbre] = useState(false), nation = findClub('rugby', `${gender === 'f' ? 'natf' : 'nat'}-${from.toLowerCase()}`);
+    return <><div className={c.elige}><span>País</span><button type="button" onClick={() => setAbre(true)}>{nation && <Flag id={nation.id} h={20} />}<span>{nation?.name ?? 'Elegir país'}</span><Arrow /></button></div>
+        {abre && <Sheet wide title="¿De qué país es?" onClose={() => setAbre(false)}><TeamPicker sport="rugby" gender={gender} own={[]} only="sel" value={nation?.id} onPick={(x) => { onPick(countryOf(x.id, 'sel')); setAbre(false); }} /></Sheet>}</>;
+}
 
 /** «Tu jugador»: una carrera manejando a uno solo, desde la M19 de su club. */
 export default function TuJugador({ yo, fav, nombre, prefs, onPrefs, onChange, onBack }: { yo: Yo | null; /** El club que se propone. */ fav?: Club; nombre: string; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (y: Yo | null) => void; onBack: () => void }) {
@@ -44,9 +53,9 @@ export default function TuJugador({ yo, fav, nombre, prefs, onPrefs, onChange, o
 /* ---------- empezar ---------- */
 function Alta({ fav, nombre, roto, onNew, onBack }: { fav?: Club; nombre: string; roto: boolean; onNew: (y: Yo) => void; onBack: () => void }) {
     const [just] = useState(elegibles), partes = nombre.trim().split(/\s+/);
-    const [first, setFirst] = useState(partes[0] ?? ''), [last, setLast] = useState(partes.slice(1).join(' ')), [pos, setPos] = useState<Pos>('AP'), [club, setClub] = useState<Club>(() => (fav && just.includes(fav.id) ? fav : deQuien(just[0]))), [seed, setSeed] = useState(azar), [pick, setPick] = useState(false);
+    const [first, setFirst] = useState(partes[0] ?? ''), [last, setLast] = useState(partes.slice(1).join(' ')), [pos, setPos] = useState<Pos>('AP'), [club, setClub] = useState<Club>(() => (fav && just.includes(fav.id) ? fav : deQuien(just[0]))), [seed, setSeed] = useState(azar), [pick, setPick] = useState(false), [suPais, setSuPais] = useState<string | null>(null), from = suPais ?? countryOf(club.id, club.group);
     useBack(pick ? null : onBack);
-    const y = useMemo(() => nacer(club, { first: first.trim(), last: last.trim(), pos }, seed), [club, first, last, pos, seed]), why = !last.trim() ? 'Falta el apellido' : null;
+    const y = useMemo(() => nacer(club, { first: first.trim(), last: last.trim(), pos, from }, seed), [club, first, last, pos, seed, from]), why = !last.trim() ? 'Falta el apellido' : null;
     return <section className={k.hub}>
         <header className={k.hubBar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Tu jugador<small>Manejás a uno solo. Arranca a los 18 en la M19.</small></h2>
             <button type="button" className={`${s.go} ${k.save}`} disabled={!!why} onClick={() => pasar(() => onNew(y))}>{why ?? 'Empezar'}</button></header>
@@ -57,7 +66,8 @@ function Alta({ fav, nombre, roto, onNew, onBack }: { fav?: Club; nombre: string
                 <label>Nombre de pila<input value={first} maxLength={18} autoComplete="off" onChange={(e) => setFirst(e.target.value)} /></label>
                 <label>Apellido<input value={last} maxLength={18} autoComplete="off" onChange={(e) => setLast(e.target.value)} /></label>
                 <Stepper label="Posición" value={pos} onChange={(x) => setPos(x as Pos)} options={POSITIONS.rugby.map((x) => ({ id: x, label: POS_LABEL[x] }))} />
-                <div className={c.elige}><span>Club</span><button type="button" onClick={() => setPick(true)}><Crest id={club.id} name={club.name} kit={club.kit} size={30} /><span>{club.name}</span></button></div>
+                <Pais from={from} gender={club.gender} onPick={setSuPais} />
+                <div className={c.elige}><span>Club</span><button type="button" onClick={() => setPick(true)}><Crest id={club.id} name={club.name} kit={club.kit} size={30} /><span>{club.name}</span><Arrow /></button></div>
             </div></div></div>
         {pick && <Sheet wide title="¿En qué club empieza?" onClose={() => setPick(false)}><TeamPicker sport="rugby" gender={club.gender} own={[]} just={just} value={club.id} skip="sel" onPick={(q) => { setClub(q); setPick(false); }} /></Sheet>}
     </section>;
@@ -66,7 +76,7 @@ function Alta({ fav, nombre, roto, onNew, onBack }: { fav?: Club; nombre: string
 /* ---------- el año ---------- */
 function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; onPrefs: (p: Prefs) => void; onChange: (y: Yo | null) => void; onBack: () => void }) {
     const [part, setPart] = useState<Part>('inicio'), [juega, setJuega] = useState(false), [retoma, setRetoma] = useState<Guardado>(), [ask, setAsk] = useState<'otro' | 'retiro' | null>(null), [ajusta, setAjusta] = useState(false);
-    const q = useMemo(() => proxima(y), [y]), club = clubDe(y), divs = divisiones(club), clave = `${y.seed}:${y.year}${y.casa ? 's' : ''}:${q?.clave ?? ''}`, m20 = useMemo(() => lista(y), [y]);
+    const q = useMemo(() => proxima(y), [y]), club = clubDe(y), divs = divisiones(club), clave = `${y.seed}:${y.year}${y.casa ? 's' : ''}:${q?.clave ?? ''}`, m20 = useMemo(() => lista(y), [y]), pide = useMemo(() => metas(y, prefs.seconds), [y, prefs.seconds]);
     const cierra = (r?: Hecho) => onChange(cerrar(y, r));
     const deja = useSinTerminar(!!y.vivo, juega, 'yo', clave, (g) => { setRetoma(g); setJuega(true); }, () => cierra());
     useBack(juega || ask || ajusta ? null : onBack);
@@ -76,9 +86,9 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
         const end = (r: MatchResult) => {
             const id = y.p.id, tries = (team: number) => r.scores.filter((g) => g.team === team && g.kind.startsWith('Try')).length, mios = r.scores.filter((g) => g.pid === id && g.team === cancha.lado);
             setRetoma(undefined); setJuega(false); setPart('inicio');
-            cierra({ score: r.score, ht: tries(0), at: tries(1), ...(q.ko && r.winner >= 0 ? { w: r.winner as 0 | 1 } : {}), q: r.planilla?.[id], mins: r.mins?.[id] ?? 0, tries: mios.filter((g) => g.kind.startsWith('Try')).length, pts: mios.reduce((v, g) => v + g.points, 0), lesion: r.injured.includes(id), fechas: r.bans[id] ?? 0 });
+            cierra({ score: r.score, ht: tries(0), at: tries(1), ...(q.ko && r.winner >= 0 ? { w: r.winner as 0 | 1 } : {}), q: r.planilla?.[id], mins: r.mins?.[id] ?? 0, tries: mios.filter((g) => g.kind.startsWith('Try')).length, pts: mios.reduce((v, g) => v + g.points, 0), enseguida: r.enseguida?.[id] ?? 0, seg: prefs.seconds, lesion: r.injured.includes(id), fechas: r.bans[id] ?? 0 });
         };
-        return <Escala local={cancha.local}><MatchScreen lugar={{ modo: 'yo', clave, como: 'juega' }} retoma={retoma} mio={{ id: y.p.id, ...(q.rol === 'suplente' ? { entra: 50 } : {}) }} sport="rugby" home={cancha.home} away={cancha.away} human={cancha.lado} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(y.seed ^ (y.casa ? 65537 : 0) ^ (y.year * 104729) ^ (y.k * 7919) ^ ((y.sel?.k ?? 0) * 31)) >>> 0} knockout={q.ko} female={club.gender === 'f'} title={que(q)} torneo={sel ? 'copa' : 'liga'} emblem={emblemOf({ sport: 'rugby', name, zone: sel ? undefined : liga?.zone })} quitNote="Si te vas, la fecha se simula y no cuenta lo que hiciste." onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { deja(); setRetoma(undefined); setJuega(false); }, true)} /></Escala>;
+        return <Escala local={cancha.local}><MatchScreen lugar={{ modo: 'yo', clave, como: 'juega' }} retoma={retoma} mio={{ id: y.p.id, metas: pide, ...(q.rol === 'suplente' ? { entra: 50 } : {}) }} sport="rugby" home={cancha.home} away={cancha.away} human={cancha.lado} difficulty={prefs.difficulty} seconds={prefs.seconds} seed={(y.seed ^ (y.casa ? 65537 : 0) ^ (y.year * 104729) ^ (y.k * 7919) ^ ((y.sel?.k ?? 0) * 31)) >>> 0} knockout={q.ko} female={club.gender === 'f'} title={que(q)} torneo={sel ? 'copa' : 'liga'} emblem={emblemOf({ sport: 'rugby', name, zone: sel ? undefined : liga?.zone })} quitNote="Si te vas, la fecha se simula y no cuenta lo que hiciste." onEnd={(r) => pasar(() => end(r), true)} onQuit={() => pasar(() => { deja(); setRetoma(undefined); setJuega(false); }, true)} /></Escala>;
     }
     const jugar = () => pasar(() => { onChange({ ...y, vivo: true }); setJuega(true); }), u = y.ult;
     return <section className={k.hub}>
@@ -90,7 +100,7 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
                 <div className={t.lado}>
                     {y.fin ? <Retirado y={y} onNew={() => setAsk('otro')} /> : termino(y) ? <Cierre y={y} divs={divs} onGo={(id) => pasar(() => onChange(otroAnio(y, id)))} onEnd={() => setAsk('retiro')} /> : <>
                         {u && <Ultimo y={y} divs={divs} />}
-                        {q ? <div className={t.cita}><p>{que(q)}</p><div className={t.cruce}>{[q.h, q.a].map((id, i) => <span key={id} data-i={i}><Crest id={id} name={deQuien(id).name} kit={deQuien(id).kit} size={44} /><strong>{deQuien(id).name}</strong></span>)}</div><p>{ROL[q.rol]}</p>
+                        {q ? <div className={t.cita}><p className={t.cuando}><span>{que(q)}</span><span>{ROL[q.rol]}</span></p><div className={t.cruce}>{[q.h, q.a].map((id, i) => <span key={id} data-i={i}><Crest id={id} name={deQuien(id).name} kit={deQuien(id).kit} size={44} /><strong>{deQuien(id).name}</strong></span>)}</div>{pide.length > 0 && <ul className={t.metas} aria-label="Objetivos del partido">{pide.map((m) => <li key={m.id}>{pideMeta(m)}</li>)}</ul>}
                             <div className={t.botones}>{q.rol !== 'afuera' && <button type="button" className={s.go} onClick={jugar}>Jugar</button>}<button type="button" className={q.rol === 'afuera' ? s.go : s.alt} onClick={() => cierra()}>Simular</button><button type="button" className={s.alt} onClick={() => setAjusta(true)}>Ajustes</button></div></div>
                             : libre(y) && <div className={t.cita}><p>Tu club queda libre esta fecha.</p><div className={t.botones}><button type="button" className={s.go} onClick={() => cierra()}>Seguir</button></div></div>}
                         <Confianza y={y} divs={divs} />
@@ -101,7 +111,7 @@ function Seguir({ y, prefs, onPrefs, onChange, onBack }: { y: Yo; prefs: Prefs; 
             {part === 'm20' && m20 && <Lista l={m20.l} puesto={m20.puesto} />}
             {part === 'carrera' && <Carrera y={y} onFoco={(foco) => onChange({ ...y, foco })} />}
         </div>
-        {ajusta && <Sheet title="Ajustes del partido" onClose={() => setAjusta(false)}><MatchPrefs sport="rugby" prefs={prefs} onChange={onPrefs} /></Sheet>}
+        {ajusta && <Sheet title="Ajustes del partido" onClose={() => setAjusta(false)}><MatchPrefs sport="rugby" prefs={prefs} onChange={onPrefs} />{eligePais(y) && <Pais from={y.p.from ?? countryOf(club.id, club.group)} gender={club.gender} onPick={(x) => onChange(conPais(y, x))} />}<button type="button" className={s.alt} onClick={() => { setAjusta(false); setAsk('otro'); }}>Borrarlo y empezar con otro</button></Sheet>}
         {ask === 'retiro' && <Confirm title="Retirarte" text="Se termina la carrera de tu jugador. No se puede deshacer." yes="Retirarme" onYes={() => { setAsk(null); onChange(otroAnio(y, y.club, true)); }} onClose={() => setAsk(null)} />}
         {ask === 'otro' && <Confirm danger title="Empezar con otro" text="Se borra este jugador y todo lo que hizo. No se puede deshacer." yes="Borrar y empezar" onYes={() => { setAsk(null); onChange(null); }} onClose={() => setAsk(null)} />}
     </section>;
@@ -115,12 +125,12 @@ function Lista({ l, puesto }: { l: Citado[]; puesto: number }) {
 /** Cuánto confía el entrenador, con las dos marcas que importan. */
 function Confianza({ y, divs }: { y: Yo; divs: string[] }) {
     const arriba = y.div < 3 && !y.casa ? divs[y.div + 1] : null;
-    return <div className={t.confia}><p id="confianza">Confianza del entrenador: {y.conf}</p><div role="meter" aria-labelledby="confianza" aria-valuenow={y.conf} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${y.conf}%` }} /><em style={{ left: `${TITULAR}%` }} />{arriba && <em style={{ left: `${SUBE}%` }} />}</div>
+    return <div className={t.confia}><p id="confianza">{arriba && y.conf >= SUBE && ovr(y.p) < hace(y) ? `Para subir te falta valer ${hace(y)}` : `Confianza del entrenador: ${y.conf}`}</p><div role="meter" aria-labelledby="confianza" aria-valuenow={y.conf} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${y.conf}%` }} /><em style={{ left: `${TITULAR}%` }} />{arriba && <em style={{ left: `${SUBE}%` }} />}</div>
         <p aria-hidden="true"><span style={{ left: `${TITULAR}%` }}>Titular</span>{arriba && <span style={{ left: `${SUBE}%` }}>{arriba}</span>}</p></div>;
 }
 function Ultimo({ y, divs }: { y: Yo; divs: string[] }) {
-    const u = y.ult!, cosas = [u.paso === 1 ? `Subís a ${divs[y.div]}` : u.paso === -1 ? `Bajás a ${divs[y.div]}` : null, u.campeon ? 'Salieron campeones' : null, u.corte === undefined ? null : u.corte > 0 && u.corte <= CORTE ? `Quedaste entre los ${CORTE} del Mundial M20` : u.corte ? `Quedaste afuera del Mundial M20: puesto ${u.corte}` : 'No estuviste en la lista del Mundial M20', u.ovr ? `Tu valoración sube a ${u.ovr}` : null, u.fuera ? (u.fuera === 1 ? 'Te perdés la próxima fecha' : `Te perdés ${u.fuera} fechas`) : null].filter((x): x is string => !!x);
-    return <div className={t.ultimo} role="status" data-w={u.mio > u.suyo ? 'G' : u.mio < u.suyo ? 'P' : 'E'}><b>{u.mio}-{u.suyo}</b><span>contra {deQuien(u.rival).name}</span>{u.nota !== null && <span>Tu puntaje: {conComa(u.nota)}</span>}{cosas.map((x) => <strong key={x}>{x}</strong>)}</div>;
+    const u = y.ult!, cosas = [u.paso === 1 ? `Subís a ${divs[y.div]}` : u.paso === -1 ? `Bajás a ${divs[y.div]}` : null, u.campeon ? 'Salieron campeones' : null, u.corte === undefined ? null : u.corte > 0 && u.corte <= CORTE ? `Quedaste entre los ${CORTE} del Mundial M20` : u.corte ? `Quedaste afuera del Mundial M20: puesto ${u.corte}` : 'No estuviste en la lista del Mundial M20', u.ovr ? `Tu valoración sube a ${u.ovr}` : u.baja ? `Tu valoración baja a ${u.baja}` : null, u.fuera ? (u.fuera === 1 ? 'Te perdés la próxima fecha' : `Te perdés ${u.fuera} fechas`) : null].filter((x): x is string => !!x);
+    return <div className={t.ultimo} role="status" data-w={u.mio > u.suyo ? 'G' : u.mio < u.suyo ? 'P' : 'E'}><b>{u.mio}-{u.suyo}</b><span className={t.contra}>contra {deQuien(u.rival).name}</span>{u.nota !== null && <span>Tu puntaje: {conComa(u.nota)}</span>}{u.metas && <span>{`Objetivos: ${u.metas.filter((m) => m.ok).length} de ${u.metas.length}`}</span>}{cosas.map((x) => <strong key={x}>{x}</strong>)}</div>;
 }
 /** Se terminó el torneo: cómo salió, quién lo quiere y seguir. */
 function Cierre({ y, divs, onGo, onEnd }: { y: Yo; divs: string[]; onGo: (id?: string) => void; onEnd: () => void }) {

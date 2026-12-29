@@ -135,8 +135,10 @@ export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
     ['ar-patagonia-austral', 'ar-trelew-r-c ar-bigornia-r-c ar-chenque-r-c ar-deportivo-portugues'],
     ['ar-patagonia-cordillerano', 'ar-neuquen-r-c ar-roca-r-c ar-marabunta-r-c'],
     ['ar-patagonia-tdf', 'ar-club-las-aguilas'],
-    ['ar-centro-desarrollo-1', 'ar-baguales-r-c ar-cordoba-rugby-club ar-alta-gracia-r-c ar-san-francisco-r-c ar-santa-rosa-de-cordoba'],
-    ['ar-centro-desarrollo-2', 'ar-los-cuervos-r-c ar-aero-club-rio-iv ar-rio-tercero-r-c ar-c-s-la-carlota'],
+    ['ar-centro-super8c', 'ar-jockey-club-cordoba ar-tala-rugby-club ar-cordoba-athletic-club ar-club-la-tablada ar-club-universitario-de-cordoba ar-club-palermo-bajo ar-uru-cure-rugby-club ar-jockey-club-villa-maria ar-san-martin-de-villa-maria ar-carlos-paz-rugby-club ar-baguales-r-c ar-cordoba-rugby-club ar-alta-gracia-r-c ar-los-cuervos-r-c'],
+    ['ar-noa-andina', 'ar-los-teros-r-c ar-los-hurones ar-catamarca-rugby-club'],
+    ['ar-centro-desarrollo-1', 'ar-san-francisco-r-c ar-santa-rosa-de-cordoba ar-cba-taborin ar-cba-hurones-de-arroyito ar-cba-universidad-nacional'],
+    ['ar-centro-desarrollo-2', 'ar-aero-club-rio-iv ar-rio-tercero-r-c ar-c-s-la-carlota ar-cba-jockey-club-rio-cuarto ar-cba-ranqueles'],
     ['ar-litoral-entre-rios', 'ar-club-tilcara'],
     ['ar-litoral-santa-fe', 'ar-crar ar-alma-juniors ar-universitario-de-santa-fe ar-la-salle-jobson'],
     ['ar-litoral-rosario', 'ar-logaritmo-rugby-club ar-los-caranchos ar-c-a-provincial ar-cha-roga-r-c ar-regatas-belgrano-san-nicolas ar-gimnasia-y-esgrima-de-pergamino ar-pampas-de-rufino'],
@@ -145,5 +147,7 @@ export const HOME_LEAGUE: Record<string, string> = Object.fromEntries(([
     ['ar-pampeana-uroba', 'ar-pico-rugby-club ar-kamikazes-de-colon ar-los-indios-de-bolivar'],
     ['ar-pampeana-sur', 'ar-club-el-nacional ar-santa-rosa-r-c ar-punta-alta-rugby-club'],
 ] as const).flatMap(([l, ids]) => ids.split(' ').map((q) => [q, l])));
+/** De estas ligas no se sube directo: el campeón le juega un partido al último de la de arriba, y el que gana se queda con el lugar. */
+export const PLAYOUT = ['ar-centro-super9b'];
 /** Ligas largas que en la realidad se juegan a una sola rueda: así arranca la temporada, y se puede cambiar. */
 export const ONE_ROUND = ['nz-npc', 'ar-litoral-entre-rios'];

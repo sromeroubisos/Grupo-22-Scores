@@ -31,8 +31,9 @@ export function titlePrizes(cut: number, at: (place: number) => string | null): 
     return runs.filter((r) => r.cup).map((r) => (runs.length === 1 ? r.cup! : `${span(r.a, r.b)}: ${r.cup}`));
 }
 /** Todo lo que se juega en el puesto `i` de una liga real de `n` equipos. */
-export function leagueZone(q: { sport: Sport; league: string; n: number; cut: number; /** Los playoffs se juegan con los de otra liga: entran `cut` de esta. */ mix?: boolean; up: number; down: number; /** A dónde se sube. */ to?: string } & Places, i: number): Zone | null {
-    if (i >= q.n - q.down) return { kind: 'baja', label: 'Descenso' };
+export function leagueZone(q: { sport: Sport; league: string; n: number; cut: number; /** Los playoffs se juegan con los de otra liga: entran `cut` de esta. */ mix?: boolean; up: number; down: number; /** A dónde se sube. */ to?: string; /** El que sube o el que baja juega antes un play-out. */ po?: 'sube' | 'baja' } & Places, i: number): Zone | null {
+    if (i >= q.n - q.down) return q.po === 'baja' && i === q.n - 1 ? { kind: 'baja', label: 'Play-out por la permanencia' } : { kind: 'baja', label: 'Descenso' };
+    if (q.po === 'sube' && !q.cut && !i) return { kind: 'playoff', label: 'Play-out por el ascenso' };
     // Donde se asciende por los playoffs, el puesto en la tabla solo da el lugar para jugarlos.
     if (q.up && q.cut) return i < q.cut ? { kind: 'playoff', label: 'Playoff por el ascenso' } : null;
     if (i < q.up) return { kind: 'ascenso', label: q.to ? `Ascenso a ${q.to}` : 'Ascenso' };

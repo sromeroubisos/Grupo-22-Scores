@@ -349,3 +349,9 @@
 .stage[data-dirige] .autor { bottom: calc(max(8px, var(--sb, 0px)) + 58px); } .stage[data-pizarra] .cam { display: none; }
 /* El celular más chico: el cierre entra entero. */
 @container (max-height: 345px) { .tele small { display: none; } .cierre .stats { margin-top: 5px; } .relief ul { gap: 4px; } .relief li { padding: 4px 12px; } .stats td, .stats th { padding: 1px 0; } .cierre .row button { min-height: 44px; } }
+/* «Tu jugador»: lo que sumó o restó la última jugada. Dura lo que la jugada. */
+.punto { position: absolute; left: 50%; bottom: max(16px, calc(var(--sb) + 8px)); translate: -50% 0; display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 14px; max-width: 46cqw; font-size: clamp(15px, 1.9cqw, 22px); font-weight: 700; line-height: 1.25; text-align: center; text-shadow: 0 1px 5px #000, 0 0 2px #000; pointer-events: none; animation: name 2.2s both; }
+.punto b { color: #5be58c; font-weight: 900; font-variant-numeric: tabular-nums; } .punto [data-mal] b { color: #ff8b7e; } .punto em { font-style: normal; color: #ffe14d; font-weight: 900; }
+.pedido { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 0 0 10px; font-size: 14px; font-weight: 600; line-height: 1.3; } .pedido b { color: #ffe14d; } .pedido i { margin-left: 5px; font-style: normal; opacity: .75; } .pedido [data-ok] { color: #5be58c; }
+/* Con botones en la pantalla va entre el stick y ellos. */
+[data-device='touch'] .punto { left: 45%; max-width: 35cqw; }

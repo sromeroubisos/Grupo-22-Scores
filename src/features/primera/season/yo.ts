@@ -23,7 +23,7 @@ export type Jugado = [hs: number, as: number, ht: number, at: number, w?: 0 | 1]
 export interface Total { pj: number; tit: number; tries: number; pts: number; tackles: number; metros: number; /** Suma de los puntajes. */ nota: number }
 export interface Temporada extends Total { year: number; club: string; div: Escalon; /** Salió campeón con esa división. */ campeon?: true }
 /** Lo que le dejó el último partido, para contarlo una vez. */
-export interface Ultimo { rival: string; mio: number; suyo: number; nota: number | null; rol: Rol; dif: number; /** Subió o bajó de división, o ganó un punto de valoración. */ paso?: 1 | -1; ovr?: number; fuera?: number; campeon?: true; /** Se cerró la lista del Mundial M20: en qué puesto quedó, o cero si no estaba. */ corte?: number }
+export interface Ultimo { rival: string; mio: number; suyo: number; nota: number | null; rol: Rol; dif: number; /** Subió o bajó de división, o ganó un punto de valoración. */ paso?: 1 | -1; ovr?: number; /** Perdió un punto de valoración. */ baja?: number; /** Lo que le habían pedido, y si lo hizo. */ metas?: Meta[]; fuera?: number; campeon?: true; /** Se cerró la lista del Mundial M20: en qué puesto quedó, o cero si no estaba. */ corte?: number }
 /** La ventana del seleccionado, cuando termina el torneo. */
 export interface Llamado { mayor: boolean; rivales: string[]; k: number }
 export interface Yo {
@@ -38,6 +38,8 @@ export interface Yo {
 export const TITULAR = 50, SUBE = 80, BAJA = 10, EDAD = 18, RETIRO = 40, DESDE = 30;
 /** Cuánto menos que la Primera vale cada división, y cuántos partidos hay que jugar antes de que lo suban. */
 const MENOS = [14, 9, 5, 0], ANTES = 3;
+/** Con menos de este puntaje, un partido lo hace empeorar. */
+export const FLOJO = 4.8;
 const NADA: Total = { pj: 0, tit: 0, tries: 0, pts: 0, tackles: 0, metros: 0, nota: 0 };
 const azar = (y: Yo, ...at: (string | number)[]) => createRng(hashSeed(`yo:${y.seed}:${y.year}${y.casa ? 's' : ''}:${at.join(':')}`));
 
@@ -79,6 +81,8 @@ export function llave(y: Yo): { semis: [string, string][]; final: [string, strin
 
 /* ---------- lo que viene ---------- */
 export interface Cita { h: string; a: string; /** Dónde se guarda. */ clave: string; ko: boolean; etapa: 'fecha' | 'semi' | 'final' | 'juvenil' | 'seleccion'; n: number; de: number; rol: Rol }
+/** Lo que tiene que valer para que lo suban a la división de arriba. */
+export const hace = (y: Yo) => Math.round(nivel(y, y.club, Math.min(3, y.div + 1) as Escalon)) - 6;
 export const rolDe = (y: Yo): Rol => (y.fuera > 0 ? 'afuera' : y.conf >= TITULAR ? 'titular' : 'suplente');
 export function proxima(y: Yo): Cita | null {
     if (y.fin) return null;
@@ -144,13 +148,58 @@ export function equipos(y: Yo, q: Cita): { home: MatchTeam; away: MatchTeam; lad
     return { home: t[0], away: t[1], lado };
 }
 
-/* ---------- después del partido ---------- */
-/** El puntaje de lo que hizo. Se mira por lo que jugó: el que entró veinte minutos no tiene que hacer lo mismo que un titular. */
-export function notaDe(q: Planilla, mins: number, tries: number, pts: number, gano: boolean): number {
-    const hizo = Math.min(q.tackles, 11) * 0.15 + q.metros * 0.018 + q.quiebres * 0.28 + q.robos * 0.5 + q.pases * 0.03 + tries * 0.8 + Math.max(0, pts - tries * 5) * 0.09, mal = q.errados * 0.16 + q.perdidas * 0.35 + q.penales * 0.35;
-    return Math.round(clamp(4.7 + (hizo - mal) / clamp(mins * 1.1, 0.45, 1) + (gano ? 0.4 : 0), 1, 10) * 10) / 10;
+/* ---------- lo que le piden ---------- */
+export type MetaId = 'tackles' | 'metros' | 'quiebres' | 'pases' | 'robos' | 'try' | 'limpio';
+export interface Meta { id: MetaId; n: number; ok?: boolean }
+/** Lo que se le puede pedir a cada puesto en seis minutos. Sale de medir partidos enteros: un poco más de lo que hace la máquina. */
+const PIDEN: Record<string, [MetaId, number][]> = {
+    adelante: [['tackles', 4], ['metros', 25], ['quiebres', 2], ['robos', 1], ['limpio', 1]],
+    tercera: [['tackles', 5], ['metros', 35], ['quiebres', 3], ['robos', 1], ['limpio', 1]],
+    MS: [['pases', 16], ['tackles', 3], ['metros', 12], ['limpio', 1]],
+    AP: [['pases', 7], ['metros', 25], ['tackles', 3], ['quiebres', 1], ['limpio', 1]],
+    CE: [['metros', 25], ['tackles', 2], ['quiebres', 1], ['pases', 2], ['try', 1]],
+    WI: [['metros', 30], ['try', 1], ['quiebres', 1], ['tackles', 1], ['limpio', 1]],
+    FB: [['metros', 25], ['tackles', 2], ['quiebres', 1], ['pases', 3], ['try', 1]],
+};
+/** Los seis minutos con los que se midió, y cuánto más o menos se hace en uno más largo o más corto. */
+const SEIS = 360, largo = (seg: number) => clamp(seg / SEIS, 0.7, 1.6);
+/** Los tres objetivos del próximo partido, según el puesto, lo que dura y si arranca de titular. */
+export function metas(y: Yo, seg = SEIS): Meta[] {
+    const q = proxima(y); if (!q || q.rol === 'afuera') return [];
+    const l = PIDEN[y.p.pos] ?? PIDEN[y.p.pos === 'TL' ? 'tercera' : 'adelante'], rng = azar(y, 'metas', q.clave), pool = l.slice(), k = largo(seg) * (q.rol === 'titular' ? 1 : 0.5), out: Meta[] = [];
+    while (out.length < 3 && pool.length) { const [id, n] = pool.splice(rng.int(0, pool.length - 1), 1)[0]; out.push({ id, n: n < 2 ? n : Math.max(1, id === 'metros' ? Math.round((n * k) / 5) * 5 : Math.round(n * k)) }); }
+    return out.sort((a, b) => l.findIndex((x) => x[0] === a.id) - l.findIndex((x) => x[0] === b.id));
 }
-export interface Hecho { score: [number, number]; ht: number; at: number; w?: 0 | 1; q?: Planilla; mins: number; tries: number; pts: number; lesion?: boolean; fechas?: number }
+/** Cuánto lleva de un objetivo. Jugar limpio cuenta si además hizo algo: esconderse no es jugar limpio. */
+export const lleva = (m: Meta, q: Planilla, tries: number) => (m.id === 'try' ? tries : m.id === 'limpio' ? (q.penales + q.perdidas === 0 && q.tackles + q.pases + q.quiebres >= 3 ? 1 : 0) : Math.floor(q[m.id]));
+export const cumple = (m: Meta, q: Planilla, tries: number) => lleva(m, q, tries) >= m.n;
+
+/* ---------- después del partido ---------- */
+/** Lo que suma o resta cada cosa que hace. */
+export const VALE = { tackles: 0.15, metros: 0.018, quiebres: 0.28, robos: 0.5, pases: 0.03, errados: -0.16, perdidas: -0.35, penales: -0.35, enseguida: -0.12, try: 0.8, meta: 0.3 };
+/** El puntaje de lo que hizo. Se mira por lo que jugó: el que entró veinte minutos no tiene que hacer lo mismo que un titular. */
+export function notaDe(q: Planilla, mins: number, tries: number, pts: number, gano: boolean, /** Las veces que lo bajaron donde la recibió, los objetivos que cumplió y lo que dura el partido. */ { enseguida = 0, metas = 0, seg = SEIS }: { enseguida?: number; metas?: number; seg?: number } = {}): number {
+    const v = VALE, suma = Math.min(q.tackles, 11) * v.tackles + q.metros * v.metros + q.quiebres * v.quiebres + q.robos * v.robos + q.pases * v.pases + tries * v.try + Math.max(0, pts - tries * 5) * 0.09 + q.errados * v.errados + q.perdidas * v.perdidas + q.penales * v.penales + Math.min(enseguida, 6) * v.enseguida;
+    return Math.round(clamp(4.5 + suma / (clamp(mins * 1.1, 0.45, 1) * largo(seg)) + metas * v.meta + (gano ? 0.4 : 0), 1, 10) * 10) / 10;
+}
+/** Lo que lleva hecho en el partido que se está jugando. */
+export interface Lleva { q: Planilla; tries: number; pts: number; enseguida: number }
+const HOJA: Planilla = { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0 };
+export const llevaDe = (m: { planilla: Record<string, Planilla>; enseguida: Record<string, number>; scores: { pid: string; kind: string; points: number }[] }, id: string): Lleva => { const l = m.scores.filter((g) => g.pid === id); return { q: { ...(m.planilla[id] ?? HOJA) }, tries: l.filter((g) => g.kind.startsWith('Try')).length, pts: l.reduce((v, g) => v + g.points, 0), enseguida: m.enseguida[id] ?? 0 }; };
+/** Lo que ya no se le puede ir: jugar limpio recién se sabe al final. */
+const cerrada = (m: Meta, c: Lleva) => m.id !== 'limpio' && cumple(m, c.q, c.tries);
+/** Lo que va a jugar: el partido entero, o desde que entra. */
+const espera = (entra?: number) => (entra ? 1 - entra / 80 : 1);
+/** El puntaje que lleva. Al terminar se suman la victoria y haber jugado limpio. */
+export const notaVivo = (c: Lleva, l: Meta[], seg: number, entra?: number) => notaDe(c.q, espera(entra), c.tries, c.pts, false, { enseguida: c.enseguida, seg, metas: l.filter((m) => cerrada(m, c)).length });
+export type Jugada = 'try' | 'robos' | 'quiebres' | 'tackles' | 'penales' | 'perdidas' | 'errados' | 'enseguida' | 'meta';
+/** Qué hizo entre `a` y `b` que valga la pena contar, y cuánto sumó o restó cada cosa. */
+export function jugadas(a: Lleva, b: Lleva, l: Meta[], seg: number, entra?: number): { id: Jugada; v: number }[] {
+    const por = 1 / (clamp(espera(entra) * 1.1, 0.45, 1) * largo(seg)), out: { id: Jugada; v: number }[] = [], suma = (id: Exclude<Jugada, 'meta'>, n: number) => { if (n > 0) out.push({ id, v: VALE[id] * n * por }); };
+    suma('try', b.tries - a.tries); for (const k of ['robos', 'quiebres', 'tackles', 'penales', 'perdidas', 'errados'] as const) suma(k, b.q[k] - a.q[k]); suma('enseguida', b.enseguida - a.enseguida);
+    const n = l.filter((m) => cerrada(m, b) && !cerrada(m, a)).length; if (n) out.push({ id: 'meta', v: VALE.meta * n }); return out;
+}
+export interface Hecho { score: [number, number]; ht: number; at: number; w?: 0 | 1; q?: Planilla; mins: number; tries: number; pts: number; lesion?: boolean; fechas?: number; /** Las veces que lo bajaron donde la recibió, y lo que duró el partido, en segundos. */ enseguida?: number; seg?: number }
 /** Si a su club no le queda nada por jugar, el torneo se termina sin él y se fija si lo llaman. */
 function cierraTorneo(n: Yo): Yo {
     const f = fechas(n).length; if (n.k >= f && !proxima(n)) { const m = lista(n); n.k = Math.max(n.k, f + (ids(n).length < 6 ? 0 : 2)); n.sel = llaman(n, m?.puesto ?? 0); if (m && n.ult) n.ult.corte = m.puesto; }
@@ -165,8 +214,9 @@ export function cerrar(y: Yo, r?: Hecho): Yo {
     if (r && !sel) n.mios[q.clave] = [res.hs, res.as, res.ht, res.at, ...(r.w === undefined ? [] : [r.w])] as unknown as Jugado;
     const mio = lado ? res.as : res.hs, suyo = lado ? res.hs : res.as, gano = gana(res) === yo && (mio !== suyo || q.ko), jugo = q.rol !== 'afuera' && (!r || r.mins > 0.02), mins = r?.mins ?? (q.rol === 'titular' ? 1 : 0.3);
     // Simular rinde un poco menos que jugarlo: lo que hace la diferencia es estar en la cancha.
-    const vale = sel ? en(yo) : nivel(y, y.club, y.div), nota = !jugo ? null : r?.q ? notaDe(r.q, mins, r.tries, r.pts, gano) : Math.round(clamp(rng.normal(5.9 + (ovr(y.p) - vale) * 0.07 + (gano ? 0.3 : 0), 0.7, 3, 9), 1, 10) * 10) / 10;
-    const u: Ultimo = { rival: lado ? q.h : q.a, mio, suyo, nota, rol: q.rol, dif: 0 };
+    const pedido = r?.q && jugo ? metas(y, r.seg).map((m) => ({ ...m, ok: cumple(m, r.q!, r.tries) })) : [];
+    const vale = sel ? en(yo) : nivel(y, y.club, y.div), nota = !jugo ? null : r?.q ? notaDe(r.q, mins, r.tries, r.pts, gano, { enseguida: r.enseguida, seg: r.seg, metas: pedido.filter((m) => m.ok).length }) : Math.round(clamp(rng.normal(5.9 + (ovr(y.p) - vale) * 0.07 + (gano ? 0.3 : 0), 0.7, 3, 9), 1, 10) * 10) / 10;
+    const u: Ultimo = { rival: lado ? q.h : q.a, mio, suyo, nota, rol: q.rol, dif: 0, ...(pedido.length ? { metas: pedido } : {}) };
     if (nota !== null) {
         const de = r?.q, tries = r ? r.tries : 0;
         n.t = { pj: n.t.pj + 1, tit: n.t.tit + (q.rol === 'titular' ? 1 : 0), tries: n.t.tries + tries, pts: n.t.pts + (r?.pts ?? 0), tackles: n.t.tackles + (de ? de.tackles : Math.round(rng.int(3, 9) * mins)), metros: n.t.metros + Math.round(de ? de.metros : rng.int(8, 45) * mins), nota: Math.round((n.t.nota + nota) * 10) / 10 };
@@ -175,13 +225,15 @@ export function cerrar(y: Yo, r?: Hecho): Yo {
         // Crece jugando, y más de joven. Lo que se junta en un año bueno son unos cinco puntos, y con la franquicia, un par más.
         const edad = y.p.age <= 19 ? 1 : y.p.age <= 22 ? 0.75 : y.p.age <= 25 ? 0.55 : y.p.age <= 28 ? 0.4 : 0; n.prog += (y.casa ? 0.3 : 4.6 / Math.max(10, fechas(y).length)) * edad * clamp((nota - 4) / 2.6, 0, 1.6) * (0.55 + 0.45 * mins);
         const was = ovr(n.p); while (n.prog >= 1) { n.prog--; if (ovr(n.p) < n.p.pot) { lift(n.p, 1); if (n.foco) n.p.sk[n.foco] = clamp(n.p.sk[n.foco] + 1, 12, 99); } } if (ovr(n.p) > was) u.ovr = ovr(n.p);
+        // Y jugando mal, empeora. Lo que se simula no le saca nada: ahí no fue su culpa.
+        if (de && nota < FLOJO) { n.prog -= (4.6 / Math.max(10, fechas(y).length)) * ((FLOJO - nota) / 2) * (0.55 + 0.45 * mins); while (n.prog <= -1) { n.prog++; lift(n.p, -1); } if (ovr(n.p) < was) u.baja = ovr(n.p); }
     }
     n.fuera = Math.max(0, n.fuera - 1); const cae = (r?.lesion ? rng.int(1, 4) : 0) + (r?.fechas ?? 0); if (cae) { n.fuera += cae; u.fuera = n.fuera; }
     if (sel) n.sel = { ...n.sel!, k: n.sel!.k + 1 }; else {
         n.k++;
         // Solo se cambia de división durante el torneo: los playoffs se juegan con la que se llegó.
         if (n.k < fechas(n).length && nota !== null) {
-            const d = n.div; if (d < 3 && n.conf >= SUBE && n.en >= ANTES && ovr(n.p) >= nivel(n, n.club, (d + 1) as Escalon) - 6) { n.div = (d + 1) as Escalon; n.conf = 42; n.en = 0; u.paso = 1; }
+            const d = n.div; if (d < 3 && n.conf >= SUBE && n.en >= ANTES && ovr(n.p) >= hace(n)) { n.div = (d + 1) as Escalon; n.conf = 42; n.en = 0; u.paso = 1; }
             else if (d > 0 && !n.casa && n.conf <= BAJA && n.en >= ANTES && !(d === 1 && n.p.age > 19)) { n.div = (d - 1) as Escalon; n.conf = 55; n.en = 0; u.paso = -1; }
         }
         n.ult = u; cierraTorneo(n); if (n.k >= fechas(n).length && llave(n)?.campeon === n.club) u.campeon = true;
@@ -238,6 +290,9 @@ export function nacer(club: Club, d: { first: string; last: string; pos: Pos; lo
     const land = d.from ?? countryOf(club.id, club.group), v = clamp(Math.round(club.level - MENOS[0] + 1), 18, 80), p = makePlayer(createRng(hashSeed(`yo:${seed}`)), `yo-${seed.toString(36)}`, d.pos, v, club.gender, EDAD, land);
     return { v: 1, seed, club: club.id, year: 0, k: 0, div: 0, conf: 42, prog: 0, foco: null, en: 0, fuera: 0, mios: {}, t: { ...NADA }, hist: [], caps: 0, juv: 0, p: { ...p, first: d.first, last: d.last, from: land, sk: perfil(d.pos, v), pot: clamp(Math.max(v + 28, club.level + 18), v, 97), ...(d.look ? { look: d.look } : {}) } };
 }
+/** Se puede cambiar de país mientras no jugó con ninguna selección. */
+export const eligePais = (y: Yo) => !y.fin && !y.caps && !y.juv && !y.sel;
+export const conPais = (y: Yo, from: string): Yo => (eligePais(y) ? { ...y, p: { ...y.p, from } } : y);
 /** Si lo guardado se puede seguir jugando. */
 export function soundYo(y: unknown): y is Yo {
     const q = y as Yo; if (!q || typeof q !== 'object' || q.v !== 1 || !q.p || !q.p.sk || !q.p.look || !q.t || !q.mios || !Array.isArray(q.hist)) return false;

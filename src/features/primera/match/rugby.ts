@@ -1973,7 +1973,7 @@ export class RugbyMatch extends Match {
     private tackled(c: Body, d: Body, crash = false) {
         this.racha = { de: -1, n: 0 };
         const at = this.att(c.team), x = c.x, z = c.z;
-        this.stats[d.team].a++; this.anota(d.p, 'tackles'); // el segundo que llega ayuda, pero el tackle es uno solo
+        this.stats[d.team].a++; this.anota(d.p, 'tackles'); this.bajan(c.p, x); // el segundo que llega ayuda, pero el tackle es uno solo
         const power = this.force(c, d), v0 = [d.vx - c.vx, d.vz - c.vz];
         this.play('hit'); this.impact(c, power, v0[0], v0[1]);
         if (!this.opt.practice && this.rng.chance(KNOCK * (1.6 - (c.st + d.st) / 2))) this.hurt(this.rng.chance(0.55) ? c : d);

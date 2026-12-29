@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
+import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -17,7 +17,7 @@ import { euroPlace, euroRivals, type Euro } from './eurocopas.ts';
 import { fixture, winnerOf, type Result, type Row } from './league.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
-export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number }
+export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. */ po?: true }
 export interface Real {
     zone: string; tiers: Tier[];
     /** Una sola rueda en las ligas largas. */ short: boolean;
@@ -59,11 +59,12 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
     const sys = all.filter((l) => l.id === league || !moved || here(l).length >= LEAST);
     const divs = sys.map((l) => here(l).filter((id) => findClub(sport, id)));
     const local = inLocal(sport, sys.map((l) => l.id), divs.flat()), mean = (d: string[]) => d.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, local), 0) / Math.max(1, d.length);
-    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6) }));
+    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}) }));
     // Subir siempre paga más: cada división mueve al menos medio escalón más que las que ascienden a ella.
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
     const home: Record<string, string> = {};
-    sys.forEach((l, i) => { if (below(tiers, i).length > 1) for (const id of l.clubs) if (HOME_LEAGUE[id]) home[id] = HOME_LEAGUE[id]; });
+    // Los de arriba también: cuando bajen dos veces, vuelven a la liga de su zona.
+    if (tiers.some((_, i) => below(tiers, i).length > 1)) for (const l of sys) for (const id of l.clubs) if (HOME_LEAGUE[id]) home[id] = HOME_LEAGUE[id];
     const cups = commonCups(sport, tiers), fmt = Object.fromEntries(sys.flatMap((l): [string, Fmt][] => { const f = era && l.id === league ? { laps: era.laps, cut: era.cut, ...(era.conf ? { conf: structuredClone(era.conf) } : {}) } : fmtOf(sport, l.id, tiers.map((t) => t.id), era ? league : undefined); return f ? [[l.id, f]] : []; }));
     return { real: { zone: sys[0].zone, tiers, short, land, home, ...(cups.length ? { cups } : {}), est: sys.some((l) => l.est), ...(format.cut && !era ? { cut: format.cut } : {}), ...(Object.keys(fmt).length ? { fmt } : {}), ...(format.path ? { path: format.path } : {}) }, divs };
 }
@@ -117,6 +118,11 @@ export function climbs(tiers: Tier[], divs: string[][], i: number): number {
     if (up < 0) return 0;
     return below(tiers, up).length > 1 ? 1 : drops(tiers, divs, up);
 }
+/** Entre qué divisiones hay play-out, o null: la de arriba y la de abajo. Solo si sube uno y es la única que asciende ahí. */
+export function playoutAt(tiers: Tier[], divs: string[][]): { up: number; kid: number } | null {
+    const kid = tiers.findIndex((t, i) => t.po && t.up >= 0 && t.swap === 1 && divs[i].length > 1 && divs[t.up].length > 1 && below(tiers, t.up).length === 1);
+    return kid < 0 ? null : { up: tiers[kid].up, kid };
+}
 /** Cuántos juegan los playoffs de esa división: con los cruzados, los de las dos ligas. Cero, si define la tabla. */
 export const playoffs = (real: Real, divs: string[][], i: number): number => (mixes(real, divs)[i]?.n ?? 0) * 2 || ownCut(real, divs, i);
 /** Cuántos entran si se juegan solo entre los de la división: los que se eligieron o, en la más alta, cuatro. */
@@ -157,11 +163,12 @@ export function rise(real: Real, divs: string[][], orders: string[][], i: number
     const sort = (l: { q: number; id: string }[]) => l.sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id));
     return [...sort(units.flatMap((l) => l.slice(0, 1))), ...sort(units.flatMap((l) => l.slice(1)))].slice(0, n);
 }
-/** Las divisiones después de los cruces. `orders`: cada una por posición. `me` asciende siempre que sale campeón. */
-export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number, mixed: Mixed[] = []): string[][] {
+/** Las divisiones después de los cruces. `orders`: cada una por posición. `me` asciende siempre que sale campeón. `queda`: la división que no cambia, porque el último ganó el play-out. */
+export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number, mixed: Mixed[] = [], queda = -1): string[][] {
     const out = divs.map((d) => d.slice()), { tiers } = real;
     const move = (id: string, a: number, b: number) => { out[a] = out[a].filter((q) => q !== id); out[b].push(id); };
     tiers.forEach((_, i) => {
+        if (i === queda) return;
         const kids = below(tiers, i), champs = kids.length > 1 ? rise(real, divs, orders, i, me, level, mixed) : [], n = kids.length > 1 ? champs.length : drops(tiers, divs, i);
         if (!n) return;
         const down = orders[i].slice(-n);

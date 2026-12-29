@@ -26,3 +26,9 @@
     .cierre { gap: 6px; } .cierre h3 { font-size: 19px; } .cierre p { font-size: 14px; } .foto canvas { height: calc(100cqh - 124px); } .ofertas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 560px) { .inicio { height: auto; grid-template-columns: minmax(0, 1fr); } .carta { --w: 170px; justify-self: center; } }
+.cuando { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; } .cuando span + span { color: var(--dim); }
+/* Los objetivos del partido que viene. */
+.metas { flex-basis: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .metas li { padding: 5px 11px; font-size: 14px; font-weight: 700; line-height: 1.2; background: var(--up); border-radius: 8px; }
+@container (max-height: 460px) { .metas { gap: 4px; } .metas li { padding: 2px 8px; font-size: 13px; } .contra { display: none; } .lado { gap: 4px; } .cita { gap: 2px; padding: 5px 12px; } .cruce strong { line-height: 1; } .cruce :is(canvas, img, svg) { width: 28px; height: 28px; } }
+/* En los celulares más bajos, con el resultado a la vista, la lista del Mundial M20 queda en su solapa. */
+@container (max-height: 345px) { .ultimo ~ .m20 { display: none; } }

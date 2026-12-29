@@ -62,7 +62,7 @@ import { isAmateur, LOCAL_STEP, LOCAL_TOP, shownLocal, toLocal, toWorld } from '
 import { cupRec, KEEP_YEARS, scoreOf, stepOf as cupStep, type CupRec, type LeagueRec, type Step, type Who, type YearRec } from './memory.ts';
 import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
 import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Euro } from './eurocopas.ts';
-import { below, byRun, climbs, commonCups, confOf, crossSeeds, drawCup, drawEuro, drops, extraAfter, extraFor, farIn, fitConf, fmtOf, inLocal, laps, mixes, openReal, ownCut, playoffs, reshuffle, rise, type Common, type Edit, type Extra, type Mix, type Mixed, type Real, type Roster } from './real.ts';
+import { below, byRun, climbs, commonCups, confOf, crossSeeds, drawCup, drawEuro, drops, extraAfter, extraFor, farIn, fitConf, fmtOf, inLocal, laps, mixes, openReal, ownCut, playoffs, reshuffle, rise, type Common, type Edit, type Extra, type Mix, type Mixed, type Real, type Roster, playoutAt } from './real.ts';
 import { spotFor, type Places, type Zone } from './zones.ts';
 import { stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
 import { calledAway, WINDOW, windowsOf } from './windows.ts';
@@ -781,6 +781,7 @@ function openSeason(c: Career, rng: Rng) {
     }
     if (c.champs) dateCup(c, 0);
     if (c.real) for (let n = 0; n < Math.ceil(Math.log2(Math.max(1, titleCut(c)))); n++) c.cal.push({ k: 'copa', n });
+    if (poSide(c)) c.cal.push({ k: 'ascenso', n: 0 });
     if (mine !== null || porMundial(c)) for (let n = 0; n < koDays(ascCut(c, c.div)); n++) c.cal.push({ k: 'ascenso', n });
     if (!c.real) { for (const r of Object.keys(c.mundo!).sort() as Region[]) c.mundo![r] = c.mundo![r]!.map((d) => shuffle(d, lot)); }
     c.day = 0; c.results = []; c.closed = null; if (c.eyes) c.eyes = newEyes(c.eyes); delete c.done; delete c.tell; delete c.sev; delete c.nat; delete c.mios; delete c.ico; if (c.ut) c.ut.bought = 0;
@@ -1016,6 +1017,21 @@ function endOrders(c: Career, rest: Around[]): { orders: string[][]; mixed: Mixe
     const mixed = M.flatMap((m, i): Mixed[] => { if (!m || m.at <= i || r.tiers[i].up < 0 || r.tiers[i].up !== r.tiers[m.at].up) return []; const seeds = i === c.div || m.at === c.div ? c.cup.seeds ?? [] : at(i)?.seeds ?? []; return seeds.length ? [{ of: [i, m.at], order: byRun(seeds, ko(i)) }] : []; });
     return { orders, mixed };
 }
+/** Si el club puede jugar el play-out este año: por subir o por no bajar. */
+export function poSide(c: Pick<Career, 'real' | 'divs' | 'div'>): 'sube' | 'baja' | undefined { const q = c.real && !c.real.noa ? playoutAt(c.real.tiers, c.divs) : null; return !q ? undefined : c.div === q.kid ? 'sube' : c.div === q.up ? 'baja' : undefined; }
+/** Terminaron las dos ligas: el último de arriba recibe al campeón de abajo. */
+function openPlayout(c: Career) {
+    const q = playoutAt(c.real!.tiers, c.divs)!, { orders } = endOrders(c, others(c, true, (t) => t.group === 'tuya')), h = orders[q.up].at(-1), a = orders[q.kid][0]; if (!h || !a) return;
+    c.asc = { pairs: [[h, a]], byes: [], ko: [], out: [h, a].includes(ME) ? null : 'No jugó' };
+    if (h === ME) c.news.push(`Terminaste último: te jugás la categoría en un play-out contra ${clubOf(c, a).name}.`);
+    else if (a === ME) c.news.push(`Saliste primero: jugás el play-out por el ascenso contra ${clubOf(c, h).name}.`);
+}
+/** La división que no cambia porque el último ganó el play-out, o -1. Si lo jugaron otros, sale de la semilla del año. */
+function quedaIgual(c: Career, orders: string[][]): number {
+    const q = c.real && !c.real.noa ? playoutAt(c.real.tiers, c.divs) : null; if (!q) return -1;
+    const h = orders[q.up].at(-1), a = orders[q.kid][0], was = poSide(c) ? c.asc?.ko[0]?.[0] : undefined; if (!h || !a) return -1;
+    return winnerOf(was ?? quick(c.sport, h, a, levelOf(c, h), levelOf(c, a), createRng(hashSeed(`playout:${c.open?.seed ?? yearSeed(c)}`)), true)) === (was?.h ?? h) ? q.up : -1;
+}
 /** ¿Asciende? Donde se sube por los playoffs, según cómo terminaron. */
 function goesUp(c: Career): boolean {
     const r = c.real!, up = r.tiers[c.div].up, { orders, mixed } = endOrders(c, others(c, true, (t) => t.group === 'tuya'));
@@ -1052,7 +1068,7 @@ function tours(c: Career): Tour[] {
     const M = r ? mixes(r, c.divs) : [], conf = (ids: string[], i: number) => (r && !r.noa ? confOf(r, ids, i) : null);
     const own = c.divs.flatMap((ids, i): Tour[] => (isReg(c, i) ? groupTours(c, i, all) : i === c.div || !ids.length ? [] : r?.noa ? [noaTour(c, i, ids)] : [{
         id: r ? r.tiers[i].id : `division-${i}`, name: divisionName(i, c), zone: r?.zone ?? '', group: 'tuya', tier: i, ids, ...played(ids, conf(ids, i), conf(ids, i) ? laps(r!, ids.length, r!.tiers[i].id) : undefined, () => all(ids, r?.tiers[i].id)), cut: r ? playoffs(r, c.divs, i) : 0, ...(M[i] ? { mix: M[i]!.id } : r?.fmt?.[r.tiers[i].id]?.ko ? { form: r.fmt[r.tiers[i].id].ko! } : {}),
-        up: r ? climbs(r.tiers, c.divs, i) : i ? 2 : 0, down: r ? drops(r.tiers, c.divs, i) : i < c.divs.length - 1 ? 2 : 0, to: r ? r.tiers[r.tiers[i].up]?.name : i ? divisionName(i - 1) : `la ${divisionName(-1, c)}`, ...(c.mun && !i ? { zones: zonasPrimera(ids.length, c.divs.length > 1 ? 2 : 0) } : {}),
+        up: r ? climbs(r.tiers, c.divs, i) : i ? 2 : 0, down: r ? drops(r.tiers, c.divs, i) : i < c.divs.length - 1 ? 2 : 0, ...(r && !r.noa && poSide({ real: r, divs: c.divs, div: i }) ? { po: poSide({ real: r, divs: c.divs, div: i }) } : {}), to: r ? r.tiers[r.tiers[i].up]?.name : i ? divisionName(i - 1) : `la ${divisionName(-1, c)}`, ...(c.mun && !i ? { zones: zonasPrimera(ids.length, c.divs.length > 1 ? 2 : 0) } : {}),
     }]));
     if (!r) {
         const at = { ...c, adj: c.open?.adj ?? c.adj, conti: undefined };
@@ -1106,6 +1122,13 @@ function afterAscenso(c: Career, day: Result[], played: Played | null) {
         else if (mine && next.pairs.length) { const pay = purse(c) * 2; c.credits += pay; c.news.push(`Pasaste de ronda. ${REPECHAJE}: ${pay} créditos.`); }
         else if (mine) { const prize = prizeFor(c, 1) * 2; l.out = 'Campeón'; crown(c, 'continental', REPECHAJE, prize, played!); c.credits += prize; c.fans = clamp(c.fans + 15, 0, 100); c.news.push(`Ascendiste: el año que viene jugás la ${LIGA_MUNDIAL}. ${prize} créditos.`); }
         if (!next.pairs.length) { const r = subeRec(c); if (r) tell(c, r); }
+        return;
+    }
+    if (c.real) {
+        const { up, kid } = playoutAt(c.real.tiers, c.divs)!, arriba = divisionName(up, c), abajo = divisionName(kid, c);
+        if (!played) { c.news.push(`${clubOf(c, winnerOf(day[0])).name} ganó el play-out por un lugar en ${arriba}.`); return; }
+        l.out = mine ? 'Campeón' : name; const pay = purse(c) * 2; if (mine) { c.credits += pay; c.fans = clamp(c.fans + 10, 0, 100); }
+        c.news.push(c.div === kid ? (mine ? `Ganaste el play-out: el año que viene jugás en ${arriba}. ${pay} créditos.` : `Perdiste el play-out: seguís en ${abajo}.`) : mine ? `Ganaste el play-out: seguís en ${arriba}. ${pay} créditos.` : `Perdiste el play-out: el año que viene jugás en ${abajo}.`);
         return;
     }
     const up = top ? name === 'Semifinal' : name === 'Final', to = divisionName(c.div - 1, c);
@@ -1254,7 +1277,7 @@ export function nextMatch(c: Career): Next | null {
     }
     if (d.k === 'ascenso') {
         const m = c.asc && !c.asc.out ? c.asc.pairs.find((p) => p.includes(ME)) : null;
-        return m ? { kind: d.k, h: m[0], a: m[1], rival: m[0] === ME ? m[1] : m[0], label: `${porMundial(c) ? REPECHAJE : 'Playoff por el ascenso'} · ${ascRound(c)}`, knockout: true } : null;
+        return m ? { kind: d.k, h: m[0], a: m[1], rival: m[0] === ME ? m[1] : m[0], label: c.real ? `Play-out · ${divisionName(playoutAt(c.real.tiers, c.divs)?.up ?? c.div, c)}` : `${porMundial(c) ? REPECHAJE : 'Playoff por el ascenso'} · ${ascRound(c)}`, knockout: true } : null;
     }
     if (d.k === 'reclas') {
         const m = fixture(c.real?.noa?.re?.ids ?? [], false)[d.n]?.find((p) => p.includes(ME));
@@ -1686,6 +1709,7 @@ export function advance(prev: Career, played: Played | null): Career {
     if (c.offers.length && c.day >= SPONSOR_DAYS) { c.offers = []; c.news.push('Los patrocinadores se cansaron de esperar. Este año jugás sin ninguno.'); }
     if (c.day % 3 === 0 && !c.am) refreshMarket(c, rng);
     if (c.cal[c.day]?.k === 'reclas' && noa && !noa.re) openRe(c, rng);
+    if (c.cal[c.day]?.k === 'ascenso' && c.real && !c.asc) openPlayout(c);
     if (c.day >= c.cal.length && noa?.stage === 1) nextStage(c);
     sraTurn(c, rng);
     if (played && c.cal[c.day]) vigilar(c);
@@ -1773,7 +1797,7 @@ const openCupRec = (c: Career) => (c.real || c.cup.pairs.length ? null : cupRec(
 /** La liga que se juega: con playoffs, campeón es el que ganó la final. */
 function leagueRec(c: Career): LeagueRec {
     const rows = standings(c), at = rows.findIndex((r) => r.id === ME), t = divisionName(c.div, c), row = (r: Row, i: number): LeagueRec['top'][number] => [i + 1, ...who(c, r.id), r.pts];
-    const end = hasPlayoffs(c) ? cupRec(t, c.cup.ko ?? [], ME, (id) => who(c, id), titleCut(c) === 6 ? 'Cuartos de final' : undefined) : c.asc?.ko.length && !porMundial(c) ? cupRec(c.div === c.reg ? t : leagueName(c), c.asc.ko, ME, (id) => who(c, id)) : null;
+    const end = hasPlayoffs(c) ? cupRec(t, c.cup.ko ?? [], ME, (id) => who(c, id), titleCut(c) === 6 ? 'Cuartos de final' : undefined) : c.asc?.ko.length && !c.real && !porMundial(c) ? cupRec(c.div === c.reg ? t : leagueName(c), c.asc.ko, ME, (id) => who(c, id)) : null;
     return { ...(end ?? { t, w: who(c, rows[0].id), ...(at === 0 ? { won: 1 as const } : {}) }), top: rows.map(row).filter((_, i) => i < 5 || i === at) };
 }
 /** Terminó la copa internacional del club. Si quedó afuera, el que lo eliminó sigue contra los rivales que faltaban, con azar propio: la carrera no se entera. */
@@ -1889,7 +1913,8 @@ const prizeFor = (c: Career, pos: number) => Math.round((pos === 1 ? 1100 : pos 
 function close(c: Career, rng: Rng) {
     const rows = standings(c), pos = rows.findIndex((r) => r.id === ME) + 1, last = c.divs.length - 1, way = moves(c), noa = c.real?.noa, pre = preOf(c), zonal = isReg(c, c.div), won = pos === 1 && !hasPlayoffs(c) && !zonal;
     const level = (l: string[][]) => (l.findIndex((d) => d.includes(ME)) < 2 ? 0 : 1);
-    const move = noa?.first ? clamp(level(noaNext(c).first) - level(noa.first.divs), -1, 1) as -1 | 0 | 1 : c.real ? ((upByKo(c) ? goesUp(c) : pos <= way.up) ? -1 : pos > rows.length - way.down ? 1 : 0) : c.div < 0 ? (dropZone(c, rows).includes(ME) ? 1 : 0) : zonal ? clamp(turnReg(c, others(c, true)).findIndex((d) => d.includes(ME)) - c.div, -1, 1) as -1 | 0 | 1 : porMundial(c) && c.asc?.out === 'Campeón' ? -1 : c.div > 0 && pos <= 2 ? -1 : pos > rows.length - 2 && c.div < last && !spared(c) ? 1 : 0;
+    const lado = poSide(c), jugo = lado ? c.asc?.ko[0]?.[0] : undefined, cambia = !!jugo && [jugo.h, jugo.a].includes(ME) && winnerOf(jugo) === jugo.a;
+    const move = noa?.first ? clamp(level(noaNext(c).first) - level(noa.first.divs), -1, 1) as -1 | 0 | 1 : c.real ? ((lado === 'sube' ? cambia : upByKo(c) ? goesUp(c) : pos <= way.up) ? -1 : (lado === 'baja' ? cambia : pos > rows.length - way.down) ? 1 : 0) : c.div < 0 ? (dropZone(c, rows).includes(ME) ? 1 : 0) : zonal ? clamp(turnReg(c, others(c, true)).findIndex((d) => d.includes(ME)) - c.div, -1, 1) as -1 | 0 | 1 : porMundial(c) && c.asc?.out === 'Campeón' ? -1 : c.div > 0 && pos <= 2 ? -1 : pos > rows.length - 2 && c.div < last && !spared(c) ? 1 : 0;
     // El goleador y la figura del año, entre los que siguen en el club.
     const top = c.squad.slice().sort((a, b) => b.goals - a.goals || a.pj - b.pj || a.id.localeCompare(b.id))[0];
     const shine = (p: Player) => (p.pj < c.day / 3 ? -99 : ovr(p) + p.pj * 0.4 + p.goals * 0.8), star = c.squad.slice().sort((a, b) => shine(b) - shine(a) || a.id.localeCompare(b.id))[0];
@@ -2074,7 +2099,7 @@ export function nextSeason(prev: Career): Career {
     else if (c.real) { const e = endOrders(prev, rest); ended = e.orders;
         // Quiénes entran a las copas de unos pocos sale de cómo terminó cada liga.
         if (c.real.edit?.fmt.cups || c.real.cups?.some((q) => q.top)) c.real.order = Object.fromEntries(c.real.tiers.map((t, i) => [t.id, i === prev.div ? finalOrder(prev) : byRun(orders[i], rest.find((x) => x.group === 'tuya' && x.tier === i)?.ko)])); else delete c.real.order;
-        c.divs = reshuffle(c.real, c.divs, e.orders, ME, (id) => levelOf(c, id), e.mixed); }
+        c.divs = reshuffle(c.real, c.divs, e.orders, ME, (id) => levelOf(c, id), e.mixed, quedaIgual(prev, e.orders)); }
     else if (c.reg !== undefined) c.divs = turnReg(prev, rest);
     else for (let i = 0; i < orders.length - 1; i++) {
         const down = orders[i].slice(-2), up = orders[i + 1].slice(0, 2);

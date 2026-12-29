@@ -84,3 +84,27 @@ test('tu jugador: el Super Rugby Américas se juega primero, se vuelve al club y
     }
     assert.ok(con > sin * 1.5, `con el Super Rugby ${con}, sin ${sin}`); assert.ok(!Y.elegibles().some(Y.enFranquicia));
 });
+test('tu jugador: tiene país propio, y se cambia mientras no jugó con ninguna selección', () => {
+    const d = { first: 'Juan', last: 'Prueba', pos: 'WI' as const }, y = Y.nacer(CLUB, { ...d, from: 'URU' }, 4);
+    assert.equal(Y.seleccion(y)?.id, 'nat-uru'); assert.equal(Y.seleccion(Y.nacer(CLUB, d, 4))?.id, 'nat-arg');
+    assert.equal(Y.seleccion(Y.conPais(y, 'ARG'))?.id, 'nat-arg'); assert.equal(Y.conPais({ ...y, caps: 1 }, 'ARG').p.from, 'URU');
+});
+test('tu jugador: tres objetivos por partido, siempre los mismos, y cumplirlos sube el puntaje', () => {
+    for (const pos of ['PI', 'SL', 'TL', 'MS', 'AP', 'CE', 'WI', 'FB'] as const) for (let seed = 1; seed < 9; seed++) {
+        const y = { ...Y.nacer(CLUB, { first: 'J', last: 'P', pos }, seed), conf: 70 }; if (!Y.proxima(y)) continue;
+        const l = Y.metas(y); assert.equal(new Set(l.map((m) => m.id)).size, 3); assert.ok(l.every((m) => m.n >= 1)); assert.deepEqual(Y.metas(y), l);
+        const banco = Y.metas({ ...y, conf: 30 }); assert.ok(banco.every((m, i) => m.n <= l[i].n)); assert.deepEqual(Y.metas({ ...y, fuera: 1 }), []);
+        const n = Y.cerrar(y, bien); assert.equal(n.ult!.metas!.length, 3); assert.ok(Y.soundYo(JSON.parse(JSON.stringify(n))));
+    }
+    const nota = (metas: number, enseguida = 0) => Y.notaDe(bien.q!, 1, 0, 0, false, { metas, enseguida }); assert.ok(nota(3) > nota(0) && nota(0, 4) < nota(0));
+});
+test('tu jugador: cada jugada mueve el puntaje que se ve en vivo', () => {
+    const cero: Y.Lleva = { q: { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0 }, tries: 0, pts: 0, enseguida: 0 }, l: Y.Meta[] = [{ id: 'tackles', n: 1 }];
+    const uno = { ...cero, q: { ...cero.q, tackles: 1 } }, j = Y.jugadas(cero, uno, l, 360); assert.deepEqual(j.map((q) => q.id), ['tackles', 'meta']); assert.ok(Y.notaVivo(uno, l, 360) > Y.notaVivo(cero, l, 360));
+    assert.ok(Y.jugadas(cero, { ...cero, enseguida: 1 }, l, 360)[0].v < 0); assert.deepEqual(Y.jugadas(uno, uno, l, 360), []);
+});
+test('tu jugador: jugando mal empeora, y lo que se simula no le saca nada', () => {
+    let y = Y.nacer(CLUB, { first: 'J', last: 'P', pos: 'WI' }, 3); const v = ovr(y.p); let baja = false;
+    while (!Y.termino(y)) { y = Y.cerrar(y, Y.proxima(y) ? mal : undefined); baja ||= !!y.ult?.baja; } assert.ok(baja && ovr(y.p) < v && ovr(y.p) > v - 8, `${v} a ${ovr(y.p)}`);
+    let z = Y.nacer(CLUB, { first: 'J', last: 'P', pos: 'WI' }, 3); while (!Y.termino(z)) z = Y.cerrar(z); assert.ok(ovr(z.p) >= v);
+});

@@ -24,10 +24,12 @@ export const ZONAS: { label: string; groups: string[]; zones: string[] }[] = [
 export const GRUPOS = ZONAS.flatMap((z, zona) => z.groups.map((label) => ({ label, zona })));
 /** El primer grupo de esa región. */
 export const firstGroup = (zona: number) => Math.max(0, GRUPOS.findIndex((g) => g.zona === zona));
+/** Juegan la liga de Córdoba, pero son de Catamarca y La Rioja. */
+const ANDINOS = ['ar-los-teros-r-c', 'ar-los-hurones', 'ar-catamarca-rugby-club'];
 let homes: Map<string, number> | null = null;
 /** De qué región es un club del catálogo. */
 export function zonaOf(id: string): number | undefined {
-    if (!homes) { homes = new Map(); for (const l of LEAGUES.rugby) if (l.gender === 'm') { const z = ZONAS.findIndex((q) => q.zones.includes(l.zone)); if (z >= 0) for (const q of l.clubs) if (!homes.has(q)) homes.set(q, z); } }
+    if (!homes) { homes = new Map(ANDINOS.map((id) => [id, ZONAS.findIndex((z) => z.zones.includes('Catamarca y La Rioja'))])); for (const l of LEAGUES.rugby) if (l.gender === 'm') { const z = ZONAS.findIndex((q) => q.zones.includes(l.zone)); if (z >= 0) for (const q of l.clubs) if (!homes.has(q)) homes.set(q, z); } }
     return homes.get(id);
 }
 export const groupsOf = (ids: string[]): string[][] => Array.from({ length: Math.ceil(ids.length / PER) }, (_, g) => ids.slice(g * PER, (g + 1) * PER));

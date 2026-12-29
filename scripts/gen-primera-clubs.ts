@@ -377,8 +377,11 @@ const rugbyLeagues: Lg[] = divs.flatMap((d): Lg[] => {
     // El canon conoce dos clubes de la Copa de Bronce y los de Plata son los de antes: la de hoy está en ligas-argentina.txt, que se lleva a los suyos.
     if (d.id === bronce.id) return [];
     if (d.id === 'ar-oeste-plata') return [{ ...l, clubs: [...d.clubs, ...bronce.clubs] }];
-    // El Desarrollo de Córdoba son dos ligas.
-    if (d.id === 'ar-centro-desarrollo') return CBA_DESARROLLO_ZONES.map((clubs, i) => ({ ...l, id: `${d.id}-${i + 1}`, name: `Desarrollo ${i ? 'Sur y Centro' : 'Capital y Este'}`, clubs }));
+    // Córdoba 2027: el Top 9 A, el Súper 8 B, al que también se sube desde el Andino, el Súper 8 C y el Desarrollo, que son dos ligas. Quiénes juegan cada una está en ligas-argentina.txt.
+    if (d.id === 'ar-centro-top10') return [{ ...l, name: 'Top 9 A' }];
+    if (d.id === 'ar-centro-super9b') return [{ ...l, name: 'Súper 8 B' }];
+    if (d.id === 'ar-noa-andina') return [{ ...l, up: 'ar-centro-super9b' }];
+    if (d.id === 'ar-centro-desarrollo') return CBA_DESARROLLO_ZONES.map((zone, i) => ({ ...l, id: `${d.id}-${i + 1}`, up: 'ar-centro-super8c', clubs: zone.filter((id) => id !== 'ar-cba-los-toros-de-brinkmann'), name: `Desarrollo ${i ? 'Sur y Centro' : 'Capital y Este'}` }));
     if (d.id === 'ar-noa-b') {
         const low = (id: string, name: string, up: string, rows: string[]): Lg => ({ id, name, zone: l.zone, g: 'm', up, swap: 1, est: true, clubs: rows.map((r) => r.split('|')[0]) });
         return [{ ...l, clubs: l.clubs.filter((id) => id !== 'ar-la-querencia') }, low('ar-noa-c', 'Regional del NOA C', d.id, [...NOA_C, 'ar-la-querencia']), low('ar-noa-desarrollo', 'Desarrollo de Tucumán', 'ar-noa-c', TUC)];

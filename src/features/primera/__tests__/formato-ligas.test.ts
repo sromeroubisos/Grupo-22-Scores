@@ -10,7 +10,7 @@ import { armarBase, leerBase } from '../data/base.ts';
 import { sound } from '../season/backup.ts';
 import { leagueZone } from '../season/zones.ts';
 
-const UNO = 'ar-centro-desarrollo-1', DOS = 'ar-centro-desarrollo-2', NUEVE = 'ar-centro-super9b', DIEZ = 'ar-centro-top10', ROSARIO = LEAGUES.rugby.find((l) => !l.up && l.gender === 'm' && l.zone !== 'Córdoba' && l.id.startsWith('ar-') && !l.id.startsWith('ar-noa') && l.clubs.length >= 8)!.id;
+const UNO = 'ar-centro-desarrollo-1', DOS = 'ar-centro-desarrollo-2', NUEVE = 'ar-centro-super9b', /** A donde se sube desde el Desarrollo. */ OCHO = 'ar-centro-super8c', DIEZ = 'ar-centro-top10', ROSARIO = LEAGUES.rugby.find((l) => !l.up && l.gender === 'm' && l.zone !== 'Córdoba' && l.id.startsWith('ar-') && !l.id.startsWith('ar-noa') && l.clubs.length >= 8)!.id;
 const edit = (sport: Sport, id: string, fmt: Fmt): OwnDivision => ({ ...editOf(leagueById(sport, id)!), fmt }), put = (sport: Sport, ...l: [string, Fmt][]) => applyDivisions(sport, l.map(([id, f]) => edit(sport, id, f)));
 const start = (league: string, i = 0, seed = 5, sport: Sport = 'rugby') => { const l = leagueById(sport, league)!, id = l.clubs[i]; return newCareer({ sport, gender: l.gender as Gender, club: { id: 'x', name: 'Mi club', short: 'MIC', kit: { a: '#112233', b: '#ffffff', shorts: '#112233', pattern: 'liso' }, level: 40, gender: l.gender, group: 'propio' }, from: id, league, seed }); };
 const step = (c: Career): Career => { if (!nextMatch(c)) return go(c, null); const q = simulateMine(c); return go({ ...c, rng: q.rng }, q.played); };
@@ -29,7 +29,8 @@ test('una división de abajo puede tener conferencias y playoffs, y asciende el 
     for (let seed = 1; seed <= 6; seed++) {
         const c = start(NUEVE, 0, seed), q = conferences(c)!; assert.equal(q.of.length, 2); assert.ok(q.of.flat().includes(ME)); assert.equal(titleCut(c), 4); assert.ok(rounds(c).length < (ids.length - 1) * 2 + 4);
         const e = year(c), champ = winnerOf(e.cup.ko!.at(-1)![0]), n = nextSeason(e); whole(n);
-        assert.equal(finalOrder(e)[0], champ); assert.ok(n.divs[tier(n, DIEZ)].includes(champ), 'el campeón no subió'); assert.equal(e.closed!.move < 0, n.divs[tier(n, DIEZ)].includes(ME)); assert.equal(n.divs[tier(n, DIEZ)].length, c.divs[tier(c, DIEZ)].length);
+        assert.equal(finalOrder(e)[0], champ); // Para subir falta el play-out contra el último de arriba.
+        const po = e.asc!.ko[0][0]; assert.equal(po.a, champ); assert.equal(n.divs[tier(n, DIEZ)].includes(champ), winnerOf(po) === champ, 'el campeón no subió'); assert.equal(e.closed!.move < 0, n.divs[tier(n, DIEZ)].includes(ME)); assert.equal(n.divs[tier(n, DIEZ)].length, c.divs[tier(c, DIEZ)].length);
         if (champ === ME) up++; else down++;
     }
     assert.ok(up + down === 6);
@@ -48,17 +49,17 @@ test('dos divisiones del mismo nivel cruzan los playoffs y suben los que mejor t
         const other = others(e, true).find((t) => t.id === mate)!; assert.deepEqual(other.ko, e.cup.ko); assert.equal(other.champion, winnerOf(e.cup.ko![1][0])); assert.deepEqual(other.seeds, e.cup.seeds);
         const seeds = e.cup.seeds!; assert.deepEqual([...seeds].sort(), [...standings(e).slice(0, 2), ...other.rows.slice(0, 2)].map((r) => r.id).sort());
         assert.deepEqual(bracketOf(seeds, e.cup.ko!)[1].games[0].r, e.cup.ko![1][0]);
-        const n = nextSeason(e), top = n.divs[tier(n, NUEVE)], was = c.divs[tier(c, NUEVE)], came = top.filter((id) => !was.includes(id) && (own.has(id) || c.divs[tier(c, mate)].includes(id))); whole(n);
+        const n = nextSeason(e), top = n.divs[tier(n, OCHO)], was = c.divs[tier(c, OCHO)], came = top.filter((id) => !was.includes(id) && (own.has(id) || c.divs[tier(c, mate)].includes(id))); whole(n);
         assert.ok(came.includes(other.champion!), 'el campeón del cruce no subió'); assert.equal(e.closed!.move < 0, came.includes(ME)); assert.equal(n.divs.flat().length, c.divs.flat().length); assert.ok(titleCut(n) === 4 || n.div !== c.div);
         assert.ok(n.divs.every((d) => d.length >= 4));
     }
 });
 test('el cruce se juega igual cuando el club está en otra división', () => {
-    put('rugby', [UNO, { cruce: { with: DOS, n: 2 } }]); let c = start(NUEVE, 2, 3);
+    put('rugby', [UNO, { cruce: { with: DOS, n: 2 } }]); let c = start(OCHO, 2, 3);
     for (let y = 0; y < 3; y++) {
         const e = year(c, (q) => { const [a, b] = [UNO, DOS].map((id) => others(q).find((t) => t.id === id)); if (a && b) { assert.deepEqual(a.ko, b.ko); if (!q.closed) assert.equal(a.champion, null); } });
         const l = others(e, true), a = l.find((t) => t.id === UNO), b = l.find((t) => t.id === DOS);
-        if (a && b) { assert.equal(a.ko.length, 2); assert.deepEqual(a.ko, b.ko); assert.equal(a.champion, b.champion); assert.ok(nextSeason(e).divs[tier(e, NUEVE)].includes(a.champion!)); }
+        if (a && b) { assert.equal(a.ko.length, 2); assert.deepEqual(a.ko, b.ko); assert.equal(a.champion, b.champion); assert.ok(nextSeason(e).divs[tier(e, OCHO)].includes(a.champion!)); }
         c = nextSeason(e); whole(c); assert.ok(c.divs.every((d) => d.length >= 4), c.divs.map((d) => d.length).join());
     }
 });
