@@ -1568,6 +1568,7 @@ export const DIC: Diccionario = {
     'En Partido rápido, en Especiales, están las Leyendas, el World XV, el Hemisferio Norte, el Hemisferio Sur y Lo mejor de 2026': 'In Quick match, under Specials, you will find the Legends, the World XV, the Northern Hemisphere, the Southern Hemisphere and the Best of 2026',
     'Entrá con tu cuenta para puntuar': 'Log in to rate it',
     'Equipo de la semana': 'Team of the week',
+    'Equipo de la semana {0}.': 'Team of the week {0}.',
     'Es peligro levantarla hacia alguien a menos de cinco metros, o pegarle fuerte de cerca.': 'It is dangerous to lift it at someone within five metres, or to hit it hard at close range.',
     'Es una carta especial: no se vende': 'It is a special card: not for sale',
     'Esa jugada no se puede armar': 'That play can\'t be set up',

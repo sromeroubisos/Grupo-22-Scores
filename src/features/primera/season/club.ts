@@ -5,7 +5,7 @@
  */
 import { ASKED, capacity, GRADE, LAWN, people, PERMIT, sizeHolding, SIZES, turnout, type Ground } from '../data/ground.ts';
 import { createRng, hashSeed, rngFromState, type Rng } from '../../career/engine/random.ts';
-import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, juegaDe, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf, worldly } from '../data/model.ts';
+import { enOrden, realNames, spare, BENCH, bestTeam, clamp, CLUBS, clubTactics, defaultTactics, exact, feetOf, findClub, footOf, levelAs, locally, makePlayer, makeSquad, origin, originalClub, juegaDe, ovr, ovrAt, ovrIn, POSITIONS, rawFor, rawLevel, rawTeam, slotsOf, STARTERS, teamAs, teamLevel, type Club, type Gender, type MatchTeam, type Player, type SkillKey, type Sport, type Tactics, nameOf, claveOf, worldly, starPlayer } from '../data/model.ts';
 import type { Difficulty, Planilla } from '../match/core.ts';
 import { sumar } from './cuenta.ts';
 import { conferencia, PROMESA, type Momento } from './prensa.ts';
@@ -34,6 +34,7 @@ import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros }
 import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { lograda, LOGROS, logroOf, logrosDe } from '../data/logros.ts';
 import { TOTS } from '../data/tots.ts';
+import { semanal, TOTW } from '../data/totw.ts';
 import { mejoresLeft, mejorPlayer } from '../data/mejores.ts';
 import { AL_MUNDIAL, encajar, escala, LIGA_MUNDIAL, REPECHAJE, reparto } from './mundial.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
@@ -72,7 +73,7 @@ import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, ty
 import { fullName, roundOut, SIZE } from './plantel.ts';
 import { buildDays, kept, placeOf, MAX_STAGE, NO_WORKS, stands, withParts, workCost, workDays, WORKS, type Build, type Work } from './works.ts';
 import { countryOf, folkOf } from '../data/names.ts';
-import { allSquads } from '../data/squads.ts';
+import { allSquads, squadOf } from '../data/squads.ts';
 import { genteAlDia } from '../data/gente.ts';
 import { alDia, rebautizar, type Nombres } from '../data/nombres.ts';
 import { evenLevel, evenMap, evenSteps } from './parejo.ts';
@@ -2533,7 +2534,7 @@ export function openPack(prev: Career, pack: Pack): Career {
     const rng = createRng(hashSeed(`sobre:${openSeed(c)}:${pack}:${nth}`)); ut.seen = { ...ut.seen, [pack]: nth + 1 };
     if (own > 0) ut.own[pack] = own - 1; else { ut.bought++; c.credits -= packCost(pack, shop); }
     const lists = new Map<string, Player[]>(), squad = (id: string) => { if (!lists.has(id)) lists.set(id, cardsFrom(at, id)); return lists.get(id)!; }, teamAvg = (l: Player[]) => l.reduce((a, p) => a + ovr(p), 0) / (l.length || 1);
-    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(c.even && isFranchise(q.id) ? teamAvg(squad(q.id)) : levelOf(at, q.id)), squad: (q) => squad(q.id), logros: logrosFor(c), mine: c.squad.filter((p) => p.club), legends: legendsFor(c), bests: bestsFor(c), tots: totsFor(c) });
+    const out = cards(rng, pack, () => `yo-${c.nextId++}`, { ...taken(c), ...shop, top: roof(c), level: (q) => shop.see(c.even && isFranchise(q.id) ? teamAvg(squad(q.id)) : levelOf(at, q.id)), squad: (q) => squad(q.id), logros: [...logrosFor(c), ...totwFor(c)], mine: c.squad.filter((p) => p.club), legends: legendsFor(c), bests: bestsFor(c), tots: totsFor(c) });
     ut.open = { pack, cards: out.cards, ...(out.rep.length ? { rep: out.rep } : {}) };
     if (out.rep.length) (c.tr ??= { list: [], buy: null }).list.push(...out.cards.filter((p) => out.rep.includes(p.id)).map((p) => ({ p: { ...p }, rep: true, cap: cardSale(pack, p, shop) })));
     return c;
@@ -2560,6 +2561,17 @@ export function logrosFor(c: Career): Player[] {
     if (!c.even || c.gender !== 'm') return [];
     const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...c.ex.map((q) => q.p)].filter((p) => p.esp).map(claveOf));
     return LOGROS.filter((q) => q.club !== c.you.id && !got.has(claveOf(q))).flatMap((q) => { const is = (x: Player) => x.first === q.first && x.last === q.last, pro = prosOf(q.club).find((x) => x.first === q.first && x.last === q.last), p = (pro ? evenPros(at, pro.from) : teamFor(at, q.club, levelOf(at, q.club), true).players).find(is); return p ? [{ ...fresh(p, `logro-${q.club}-${p.last}`), esp: 'mejor' as const, club: q.club }] : []; }).map((p) => lograda(p, logroOf(p.club, p)!));
+}
+/** Las del equipo de la semana que todavía no tiene tu club: lo que vale hoy en el suyo y un punto más. El que no entra entre los del partido, desde lo que vale en su plantel. */
+export function totwFor(c: Career): Player[] {
+    if (!c.even || c.sport !== 'rugby' || c.gender !== 'm') return [];
+    const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p)].filter((p) => p.esp === 'semana').map((p) => `${p.club}|${claveOf(p)}`)), teams = new Map<string, Player[]>();
+    const of = (club: string) => { if (!teams.has(club)) teams.set(club, teamFor(at, club, levelOf(at, club), true).players); return teams.get(club)!; };
+    return TOTW.filter((q) => q.club !== c.you.id && !got.has(`${q.club}|${claveOf(q)}`)).flatMap((q) => {
+        const id = `totw-${q.n}-${q.club}-${q.last}`, k = squadOf(q.club)?.[q.pos]?.find((x) => x.first === q.first && x.last === q.last), land = countryOf(q.club, 'pro');
+        const p = of(q.club).find((x) => x.first === q.first && x.last === q.last) ?? (k && { ...starPlayer(id, q.pos, k, k.from ?? land), ...(k.from ? { from: k.from } : {}) }); if (!p) return [];
+        const from = p.from ?? land; return [{ ...semanal(fresh(p, id), q), ...(from !== 'ARG' ? { from } : {}) }];
+    });
 }
 /** Las del equipo de la temporada que todavía no tiene tu club. Solo con las regiones a la par: ahí valen lo mismo para todos. */
 export function totsFor(c: Career): Player[] {
@@ -2595,7 +2607,7 @@ export function enElAlbum(c: Career, p: Player) {
 /** Uno que llega de otro club: firma y, en el Modo carrera, su club pone a otro del mismo puesto y la misma valoración. */
 export function join(c: Career, p: Player, bio?: Bio): string {
     // La versión especial ocupa el lugar de la que ya tenías: es el mismo jugador. La de antes pasa a la lista de traspasos.
-    const was = c.ut && (p.esp === 'mejor' || p.esp === 'tots') ? igualDe(c, p) : -1; if (was >= 0) return releva(c, was, p, bio?.cap);
+    const was = c.ut && (p.esp === 'mejor' || p.esp === 'tots' || p.esp === 'semana') ? igualDe(c, p) : -1; if (was >= 0) return releva(c, was, p, bio?.cap);
     const now = c.season + (c.closed ? 1 : 0);
     c.squad.push({ ...p }); c.files[p.id] = bio ? { ...bio, end: Math.max(bio.end, now) } : { since: now, yrs: 0, pj: 0, g: 0, end: now + 1 };
     if (bio || !p.club || !CLUBS[c.sport].some((q) => q.id === p.club)) return p.id;
@@ -2824,7 +2836,7 @@ export const SPECIAL = 'Es una carta especial: no se vende';
 /** El que subió del plantel de una inferior sin ser prospecto: no se vende. Si no, subir gente daría plata. */
 export const deCasa = (p: Player) => p.id.startsWith('inf-pl-');
 /** Lo que ata a uno al club: ser fundador o, en Mi Club, haber subido de inferiores este año. Si no, fundar un club daría plata. */
-const tied = (c: Career, p: Player): string | null => (deCasa(p) ? 'Es de la casa: no se vende' : p.esp && p.esp !== 'mejor' && p.esp !== 'tots' ? SPECIAL : founder(c, p) ? 'Es fundador: no se vende' : c.ut && p.id.startsWith('inf-') && (c.files[p.id]?.since ?? 0) >= c.season ? 'Recién subió: se vende el año que viene' : null);
+const tied = (c: Career, p: Player): string | null => (deCasa(p) ? 'Es de la casa: no se vende' : p.esp && p.esp !== 'mejor' && p.esp !== 'tots' && p.esp !== 'semana' ? SPECIAL : founder(c, p) ? 'Es fundador: no se vende' : c.ut && p.id.startsWith('inf-') && (c.files[p.id]?.since ?? 0) >= c.season ? 'Recién subió: se vende el año que viene' : null);
 /** Por qué no se puede vender a uno, o null. */
 export const sellBlock = (c: Career, id: string): string | null => leaveBlock(c, id) ?? tied(c, c.squad.find((p) => p.id === id)!);
 /** Por qué uno no se puede ir, o null. No puede dejar un puesto sin cubrir: si no, subiría otro gratis para vender. */
