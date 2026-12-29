@@ -1,0 +1,65 @@
+/* Los marcadores. Todos comparten las piezas; cada competencia las acomoda distinto. */
+.marcador { --h: 40px; --t: 17px; flex: none; position: relative; display: grid; grid-auto-flow: column; align-items: stretch; height: var(--h); font-size: var(--t); font-weight: 800; color: #fff; background: #0e1519; border-radius: 7px; overflow: hidden; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+.marcador > * { min-height: 0; display: grid; place-items: center; place-content: center; line-height: 1; }
+.marcador > :is(.a, .b) { grid-template-rows: 100%; }
+.a, .b { grid-auto-flow: column; gap: .62em; letter-spacing: .04em; } .a { padding-right: .65em; } .b { padding-left: .65em; }
+.marcador em { font-style: normal; white-space: nowrap; }
+.marcador .a > i, .marcador .b > i { align-self: stretch; display: grid; place-items: center; padding: 0 .52em; background: var(--ka); } .marcador .b > i { background: var(--kb); }
+.marcador b { box-sizing: border-box; min-width: 1.75em; padding: 0 .2em; font-size: 1.35em; font-weight: 900; font-variant-numeric: tabular-nums; color: #10181c; background: #f3f6f4; }
+/* El número que cambia entra desde abajo, y nada más. */
+.marcador b[data-n] { animation: tanto .9s cubic-bezier(.2, .9, .3, 1); } @keyframes tanto { 0% { line-height: 3; } 30% { line-height: 1.2; } }
+.reloj { grid-auto-flow: column; gap: .4em; padding: 0 .8em; font-size: .88em; white-space: nowrap; font-variant-numeric: tabular-nums; background: #1c252b; }
+.reloj small { font-size: .88em; color: #ffe14d; }
+.liga { color: var(--ligaTinta); background: var(--liga); } .simbolo { width: 1.5em; height: 1.5em; }
+
+.marcador[data-forma='barra'] .nb { box-shadow: inset 1px 0 #c3cdc8; }
+
+/* Dos renglones y la liga a la izquierda. El reloj cierra a la derecha. */
+.marcador[data-forma='bloque'] { height: auto; grid-template: 'l a na r' 26px 'l b nb r' 26px / auto 1fr auto auto; }
+.marcador[data-forma='bloque'] .liga { grid-area: l; padding: 0 .55em; } .marcador[data-forma='bloque'] .liga .simbolo { width: 2em; height: 2em; }
+.marcador[data-forma='bloque'] .a { grid-area: a; justify-content: start; } .marcador[data-forma='bloque'] .b { grid-area: b; justify-content: start; padding: 0 .65em 0 0; box-shadow: inset 0 1px rgba(255, 255, 255, .18); }
+.marcador[data-forma='bloque'] .b > i { order: -1; } .marcador[data-forma='bloque'] :is(.a, .b) > i > * { zoom: .76; }
+.marcador[data-forma='bloque'] b { font-size: 1.12em; min-width: 2em; } .marcador[data-forma='bloque'] .na { grid-area: na; } .marcador[data-forma='bloque'] .nb { grid-area: nb; box-shadow: inset 0 1px #b9c4bf; }
+.marcador[data-forma='bloque'] .reloj { grid-area: r; grid-auto-flow: row; align-content: center; gap: 5px; }
+
+/* La liga al medio, entre los dos números, y el reloj colgado. */
+.marcador:is([data-forma='centro'], [data-forma='copa']) { height: auto; padding-bottom: 23px; grid-template: 'a na l nb b' var(--h) / 1fr auto auto auto 1fr; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.marcador[data-forma='centro'] :is(.a, .b) { background: #0e1519; overflow: hidden; } .marcador[data-forma='centro'] .a { border-radius: 7px 0 0 7px; } .marcador[data-forma='centro'] .b { border-radius: 0 7px 7px 0; }
+.marcador:is([data-forma='centro'], [data-forma='copa']) .a { justify-content: start; } .marcador:is([data-forma='centro'], [data-forma='copa']) .b { justify-content: end; }
+.marcador:is([data-forma='centro'], [data-forma='copa']) .liga { padding: 0 .4em; }
+.marcador:is([data-forma='centro'], [data-forma='copa']) .reloj { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: 23px; border-radius: 0 0 7px 7px; }
+.marcador[data-forma='centro'] .reloj { color: var(--ligaTinta); background: var(--liga); } .marcador[data-forma='centro'] .reloj small { color: inherit; }
+
+/* Cada mitad con los colores del club y el reloj de la liga al medio. */
+.marcador[data-forma='mitades'] { grid-template: 'a na r nb b' 100% / 1fr auto auto auto 1fr; }
+.marcador[data-forma='mitades'] .liga { display: none; } .marcador[data-forma='mitades'] .a { grid-area: a; } .marcador[data-forma='mitades'] .b { grid-area: b; } .marcador[data-forma='mitades'] .na { grid-area: na; } .marcador[data-forma='mitades'] .nb { grid-area: nb; }
+.marcador[data-forma='mitades'] :is(.a, .na) { color: var(--kaInk); background: var(--ka); } .marcador[data-forma='mitades'] :is(.b, .nb) { color: var(--kbInk); background: var(--kb); }
+.marcador[data-forma='mitades'] .reloj { grid-area: r; grid-auto-flow: row; align-content: center; gap: 2px; color: var(--ligaTinta); background: var(--liga); border-inline: 2px solid #fff; } .marcador[data-forma='mitades'] .reloj small { color: inherit; }
+
+/* La liga adelante y una raya de su color por debajo. */
+.marcador[data-forma='cinta'] { border-radius: 0; border-bottom: 4px solid var(--liga); }
+.marcador[data-forma='cinta'] .liga { order: -1; padding: 0 .5em; } .marcador[data-forma='cinta'] b { color: #fff; background: #1c272d; } .marcador[data-forma='cinta'] .na { box-shadow: inset -1px 0 #45535b; }
+
+/* Todo claro, con los números en el color de la liga. */
+.marcador[data-forma='clara'] { color: #10181c; background: #fff; border-radius: calc(var(--h) / 2); }
+.marcador[data-forma='clara'] .liga { order: -1; padding: 0 .5em 0 .7em; } .marcador[data-forma='clara'] b { color: var(--ligaTinta); background: var(--liga); } .marcador[data-forma='clara'] .nb { box-shadow: inset 1px 0 color-mix(in srgb, var(--ligaTinta) 35%, transparent); }
+.marcador[data-forma='clara'] .reloj { padding-right: 1.1em; color: #10181c; background: #e6ebe8; } .marcador[data-forma='clara'] .reloj small { color: #46525a; }
+
+/* Las copas: puntas en diagonal, el trofeo que asoma y el reloj claro. Ninguna liga se ve así. */
+.marcador[data-forma='copa'] { background: none; } .marcador[data-forma='copa'] :is(.a, .b) { background: #14100a; } .marcador[data-forma='copa'] .a { clip-path: polygon(0 0, 100% 0, 100% 100%, .6em 100%); } .marcador[data-forma='copa'] .b { clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); }
+.marcador[data-forma='copa'] .a > i { padding-left: .95em; } .marcador[data-forma='copa'] .b > i { padding-right: .95em; }
+.marcador[data-forma='copa'] b { color: #f3d27a; background: #14100a; } .marcador[data-forma='copa'] b { min-width: 2.35em; } .marcador[data-forma='copa'] .na { margin-left: -1px; padding: 0 16px 0 5px; } .marcador[data-forma='copa'] .nb { margin-right: -1px; padding: 0 5px 0 16px; }
+.marcador[data-forma='copa'] .liga { position: relative; z-index: 1; align-self: center; width: calc(var(--h) + 8px); height: calc(var(--h) + 8px); margin: 0 -9px; padding: 0; box-sizing: border-box; border: 2px solid #f3d27a; border-radius: 50%; }
+.marcador[data-forma='copa'] .reloj { color: #14181a; background: #f6f1e4; } .marcador[data-forma='copa'] .reloj small { color: #6b5312; }
+.marcador[data-final] :is(.a, .b) { color: #1d1503; background: #e9c25a; } .marcador[data-final] b { color: #1d1503; background: #f7e3a4; } .marcador[data-final] .liga { color: #f3d27a; background: #1d1503; }
+
+.marcador .reloj[data-up='true'] { color: #fff; background: #c3191f; } .marcador .reloj[data-up='true'] small { color: #fff; }
+
+/* En el celular va finito: se lee de un vistazo y deja ver la cancha. */
+[data-device='touch'] .marcador { --h: 29px; --t: 13.5px; border-radius: 5px; } [data-device='touch'] .marcador :is(.a, .b) > i > * { zoom: .78; }
+[data-device='touch'] .marcador .reloj { padding-inline: .6em; font-size: 13px; } [data-device='touch'] .marcador .reloj small { font-size: 12px; }
+[data-device='touch'] .marcador[data-forma='cinta'] { border-bottom-width: 3px; border-radius: 0; } [data-device='touch'] .marcador[data-forma='clara'] { border-radius: 15px; }
+[data-device='touch'] .marcador[data-forma='bloque'] { grid-template-rows: 21px 21px; } [data-device='touch'] .marcador[data-forma='bloque'] :is(.a, .b) > i > * { zoom: .66; }
+[data-device='touch'] .marcador:is([data-forma='centro'], [data-forma='copa']) { padding-bottom: 19px; border-radius: 0; } [data-device='touch'] .marcador:is([data-forma='centro'], [data-forma='copa']) .reloj { height: 19px; }
+[data-device='touch'] .marcador[data-forma='mitades'] { --h: 32px; }
+@media (prefers-reduced-motion: reduce) { .marcador b[data-n] { animation: none; } }

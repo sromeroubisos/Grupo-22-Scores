@@ -146,6 +146,7 @@ void main(){
     else if (m > 7.5 && m < 8.5) k = step(.78, fract(y*6.+.1));
     else if (m > 8.5 && m < 9.5) { k = step(abs(y-.55), .085); if (k < .5 && abs(y-.55) < .115) c = t(9).rgb; }
     else if (m > 9.5 && m < 10.5) k = step(.74, y);
+    else if (m > 13.5) { float f = fract(z*1.5+.17); if (f > .667) c = t(9).rgb; else k = step(.333, f); }
     else if (m > 12.5) { float f = fract(y*1.7+.1); if (f > .667) c = t(9).rgb; else k = step(.333, f); }
     else if (m > 11.5) k = 1.-smoothstep(.2,.75,y);
     c = mix(c, B.rgb, k);
@@ -164,7 +165,7 @@ void main(){
     if (A.w > 1.5 && A.w < 2.5) c = mix(A.rgb, B.rgb, step(.5, fract(y*3.2+.1)));
     else if (A.w > 7.5 && A.w < 8.5) c = mix(A.rgb, B.rgb, step(.78, fract(y*6.+.1)));
     else if (A.w > 9.5 && A.w < 11.5) c = B.rgb;
-    else if (A.w > 12.5) { float f = fract(y*1.7+.1); c = f > .667 ? t(9).rgb : f > .333 ? B.rgb : A.rgb; }
+    else if (A.w > 12.5 && A.w < 13.5) { float f = fract(y*1.7+.1); c = f > .667 ? t(9).rgb : f > .333 ? B.rgb : A.rgb; }
     else if ((A.w > 6.5 && A.w < 7.5) || (A.w > 4.5 && A.w < 5.5)) c = O.z > 0. ? A.rgb : B.rgb;
     if (O.y < .318) c = t(7).rgb;
     ao = 1.-.32*smoothstep(0.,.05,.205-side)*(1.-smoothstep(.36,.47,O.y));
@@ -293,6 +294,7 @@ void main(){
     else if (m > 8.5 && m < 9.5) { if (!arm) { float e = abs(y-.56); k = step(e, .07); if (k < .5 && e < .095) c = t(10).rgb; } }
     else if (m > 9.5 && m < 10.5) k = arm || y > .78 ? 1. : 0.;
     else if (m > 10.5 && m < 11.5) k = arm ? 1. : 0.;
+    else if (m > 13.5) { float f = fract(z*1.5+.17); if (f > .667) c = t(10).rgb; else k = step(.333, f); }
     else if (m > 12.5) { float f = fract(ring*1.8+.1); if (f > .667) c = t(10).rgb; else k = step(.333, f); }
     else if (m > 11.5) k = arm ? 0. : 1.-smoothstep(.2,.75,y);
     c = mix(c, B.rgb, k);

@@ -1,14 +1,30 @@
-/* El revelado del mejor del sobre: escudo, puesto, número y la carta brillando. Lo usan los sobres y el regalo de Navidad. */
-.todo { position: absolute; z-index: 30; inset: 0; display: grid; align-content: center; justify-items: center; gap: min(2.4cqh, 18px); color: #fff; text-align: center; pointer-events: none; animation: sale .22s 3.63s ease-in both; }
-.escudo { height: min(30cqh, 230px); display: grid; place-items: center; animation: golpe .5s cubic-bezier(.2, 1.3, .4, 1) both; } .escudo :is(canvas, img) { display: block; width: auto !important; height: 100% !important; max-height: min(30cqh, 230px); }
-.puesto { font-size: min(9cqh, 58px); font-weight: 900; line-height: 1; letter-spacing: -.02em; animation: entra .4s .85s cubic-bezier(.2, .9, .3, 1) both; }
-.numero { min-width: 2.2em; font-size: min(27cqh, 190px); font-weight: 900; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; animation: aparece .2s 1.65s linear both; }
-.numero[data-tope] { color: #ffe14d; animation: tope .42s cubic-bezier(.2, 1.4, .4, 1); }
+/* El mejor del sobre a pantalla entera, con los colores de su club. Al tocar se cierra en la carta. Lo usan los sobres y el regalo de Navidad. */
+.todo { position: fixed; z-index: 60; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / 1fr min(46cqw, 78cqh) 1fr; overflow: clip; color: var(--ink); background: var(--a); cursor: pointer; animation: abre .34s cubic-bezier(.2, .8, .2, 1); }
+.todo[data-cierra] { pointer-events: none; animation: cierra .34s cubic-bezier(.6, 0, .3, 1) both; }
+.franja { position: absolute; inset: 0; background: linear-gradient(104deg, transparent 0 34%, var(--b) 34% 37%, transparent 37% 39%, var(--b) 39% 61%, transparent 61% 63%, var(--b) 63% 66%, transparent 66%); animation: franja .6s .1s cubic-bezier(.2, .8, .2, 1) backwards; }
+.club, .datos { position: relative; z-index: 2; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: min(1.6cqh, 12px); padding: max(12px, var(--st, 0px)) 0 8px; }
+.club { grid-area: 1 / 1; align-items: flex-start; padding-left: max(22px, var(--sl, 0px)); } .datos { grid-area: 1 / 3; align-items: flex-end; text-align: right; padding-right: max(22px, var(--sr, 0px)); }
+.escudo { height: min(24cqh, 170px); display: grid; place-items: center; animation: golpe .5s cubic-bezier(.2, 1.3, .4, 1) both; } .escudo :is(canvas, img) { display: block; width: auto !important; height: 100% !important; max-height: min(24cqh, 170px); }
+.club > strong { max-width: 25cqw; font-size: max(16px, min(5.6cqh, 3cqw, 40px)); font-weight: 900; line-height: 1.05; animation: entra .4s .3s cubic-bezier(.2, .9, .3, 1) backwards; }
+.club ul { margin: 0; padding: 0; display: grid; gap: min(.8cqh, 8px); list-style: none; } .club li { display: flex; align-items: baseline; gap: 8px; font-size: max(14px, min(4.4cqh, 2.3cqw, 30px)); font-weight: 700; line-height: 1.05; animation: entra .35s 1.25s cubic-bezier(.2, .9, .3, 1) backwards; } .club li:nth-child(2) { animation-delay: 1.4s; } .club li:nth-child(3) { animation-delay: 1.55s; }
+.club li b { min-width: 1.3em; font-size: 1.5em; font-weight: 900; font-variant-numeric: tabular-nums; }
+/* Entra a oscuras y se prende con el apellido. */
+.jugador { position: relative; z-index: 1; grid-area: 1 / 2; min-height: 0; display: flex; align-items: flex-end; justify-content: center; } .jugador canvas { width: auto; height: 100%; max-width: none; margin-bottom: -1px; animation: sube .55s .15s cubic-bezier(.2, .8, .2, 1) backwards, prende .4s 3.2s ease-out backwards; }
+.datos > strong { max-width: 24cqw; font-size: min(9.5cqh, 5.4cqw, 76px); font-weight: 900; line-height: .95; letter-spacing: -.02em; animation: entra .4s .85s cubic-bezier(.2, .9, .3, 1) backwards; } .datos > span { font-size: max(15px, min(5cqh, 2.6cqw, 34px)); font-weight: 700; line-height: 1.1; animation: entra .4s 1s cubic-bezier(.2, .9, .3, 1) backwards; }
+.datos > b { font-size: min(31cqh, 17cqw, 270px); font-weight: 900; line-height: .85; letter-spacing: -.05em; font-variant-numeric: tabular-nums; animation: aparece .2s 1.65s linear backwards; } .datos > b[data-tope] { animation: tope .42s cubic-bezier(.2, 1.4, .4, 1); }
+.pie { position: relative; z-index: 2; grid-area: 2 / 1 / 3 / 4; min-height: min(25cqh, 190px); display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px max(22px, var(--sr, 0px)) max(6px, var(--sb, 0px)) max(22px, var(--sl, 0px)); color: var(--a); background: var(--ink); }
+.apellido { min-width: 0; overflow-wrap: anywhere; font-size: min(20cqh, 11cqw, 170px); font-weight: 900; line-height: 1; padding-top: .12em; letter-spacing: -.03em; text-transform: uppercase; animation: cae .45s 3.2s cubic-bezier(.2, 1.2, .4, 1) backwards; } .apellido[data-long] { font-size: min(18cqh, 6.8cqw, 130px); }
+.pie button { flex: none; min-height: max(48px, min(8cqh, 64px)); padding: 0 1.3em; font: inherit; font-size: max(17px, min(3cqh, 24px)); font-weight: 800; color: var(--ink); background: var(--a); border: 0; border-radius: 10px; cursor: pointer; } .pie button:focus-visible { outline: 3px solid var(--a); outline-offset: 3px; }
+@keyframes abre { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes cierra { from { clip-path: inset(0 round 0); } 80% { opacity: 1; } to { clip-path: inset(14% 39.5% 24% round 14px); opacity: 0; } }
+@keyframes franja { from { transform: translateX(-70%); } }
+@keyframes sube { from { opacity: 0; transform: translateY(14%); } }
+@keyframes prende { from { filter: brightness(0); } to { filter: brightness(1); } }
+@keyframes cae { from { opacity: 0; transform: translateY(-70%) scale(1.25); } }
 @keyframes golpe { from { opacity: 0; transform: scale(2.1); } }
 @keyframes entra { from { opacity: 0; transform: translateY(26px); } }
 @keyframes aparece { from { opacity: 0; } }
 @keyframes tope { 40% { transform: scale(1.22); } }
-@keyframes sale { to { opacity: 0; transform: scale(1.3); } }
 /* La carta entera: un destello atrás, los rayos, y una banda de luz que la cruza dos veces. */
 .rayos { position: absolute; z-index: -2; top: 50%; left: 50%; width: 520%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: .16; background: repeating-conic-gradient(#fff 0 9deg, transparent 9deg 24deg); pointer-events: none; } @media (prefers-reduced-motion: no-preference) { .rayos { animation: rayos .5s ease-out, gira 90s linear infinite; } }
 @keyframes rayos { from { opacity: 0; scale: .3; } }
@@ -18,4 +34,4 @@
 .brillo::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; background: #fff; opacity: .62; transform: translateX(-190%) skewX(-18deg); animation: cruza 1s .12s cubic-bezier(.4, 0, .3, 1) 2 both; }
 @keyframes destello { from { opacity: .9; transform: scale(.5); } to { opacity: 0; transform: scale(1.7); } }
 @keyframes cruza { to { transform: translateX(420%) skewX(-18deg); } }
-@media (prefers-reduced-motion: reduce) { .destello, .brillo { display: none; } .todo * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .destello, .brillo { display: none; } .todo, .todo * { animation: none !important; } }

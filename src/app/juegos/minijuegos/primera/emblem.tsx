@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import { emblemOf, split, type Emblem } from '@/features/primera/data/emblems';
+import type { Torneo } from '@/features/primera/data/marcador';
 import { tr } from './idioma/tr';
 import { leagueById } from '@/features/primera/data/leagues';
 import { drawEmblem } from '@/features/primera/render/emblem';
@@ -22,6 +23,8 @@ export function EmblemMark({ emblem, size }: { emblem: Emblem; size: number }) {
     }, [emblem.key, size]);
     return <canvas ref={ref} aria-hidden="true" style={{ width: size, height: size, flex: 'none' }} />;
 }
+/** Liga o copa, para el marcador. La reclasificación y el ascenso son de la liga. */
+export const torneoDe = (n: Next): Torneo => (['liga', 'reclas', 'ascenso'].includes(n.kind) ? 'liga' : 'copa');
 /** El de una división de la carrera: la liga real, o la de Mi Club. */
 export function divisionEmblem(c: Career, i: number): Emblem {
     const l = c.real?.tiers[i] ? leagueById(c.sport, c.real.tiers[i].id) : undefined;

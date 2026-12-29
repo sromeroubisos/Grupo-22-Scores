@@ -2228,6 +2228,12 @@ export function planteles(c: Career): { id: string; l: Ficha[] }[] {
         ...(ya[d.id] ?? []).map((p): Ficha => ({ p, de: bajos.some((q) => q.p === p) ? 'primera' : 'prospecto', ...(afuera(y, p.id) ? { sel: true as const } : {}) })), ...(mas[d.id] ?? []).map((p): Ficha => ({ p, de: 'plantel' })),
     ].sort((a, b) => ovr(b.p) - ovr(a.p) || a.p.id.localeCompare(b.p.id)) }));
 }
+/** Los planteles de las inferiores de otro club de la liga: gente propia de cada uno, siempre la misma. */
+export function plantelesDe(c: Career, id: string): { id: string; l: Player[] }[] {
+    if (id === ME) return planteles(c).map((d) => ({ id: d.id, l: d.l.map((q) => q.p) }));
+    const l = completar({ ...nursery(c, 1), sem: hashSeed(`inf:${id}`), season: c.season, base: levelOf(c, id), fuera: [], club: id }, {});
+    return divisionsOf(c.sport).map((d) => ({ id: d.id, l: (l[d.id] ?? []).slice().sort((a, b) => ovr(b) - ovr(a) || a.id.localeCompare(b.id)) }));
+}
 /** Por qué uno de inferiores no puede subir, o null. */
 export function subirBlock(c: Career, f: Ficha): string | null {
     if (f.de === 'primera') return c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'El plantel está completo' : null;

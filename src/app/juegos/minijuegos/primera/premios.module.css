@@ -2,9 +2,15 @@
 .premios, .jugadas { display: grid; gap: 14px; } .jugadas h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; } .jugadas p { margin: 0; }
 .arriba { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .arriba > div { flex: 1 1 260px; max-width: 420px; margin: 0; } .arriba > div > span { display: none; }
 .premios ul, .premios ol, .jugadas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.premios .cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.cuatro li { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 10px; text-align: center; background: var(--card); border-radius: 12px; } .premios li[data-me] { background: var(--me); }
-.cuatro small { font-size: 14px; font-weight: 700; line-height: 1.2; } .cuatro strong { max-width: 100%; font-size: 21px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; } .cuatro span { font-size: 14px; line-height: 1.2; color: var(--dim); } .cuatro em { font-style: normal; font-size: 17px; font-weight: 800; }
+.premios .cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 5cqh, 44px) 12px; padding-top: clamp(16px, 4cqh, 40px); }
+/* Una tira por premio, con los colores del club: el jugador asoma por arriba y el dato va al costado. */
+.cuatro li { position: relative; min-width: 0; height: clamp(74px, 21cqh, 190px); display: grid; grid-template-columns: clamp(74px, 23cqh, 200px) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-right: 14px; color: var(--ink); background: linear-gradient(104deg, var(--b) 0 clamp(56px, 17cqh, 150px), transparent 0) var(--a); border-radius: 8px; }
+.cuatro .foto { align-self: end; position: relative; height: 100%; } .cuatro .foto canvas { position: absolute; bottom: 0; left: 50%; translate: -50% 0; width: auto; height: 124%; max-width: none; }
+.cuatro div { min-width: 0; display: grid; gap: 1px; } .cuatro small { font-size: 13.5px; font-weight: 700; line-height: 1.15; } .cuatro strong { font-size: clamp(20px, 5.4cqh, 40px); font-weight: 900; line-height: 1.02; overflow-wrap: anywhere; } .cuatro div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+.cuatro em { display: grid; justify-items: center; font-style: normal; font-size: 13.5px; font-weight: 700; line-height: 1.1; } .cuatro em b { font-size: clamp(32px, 10cqh, 84px); font-weight: 900; line-height: .9; letter-spacing: -.03em; }
+@container (min-width: 1000px) and (min-height: 560px) { .cuatro small, .cuatro div span, .cuatro em { font-size: 17px; } .premios .cuatro { gap: 44px 20px; } }
+@container (max-width: 560px) { .premios .cuatro { grid-template-columns: minmax(0, 1fr); } }
+.fuera { position: absolute; left: -4000px; width: 900px; visibility: hidden; }
 .premios .ideal { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 6px; padding-top: 6px; }
 .premios .ideal li { min-width: 0; display: grid; justify-items: center; gap: 1px; padding: 0 2px 4px; text-align: center; border-radius: 10px; } .carta { --w: clamp(40px, 14cqh, 96px); position: relative; display: block; width: var(--w); aspect-ratio: 200 / 280; margin-bottom: 4px; font-style: normal; }
 .ideal b, .ideal small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; } .ideal b { font-size: 15px; } .ideal small { font-size: 12.5px; color: var(--dim); }

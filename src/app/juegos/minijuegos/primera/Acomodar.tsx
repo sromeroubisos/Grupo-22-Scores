@@ -16,7 +16,7 @@ export const MOMENTOS: Record<Sport, { grip: string; nombre: string; pases?: boo
     rugby: [
         { grip: 'pases', nombre: 'Con la pelota', pases: true, btn: [['c', 'kc', 'Finta'], ['b', 'kb', 'Patear'], ['x3', 'ke', 'Choque'], ['x2', 'kd', 'Drop']] },
         { grip: 'defensa', nombre: 'Defendiendo', btn: [['a', 'ka', 'Cambiar'], ['b', 'kb', 'Tackle'], ['c', 'kc', 'Presionar']] },
-        { grip: 'mio', nombre: 'En tu ruck', pases: true, btn: [['a', 'ka', 'Sumar gente'], ['c', 'kc', 'Entrar con ella'], ['x2', 'kd', 'Drop']] },
+        { grip: 'mio', nombre: 'En tu ruck', pases: true, btn: [['a', 'ka', 'Sumar gente'], ['c', 'kc', 'Entrar con ella'], ['x3', 'ke', 'Jugada'], ['x2', 'kd', 'Drop']] },
         { grip: 'pesca', nombre: 'En el ruck rival', btn: [['a', 'ka', 'Sumar gente'], ['b', 'kb', 'Pescar']] },
         { grip: 'uno', nombre: 'Un solo botón', btn: [['b', 'kb', 'Patear']] },
     ],
@@ -28,8 +28,8 @@ export const MOMENTOS: Record<Sport, { grip: string; nombre: string; pases?: boo
 };
 const girado = () => matchMedia(SIDEWAYS).matches;
 /** Dónde está en el juego, no en el vidrio: con el celular parado, el juego va acostado. */
-const caja = (e: Element) => { const r = e.getBoundingClientRect(); return girado() ? { x: r.top, y: innerWidth - r.right, w: r.height, h: r.width } : { x: r.left, y: r.top, w: r.width, h: r.height }; };
-const punto = (e: { clientX: number; clientY: number }) => (girado() ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
+export const caja = (e: Element) => { const r = e.getBoundingClientRect(); return girado() ? { x: r.top, y: innerWidth - r.right, w: r.height, h: r.width } : { x: r.left, y: r.top, w: r.width, h: r.height }; };
+export const punto = (e: { clientX: number; clientY: number }) => (girado() ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 /** La franja de arriba es del marcador y de la pausa. */
 const ARRIBA = 62, BORDE = 4;
 export const estiloDe = (m: Mano, grip: string, k: string): CSSProperties | undefined => { const [x, y, z] = corridoDe(m, grip, k); return x || y || z !== 1 ? ({ '--dx': x, '--dy': y, '--tam': z } as CSSProperties) : undefined; };

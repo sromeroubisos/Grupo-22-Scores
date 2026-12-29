@@ -31,14 +31,14 @@ async function studio(female: boolean): Promise<Studio> {
 }
 /** Saca las fotos antes de que hagan falta. */
 export const ready = (l: Who[]) => { for (const w of l) photo(w, 'busto').catch(() => { /* se vuelve a pedir al mostrarla */ }); };
-export interface Who { sport: Sport; female: boolean; kit: Kit; p: Pick<Player, 'id' | 'look' | 'pos' | 'sk'>; num?: number }
-const SIZE: Record<Shot, [number, number]> = { busto: [300, 330], cara: [132, 132] };
-function photo({ sport, female, kit, p, num = 9 }: Who, shot: Shot, /** Si todavía hace falta cuando le llega el turno. */ quiere?: () => boolean): Promise<HTMLCanvasElement> {
-    const look = lookOf(p), key = JSON.stringify([shot, female, num, look, kit, p.pos === 'AR']), had = shots.get(key); if (had) return Promise.resolve(had);
+export interface Who { sport: Sport; female: boolean; kit: Kit; p: Pick<Player, 'id' | 'look' | 'pos' | 'sk'>; num?: number; /** Cuánto está girado, en radianes. */ giro?: number }
+const SIZE: Record<Shot, [number, number]> = { busto: [300, 330], cara: [132, 132], cuerpo: [300, 560] };
+function photo({ sport, female, kit, p, num = 9, giro }: Who, shot: Shot, /** Si todavía hace falta cuando le llega el turno. */ quiere?: () => boolean, /** Cuántas veces la medida de siempre. */ por = 1): Promise<HTMLCanvasElement> {
+    const look = lookOf(p), key = JSON.stringify([shot, female, num, look, kit, p.pos === 'AR', ...(por > 1 ? [por] : []), ...(giro === undefined ? [] : ['g', giro])]), had = shots.get(key); if (had) return Promise.resolve(had);
     const take = async () => {
         const again = shots.get(key); if (again) return again;
         const st = await studio(female); await new Promise((r) => setTimeout(r, 0));
-        const c = st.take({ sport, female, kit, look, gk: p.pos === 'AR', num, fue: p.sk.fue / 100 }, ...SIZE[shot], shot);
+        const c = st.take({ sport, female, kit, look, gk: p.pos === 'AR', num, fue: p.sk.fue / 100, giro }, SIZE[shot][0] * por, SIZE[shot][1] * por, shot);
         if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
         shots.set(key, c); return c;
     };
@@ -59,13 +59,13 @@ export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
 /** La camiseta en este instante, sin guardarla: para girarla. */
 export const shirtNow = async (p: Shirt, px: number, fast: boolean) => { const st = await studio(p.female); await escudo(p); return st.shirt(p, px, px, fast); };
 /** La foto de un jugador. Hasta que está lista, o si el equipo no puede con el 3D, queda el lugar vacío. */
-export default function Face({ shot, className, ...who }: Who & { shot: Shot; className?: string }) {
-    const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), key = JSON.stringify([who.p.id, who.p.look, who.kit, who.num]), at = useRef(who);
+export default function Face({ shot, className, grande, ...who }: Who & { shot: Shot; className?: string; /** Con el doble de detalle: para verla a pantalla entera. */ grande?: boolean }) {
+    const box = useRef<HTMLCanvasElement>(null), [ok, setOk] = useState(false), key = JSON.stringify([who.p.id, who.p.look, who.kit, who.num, who.giro]), at = useRef(who);
     useEffect(() => { at.current = who; });
     useEffect(() => {
         let live = true;
-        photo(at.current, shot, () => live).then((c) => { const o = box.current; if (!live || !o) return; o.width = c.width; o.height = c.height; o.getContext('2d')?.drawImage(c, 0, 0); setOk(true); }).catch(() => { /* sin foto se ve igual quién es: el nombre está al lado */ });
+        photo(at.current, shot, () => live, grande ? 2 : 1).then((c) => { const o = box.current; if (!live || !o) return; o.width = c.width; o.height = c.height; o.getContext('2d')?.drawImage(c, 0, 0); setOk(true); }).catch(() => { /* sin foto se ve igual quién es: el nombre está al lado */ });
         return () => { live = false; };
-    }, [key, shot]);
+    }, [key, shot, grande]);
     return <canvas ref={box} width={SIZE[shot][0]} height={SIZE[shot][1]} className={`${s.photo} ${className ?? ''}`} data-ok={ok || undefined} aria-hidden="true" />;
 }

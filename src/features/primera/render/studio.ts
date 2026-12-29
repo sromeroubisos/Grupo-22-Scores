@@ -9,9 +9,9 @@ import { batches, dressOf, keeperDress, mul, type View } from './figure.ts';
 import { Crew, HMAX, HROW, HSTRIDE, type Human } from './human.ts';
 import { HFS, HVS, lookAt, paintNumbers, perspective, program } from './scene.ts';
 
-export interface Pose { sport: Sport; female: boolean; kit: Kit; look: Look; gk: boolean; /** El lugar en la formación, como en el XV. */ num: number; fue: number }
-/** Cuerpo entero hasta la cintura, o la cara sola. */
-export type Shot = 'busto' | 'cara';
+export interface Pose { sport: Sport; female: boolean; kit: Kit; look: Look; gk: boolean; /** El lugar en la formación, como en el XV. */ num: number; fue: number; /** Cuánto está girado, en radianes. Sin el dato, apenas de costado. */ giro?: number }
+/** De la cintura para arriba, la cara sola o de los pies a la cabeza. */
+export type Shot = 'busto' | 'cara' | 'cuerpo';
 /** La camiseta sola. Con `turn` en 0 se ve el pecho y en pi la espalda, con el número. Con `name` lleva el escudo del club. */
 export interface Shirt { sport: Sport; female: boolean; kit: Kit; num?: number; name?: string; turn: number }
 export class Studio {
@@ -52,14 +52,14 @@ export class Studio {
     }
     /** La foto, de `w` por `h`. */
     take(p: Pose, w: number, h: number, shot: Shot, cloth?: { turn: number; only: number; S: number }): HTMLCanvasElement {
-        const { gl, P } = this, S = cloth?.S ?? 2, H = this.human.meta, q = H.bones, crew = this.crew, out = batches(), turnBy = cloth ? cloth.turn : (((p.look.f ?? 0) % 7) - 3) * 0.05 - 0.2;
+        const { gl, P } = this, S = cloth?.S ?? 2, H = this.human.meta, q = H.bones, crew = this.crew, out = batches(), turnBy = cloth ? cloth.turn : p.giro ?? (((p.look.f ?? 0) % 7) - 3) * 0.05 - 0.2;
         const v: View = { i: 9, team: 0, slot: p.num, num: cloth ? 9 : p.num, x: 0, z: 0, dir: turnBy, vx: 0, vz: 0, anim: 'move', at: 0, phase: 0, lift: 0, side: 1, tie: -1, how: 0, hug: 0, fue: p.fue, out: 0, look: p.look, gk: p.gk, photo: true };
         // Sin pelota ni palo: brazos sueltos.
         crew['memo'].clear(); // cada foto arranca de cero: nadie viene de otra pose
         crew.begin(0, { x: 40, y: 0, z: 0, vx: 0, vy: 0, vz: 0, holder: -1 }); crew.add(out, v, 'rugby', p.gk ? keeperDress([p.kit]) : dressOf(p.kit), false, p.female, null);
         if (this.cv.width !== w * S || this.cv.height !== h * S) { this.cv.width = w * S; this.cv.height = h * S; }
         gl.viewport(0, 0, w * S, h * S); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-        const top = this.headTop(crew), face = shot === 'cara', mid = top - (face ? 0.155 : cloth ? 0.6 : 0.35), half = face ? 0.2 : cloth ? 0.345 : 0.39, fov = 0.24, eye = [half / Math.tan(fov / 2), mid + (face ? -0.06 : 0.02), 0];
+        const top = this.headTop(crew), face = shot === 'cara', todo = shot === 'cuerpo', mid = todo ? top * 0.495 : top - (face ? 0.155 : cloth ? 0.6 : 0.35), half = todo ? top * 0.525 : face ? 0.2 : cloth ? 0.345 : 0.39, fov = 0.24, eye = [half / Math.tan(fov / 2), mid + (face ? -0.06 : 0.02), 0];
         const VP = mul(perspective(fov, w / h, 0.5, 30), lookAt(eye, [0, mid, 0])), n = Math.hypot(0.62, 0.62, 0.48);
         gl.useProgram(P.p); gl.uniformMatrix4fv(P.u('VP'), false, VP); gl.uniform3f(P.u('L'), 0.62 / n, 0.62 / n, 0.48 / n); gl.uniform3f(P.u('sun'), 0.74, 0.71, 0.67); gl.uniform3f(P.u('amb'), 0.6, 0.62, 0.66);
         gl.uniform3fv(P.u('eye'), eye); gl.uniform3f(P.u('fog'), 1, 1, 1); gl.uniform1f(P.u('shadow'), 0); gl.uniform1f(P.u('fine'), cloth && w > 150 ? 2 : 1); gl.uniform1f(P.u('only'), cloth?.only ?? 0); gl.uniform1i(P.u('crest'), 3); gl.uniform1i(P.u('names'), 0); gl.uniform1i(P.u('nums'), 0); gl.uniform1i(P.u('bones'), 1); gl.uniform1i(P.u('skin'), 2); gl.uniform1i(P.u('base'), 0); gl.uniform1i(P.u('smap'), 5);

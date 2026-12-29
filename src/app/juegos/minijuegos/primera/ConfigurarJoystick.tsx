@@ -2,10 +2,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Sport } from '@/features/primera/data/model';
 import { armar, modelo, reposo, suelto, tocado, type Fuente, type Reposo } from '@/features/primera/match/mapas';
 import { CAMBIO, configurado, configurar, elegirDibujos, guardarLectura, leer, losDibujos, todos, type Dibujos } from './joystick';
 import { Sheet } from './menu';
 import { Kbd } from './Kbd';
+import ProbarJoystick from './ProbarJoystick';
 import { Radio } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -66,13 +68,15 @@ export function useCambio(): number {
     return n;
 }
 /** Cuál está enchufado, con qué dibujos se ven los botones y cómo se configura. */
-export function ElJoystick() {
-    useCambio(); const [cual, setCual] = useState<number | null>(null), l = todos();
+export function ElJoystick({ sport }: { sport: Sport }) {
+    useCambio(); const [prueba, setPrueba] = useState(false), [cual, setCual] = useState<number | null>(null), l = todos();
     return <section className={b.mando} aria-label="Joystick">
         {l.length ? l.map((g) => <div key={g.index}><strong>{modelo(g.id)}</strong><span>{configurado(g.id) ? 'Configurado a mano' : leer(g) ? 'Listo para jugar' : 'Falta configurarlo'}</span>
             <button type="button" onClick={() => setCual(g.index)}>Configurar</button>{configurado(g.id) && <button type="button" onClick={() => guardarLectura(g.id, null)}>Volver al de fábrica</button>}</div>)
             : <p>Conectá un joystick de Xbox o de PlayStation y apretá un botón.</p>}
         <Radio label="Dibujos de los botones" value={losDibujos()} onChange={(v) => elegirDibujos(v as Dibujos)} options={[{ id: 'auto', label: 'Según el joystick' }, { id: 'xbox', label: 'Xbox' }, { id: 'ps', label: 'PlayStation' }]} />
+        <button type="button" className={s.alt} onClick={() => setPrueba(true)}>Probar los botones</button>
+        {prueba && <ProbarJoystick sport={sport} onClose={() => setPrueba(false)} />}
         {cual !== null && <Pasos index={cual} onClose={() => setCual(null)} />}
     </section>;
 }

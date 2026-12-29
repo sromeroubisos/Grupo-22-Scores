@@ -23,3 +23,5 @@
     .banco[data-tabla] .barra button { padding: 0 10px; }
     .banco[data-tabla] .ordenes { left: max(10px, var(--sl, 0px)); translate: none; bottom: max(10px, var(--sb, 0px)); width: min(720px, calc(100% - max(10px, var(--sl, 0px)) - max(10px, var(--sr, 0px)) - 156px)); }
 }
+/* La defensa ocupa todo el ancho, con las cuatro a la vista. */
+.perillas > .defiende { grid-column: 1 / -1; } .defiende [role='radiogroup'] > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .defiende p { margin: 5px 0 0; font-size: 13px; }

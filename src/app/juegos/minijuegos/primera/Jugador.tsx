@@ -4,8 +4,10 @@
 import { useState } from 'react';
 import type { Armado } from '@/features/primera/data/base';
 import { conEdad, conHabilidad, conValoracion, creados, enPuesto, MAX, MIN, nuevoJugador, paisDe, ponerJugador, sacarJugador, TOPE } from '@/features/primera/data/creado';
-import { CLUBS, HAIR, nameOf, otroPuesto, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, SKIN, type Club, type Gender, type Player, type Pos, type Sport } from '@/features/primera/data/model';
+import { CLUBS, HAIR, lum, nameOf, otroPuesto, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, SKIN, type Club, type Gender, type Player, type Pos, type Sport } from '@/features/primera/data/model';
+import { caraCon, faceOf, lookOf, type Face as Rasgos } from '@/features/primera/data/faces';
 import { countryOf } from '@/features/primera/data/names';
+import Face from './Face';
 import { Arrow, Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { PlayerCard } from './PackOpening';
 import { TeamPicker } from './QuickMatch';
@@ -37,7 +39,10 @@ export default function Jugador({ sport, q, fav, onChange, onBack }: { sport: Sp
 
 /** La ficha: la carta a la vista y, al lado, lo que se cambia. */
 function Ficha({ sport, start, own, onSave, onRemove, onBack }: { sport: Sport; start: { club: Club; p: Player; /** Cómo se llama, si ya existía. */ was: string | null }; own: Club[]; /** Falso si en ese plantel no entra nadie más. */ onSave: (club: Club, p: Player) => boolean; onRemove?: () => void; onBack: () => void }) {
-    const [p, setP] = useState(start.p), [club, setClub] = useState(start.club), [part, setPart] = useState<Part>('datos'), [pick, setPick] = useState<'club' | 'pais' | null>(null), [ask, setAsk] = useState<'salir' | 'borrar' | null>(null), [full, setFull] = useState(false);
+    const [p, setP] = useState(start.p), [club, setClub] = useState(start.club), [part, setPart] = useState<Part>('datos'), [pick, setPick] = useState<'club' | 'pais' | null>(null), [ask, setAsk] = useState<'salir' | 'borrar' | null>(null), [full, setFull] = useState(false), [giro, setGiro] = useState(0);
+    const female = club.gender === 'f', rasgos = faceOf(lookOf(p), female), peinar = (q: Partial<Pick<Rasgos, 'hair' | 'beard'>>) => { const look = lookOf(p), f = caraCon(look, female, q); if (f !== null) setP({ ...p, look: { ...look, f } }); };
+    /** Los peinados que ese pelo admite: el enrulado no sale en un rubio. */
+    const peinados = (female ? [[0, 'Suelto'], [2, 'Recogido']] : [[0, 'Con flequillo'], [1, 'Para atrás'], ...(lum(p.look.hair) > 0.3 ? [] : [[2, 'Enrulado']]), [3, 'Rapado'], [4, 'Pelado']]).map(([id, label]) => ({ id: String(id), label: String(label) }));
     const land = p.from ?? paisDe(start.club), dirty = JSON.stringify([p, club.id]) !== JSON.stringify([start.p, start.club.id]), leave = () => (dirty ? setAsk('salir') : onBack());
     useBack(ask || pick ? null : leave);
     const nation = CLUBS[sport].find((x) => x.group === 'sel' && x.gender === club.gender && countryOf(x.id, 'sel') === land), v = ovr(p), name = { ...p, last: p.last || '—' };
@@ -49,8 +54,9 @@ function Ficha({ sport, start, own, onSave, onRemove, onBack }: { sport: Sport; 
         <header className={k.hubBar}><button type="button" className={s.back} onClick={leave}>Volver</button><h2>{start.was ?? 'Jugador nuevo'}<small>{POS_LABEL[p.pos]} · {club.name}</small></h2>
             <button type="button" className={`${s.go} ${k.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
         <Rail<Part> label="Partes del jugador" value={part} onChange={setPart} items={PARTS} />
-        <div key={part} className={k.pane}><div className={c.ficha}>
-            <div className={c.carta} aria-hidden="true"><PlayerCard c={{ sport, gender: club.gender, you: club }} p={{ ...name, club: club.id }} /></div>
+        <div key={part} className={k.pane}><div className={c.ficha} data-parte={part}>
+            {part === 'juego' ? <div className={c.carta} aria-hidden="true"><PlayerCard c={{ sport, gender: club.gender, you: club }} p={{ ...name, club: club.id }} /></div>
+                : <div className={c.parado}><button type="button" aria-label="Girar a la izquierda" onClick={() => setGiro(giro - 1)}><Arrow back /></button><Face shot={part === 'cara' ? 'busto' : 'cuerpo'} grande={part === 'cara'} sport={sport} female={female} kit={club.kit} p={p} num={8} giro={(giro * Math.PI) / 4} /><button type="button" aria-label="Girar a la derecha" onClick={() => setGiro(giro + 1)}><Arrow /></button></div>}
             <div className={c.campos}>
                 {part === 'datos' && <>
                     <label>Nombre de pila<input value={p.first} maxLength={18} autoComplete="off" onChange={(e) => setP({ ...p, first: e.target.value })} /></label>
@@ -70,6 +76,8 @@ function Ficha({ sport, start, own, onSave, onRemove, onBack }: { sport: Sport; 
                 {part === 'cara' && <>
                     {tones('Piel', SKIN, p.look.skin, (skin) => setP({ ...p, look: { ...p.look, skin } }))}
                     {tones('Pelo', HAIR, p.look.hair, (hair) => setP({ ...p, look: { ...p.look, hair } }))}
+                    <Stepper label="Peinado" value={String(rasgos.hair)} onChange={(x) => peinar({ hair: Number(x) as Rasgos['hair'] })} options={peinados} />
+                    {!female && <Stepper label="Barba" value={String(rasgos.beard)} onChange={(x) => peinar({ beard: Number(x) as Rasgos['beard'] })} options={['Sin barba', 'De unos días', 'Completa', 'Bigote', 'Chivita'].map((label, i) => ({ id: String(i), label }))} />}
                     <p data-todo><button type="button" className={s.alt} onClick={() => setP({ ...p, look: { ...p.look, f: azar() } })}>Otra cara y otro peinado</button></p>
                 </>}
             </div></div></div>

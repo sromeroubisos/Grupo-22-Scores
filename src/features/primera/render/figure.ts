@@ -3,7 +3,7 @@
  * El cuerpo está en body.ts. No sabe nada de WebGL.
  */
 import type { Anim, Seña } from '../match/core.ts';
-import { lum, PATTERNS, rgb, type Kit, type Look, type Sport } from '../data/model.ts';
+import { dibujo, lum, PATTERNS, rgb, tercero, type Kit, type Look, type Sport } from '../data/model.ts';
 
 /* ---------- matrices (columna mayor) ---------- */
 export type M4 = Float32Array;
@@ -47,8 +47,9 @@ export interface View { i: number; team: 0 | 1; slot: number; x: number; z: numb
 const DARK: RGB = [0.07, 0.07, 0.08];
 export interface Dress { a: RGB; b: RGB; shorts: RGB; sock: RGB; mat: number; /** Cuello, puños, costado (si lleva) y los otros dos colores. */ collar: RGB; cuff: RGB; side: RGB | null; c: RGB; d: RGB }
 export function dressOf(kit: Kit): Dress {
-    return { a: rgb(kit.a), b: rgb(kit.b), shorts: rgb(kit.shorts), sock: rgb(kit.sock ?? kit.a), mat: 1 + Math.max(0, PATTERNS.findIndex((p) => p.id === kit.pattern)),
-        collar: rgb(kit.collar ?? kit.b), cuff: rgb(kit.cuff ?? kit.b), side: kit.side ? rgb(kit.side) : null, c: rgb(kit.c ?? (kit.pattern === 'cuartos' ? kit.b : kit.a)), d: rgb(kit.d ?? kit.a) };
+    const pat = dibujo(kit);
+    return { a: rgb(kit.a), b: rgb(kit.b), shorts: rgb(kit.shorts), sock: rgb(kit.sock ?? kit.a), mat: 1 + Math.max(0, PATTERNS.findIndex((p) => p.id === pat)),
+        collar: rgb(kit.collar ?? kit.b), cuff: rgb(kit.cuff ?? kit.b), side: kit.side ? rgb(kit.side) : null, c: rgb(kit.c ?? (pat === 'cuartos' ? kit.b : pat === 'tres' || pat === 'tresb' ? tercero(kit) : kit.a)), d: rgb(kit.d ?? kit.a) };
 }
 /** El árbitro, del color que menos se parezca a los dos equipos y al arquero. */
 export function judgeDress(kits: Kit[]): Dress {

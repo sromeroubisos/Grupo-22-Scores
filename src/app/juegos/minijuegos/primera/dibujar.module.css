@@ -1,0 +1,16 @@
+/* Dibujar una jugada: la cancha a la izquierda y lo que se escribe al lado. Entra entera en un celular acostado. */
+.todo { display: grid; grid-template-columns: auto minmax(180px, 1fr); gap: 14px; align-items: start; }
+.cancha { display: block; height: min(calc(100cqh - 92px), 520px); max-width: 60cqw; aspect-ratio: 40 / 30; background: var(--turf); border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.cancha g { cursor: grab; outline: none; } .cancha g:focus-visible circle:nth-child(2) { stroke: #ffe14d; stroke-width: .6; }
+.raya { stroke: #fff; stroke-opacity: .45; stroke-width: .25; stroke-dasharray: 1 .8; fill: none; }
+.rival { stroke: #0c1410; stroke-opacity: .55; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.carrera { stroke: #fff; stroke-width: .5; stroke-linecap: round; stroke-linejoin: round; fill: none; } .carrera[data-sin] { stroke-opacity: .6; stroke-dasharray: .4 1.1; }
+.pase { stroke: #ffe14d; stroke-width: .5; stroke-dasharray: 1.2 .9; fill: none; }
+.pelota { fill: #ffe14d; } .punta { fill: #fff; stroke: #0c1410; stroke-width: .3; } .uno { fill: #14203a; stroke: #fff; stroke-width: .35; }
+.num { fill: #fff; font-size: 2.1px; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.lado { display: grid; gap: 9px; min-width: 0; } .lado p { margin: 0; }
+.lado label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; } .lado input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.orden { font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; } .botones button { flex: 1 1 auto; }
+.muestra { width: 100%; height: 62px; background: var(--turf); border-radius: 7px; }
+@container (max-height: 460px) { .lado { gap: 6px; } .lado label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .orden { font-size: 17px; } }

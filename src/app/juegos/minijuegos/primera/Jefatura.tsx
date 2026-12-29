@@ -2,11 +2,12 @@
 'use client';
 
 import { useState } from 'react';
-import { clubOf, conContrato, hasPlayoffs, leido, marcha, presentarse, isReg, type Career } from '@/features/primera/season/club';
+import { clubOf, conContrato, hasPlayoffs, leido, marcha, presentarse, trophies, isReg, type Career } from '@/features/primera/season/club';
 import { EXIGENCIAS, LARGO, relacion, SIN_NOMBRE, type Exigencia } from '@/features/primera/season/jefatura';
-import { budgetText, enTabla, goalAt, goalDone, goalText, trustWord } from '@/features/primera/season/office';
+import { budgetText, enTabla, fansWord, goalAt, goalDone, goalText, trustWord } from '@/features/primera/season/office';
 import { aceptar, ligaDe, nivelMio, ofertasDe, terminarSinVos, type Oferta } from '@/features/primera/season/ofertas';
 import { Confirm, Sheet, Stepper } from './menu';
+import { Trophy } from './CupWon';
 import { Shield } from './Shield';
 import { Crest } from './ui';
 import s from './game.module.css';
@@ -34,12 +35,25 @@ export function Objetivos({ c, pos }: { c: Career; pos: number }) {
         return <li key={g.kind} data-ok={ok || undefined}><span>{goalText(g, c.sport)}<small>{c.dt && i === 0 ? `Lo principal · ${g.pay} créditos` : `${g.pay} créditos`}</small></span><b>{c.closed ? (ok ? 'Cumplido' : 'No se cumplió') : enTabla(g) ? `Vas ${now}º` : ok ? 'Cumplido' : `${now} de ${g.n}`}</b></li>;
     })}</ul>;
 }
+/** Con cuánta energía llega el plantel. */
+const piernas = (e: number) => (e >= 85 ? 'Entero' : e >= 70 ? 'Bien' : e >= 55 ? 'Cargado' : 'Muy cansado');
+/** El perfil: el club, cómo está con la jefatura, el plantel y la hinchada, y lo que ganó. */
+function Perfil({ c }: { c: Career }) {
+    const l = trophies(c), energia = Math.round(c.squad.reduce((a, p) => a + p.energy, 0) / Math.max(1, c.squad.length)), por = [...new Set(l.map((t) => t.label))].map((label) => ({ label, n: l.filter((t) => t.label === label).length }));
+    const cosas: [string, string, number][] = [['Jefatura', trustWord(c.trust), c.trust], ['Plantel', piernas(energia), energia], ['Hinchada', fansWord(c.fans), c.fans]];
+    return <section className={j.perfil} aria-label="Tu perfil">
+        <div className={j.quien}><Shield name={c.you.name} kit={c.you.kit} size={84} /><p><strong translate="no">{c.dt?.name ?? c.you.name}</strong><span>{c.dt && <><span translate="no">{c.you.name}</span> · </>}Temporada {c.season}</span></p></div>
+        <dl>{cosas.map(([t, como, v]) => <div key={t}><dt>{t}</dt><dd>{como}<b>{v}</b></dd><i data-mal={v < 35 || undefined} data-duda={(v >= 35 && v < 45) || undefined} aria-hidden="true"><u style={{ width: `${v}%` }} /></i></div>)}</dl>
+        <div className={j.copas}><h3>Vitrina</h3>{por.length ? <ul>{por.slice(0, 4).map((t) => <li key={t.label}><Trophy kit={c.you.kit} size={46} /><span>{t.label}</span><b>{t.n}</b></li>)}</ul> : <p>Todavía no hay copas.</p>}</div>
+    </section>;
+}
 /** La solapa: quién dirige, qué le piden y dónde estuvo. */
 export default function Jefatura({ c, pos }: { c: Career; pos: number }) {
     const d = c.dt;
     return <>
-        <div><h3>De la temporada</h3><Objetivos c={c} pos={pos} />{!d && <p className={s.note}>Dirigencia: {trustWord(c.trust).toLowerCase()}, {c.trust} de 100. {budgetText(c.trust)}</p>}</div>
-        {d && <div><h3>{d.name} y la jefatura</h3><Relacion c={c} /><p className={s.note}>{budgetText(c.trust)}</p>
+        <Perfil c={c} />
+        <div><h3>De la temporada</h3><Objetivos c={c} pos={pos} />{!d && <p className={s.note}>{budgetText(c.trust)}</p>}</div>
+        {d && <div><h3>{d.name} y la jefatura</h3><p className={s.note}>{relacion(d, c.trust)}</p><p className={s.note}>{budgetText(c.trust)}</p>
             {d.clubes.length > 0 && <><h3>Clubes que dirigiste</h3><ul className={m.people}>{d.clubes.slice().reverse().map((q) => <li key={q.from}><span className={j.paso}><Shield name={q.name} kit={q.kit} size={30} /><span>{q.name}<small>{q.from === q.to ? `Temporada ${q.from}` : `Temporadas ${q.from} a ${q.to}`}{q.out ? ' · Terminó en despido' : ''}</small></span></span><b>{q.won === 1 ? '1 título' : `${q.won} títulos`}</b></li>)}</ul></>}</div>}
     </>;
 }

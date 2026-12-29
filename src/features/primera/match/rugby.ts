@@ -9,8 +9,10 @@ import { LEE } from './lectura.ts';
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
 import { AFTER, crash as clash, missed, shape } from './choque.ts';
 import { costado, empujar, grupo, hombro, JUNTO, leida, libre, listos, lugar, MAUL, mostrada, OCHO, PAR, PIQUE, type Jugada, type Preparada, type Vistas } from './jugadas-forwards.ts';
-import { DICE, lasDe, TIRO, type Id } from './pizarra.ts';
-import { adelanto, ALCANCE, anota, calcada, carrera, CLAVADO, cree, engano, justo, linea, listo, lugar as puesto, olvida, opciones, pideJugada, reparto, sigue, sinMemoria, vencida, type Jugada as DeBacks, type Llamada } from './jugadas-backs.ts';
+import { dice, lasDe, TIRO, type Id } from './pizarra.ts';
+import { clave, engano as truco, orden, propiasDe, type IdPropia, type Plan } from './dibujadas.ts';
+import { formaDe } from './defensas.ts';
+import { adelanto, ALCANCE, anota, calcada, carrera, CLAVADO, cree, elige as deLos, engano, justo, linea, listo, lugar as puesto, olvida, opciones, pideJugada, reparto, sigue, sinMemoria, vencida, type Jugada as DeBacks, type Llamada } from './jugadas-backs.ts';
 import { APOYA, assignByZ, DROP, dropBall, DT, emptyInput, Match, other, SLIDE, turn, type Body, type Difficulty, type Input, type LateStart, type MatchOptions, type Serie, type Side } from './core.ts';
 
 export const L = 50; // línea de try
@@ -900,7 +902,10 @@ export class RugbyMatch extends Match {
     private canJug() { const b = this.base; return !!b && !this.jug && this.pocket < 0 && this.poss === this.human && !this.seven && (this.phase === 'ruck' || (this.phase === 'base' && this.pt < 4.4)) && b.kind !== 'lineout' && this.backsFree(this.poss).length > 2; }
     /** Las tres que elegiste en Táctica para este lugar, con lo que la defensa ya vio. */
     private mias() { return lasDe(this.teams[this.poss].tactics, this.base?.kind === 'scrum' ? 'scrum' : 'ruck'); }
-    private menuDe() { return opciones(this.memoria[this.poss], this.mias(), (id) => (id === 'ocho' || id === 'grupo' ? this.sabe(id) : 0)); }
+    private menuDe() { return opciones(this.memoria[this.poss], this.mias(), (id) => { if (id === 'ocho' || id === 'grupo') return this.sabe(id); const d = this.dibujada(id); return d ? this.memoria[this.poss][clave(d)] ?? 0 : 0; }, (id) => dice(this.teams[this.poss].tactics, id)); }
+    private dibujada(id: string) { return propiasDe(this.teams[this.poss].tactics).find((q) => q.id === id); }
+    /** Si dibujó una y ahora la puede pedir: el celular muestra el botón solo entonces. */
+    get pideDibujada() { return this.menu <= 0 && this.canJug() && this.mias().some((id) => !!this.dibujada(id)); }
     /** Una jugada con el pie: la patea el nueve, o el apertura apenas la recibe. */
     private saque: 'globo' | 'cruzada' | null = null;
     private cruzo: { who: number; s: number; t: number } | null = null;
@@ -958,6 +963,20 @@ export class RugbyMatch extends Match {
         }
         this.say('Faltan backs', 'Esa jugada no se puede armar', 'info');
     }
+    /** Una dibujada: los tres más cercanos toman los lugares de adentro para afuera. Contra la raya, el dibujo se aprieta. */
+    private callDibujada(id: IdPropia) {
+        const d = this.dibujada(id), t = this.poss, at = this.att(t), b = this.base!, pide = Math.abs(this.menuZ) > 0.3, s0 = pide ? Math.sign(this.menuZ) : this.openSide(), backs = this.backsFree(t);
+        this.menu = 0; this.choices = null; this.mudo = true; if (!d) return;
+        const l = orden(d), need = d.de[l[2]][0];
+        for (const s of [s0, -s0]) {
+            const room = this.roomTo(s), q = deLos(3, need, backs, b, s, at, room, pide && s === s0); if (!q) continue;
+            const trio: Plan['trio'] = [-1, -1, -1]; l.forEach((k, n) => { trio[k] = q[n]; });
+            const wide = Math.max(...d.de.map((p) => p[0]), ...d.a.map((p) => p[0])), otro = [0, 1, 2].find((k) => k !== d.pases[0] && k !== d.pases[1])!;
+            this.jug = { id: 'cruz', plan: { d, trio, x: b.x, z: b.z, at, k: clamp((room - 2) / wide, 0.6, 1), trucos: 0 }, team: t, s, uno: trio[d.pases[0]], dos: trio[d.pases[1]], tres: trio[otro], paso: 0, t: 0, leida: this.memoria[t][clave(d)] ?? 0 };
+            this.order = null; this.prep = null; this.saque = null; this.pocket = -1; return;
+        }
+        this.say('Faltan backs', 'Esa jugada no se puede armar', 'info');
+    }
     /** El nueve la suelta cuando están parados, y no los espera para siempre. */
     private jugBase(nine: Body, fire: (to: Body) => boolean): boolean {
         const j = this.jug; if (!j) return false;
@@ -971,7 +990,18 @@ export class RugbyMatch extends Match {
     private jugPass(c: Body, to: Body) {
         this.calco = 0; const j = this.jug; if (!j) return;
         if (to.i !== sigue(j)) { this.jug = null; return; }
-        if (j.paso === 0) { anota(this.memoria[j.team], j.id); j.paso = 1; j.t = 0; return; }
+        if (j.paso === 0) { anota(this.memoria[j.team], j.plan ? clave(j.plan.d) : j.id); j.paso = 1; j.t = 0; return; }
+        if (j.plan) { this.dibujoPass(j, j.plan, c, to); return; }
+        this.enganar(j, c, to);
+        if (j.id === 'redoble' && j.paso === 1) { j.paso = 2; j.t = 0; } else { this.jug = null; this.calco = calcada(j.leida); }
+    }
+    /** En una dibujada, cada pase engaña por lo que es; el segundo engaño de la misma jugada ya cuesta más. */
+    private dibujoPass(j: Llamada, p: Plan, c: Body, to: Body) {
+        const e = truco(p, j.paso, c, to, p.trio.map((i) => this.bodies[i]));
+        if (e) { this.enganar({ ...j, plan: undefined, id: e.id, dos: e.bait, s: Math.sign(e.id === 'cruz' ? c.vz : to.z - c.z) || j.s, paso: e.id === 'redoble' ? 2 : 1, leida: j.leida + p.trucos * 0.8 }, c, to); p.trucos++; }
+        j.paso++; j.t = 0; j.ya = false; if (j.paso >= p.d.pases.length) { this.jug = null; this.calco = calcada(j.leida); }
+    }
+    private enganar(j: Llamada, c: Body, to: Body) {
         const at = this.att(c.team), foes = this.squad(other(c.team)).filter((d) => d.lock <= 0), bait = engano(j), e = bait >= 0 ? this.bodies[bait] : c;
         const q = justo(j, c, to, this.open(c.x, c.z, c.team));
         for (const d of foes) {
@@ -980,19 +1010,19 @@ export class RugbyMatch extends Match {
             if (!cerca || !this.rng.chance(cree(j, c.man, d.def, q, d.vz * j.s))) { if (bait >= 0 && Math.abs(to.z - d.z) < 16) d.vz = d.vz * 0.5 + Math.sign(to.z - d.z) * 2.6; continue; }
             d.lock = CLAVADO[j.id]; d.cd = Math.max(d.cd, 0.6); d.vx *= 0.5; d.vz = d.vz * 0.4 + Math.sign(e.z + e.vz * 0.3 - d.z) * 1.4;
         }
-        if (j.id === 'redoble' && j.paso === 1) { j.paso = 2; j.t = 0; } else { this.jug = null; this.calco = calcada(j.leida); }
     }
     /** Al que recibió una jugada repetida lo están esperando: vale hasta el próximo pase. */
     private calco = 0;
     /** A quién va el pase de la jugada, si ya se la puede dar. */
     private jugTo(c: Body, side: number): Body | null {
-        const j = this.jug; if (!j || j.paso === 0 || !pideJugada(j, side)) return null;
-        const to = this.bodies[sigue(j)]; return to.lock <= 0 && to !== c && listo(j, (c.x - to.x) * this.att(c.team), (to.z - c.z) * j.s) && Math.hypot(to.x - c.x, to.z - c.z) < 21 ? to : null;
+        const j = this.jug; if (!j || j.paso === 0 || (!j.plan && !pideJugada(j, side))) return null;
+        const to = this.bodies[sigue(j)]; if (j.plan && side && Math.abs(to.z - c.z) > 3 && Math.sign(to.z - c.z) !== side) return null; // para el otro lado es otro pase
+        return to.lock <= 0 && to !== c && listo(j, (c.x - to.x) * this.att(c.team), (to.z - c.z) * j.s) && Math.hypot(to.x - c.x, to.z - c.z) < 21 ? to : null;
     }
     /** Los que corren sin la pelota. Devuelve quiénes son, para que el apoyo de siempre no los use. */
     private jugRun(c: Body): Set<number> | null {
         const j = this.jug; if (!j) return null;
-        j.t += DT; if (c.team !== j.team || vencida(j) || (c.i !== j.uno && c.i !== j.dos)) { this.jug = null; return null; }
+        j.t += DT; if (c.team !== j.team || vencida(j) || (j.plan ? j.paso > 0 && c.i !== j.plan.trio[j.plan.d.pases[j.paso - 1]] : c.i !== j.uno && c.i !== j.dos)) { this.jug = null; return null; }
         const at = this.att(c.team), used = new Set<number>();
         for (const i of [j.uno, j.dos, j.tres]) {
             const q = this.bodies[i], r = q && q !== c && q.lock <= 0 && q.out <= 0 ? carrera(j, q, c) : null; if (!r) continue;
@@ -1084,7 +1114,7 @@ export class RugbyMatch extends Match {
     private userCarry(c: Body, inp: Input) {
         if (this.dropping(c) || this.cruzar(c)) return;
         const at = this.att(c.team), j = this.jug;
-        if (j && Math.hypot(inp.mx, inp.mz) < 0.12) { const [f, w, k] = linea(j); inp = { ...inp, mx: at * f * k, mz: j.s * w * k, sprint: true }; } // sin tocar el stick corre la jugada
+        if (j && Math.hypot(inp.mx, inp.mz) < 0.12) { const [f, w, k] = linea(j, c); inp = { ...inp, mx: at * f * k, mz: j.s * w * k, sprint: true }; } // sin tocar el stick corre la jugada
         const m = Math.hypot(inp.mx, inp.mz), fast = inp.sprint && c.st > 0.22;
         const drop = this.canDrop(c) && (inp.d.down || inp.d.up), set = this.pocket === c.i, loading = inp.b.down || inp.b.up || drop;
         if (this.then) {
@@ -1123,7 +1153,11 @@ export class RugbyMatch extends Match {
         else if (inp.e?.hit && this.evadeCd <= 0) this.dodge(c, 0, inp.mano);
         else if (inp.amague !== undefined && this.evadeCd <= 0) this.feint(c, inp.amague);
         const s = inp.side || (Math.abs(inp.mz) > 0.3 && !j ? Math.sign(inp.mz) : 0);
-        const go = this.jugTo(c, s); if (j?.paso === 2) { if (go && j.ya) inp = { ...inp, pass: true }; else if (!go && pideJugada(j, s) && (inp.pass || inp.a.up)) { j.ya = true; return; } }
+        const go = this.jugTo(c, s); if (j && (j.plan ? j.paso > 0 : j.paso === 2)) {
+            // Dibujada: espera al que falta, pero con la marca encima la suelta igual, al que esté.
+            const encima = !!j.plan && this.open(c.x, c.z, c.team) < 1.9;
+            if (j.ya && (go || encima)) inp = { ...inp, pass: true }; else if (!go && !encima && (j.plan ? !s && this.bodies[sigue(j)].lock <= 0 : pideJugada(j, s)) && (inp.pass || inp.a.up)) { j.ya = true; return; }
+        }
         const r = c.x * at < L ? go ?? this.receiver(c, s, inp.far || inp.a.held > 0.26 ? 2 : 1) : null;
         if ((inp.a.up || inp.pass) && !this.spent && c.x * at < L) { if (r) { this.throwTo(c, r); return; } if (inp.side) this.say('Nadie de ese lado'); }
         this.mira = r?.i ?? -1; this.mark = r ? { x: r.x, z: r.z, r: 0.7 } : null;
@@ -1673,7 +1707,7 @@ export class RugbyMatch extends Match {
         }
         const free = fit.filter((b) => !human || b.i !== this.ctl);
         // Atrás de la línea quedan tres: el fullback, la punta del lado sin pelota a media altura y el nueve barriendo.
-        const last = this.at(t, 14), sweep = this.seven ? null : this.at(t, 8), [w1, w2] = [this.at(t, 10), this.at(t, 13)];
+        const F = formaDe(this.seven ? undefined : T), last = this.at(t, 14), sweep = this.seven || F.nueve ? null : this.at(t, 8), [w1, w2] = [this.at(t, 10), this.at(t, 13)];
         // En el seven atrás queda uno solo.
         const far = this.seven ? null : Math.abs(w1.z - c.z) > Math.abs(w2.z - c.z) ? w1 : w2;
         // Se escapó: ya no queda línea, y todos salen a cortarle el camino.
@@ -1686,18 +1720,19 @@ export class RugbyMatch extends Match {
         const hunters = new Set(free.slice().sort((a, b) => cost(a) - cost(b) || a.i - b.i).filter((b) => (b !== last && b !== sweep && b !== far && b !== post) || cost(b) < (loose ? 16 : b === last ? 9 : 6)).slice(0, n));
         this.marking = [...hunters].map((b) => b.i);
         // Sale la pelota y la línea tarda un instante en subir: menos si el plan es presionar.
+        const hondo = F.fondo ? (far === w1 ? w2 : w1) : null, tras = hondo && hondo !== post && !hunters.has(hondo) ? hondo : null, corre = F.corre && this.flow?.team === c.team ? F.corre * this.flow.s : 0;
         const calm = 0.8 - T.presion * 0.4 + (this.ritmo > 0 ? SALIDA.quieta : this.ritmo < 0 ? -SALIDA.apurada : 0);
         const set = (this.burst > 0 || this.pt < calm) && (lim !== undefined || this.ritmo > 0);
         for (const b of hunters) if (set) { b.tx = b.x; b.tz = clamp(c.z, b.z - 2, b.z + 2); this.seek(b, 0.9); } else this.chase(b, c, lim, loose);
         // El resto en línea, del lado del ingoal propio, espejando el ancho del ataque.
-        const rest = free.filter((b) => !hunters.has(b) && b !== last && b !== sweep && b !== far && b !== post);
+        const rest = free.filter((b) => !hunters.has(b) && b !== last && b !== sweep && b !== far && b !== post && b !== tras);
         // La línea ocupa la cancha según el lugar que hay de cada lado: contra la raya no se amontona nadie.
         const right = W - 2 - c.z, share = (rest.length * right) / (2 * W - 4);
         if (this.rightSide < 0 || Math.abs(share - this.rightSide) > 0.85) this.rightSide = Math.round(share);
         const nr = Math.min(rest.length, this.rightSide), was = new Map(rest.map((b) => [b.i, [b.tx, b.tz]]));
         assignByZ(rest, rest.map((_, i) => {
-            const up = i < nr, k = up ? i : i - nr, m = up ? nr : rest.length - nr, off = 3 + k * Math.min(this.seven ? 9.5 : 6, Math.max(1, (up ? right : 2 * W - 4 - right) - 3) / Math.max(1, m));
-            return { x: c.x + at * (3.2 + off * 0.09), z: clamp(c.z + (up ? off : -off), -W + 2, W - 2) };
+            const up = i < nr, k = up ? i : i - nr, m = up ? nr : rest.length - nr, off = 3 + k * Math.min((this.seven ? 9.5 : 6) * F.sep, Math.max(1, (up ? right : 2 * W - 4 - right) - 3) / Math.max(1, m));
+            return { x: c.x + at * (3.2 + F.cede + off * 0.09), z: clamp(c.z + corre + (up ? off : -off), -W + 2, W - 2) };
         }), 1.5);
         for (const b of rest) {
             // El lugar se corre de a poco: la línea se desliza, no salta.
@@ -1706,7 +1741,7 @@ export class RugbyMatch extends Match {
             b.tx = clamp(b.tx, -DEAD + 1, DEAD - 1);
             this.seek(b, 0.92);
         }
-        for (const [b, dx, z] of [[post, 27, Math.sign(c.z) * Math.max(24, Math.min(30, Math.abs(c.z) + 8))], [sweep, 11, c.z * 0.8], [far, 13, far ? clamp(c.z + Math.sign(far.z - c.z || 1) * 25, -W + 6, W - 6) : 0]] as [Body | null, number, number][]) {
+        for (const [b, dx, z] of [[post, 27, Math.sign(c.z) * Math.max(24, Math.min(30, Math.abs(c.z) + 8))], [sweep, 11, c.z * 0.8], [far, 13, far ? clamp(c.z + Math.sign(far.z - c.z || 1) * 25, -W + 6, W - 6) : 0], [tras, 12, tras ? clamp(c.z + Math.sign(tras.z - c.z || 1) * 14, -W + 4, W - 4) : 0]] as [Body | null, number, number][]) {
             if (!b || b.lock > 0 || hunters.has(b) || (human && b.i === this.ctl)) continue;
             b.tx = clamp(c.x + at * dx, -DEAD + 2, DEAD - 2); b.tz = z; this.seek(b, 0.88);
         }
@@ -2226,16 +2261,16 @@ export class RugbyMatch extends Match {
         const user = d === this.human && steering ? D.find((q) => q.i === this.ctl) : undefined;
         if (user) this.userRun(user, inp, limX);
         const [w1, w2] = [this.at(d, 10), this.at(d, 13)], wing = (w1.z - w2.z) * open > 0 ? w1 : w2, full = this.at(d, 14), sweep = this.at(d, 8);
-        const late = b.kind === 'ruck' ? this.late : 0;
-        const rest = D.filter((q) => q !== full && (this.seven || (q !== wing && q !== sweep)));
+        const late = b.kind === 'ruck' ? this.late : 0, F = formaDe(this.seven || pen ? undefined : this.teams[d].tactics), otro = F.fondo ? (wing === w1 ? w2 : w1) : null;
+        const rest = D.filter((q) => q !== full && q !== otro && (this.seven || (q !== wing && (q !== sweep || F.nueve))));
         // Más gente del lado abierto, un par cuidando el ciego.
         // Dos pick and go seguidos y la defensa se cierra sobre el eje: queda lugar afuera.
-        const close = this.picks > 1 && this.phase !== 'penalty' ? Math.max(0, Math.min(8, this.picks * 2, rest.length - 3)) : 0;
+        const close = Math.max(b.kind === 'ruck' ? Math.min(F.cerca, Math.max(0, rest.length - 4)) : 0, this.picks > 1 && this.phase !== 'penalty' ? Math.max(0, Math.min(8, this.picks * 2, rest.length - 3)) : 0);
         assignByZ(rest, rest.map((_, j) => {
             if (j < close) return { x: to(0.6), z: clamp(b.z + (j % 2 ? 1 : -1) * (0.9 + Math.floor(j / 2) * 1.1), -W + 1.5, W - 1.5) };
-            const i = j - close, free = rest.length - close, nb = Math.round((free * B) / (2 * W + 6));
+            const i = j - close, free = rest.length - close, nb = Math.max(0, Math.round((free * B) / (2 * W + 6)) - F.lado);
             const blind = i < nb, n = blind ? i : i - nb, m = Math.max(1, blind ? nb : free - nb);
-            const span = (blind ? B : S) * (blind ? 0.75 : 0.84 - late * 0.13), side = blind ? -open : open, post = POST0 + (this.hueco === side && !pen ? SALIDA.paso : 0);
+            const span = (blind ? B : S) * (blind ? 0.75 : 0.84 * F.ancho - late * 0.13), side = blind ? -open : open, post = POST0 + (this.hueco === side && !pen ? SALIDA.paso : 0);
             return { x: to((b.gap > 2 ? 1 : 0.6) + late * 0.7), z: clamp(b.z + side * (post + (span * (n || !this.seven ? n + 0.25 : GUARD.seven)) / m), -W + 1.5, W - 1.5) };
         }));
         // Uno se apura y sale antes que la pelota: cuando pisa del otro lado, es offside.
@@ -2244,7 +2279,7 @@ export class RugbyMatch extends Match {
         for (const q of rest) if (q !== user) { this.seek(q, pen || q === fast || (close && Math.abs(q.tz - b.z) < 5) ? 1 : 0.95); this.faceBall(q); }
         // Los de atrás cuidan la patada: lejos de su ingoal esperan hondos y, cuanto más cerca están los palos, más se meten en la línea.
         const deep = clamp((L - 12 - b.x * at) / 50, 0, 1);
-        for (const [q, dx, z] of [[wing, 5 + deep * 11, b.z + open * S * 0.8], [full, this.seven ? 16 : 11 + deep * 19, b.z + open * S * 0.2], [sweep, b.gap + 6, b.z + open * 4]] as [Body, number, number][]) {
+        for (const [q, dx, z] of [[wing, 5 + deep * 11, b.z + open * S * 0.8], [full, this.seven ? 16 : 11 + deep * 19, b.z + open * S * 0.2], ...(F.nueve ? [] : [[sweep, b.gap + 6, b.z + open * 4] as [Body, number, number]]), ...(otro ? [[otro, 8 + deep * 14, b.z - open * B * 0.7] as [Body, number, number]] : [])] as [Body, number, number][]) {
             if (!D.includes(q) || q === user || (this.seven && q !== full)) continue;
             // Cerca de los palos se defiende sobre la línea de goal: solo el fullback espera un paso atrás, por el rastrón.
             q.tx = at * Math.min(b.x * at + dx, floor + (q === full && !pen ? 3 : 0)); q.tz = clamp(z, -W + 3, W - 3); this.seek(q, 0.85); this.faceBall(q);
@@ -2703,7 +2738,7 @@ export class RugbyMatch extends Match {
             if (this.line.team === this.human) { this.line.call = TIRO[id as Id] ?? 0; this.trasLine = id === 'torre' || id === 'afuera' ? id : null; } else this.line.guess = Number(id);
             return;
         }
-        if (this.menu > 0 && this.canJug() && this.mias().includes(id as Id)) { this.saque = null; if (id === 'cruz' || id === 'redoble' || id === 'salteo') this.callJug(id); else this.callOtra(id as Id); return; }
+        if (this.menu > 0 && this.canJug() && this.mias().includes(id as Id)) { this.saque = null; if (id === 'cruz' || id === 'redoble' || id === 'salteo') this.callJug(id); else if (id === 'd1' || id === 'd2' || id === 'd3') this.callDibujada(id); else this.callOtra(id as Id); return; }
         if (id === 'maul') { const c = this.bodies[this.ball.holder]; if (this.phase === 'play' && this.action?.id === 'maul' && c) this.openMaul(c); return; }
         if (id === 'anular' || id === 'apoyar') {
             const c = this.bodies[this.ball.holder];
@@ -2804,7 +2839,7 @@ export class RugbyMatch extends Match {
             if (this.human >= 0) {
                 const hint = (k: number, or: string) => (l.fake ? (l.guess === k ? 'Ahí te esperan' : 'Está libre') : this.leido('line', String(k)) >= 1 ? 'Ya la vieron: te esperan' : or);
                 const mias = mine && !this.seven ? lasDe(this.teams[l.team].tactics, 'line') : null;
-                this.choices = mias ? [...mias.map((id, k) => ({ id, label: DICE[id][0], hint: hint(TIRO[id]!, DICE[id][1]), key: (['a', 'b', 'c'] as const)[k] })), ...(l.fake ? [] : [{ id: 'amague', label: 'Amague', hint: 'Ves a quién marcan', key: 'd' as const }])] : [
+                this.choices = mias ? [...mias.map((id, k) => ({ id, label: dice(undefined, id)[0], hint: hint(TIRO[id]!, dice(undefined, id)[1]), key: (['a', 'b', 'c'] as const)[k] })), ...(l.fake ? [] : [{ id: 'amague', label: 'Amague', hint: 'Ves a quién marcan', key: 'd' as const }])] : [
                     { id: '0', label: 'Adelante', hint: mine ? hint(0, 'La más segura') : 'Marcá adelante', key: 'a' },
                     ...(end > 1 ? [{ id: '1', label: 'Al medio', hint: mine ? hint(1, 'Punto intermedio') : 'Marcá el medio', key: 'b' as const }] : []),
                     { id: String(end), label: 'Al fondo', hint: mine ? hint(end, 'Más riesgo') : 'Marcá el fondo', key: 'c' },

@@ -34,6 +34,8 @@
 .grade[data-grade='figura'] { --g: var(--gold); } .grade[data-grade='titular'] { --g: var(--ok); } .grade[data-grade='plantel'] { --g: #8fc7ff; } .grade[data-grade='duda'] { --g: var(--bad); } .kid em, .verdict strong { color: var(--g); }
 .put { display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: 0 10px 10px 0; } .put svg { transition: scale .12s ease-out; } .put:active svg { scale: .9; } .put:disabled { opacity: .35; cursor: default; }
 
+.otras { display: grid; gap: 10px; } .otras .bar > div { flex-wrap: wrap; } @container (max-height: 460px) { .otras .bar button { padding: 0 10px; font-size: 14px; } }
+
 .verdict { margin: 0 0 10px; } .verdict strong { display: block; font-size: 21px; font-weight: 900; line-height: 1.15; } .verdict span { font-size: 15px; line-height: 1.35; }
 .skills { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .skills li { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding: 8px 12px; background: var(--card); border-radius: 9px; font-weight: 700; } .skills b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .skills i { grid-column: 1 / -1; height: 5px; background: var(--up); border-radius: 3px; overflow: hidden; } .skills u { display: block; height: 100%; background: var(--ok); }

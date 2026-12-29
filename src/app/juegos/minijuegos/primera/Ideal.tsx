@@ -6,7 +6,7 @@ import { FORMATIONS, ovr, POS_LABEL, slotsOf, type Kit, type MatchTeam, type Spo
 import type { Result } from '@/features/primera/season/league';
 import { idealDe, JOVEN, type Quienes } from '@/features/primera/season/premios';
 import { useEscala } from './escala';
-import { CartaChica } from './PackOpening';
+import Quince from './Quince';
 import { Radio } from './ui';
 import s from './game.module.css';
 import p from './premios.module.css';
@@ -20,8 +20,6 @@ export default function Ideal({ sport, female, results, squad, seed, orden, name
     const n = l?.filter((x) => x && mine?.includes(x.q[2])).length ?? 0;
     return <div className={p.premios}>
         <div className={p.arriba}><Radio label="De quiénes" value={de} onChange={(v) => setDe(v as Quienes)} options={[{ id: 'liga', label: 'De todos' }, ...(own ? [{ id: 'club', label: 'Tu club' }] : []), { id: 'sub21', label: `Sub ${JOVEN}` }]} />{own && de !== 'club' && l && <p className={s.note}>{n === 0 ? 'Todavía no hay nadie de tu club.' : n === 1 ? 'Hay 1 de tu club.' : `Hay ${n} de tu club.`}</p>}</div>
-        {l ? <ol className={p.ideal}>{l.map((x, i) => <li key={i} data-me={(x && mine?.includes(x.q[2])) || undefined} aria-label={x ? `${i + 1}, ${x.q[1]}, ${POS_LABEL[slots[i].pos]}, ${name(x.q[2])}` : `${i + 1}, ${POS_LABEL[slots[i].pos]}, todavía nadie`}>
-            <i className={p.carta} data-nadie={!x?.uno || undefined}>{x?.uno && <CartaChica c={{ sport, gender: female ? 'f' : 'm', you: { kit: kit(x.q[2]) } }} p={x.uno} v={see(ovr(x.uno))} />}</i>
-            {x ? <><b translate="no">{x.q[1]}</b><small>{i + 1}<span> · {name(x.q[2])}</span></small></> : <><b>Nadie</b><small>{i + 1}<span> · {POS_LABEL[slots[i].pos]}</span></small></>}</li>)}</ol> : <p className={s.note}>Todavía no jugó nadie de esa edad.</p>}
+        {l ? <Quince sport={sport} female={female} l={l.map((x, i) => ({ n: i + 1, name: x ? x.q[1] : 'Nadie', sub: x ? name(x.q[2]) : POS_LABEL[slots[i].pos], mio: !!x && !!mine?.includes(x.q[2]), kit: kit(x?.q[2] ?? orden[0]), ...(x?.uno ? { p: x.uno, v: see(ovr(x.uno)) } : {}) }))} /> : <p className={s.note}>Todavía no jugó nadie de esa edad.</p>}
     </div>;
 }

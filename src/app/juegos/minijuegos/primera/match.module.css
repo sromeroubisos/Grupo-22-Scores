@@ -40,6 +40,9 @@
 .stage .video [role='radio'][aria-checked='true'] { color: #14181a; background: #ffe14d; }
 .stage .video p { margin: -6px 0 0; font-size: 14px; }
 
+/* Los marcadores más altos corren para abajo lo que va debajo. */
+.stage[data-marcador='bloque'] { --mas: 13px; } .stage[data-marcador='centro'], .stage[data-marcador='copa'] { --mas: 22px; }
+
 /* Avisos */
 .notice { position: absolute; top: 15%; left: 50%; translate: -50% 0; text-align: center; pointer-events: none; animation: in 2.6s both; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
 .notice strong { display: block; font-size: clamp(30px, 6.4cqw, 68px); line-height: .95; font-weight: 900; letter-spacing: -.02em; }
@@ -51,7 +54,7 @@
 .replay small { display: block; font-size: 12px; font-weight: 500; }
 
 /* Las faltas de todos los partidos: un renglón debajo del marcador. La primera vez, con la regla explicada. */
-.brief { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 50px); display: flex; align-items: baseline; gap: 8px; max-width: 58cqw; font-size: 16px; line-height: 1.2; pointer-events: none; text-shadow: 0 1px 5px #000, 0 0 2px #000; animation: name 1.7s both; }
+.brief { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 50px + var(--mas, 0px)); display: flex; align-items: baseline; gap: 8px; max-width: 58cqw; font-size: 16px; line-height: 1.2; pointer-events: none; text-shadow: 0 1px 5px #000, 0 0 2px #000; animation: name 1.7s both; }
 .brief strong { font-weight: 800; white-space: nowrap; } .brief span { font-weight: 600; font-size: 14px; }
 .brief[data-why] { padding: 6px 11px; background: rgba(10, 16, 18, .84); border-radius: 6px; text-shadow: none; animation-duration: 4.4s; }
 .stage:has(.brief[data-why]) .radar { visibility: hidden; }
@@ -107,11 +110,11 @@
 .adv b { padding: 6px 10px; font-weight: 800; color: var(--ink); background: var(--k); } .adv span { padding: 6px 10px; font-weight: 600; }
 @keyframes pop { from { opacity: 0; transform: translateX(-8px); } }
 /* Qué se cobró: queda escrito mientras elegís y mientras pateás. */
-.stage .asking { position: absolute; left: 50%; top: calc(max(12px, var(--st)) + 48px); translate: -50% 0; margin: 0; width: max-content; max-width: 86cqw; padding: 7px 14px; font-size: 15px; font-weight: 600; text-align: center; color: #fff; background: rgba(10, 16, 18, .84); border-radius: 6px; pointer-events: none; } .asking b { color: #ffe14d; }
+.stage .asking { position: absolute; left: 50%; top: calc(max(12px, var(--st)) + 48px + var(--mas, 0px)); translate: -50% 0; margin: 0; width: max-content; max-width: 86cqw; padding: 7px 14px; font-size: 15px; font-weight: 600; text-align: center; color: #fff; background: rgba(10, 16, 18, .84); border-radius: 6px; pointer-events: none; } .asking b { color: #ffe14d; }
 .stage:has(.asking) :is(.notice, .brief) { display: none; }
 .stage .simming { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 24px; font-weight: 800; color: #fff; background: rgba(8, 13, 15, .82); z-index: 3; }
 .stage .panel .serie { margin: 0 0 8px; text-align: center; font-weight: 700; color: #ffe14d; }
-.radar { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 78px); width: 140px; opacity: .88; pointer-events: none; }
+.radar { position: absolute; left: max(14px, var(--sl)); top: calc(max(12px, var(--st)) + 78px + var(--mas, 0px)); width: 140px; opacity: .88; pointer-events: none; }
 .radar[data-long='true'] { width: 84px; }
 .choices ~ .radar, .stage:is([data-replay], [data-phase='scrum'], [data-phase='maul'], [data-phase='place'], [data-phase='set'], [data-phase='line'], [data-phase='dead'], [data-phase='end']) .radar { display: none; }
 .stage:is([data-replay], [data-phase='scrum'], [data-phase='place'], [data-phase='dead'], [data-phase='end']) .base { opacity: 0; }
@@ -209,7 +212,7 @@
 [data-device='touch'] .top { gap: 5px 9px; }
 /* Lo que no entra al lado del nombre (ventaja, tarjetas) baja a un segundo renglón, sin meterse debajo de la cámara y la pausa. */
 [data-device='touch'] .top { right: calc(max(14px, var(--sr)) + 106px); flex-wrap: wrap; } [data-device='touch'] .outs { grid-auto-flow: column; }
-[data-device='touch']:has(.adv, .outs) :is(.brief, .asking) { top: calc(max(12px, var(--st)) + 62px); } [data-device='touch']:has(.adv, .outs):has(.brief) .radar { visibility: hidden; }
+[data-device='touch']:has(.adv, .outs) :is(.brief, .asking) { top: calc(max(12px, var(--st)) + 62px + var(--mas, 0px)); } [data-device='touch']:has(.adv, .outs):has(.brief) .radar { visibility: hidden; }
 [data-device='touch'] .board { height: 29px; font-size: 13.5px; border-radius: 5px; } [data-device='touch'] .board b { min-width: 26px; font-size: 17px; }
 [data-device='touch'] .board > .ta { gap: 7px; padding: 0 7px 0 0; } [data-device='touch'] .board > .tb { gap: 7px; padding: 0 0 0 7px; } [data-device='touch'] .board :is(.ta, .tb) > i { padding: 0 5px; } [data-device='touch'] .board :is(.ta, .tb) > i > * { zoom: .78; }
 [data-device='touch'] .clock { gap: 5px; padding: 0 8px; font-size: 13px; }
@@ -243,6 +246,9 @@
 .tele > div { display: grid; align-content: center; justify-items: center; gap: 2px; padding: 9px 12px; text-align: center; }
 .panel .tele h2 { margin: 0; font-size: 14px; line-height: 1.2; font-weight: 800; letter-spacing: .02em; color: #ffe14d; } .tele small { max-width: 190px; font-size: 13px; line-height: 1.2; color: #c9d3d8; }
 .stage .panel .tele p { display: flex; margin: 0; color: #fff; } .tele b { min-width: 1.35em; padding: 0 .12em; font-size: 48px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; } .tele b + b { box-shadow: inset 2px 0 rgba(255, 255, 255, .2); } .tele b[data-pierde] { color: #93a19b; }
+/* El medio, con el color de la liga; en las copas, oscuro con dorado, y la final dorada entera. */
+.tele:not([data-forma='barra'], [data-forma='copa']) > div { color: var(--ligaTinta); background: var(--liga); } .panel .tele:not([data-forma='barra'], [data-forma='copa']) :is(h2, small, p) { color: inherit; } .tele:not([data-forma='barra']) b[data-pierde] { color: inherit; opacity: .62; }
+.tele[data-forma='copa'] > div { background: #14100a; box-shadow: inset 0 4px #e9c25a; } .stage .panel .tele[data-forma='copa'] p { color: #f3d27a; } .tele[data-final] > div { color: #1d1503; background: #e9c25a; } .stage .panel .tele[data-final] :is(h2, small, p) { color: #1d1503; }
 @keyframes deIzq { from { transform: translateX(-100%); } } @keyframes deDer { from { transform: translateX(100%); } }
 .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 10px 0 0; font-size: 14px; opacity: .85; }
 .goals b { font-weight: 700; } .goals ul { list-style: none; margin: 0; padding: 0; } .goals ul:first-child { text-align: right; }

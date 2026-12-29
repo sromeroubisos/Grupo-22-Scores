@@ -4,8 +4,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { awayKit, bestShirt, bestTeam, CAMISETAS, dress, nameOf, shirtsOf, slotsOf, thirdFor, type Camiseta, type Kit, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
+import { Figuras, useCompu } from './Figuras';
 import { fondo } from './fondo';
 import { Arrow, Stepper } from './menu';
+import Previa from './Previa';
 import { Shirt } from './Shirt';
 import { TeamBoard } from './squad';
 import { BigCrest, useBack } from './ui';
@@ -41,17 +43,17 @@ function Titulares({ sport, female, team, kit, was, onTeam, onClose }: { /** Có
 
 /** Antes de jugar: con qué camiseta salís, quiénes juegan y cómo se juega. El rival se cambia solo si se confunden. */
 export default function Vestuario({ ajustes, sport, female, mine, rival, local, title, was, onTeam, onPlay, onBack }: { ajustes?: ReactNode; /** Cómo estaba tu equipo al llegar al partido. */ was: string[]; /** El orden nuevo de tu equipo, con los titulares primero. */ onTeam: (ids: string[]) => void; sport: Sport; female: boolean; mine: MatchTeam; rival: MatchTeam; /** Jugás de local: tu camiseta va a la izquierda. */ local: boolean; title: string; onPlay: (mine: Kit, rival: Kit) => void; onBack: () => void }) {
-    const own = shirtsOf(mine.kit), [on, setOn] = useState<Camiseta>(() => bestShirt(mine.kit, rival.kit)), [team, setTeam] = useState(false), go = useRef<HTMLButtonElement>(null);
+    const own = shirtsOf(mine.kit), [on, setOn] = useState<Camiseta>(() => bestShirt(mine.kit, rival.kit)), [team, setTeam] = useState(false), go = useRef<HTMLButtonElement>(null), compu = useCompu();
     useBack(team ? null : onBack);
     useEffect(() => { if (!team) go.current?.focus({ preventScroll: true }); }, [team]);
     const cansados = mine.players.slice(0, slotsOf(sport, mine.tactics.formation).length).filter((p) => p.energy < 60).length;
     const kit = dress(mine.kit, on), other = awayKit(kit, rival.kit), turn = (by: number) => setOn(own[(own.indexOf(on) + by + own.length) % own.length]);
-    const card = (t: MatchTeam, q: Kit, what: string) => <span className={k.card}><BigCrest id={t.id} name={t.name} kit={t.kit} /><Shirt sport={sport} kit={q} female={female} name={teamFlag(t.id) ? undefined : t.name} size={260} /><span><strong>{t.name}</strong><span>{what}</span></span></span>;
+    const card = (t: MatchTeam, q: Kit, what: string) => <span className={k.card} data-figuras={compu || undefined}><BigCrest id={t.id} name={t.name} kit={t.kit} />{compu ? <Figuras sport={sport} female={female} kit={q} players={t.players} /> : <Shirt sport={sport} kit={q} female={female} name={teamFlag(t.id) ? undefined : t.name} size={260} />}<span><strong>{t.name}</strong><span>{what}</span></span></span>;
     const yours = <div key="vos" className={k.half} data-me>
         <button type="button" className={k.turn} aria-label="Camiseta anterior" onClick={() => turn(-1)}><Arrow back /></button>
         <button type="button" className={k.who} aria-live="polite" onClick={() => turn(1)}>{card(mine, kit, CAMISETAS.find((q) => q.id === on)!.label)}</button>
         <button type="button" className={k.turn} aria-label="Camiseta siguiente" onClick={() => turn(1)}><Arrow /></button></div>;
-    const theirs = <div key="rival" className={k.half}><span /><div className={k.who}>{card(rival, other, 'Rival')}</div><span /></div>, vs = <b key="vs" aria-hidden="true">vs</b>;
+    const theirs = <div key="rival" className={k.half}><span /><div className={k.who}>{card(rival, other, 'Rival')}</div><span /></div>, vs = compu ? <Previa key="vs" sport={sport} teams={local ? [mine, rival] : [rival, mine]} kits={local ? [kit, other] : [other, kit]} /> : <b key="vs" aria-hidden="true">vs</b>;
     // Se juega en la cancha del local: esa es la foto.
     const lugar = fondo(sport, (local ? mine : rival).stadium);
     if (team) return <div className={`${k.foto} ${k.vest}`} style={lugar} data-lista><Titulares sport={sport} female={female} team={mine} kit={kit} was={was} onTeam={onTeam} onClose={() => setTeam(false)} /></div>;

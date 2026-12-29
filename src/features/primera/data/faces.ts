@@ -19,6 +19,14 @@ export function lookOf(p: { id: string; look: Look }): Look {
     return p.look.f === f && !dark ? p.look : { ...p.look, f, ...(dark ? { hair: '#1b1512' } : {}) };
 }
 
+/** Una cara lo más parecida posible a esta, con ese peinado y esa barba. Null si con ese pelo no se puede. */
+export function caraCon(look: Look, female: boolean, quiere: Partial<Pick<Face, 'hair' | 'beard'>>): number | null {
+    const de = faceOf(look, female), pide = { hair: de.hair, beard: de.beard, ...quiere }, RASGOS = ['wide', 'long', 'jaw', 'chin', 'nose', 'brow', 'eyes', 'lips'] as const;
+    let mejor: number | null = null, min = Infinity;
+    for (let i = 0; i < 2600; i++) { const f = hashSeed(`parecida:${i}`), c = faceOf({ ...look, f }, female); if (c.hair !== pide.hair || c.beard !== pide.beard) continue; const d = RASGOS.reduce((a, k) => a + (c[k] - de[k]) ** 2, 0); if (d < min) { min = d; mejor = f; } }
+    return mejor;
+}
+
 const had = new Map<string, Face>();
 export function faceOf(look: Look, female: boolean): Face {
     const key = `${look.f ?? 0}${look.hair}${look.skin}${female ? 'f' : 'm'}`, was = had.get(key); if (was) return was;

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { lum, nameOf, type Kit, type Sport, type Tactics } from '@/features/primera/data/model';
 import type { Match, Side } from '@/features/primera/match/core';
+import Defensa from './Defensa';
 import { DIALS } from './diales';
 import b from './banco.module.css';
 
@@ -10,7 +11,7 @@ export type Marcha = 1 | 2 | 4;
 const MARCHAS: Marcha[] = [1, 2, 4], NIVEL = [0.12, 0.5, 0.88], cerca = (v: number) => (v < 0.34 ? 0 : v > 0.66 ? 2 : 1);
 
 /** Las perillas de la táctica, en tres posiciones. */
-export const Ordenes = ({ sport, t, onT }: { sport: Sport; t: Tactics; onT: (t: Tactics) => void }) => <div className={b.perillas}>{DIALS.map((d) => <div key={d.k} role="group" aria-label={d.label[sport]}><strong>{d.label[sport]}</strong><span>{[d.lo, 'Normal', d.hi].map((label, i) => <button key={label} type="button" aria-pressed={cerca(t[d.k]) === i} onClick={() => onT({ ...t, [d.k]: NIVEL[i] })}>{label}</button>)}</span></div>)}</div>;
+export const Ordenes = ({ sport, t, onT }: { sport: Sport; t: Tactics; onT: (t: Tactics) => void }) => <div className={b.perillas}>{DIALS.map((d) => <div key={d.k} role="group" aria-label={d.label[sport]}><strong>{d.label[sport]}</strong><span>{[d.lo, 'Normal', d.hi].map((label, i) => <button key={label} type="button" aria-pressed={cerca(t[d.k]) === i} onClick={() => onT({ ...t, [d.k]: NIVEL[i] })}>{label}</button>)}</span></div>)}{sport === 'rugby' && t.formation !== 'seven' && <div className={b.defiende}><Defensa t={t} onChange={onT} /></div>}</div>;
 
 export default function Banco({ sport, t, onT, marcha, onMarcha, pizarra, onPizarra, cansados, onCambios }: { sport: Sport; t: Tactics; onT: (t: Tactics) => void; marcha: Marcha; onMarcha: (v: Marcha) => void; pizarra: boolean; onPizarra: (v: boolean) => void; /** Cuántos cambios pide el cuerpo técnico. */ cansados: number; onCambios: () => void }) {
     const [open, setOpen] = useState(false);

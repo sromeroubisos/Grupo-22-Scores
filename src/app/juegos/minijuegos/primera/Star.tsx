@@ -5,6 +5,7 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { nameOf, ovr, SKILL_KEYS, skillLabel, type Kit, type Player, type Sport, type Tactics } from '@/features/primera/data/model';
 import type { Result } from '@/features/primera/season/league';
 import { useEscala } from './escala';
+import { defensaDe } from '@/features/primera/match/defensas';
 import Face from './Face';
 import Puesto from './Puesto';
 import { Crest, letra } from './ui';
@@ -41,6 +42,8 @@ export function TacticView({ sport, t, kit }: { sport: Sport; t: Tactics; kit: K
     const wide = 5 + t.ancho * 6, runs = 1 + Math.round(t.ritmo * 2), kick = 24 + t.pie * 74, up = 4 + t.presion * 34;
     // Con la pelota: cuánto se abren, cuántos corren y hasta dónde llega el pase largo o la patada.
     const att = [-3, -2, -1, 1, 2, 3].map((i) => ({ x: 50 - Math.abs(i) * 6, y: 41 + i * wide }));
+    // Sin la pelota: a qué altura se para cada uno y quién espera atrás.
+    const def = sport === 'rugby' ? defensaDe(t) : 'pareja', linea = { pareja: [12, 26, 40, 54, 68], deslizada: [10, 22, 34, 46, 58, 70], cerrada: [24, 32, 40, 48, 60], fondo: [19, 33, 47, 61] }[def], atras = def === 'fondo' ? [16, 64] : [], baja = def === 'deslizada' ? 5 : 0;
     const field = <><rect width="160" height="80" rx="4" fill="var(--turf)" /><path d="M80 0V80M20 0V80M140 0V80" stroke="#fff" strokeOpacity=".3" strokeWidth="1" /></>;
     return <div className={g.tactic}>
         <figure><svg viewBox="0 0 160 80" role="img" aria-label="El equipo con la pelota">{field}
@@ -48,6 +51,6 @@ export function TacticView({ sport, t, kit }: { sport: Sport; t: Tactics; kit: K
             {att.map((q, i) => <g key={i}>{Math.abs(i - 2.5) < runs && <path d={`M${q.x + 6} ${q.y}h${7 + t.ritmo * 13}m-4-3l4 3l-4 3`} fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />}<circle cx={q.x} cy={q.y} r="4" fill={kit.a} stroke="#fff" strokeWidth="1.2" /></g>)}
             <ellipse cx="52" cy="41" rx={sport === 'rugby' ? 3.6 : 2.4} ry="2.4" fill="#ffe14d" /></svg><figcaption>Con la pelota</figcaption></figure>
         <figure><svg viewBox="0 0 160 80" role="img" aria-label="El equipo cuando defiende">{field}
-            {[12, 26, 40, 54, 68].map((y) => <g key={y}><circle cx="108" cy={y} r="4" fill="#0c1410" stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" /><path d={`M56 ${y}h${up}m-4-3l4 3l-4 3`} fill="none" stroke="#ffe14d" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><circle cx="50" cy={y} r="4" fill={kit.a} stroke="#fff" strokeWidth="1.2" /></g>)}</svg><figcaption>Sin la pelota</figcaption></figure>
+            {[12, 26, 40, 54, 68].map((y) => <circle key={y} cx="108" cy={y} r="4" fill="#0c1410" stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" />)}{atras.map((y) => <circle key={y} cx="24" cy={y} r="4" fill={kit.a} stroke="#fff" strokeWidth="1.2" />)}{linea.map((y) => <g key={y}><path d={`M56 ${y}l${up} ${baja}m-4-3l4 3l-4 3`} fill="none" stroke="#ffe14d" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><circle cx="50" cy={y} r="4" fill={kit.a} stroke="#fff" strokeWidth="1.2" /></g>)}</svg><figcaption>Sin la pelota</figcaption></figure>
     </div>;
 }
