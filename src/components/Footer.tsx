@@ -15,6 +15,7 @@ const footerLinks = {
         { href: '/players', label: 'Jugadores' },
         { href: '/estadisticas', label: 'Estadisticas' },
         { href: '/exportar', label: 'Exportar contenido' },
+        { href: '/overlay', label: 'Overlays para transmitir' },
     ],
     organizacion: [
         { href: '/admin', label: 'Panel de administracion' },

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Search, User as UserIcon, UserPlus, X } from 'lucide-react';
+import OverlayRequests from './OverlayRequests';
 import styles from '../page.module.css';
 import { getRoleLabel, normalizeRole, ROLE_LABELS, type AppUserRole } from '@/lib/auth/roles';
 import { getReservedAdminRole } from '@/lib/types/user';
@@ -655,6 +656,8 @@ export default function PersonasRolesPage() {
                         </button>
                     </div>
                 </header>
+
+                <OverlayRequests onGranted={() => void fetchUsers()} />
 
                 <section
                     className={styles.slab}

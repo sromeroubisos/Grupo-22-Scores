@@ -1,3 +1,4 @@
+import { PROGRAM_LABELS, type OverlayRequest } from './overlayRequest';
 import type { LeadValidado } from './schema';
 
 /**
@@ -177,30 +178,51 @@ class NotificadorResend implements LeadNotifier {
     constructor(private readonly apiKey: string) { }
 
     async notificar(lead: LeadNotificacion): Promise<void> {
-        const respuesta = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${this.apiKey}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                from: REMITENTE,
-                to: [DESTINO_NOTIFICACION],
-                // Responder el mail le escribe al dirigente, no a nosotros.
-                ...(lead.email ? { reply_to: lead.email } : {}),
-                subject: `Demo G22 ${lead.embudo === 'clubes' ? 'CLUB' : 'TORNEO'} — ${lead.organizacion} (${lead.nombre})`,
-                text: cuerpoTexto(lead),
-                html: cuerpoHtml(lead),
-            }),
+        await mandarPorResend(this.apiKey, {
+            // Responder el mail le escribe al dirigente, no a nosotros.
+            ...(lead.email ? { reply_to: lead.email } : {}),
+            subject: `Demo G22 ${lead.embudo === 'clubes' ? 'CLUB' : 'TORNEO'} — ${lead.organizacion} (${lead.nombre})`,
+            text: cuerpoTexto(lead),
+            html: cuerpoHtml(lead),
         });
+    }
+}
 
-        if (!respuesta.ok) {
-            const detalle = await respuesta.text().catch(() => '');
-            // Se tira para que el llamador lo registre, pero el lead ya está a
-            // salvo: el endpoint loguea el error y le contesta que sí al
-            // visitante igual.
-            throw new Error(`Resend respondió ${respuesta.status}: ${detalle.slice(0, 300)}`);
-        }
+async function mandarPorResend(apiKey: string, mail: { reply_to?: string; subject: string; text: string; html?: string }): Promise<void> {
+    const respuesta = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: REMITENTE, to: [DESTINO_NOTIFICACION], ...mail }),
+    });
+    if (!respuesta.ok) {
+        const detalle = await respuesta.text().catch(() => '');
+        // Se tira para que el llamador lo registre: el pedido ya está a salvo.
+        throw new Error(`Resend respondió ${respuesta.status}: ${detalle.slice(0, 300)}`);
+    }
+}
+
+/** Alguien pidió acceso a overlays. `true` solo si salió el mail. */
+export async function notifyOverlayRequest(pedido: OverlayRequest, guardado: boolean): Promise<boolean> {
+    const texto = [
+        `${pedido.nombre} pidió acceso a los overlays.`,
+        '',
+        `Mail: ${pedido.email}`,
+        `Transmite: ${pedido.canal}`,
+        `Programa: ${PROGRAM_LABELS[pedido.programa]}`,
+        ...(pedido.mensaje ? ['', pedido.mensaje] : []),
+        '',
+        guardado
+            ? 'Para darle acceso: https://www.g22scores.com/admin/super/personas-roles'
+            : 'No quedó guardado en la base: está solo en este mail.',
+    ].join('\n');
+    const apiKey = process.env.RESEND_API_KEY;
+    try {
+        if (!apiKey) throw new Error('sin RESEND_API_KEY');
+        await mandarPorResend(apiKey, { reply_to: pedido.email, subject: `Overlays: ${pedido.nombre} pide acceso`, text: texto });
+        return true;
+    } catch (error) {
+        console.error('[overlays] no salió el mail del pedido', error, guardado ? '' : `\n${texto}`);
+        return false;
     }
 }
 

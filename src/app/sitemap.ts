@@ -58,6 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: `${base}/rankings`, changeFrequency: 'weekly', priority: 0.6 },
         { url: `${base}/juegos`, changeFrequency: 'monthly', priority: 0.5 },
         { url: `${base}/para-clubes`, changeFrequency: 'monthly', priority: 0.5 },
+        { url: `${base}/overlay`, changeFrequency: 'monthly', priority: 0.6 },
         { url: `${base}/para-torneos`, changeFrequency: 'monthly', priority: 0.5 },
     ];
 

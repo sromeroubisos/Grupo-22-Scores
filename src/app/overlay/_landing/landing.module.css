@@ -1,0 +1,102 @@
+/* La landing de /overlay. La ruta va sin el header del sitio: pinta su propio fondo. */
+.page {
+  --bg: #0a0c0b;
+  --panel: #121614;
+  --line: rgba(255, 255, 255, 0.12);
+  --ink: #f3f6f4;
+  --dim: rgba(243, 246, 244, 0.72);
+  --green: #00a365;
+  --light: #3ddc97;
+  min-height: 100vh;
+  padding: 0 clamp(16px, 4vw, 48px) 72px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.page > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
+.page h1, .page h2 {
+  margin: 0;
+  font-family: 'dharma-gothic-c', 'Bebas Neue', sans-serif;
+  font-weight: 800;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+.page h1 { font-size: clamp(56px, 8.4vw, 112px); }
+.page h2 { font-size: clamp(40px, 5vw, 60px); }
+.page h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.page p { margin: 0; }
+.page a:focus-visible, .page button:focus-visible, .form :focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; }
+.home img { display: block; height: 30px; width: auto; }
+.enter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.enter:hover { border-color: var(--light); }
+.account { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 14px; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px 56px; align-items: end; padding: 28px 0 32px; }
+.hero p { color: var(--dim); font-size: 19px; }
+.cta { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 24px; border: 0; border-radius: 8px; background: var(--light); color: #04110b; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.cta:hover { background: #6be8b2; }
+.cta:disabled { opacity: 0.6; cursor: default; }
+.hero .cta { margin-top: 20px; }
+
+.screen { position: relative; overflow: hidden; border-radius: 12px; background: #1c221f; }
+.screen::before { content: ''; display: block; padding-top: 56.25%; }
+.screen > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.screen > .live { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: none; }
+.hint { padding: 14px 0; color: var(--dim); min-height: 78px; }
+.hint b { color: var(--ink); }
+.designs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 12px 10px; }
+.designs button { min-width: 0; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.designs img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+.designs span { display: block; padding: 6px 0 2px; }
+.designs button:hover, .designs button[aria-checked='true'] { color: var(--ink); }
+.designs button[aria-checked='true'] { font-weight: 700; }
+.designs button[aria-checked='true'] img { box-shadow: 0 0 0 3px var(--light); }
+
+.block { padding-top: 88px; }
+.pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; margin: 28px 0 0; }
+.pieces dt { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.pieces dd { margin: 6px 0 0; color: var(--dim); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: paso; }
+.steps li { counter-increment: paso; padding-top: 16px; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(paso); display: block; margin-bottom: 8px; color: var(--light); font-family: 'dharma-gothic-c', 'Bebas Neue', sans-serif; font-size: 48px; font-weight: 800; line-height: 1; }
+.steps p { margin-top: 6px; color: var(--dim); }
+
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px 64px; align-items: start; margin-top: 88px; scroll-margin-top: 24px; }
+.ask > div:first-child p { margin-top: 16px; max-width: 46ch; color: var(--dim); }
+.form, .done { padding: clamp(20px, 3vw, 32px); border-radius: 12px; background: var(--panel); }
+.form { display: flex; flex-direction: column; }
+.form label { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.form label:not(:first-child) { margin-top: 18px; }
+.form input, .form select, .form textarea { box-sizing: border-box; width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 8px; background: #0a0c0b; color: var(--ink); font: inherit; font-size: 16px; }
+.form textarea { resize: vertical; }
+.form input:read-only { color: var(--dim); border-style: dashed; }
+.form [aria-invalid] { border-color: #ff8a8a; }
+.problem, .page .failed { margin-top: 6px; color: #ff9d9d; font-size: 15px; }
+.page .failed { margin-top: 16px; }
+.form .cta { margin-top: 24px; }
+.page .alt { margin-top: 14px; color: var(--dim); font-size: 15px; }
+.alt a { color: var(--light); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.done p { margin-top: 10px; color: var(--dim); overflow-wrap: anywhere; }
+.done b { color: var(--ink); }
+.done .cta { margin-top: 20px; }
+
+@media (max-width: 900px) {
+  .hero, .ask { grid-template-columns: minmax(0, 1fr); }
+  .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .designs { display: flex; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 10px; }
+  .designs button { flex: 0 0 132px; }
+  .block { padding-top: 64px; }
+  .ask { margin-top: 64px; }
+}
+@media (max-width: 560px) {
+  .pieces { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .hero { padding-top: 12px; }
+  .hero .cta { width: 100%; box-sizing: border-box; }
+}
+@media (prefers-reduced-motion: no-preference) { .cta, .enter { transition: background 150ms, border-color 150ms; } }

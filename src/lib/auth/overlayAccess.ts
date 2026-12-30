@@ -3,7 +3,7 @@ import { hasOverlayAccess } from '@/lib/auth/roles';
 
 export type OverlayAccess =
   | { status: 'signed-out' }
-  | { status: 'denied'; userId: string; role: string | null }
+  | { status: 'denied'; userId: string; role: string | null; email: string | null }
   | { status: 'ok'; userId: string; role: string | null };
 
 /**
@@ -17,5 +17,5 @@ export async function getOverlayAccess(): Promise<OverlayAccess> {
   if (!userId) return { status: 'signed-out' };
   return hasOverlayAccess(context.role)
     ? { status: 'ok', userId, role: context.role }
-    : { status: 'denied', userId, role: context.role };
+    : { status: 'denied', userId, role: context.role, email: context.session?.user?.email?.toLowerCase() ?? null };
 }
