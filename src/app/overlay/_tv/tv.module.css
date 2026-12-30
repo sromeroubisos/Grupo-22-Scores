@@ -982,6 +982,8 @@
 .factBody { display: flex; align-items: center; padding: 34px 46px; }
 .factPos { flex: none; width: 320px; text-align: center; animation: pop 620ms 200ms var(--out) both; }
 .factPos b { display: block; font-family: var(--ov-score); font-weight: var(--ov-score-weight); font-size: calc(230px * var(--ov-score-size, 1)); line-height: 1; }
+/* "2nd", "12th": más letras que "2º", misma altura de renglón. */
+.factPos b[data-largo] { font-size: calc(150px * var(--ov-score-size, 1)); line-height: calc(230px * var(--ov-score-size, 1)); }
 .factPos span, .factBody li span { font-size: 28px; color: var(--dim); }
 .factBody ul { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .factBody li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 10px; background: var(--track); border-radius: var(--round); animation: rise 460ms var(--out) calc(280ms + var(--i) * 60ms) both; }

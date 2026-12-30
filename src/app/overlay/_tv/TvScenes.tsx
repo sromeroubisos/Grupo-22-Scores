@@ -232,7 +232,7 @@ function TeamFacts({ data, side }: { data: SceneData; side: 'home' | 'away' }) {
         </div>
       </header>
       <div className={styles.factBody}>
-        <div className={styles.factPos}><b>{t(`${row.position}º`)}</b><span>{t('Posición')}</span></div>
+        <div className={styles.factPos}><b data-largo={t('1º') !== '1º' || undefined}>{t(`${row.position}º`)}</b><span>{t('Posición')}</span></div>
         <ul>{facts.map(([label, value], index) => <li key={label} style={order(index)}><b>{value}</b><span>{t(label)}</span></li>)}</ul>
       </div>
       {best ? <p className={`${styles.luBench} ${styles.factBest}`}><b>{t('Goleador del equipo')}</b><span>{best.name} · {best.value} {data.leaders?.leaders?.unit}</span></p> : null}
