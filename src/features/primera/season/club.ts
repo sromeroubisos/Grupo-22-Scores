@@ -34,7 +34,7 @@ import { awayFrom, homeOf as originOf, isFranchise, proCards, prosOf, withPros }
 import { legendPlayer, legendsLeft } from '../data/legends.ts';
 import { lograda, LOGROS, logroOf, logrosDe } from '../data/logros.ts';
 import { TOTS } from '../data/tots.ts';
-import { semanal, TOTW } from '../data/totw.ts';
+import { semanal, TOTW, type Totw } from '../data/totw.ts';
 import { mejoresLeft, mejorPlayer } from '../data/mejores.ts';
 import { AL_MUNDIAL, encajar, escala, LIGA_MUNDIAL, REPECHAJE, reparto } from './mundial.ts';
 import { contBase, CONTI_DAYS, contiAt, contiGames, contiTables, FOREIGN, foreignOf, GROUP_DAYS, inConti, openConti, PARTNER, SIDE, stepConti, type Conti } from './continental.ts';
@@ -2562,12 +2562,17 @@ export function logrosFor(c: Career): Player[] {
     const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p), ...c.ex.map((q) => q.p)].filter((p) => p.esp).map(claveOf));
     return LOGROS.filter((q) => q.club !== c.you.id && !got.has(claveOf(q))).flatMap((q) => { const is = (x: Player) => x.first === q.first && x.last === q.last, pro = prosOf(q.club).find((x) => x.first === q.first && x.last === q.last), p = (pro ? evenPros(at, pro.from) : teamFor(at, q.club, levelOf(at, q.club), true).players).find(is); return p ? [{ ...fresh(p, `logro-${q.club}-${p.last}`), esp: 'mejor' as const, club: q.club }] : []; }).map((p) => lograda(p, logroOf(p.club, p)!));
 }
-/** Las del equipo de la semana que todavía no tiene tu club: lo que vale hoy en el suyo y un punto más. El que no entra entre los del partido, desde lo que vale en su plantel. */
+/** Las del equipo de la semana que todavía no tiene tu club. */
 export function totwFor(c: Career): Player[] {
+    const got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p)].filter((p) => p.esp === 'semana').map((p) => `${p.club}|${claveOf(p)}`));
+    return totwCards(c, TOTW.filter((q) => q.club !== c.you.id && !got.has(`${q.club}|${claveOf(q)}`)));
+}
+/** Las cartas del equipo de la semana, las tengas o no: lo que vale hoy cada uno en su club y un punto más. El que no entra entre los del partido, desde lo que vale en su plantel. */
+export function totwCards(c: Career, l: Totw[]): Player[] {
     if (!c.even || c.sport !== 'rugby' || c.gender !== 'm') return [];
-    const at = everywhere(c), got = new Set([...c.squad, ...(c.tr?.list ?? []).map((q) => q.p)].filter((p) => p.esp === 'semana').map((p) => `${p.club}|${claveOf(p)}`)), teams = new Map<string, Player[]>();
+    const at = everywhere(c), teams = new Map<string, Player[]>();
     const of = (club: string) => { if (!teams.has(club)) teams.set(club, teamFor(at, club, levelOf(at, club), true).players); return teams.get(club)!; };
-    return TOTW.filter((q) => q.club !== c.you.id && !got.has(`${q.club}|${claveOf(q)}`)).flatMap((q) => {
+    return l.flatMap((q) => {
         const id = `totw-${q.n}-${q.club}-${q.last}`, k = squadOf(q.club)?.[q.pos]?.find((x) => x.first === q.first && x.last === q.last), land = countryOf(q.club, 'pro');
         const p = of(q.club).find((x) => x.first === q.first && x.last === q.last) ?? (k && { ...starPlayer(id, q.pos, k, k.from ?? land), ...(k.from ? { from: k.from } : {}) }); if (!p) return [];
         const from = p.from ?? land; return [{ ...semanal(fresh(p, id), q), ...(from !== 'ARG' ? { from } : {}) }];

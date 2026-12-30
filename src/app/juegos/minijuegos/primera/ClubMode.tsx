@@ -74,7 +74,7 @@ import MatchScreen, { type MatchResult } from './MatchScreen';
 import { useSinTerminar, type Guardado } from './guardado';
 import { Arrow, Confirm, Icon, Pane, Rail, Sheet, Stepper, type IconName } from './menu';
 import ClubPacks from './ClubPacks';
-import EquiposTemporada from './EquiposTemporada';
+import EquiposTemporada, { EquiposSemana } from './EquiposTemporada';
 import { equiposEnPie, totsVisto } from './cartel';
 import Traspasos from './Traspasos';
 import { useMercado } from './traspasosRed';
@@ -121,7 +121,7 @@ const toBracket = (c: Career) => hasPlayoffs(c) || isReg(c, c.div);
 /** Para arrancar sin escribir: en el celular el teclado sale parado. */
 const NAMES = ['Los Zorzales', 'Deportivo Ribera', 'La Loma', 'Club del Puerto', 'Los Jacarandás', 'Defensores del Norte', 'Barrio Jardín', 'El Molino', 'Los Horneros', 'San Telmo del Sur'];
 type Tab = 'goleo' | 'inicio' | 'plantel' | 'inferiores' | 'prospectos' | 'tactica' | 'liga' | 'calendario' | 'objetivos' | 'partidos' | 'torneo' | 'otros' | 'copas' | 'editar' | 'sumar' | 'mercado' | 'ojeados' | 'traspasos' | 'sobres' | 'contratos' | 'club' | 'estadio' | 'tecnicos' | 'historia';
-type Aparte = 'regalo' | 'rival' | 'figura' | 'tots';
+type Aparte = 'regalo' | 'rival' | 'figura' | 'tots' | 'totw';
 type Part = 'inicio' | 'plantel' | 'tactica' | 'fichajes' | 'liga' | 'club';
 const PARTS: { id: Part; label: string; icon: IconName; tabs: Tab[] }[] = [
     { id: 'inicio', label: 'Inicio', icon: 'inicio', tabs: ['inicio'] }, { id: 'plantel', label: 'Plantel', icon: 'plantel', tabs: ['plantel', 'contratos', 'inferiores', 'prospectos'] }, { id: 'tactica', label: 'Táctica', icon: 'tactica', tabs: ['tactica'] },
@@ -195,7 +195,10 @@ function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPre
     const inicio = () => pasar(() => { setAparte(null); setTab('inicio'); }, true), week = weekOf(hoy);
     if (aparte === 'regalo' && giftReady(c, hoy)) return <Regalo c={c} fecha={hoy} fav={leerPerfil().club[sport]} onChange={onChange} onBack={inicio} />;
     if (aparte === 'rival' && rivalOn(c) && week !== null) return <RivalSemana c={c} week={week} prefs={prefs} onChange={onChange} onBack={inicio} />;
-    if (aparte === 'tots') return <EquiposTemporada c={c} onSobre={packable(c) ? () => pasar(() => { setAparte(null); setTab('sobres'); }) : undefined} onBack={inicio} />;
+    // Se abren desde el inicio o desde Fichajes: al volver, se queda donde estaba.
+    const aSobres = () => pasar(() => { setAparte(null); setTab('sobres'); }), cierra = () => pasar(() => setAparte(null), true);
+    if (aparte === 'tots') return <EquiposTemporada c={c} onSobre={packable(c) ? aSobres : undefined} onBack={cierra} />;
+    if (aparte === 'totw' && packable(c)) return <EquiposSemana c={c} onSobre={aSobres} onBack={cierra} />;
     if (aparte === 'figura' && c.ut) return <FiguraClub c={c} onChange={onChange} onBack={inicio} />;
     const open = (set: (v: boolean) => void) => () => pasar(() => { if (turnOf(c)) onChange(seeTurn(c)); setSaid(null); set(true); });
     const torneo: Extra | undefined = nationalOn(c) ? { label: nationalLabel(c, circuitIn(c)!.name), main: qualified(c) && !nationalNow(c)?.l.champion, onOpen: () => pasar(() => { onChange(openNational(turnOf(c) ? seeTurn(c) : c, prefs)); setSaid(null); setSeven(true); }) } : sevensOn(c) ? { label: sevenLabel(c), onOpen: open(setSeven) } : undefined;
@@ -219,7 +222,7 @@ function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPre
         </header>
         <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(tabs(PARTS.find((q) => q.id === id)!.tabs)[0])} items={PARTS.map((q) => ({ id: q.id, label: q.id === 'fichajes' && c.am ? 'Sumar' : q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'plantel' ? (c.closed ? expiring(c).length : 0) : q.id === 'fichajes' ? packs : 0 }))} />
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'calendario' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-alto={part.id === 'liga' || tab === 'sumar' || undefined} data-tab={tab}>
-            {inTour ? <nav className={k.sub} aria-label={inTour.name} data-many><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}</nav> : tabs(part.tabs).length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}</nav>}
+            {inTour ? <nav className={k.sub} aria-label={inTour.name} data-many><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}</nav> : tabs(part.tabs).length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{q === 'torneo' && toBracket(c) ? 'Playoffs' : SUB[q]}</span></button>)}{part.id === 'fichajes' && packable(c) && <div className={k.ver}>{([['totw', 'Ver TOTW'], ['tots', 'Ver TOTS']] as const).map(([id, t]) => <button key={id} type="button" data-de={id} onClick={() => pasar(() => { setSaid(null); setAparte(id); })}><span>{t}</span></button>)}</div>}</nav>}
             {tab === 'inicio' && <Home hoy={hoy} onAparte={(q) => pasar(() => { setSaid(null); setAparte(q); })} onDraft={toDraft} extras={extras} onTeam={setTeam} c={c} said={said ?? c.news.find((q) => /^(Dejaste el partido|Tu liga ahora|Desde esta temporada|Están? en el Super Rugby Américas|Terminó el Super Rugby Américas)/.test(q)) ?? null} onSay={setSaid} onSim={() => pasar(() => { const q = simulateMine(c), n = after(q.played, { ...c, rng: q.rng }); if (next) setSimulada(deClub(c, n, q.played.result, next.label, next.kind === 'liga')); })} onChange={onChange} onPlay={(como) => { if (canDraw()) pasar(() => { setPlaying(como); }); else setPlaying(como); void protect(); }} onTab={setTab} />}
             {tab === 'plantel' && <Squad c={c} onChange={onChange} />}
             {tab === 'inferiores' && <Divisions c={c} onChange={onChange} />}
@@ -337,7 +340,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
     const semana = rivalLabel(c, weekOf(hoy)), figura = figuraLabel(c);
     const mail = mails(c), dia = avisoDia(c);
     const llaman = ofertasDe(c).length, fuera = !!c.dt?.fuera;
-    const todo: { id: 'jefa' | 'llaman' | 'mail' | 'sumar' | 'dia' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Aparte; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
+    const todo: { id: 'jefa' | 'llaman' | 'mail' | 'sumar' | 'dia' | 'ask' | 'bid' | 'sponsor' | 'bye' | 'par' | 'estadio' | 'club' | Exclude<Aparte, 'totw'>; label: string; sub: string; /** Para saber, no para resolver. */ soft?: boolean; /** Va de a dos por línea, al final: se puede jugar siempre y no apura. */ half?: boolean }[] = [
         ...(giftReady(c, hoy) ? [{ id: 'regalo' as const, label: 'Abrí tu regalo de Navidad', sub: 'Un jugador de 85 para tu club. Hasta el 7 de enero' }] : []),
         ...(c.sport === 'rugby' && c.gender === 'm' && equiposEnPie(hoy) ? [{ id: 'tots' as const, label: 'Salieron los equipos de la temporada', sub: 'Mirá los ocho y votá al mejor jugador', soft: totsVisto() === 'visto', half: totsVisto() === 'visto' }] : []),
         ...(canEven(c) ? [{ id: 'par' as const, label: 'Todas las regiones a la par', sub: 'Podés pasar tu club hasta que juegues la primera fecha' }] : []),

@@ -85,6 +85,8 @@
 /* Las solapas van todas a la vista: si en algún idioma no entran en una fila, siguen en la de abajo. */
 .sub { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; } .sub button { white-space: nowrap; min-height: 44px; padding: 0 18px; font-weight: 700; color: var(--dim); background: none; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 22px; }
 .sub button[aria-current] { color: #fff; background: var(--turf); box-shadow: none; }
+/* Los equipos de la semana y de la temporada, arriba a la derecha de Fichajes: no son una solapa, llevan los colores de su carta. */
+.ver { display: flex; gap: 6px; margin-left: auto; } .sub .ver button { border-radius: 6px; } .sub .ver [data-de='totw'] { color: #f0cd72; background: #0b0b0d; box-shadow: inset 0 0 0 1.5px #d9a62e; } .sub .ver [data-de='tots'] { color: #03201b; background: #35e6a8; box-shadow: none; }
 .start { height: 100%; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 14px; }
 .pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .pick button { width: 100%; min-height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; text-align: left; background: var(--card); border: 0; border-radius: 10px; } .pick strong { font-size: 18px; font-weight: 900; line-height: 1.15; } .pick small { display: block; font-size: 14px; font-weight: 500; color: var(--dim); }
 .start > div:first-child { align-content: stretch; } .start > [data-next]:has(> :nth-child(2)) { grid-template-rows: minmax(0, 1fr) auto; } .start > div[data-foot] { grid-template-rows: minmax(0, 1fr) auto; }

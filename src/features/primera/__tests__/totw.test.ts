@@ -5,7 +5,7 @@ import { squadOf } from '../data/squads.ts';
 import { TOTW, totwOf } from '../data/totw.ts';
 import { sound } from '../season/backup.ts';
 import { cardOf } from '../season/carta.ts';
-import { join, keepCards, levelOf, newCareer, openPack, sellBlock, teamFor, totwFor, type Career } from '../season/club.ts';
+import { join, keepCards, levelOf, newCareer, openPack, sellBlock, teamFor, totwCards, totwFor, type Career } from '../season/club.ts';
 import { cardTier } from '../season/packs.ts';
 import { listBlock } from '../season/traspasos.ts';
 
@@ -40,3 +40,7 @@ test('ocupa el lugar de la carta común que ya tenías', () => {
     assert.equal(c.squad.length, n + 1); assert.equal(c.squad.filter((p) => p.last === 'Esgró').map((p) => p.esp).join(), 'semana');
 });
 test('es solo de Mi Club de rugby masculino con las regiones a la par', () => { const { even: _, ...c } = born(); void _; assert.equal(totwFor(c as Career).length, 0); });
+test('para mirarlo está siempre entero y en orden, aunque ya tengas a alguno', () => {
+    const c = born(), w = totwFor(c)[0]; join(c, { ...w, id: 'yo-9003' }); assert.equal(totwFor(c).length, 14);
+    const l = totwCards(c, TOTW.filter((q) => q.n === 1)); assert.deepEqual(l.map((p) => p.last), TOTW.filter((q) => q.n === 1).map((q) => q.last)); assert.equal(ovr(l[0]), ovr(w));
+});

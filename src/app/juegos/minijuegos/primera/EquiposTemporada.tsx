@@ -1,9 +1,11 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ovr, POS_LABEL, STARTERS, type Player } from '@/features/primera/data/model';
 import { TORNEOS, TOTS, type TorneoId } from '@/features/primera/data/tots';
+import { TOTW } from '@/features/primera/data/totw';
+import { totwCards, type Career } from '@/features/primera/season/club';
 import { marcarTots } from './cartel';
 import { Escala } from './escala';
 import Mosaico from './Mosaico';
@@ -25,5 +27,17 @@ export default function EquiposTemporada({ c, onSobre, onBack }: { c: CardOf; /*
         <div className={e.foot}><p>Salen en los sobres, muy pocas veces</p>
             {onSobre && <button type="button" className={s.alt} onClick={onSobre}>Ver el sobre TOTS</button>}
             <a className={`${s.go} ${e.vota}`} href={votar(id)} target="_blank" rel="noopener"><span>Votar al mejor</span></a></div>
+    </section>;
+}
+const SEMANAS = [...new Set(TOTW.map((q) => q.n))].sort((a, b) => b - a);
+/** Los equipos de la semana: los quince con su carta. Con más de una semana, se elige cuál. */
+export function EquiposSemana({ c, onSobre, onBack }: { c: Career; onSobre: () => void; onBack: () => void }) {
+    const [n, setN] = useState(SEMANAS[0]), team = useMemo(() => totwCards(c, TOTW.filter((q) => q.n === n)), [c, n]), title = `Equipo de la semana ${n}`;
+    useBack(onBack);
+    return <section className={e.page} data-una={SEMANAS.length < 2 || undefined}>
+        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{title}</h2></header>
+        {SEMANAS.length > 1 && <Radio label="Semana" value={String(n)} onChange={(v) => setN(Number(v))} options={SEMANAS.map((q) => ({ id: String(q), label: `TOTW ${q}` }))} />}
+        <Escala><Mosaico key={n} c={c} label={title} l={team} pie={(p: Player) => <small>{POS_LABEL[p.pos]}</small>} say={(p) => `${ovr(p)}`} /></Escala>
+        <div className={e.foot}><p>Salen en los sobres de su nivel, con un punto más</p><button type="button" className={s.alt} onClick={onSobre}>Ver los sobres</button></div>
     </section>;
 }
