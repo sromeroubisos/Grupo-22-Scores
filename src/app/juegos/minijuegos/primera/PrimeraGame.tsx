@@ -129,7 +129,13 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     useEffect(() => { const f = () => setReto(tomarReto(sport)); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, [sport]);
     useEffect(() => { if (reto && screen === 'home') put('reto'); }, [reto, screen]);
     const page = useRef<HTMLElement>(null), ready = !!save;
-    useEffect(() => { if (ready && fase === 'listo') juegoListo(); }, [ready, fase]);
+    useEffect(() => {
+        if (!ready || fase !== 'listo') return;
+        juegoListo();
+        // Cuando el menú terminó de aparecer, la pantalla de carga que quedó abajo se apaga.
+        const h = document.documentElement, t = setTimeout(() => { h.dataset.juegoListo = ''; }, 600);
+        return () => { clearTimeout(t); delete h.dataset.juegoListo; };
+    }, [ready, fase]);
     // El juego tapa el sitio entero: la cabecera y el pie quedan fuera del Tab y del lector de pantalla.
     useEffect(() => {
         const under = [...document.querySelectorAll<HTMLElement>('header, footer, nav')].filter((e) => !page.current?.contains(e) && !e.inert);
@@ -189,7 +195,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     const [parte, setParte] = useState<'carrera' | 'partidos'>('carrera');
     const uno = save?.yo && soundYo(save.yo) ? save.yo : null;
     const sevens = (on: Screen) => <nav className={k.two} aria-label="Seven">{([['seven', 'Partido'], ['tour', 'Circuito']] as const).map(([id, label]) => <button key={id} type="button" aria-current={on === id ? 'page' : undefined} onClick={() => setScreen(id)}>{label}</button>)}</nav>;
-    return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' || !ready ? { visibility: 'hidden' } : undefined}><AvisoJoystick raro={raro} />
+    return <main ref={page} className={s.page} data-sport={sport} data-toques style={fase === 'espera' || !ready ? { visibility: 'hidden', opacity: 0, transition: 'none' } : undefined}><AvisoJoystick raro={raro} />
         {wipe && <span key={wipe.n} className={s.wipe} data-franja data-back={wipe.back || undefined} aria-hidden="true" onAnimationEnd={() => setWipe(null)} />}
         {lista}
         {screen !== 'home' && <h1 className={s.sr}><span translate="no">Primera {sport === 'rugby' ? 'Rugby' : 'Hockey'}</span>: <span>{LABEL[screen]}</span></h1>}

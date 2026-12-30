@@ -437,8 +437,21 @@ export class RugbyMatch extends Match {
     private kickoff(scorer: Side) { if (this.period > 2) this.endHalf(); else this.setRestart(this.seven ? scorer : other(scorer), 0, false); }
     /** Cuánto se lleva jugando después de la bocina. */
     private extra = 0;
-    /** Última jugada: el que gana el partido la saca enseguida. En el primer tiempo la saca cualquiera si a los pocos segundos no llegó al try. */
-    private closing(t: Side) { if (!this.endPending || this.period > 2) return false; const d = this.score[t] - this.score[other(t)]; return this.period === 2 ? d > 0 : this.extra > 14; }
+    /** Última jugada: el que gana la saca, salvo que un try más le deje el bonus. En el primer tiempo la saca cualquiera si a los pocos segundos no llegó al try, pero no si está cerca. */
+    private closing(t: Side) {
+        if (!this.endPending || this.period > 2) return false;
+        // El pase va para atrás: con la pelota en juego se mira desde más lejos, para que el apertura no se arrepienta al recibirla.
+        const cerca = this.ball.x * this.att(t) > L - (this.phase === 'play' ? 34 : 22);
+        return this.period === 2 ? this.score[t] > this.score[other(t)] && !this.porBonus(t, cerca) : this.extra > (cerca ? 45 : 14);
+    }
+    /** Ganando con la bocina sonada, ¿vale seguir? Si le falta un solo try para el bonus y perderla no le cuesta el partido: le saca más de un try convertido, o está a metros del ingoal. */
+    private porBonus(t: Side, cerca: boolean) {
+        const b = this.opt.knockout ? 'no' : this.opt.bonus ?? 'cuatro', n = (s: Side) => this.scores.filter((q) => q.team === s && q.kind.startsWith('Try')).length;
+        if (this.seven || this.extra > 60 || !(b === 'cuatro' ? n(t) === 3 : b === 'tres' && n(t) - n(other(t)) === 2)) return false;
+        return cerca || this.score[t] - this.score[other(t)] > (this.opt.tryPts ?? 5) + 2;
+    }
+    /** Sonó la bocina del final y todavía le sirve sumar, para darlo vuelta, empatarlo o por el bonus: no la regala con el pie. */
+    private ultima(t: Side) { return this.endPending && this.period === 2 && !this.closing(t); }
     /** Un drop lo empata o lo gana, y no queda tiempo para mucho más. */
     private wantsDrop(t: Side) { const d = this.score[t] - this.score[other(t)]; return d <= 0 && d >= -3 && (this.done > 0.93 || this.endPending) && this.period >= 2 && Math.abs(this.base!.z) < 18; }
     private dropAsked = false;
@@ -2495,11 +2508,11 @@ export class RugbyMatch extends Match {
         if (this.pt < b.think) return;
         const T = this.teams[t].tactics, near = L - b.x * at;
         const stuck = this.phases > 4 && (b.x - this.gain) * at < 8;
-        const losing = this.chasing(t) || (this.endPending && this.score[t] <= this.score[other(t)]), foot = this.seven ? 0.15 : 1;
+        const ult = this.ultima(t), losing = this.chasing(t) || ult || (this.endPending && this.score[t] <= this.score[other(t)]), foot = this.seven ? 0.15 : 1;
         if (this.closing(t)) { box(0.62, at * 0.35, b.z > 0 ? 1 : -1); return; }
         const ap = this.at(t, 9);
         // Pegado a su línea no la pasa para atrás: la saca con el pie.
-        if (b.x * at < -(L - 7)) { box(this.rng.float(0.6, 0.85), at, b.z > 0 ? 0.45 : -0.45); return; }
+        if (b.x * at < -(L - 7) && !ult) { box(this.rng.float(0.6, 0.85), at, b.z > 0 ? 0.45 : -0.45); return; }
         if (b.x * at < -28 && ap.lock <= 0 && ap.anim !== 'bind' && !losing && this.rng.chance((0.35 + T.pie * 0.25) * foot * BOOT * (wet ? wet.boot : 1))) { fire(ap); this.clear = true; return; }
         if ((b.x * at < -18 || stuck) && near > 34 && !losing && this.rng.chance((0.1 + T.pie * 0.3) * foot * BOOT * (wet ? wet.boot : 1))) { box(this.rng.float(0.45, 0.8), at, b.z > 0 ? 0.25 : -0.25, !!wet && this.rng.chance(wet.high)); return; }
         if (this.rng.chance((near < 7 ? 0.6 : this.hueco ? SALIDA.maquina : (0.14 + (1 - T.ancho) * 0.14) * (wet ? wet.pick : 1)) * (this.seven ? 0.45 : 1))) { pickAndGo(); return; }
@@ -2572,7 +2585,8 @@ export class RugbyMatch extends Match {
             const near = Math.min(99, ...foes.map(dist));
             // Sonó la bocina y va ganando: afuera y se termina.
             if (this.closing(c.team)) { this.punt(c, 0.7, at * 0.35, c.z >= 0 ? 1 : -1); return; }
-            const need = this.chasing(c.team) || (this.endPending && this.score[c.team] <= this.score[other(c.team)]);
+            const ult = this.ultima(c.team), falta = this.score[other(c.team)] - this.score[c.team], need = this.chasing(c.team) || ult || (this.endPending && falta >= 0);
+            if (ult) this.clear = false;
             if (this.clear || (!need && c.num >= 9 && c.x * at < -30 && near > 5 && this.phases === 0 && this.rng.chance((0.1 + T.pie * 0.2) * (this.seven ? 0.15 : 1) * BOOT * (this.wet ? WET.cpu.boot : 1)))) {
                 this.clear = false;
                 this.punt(c, this.rng.float(0.7, 1), at, (c.z >= 0 ? 1 : -1) * (this.back22[c.team] ? this.rng.float(0.05, 0.3) : this.rng.float(0.35, 0.7)));
@@ -2580,7 +2594,7 @@ export class RugbyMatch extends Match {
             }
             const toPosts = Math.hypot(L * at - c.x, c.z);
             if (this.pocket === c.i && this.canDrop(c)) { this.dropGoal(c, clamp(toPosts / 52, 0.3, 0.86) + this.rng.normal(0.065, 0.06)); return; }
-            if (this.phases > 6 && c.num === 9 && Math.abs(c.z) < 14 && c.x * at > L - 34 && c.x * at < L - 8 && near > 3.5 && this.canDrop(c) && this.rng.chance(0.05)) {
+            if (this.phases > 6 && !(ult && (falta < 0 || falta > 3)) && c.num === 9 && Math.abs(c.z) < 14 && c.x * at > L - 34 && c.x * at < L - 8 && near > 3.5 && this.canDrop(c) && this.rng.chance(0.05)) {
                 this.dropGoal(c, clamp(toPosts / 52, 0.3, 0.86) + this.rng.normal(0.065, 0.05));
                 return;
             }
@@ -2831,7 +2845,9 @@ export class RugbyMatch extends Match {
         } else if (this.pt > 0.9) {
             const d = this.score[p.team] - this.score[other(p.team)], late = this.done > 0.89;
             const likely = D < 26 + leg * 26 && Math.abs(p.z) < 28;
-            ch = this.closing(p.team) ? 'tap' : this.seven && !(d < 0 && d >= -3 && late) ? (this.rng.chance(0.7) ? 'tap' : 'touch') : likely && !(late && d < -3) && this.rng.chance(d > 14 ? 0.35 : 0.72) ? 'posts' : this.rng.chance(0.08) ? 'tap' : 'touch';
+            // La última: a los palos si con tres puntos gana, empata o rescata el bonus por perder por poco. Si no alcanza, al line cerca del ingoal.
+            const def = !this.opt.knockout && !this.seven && this.opt.bonus !== 'no' && d <= -8 && d >= -10;
+            ch = this.closing(p.team) ? 'tap' : this.ultima(p.team) ? (likely && ((d <= 0 && d >= -3) || def) ? 'posts' : this.seven ? 'tap' : 'touch') : this.seven && !(d < 0 && d >= -3 && late) ? (this.rng.chance(0.7) ? 'tap' : 'touch') : likely && !(late && d < -3) && this.rng.chance(d > 14 ? 0.35 : 0.72) ? 'posts' : this.rng.chance(0.08) ? 'tap' : 'touch';
         }
         if (ch) {
             if (p.team !== this.human && this.human >= 0) this.say(`Penal de ${this.teams[p.team].name}`, { posts: 'Van a los palos', touch: 'La patean al touch', tap: 'Juegan rápido' }[ch], this.toneFor(p.team));

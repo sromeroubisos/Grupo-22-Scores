@@ -11,7 +11,7 @@ let abierta = false;
 export function entrar(img: HTMLImageElement, ir: () => void) {
     if (abierta) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) { ir(); return; }
-    abierta = true;
+    abierta = true; document.documentElement.dataset.entrada = '';
     // Con el celular parado el juego va acostado: la tapa gira con él mientras crece.
     const gira = matchMedia(SIDEWAYS).matches, r = img.parentElement!.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, W = gira ? vh : vw, H = gira ? vw : vh;
     const fondo = document.createElement('div'), tapa = document.createElement('div');
@@ -34,7 +34,7 @@ export function entrar(img: HTMLImageElement, ir: () => void) {
     fondo.style.zoom = String(fondo.clientWidth / fondo.getBoundingClientRect().width || 1);
 
     const s = Math.max(r.width / W, r.height / H), cx = r.left + r.width / 2 - vw / 2, cy = r.top + r.height / 2 - vh / 2, ix = Math.max(0, (W - r.width / s) / 2), iy = Math.max(0, (H - r.height / s) / 2);
-    const cierra = () => { abierta = false; fondo.remove(); removeEventListener('popstate', cierra); removeEventListener(LISTA, abre); clearTimeout(tope); };
+    const cierra = () => { abierta = false; delete document.documentElement.dataset.entrada; fondo.remove(); removeEventListener('popstate', cierra); removeEventListener(LISTA, abre); clearTimeout(tope); };
     let creci = false, listo = false, abriendo = false;
     const abre = () => {
         listo = true; if (!creci || abriendo) return;
