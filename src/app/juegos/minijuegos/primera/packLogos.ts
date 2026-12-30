@@ -9,8 +9,8 @@ import { CRESTS, TRAER } from '@/features/primera/render/badge';
 import { avisar } from './escudos';
 
 const DB = 'g22-primera-logos', BOX = 'pack', META = 'indice', SIDE = 256;
-/** Cuántos quedan abiertos a la vez: a 256 px, unos 40 MB. El que sale se vuelve a abrir si hace falta. */
-const MAX = 160;
+/** Cuántos quedan abiertos a la vez: a 256 px, 160 son unos 40 MB, y en un celular 64 son 16. El que sale se vuelve a abrir si hace falta. */
+const tope = () => (matchMedia('(pointer: coarse)').matches ? 64 : 160);
 export interface Instalado { nombre: string; equipos: Record<string, string> }
 let puesto: Instalado | null = null, leido: Promise<void> | null = null;
 const vivos = new Set<string>(), yendo = new Map<string, Promise<void>>();
@@ -31,7 +31,7 @@ function traer(id: string): Promise<void> {
         const b = await con<ArrayBuffer>('readonly', (o) => o.get(id)); if (!b || de !== puesto) return;
         const pic = await createImageBitmap(new Blob([b], { type: new Uint8Array(b, 0, 1)[0] === 0x52 ? 'image/webp' : 'image/png' })), c = document.createElement('canvas'); c.width = c.height = SIDE;
         const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(pic, 0, 0, SIDE, SIDE); pic.close(); if (de !== puesto) return;
-        CRESTS.set(id, c); vivos.add(id); if (vivos.size > MAX) { const old = vivos.values().next().value!; vivos.delete(old); CRESTS.delete(old); }
+        CRESTS.set(id, c); vivos.add(id); if (vivos.size > tope()) { const old = vivos.values().next().value!, v = CRESTS.get(old); vivos.delete(old); CRESTS.delete(old); if (v instanceof HTMLCanvasElement) v.width = v.height = 0; }
     })().catch(() => { /* Un logo que no abre: queda el escudo del juego. */ }).finally(() => { yendo.delete(id); });
     yendo.set(id, p); return p;
 }

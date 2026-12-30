@@ -1,3 +1,4 @@
+import type { View } from '@/features/primera/render/figure';
 import type { Frame } from '@/features/primera/render/scene';
 
 /** Los cuadros que se guardan por segundo de juego. */
@@ -7,14 +8,48 @@ const TOPE = POR_SEG * 30;
 /** Con menos que esto no hay nada que volver a ver. */
 const MINIMO = POR_SEG * 3;
 
-/** Los últimos cuadros del partido. Es un anillo: cuando se llena, el nuevo va en el lugar del más viejo y no se corre nada. */
+/** Los números de cada jugador que se guardan, en este orden. */
+const NUMS = ['x', 'z', 'dir', 'vx', 'vz', 'at', 'phase', 'lift', 'side', 'tie', 'how', 'hug', 'fue', 'out'] as const;
+/** Lo que no cambia en todo el partido: se guarda una sola vez por jugador. */
+type Fijo = Omit<View, (typeof NUMS)[number] | 'anim' | 'juez' | 'tag'>;
+/** Un cuadro guardado. `q`: por jugador, a cuál de los fijos corresponde, qué gesto hace y sus números. */
+interface Poco { q: Float32Array; ball: Frame['ball']; n?: [number, number]; juez?: View }
+const ANCHO = NUMS.length + 2;
+/** El aspecto se arma de nuevo en cada cuadro para algunos jugadores: se mira lo que dice y no cuál es. */
+const mismo = (a: View['look'], b: View['look']) => a.skin === b.skin && a.hair === b.hair && a.style === b.style && a.f === b.f;
+
+/**
+ * Los últimos cuadros del partido. Es un anillo: cuando se llena, el nuevo va en el lugar del más viejo y no se corre nada.
+ * Van apretados en listas de números: enteros eran treinta mil objetos que el celular tenía que revisar cada vez que juntaba
+ * la basura, y ahí se trababa. Se vuelven a armar recién cuando alguien pide verlos.
+ */
 export class Cinta {
-    private l: Frame[] = []; private i = 0;
-    mete(f: Frame) { if (this.l.length < TOPE) this.l.push(f); else { this.l[this.i] = f; this.i = (this.i + 1) % TOPE; } }
-    borra() { this.l = []; this.i = 0; }
+    private l: Poco[] = []; private i = 0; private fijos: Fijo[] = []; private de = new Map<number, number>(); private gestos: View['anim'][] = [];
+    /** El lugar de sus datos fijos. Un cambio usa el mismo cuerpo con otro nombre: ahí va uno nuevo. */
+    private fijo(v: View): number {
+        const had = this.de.get(v.i), f = had === undefined ? undefined : this.fijos[had];
+        if (f && f.name === v.name && (f.look === v.look || mismo(f.look, v.look)) && f.slot === v.slot && f.num === v.num && f.dorsal === v.dorsal && f.team === v.team && f.gk === v.gk) return had!;
+        const { i, team, slot, dorsal, num, look, name, gk } = v; this.de.set(i, this.fijos.length); return this.fijos.push({ i, team, slot, dorsal, num, look, name, gk }) - 1;
+    }
+    mete(f: Frame) {
+        // Si el lugar que se pisa es del mismo tamaño, se usa ese.
+        const lleno = this.l.length >= TOPE, viejo = lleno ? this.l[this.i].q : null, largo = f.views.length * ANCHO, q = viejo?.length === largo ? viejo : new Float32Array(largo);
+        f.views.forEach((v, k) => {
+            const o = k * ANCHO; let g = this.gestos.indexOf(v.anim); if (g < 0) g = this.gestos.push(v.anim) - 1;
+            q[o] = this.fijo(v); q[o + 1] = g; for (let j = 0; j < NUMS.length; j++) q[o + 2 + j] = v[NUMS[j]];
+        });
+        const p: Poco = { q, ball: f.ball, n: f.n, juez: f.juez };
+        if (lleno) { this.l[this.i] = p; this.i = (this.i + 1) % TOPE; } else this.l.push(p);
+    }
+    borra() { this.l = []; this.i = 0; this.fijos = []; this.de.clear(); }
     get alcanza() { return this.l.length >= MINIMO; }
+    private arma({ q, ball, n, juez }: Poco): Frame {
+        const views: View[] = [];
+        for (let o = 0; o < q.length; o += ANCHO) { const v = { ...this.fijos[q[o]], anim: this.gestos[q[o + 1]] } as View; for (let j = 0; j < NUMS.length; j++) v[NUMS[j]] = q[o + 2 + j]; views.push(v); }
+        return { views, ball, ...(n && { n }), ...(juez && { juez }) };
+    }
     /** En orden, del más viejo al último. */
-    todo(): Frame[] { return [...this.l.slice(this.i), ...this.l.slice(0, this.i)]; }
+    todo(): Frame[] { return [...this.l.slice(this.i), ...this.l.slice(0, this.i)].map((p) => this.arma(p)); }
 }
 
 /** Lo que se está volviendo a ver: lo mueven los controles y lo dibuja la pantalla del partido. */

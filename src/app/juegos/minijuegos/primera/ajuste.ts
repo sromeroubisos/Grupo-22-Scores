@@ -16,7 +16,8 @@ export class Ajuste {
     cada = 1;
     private l: number[] = []; private sum = 0; private wait = ARRANQUE; private late = 0;
     private n = 0; private mal = 0; private bien = 0; private nada = 0; private bajas: number; private top: Quality;
-    constructor(top: Quality, from?: Ritmo | null) { this.top = top; this.bajas = from?.bajas ?? 0; this.quality = ORDEN[Math.min(orden(top), from ? orden(from.quality) : 2)] ?? top; this.res = Math.min(1, Math.max(0.5, from?.res ?? 1)); }
+    /** En un celular o una tablet, 60 y nada más: a 120 se dibuja el doble, se calienta y al rato se traba. */ private fresco: boolean;
+    constructor(top: Quality, from?: Ritmo | null, fresco = false) { this.fresco = fresco; this.top = top; this.bajas = from?.bajas ?? 0; this.quality = ORDEN[Math.min(orden(top), from ? orden(from.quality) : 2)] ?? top; this.res = Math.min(1, Math.max(0.5, from?.res ?? 1)); }
     /** Pasó un cuadro de `dt` segundos. */
     paso(dt: number) {
         // Un tirón suelto no dice nada del equipo: cargó algo o entró un aviso.
@@ -24,7 +25,7 @@ export class Ajuste {
         if (this.wait > 0) { this.wait -= dt; return; }
         this.l.push(dt * 1000); this.sum += dt; if (this.sum < TANDA) return;
         const l = this.l.sort((a, b) => a - b), ms = l[l.length >> 1], quick = l[Math.floor(l.length / 10)], mean = (this.sum * 1000) / l.length; this.l = []; this.sum = 0;
-        if (this.cada === 1 && quick < 9.5) { this.late = mean > quick * 1.22 ? this.late + 1 : 0; if (this.late >= 2) { this.cada = 2; return; } }
+        if (this.cada === 1 && quick < 9.5) { if (this.fresco) { this.cada = 2; return; } this.late = mean > quick * 1.22 ? this.late + 1 : 0; if (this.late >= 2) { this.cada = 2; return; } }
         this.n++;
         // Todos parejos a 30: es la pantalla, no el equipo.
         const fija = quick > 30 && ms < 36;

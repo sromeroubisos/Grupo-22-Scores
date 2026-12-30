@@ -493,7 +493,7 @@ export class Scene {
     hype = 0; /** Quién festeja: 0 el local, 1 la visita, -1 toda la tribuna. */ goza: 0 | 1 | -1 = -1; private led = false;
     /** Los que miran, dibujados aparte. */ private crowd: Prog;
     private signs: Prog; private signsTex: WebGLTexture; private signsMesh: { g: Group; vao: WebGLVertexArrayObject; n: number; /** Dónde empieza el reflejo en el pasto. */ piso: number }[]; private bright = false; private dusk = false; /** Se está mirando el estadio: no se esconde ninguna tribuna. */ private flying = false; private solo: Place | null = null; private outside: boolean; private board: { vao: WebGLVertexArrayObject; buf: WebGLBuffer; n: number } | null = null; private turf = 1;
-    private names: WebGLTexture; private namesCv = document.createElement('canvas'); private cells = new Map<string, number>();
+    private names: WebGLTexture; private cells = new Map<string, number>();
     private post: Post; private smap: { f: WebGLFramebuffer; t: WebGLTexture; n: number } | null = null; private roofs = new Float32Array(8);
     /** La máscara de sombras, el reflejo del piso mojado y el grano del pasto. */ private cast: Sheet; private mir: Sheet; private grain: WebGLTexture;
     /** Tierra y transpiración de cada uno. */ private wear = new Wear(); private laid = new Laid();
@@ -547,9 +547,9 @@ export class Scene {
         this.lines = this.unaVez(paintLines(m.sport, this.lines2, Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), TIER[opt.quality].lines)));
         this.badge = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.badge); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.generateMipmap(gl.TEXTURE_2D);
         this.nums = this.unaVez(paintNumbers()); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, this.unaVez(paintCrowd(), true)); gl.activeTexture(gl.TEXTURE0);
-        this.namesCv.width = 1024; this.namesCv.height = 1024; this.names = this.texture(this.namesCv, true);
+        this.names = this.pintaNombres();
         const [A, B] = m.teams;
-        this.signsTex = this.unaVez(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])], contrast, TIER[opt.quality].near ? 1 : 0.5));
+        this.signsTex = this.unaVez(paintSigns([[opt.signs?.[0] ?? A.name, A.kit.a], ['G22 SCORES', '#f2f2ee'], [m.sport === 'rugby' ? 'PRIMERA RUGBY' : 'PRIMERA HOCKEY', '#121722'], [opt.signs?.[1] ?? B.name, B.kit.a], ...LEMAS.map(([t, c], i): [string, string] => [opt.lemas?.[i] ?? t, c])], contrast, opt.quality === 'alta' ? 1 : 0.5)); // a media, el doble no se llega a ver y son ocho megas
         this.signsMesh = signGeo(m.sport).map(({ g, v, piso }) => ({ g, piso, ...this.sheet(v) }));
         this.build(m);
     }
@@ -649,16 +649,22 @@ export class Scene {
         this.people.clear(); if (this.skin) gl.deleteTexture(this.skin);
         this.skin = h.skin ? this.texture(h.skin, true) : null; this.crew = new Crew(h.meta); this.human = h;
     }
-    /** En qué celda está el apellido. Se pinta la primera vez que aparece: un cambio trae uno nuevo. */
+    /** En qué celda está el apellido. La primera vez que aparece hay que volver a pintar la lámina: un cambio trae uno nuevo. */
     private nameCell(name: string, fresh: { on: boolean }) {
         const had = this.cells.get(name); if (had) return had;
         if (this.cells.size >= 128) return 0;
-        const n = this.cells.size, g = this.namesCv.getContext('2d')!, t = name.toUpperCase(); let px = 28;
+        const n = this.cells.size + 1; this.cells.set(name, n); fresh.on = true; return n;
+    }
+    /** La lámina de los apellidos. Se pinta entera y el lienzo se suelta: pasa pocas veces por partido y guardarlo eran cuatro megas. */
+    private pintaNombres() {
+        const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!;
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.globalCompositeOperation = 'lighter';
-        const face = () => { g.font = `900 ${px}px Outfit, Arial, sans-serif`; };
-        face(); const wide = g.measureText(t).width; if (wide > 238) { px = Math.max(12, Math.floor((px * 238) / wide)); face(); }
-        const x = (n % 4) * 256 + 128, y = Math.floor(n / 4) * 32 + 17; g.strokeStyle = '#0f0'; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = '#f00'; g.fillText(t, x, y);
-        this.cells.set(name, n + 1); fresh.on = true; return n + 1;
+        for (const [name, cell] of this.cells) {
+            const n = cell - 1, t = name.toUpperCase(); let px = 28; const face = () => { g.font = `900 ${px}px Outfit, Arial, sans-serif`; };
+            face(); const wide = g.measureText(t).width; if (wide > 238) { px = Math.max(12, Math.floor((px * 238) / wide)); face(); }
+            const x = (n % 4) * 256 + 128, y = Math.floor(n / 4) * 32 + 17; g.strokeStyle = '#0f0'; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = '#f00'; g.fillText(t, x, y);
+        }
+        return this.unaVez(c);
     }
     /** La profundidad vista desde la luz, alrededor de la jugada: con eso los cuerpos se hacen sombra entre sí. */
     private shade(n: number, at: { x: number; z: number }, L: number[], draw: (M: M4) => void): M4 | null {
@@ -691,7 +697,8 @@ export class Scene {
         this.bits = this.bits.filter((q) => q.y > 0 && q.t < 0.8);
         for (const q of this.bits) { const m = ident(); move(m, q.x, q.y, q.z); const r = (dry ? 0.02 : 0.011) * (1 - q.t); out.ball.add(scale(m, r, r, r), dry ? [0.16, 0.34, 0.12] : [0.82, 0.92, 1], dry ? 0 : 8); }
     }
-    dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+    /** Suelta la placa y el lienzo en el momento: si no, el teléfono los sigue contando hasta que junta la basura. */
+    dispose() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); this.canvas.width = this.canvas.height = 1; }
 
     /** Dónde se ve un lugar de la cancha, de 0 a 1 en la pantalla. Null si quedó detrás de la cámara. */
     project(x: number, y: number, z: number): [number, number] | null {
@@ -828,7 +835,7 @@ export class Scene {
             if (this.crew) this.wear.put(rig.data, ((rig.n - 1) * HROW + HBONES * 3) * 4, v, rugby);
         }
         if (!replay) this.vive(f, dt);
-        if (fresh.on) { gl.deleteTexture(this.names); this.names = this.texture(this.namesCv, true); }
+        if (fresh.on) { gl.deleteTexture(this.names); this.names = this.pintaNombres(); }
         if (tier.mirror) this.spray(f, replay ? 0 : dt, out, replay ? undefined : cam.blow);
         // Pelota
         const bm = ident(); const hold = rugby ? rig.held : null; const low = Math.max(b.y, rugby ? BALL[1] : 0.06), set = rugby && !hold && b.holder < 0 ? this.laid.spot(line.find((v) => (v.anim === 'fall' && v.hug === 1 && v.at >= LET && v.at < LET + LAY + 0.1) || (v.anim === 'dive' && v.how === APOYA && v.at >= POSADA && v.at < POSADA + LAY + 0.1)), b, low) : null;

@@ -21,7 +21,10 @@ async function work() {
     while (waiting.length) { await quieto(); const i = waiting.findIndex((q) => q.shot === 'busto'); await waiting.splice(Math.max(0, i), 1)[0].run(); }
     busy = false;
 }
-const MAX = 90;
+/** Cuántas quedan guardadas: cada una es casi medio mega. En un celular entran pocas en la pantalla y volver a sacar una es un instante. */
+const tope = () => (matchMedia('(pointer: coarse)').matches ? 24 : 90);
+/** Guarda la foto y suelta en el momento las más viejas: el que la mostraba ya tiene su copia. */
+function guardar(key: string, c: HTMLCanvasElement) { for (const [k, v] of shots) { if (shots.size < tope()) break; shots.delete(k); v.width = v.height = 0; } shots.set(key, c); }
 /** Suelta las fotos y el estudio, justo antes de armar la cancha: en el partido no se usan, y en un teléfono son decenas de megas. Al volver se arman de nuevo. */
 export const soltarFotos = () => { for (const c of shots.values()) c.width = c.height = 0; shots.clear(); for (const [k, q] of studios) { studios.delete(k); q.then((st) => st.suelta(), () => { /* nunca se armó */ }); } };
 async function studio(female: boolean): Promise<Studio> {
@@ -41,8 +44,7 @@ function photo({ sport, female, kit, p, num = 9, giro }: Who, shot: Shot, /** Si
         const c = st.take({ sport, female, kit, look, gk: p.pos === 'AR', num, fue: p.sk.fue / 100, giro }, SIZE[shot][0] * por, SIZE[shot][1] * por, shot);
         // Si el estudio se soltó mientras tanto, la foto salió vacía: no se guarda.
         if (st.lost) throw new Error('estudio suelto');
-        if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
-        shots.set(key, c); return c;
+        guardar(key, c); return c;
     };
     return new Promise((ok, no) => { waiting.push({ shot, run: () => (!quiere || quiere() ? take().then(ok, no) : Promise.resolve(no(new Error('ya no hace falta')))) }); void work(); });
 }
@@ -53,8 +55,8 @@ export function shirtPhoto(p: Shirt, px: number): Promise<HTMLCanvasElement> {
     const take = async () => {
         const again = shots.get(key); if (again) return again;
         const st = await studio(p.female); await new Promise((r) => setTimeout(r, 0));
-        await escudo(p); const c = st.shirt(p, px, px); if (st.lost) throw new Error('estudio suelto'); if (shots.size >= MAX) shots.delete(shots.keys().next().value!);
-        shots.set(key, c); return c;
+        await escudo(p); const c = st.shirt(p, px, px); if (st.lost) throw new Error('estudio suelto');
+        guardar(key, c); return c;
     };
     return new Promise((ok, no) => { waiting.push({ shot: 'ropa', run: () => take().then(ok, no) }); void work(); });
 }

@@ -404,8 +404,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const touchy = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         // Se acomoda en los partidos de verdad: ni en la práctica, ni en el tutorial, ni en el desafío del día, que es igual para todos.
         const tuned = human >= 0 && !practice && !drill && !guide && !late && !debut && !props.mio;
-        const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo())); };
-        const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality), start: Quality = primero.quality;
+        const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo()), touchy); };
+        const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality, null, touchy), start: Quality = primero.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
         const vale = (t: MatchTeam) => { const l = t.players.slice(0, t.tactics.formation === 'seven' ? 7 : STARTERS[sport]); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
         const sube = plus + (props.carrera && human >= 0 ? seArrima(difficulty, vale(human ? B : A), vale(human ? A : B)) : 0);
@@ -421,7 +421,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         try { scene = new Scene(cv, m, { female, calm: still, quality: start, signs: [tr(home.name), tr(away.name)], lemas: LEMAS.map(([t]) => tr(t)) }); } catch { setError(true); return; }
         const badge = insignia, paint = document.createElement('canvas');
         paint.width = paint.height = start === 'baja' ? 512 : 1024;
-        const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, enIdioma(badge), paint.width); scene.setEmblem(paint); };
+        const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, enIdioma(badge), paint.width); scene.setEmblem(paint); /* ya está en la placa */ paint.width = paint.height = 0; };
         const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) { scene.attach(h); stale = true; } }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
         people(start); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp);
         const snd = createSound(); sound.current = snd; snd.mute(wasMuted());
@@ -455,8 +455,8 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         let fit = primero, asked = vid.current.quality, stale = true, drawn = 0, turnOf = 0, /** Si lo que se dibuja es para volver a verlo, va más nítido. */ fino: 'repe' | 'video' | null = null;
         const tune = (dt: number) => {
             const want = vid.current.quality;
-            if (want !== asked) { asked = want; fit = want === 'auto' ? auto() : new Ajuste(want); scene.quality = fit.quality; people(scene.quality); size(); return; }
-            if (want !== 'auto' || document.hidden) return;
+            if (want !== asked) { asked = want; fit = want === 'auto' ? auto() : new Ajuste(want, null, touchy); scene.quality = fit.quality; people(scene.quality); size(); return; }
+            if ((want !== 'auto' && !touchy) || document.hidden) return;
             // Lo medido vale para el partido que viene: en este, la imagen no se toca.
             fit.paso(dt);
         };
