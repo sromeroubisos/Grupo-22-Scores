@@ -16,6 +16,12 @@ const EN: Record<string, string> = {
   'Hoy juegan': 'Today', 'Arrancamos en': 'Starting in', Entretiempo: 'Half-time', ENTRETIEMPO: 'HALF-TIME', Final: 'Full time', FINAL: 'FULL TIME', FINALIZADO: 'FULL TIME',
   'Formación local': 'Home line-up', 'Formación visitante': 'Away line-up', Suplentes: 'Replacements', 'Estadísticas': 'Match stats', Posiciones: 'Standings',
   Goleadores: 'Top scorers', 'Otros partidos': 'Other matches', PJ: 'P', 'A CONFIRMAR': 'TBC', 'EN VIVO': 'LIVE', 'En vivo': 'Live',
+  // placas y datos
+  'En breve arrancamos': 'Starting soon', 'Ahora se viene': 'Coming up', 'Ya empezamos': 'We are live', 'Espacio publicitario': 'Commercial break',
+  'Fin del espacio publicitario': 'End of commercial break', 'Volvemos en minutos': 'Back in a few minutes', 'Ya volvimos': 'We are back',
+  'Evento terminado': 'Event finished', 'Gracias por acompañarnos': 'Thanks for watching',
+  'Mano a mano': 'Head to head', 'Posición': 'Position', Puntos: 'Points', Jugados: 'Played', Ganados: 'Won', Empatados: 'Drawn', Perdidos: 'Lost', Diferencia: 'Difference',
+  'Así llega': 'Season so far', 'Goleador del equipo': 'Team top scorer',
   // zócalos
   'Decisión': 'Decision', 'Árbitro de video': 'Video referee', 'Try convalidado': 'Try awarded', 'No hay try': 'No try', 'Revisando la jugada': 'Checking the play',
   Cambio: 'Substitution', 'Figura del partido': 'Player of the match',

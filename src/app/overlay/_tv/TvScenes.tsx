@@ -7,7 +7,8 @@ import { statShare, type LineupPlayer, type ManualStatRow } from '@/lib/overlay/
 import { countdownView, sameClub, scorerLines, splitPlayer, type TvFamily, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
 import { Brand, Crest, Panel, fit, teamVars, useWord, type TvTeam } from './parts';
 import type { TvStinger } from '@/lib/overlay/tvMotion';
-import { Stinger } from './TvMotion';
+import { cardLook } from '@/lib/overlay/tvSequence';
+import { Backdrop, Burst, Stinger } from './TvMotion';
 import styles from './tv.module.css';
 
 /** Todo lo que puede necesitar una escena. */
@@ -28,6 +29,7 @@ export interface SceneData {
   round: OverlayFeed | null;
   scene: TvScene | null;
   serverNow: number;
+  sport: string;
   /** La forma de la cortina. */
   stinger: TvStinger;
 }
@@ -51,6 +53,13 @@ export function SceneView({ id, data }: { id: TvSceneId; data: SceneData }) {
     case 'jugador': return <PlayerPlate data={data} />;
     case 'rotulo': return <NamePlate data={data} />;
     case 'cortina': return <Wipe data={data} />;
+    case 'datosLocal': return <TeamFacts data={data} side="home" />;
+    case 'datosVisita': return <TeamFacts data={data} side="away" />;
+    case 'duelo': return <Duel data={data} />;
+    case 'placa': return <Card data={data} />;
+    case 'festejo': return <ManualBurst data={data} />;
+    // La secuencia se resuelve antes: acá siempre llega la pantalla que toca.
+    case 'secuencia': return null;
   }
 }
 
@@ -166,6 +175,97 @@ function Lineup({ data, side }: { data: SceneData; side: 'home' | 'away' }) {
         <p className={styles.luBench}><b>{t('Suplentes')}</b>{bench.map((player) => <span key={`${player.number}-${player.name}`}><i>{player.number ?? ''}</i> {player.name}</span>)}</p>
       ) : null}
     </section>
+  );
+}
+
+/* ─── placas y datos de los equipos ─── */
+
+/** «Ya empezamos», publicidad, «Evento terminado»: tapan todo, con su propio fondo. */
+function Card({ data }: { data: SceneData }) {
+  const t = useWord();
+  const title = data.scene?.title;
+  if (!title) return null;
+  const look = cardLook(title);
+  return (
+    <>
+      <div className={styles.cardBack}><Backdrop kind={look.backdrop} home={data.home} away={data.away} logo={data.logo} /></div>
+      <div className={`${styles.show} ${styles.card}`}>
+        <Brand src={data.logo} className={styles.cardLogo} />
+        <b className={styles.cardTitle} style={{ '--fit': Math.min(1, 15 / t(title).length) } as CSSProperties}>{t(title)}</b>
+        <i className={styles.cardLine} />
+        {data.scene?.subtitle || data.title ? <span className={styles.cardSub}>{data.scene?.subtitle || data.title}</span> : null}
+        {look.clubs ? (
+          <div className={styles.cardClubs}>
+            {(['home', 'away'] as const).map((side) => <span key={side} data-side={side}><Crest src={data[side].logo} name={data[side].name} className={styles.cardCrest} /><b style={fit(data[side].name, 18)}>{data[side].name}</b></span>)}
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function ManualBurst({ data }: { data: SceneData }) {
+  const t = useWord();
+  const { scene } = data;
+  return scene?.title ? <Burst word={t(scene.title)} team={data[scene.team ?? 'home']} sport={data.sport} /> : null;
+}
+
+/** La fila de la tabla de un club, si el torneo la tiene. */
+export const standingOf = (table: OverlayFeed | null, name: string) => table?.table?.rows.find((row) => sameClub(row.name, name)) ?? null;
+
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+
+function TeamFacts({ data, side }: { data: SceneData; side: 'home' | 'away' }) {
+  const t = useWord();
+  const team = data[side];
+  const row = standingOf(data.table, team.name);
+  if (!row) return null;
+  const best = data.leaders?.leaders?.rows.find((leader) => sameClub(leader.club, team.name)) ?? null;
+  const facts: Array<[string, string]> = [['Puntos', String(row.points)], ['Jugados', String(row.played)], ['Ganados', String(row.won)], ['Empatados', String(row.drawn)], ['Perdidos', String(row.lost)], ['Diferencia', signed(row.diff)]];
+  return (
+    <section className={`${styles.lineup} ${styles.facts}`} style={teamVars(team.color)}>
+      <header className={styles.luHead}>
+        <Crest src={team.logo} name={team.name} className={styles.luCrest} />
+        <div>
+          <span className={styles.luKicker}>{[t('Así llega'), row.group].filter(Boolean).join(' · ')}</span>
+          <b className={styles.luName} style={fit(team.name, 18)}>{team.name}</b>
+        </div>
+      </header>
+      <div className={styles.factBody}>
+        <div className={styles.factPos}><b>{row.position}º</b><span>{t('Posición')}</span></div>
+        <ul>{facts.map(([label, value], index) => <li key={label} style={order(index)}><b>{value}</b><span>{t(label)}</span></li>)}</ul>
+      </div>
+      {best ? <p className={`${styles.luBench} ${styles.factBest}`}><b>{t('Goleador del equipo')}</b><span>{best.name} · {best.value} {data.leaders?.leaders?.unit}</span></p> : null}
+    </section>
+  );
+}
+
+function Duel({ data }: { data: SceneData }) {
+  const t = useWord();
+  const home = standingOf(data.table, data.home.name);
+  const away = standingOf(data.table, data.away.name);
+  if (!home || !away) return null;
+  // En la posición gana el número más chico.
+  const rows = [
+    { label: 'Posición', home: `${home.position}º`, away: `${away.position}º`, edge: away.position - home.position },
+    { label: 'Puntos', home: String(home.points), away: String(away.points), edge: home.points - away.points },
+    { label: 'Ganados', home: String(home.won), away: String(away.won), edge: home.won - away.won },
+    { label: 'Perdidos', home: String(home.lost), away: String(away.lost), edge: away.lost - home.lost },
+    { label: 'Diferencia', home: signed(home.diff), away: signed(away.diff), edge: home.diff - away.diff },
+  ];
+  return (
+    <Panel title={t('Mano a mano')} subtitle={data.table?.title ?? ''} logo={data.logo} wide>
+      <div className={styles.stHead}>
+        {(['home', 'away'] as const).map((side) => (
+          <div key={side} data-side={side} style={teamVars(data[side].color)}><Crest src={data[side].logo} name={data[side].name} className={styles.stCrest} /><span style={fit(data[side].name, 14)}>{data[side].name}</span></div>
+        ))}
+      </div>
+      <ol className={`${styles.stRows} ${styles.duel}`}>
+        {rows.map((row, index) => (
+          <li key={row.label} style={order(index)}><b data-best={row.edge > 0 ? '' : undefined}>{row.home}</b><span>{t(row.label)}</span><b data-best={row.edge < 0 ? '' : undefined}>{row.away}</b></li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 
@@ -375,6 +475,6 @@ function NamePlate({ data }: { data: SceneData }) {
 /** Tapa toda la pantalla y se va: el momento de cambiar de cámara. */
 function Wipe({ data }: { data: SceneData }) {
   return (
-    <Stinger kind={data.stinger} home={data.home} away={data.away} logo={data.logo} slow />
+    <Stinger kind={data.stinger} home={data.home} away={data.away} logo={data.logo} sport={data.sport} slow />
   );
 }

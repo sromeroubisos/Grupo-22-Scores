@@ -16,3 +16,5 @@
 .auto input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--c-green); }
 .auto span { display: flex; flex-direction: column; gap: 2px; }
 .auto small { font-size: 13px; color: var(--c-dim); line-height: 1.35; }
+.steps { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding-left: 12px; border: 1px solid var(--c-line); border-radius: 10px; }

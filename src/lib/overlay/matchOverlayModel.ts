@@ -498,6 +498,9 @@ const ANNOUNCED: Record<string, { title: string; tone: 'score' | 'yellow' | 'red
   point: { title: 'PUNTO', tone: 'score' },
 };
 
+/** El rótulo de un tipo de tanto: `penalty_try` → TRY PENAL. */
+export const announcedTitle = (type: string): string | null => ANNOUNCED[type]?.title ?? null;
+
 export interface OverlayPlate {
   key: string;
   title: string;

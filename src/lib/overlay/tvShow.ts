@@ -12,6 +12,7 @@
  * el overlay.
  */
 import type { OverlayEvent, OverlaySide } from './matchOverlayModel.ts';
+import { readSteps, stepsSeconds, type TvStep } from './tvSequence.ts';
 import { isGoalKickAttemptEvent, isGoalKickMade } from '../matchEventStats.ts';
 
 /* ─── familias ─── */
@@ -64,7 +65,8 @@ export function readFamily(raw: unknown): TvFamily {
 export type TvSceneId =
   | 'presentacion' | 'local' | 'visita' | 'cuenta'
   | 'tmo' | 'cambio' | 'jugador' | 'rotulo' | 'cortina'
-  | 'estadisticas' | 'tabla' | 'goleadores' | 'fecha' | 'entretiempo' | 'final';
+  | 'estadisticas' | 'tabla' | 'goleadores' | 'fecha' | 'entretiempo' | 'final'
+  | 'datosLocal' | 'datosVisita' | 'duelo' | 'placa' | 'festejo' | 'secuencia';
 
 export interface TvSceneDef {
   id: TvSceneId;
@@ -92,6 +94,12 @@ export const TV_SCENES: readonly TvSceneDef[] = [
   { id: 'fecha', label: 'Otros partidos', seconds: 15, layout: 'plena', needs: 'torneo' },
   { id: 'entretiempo', label: 'Entretiempo', seconds: 0, layout: 'plena' },
   { id: 'final', label: 'Final', seconds: 0, layout: 'plena' },
+  { id: 'datosLocal', label: 'Datos del local', seconds: 10, layout: 'plena', needs: 'torneo' },
+  { id: 'datosVisita', label: 'Datos del visitante', seconds: 10, layout: 'plena', needs: 'torneo' },
+  { id: 'duelo', label: 'Mano a mano', seconds: 12, layout: 'plena', needs: 'torneo' },
+  { id: 'placa', label: 'Placa', seconds: 6, layout: 'plena' },
+  { id: 'festejo', label: 'Tanto', seconds: 3, layout: 'cortina' },
+  { id: 'secuencia', label: 'Secuencia', seconds: 0, layout: 'plena' },
 ];
 
 const SCENE_BY_ID = new Map(TV_SCENES.map((scene) => [scene.id, scene]));
@@ -112,6 +120,8 @@ export interface TvScene {
   subtitle: string;
   /** TMO: revisando, a favor o en contra. */
   tone: TvTone;
+  /** Solo en `secuencia`: las pantallas que van una atrás de la otra. */
+  steps?: TvStep[];
 }
 
 export interface TvAuto {
@@ -155,16 +165,19 @@ function readScene(raw: unknown, at: string | null): TvScene | null {
   const stamp = at ?? (typeof source.at === 'string' && Number.isFinite(Date.parse(source.at)) ? source.at : null);
   if (!def || !stamp) return null;
   const seconds = readSeconds(source.seconds, def.seconds);
+  const steps = def.id === 'secuencia' ? readSteps(source.steps) : [];
+  if (def.id === 'secuencia' && !steps.length) return null;
   return {
     id: def.id,
     at: stamp,
     // Una cuenta sin tiempo no cuenta nada: 5 minutos. La cortina dura siempre lo mismo.
-    seconds: def.id === 'cortina' ? def.seconds : def.id === 'cuenta' ? seconds || 300 : seconds,
+    seconds: def.id === 'cortina' || def.id === 'festejo' ? def.seconds : steps.length ? stepsSeconds(steps) : def.id === 'cuenta' ? seconds || 300 : seconds,
     team: source.team === 'home' || source.team === 'away' ? source.team : null,
     kicker: clip(source.kicker, 40),
     title: clip(source.title, 60),
     subtitle: clip(source.subtitle, 80),
     tone: source.tone === 'si' || source.tone === 'no' ? source.tone : 'espera',
+    ...(steps.length ? { steps } : null),
   };
 }
 
@@ -237,7 +250,7 @@ export type TvAvailable = Partial<Record<TvSceneId, boolean>>;
 
 /** Los programas: qué rota en cada momento y cuántos segundos. `null` = solo el marcador. */
 const PROGRAMS: Record<Exclude<TvMoment, 'juego'>, Array<[TvSceneId | null, number]>> = {
-  previa: [['presentacion', 14], ['local', 15], ['visita', 15], ['tabla', 14], ['goleadores', 12], [null, 12]],
+  previa: [['presentacion', 14], ['datosLocal', 10], ['datosVisita', 10], ['duelo', 12], ['local', 15], ['visita', 15], ['tabla', 14], ['goleadores', 12], [null, 12]],
   entretiempo: [['entretiempo', 16], ['estadisticas', 15], ['fecha', 14], ['tabla', 14], ['goleadores', 12], [null, 10]],
   final: [['final', 20], ['estadisticas', 15], ['tabla', 14], ['fecha', 14], [null, 10]],
 };

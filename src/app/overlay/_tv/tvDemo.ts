@@ -92,6 +92,8 @@ const DEMO_TEXT: Partial<Record<TvSceneId, Partial<TvScene>>> = {
   rotulo: { title: 'Lucía Fernández', subtitle: 'Relato', kicker: 'En vivo' },
   tmo: { team: 'home', tone: 'espera' },
   cuenta: { seconds: 300 },
+  placa: { title: 'Ahora se viene' },
+  festejo: { team: 'home', title: 'TRY' },
 };
 
 export function demoScene(id: TvSceneId, nowMs: number, extra: Partial<TvScene> = {}): TvScene {

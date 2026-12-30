@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import type { OverlayEvent } from './matchOverlayModel.ts';
 import { applyManualPatch, defaultManualState, readManualState, type ManualScoreState } from './manualOverlay.ts';
-import { readBackdrop, readTransition, stingerFor } from './tvMotion.ts';
+import { sequenceScene, TV_CARDS, TV_SEQUENCES, readSteps, stepsSeconds } from './tvSequence.ts';
+import { burstsFor, isOvalBall, readBackdrop, readTransition, stingerFor } from './tvMotion.ts';
 import {
   autoScene,
   countdownView,
@@ -175,4 +176,30 @@ test('cada diseño tiene su transición, se puede elegir otra o ninguna', () => 
   assert.equal(readTransition('cualquiera'), 'auto');
   assert.equal(readBackdrop('luces'), 'luces');
   assert.equal(readBackdrop('verde'), null);
+});
+
+test('una secuencia pasa sola de pantalla, saltea lo que no tiene datos y termina', () => {
+  const { steps } = TV_SEQUENCES.find((item) => item.id === 'equipos')!;
+  const { tv } = patch(defaultManualState('marcador'), { tv: { air: { id: 'secuencia', steps } } });
+  assert.equal(tv.scene?.seconds, stepsSeconds(steps));
+  const all = { datosLocal: true, datosVisita: true, duelo: true };
+  const at = (seconds: number, has: Record<string, boolean> = all) => sequenceScene(tv.scene!, has, NOW + seconds * 1000)?.id ?? null;
+  assert.deepEqual([at(0), at(9), at(17), at(27)], ['datosLocal', 'datosVisita', 'duelo', null]);
+  assert.deepEqual([at(0, { duelo: true }), at(11, { duelo: true })], ['duelo', null]);
+  assert.equal(at(0, {}), null);
+});
+
+test('la secuencia guardada se sanea: ni pasos desconocidos, ni una adentro de otra, ni vacía', () => {
+  assert.deepEqual(readSteps([{ id: 'tabla', seconds: 9999 }, { id: 'secuencia' }, { id: 'placa' }, { id: 'placa', title: ' Hola ', seconds: 1 }, null]),
+    [{ id: 'tabla', seconds: 60, title: '' }, { id: 'placa', seconds: 3, title: 'Hola' }]);
+  assert.equal(patch(defaultManualState('marcador'), { tv: { air: { id: 'secuencia', steps: [] } } }).tv.scene, null);
+  for (const item of TV_SEQUENCES) assert.deepEqual(readSteps(item.steps), item.steps);
+  const titles = new Set(TV_CARDS.map((card) => card.title));
+  for (const step of TV_SEQUENCES.flatMap((item) => item.steps)) if (step.id === 'placa') assert.ok(titles.has(step.title));
+});
+
+test('los tantos a pantalla completa y la pelota dependen del deporte', () => {
+  assert.ok(burstsFor('grandes', 'try') && burstsFor('grandes', 'goal') && burstsFor('grandes', 'point_3'));
+  assert.ok(!burstsFor('grandes', 'conversion') && burstsFor('todos', 'conversion') && !burstsFor('no', 'try'));
+  assert.ok(isOvalBall('rugby') && !isOvalBall('futbol') && !isOvalBall('hockey'));
 });

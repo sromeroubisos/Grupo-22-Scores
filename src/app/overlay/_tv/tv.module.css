@@ -943,6 +943,36 @@
 
 .stage[data-cut] .fullAnchor[data-leaving] .show, .stage[data-cut] .fullAnchor[data-leaving] .panel, .stage[data-cut] .fullAnchor[data-leaving] .lineup { animation: none; }
 
+/* ─── placas y datos de los equipos ─── */
+
+.cardBack { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; }
+.fullAnchor[data-leaving] .cardBack { animation: fade 460ms linear both; }
+.stage[data-cut] .fullAnchor[data-leaving] .cardBack { animation: none; }
+@keyframes fade { to { opacity: 0; } }
+.stage .card { position: relative; width: 1760px; padding: 0; text-align: center; color: #fff; text-shadow: 0 6px 34px rgba(0, 0, 0, 0.6); }
+.cardLogo { max-width: 380px; height: 120px; margin-bottom: 34px; object-fit: contain; animation: rise 520ms var(--out) both; }
+.cardTitle { font-family: var(--ov-head); font-weight: 800; font-size: calc(250px * var(--fit, 1) * var(--ov-head-size, 1)); line-height: 1.02; text-transform: uppercase; white-space: nowrap; animation: rise 620ms 90ms var(--out) both; }
+.cardLine { width: 520px; height: 12px; margin: 22px 0 26px; background: linear-gradient(90deg, var(--home) 50%, var(--away) 50%); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); animation: grow 620ms 260ms var(--out) both; }
+.cardSub { font-size: 42px; animation: rise 520ms 320ms var(--out) both; }
+.cardClubs { display: flex; align-items: center; justify-content: center; margin-top: 56px; }
+.cardClubs span { display: flex; align-items: center; gap: 28px; width: 780px; margin: 0 24px; }
+.cardClubs span[data-side='home'] { flex-direction: row-reverse; animation: fromLeft 620ms 380ms var(--out) both; }
+.cardClubs span[data-side='away'] { animation: fromRight 620ms 380ms var(--out) both; }
+.cardClubs b { font-family: var(--ov-head); font-weight: 800; font-size: calc(76px * var(--fit, 1) * var(--ov-head-size, 1)); text-transform: uppercase; white-space: nowrap; }
+.cardCrest { width: 170px; height: 170px; object-fit: contain; }
+
+.factBody { display: flex; align-items: center; padding: 34px 46px; }
+.factPos { flex: none; width: 320px; text-align: center; animation: pop 620ms 200ms var(--out) both; }
+.factPos b { display: block; font-family: var(--ov-score); font-weight: var(--ov-score-weight); font-size: calc(230px * var(--ov-score-size, 1)); line-height: 1; }
+.factPos span, .factBody li span { font-size: 28px; color: var(--dim); }
+.factBody ul { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.factBody li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 10px; background: var(--track); border-radius: var(--round); animation: rise 460ms var(--out) calc(280ms + var(--i) * 60ms) both; }
+.factBody li b { font-family: var(--ov-num); font-weight: var(--ov-num-weight); font-size: calc(76px * var(--ov-num-size, 1)); }
+.stage .factBest, .stage .factBest b { font-size: 34px; }
+.stRows.duel li { grid-template-columns: 1fr 340px 1fr; height: 88px; }
+.stRows.duel li > b { font-size: calc(66px * var(--ov-num-size, 1)); }
+.stRows.duel li > span { font-size: 34px; }
+
 /* ─── sin cámara: el resultado grande hace de marcador ─── */
 
 .stage[data-live] .fullAnchor { z-index: 2; }

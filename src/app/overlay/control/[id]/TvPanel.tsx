@@ -1,7 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
-import type { ManualScoreState } from '@/lib/overlay/manualOverlay';
+import { useEffect, useId, useState } from 'react';
+import { SCORING, type ManualScoreState } from '@/lib/overlay/manualOverlay';
+import { announcedTitle } from '@/lib/overlay/matchOverlayModel';
+import { MAX_STEPS, STEP_SCENES, TV_CARDS, TV_SEQUENCES, readSteps, stepsSeconds, type TvStep } from '@/lib/overlay/tvSequence';
 import { countdownView, liveScene, sceneDef, type TvAuto, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
 import { TournamentPicker } from '../../_builder/Pickers';
 import base from './control.module.css';
@@ -17,13 +19,14 @@ type AirFields = Partial<Omit<TvScene, 'id' | 'at'>>;
 
 const GROUPS: Array<{ label: string; scenes: TvSceneId[] }> = [
   { label: 'Previa', scenes: ['presentacion', 'local', 'visita'] },
+  { label: 'Los equipos', scenes: ['datosLocal', 'datosVisita', 'duelo'] },
   { label: 'Datos', scenes: ['estadisticas', 'tabla', 'goleadores', 'fecha'] },
   { label: 'Cierre', scenes: ['cortina', 'entretiempo', 'final'] },
 ];
 
 const AUTO: Array<{ key: keyof TvAuto; label: string; hint: string }> = [
   { key: 'anuncios', label: 'Tantos y tarjetas', hint: 'Una placa con el jugador cada vez que cargás uno.' },
-  { key: 'previa', label: 'Previa', hint: 'Con el partido en «Previa», rotan presentación, formaciones y tabla.' },
+  { key: 'previa', label: 'Previa', hint: 'Con el partido en «Previa», rotan presentación, datos de los equipos, formaciones y tabla.' },
   { key: 'entretiempo', label: 'Entretiempo', hint: 'Con el período en HT, rotan resultado, estadísticas y tabla.' },
   { key: 'final', label: 'Final', hint: 'Con el partido en «Final», rotan resultado, estadísticas y tabla.' },
   { key: 'otros', label: 'Otros partidos', hint: 'Avisa cuando suma alguien en otro partido de la fecha.' },
@@ -77,6 +80,9 @@ export default function TvPanel({ state, serverNow, onAir, onAuto, onTournament 
         </div>
       ))}
 
+      <SequenceDesk live={live?.id === 'secuencia' ? live : null} air={air} stop={() => onAir('stop')} />
+      <CardDesk live={live?.id === 'placa' ? live : null} air={air} stop={() => onAir('stop')} />
+      <BurstDesk state={state} air={air} />
       <TmoDesk state={state} live={live?.id === 'tmo' ? live : null} air={air} />
       <PlayerDesk state={state} air={air} />
       <TextDesk air={air} />
@@ -212,5 +218,101 @@ function TextDesk({ air }: { air: Air }) {
         </div>
       </div>
     </>
+  );
+}
+
+const clock = (seconds: number) => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`);
+const stepName = (step: TvStep) => (step.id === 'placa' ? step.title : sceneDef(step.id).label);
+const OWN_KEY = 'g22-overlay-secuencia';
+
+/** Varias pantallas seguidas con un toque: las de siempre, o una armada acá. */
+function SequenceDesk({ live, air, stop }: { live: TvScene | null; air: Air; stop: () => void }) {
+  const [own, setOwn] = useState<TvStep[]>([]);
+  const [pick, setPick] = useState('datosLocal');
+  const [seconds, setSeconds] = useState('8');
+  useEffect(() => {
+    try { setOwn(readSteps(JSON.parse(window.localStorage.getItem(OWN_KEY) ?? '[]'))); } catch { /* sin acceso: se arma de nuevo */ }
+  }, []);
+  const save = (steps: TvStep[]) => {
+    setOwn(steps);
+    try { window.localStorage.setItem(OWN_KEY, JSON.stringify(steps)); } catch { /* queda solo en esta pantalla */ }
+  };
+  const running = (steps: TvStep[]) => Boolean(live) && JSON.stringify(live?.steps) === JSON.stringify(steps);
+  const add = () => {
+    const card = pick.startsWith('placa:') ? pick.slice(6) : '';
+    save([...own, ...readSteps([{ id: card ? 'placa' : pick, seconds: Number(seconds) || 8, title: card }])]);
+  };
+  const fullList = own.length >= MAX_STEPS;
+  return (
+    <div className={styles.group}>
+      <h3>Secuencias</h3>
+      <p className={base.muted}>Un toque y salen una atrás de la otra. Lo que no tenga datos se saltea.</p>
+      <div className={styles.scenes}>
+        {TV_SEQUENCES.map((item) => (
+          <button key={item.id} type="button" aria-pressed={running(item.steps)} onClick={() => (running(item.steps) ? stop() : air('secuencia', { steps: item.steps }))}>
+            <b>{item.label}</b><small>{item.hint}</small><small>Hasta {clock(stepsSeconds(item.steps))}</small>
+          </button>
+        ))}
+      </div>
+      <h3>Armá la tuya</h3>
+      {own.length ? (
+        <ol className={styles.steps}>
+          {own.map((step, index) => (
+            <li key={`${index}-${step.id}`}><span>{index + 1}. {stepName(step)} · {step.seconds} s</span><button type="button" aria-label={`Quitar ${stepName(step)}`} onClick={() => save(own.filter((_, at) => at !== index))}>Quitar</button></li>
+          ))}
+        </ol>
+      ) : null}
+      <div className={base.pair}>
+        <label className={base.field}>
+          <span>Pantalla</span>
+          <select value={pick} onChange={(event) => setPick(event.target.value)}>
+            {STEP_SCENES.filter((id) => id !== 'placa').map((id) => <option key={id} value={id}>{sceneDef(id).label}</option>)}
+            {TV_CARDS.map((card) => <option key={card.title} value={`placa:${card.title}`}>Placa: {card.title}</option>)}
+          </select>
+        </label>
+        <label className={base.field}><span>Segundos (3 a 60)</span><input value={seconds} inputMode="numeric" onChange={(event) => setSeconds(event.target.value)} /></label>
+      </div>
+      <div className={styles.scenes}>
+        <button type="button" disabled={fullList} onClick={add}><b>{fullList ? `Hasta ${MAX_STEPS} pantallas` : 'Agregar'}</b></button>
+        <button type="button" disabled={!own.length} aria-pressed={running(own)} onClick={() => (running(own) ? stop() : air('secuencia', { steps: own }))}><b>{own.length ? `Mandar la mía (${clock(stepsSeconds(own))})` : 'Agregá una pantalla para mandarla'}</b></button>
+      </div>
+    </div>
+  );
+}
+
+function CardDesk({ live, air, stop }: { live: TvScene | null; air: Air; stop: () => void }) {
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  return (
+    <div className={styles.group}>
+      <h3>Placas a pantalla completa</h3>
+      <div className={styles.scenes}>
+        {TV_CARDS.map((card) => (
+          <button key={card.title} type="button" aria-pressed={live?.title === card.title} onClick={() => (live?.title === card.title ? stop() : air('placa', { title: card.title, seconds: card.seconds }))}>
+            <b>{card.title}</b><small>{card.seconds ? `${card.seconds} s` : 'Hasta que la saques'}</small>
+          </button>
+        ))}
+      </div>
+      <div className={base.pair}>
+        <label className={base.field}><span>Otro texto</span><input value={title} maxLength={60} placeholder="Ej. Tercer tiempo" onChange={(event) => setTitle(event.target.value)} /></label>
+        <label className={base.field}><span>Debajo</span><input value={subtitle} maxLength={80} onChange={(event) => setSubtitle(event.target.value)} /></label>
+      </div>
+      <button type="button" disabled={!title.trim()} onClick={() => air('placa', { title: title.trim(), subtitle: subtitle.trim(), seconds: 0 })}>{title.trim() ? 'Mandar placa' : 'Escribí el texto para mandarla'}</button>
+    </div>
+  );
+}
+
+/** La palabra del tanto a pantalla completa, sin sumar puntos: para repetir el momento. */
+function BurstDesk({ state, air }: { state: ManualScoreState; air: Air }) {
+  const [side, setSide] = useState<Side>('home');
+  return (
+    <div className={styles.group}>
+      <h3>Tanto a pantalla completa</h3>
+      <p className={base.muted}>Solo la animación: no suma puntos.</p>
+      <SideSegment state={state} value={side} onChange={setSide} />
+      <div className={styles.scenes}>
+        {SCORING[state.sport].map((button) => <button key={button.type} type="button" onClick={() => air('festejo', { team: side, title: announcedTitle(button.type) ?? button.label.toUpperCase() })}><b>{button.label}</b></button>)}
+      </div>
+    </div>
   );
 }

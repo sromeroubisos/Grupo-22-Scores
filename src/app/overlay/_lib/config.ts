@@ -10,7 +10,7 @@ import {
   type OverlayPlan,
 } from '@/lib/overlay/overlayPlan';
 import { readTvLang, type TvLang } from '@/lib/overlay/tvWords';
-import { readBackdrop, readTransition, type TvBackdrop, type TvTransition } from '@/lib/overlay/tvMotion';
+import { readBackdrop, readBursts, readTransition, type TvBackdrop, type TvBursts, type TvTransition } from '@/lib/overlay/tvMotion';
 import { ROLE_DEFAULTS, TV_ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type FontRole, type OverlayFonts, type RoleFont } from './fonts';
 
 /**
@@ -55,6 +55,8 @@ export interface OverlayConfig {
   backdrop: TvBackdrop | null;
   /** `transicion=`: cómo se pasa de una pantalla plena a otra. */
   transition: TvTransition;
+  /** `tantos=`: cuáles salen a pantalla completa (grandes, todos, no). */
+  bursts: TvBursts;
   background: string | null;
   demo: boolean;
   /** Ciclo aparecer/desaparecer: segundos visible y oculto. null = siempre visible. */
@@ -176,6 +178,7 @@ export function parseOverlayConfig(
     lang: readTvLang(first(params.idioma)),
     backdrop: readBackdrop(first(params.fondo)),
     transition: readTransition(first(params.transicion)),
+    bursts: readBursts(first(params.tantos)),
     nameMode: first(params.nombres) === 'siglas' ? 'siglas' : first(params.nombres) === 'completo' ? 'completo' : 'auto',
     background: BACKGROUNDS[first(params.fondo)] ?? null,
     // `prueba=real` (solo en local) dibuja el partido de verdad: no es muestra.
