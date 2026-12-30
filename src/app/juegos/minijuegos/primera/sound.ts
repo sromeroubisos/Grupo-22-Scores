@@ -1,7 +1,7 @@
 import type { Sfx } from '@/features/primera/match/core';
 
 /** Sonido del partido: hinchada, silbato y golpes grabados (public/juegos/primera/sonidos). Lo que no cargó suena sintetizado. */
-export interface Sound { start(): void; play(s: Sfx, /** Con cuánta fuerza, de 0 a 1. Solo cambia los golpes. */ v?: number): void; crowd(v: number): void; mute(on: boolean): void; /** Lo que se está oyendo, para el video de la jugada. `null` si todavía no hay sonido. */ pista(): { track: MediaStreamTrack; soltar(): void } | null; stop(): void }
+export interface Sound { start(): void; play(s: Sfx, /** Con cuánta fuerza, de 0 a 1. Solo cambia los golpes. */ v?: number): void; crowd(/** Cuánto se oye la tribuna, de 0 a 1. Por debajo de 0 se va callando. */ v: number, clasico?: boolean): void; mute(on: boolean): void; /** Lo que se está oyendo, para el video de la jugada. `null` si todavía no hay sonido. */ pista(): { track: MediaStreamTrack; soltar(): void } | null; stop(): void }
 
 const DIR = '/juegos/primera/sonidos/', NAMES = ['cancha', 'aliento', 'aplauso', 'festejo', 'festejo2', 'uh', 'uh2', 'silbato', 'final', 'golpe1', 'golpe2', 'golpe3', 'caida1', 'patada1', 'patada2', 'patada3', 'palo1', 'palo2', 'palo3'];
 export const SOUND_FILES = NAMES.map((n) => `${DIR}${n}.mp3`);
@@ -75,11 +75,12 @@ export function createSound(): Sound {
             else if (s === 'ooh') { if (!clip(['uh', 'uh2'], 0.5, 0.03)) hiss(480, 1.1, 0.7, 0.2); }
             else if (s === 'horn') { tone('sawtooth', 220, 218, 0.9, 0.12); tone('sawtooth', 277, 275, 0.9, 0.1); } else if (s === 'post') { tone('triangle', 1250, 1180, 0.5, 0.35); }
         },
-        crowd(v) {
+        crowd(v, clasico) {
             if (!ctx) return;
-            bed.gain.setTargetAtTime(0.3 + v * 0.7, ctx.currentTime, 0.3);
-            // Cada tanto la tribuna alienta.
-            if (!muted && ctx.currentTime > chant) { clip(['aliento'], 0.4); chant = ctx.currentTime + 35 + Math.random() * 30; }
+            bed.gain.setTargetAtTime(Math.max(0.015, 0.3 + v * 0.7), ctx.currentTime, 0.3);
+            // Callada, no arranca un canto. En un clásico alienta más seguido y más fuerte.
+            if (v < 0) { chant = Math.max(chant, ctx.currentTime + 5); return; }
+            if (!muted && ctx.currentTime > chant) { clip(['aliento'], clasico ? 0.6 : 0.4); chant = ctx.currentTime + (clasico ? 16 : 35) + Math.random() * (clasico ? 14 : 30); }
         },
         mute(on) { muted = on; if (ctx) out.gain.value = on ? 0 : 0.6; },
         pista() { if (!ctx) return null; try { const d = ctx.createMediaStreamDestination(), o = out; o.connect(d); return { track: d.stream.getAudioTracks()[0], soltar: () => { try { o.disconnect(d); } catch { /* ya se cerró */ } } }; } catch { return null; } },
