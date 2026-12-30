@@ -14,6 +14,7 @@ import { setOnboardingStorageStatus } from '@/lib/onboardingStatus';
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { juegoEnPantalla } from '@/lib/juegoEnPantalla';
+import CargaJuego from './CargaJuego';
 import styles from './ConditionalLayout.module.css';
 
 interface ConditionalLayoutProps {
@@ -120,8 +121,8 @@ export default function ConditionalLayout({ children }: ConditionalLayoutProps) 
     if (primera) {
         return (
             <SportProvider>
-                <div className={styles.primera} data-juego={primera} data-idioma-propio="">
-                    <p aria-hidden="true" translate="no">{primera}</p>
+                <div data-juego={primera} data-idioma-propio="">
+                    <CargaJuego nombre={primera} />
                     {children}
                 </div>
             </SportProvider>

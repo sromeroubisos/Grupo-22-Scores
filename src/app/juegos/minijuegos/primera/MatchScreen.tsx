@@ -25,6 +25,7 @@ import { Ajuste, arranque, conPiso, densidad, nitidez } from './ajuste';
 import { quieto } from './paso';
 import { keepLean, keepResult, leanOf, quedaChica, resumenDe } from './ritmo';
 import { corta, DURA, entrada } from '@/features/primera/render/entrada';
+import { tribuna } from '@/features/primera/render/ambiente';
 import { createSound, keepMuted, wasMuted, type Sound } from './sound';
 import { Crest, Radio, SIDEWAYS, useBack } from './ui';
 import Vestuario from './Vestuario';
@@ -72,7 +73,7 @@ export interface MatchProps {
     /** Hay que jugarlo entero: no se puede simular lo que falta. */ manual?: boolean;
     /** El partido tutorial: explica todo, aunque las ayudas estén apagadas, y no se puede simular. */ debut?: boolean; /** Dejar el tutorial para siempre, desde adentro. */ onSkip?: () => void;
     sport: Sport; home: MatchTeam; away: MatchTeam; human: Side | -1; /** «Tu jugador»: del lado de `human` se maneja solo a este. `entra`: arranca de suplente y pisa la cancha a ese minuto. */ mio?: { id: string; entra?: number; /** Lo que le pidieron para este partido. */ metas?: Meta[] }; /** El lado que se dirige desde el banco. Va con `human` en -1: juega la máquina y vos das las órdenes. */ dirige?: Side; difficulty: Difficulty; seconds: number; seed: number;
-    knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; /** Liga o copa: cada una con su marcador. Sin el dato, un partido suelto. */ torneo?: Torneo; onEnd: (r: MatchResult) => void; onQuit: () => void;
+    knockout?: boolean; /** Cuánto vale el try, si no es 5. */ tryPts?: 3 | 4 | 5; /** Qué bonus da la tabla, si no es por cuatro tries. */ bonus?: MatchOptions['bonus']; /** Cómo está el tiempo. Sin el dato, seco. */ weather?: 'seco' | 'lluvia'; female: boolean; title?: string; /** El de la competencia, para el medio de la cancha. */ emblem?: Emblem; /** Liga o copa: cada una con su marcador. Sin el dato, un partido suelto. */ torneo?: Torneo; onEnd: (r: MatchResult) => void; onQuit: () => void;
     /** Qué pasa si abandonás. Se lee antes de confirmar. */ quitNote?: string;
     /** Nombre del ejercicio. En la práctica no hay reloj ni resultado, y salir no cuesta nada. */ practice?: string;
     /** La jugada que se repite. */ drill?: Practice; /** Con la práctica de los palos: unas patadas contadas y se termina. */ serie?: Serie;
@@ -285,7 +286,7 @@ function Pedido({ m, mio, seg }: { m: Match; mio: { id: string; entra?: number; 
     const c = llevaDe(m, mio.id), l = mio.metas ?? [];
     return <p className={s.pedido}><b>Tu puntaje <Nota v={Math.round(notaVivo(c, l, seg, mio.entra) * 10) / 10} /></b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
 }
-type Extra = Match & { mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; stage: number; t: number; go?: number } | null };
+type Extra = Match & { mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; kind?: 'conv' | 'pen'; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -404,7 +405,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
         const vale = (t: MatchTeam) => { const l = t.players.slice(0, t.tactics.formation === 'seven' ? 7 : STARTERS[sport]); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
         const sube = plus + (props.carrera && human >= 0 ? seArrima(difficulty, vale(human ? B : A), vale(human ? A : B)) : 0);
-        const antes = props.desde.copia, lados: [MatchTeam, MatchTeam] = vuelve0 && antes ? antes.equipos : [sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B], opt: MatchOptions = vuelve0 && antes ? antes.opt : { seed, seconds, difficulty, human, ...(props.mio && human >= 0 ? { mio: { team: human as Side, id: props.mio.id } } : {}), coach: dirige, knockout, tryPts, practice: drill, serie: props.serie, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined };
+        const antes = props.desde.copia, lados: [MatchTeam, MatchTeam] = vuelve0 && antes ? antes.equipos : [sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B], opt: MatchOptions = vuelve0 && antes ? antes.opt : { seed, seconds, difficulty, human, ...(props.mio && human >= 0 ? { mio: { team: human as Side, id: props.mio.id } } : {}), coach: dirige, knockout, tryPts, bonus: props.bonus, practice: drill, serie: props.serie, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined };
         // En desarrollo se arma dos veces: cada armado sale de la copia, que no se mueve.
         const m = (vuelve0 && retomar(antes)) || createMatch(sport, lados[0], lados[1], opt);
         if (!vuelve0 && props.mio?.entra) { (m as Extra).entraEn?.(props.mio.entra); m.sfx.length = 0; }
@@ -419,7 +420,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const stamp = () => { const g = paint.getContext('2d'); if (!g || dead) return; drawEmblem(g, enIdioma(badge), paint.width); scene.setEmblem(paint); /* ya está en la placa */ paint.width = paint.height = 0; };
         const people = (q: Quality) => { loadHuman(female ? 'f' : 'm', BODY[q]).then((h) => { if (!dead) { scene.attach(h); stale = true; } }).catch(() => { /* sin los modelos se juega con los cuerpos dibujados */ }); };
         people(start); void document.fonts.load('900 40px Outfit').catch(() => {}).then(stamp);
-        const snd = createSound(); sound.current = snd; snd.mute(wasMuted());
+        const snd = createSound(), derby = props.clasico ?? esClasico(props.sport, props.home.id, props.away.id), pulso = tribuna(derby), campo = sport === 'rugby' ? 50 : 45.7; sound.current = snd; snd.mute(wasMuted());
         const input = emptyInput(), rec: Frame[] = [], guarda = practice || drill || guide || debut ? null : new Cinta(); cinta.current = guarda;
         // Primeros pasos: qué hay que haber hecho para pasar al siguiente.
         let done = 0, from = { x: 0, z: 0, tackles: 0, score: 0, poss: 0 };
@@ -683,9 +684,13 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
             // En pausa la imagen no cambia: se redibuja cada tanto, por si llegó un cuerpo o cambiaste la cámara. Detrás de la presentación, eso le deja el equipo a las fotos.
             if (paused.current && !stale && now - drawn < 250) return;
             stale = false; drawn = now;
-            scene.hype += ((m.cam === 'joy' || (rp && goza >= 0) || m.notice?.text === 'Try' || m.notice?.text === 'Gol' ? 1 : 0.18) - scene.hype) * Math.min(1, dt * 3);
-            snd.crowd(scene.hype);
             // Festeja la hinchada del que anotó, en vivo y en la repetición.
+            const vivo = m as Extra, pk = vivo.placeKick, anoto = m.scores.at(-1)?.team ?? -1, ataca = vivo.poss === 1 ? 1 : 0, late = pulso({
+                fiesta: m.cam === 'joy' || (!!rp && goza >= 0) || m.notice?.text === 'Try' || m.notice?.text === 'Gol', goza: rp ? goza : anoto, dif: m.score[0] - m.score[1], minuto: m.over ? 0 : (m.clock / m.whole) * 80, tantos: m.scores.length,
+                avance: m.phase === 'play' ? (m.ball.x * m.att(ataca)) / campo : 0, ataca, patea: !rp && pk && pk.stage < 3 ? { team: pk.team, vale: pk.kind === 'conv' ? 2 : 3 } : null,
+            }, paused.current ? 0 : dt);
+            scene.hype += (late.hype - scene.hype) * Math.min(1, dt * 3);
+            snd.crowd(late.voz, derby);
             scene.goza = rp ? goza : m.fiesta || /^(Try|Try penal|Gol)$/.test(m.notice?.text ?? '') ? m.scores.at(-1)?.team ?? -1 : -1;
             if (entrando.current >= 0) { const q = entrada(entrando.current, snap(m), sport === 'rugby' ? 36 : 29, cv.clientWidth / Math.max(1, cv.clientHeight)); scene.draw(q.frame, { mode: 'tv', at: null, shake: 0, id: 'tv', zoom: 1, attack: 1, tight: false, fly: q.fly }, [], time, paused.current ? 0 : dt, true); return; }
             const live = cuadro(), k = Math.min(1, acc / DT), mix = (a: number, b: number) => a + (b - a) * k;

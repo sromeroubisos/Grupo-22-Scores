@@ -1,0 +1,46 @@
+/* Los colores son los del menú de cada juego (primera/game.module.css): el juego aparece fundido encima.
+   Las medidas van en vmin: valen lo mismo con el celular parado o acostado. Solo se mueven transform y opacity. */
+.carga {
+    --claro: #2a9a58; --oscuro: #0e4527;
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.4vmin;
+    background: radial-gradient(ellipse at 50% 42%, #1c4a33, transparent 62%), linear-gradient(#0e2219, #06100c 46%) #06100c;
+    color: #ffffff;
+}
+.carga[data-deporte='hockey'] {
+    --claro: #2f7de0; --oscuro: #0d3570;
+    background: radial-gradient(ellipse at 50% 42%, #1a3f70, transparent 62%), linear-gradient(#0c2038, #050d18 46%) #050d18;
+}
+.escudo { width: auto; height: min(46vmin, 300px); overflow: visible; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); animation: llega .6s cubic-bezier(.2, 1.2, .4, 1) backwards; }
+.escudo g { transform-box: fill-box; transform-origin: center; }
+.nombre { margin: 0; color: #ffffff; font: 900 min(8.6vmin, 54px)/1 Outfit, system-ui, sans-serif; letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; animation: sube .5s .12s ease-out backwards; }
+.nombre b { color: #ffe14d; font-weight: 900; }
+.barra { position: relative; overflow: hidden; width: min(40vmin, 240px); height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); animation: sube .5s .24s ease-out backwards; }
+.barra::after { content: ''; position: absolute; inset: 0 60% 0 0; border-radius: inherit; background: #ffe14d; animation: corre 1.15s ease-in-out infinite; }
+.vuelo { animation: vuela 2s cubic-bezier(.3, .55, .5, 1) infinite; }
+.giro { animation: gira 2s linear infinite; }
+.bocha { animation: entra 2s infinite; }
+.escudo .palo { transform-origin: 100% 0; animation: pega 2s infinite; }
+.brillo { animation: brilla 2.6s .5s ease-in-out infinite; }
+
+@keyframes llega { from { opacity: 0; transform: scale(.72); } }
+@keyframes sube { from { opacity: 0; transform: translateY(14px); } }
+@keyframes corre { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* La patada: sale grande de abajo, pasa entre los palos y se va chiquita. */
+@keyframes vuela { 0% { transform: translate(-46px, 124px) scale(1.5); } 55% { transform: translate(0, 0) scale(1); opacity: 1; } 78% { transform: translate(9px, -30px) scale(.5); opacity: 1; } 90%, 100% { transform: translate(11px, -36px) scale(.4); opacity: 0; } }
+@keyframes gira { to { transform: rotate(720deg); } }
+@keyframes entra { 0%, 30% { transform: translate(-16px, 52px) scale(1.15); } 52% { transform: translate(14px, -20px) scale(.72); } 60%, 84% { transform: translate(14px, 24px) scale(.72); opacity: 1; } 94%, 100% { transform: translate(14px, 24px) scale(.72); opacity: 0; } }
+@keyframes pega { 0%, 8% { transform: rotate(0); } 22% { transform: rotate(-34deg); } 32% { transform: rotate(6deg); } 46% { transform: rotate(26deg); } 74%, 100% { transform: rotate(0); } }
+@keyframes brilla { 0%, 30% { transform: translateX(0) skewX(-18deg); } 75%, 100% { transform: translateX(330px) skewX(-18deg); } }
+
+/* Con el juego ya a la vista, abajo no queda nada andando. */
+:global(html[data-juego-listo]) .carga > * { display: none; }
+
+/* En el celular parado el juego se dibuja girado: la carga también. Misma condición y mismo giro que `.page`. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+    .carga { inset: 0 auto auto 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: top left; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .carga *, .barra::after { animation: none; }
+    .barra::after { inset: 0; opacity: .5; }
+}

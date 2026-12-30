@@ -25,7 +25,9 @@ export type Jugado = [hs: number, as: number, ht: number, at: number, w?: 0 | 1]
 export interface Total { pj: number; tit: number; tries: number; pts: number; tackles: number; metros: number; /** Suma de los puntajes. */ nota: number }
 export interface Temporada extends Total { year: number; club: string; div: Escalon; /** Salió campeón con esa división. */ campeon?: true; /** Y ganó el Veco Villegas. */ veco?: true }
 /** Lo que le dejó el último partido, para contarlo una vez. */
-export interface Ultimo { rival: string; mio: number; suyo: number; nota: number | null; rol: Rol; dif: number; /** Subió o bajó de división, o ganó un punto de valoración. */ paso?: 1 | -1; ovr?: number; /** Perdió un punto de valoración. */ baja?: number; /** Lo que le habían pedido, y si lo hizo. */ metas?: Meta[]; fuera?: number; campeon?: true; /** Se cerró la lista del Mundial M20: en qué puesto quedó, o cero si no estaba. */ corte?: number }
+export interface Ultimo { rival: string; mio: number; suyo: number; nota: number | null; rol: Rol; dif: number; /** Subió o bajó de división, o ganó un punto de valoración. */ paso?: 1 | -1; ovr?: number; /** Perdió un punto de valoración. */ baja?: number; /** Lo que le habían pedido, y si lo hizo. */ metas?: Meta[]; fuera?: number; campeon?: true; /** El que pelea por su puesto y qué puntaje sacó, si jugó. */ el?: { name: string; nota: number }; /** Le ganó el puesto, o lo perdió. */ puesto?: 1 | -1; /** Se cerró la lista del Mundial M20: en qué puesto quedó, o cero si no estaba. */ corte?: number }
+/** El que pelea por el mismo puesto. `de`: en qué año, club y división. `v`: cuánto confía en él el entrenador. */
+export interface Pelea { de: string; v: number; /** Partidos y suma de puntajes. */ pj: number; s: number }
 /** La ventana del seleccionado, cuando termina el torneo. */
 export interface Llamado { mayor: boolean; rivales: string[]; k: number }
 export interface Yo {
@@ -35,7 +37,7 @@ export interface Yo {
     /** Lo que lleva juntado para el próximo punto. */ prog: number; /** Qué entrena de más. */ foco: SkillKey | null;
     /** Partidos en esta división, y fechas que le faltan para volver. */ en: number; fuera: number;
     mios: Record<string, Jugado>; /** Lo que hizo en cada partido de su club: tries, puntos y los números, en el orden de `HECHOS`. */ hechos?: Record<string, number[]>; t: Total; hist: Temporada[]; caps: number; juv: number; sel?: Llamado | null; /** Salió campeón con la M19 y juega el Veco Villegas: cuántas fechas van. */ veco?: { k: number }; ult?: Ultimo; /** Está con la franquicia: `club` es la franquicia, y esto, lo que dejó en su club. */ casa?: { club: string; div: Escalon; conf: number };
-    /** Colgó los botines. */ fin?: true; /** Hay un partido empezado. */ vivo?: true;
+    /** El que pelea por su puesto. */ riv?: Pelea; /** Colgó los botines. */ fin?: true; /** Hay un partido empezado. */ vivo?: true;
 }
 export const TITULAR = 50, SUBE = 80, BAJA = 10, EDAD = 18, RETIRO = 40, DESDE = 30;
 /** Cuánto menos que la Primera vale cada división, y cuántos partidos hay que jugar antes de que lo suban. */
@@ -107,7 +109,17 @@ export const ganoVeco = (y: Yo) => !!y.veco && vecoDe(y)?.campeon === y.club;
 export interface Cita { h: string; a: string; /** Dónde se guarda. */ clave: string; ko: boolean; etapa: 'fecha' | 'semi' | 'final' | 'veco' | 'juvenil' | 'seleccion'; n: number; de: number; rol: Rol }
 /** Lo que tiene que valer para que lo suban a la división de arriba. */
 export const hace = (y: Yo) => Math.round(nivel(y, y.club, Math.min(3, y.div + 1) as Escalon)) - 6;
-export const rolDe = (y: Yo): Rol => (y.fuera > 0 ? 'afuera' : y.conf >= TITULAR ? 'titular' : 'suplente');
+const enPelea = (y: Yo) => `${y.year}:${y.club}:${y.div}`;
+const peleaDe = (y: Yo): Pelea => (y.riv?.de === enPelea(y) ? y.riv : { de: enPelea(y), v: TITULAR, pj: 0, s: 0 });
+/** Con cuánta confianza arranca de titular: la que el entrenador le tiene al otro. En la selección no pelea con él. */
+export const marca = (y: Yo): number => (y.sel ? TITULAR : Math.round(peleaDe(y).v));
+/** El que juega en su puesto cuando él no está. */
+export function peleaCon(y: Yo): { p: Player; v: number; prom: number | null } | null {
+    if (y.fin) return null;
+    const t = base(y, { h: y.club, a: y.club, clave: '', ko: false, etapa: 'fecha', n: 1, de: 1, rol: 'titular' }, y.club), k = lugar(t, y.p, 'titular'), q = peleaDe(y);
+    return k === undefined ? null : { p: t.players[k], v: marca(y), prom: q.pj ? q.s / q.pj : null };
+}
+export const rolDe = (y: Yo): Rol => (y.fuera > 0 ? 'afuera' : y.conf >= marca(y) ? 'titular' : 'suplente');
 export function proxima(y: Yo): Cita | null {
     if (y.fin) return null;
     const v = citaVeco(y); if (v) return v;
@@ -159,17 +171,22 @@ function base(y: Yo, q: Cita, id: string): MatchTeam {
     const sem = `yo:${y.seed}:${y.year}:${id}:${y.div}`, l = genericSquad('rugby', sem, nivel(y, id, y.div), c.gender, form, countryOf(c.id, c.group)).slice(0, 23);
     return { ...t, players: y.div ? l : l.map((p, i) => ({ ...p, age: 18 + (hashSeed(`${sem}:${i}`) % 2) })) };
 }
-/** Lo pone en su lugar: de titular, por el más flojo de su puesto; de suplente, por el del banco que más se le parece. */
+/** Qué lugar le toca: de titular, el del más flojo de su puesto; de suplente, el del banco que más se le parece. */
+function lugar(t: MatchTeam, p: Player, rol: 'titular' | 'suplente'): number | undefined {
+    const l = t.players, slots = slotsOf('rugby', t.tactics.formation), n = slots.length;
+    const lugares = l.map((_, i) => i).filter((i) => (rol === 'titular' ? i < n && slots[i].pos === p.pos : i >= n)), flojo = (i: number) => (rol === 'titular' ? ovrAt(l[i], p.pos) : (l[i].pos === p.pos ? -1000 : 0) - ovrAt(l[i], p.pos));
+    return lugares.sort((a, b) => flojo(a) - flojo(b) || a - b)[0];
+}
+/** Lo pone en su lugar. Si arranca de titular, el que le pelea el puesto va al banco. */
 function conEl(t: MatchTeam, p: Player, rol: Rol): MatchTeam {
     if (rol === 'afuera') return t;
-    const l = t.players.slice(), slots = slotsOf('rugby', t.tactics.formation), n = slots.length, yo = { ...p, energy: 100, inj: 0 };
-    const lugares = l.map((_, i) => i).filter((i) => (rol === 'titular' ? i < n && slots[i].pos === p.pos : i >= n)), flojo = (i: number) => (rol === 'titular' ? ovrAt(l[i], p.pos) : (l[i].pos === p.pos ? -1000 : 0) - ovrAt(l[i], p.pos));
-    const k = lugares.sort((a, b) => flojo(a) - flojo(b) || a - b)[0]; if (k === undefined) return t;
-    l[k] = yo; return { ...t, players: l };
+    const k = lugar(t, p, rol); if (k === undefined) return t;
+    const l = t.players.slice(), otro = l[k], b = rol === 'titular' ? lugar(t, p, 'suplente') : undefined; l[k] = { ...p, energy: 100, inj: 0 }; if (b !== undefined) l[b] = otro;
+    return { ...t, players: l };
 }
 /** El equipo de un club en una división, como se ve en los menús. Con `el`, lo pone en su lugar si es el suyo; si está lesionado, igual figura. */
 export function equipoDe(y: Yo, id: string, div: Escalon, el = false): MatchTeam {
-    const t = base({ ...y, div }, { h: id, a: id, clave: '', ko: false, etapa: 'fecha', n: 1, de: 1, rol: 'titular' }, id); return el && id === y.club && div === y.div && !y.fin ? conEl(t, y.p, y.conf >= TITULAR ? 'titular' : 'suplente') : t;
+    const t = base({ ...y, div }, { h: id, a: id, clave: '', ko: false, etapa: 'fecha', n: 1, de: 1, rol: 'titular' }, id); return el && id === y.club && div === y.div && !y.fin ? conEl(t, y.p, y.conf >= marca(y) ? 'titular' : 'suplente') : t;
 }
 /** Los dos equipos de esa fecha, con él adentro, y de qué lado está. */
 export function equipos(y: Yo, q: Cita): { home: MatchTeam; away: MatchTeam; lado: 0 | 1 } {
@@ -258,6 +275,13 @@ export function cerrar(y: Yo, r?: Hecho): Yo {
         // Y jugando mal, empeora. Lo que se simula no le saca nada: ahí no fue su culpa.
         if (de && nota < FLOJO) { n.prog -= (4.6 / Math.max(10, fechas(y).length)) * ((FLOJO - nota) / 2) * (0.55 + 0.45 * mins); while (n.prog <= -1) { n.prog++; lift(n.p, -1); } if (ovr(n.p) < was) u.baja = ovr(n.p); }
     }
+    // El otro también suma o resta: juega entero si él no arrancó, y un rato si lo sacaron.
+    const con = sel ? null : peleaCon(y);
+    if (con) {
+        const pe = peleaDe(y), rato = q.rol !== 'titular' ? 1 : r?.q ? clamp(1 - mins, 0, 1) : 0; let v = pe.v, { pj, s } = pe;
+        if (rato > 0.12) { const suya = Math.round(clamp(azar(y, 'pelea', q.clave).normal(5.8 + (ovr(con.p) - vale) * 0.06 + (gano ? 0.3 : 0), 0.8, 3.5, 8.5), 1, 10) * 10) / 10; v += (suya - 5.8) * 5 * rato; pj++; s = Math.round((s + suya) * 10) / 10; u.el = { name: nameOf(con.p), nota: suya }; }
+        n.riv = { de: pe.de, v: clamp(v + (TITULAR - v) * 0.2, 40, 62), pj, s };
+    }
     n.fuera = Math.max(0, n.fuera - 1); const cae = (r?.lesion ? rng.int(1, 4) : 0) + (r?.fechas ?? 0); if (cae) { n.fuera += cae; u.fuera = n.fuera; }
     if (sel) n.sel = { ...n.sel!, k: n.sel!.k + 1 }; else if (q.etapa === 'veco') { n.veco = { k: y.veco!.k + 1 }; if (ganoVeco(n)) u.campeon = true; } else {
         n.k++;
@@ -266,6 +290,8 @@ export function cerrar(y: Yo, r?: Hecho): Yo {
             const d = n.div; if (d < 3 && n.conf >= SUBE && n.en >= ANTES && ovr(n.p) >= hace(n)) { n.div = (d + 1) as Escalon; n.conf = 42; n.en = 0; u.paso = 1; }
             else if (d > 0 && !n.casa && n.conf <= BAJA && n.en >= ANTES && !(d === 1 && n.p.age > 19)) { n.div = (d - 1) as Escalon; n.conf = 55; n.en = 0; u.paso = -1; }
         }
+        // Quién se quedó con el puesto, si los dos siguen en la misma división.
+        if (con && n.div === y.div && nota !== null) { const era = y.conf >= marca(y), es = n.conf >= marca(n); if (era !== es) { u.puesto = es ? 1 : -1; u.el ??= { name: nameOf(con.p), nota: 0 }; } }
         n.ult = u; cierraTorneo(n); if (n.k >= fechas(n).length && llave(n)?.campeon === n.club) u.campeon = true;
     }
     n.ult = u; return n;
@@ -326,7 +352,7 @@ export const conPais = (y: Yo, from: string): Yo => (eligePais(y) ? { ...y, p: {
 /** Si lo guardado se puede seguir jugando. */
 export function soundYo(y: unknown): y is Yo {
     const q = y as Yo; if (!q || typeof q !== 'object' || q.v !== 1 || !q.p || !q.p.sk || !q.p.look || !q.t || !q.mios || !Array.isArray(q.hist)) return false;
-    return [q.seed, q.year, q.k, q.conf, q.prog, q.en, q.fuera, q.caps, q.juv, q.p.age, ...Object.values(q.t), ...SKILL_KEYS.map((k) => q.p.sk[k])].every(Number.isFinite) && [0, 1, 2, 3].includes(q.div) && (!q.casa || (!!findClub('rugby', q.casa.club) && !!ligaDe(q.casa.club) && [0, 1, 2, 3].includes(q.casa.div) && Number.isFinite(q.casa.conf))) && !!findClub('rugby', q.club) && !!ligaDe(q.club) && (!q.veco || Number.isFinite(q.veco.k)) && (!q.sel || (Array.isArray(q.sel.rivales) && q.sel.rivales.every((id) => !!findClub('rugby', id))));
+    return [q.seed, q.year, q.k, q.conf, q.prog, q.en, q.fuera, q.caps, q.juv, q.p.age, ...Object.values(q.t), ...SKILL_KEYS.map((k) => q.p.sk[k])].every(Number.isFinite) && [0, 1, 2, 3].includes(q.div) && (!q.casa || (!!findClub('rugby', q.casa.club) && !!ligaDe(q.casa.club) && [0, 1, 2, 3].includes(q.casa.div) && Number.isFinite(q.casa.conf))) && !!findClub('rugby', q.club) && !!ligaDe(q.club) && (!q.veco || Number.isFinite(q.veco.k)) && (!q.riv || [q.riv.v, q.riv.pj, q.riv.s].every(Number.isFinite)) && (!q.sel || (Array.isArray(q.sel.rivales) && q.sel.rivales.every((id) => !!findClub('rugby', id))));
 }
 /** Todo lo que lleva jugado, con el año en curso. */
 export const total = (y: Yo): Total => [...y.hist, y.t].reduce<Total>((a, b) => ({ pj: a.pj + b.pj, tit: a.tit + b.tit, tries: a.tries + b.tries, pts: a.pts + b.pts, tackles: a.tackles + b.tackles, metros: a.metros + b.metros, nota: a.nota + b.nota }), NADA);

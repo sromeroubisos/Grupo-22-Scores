@@ -13,7 +13,10 @@ import { winnerOf, type Result } from './league.ts';
 import type { Pack } from './packs.ts';
 
 /** Lo último que se le ganó. */
-export interface Riv { /** La semana más nueva que se ganó. */ week: number; /** Contra quién y cómo salió, primero lo tuyo. */ vs: string; r: [number, number]; /** Los premios de la temporada `n`. */ n: number; paid: number; /** Los tres para elegir, mientras no se eligió, y de qué sobre son. */ p?: Player[]; pack?: Pack; /** El que firmó. */ got?: string }
+export interface Riv { /** La semana más nueva que se ganó. */ week: number; /** Contra quién y cómo salió, primero lo tuyo. */ vs: string; r: [number, number]; /** Los premios de la temporada `n`. */ n: number; paid: number; /** Los tres para elegir, mientras no se eligió, y de qué sobre son. */ p?: Player[]; pack?: Pack; /** El que firmó. */ got?: string; /** Semanas seguidas ganándole. */ racha?: number; /** A quiénes les ganó alguna vez. */ won?: string[] }
+
+/** Cada cuántas semanas seguidas hay un sobre. */
+export const RACHA = 3;
 
 /** Cuántas semanas por temporada dejan un jugador: entre todas, menos gente que un sobre. Las demás se juegan por gusto. */
 export const RIVAL_PRIZES = 4;
@@ -60,11 +63,19 @@ function trio(c: Career, week: number): { p: Player[]; pack: Pack } {
     const l = openPack(d, pack).ut!.open!.cards.filter((p) => !p.leg), p = l.filter((q, i) => l.findIndex((x) => x.pos === q.pos) === i);
     return { pack, p: [...p, ...l.filter((q) => !p.includes(q))].slice(0, 3).map((q, i) => ({ ...q, id: `riv-${i}` })) };
 }
+/** Cuántas semanas seguidas lleva. Se corta si pasa una semana entera sin ganarle. */
+export const rachaDe = (c: Career, week: number): number => (c.riv && week - c.riv.week <= 1 ? c.riv.racha ?? 1 : 0);
+/** Si ganarle esta semana dejó el sobre de la racha. */
+export const rachaPaga = (c: Career, week: number): boolean => c.riv?.week === week && rachaDe(c, week) % RACHA === 0;
+/** A cuántos distintos les ganó, y cuántos hay. Las partidas de antes solo recuerdan al último. */
+const vencidos = (c: Career): string[] => c.riv?.won ?? (c.riv ? [rivalId(c, c.riv.week)] : []);
+export const rivalTally = (c: Career): [number, number] => [vencidos(c).length, rivalsFor(c.sport, c.gender).length];
 /** Terminó el partido, jugado a mano. Perder o repetirlo no cambia nada. */
 export function endRival(prev: Career, week: number, r: Result): Career {
     if (!rivalOn(prev) || winnerOf(r) !== ME || rivalPending(prev) || (prev.riv && week <= prev.riv.week)) return prev;
     const c = copy(prev), mine = r.h === ME, free = !prizeBlock(prev, week);
-    c.riv = { week, vs: clubOf(prev, rivalId(prev, week)).name, r: mine ? [r.hs, r.as] : [r.as, r.hs], n: c.season, paid: paidIn(prev) + Number(free), ...(free ? trio(prev, week) : {}) };
+    c.riv = { week, vs: clubOf(prev, rivalId(prev, week)).name, r: mine ? [r.hs, r.as] : [r.as, r.hs], n: c.season, paid: paidIn(prev) + Number(free), racha: (prev.riv && week === prev.riv.week + 1 ? prev.riv.racha ?? 1 : 0) + 1, won: [...new Set([...vencidos(prev), rivalId(prev, week)])], ...(free ? trio(prev, week) : {}) };
+    if (rachaPaga(c, week)) gift(c, 'oro', 'por ganarle tres semanas seguidas al Rival de la semana');
     return c;
 }
 /** Los que se ofrecen: quedan fijos hasta elegir, salvo que uno haya llegado por otro lado. */

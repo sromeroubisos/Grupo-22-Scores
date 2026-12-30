@@ -8,6 +8,10 @@
     /* Los párrafos del sitio traen su propio gris: acá heredan. */
     --color-text-secondary: currentcolor;
     color: var(--ink); color-scheme: dark; font-family: var(--font-primary, 'Outfit'), system-ui, sans-serif; }
+/* Aparece fundido sobre la pantalla de carga. Si se entró con la tapa que se abre, no hace falta. */
+.page { transition: opacity .45s ease-out; }
+:global(html[data-entrada]) .page { transition: none; }
+@media (prefers-reduced-motion: reduce) { .page { transition: none; } }
 /* En el celular se juega siempre acostado: si está parado, el juego entero se dibuja girado. Es la misma
    condición que SIDEWAYS en MatchScreen, que da vuelta los toques de la palanca. */
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
