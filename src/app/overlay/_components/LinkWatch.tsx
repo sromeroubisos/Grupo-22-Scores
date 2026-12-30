@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { fetchLive } from '../_lib/fetchLive';
 import type { LinkGate } from '../_lib/linkGate';
 import type { BrandPosition } from '@/lib/overlay/overlayPlan';
 import { linkAirPath } from '@/lib/overlay/overlayLinks';
@@ -11,7 +13,8 @@ import styles from './linkNotice.module.css';
  *
  * Con un enlace guardado, pregunta al servidor cada medio minuto mientras OBS
  * lo tiene abierto:
- *   - si el dueño lo EDITÓ, se recarga con la configuración nueva (misma URL en OBS);
+ *   - si el dueño lo EDITÓ, toma la configuración nueva sin recargar (el reloj y lo
+ *     que está al aire siguen); si en unos segundos no la tomó, recarga;
  *   - si venció, apaga el gráfico y muestra el aviso; si después lo renuevan, vuelve;
  *   - si lo borraron, el aviso de enlace inexistente.
  * Si la consulta falla (sin red), sigue al aire y reintenta: un corte no apaga
@@ -19,6 +22,8 @@ import styles from './linkNotice.module.css';
  */
 
 const POLL_MS = 30_000;
+/** Cuánto se espera el cambio sin recargar. */
+const SOFT_MS = 6_000;
 
 /** El lienzo para el que están medidos los overlays (px de diseño). */
 const CANVAS_W = 1920;
@@ -56,6 +61,7 @@ export default function LinkWatch({ gate, brand = 'arriba-der', children }: { ga
   useFitCanvas();
   const token = gate.status === 'ok' ? gate.token : null;
   const path = gate.status === 'ok' ? gate.path ?? null : null;
+  const router = useRouter();
   const [gone, setGone] = useState<'vencido' | 'inexistente' | null>(null);
 
   useEffect(() => {
@@ -64,7 +70,7 @@ export default function LinkWatch({ gate, brand = 'arriba-der', children }: { ga
     let timer = 0;
     const check = async () => {
       try {
-        const response = await fetch(`/api/overlay/enlaces/estado?t=${encodeURIComponent(token)}`, { cache: 'no-store' });
+        const response = await fetchLive(`/api/overlay/enlaces/estado?t=${encodeURIComponent(token)}`);
         if (cancelled) return;
         if (response.status === 404) {
           setGone('inexistente');
@@ -72,7 +78,10 @@ export default function LinkWatch({ gate, brand = 'arriba-der', children }: { ga
           const body = (await response.json().catch(() => null)) as { expiresAt?: string; path?: string } | null;
           if (cancelled) return;
           if (body?.path && path && body.path !== path) {
-            window.location.replace(linkAirPath(body.path, token));
+            const target = linkAirPath(body.path, token);
+            // Al llegar la configuración nueva cambia `path`, este efecto se rehace y el plan B se cancela.
+            timer = window.setTimeout(() => window.location.replace(target), SOFT_MS);
+            router.replace(target, { scroll: false });
             return;
           }
           if (body?.expiresAt) setGone(Date.parse(body.expiresAt) > Date.now() ? null : 'vencido');
@@ -84,7 +93,7 @@ export default function LinkWatch({ gate, brand = 'arriba-der', children }: { ga
     };
     timer = window.setTimeout(() => void check(), POLL_MS);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [token, path]);
+  }, [token, path, router]);
 
   if (gate.status !== 'ok') return <LinkNotice status={gate.status} />;
   if (gone) return <LinkNotice status={gone} />;

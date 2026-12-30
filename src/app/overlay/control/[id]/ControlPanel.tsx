@@ -11,6 +11,7 @@ import {
   manualElapsed,
   readManualState,
   resolveLinkedScore,
+  newEventId,
   type HeadlineItem,
   type ManualHeadlineState,
   type ManualKind,
@@ -26,6 +27,8 @@ import SponsorsPanel, { type UploadedLogo } from './SponsorsPanel';
 import { g22ScoreOf, type G22Score } from '../../_components/g22Score';
 import styles from './control.module.css';
 import { linkAirPath, linkStatus } from '@/lib/overlay/overlayLinks';
+import { syncServerClock, type ServerSync } from '@/lib/overlay/serverClock';
+import { fetchLive } from '../../_lib/fetchLive';
 import { CONVERSION_SECONDS, SHOT_LABEL, SHOT_TIMES, shotView } from '@/lib/overlay/shotClock';
 
 
@@ -36,15 +39,45 @@ type PanelLink = { path: string; token: string; expiresAt: string };
  * (`#clave=…`, que no viaja al servidor ni queda en logs) y se recuerda en este
  * navegador para no tener que pegarla de nuevo.
  *
- * Cada botón manda el cambio al instante; los textos, recién al apretar
- * «Guardar» o Enter (DraftInput). El panel relee el estado cada dos segundos:
- * si dos personas lo manejan a la vez, ven lo mismo.
+ * Cada botón manda el cambio al instante, con la hora en que se tocó: lo que el
+ * panel muestra es lo que queda guardado, y nada se le corrige a quien lo maneja.
+ * Las correcciones de a poquito (−10, −1, −1) se juntan y salen al aire de una.
+ * Los textos van recién al apretar «Guardar» o Enter (DraftInput). El panel
+ * relee el estado cada dos segundos: si dos personas lo manejan, ven lo mismo.
  */
 
 const KEY_STORAGE = (id: string) => `g22-overlay-key:${id}`;
 
 type Patch = Record<string, unknown>;
 type Payload = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; tv?: unknown; g22?: { home: number; away: number } };
+
+/** Un cambio esperando su turno. `hold`: se junta con el siguiente del mismo tipo hasta que pasen HOLD_MS sin tocar. */
+type Change = { payload: Payload; at: number; hold: string | null; readyAt: number };
+const HOLD_MS = 900;
+/** Cuánto queda a la vista el aviso de un cambio que no se guardó. */
+const WARN_MS = 8_000;
+/** Esperas entre reintentos cuando se corta la red. */
+const RETRY_MS = [500, 1_500, 3_000, 5_000, 8_000];
+
+/** ¿Se puede mandar de nuevo sin saber si el anterior llegó? (sumar segundos o agregar un partido, no). */
+function repeatable({ game, clock }: Payload): boolean {
+  return !game && !(clock && typeof clock === 'object' && 'adjust' in clock);
+}
+
+function merged(before: Payload, next: Payload): Payload {
+  const sum = (payload: Payload) => Number((payload.clock as { adjust?: number } | undefined)?.adjust ?? 0);
+  return next.clock ? { ...next, clock: { adjust: sum(before) + sum(next) } } : next;
+}
+
+/** El id del tanto nuevo sale del panel, y «deshacer el último» dice cuál: lo guardado es lo que se ve. */
+function withIds(payload: Payload, state: ManualState | null, at: number): Payload {
+  const score = payload.score as { event?: Record<string, unknown>; undo?: string | true } | undefined;
+  if (score?.event) return { ...payload, score: { event: { ...score.event, id: newEventId(at) } } };
+  const last = state && 'events' in state ? state.events[state.events.length - 1] : undefined;
+  return score?.undo === true && last ? { ...payload, score: { undo: last.id } } : payload;
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms); });
 
 function readKey(id: string): string {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('clave');
@@ -91,15 +124,20 @@ export default function ControlPanel({ id, embedded = false, initialKey = '', tv
   const [canEdit, setCanEdit] = useState<boolean | null>(null);
   const askedSession = useRef(false);
   const [origin, setOrigin] = useState('');
-  const lastLocalEdit = useRef(0);
-  // Cada pedido lleva un número: solo la respuesta del ÚLTIMO pisa lo que se ve.
-  // Con dos toques rápidos, la del primero llegaba sin el segundo y el número
-  // retrocedía un instante.
-  const lastRequest = useRef(0);
+  // Los cambios salen de a uno y en orden. Mientras quede alguno, nada de lo que
+  // llega del servidor pisa lo que se ve.
+  const changes = useRef<Change[]>([]);
+  const sending = useRef(false);
+  const holdTimer = useRef(0);
+  /** Cuenta los toques: una lectura que salió antes de tocar llega vieja y se descarta. */
+  const edits = useRef(0);
+  const readNow = useRef<() => void>(() => undefined);
+  /** Hasta cuándo se deja a la vista que un cambio no se guardó (las lecturas que andan no lo borran). */
+  const warnUntil = useRef(0);
   const kindRef = useRef<ManualKind | null>(null);
-  const offsetRef = useRef(0);
-  useEffect(() => { kindRef.current = kind; }, [kind]);
-  useEffect(() => { offsetRef.current = offset; }, [offset]);
+  const stateRef = useRef<ManualState | null>(null);
+  const syncRef = useRef<ServerSync | null>(null);
+  const show = useCallback((next: ManualState) => { stateRef.current = next; setState(next); }, []);
 
   useEffect(() => {
     setKey(initialKey || readKey(id));
@@ -107,25 +145,31 @@ export default function ControlPanel({ id, embedded = false, initialKey = '', tv
   }, [id, initialKey]);
 
   const applyServer = useCallback((body: { kind: ManualKind; state: unknown; serverNow?: string; link?: PanelLink | null; canEdit?: boolean }, requestedAt: number) => {
+    kindRef.current = body.kind;
     setKind(body.kind);
     if (typeof body.canEdit === 'boolean') setCanEdit(body.canEdit);
     if (body.link !== undefined) setLink(body.link);
-    setState(readManualState(body.kind, body.state));
-    const serverNow = Date.parse(body.serverNow ?? '');
-    if (Number.isFinite(serverNow)) {
-      setOffset(serverNow - (requestedAt + Date.now()) / 2);
-      setServerClock(serverNow);
+    show(readManualState(body.kind, body.state));
+    syncRef.current = syncServerClock(syncRef.current, requestedAt, Date.now(), body.serverNow);
+    if (syncRef.current) {
+      setOffset(syncRef.current.offset);
+      setServerClock(Date.now() + syncRef.current.offset);
     }
-  }, []);
+  }, [show]);
 
   // Lectura periódica (otra persona puede estar manejando el mismo overlay).
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
+    let failures = 0;
+    // Releer ya corta la vuelta anterior: siempre hay una sola.
+    let turn = 0;
     const tick = async () => {
-      // Mientras se tipea no se pisa lo que está escribiendo el operador.
-      if (Date.now() - lastLocalEdit.current > 2_500) {
+      const mine = ++turn;
+      if (!changes.current.length) {
         const requestedAt = Date.now();
+        const before = edits.current;
+        const current = () => !cancelled && mine === turn && edits.current === before && !changes.current.length;
         try {
           // Con la clave, el servidor también manda el enlace guardado para OBS y su vencimiento.
           // Sin clave, la primera lectura pregunta si la sesión lo puede manejar.
@@ -134,65 +178,137 @@ export default function ControlPanel({ id, embedded = false, initialKey = '', tv
             headers['x-overlay-session'] = '1';
             askedSession.current = true;
           }
-          const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, { cache: 'no-store', headers });
+          const response = await fetchLive(`/api/overlay/control/${encodeURIComponent(id)}`, null, 8_000, { headers });
           const body = await response.json().catch(() => null);
-          if (!cancelled) {
+          if (current()) {
             if (response.ok && body) {
+              failures = 0;
               applyServer(body, requestedAt);
-              setError(null);
+              if (Date.now() > warnUntil.current) setError(null);
             } else {
               setError(body?.error ?? 'No se pudo leer el overlay.');
             }
           }
         } catch {
-          if (!cancelled) setError('Sin conexión con g22scores.');
+          // Una lectura suelta que falla no es noticia: recién a la segunda se avisa.
+          failures += 1;
+          if (current() && failures > 1 && Date.now() > warnUntil.current) setError('Sin conexión con g22scores. Lo que está al aire sigue igual.');
         }
       }
-      if (!cancelled) timer = window.setTimeout(tick, 2_000);
+      if (!cancelled && mine === turn) timer = window.setTimeout(tick, 2_000);
     };
+    readNow.current = () => { if (timer) window.clearTimeout(timer); void tick(); };
     void tick();
     return () => {
       cancelled = true;
+      readNow.current = () => undefined;
       if (timer) window.clearTimeout(timer);
     };
   }, [id, key, applyServer]);
 
-  const send = useCallback(async (payload: Payload) => {
+  /** Manda un cambio; si se corta la red, insiste. Devuelve lo guardado, o por qué no se pudo. */
+  const deliver = useCallback(async (change: Change): Promise<{ body: Parameters<typeof applyServer>[0]; requestedAt: number } | { problem: string }> => {
+    const text = JSON.stringify({ ...change.payload, at: change.at });
+    for (let attempt = 0; ; attempt += 1) {
+      const requestedAt = Date.now();
+      let again = repeatable(change.payload);
+      let problem = 'Sin conexión con g22scores. El último cambio no se guardó: probá de nuevo.';
+      try {
+        const response = await fetchLive(`/api/overlay/control/${encodeURIComponent(id)}`, null, 8_000, {
+          method: 'PATCH',
+          headers: key ? { 'Content-Type': 'application/json', 'x-overlay-key': key } : { 'Content-Type': 'application/json' },
+          body: text,
+          // Si se bloquea el celular recién tocado, el cambio llega igual.
+          keepalive: text.length < 50_000,
+        });
+        const body = await response.json().catch(() => null);
+        if (response.ok && body) return { body, requestedAt };
+        problem = body?.error ?? 'No se pudo guardar.';
+        // 409: seguro que no se guardó. Un 4xx no cambia por insistir.
+        if (response.status === 409) again = true;
+        else if (response.status < 500) again = false;
+      } catch {
+        // Sin red.
+      }
+      if (!again || attempt >= RETRY_MS.length) return { problem };
+      if (attempt > 0) setError('Sin conexión con g22scores. Reintentando…');
+      await wait(RETRY_MS[attempt]);
+    }
+  }, [id, key]);
+
+  /** Vacía la fila, de a uno. */
+  const drain = useCallback(async () => {
+    window.clearTimeout(holdTimer.current);
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      while (changes.current.length) {
+        const [change] = changes.current;
+        const left = change.readyAt - Date.now();
+        // Se está corrigiendo de a poquito y no hay nada más atrás: se espera a que termine.
+        if (left > 0 && changes.current.length === 1) {
+          holdTimer.current = window.setTimeout(() => void drainRef.current(), left);
+          return;
+        }
+        change.hold = null;
+        const result = await deliver(change);
+        changes.current.shift();
+        if ('problem' in result) {
+          setError(result.problem);
+          warnUntil.current = Date.now() + WARN_MS;
+          // Lo que se mostró al tocar no quedó: se vuelve a lo guardado.
+          if (!changes.current.length) { edits.current += 1; readNow.current(); }
+        } else {
+          setError(null);
+          if (!changes.current.length) applyServer(result.body, result.requestedAt);
+        }
+      }
+      setSaving(false);
+    } finally {
+      sending.current = false;
+    }
+  }, [deliver, applyServer]);
+  const drainRef = useRef(drain);
+  useEffect(() => { drainRef.current = drain; }, [drain]);
+
+  // Al salir o bloquear el celular no se espera: lo que falta sale ya.
+  useEffect(() => {
+    const flush = () => {
+      for (const change of changes.current) change.readyAt = 0;
+      void drainRef.current();
+    };
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  const send = useCallback(async (raw: Payload, hold: string | null = null) => {
     if (!key && canEdit === false) {
       setError('Para manejarlo entrá con tu cuenta de G22 (la que tiene este overlay en Mis overlays) o abrí el link del panel con su clave.');
       return;
     }
+    const at = Math.round(Date.now() + (syncRef.current?.offset ?? 0));
+    const payload = withIds(raw, stateRef.current, at);
+    edits.current += 1;
+    // Se ve al TOCAR: la misma regla que aplica el servidor, con la misma hora.
+    if (kindRef.current && stateRef.current) show(applyManualPatch(kindRef.current, stateRef.current, payload, at));
+    const readyAt = hold ? Date.now() + HOLD_MS : 0;
+    const last = changes.current[changes.current.length - 1];
+    if (hold && last?.hold === hold) {
+      last.payload = merged(last.payload, payload);
+      last.at = at;
+      last.readyAt = readyAt;
+    } else {
+      changes.current.push({ payload, at, hold, readyAt });
+    }
     setSaving(true);
-    const requestedAt = Date.now();
-    const request = ++lastRequest.current;
-    lastLocalEdit.current = requestedAt;
-    // Se ve al TOCAR: la misma regla que aplica el servidor, con su hora.
-    const current = kindRef.current;
-    if (current) {
-      setState((now) => (now ? applyManualPatch(current, now, payload, requestedAt + offsetRef.current) : now));
-    }
-    try {
-      const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: key ? { 'Content-Type': 'application/json', 'x-overlay-key': key } : { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const body = await response.json().catch(() => null);
-      if (response.ok && body) {
-        if (request === lastRequest.current) applyServer(body, requestedAt);
-        setError(null);
-      } else {
-        setError(body?.error ?? 'No se pudo guardar.');
-        // Lo que se mostró al tocar no quedó: la próxima lectura trae lo guardado.
-        lastLocalEdit.current = 0;
-      }
-    } catch {
-      setError('Sin conexión con g22scores. El cambio no se guardó.');
-      lastLocalEdit.current = 0;
-    } finally {
-      if (request === lastRequest.current) setSaving(false);
-    }
-  }, [id, key, canEdit, applyServer]);
+    void drain();
+  }, [key, canEdit, show, drain]);
 
   /**
    * Cambio inmediato y optimista. Los textos también pasan por acá, pero recién
@@ -229,7 +345,7 @@ export default function ControlPanel({ id, embedded = false, initialKey = '', tv
           <p className={styles.eyebrow}>Panel de control · G22</p>
           <h1 className={styles.h1}>{kind === 'titular' ? 'Titulares' : kind === 'sponsors' ? 'Sponsors' : showsTv ? 'Transmisión completa' : 'Marcador manual'}</h1>
         </div>
-        <span className={styles.saving}>{saving ? 'Guardando…' : error ? '' : 'Al día'}</span>
+        <span className={styles.saving} data-busy={saving ? '' : undefined}>{saving ? 'Guardando…' : error ? '' : 'Al día'}</span>
       </header>
       )}
 
@@ -287,7 +403,7 @@ function ScorePanel({
   state: ManualScoreState;
   offset: number;
   patchNow: (patch: Patch) => void;
-  send: (payload: Payload) => Promise<void>;
+  send: (payload: Payload, hold?: string) => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [setTime, setSetTime] = useState('');
@@ -329,14 +445,15 @@ function ScorePanel({
   /** ±1 punto: sobre lo que se ve al aire. */
   const nudge = (side: 'home' | 'away', delta: number) => {
     const value = Math.max(0, teamScore(side) + delta);
-    if (state.link && g22) void send({ state: { [side]: { score: value } }, g22 });
-    else patchNow({ [side]: { score: value } });
+    // Varios toques seguidos salen al aire como un solo cambio.
+    void send({ state: { [side]: { score: value } }, ...(state.link && g22 ? { g22 } : null) }, `puntos-${side}`);
   };
 
   const fixTime = () => {
     const seconds = parseMmss(setTime);
     if (seconds === null) return;
-    void send({ clock: { set: seconds } });
+    // En cuenta regresiva se escribe lo que tiene que decir el reloj, no lo jugado.
+    void send({ clock: { set: state.clock.countdown ? Math.max(0, state.clock.limit - seconds) : seconds } });
     setSetTime('');
   };
 
@@ -464,7 +581,7 @@ function ScorePanel({
         </div>
         <div className={styles.adjust} aria-label="Corregir el tiempo">
           {[-60, -10, -1, 1, 10, 60].map((delta) => (
-            <button key={delta} type="button" onClick={() => void send({ clock: { adjust: delta } })}>
+            <button key={delta} type="button" onClick={() => void send({ clock: { adjust: state.clock.countdown ? -delta : delta } }, 'reloj')}>
               {delta > 0 ? '+' : '−'}{Math.abs(delta) >= 60 ? `${Math.abs(delta) / 60}′` : `${Math.abs(delta)}″`}
             </button>
           ))}

@@ -52,6 +52,8 @@ export interface ManualEvent {
   /** Segundo de juego (del reloj manual) en que pasó. */
   at: number;
   points: number;
+  /** Amarilla: desde qué segundo corre el sin-bin, si después se corrigió el reloj (ver `keepSinBins`). */
+  bin?: number;
 }
 
 export interface ManualClock {
@@ -307,6 +309,7 @@ function readEvents(raw: unknown): ManualEvent[] {
       player: text(item.player, 40) || null,
       at: int(item.at, 0, 24 * 3600, 0),
       points: int(item.points, -99, 99, 0),
+      ...(typeof item.bin === 'number' ? { bin: int(item.bin, -24 * 3600, 24 * 3600, 0) } : null),
     }));
 }
 
@@ -623,8 +626,23 @@ export function manualElapsed(clock: ManualClock, nowMs: number): number {
   return Number.isFinite(started) ? clock.base + Math.max(0, Math.floor((nowMs - started) / 1000)) : clock.base;
 }
 
+/**
+ * Corregir el reloj no cambia lo que lleva cumplido un amonestado: el reloj
+ * salta, su cuenta sigue donde estaba. Y una que ya terminó no vuelve a
+ * aparecer al poner 40:00 para el segundo tiempo.
+ */
+function keepSinBins(state: ManualScoreState, before: number, after: number): ManualEvent[] {
+  if (before === after || !state.sinBin) return state.events;
+  return state.events.map((event) => {
+    if (event.type !== 'yellow_card') return event;
+    const served = Math.min(state.sinBin, Math.max(0, before - (event.bin ?? event.at)));
+    return { ...event, bin: after - served };
+  });
+}
+
 export function applyClockAction(state: ManualScoreState, action: ClockAction, nowMs: number): ManualScoreState {
   const clock = { ...state.clock };
+  const before = manualElapsed(state.clock, nowMs);
   if (action === 'start') {
     if (!clock.running) {
       clock.running = true;
@@ -640,28 +658,42 @@ export function applyClockAction(state: ManualScoreState, action: ClockAction, n
     clock.startedAt = null;
   } else {
     // Fijar o corregir: el tiempo nuevo arranca a correr desde ahora.
-    const target = 'set' in action ? action.set : manualElapsed(clock, nowMs) + action.adjust;
-    clock.base = Math.max(0, Math.min(24 * 3600, Math.trunc(target)));
-    clock.startedAt = clock.running ? new Date(nowMs).toISOString() : null;
+    const target = 'set' in action ? action.set : before + action.adjust;
+    const base = 'set' in action ? target : clock.base + action.adjust;
+    if ('adjust' in action && clock.running && target >= 0 && base >= 0) {
+      // Sumar o restar segundos no toca el pulso: el próximo segundo cae cuando iba a caer.
+      clock.base = Math.min(24 * 3600, Math.trunc(base));
+    } else {
+      clock.base = Math.max(0, Math.min(24 * 3600, Math.trunc(target)));
+      clock.startedAt = clock.running ? new Date(nowMs).toISOString() : null;
+    }
   }
-  return { ...state, clock };
+  const moved = action !== 'start' && action !== 'pause';
+  return { ...state, clock, events: moved ? keepSinBins(state, before, manualElapsed(clock, nowMs)) : state.events };
 }
 
 /* ─── anotar y deshacer ─── */
 
 export type ScoreAction =
-  | { event: { team: 'home' | 'away'; type: string; player?: string | null } }
+  /** `id` lo pone el panel: lo que muestra al tocar ya se puede borrar, y un reintento no suma dos veces. */
+  | { event: { team: 'home' | 'away'; type: string; player?: string | null; id?: string } }
   | { undo: string | true };
+
+const EVENT_ID_RE = /^m[a-z0-9]{6,39}$/;
 
 export function parseScoreAction(raw: unknown): ScoreAction | null {
   const source = rec(raw);
   const event = rec(source.event);
   if ((event.team === 'home' || event.team === 'away') && typeof event.type === 'string') {
-    return { event: { team: event.team, type: text(event.type, 30), player: text(event.player, 40) || null } };
+    const id = text(event.id, 40);
+    return { event: { team: event.team, type: text(event.type, 30), player: text(event.player, 40) || null, ...(EVENT_ID_RE.test(id) ? { id } : null) } };
   }
   if (source.undo === true || typeof source.undo === 'string') return { undo: source.undo === true ? true : text(source.undo, 40) };
   return null;
 }
+
+/** El id de un tanto o una tarjeta. */
+export const newEventId = (nowMs: number) => `m${nowMs.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function pointsFor(sport: ManualSport, type: string): number {
   return SCORING[sport].find((button) => button.type === type)?.points ?? 0;
@@ -675,11 +707,12 @@ function pointsFor(sport: ManualSport, type: string): number {
 export function applyScoreAction(state: ManualScoreState, action: ScoreAction, nowMs: number): ManualScoreState {
   if ('event' in action) {
     const { team, type, player } = action.event;
+    if (action.event.id && state.events.some((event) => event.id === action.event.id)) return state;
     const isCard = (CARD_TYPES as readonly string[]).includes(type);
     const points = isCard ? 0 : pointsFor(state.sport, type);
     if (!isCard && points === 0) return state;
     const event: ManualEvent = {
-      id: `m${nowMs.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      id: action.event.id ?? newEventId(nowMs),
       type,
       team,
       player: player ?? null,
@@ -761,7 +794,7 @@ export function manualToOverlayMatch(id: string, state: ManualScoreState, offset
   }));
   const cards = (side: 'home' | 'away'): ManualCard[] => state.events
     .filter((event) => event.team === side && (event.type === 'yellow_card' || event.type === 'red_card'))
-    .map((event) => ({ type: event.type === 'yellow_card' ? 'yellow' : 'red', at: event.at }));
+    .map((event) => ({ type: event.type === 'yellow_card' ? 'yellow' : 'red', at: event.bin ?? event.at }));
   return {
     id,
     phase,
@@ -786,13 +819,14 @@ export function manualToOverlayMatch(id: string, state: ManualScoreState, offset
       sinBin: state.sinBin,
       shot: state.shot,
       gameId: state.gameId,
+      quiet: !state.link,
     },
   };
 }
 
 /* ─── un pedido del panel, entero ─── */
 
-export type ManualPatch = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown; tv?: unknown };
+export type ManualPatch = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown; tv?: unknown; /** Cuándo se tocó, con la hora del servidor (`tapTime`). */ at?: unknown };
 
 /**
  * Lo que hace UN pedido del panel sobre el estado, en el mismo orden en el

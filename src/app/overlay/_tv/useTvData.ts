@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { readManualState, type ManualScoreState, type ManualSport } from '@/lib/overlay/manualOverlay';
 import { toOverlayMatch, type OverlayMatch } from '@/lib/overlay/matchOverlayModel';
+import { smoothPause, syncServerClock, type ServerSync } from '@/lib/overlay/serverClock';
+import { fetchLive } from '../_lib/fetchLive';
 import type { OverlayFeed } from '@/lib/overlay/overlayFeedTypes';
 import { teamsFromMatch } from '../_builder/matchTeams';
 
@@ -33,19 +35,25 @@ function usePoll(enabled: boolean, key: string, read: (signal: AbortSignal) => P
   }, [enabled, key, retryMs]);
 }
 
+/** El reloj que se veía, para que la pausa no lo haga volver. Con otro partido al aire, no. */
+function smoothState(prev: ManualScoreState | null, next: ManualScoreState, serverNowMs: number): ManualScoreState {
+  return { ...next, clock: smoothPause(prev?.gameId === next.gameId ? prev.clock : null, next.clock, serverNowMs) };
+}
+
 /** El partido manual: el estado del panel y la diferencia con la hora del servidor. */
 export function useManualState(id: string, enabled: boolean) {
-  const [value, setValue] = useState<{ state: ManualScoreState; offset: number } | null>(null);
+  const [value, setValue] = useState<{ state: ManualScoreState; offset: number; stamp: string } | null>(null);
+  const sync = useRef<ServerSync | null>(null);
   usePoll(enabled, id, async (signal) => {
     const requestedAt = Date.now();
-    const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, { cache: 'no-store', signal });
+    const response = await fetchLive(`/api/overlay/control/${encodeURIComponent(id)}`, signal);
     if (!response.ok) return 3_000;
     const body = await response.json();
-    const serverNow = Date.parse(body.serverNow);
-    setValue({
-      state: readManualState('marcador', body.state),
-      offset: Number.isFinite(serverNow) ? serverNow - (requestedAt + Date.now()) / 2 : 0,
-    });
+    sync.current = syncServerClock(sync.current, requestedAt, Date.now(), body.serverNow);
+    const offset = sync.current?.offset ?? 0;
+    const stamp = `${id}@${body.updatedAt}`;
+    // Sin cambios guardados y con la misma hora, no se vuelve a dibujar nada.
+    setValue((now) => (now && now.stamp === stamp && now.offset === offset ? now : { state: smoothState(now?.state ?? null, readManualState('marcador', body.state), Date.now() + offset), offset, stamp }));
     return 1_000;
   }, 3_000);
   return value;
@@ -55,17 +63,23 @@ export function useManualState(id: string, enabled: boolean) {
 export function useG22Match(id: string | null) {
   const [value, setValue] = useState<OverlayMatch | null>(null);
   const [missing, setMissing] = useState(false);
+  // De qué partido es lo leído: al pasar a otro, no se muestra el resultado del anterior.
+  const [readId, setReadId] = useState<string | null>(null);
+  const [triedId, setTriedId] = useState<string | null>(null);
   usePoll(Boolean(id), id ?? '', async (signal) => {
-    const response = await fetch(`/api/matches/${encodeURIComponent(id!)}?overlay=${Date.now()}`, { cache: 'no-store', signal });
+    const response = await fetchLive(`/api/matches/${encodeURIComponent(id!)}?overlay=${Date.now()}`, signal)
+      .finally(() => { if (!signal.aborted) setTriedId(id); });
     if (response.status === 404) { setMissing(true); return 5_000; }
     if (!response.ok) return 5_000;
     const match = toOverlayMatch(await response.json());
     if (!match) return 5_000;
     setValue(match);
+    setReadId(id);
     setMissing(false);
     return match.phase === 'live' ? 3_000 : match.phase === 'final' ? 30_000 : 5_000;
   }, 5_000);
-  return { match: id && value ? value : null, missing: missing && !value };
+  const match = id && readId === id ? value : null;
+  return { match, missing: missing && !match, waiting: Boolean(id) && !match && triedId !== id };
 }
 
 export interface MatchExtras {
@@ -77,7 +91,7 @@ export interface MatchExtras {
 export function useMatchExtras(id: string | null): MatchExtras | null {
   const [value, setValue] = useState<MatchExtras | null>(null);
   usePoll(Boolean(id) && !value, id ?? '', async (signal) => {
-    const response = await fetch(`/api/overlay?tipo=partidos&ids=${encodeURIComponent(id!)}`, { cache: 'no-store', signal });
+    const response = await fetchLive(`/api/overlay?tipo=partidos&ids=${encodeURIComponent(id!)}`, signal);
     if (!response.ok) return 10_000;
     const match = (await response.json())?.matches?.[0];
     const tournament = match?.tournament;
@@ -108,7 +122,7 @@ export function useTournamentFeed(kind: 'tabla' | 'goleadores' | 'fecha', tourna
   const key = `${kind}:${tournamentId}`;
   usePoll(Boolean(tournamentId) && enabled, key, async (signal) => {
     const extra = kind === 'goleadores' ? '&cantidad=6' : '';
-    const response = await fetch(`/api/overlay?tipo=${kind}&torneo=${tournamentId}${extra}`, { cache: 'no-store', signal });
+    const response = await fetchLive(`/api/overlay?tipo=${kind}&torneo=${tournamentId}${extra}`, signal, 20_000);
     const body = await response.json();
     if (response.ok && body && !body.error) setValue({ key, feed: body as OverlayFeed });
     return everyMs;

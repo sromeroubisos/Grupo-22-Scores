@@ -75,14 +75,14 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const usesPanel = manual || demo;
 
   const g22Id = demo ? null : manual ? state?.link?.matchId ?? null : /^demo/.test(id) ? null : id;
-  const { match: g22, missing } = useG22Match(g22Id);
+  const { match: g22, missing, waiting } = useG22Match(g22Id);
   const uuid = g22Id && /^[0-9a-f-]{36}$/i.test(g22Id) ? g22Id : null;
   const extras = useMatchExtras(uuid);
   const g22Rosters = useG22Rosters(usesPanel ? null : g22Id);
   const [localShot, setLocalShot] = useState<ShotClock | null>(null);
 
   /** El partido como lo dibujan todas las piezas, venga del panel o de G22. */
-  const match: OverlayMatch | null = useMemo(() => {
+  const current: OverlayMatch | null = useMemo(() => {
     if (!usesPanel) return g22;
     if (!state) return null;
     const base = manualToOverlayMatch(id, state, offset);
@@ -90,12 +90,20 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     const shown = resolveLinkedScore(state, g22 ? { home: g22.home.score ?? 0, away: g22.away.score ?? 0 } : null);
     return {
       ...base,
+      manual: { ...base.manual!, quiet: shown.source !== 'g22' },
       dateTime: g22?.dateTime ?? null,
       home: { ...base.home, score: shown.home },
       away: { ...base.away, score: shown.away },
       events: g22 ? mergeLinkedEvents(base.events, g22.events) : base.events,
     };
   }, [usesPanel, g22, state, id, offset]);
+
+  // Sigue a un partido de G22 y todavía no llegó su resultado: queda lo que había
+  // (o nada, al abrir). Si no, salía 0-0 un instante y después saltaba.
+  const pending = usesPanel && waiting;
+  const [last, setLast] = useState<OverlayMatch | null>(null);
+  useEffect(() => { if (!pending) setLast(current); }, [pending, current]);
+  const match = pending ? last : current;
 
   const tv: TvState = useMemo(() => {
     const base = state?.tv ?? defaultTvState();
@@ -224,6 +232,11 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     const before = seen.current;
     const score: [number | null, number | null] = [match.home.score, match.away.score];
     seen.current = { game: gameId, ids: new Set([...(before?.game === gameId ? before.ids : []), ...match.events.map((event) => event.id)]), score };
+    // Lo que se borró en el panel sale de la pantalla y de la fila.
+    const alive = new Set(match.events.map((event) => event.id));
+    queue.current = queue.current.filter((item) => alive.has(item.key));
+    setPlate((shown) => (shown && !alive.has(shown.key) ? null : shown));
+    if (before && score.some((value, index) => (value ?? 0) < (before.score[index] ?? 0))) { setFx(null); setBurst(null); }
     // La primera lectura, o un partido nuevo, no recita lo que ya pasó.
     if (!before || before.game !== gameId) { queue.current = []; return; }
     const fresh = match.events.filter((event) => !before.ids.has(event.id)).sort((a, b) => a.order - b.order);
@@ -233,7 +246,8 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     // Una cola larga al aire es peor que perder un anuncio.
     if (plates.length) queue.current = [...queue.current, ...plates].slice(-3);
     const gained = (['home', 'away'] as const).map((side, index) => ({ side, points: (score[index] ?? 0) - (before.score[index] ?? 0) })).find((item) => item.points > 0);
-    if (gained) {
+    // Un punto sumado a mano sin su tanto es una corrección: el número cambia y nada más.
+    if (gained && (plates.some((item) => item.event.team === gained.side) || !match.manual?.quiet)) {
       // Sin cámara, un tanto trae el resultado de vuelta a la pantalla.
       if (moment === 'juego') setSince(Date.now());
       const scored = [...plates].reverse().find((item) => item.event.team === gained.side);
@@ -340,7 +354,8 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
       ) : null}
 
       {platePiece && spec && plateEvent ? (
-        <div className={styles.lowerAnchor} key={platePiece.key} data-leaving={platePiece.leaving ? '' : undefined}>
+        // Claves con prefijo: la placa y el festejo del mismo tanto son hermanos; con la misma clave quedaban placas pegadas.
+        <div className={styles.lowerAnchor} key={`placa-${platePiece.key}`} data-leaving={platePiece.leaving ? '' : undefined}>
           <Lower
             team={plateTeam}
             number={player?.number}
@@ -353,14 +368,14 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
       ) : null}
 
       {otherPiece && otherMatch ? (
-        <div className={styles.otherAnchor} key={otherPiece.key} data-leaving={otherPiece.leaving ? '' : undefined}>
+        <div className={styles.otherAnchor} key={`otro-${otherPiece.key}`} data-leaving={otherPiece.leaving ? '' : undefined}>
           <OtherCard match={otherMatch} change={otherPiece.value} />
         </div>
       ) : null}
 
       {onAir ? (
         <div
-          key={onAir.key}
+          key={`escena-${onAir.key}`}
           className={layout === 'zocalo' ? styles.lowerAnchor : layout === 'cortina' ? styles.wipeAnchor : styles.fullAnchor}
           data-leaving={onAir.leaving ? '' : undefined}
         >
@@ -368,8 +383,8 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
         </div>
       ) : null}
 
-      {cut && stinger && visible ? <Stinger key={cut} kind={stinger} home={teams.home} away={teams.away} logo={logo} sport={sport} /> : null}
-      {burst && burst.word && visible ? <Burst key={burst.key} word={tvWord(config.lang, burst.word)} team={teams[burst.side]} sport={sport} /> : null}
+      {cut && stinger && visible ? <Stinger key={`corte-${cut}`} kind={stinger} home={teams.home} away={teams.away} logo={logo} sport={sport} /> : null}
+      {burst && burst.word && visible ? <Burst key={`festejo-${burst.key}`} word={tvWord(config.lang, burst.word)} team={teams[burst.side]} sport={sport} /> : null}
     </div>
     </TvLangContext.Provider>
   );

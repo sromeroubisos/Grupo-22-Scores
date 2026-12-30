@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { latestLinkForManual } from '@/lib/server/overlayLinksStore';
 import { canWriteManual } from '@/lib/server/overlayManualAuth';
+import { tapTime } from '@/lib/overlay/serverClock';
 import { applyManualPatch, readManualState, type ManualKind, type ManualPatch } from '@/lib/overlay/manualOverlay';
 
 /**
@@ -13,7 +14,8 @@ import { applyManualPatch, readManualState, type ManualKind, type ManualPatch } 
  *            score?: {event:{team,type,player}} | {undo:true|<id del evento>},
  *            shot?: {start:{label,seconds,team}} | 'pause'|'resume'|'stop',
  *            game?: {add:{home,away,title,sport}} | {switch:<id>} | {remove:<id>} | {update:{id,…}},
- *            tv?: {air:{id,seconds,team,title,…}} | 'stop' }
+ *            tv?: {air:{id,seconds,team,title,…}} | 'stop',
+ *            at?: <ms, hora del servidor en que se tocó> }
  *          con el header `x-overlay-key: <clave del panel>`
  *
  * Leer es público (es lo que ya se ve al aire); escribir pide la clave, o la
@@ -71,7 +73,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return noStore({ error: key ? 'La clave del panel no es válida.' : 'Entrá con tu cuenta de G22 (la que tiene este overlay) o abrí el link del panel con su clave.' }, 403);
   }
 
-  const body = (await request.json().catch(() => ({}))) as ManualPatch;
+  const body = (await request.json().catch(() => null) ?? {}) as ManualPatch;
 
   // Cada guardado lee la fila, aplica el cambio y escribe el estado ENTERO. Dos
   // pedidos a la vez (dos toques rápidos, o dos personas con el panel) se
@@ -82,7 +84,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const now = Date.now();
     // La misma regla que aplica el panel al tocar (applyManualPatch, módulo puro).
-    const state = applyManualPatch(current.kind, current.state, body, now);
+    // Con la hora del TOQUE: lo guardado es lo que el panel ya mostró, y nada se le corrige.
+    const state = applyManualPatch(current.kind, current.state, body, tapTime(body.at, now));
     // La marca nueva siempre posterior a la leída, aunque caigan en el mismo milisegundo.
     const stamp = new Date(Math.max(now, Date.parse(current.updated_at) + 1)).toISOString();
     const { data: written, error: updateError } = await admin

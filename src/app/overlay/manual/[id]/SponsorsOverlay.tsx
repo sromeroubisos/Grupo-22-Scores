@@ -14,6 +14,8 @@ import {
   type SponsorLogo,
   type SponsorTier,
 } from '@/lib/overlay/sponsorsOverlay';
+import { syncServerClock, type ServerSync } from '@/lib/overlay/serverClock';
+import { fetchLive } from '../../_lib/fetchLive';
 import type { OverlayConfig } from '../../_lib/config';
 import OverlayStage from '../../_components/OverlayStage';
 import styles from './sponsors.module.css';
@@ -58,16 +60,17 @@ export default function SponsorsOverlay({ id, config, demo = false }: { id: stri
     if (demo) return undefined;
     let cancelled = false;
     let timer: number | undefined;
+    let sync: ServerSync | null = null;
     const tick = async () => {
       const requestedAt = Date.now();
       try {
-        const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, { cache: 'no-store' });
+        const response = await fetchLive(`/api/overlay/control/${encodeURIComponent(id)}`);
         if (response.ok) {
           const body = await response.json();
           if (!cancelled) {
             setState(readManualState('sponsors', body.state));
-            const serverNow = Date.parse(body.serverNow);
-            if (Number.isFinite(serverNow)) setOffset(serverNow - (requestedAt + Date.now()) / 2);
+            sync = syncServerClock(sync, requestedAt, Date.now(), body.serverNow);
+            if (sync) setOffset(sync.offset);
           }
         }
       } catch {

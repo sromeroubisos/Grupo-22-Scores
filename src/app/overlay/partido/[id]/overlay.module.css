@@ -3001,3 +3001,7 @@ img.teamLogo { object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 
   .stage[data-swap] .board :is(img, span, b, strong),
   .swapWrap[data-swap] :is(img, span, b, strong, h2, h3, p) { animation-duration: 1ms; animation-delay: 0ms; }
 }
+
+/* Oculto desde el panel: se va con un fundido en vez de cortarse. */
+.stage[data-hiding], .swapWrap[data-hiding] > * { animation: ovHide 360ms ease-in both; }
+@keyframes ovHide { to { opacity: 0; } }

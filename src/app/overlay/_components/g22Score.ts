@@ -1,4 +1,5 @@
 import { toOverlayMatch } from '@/lib/overlay/matchOverlayModel';
+import { fetchLive } from '../_lib/fetchLive';
 
 /**
  * El resultado de un partido de G22, para el marcador manual vinculado.
@@ -15,7 +16,7 @@ const cache = new Map<string, { at: number; value: G22Score | null; pending: Pro
 
 async function load(matchId: string): Promise<G22Score | null> {
   try {
-    const response = await fetch(`/api/matches/${encodeURIComponent(matchId)}?overlay=${Date.now()}`, { cache: 'no-store' });
+    const response = await fetchLive(`/api/matches/${encodeURIComponent(matchId)}?overlay=${Date.now()}`);
     if (!response.ok) return cache.get(matchId)?.value ?? null;
     const match = toOverlayMatch(await response.json());
     if (!match) return cache.get(matchId)?.value ?? null;

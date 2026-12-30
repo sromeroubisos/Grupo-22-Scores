@@ -59,11 +59,22 @@
   color: var(--c-dim);
 }
 
+.saving { transition: opacity 150ms 500ms; }
+.saving:not([data-busy]) { transition: none; }
+
+/* Flota abajo: si entrara en el flujo, los botones se correrían justo al tocarlos. */
 .error {
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  position: fixed;
+  z-index: 60;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 14px;
   border-radius: 10px;
-  background: rgba(229, 32, 46, 0.16);
+  background: #45161b;
+  pointer-events: none;
   border: 1px solid rgba(229, 32, 46, 0.45);
   color: #ffb3b8;
 }

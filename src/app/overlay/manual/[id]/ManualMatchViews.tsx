@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { defaultManualState, manualToOverlayMatch, readManualState, type ManualScoreState } from '@/lib/overlay/manualOverlay';
 import { toOverlayMatch, type OverlayEvent } from '@/lib/overlay/matchOverlayModel';
 import { lineupFromRoster, overlayStats, statShare } from '@/lib/overlay/matchStats';
+import { fetchLive } from '../../_lib/fetchLive';
 import type { OverlayConfig } from '../../_lib/config';
 import OverlayStage from '../../_components/OverlayStage';
 import { Crest, G22Card } from '../../_components/G22Card';
@@ -53,7 +54,7 @@ function useManualScore(id: string, demo: boolean) {
     let timer: number | undefined;
     const tick = async () => {
       try {
-        const response = await fetch(`/api/overlay/control/${encodeURIComponent(id)}`, { cache: 'no-store' });
+        const response = await fetchLive(`/api/overlay/control/${encodeURIComponent(id)}`);
         if (response.ok) {
           const body = await response.json();
           if (!cancelled) setState(readManualState('marcador', body.state));
@@ -78,7 +79,7 @@ function useG22Events(matchId: string | null) {
     let timer: number | undefined;
     const tick = async () => {
       try {
-        const response = await fetch(`/api/matches/${encodeURIComponent(matchId)}?overlay=${Date.now()}`, { cache: 'no-store' });
+        const response = await fetchLive(`/api/matches/${encodeURIComponent(matchId)}?overlay=${Date.now()}`);
         if (response.ok) {
           const match = toOverlayMatch(await response.json());
           if (!cancelled && match) setEvents(match.events);

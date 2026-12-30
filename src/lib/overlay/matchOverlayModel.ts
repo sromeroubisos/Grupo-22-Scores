@@ -6,6 +6,7 @@
  * un navegador embebido y lo que decide qué se anuncia al aire tiene que poder
  * probarse aparte.
  */
+import { airElapsed } from './serverClock.ts';
 import { readAmericanFootballRuleset, toPeriodRules, type MatchPeriodRules } from '../americanFootballRules.ts';
 import { normalizeLocalEvents } from '../localMatchData.ts';
 import {
@@ -99,22 +100,21 @@ export interface ManualClockInfo {
   /** Qué partido del marcador manual está al aire: si cambia, el overlay anima el pase. */
   gameId?: string;
   period: string;
-  clock: { running: boolean; base: number; startedAt: string | null; countdown: boolean; limit: number };
+  clock: { running: boolean; base: number; startedAt: string | null; countdown: boolean; limit: number; floor?: number };
   cards?: { home: ManualCard[]; away: ManualCard[] };
   /** Segundos de sin-bin de una amarilla (0 = sin temporizador). */
   sinBin?: number;
   /** Shot clock del panel (conversión o una cuenta propia). */
   shot?: ShotClock | null;
+  /** El resultado lo mueve el panel: un cambio sin su tanto es una corrección y no se festeja. */
+  quiet?: boolean;
   /** Hora del servidor − hora local, para que el panel y OBS muestren el mismo segundo. */
   offsetMs: number;
 }
 
 function manualElapsedNow(match: OverlayMatch, nowMs: number): number {
   const { clock, offsetMs } = match.manual!;
-  const started = clock.startedAt ? Date.parse(clock.startedAt) : Number.NaN;
-  return clock.running && Number.isFinite(started)
-    ? clock.base + Math.max(0, Math.floor((nowMs + offsetMs - started) / 1000))
-    : clock.base;
+  return airElapsed(clock, nowMs + offsetMs);
 }
 
 function manualClock(match: OverlayMatch, nowMs: number): OverlayClock {

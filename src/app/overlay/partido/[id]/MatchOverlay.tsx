@@ -24,6 +24,8 @@ import { planRules } from '@/lib/overlay/overlayPlan';
 import { teamLabels } from '@/lib/overlay/teamAcronym';
 import styles from './overlay.module.css';
 
+import { smoothPause, syncServerClock, type AirClock, type ServerSync } from '@/lib/overlay/serverClock';
+import { fetchLive } from '../../_lib/fetchLive';
 import type { OverlayConfig } from '../../_lib/config';
 import MatchCard from '../../_components/MatchCard';
 import { fontVars } from '../../_lib/fonts';
@@ -99,6 +101,9 @@ const DEMO_EVENTS: Array<{ type: string; team: OverlaySide; player: string | nul
   { type: 'yellow_card', team: 'home', player: 'Lucas Romero', points: 0 },
 ];
 
+/** Lo que tarda en irse al ocultarlo (coincide con `ovHide` en el CSS). */
+const HIDE_MS = 380;
+
 type Failure = 'not-found' | 'unreachable' | null;
 
 export default function MatchOverlay({
@@ -112,6 +117,13 @@ export default function MatchOverlay({
   manual?: boolean;
 }) {
   const [hidden, setHidden] = useState(false);
+  // Al ocultarlo desde el panel se va con un fundido; recién después se saca.
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!hidden) { setGone(false); return undefined; }
+    const timer = window.setTimeout(() => setGone(true), HIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [hidden]);
   // Fase, zona y fecha del partido: el GET del partido no trae sus nombres, el
   // feed de overlays sí. Se pide una vez (no cambian durante el partido).
   const [context, setContext] = useState<string | null>(null);
@@ -146,6 +158,9 @@ export default function MatchOverlay({
   const matchRef = useRef<OverlayMatch | null>(null);
   const usesFx = config.style !== 'tarjeta';
   const showingRef = useRef(false);
+  const shownPlate = useRef<string | null>(null);
+  const syncRef = useRef<ServerSync | null>(null);
+  const airRef = useRef<{ game: string; clock: AirClock } | null>(null);
   const seenRef = useRef<Set<string> | null>(null);
   const prevScoreRef = useRef<Record<OverlaySide, number | null> | null>(null);
   const hasMatchRef = useRef(false);
@@ -166,6 +181,7 @@ export default function MatchOverlay({
     showingRef.current = true;
     setPlateLeaving(false);
     setPlate(next);
+    shownPlate.current = next.key;
     plateTimersRef.current.push(
       window.setTimeout(() => setPlateLeaving(true), PLATE_VISIBLE_MS),
       window.setTimeout(() => {
@@ -240,6 +256,10 @@ export default function MatchOverlay({
       }
       plates = newPlates(next.events, seenRef.current, { substitutions: config.substitutions });
       for (const event of next.events) seenRef.current.add(event.id);
+      // Lo que se borró en el panel sale de la fila, y si estaba al aire se va.
+      const alive = new Set(next.events.map((event) => event.id));
+      queueRef.current = queueRef.current.filter((item) => alive.has(item.key));
+      if (shownPlate.current && !alive.has(shownPlate.current)) { shownPlate.current = null; setPlateLeaving(true); }
       // En los marcadores el tanto se anuncia SOBRE el marcador (el efecto);
       // abajo quedan solo las tarjetas y los cambios.
       if (config.showPlates) enqueue(usesFx ? plates.filter((plate) => plate.tone !== 'score') : plates);
@@ -247,12 +267,20 @@ export default function MatchOverlay({
 
     const prev = prevScoreRef.current;
     if (prev) {
+      // Bajó el resultado: se deshizo algo. El festejo a medias no sigue.
+      if ((['home', 'away'] as const).some((side) => (next[side].score ?? 0) < (prev[side] ?? 0))) {
+        for (const timer of fxTimers.current) window.clearTimeout(timer);
+        setFx(null);
+        setHeld(null);
+      }
       const sides = (['home', 'away'] as const).filter((side) => {
         const before = prev[side];
         const after = next[side].score;
         return before !== null && after !== null && after > before;
       });
-      if (sides.length && usesFx && config.showPlates) {
+      // Un punto sumado a mano sin su tanto es una corrección: el número cambia y nada más.
+      const scored = plates.some((item) => item.tone === 'score' && item.team !== null && sides.includes(item.team));
+      if (sides.length && usesFx && config.showPlates && (scored || !next.manual?.quiet)) {
         const side = sides[0];
         const plate = [...plates].reverse().find((item) => item.team === side && item.tone === 'score');
         const points = (next[side].score ?? 0) - (prev[side] ?? 0);
@@ -311,7 +339,7 @@ export default function MatchOverlay({
           ? `/api/overlay/control/${encodeURIComponent(matchId)}`
           : `/api/matches/${encodeURIComponent(matchId)}?overlay=${Date.now()}`;
         const requestedAt = Date.now();
-        const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        const response = await fetchLive(url, controller.signal, 8_000);
         if (response.status === 404) {
           // Un 404 suelto con el partido ya en pantalla no lo borra: se sigue
           // mostrando lo último bueno y se reintenta.
@@ -322,8 +350,8 @@ export default function MatchOverlay({
           // vivo) y el reloj se corrige con la hora del servidor.
           const body = await response.json();
           const saved = readManualState('marcador', body.state);
-          const serverNow = Date.parse(body.serverNow);
-          const offset = Number.isFinite(serverNow) ? serverNow - (requestedAt + Date.now()) / 2 : 0;
+          syncRef.current = syncServerClock(syncRef.current, requestedAt, Date.now(), body.serverNow);
+          const offset = syncRef.current?.offset ?? 0;
           // Vinculado a un partido de G22: los puntos salen de ahí, salvo una corrección a mano vigente.
           const g22 = saved.link ? await g22ScoreOf(saved.link.matchId) : null;
           if (cancelled) return;
@@ -331,7 +359,11 @@ export default function MatchOverlay({
           const state = saved.link
             ? { ...saved, home: { ...saved.home, score: shown.home }, away: { ...saved.away, score: shown.away } }
             : saved;
-          ingest(manualToOverlayMatch(matchId, state, offset));
+          // La pausa llega un poco después del toque: el reloj se queda donde se veía.
+          const clock = smoothPause(airRef.current?.game === state.gameId ? airRef.current.clock : null, state.clock, Date.now() + offset);
+          airRef.current = { game: state.gameId, clock };
+          const drawn = manualToOverlayMatch(matchId, { ...state, clock }, offset);
+          ingest({ ...drawn, manual: { ...drawn.manual!, quiet: shown.source !== 'g22' } });
           setHidden(!state.visible);
           setFailure(null);
           wait = 1_000;
@@ -400,7 +432,7 @@ export default function MatchOverlay({
   }, [live]);
 
   // El panel lo ocultó: no se dibuja nada (al volver, entra animado de nuevo).
-  if (hidden) return null;
+  if (gone) return null;
 
   if (!match) {
     if (!failure) return null;
@@ -446,7 +478,7 @@ export default function MatchOverlay({
   // anotadores y la placa del último evento adentro).
   if (config.style === 'tarjeta') {
     return (
-      <div className={styles.swapWrap} data-swap={swap ?? undefined}>
+      <div className={styles.swapWrap} data-swap={swap ?? undefined} data-hiding={hidden ? '' : undefined}>
       <MatchCard
         match={shown}
         home={home}
@@ -508,7 +540,7 @@ export default function MatchOverlay({
     : null;
 
   return (
-    <div className={styles.stage} style={stageStyle} data-chroma={chromaGreen ? 'verde' : undefined} data-swap={swap ?? undefined}>
+    <div className={styles.stage} style={stageStyle} data-chroma={chromaGreen ? 'verde' : undefined} data-swap={swap ?? undefined} data-hiding={hidden ? '' : undefined}>
       {fx && config.celebration === 'cinta' ? <CelebrationBand fx={fx} team={fx.side === 'home' ? home : away} /> : null}
       <div className={styles.anchor} data-v={vertical} data-h={horizontal}>
         {tournamentLine ? (
