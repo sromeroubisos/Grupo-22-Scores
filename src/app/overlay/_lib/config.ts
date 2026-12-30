@@ -11,7 +11,7 @@ import {
 } from '@/lib/overlay/overlayPlan';
 import { readTvLang, type TvLang } from '@/lib/overlay/tvWords';
 import { readBackdrop, readBursts, readTransition, type TvBackdrop, type TvBursts, type TvTransition } from '@/lib/overlay/tvMotion';
-import { ROLE_DEFAULTS, TV_ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type FontRole, type OverlayFonts, type RoleFont } from './fonts';
+import { ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type FontRole, type OverlayFonts, type RoleFont } from './fonts';
 
 /**
  * Configuración de un overlay, toda por la URL: una productora lo ajusta sin
@@ -155,7 +155,7 @@ export function parseOverlayConfig(
   const showFor = numberParam(params.mostrar);
   const hideFor = numberParam(params.ocultar);
   const cup = numberParam(params.copa);
-  const fontDefaults = first(params.vista) === 'tv' ? TV_ROLE_DEFAULTS : ROLE_DEFAULTS;
+  const fontDefaults = ROLE_DEFAULTS;
 
   return {
     style,

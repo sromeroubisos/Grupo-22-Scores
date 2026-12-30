@@ -150,7 +150,7 @@ function HeadlineOverlay({ id, config, demo = false }: { id: string; config: Ove
             {item.kicker ? <span className={styles.newsKicker} key={`k-${item.id}`}>{item.kicker}</span> : null}
           </div>
           <div className={styles.newsMain} key={item.id}>
-            <span className={styles.newsTitle}>{item.title}</span>
+            <span className={styles.headlineTitle}>{item.title}</span>
             {item.subtitle ? <span className={styles.newsSub}>{item.subtitle}</span> : null}
           </div>
           {state.ticker ? (

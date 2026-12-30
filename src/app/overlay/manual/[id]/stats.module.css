@@ -39,9 +39,9 @@
 }
 
 .team > b {
-  font-family: 'dharma-gothic-e', 'Bebas Neue', sans-serif;
-  font-weight: 900;
-  font-size: 54px;
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
+  font-weight: var(--ov-score-weight, 800);
+  font-size: calc(54px * var(--ov-score-size, 0.9));
   line-height: 1;
 }
 
@@ -65,9 +65,9 @@
 }
 
 .rows li > b {
-  font-family: var(--ov-num-font, 'G22 Articulat', 'Outfit', sans-serif);
-  font-weight: 900;
-  font-size: 30px;
+  font-family: var(--ov-num, 'Barlow Semi Condensed', 'Outfit', sans-serif);
+  font-weight: var(--ov-num-weight, 700);
+  font-size: calc(35px * var(--ov-num-size, 0.9));
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }

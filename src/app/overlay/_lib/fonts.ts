@@ -2,10 +2,10 @@
  * Tipografías de los overlays: un catálogo de familias con sus pesos reales y
  * cuatro ROLES que se configuran por separado desde la URL:
  *
- *   resultado=dharma-e:900   el marcador de un partido solo
- *   numeros=articulat:900    estadísticas, horas, reloj, marcadores de listas
- *   titulos=dharma-c:800     nombre del torneo, equipos de la tarjeta, placas
- *   texto=outfit             nombres de equipo en listas, rótulos, pies
+ *   resultado=barlow-sc:800  el marcador de un partido solo
+ *   numeros=barlow-sc:700    estadísticas, horas, reloj, marcadores de listas
+ *   titulos=barlow-c:800     nombre del torneo, equipos de la tarjeta, placas
+ *   texto=barlow:600         nombres de equipo en listas, rótulos, pies
  *
  * Más UNA fuente propia, que cualquier rol puede usar con la familia `propia`:
  *
@@ -78,19 +78,13 @@ export interface OverlayFonts {
   custom: CustomFont | null;
 }
 
-export const ROLE_DEFAULTS: Record<FontRole, RoleFont> = {
-  score: { family: 'dharma-e', weight: 900 },
-  num: { family: 'articulat', weight: 900 },
-  head: { family: 'dharma-c', weight: 800 },
-  text: { family: 'outfit', weight: 700 },
-};
-
 /**
- * Las de la transmisión completa. La Dharma es un título de afiche: chica y
+ * Las mismas en todos los overlays. La Dharma es un título de afiche: chica y
  * sobre video se empasta. Acá va lo que usan los canales: sans semicondensada,
- * pesada, de formas abiertas y con números simples.
+ * pesada, de formas abiertas y con números simples. Dharma y Articulat siguen
+ * en el catálogo para quien las elija.
  */
-export const TV_ROLE_DEFAULTS: Record<FontRole, RoleFont> = {
+export const ROLE_DEFAULTS: Record<FontRole, RoleFont> = {
   score: { family: 'barlow-sc', weight: 800 },
   num: { family: 'barlow-sc', weight: 700 },
   head: { family: 'barlow-c', weight: 800 },

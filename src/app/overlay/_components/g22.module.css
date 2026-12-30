@@ -48,22 +48,21 @@
   --ov-live: #ff3b3b;
   /* Tipografía por rol. Estos valores son el respaldo: los reales los pone
      OverlayStage en línea desde la URL (`_lib/fonts.ts`). El resultado de un
-     partido solo va por defecto en Dharma Gothic E Heavy (900). */
-  --ov-score: 'dharma-gothic-e', 'Bebas Neue', 'Anton', sans-serif;
-  --ov-score-weight: 900;
-  --ov-score-size: 1;
-  --ov-text: 'Outfit', 'Inter', system-ui, sans-serif;
-  --ov-text-weight: 700;
+     partido solo va por defecto en Barlow Semi Condensed. */
+  --ov-score: 'Barlow Semi Condensed', 'Outfit', sans-serif;
+  --ov-score-weight: 800;
+  --ov-score-size: 0.9;
+  --ov-text-weight: 600;
   /* Números y estadísticas (listas, reloj, jugador, playoff). `--ov-num-size`
-     compensa el ancho de cada familia: Articulat es mucho más ancha que Dharma. */
-  --ov-num: 'G22 Articulat', 'Outfit', sans-serif;
-  --ov-num-weight: 900;
-  --ov-num-size: 0.74;
+     compensa el ancho de cada familia: un número en Outfit es mucho más ancho que en Barlow. */
+  --ov-num: 'Barlow Semi Condensed', 'Outfit', sans-serif;
+  --ov-num-weight: 700;
+  --ov-num-size: 0.9;
   /* Títulos. */
-  --ov-head: 'dharma-gothic-c', 'Bebas Neue', 'Anton', sans-serif;
+  --ov-head: 'Barlow Condensed', 'Outfit', sans-serif;
   --ov-head-weight: 800;
-  --ov-head-size: 1;
-  --ov-text: 'Outfit', 'Inter', system-ui, sans-serif;
+  --ov-head-size: 0.8;
+  --ov-text: 'Barlow', 'Outfit', 'Inter', system-ui, sans-serif;
   --ov-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   position: fixed;
@@ -173,12 +172,14 @@
   font-weight: var(--ov-head-weight);
   margin: 0;
   font-size: calc(54px * var(--ov-head-size));
-  line-height: 0.88;
+  /* Un nombre largo pasa a dos líneas; el alto deja lugar a las tildes. */
+  line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .subtitle {
@@ -444,12 +445,14 @@
   font-family: var(--ov-head);
   font-weight: var(--ov-head-weight);
   font-size: calc(40px * var(--ov-head-size));
-  line-height: 0.9;
+  line-height: 1;
   text-transform: uppercase;
   max-width: 100%;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .matchTeam[data-lost] .matchTeamName { color: var(--ov-dim); }
@@ -1105,7 +1108,7 @@
   font-family: var(--ov-head);
   font-weight: var(--ov-head-weight);
   font-size: calc(46px * var(--ov-head-size));
-  line-height: 0.95;
+  line-height: 1;
   text-transform: uppercase;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1476,15 +1479,16 @@
   animation: ov-title-in 620ms var(--ov-ease) both;
 }
 
-.newsTitle {
+.headlineTitle {
   font-family: var(--ov-head);
   font-weight: var(--ov-head-weight);
   font-size: calc(64px * var(--ov-head-size));
-  line-height: 0.95;
+  line-height: 1;
   text-transform: uppercase;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .newsSub {

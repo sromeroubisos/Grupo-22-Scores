@@ -11,20 +11,21 @@
   padding: 0 clamp(16px, 4vw, 48px) 72px;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
-  font-size: 17px;
+  font-family: 'Barlow', 'Outfit', system-ui, sans-serif;
+  font-size: 18px;
   line-height: 1.5;
 }
 .page > * { max-width: 1180px; margin-left: auto; margin-right: auto; }
 .page h1, .page h2 {
   margin: 0;
-  font-family: 'dharma-gothic-c', 'Bebas Neue', sans-serif;
-  font-weight: 800;
-  line-height: 0.92;
+  font-family: 'Barlow Semi Condensed', 'Outfit', sans-serif;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
-.page h1 { font-size: clamp(56px, 8.4vw, 112px); }
-.page h2 { font-size: clamp(40px, 5vw, 60px); }
+.page h1 { font-size: clamp(40px, 5.6vw, 76px); }
+.page h2 { font-size: clamp(30px, 3.4vw, 44px); }
 .page h3 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
 .page p { margin: 0; }
 .page a:focus-visible, .page button:focus-visible, .form :focus-visible { outline: 3px solid var(--light); outline-offset: 2px; }
@@ -62,7 +63,7 @@
 .pieces dd { margin: 6px 0 0; color: var(--dim); }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 40px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: paso; }
 .steps li { counter-increment: paso; padding-top: 16px; border-top: 1px solid var(--line); }
-.steps li::before { content: counter(paso); display: block; margin-bottom: 8px; color: var(--light); font-family: 'dharma-gothic-c', 'Bebas Neue', sans-serif; font-size: 48px; font-weight: 800; line-height: 1; }
+.steps li::before { content: counter(paso); display: block; margin-bottom: 8px; color: var(--light); font-family: 'Barlow Semi Condensed', 'Outfit', sans-serif; font-size: 34px; font-weight: 700; line-height: 1; }
 .steps p { margin-top: 6px; color: var(--dim); }
 
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px 64px; align-items: start; margin-top: 88px; scroll-margin-top: 24px; }

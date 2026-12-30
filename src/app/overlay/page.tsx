@@ -3,6 +3,7 @@ import { getOverlayAccess } from '@/lib/auth/overlayAccess';
 import { getOverlayPlan } from '@/lib/server/overlayPlanStore';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hasSharedLinks } from '@/lib/server/overlayLinksStore';
+import UiFonts from './_components/UiFonts';
 import OverlayBuilder from './OverlayBuilder';
 import OverlayLanding from './_landing/OverlayLanding';
 
@@ -31,15 +32,15 @@ async function hasOpenRequest(email: string): Promise<boolean> {
  */
 export default async function OverlayBuilderPage() {
   const access = await getOverlayAccess();
-  if (access.status === 'signed-out') return <OverlayLanding email={null} waiting={false} />;
+  if (access.status === 'signed-out') return <><UiFonts /><OverlayLanding email={null} waiting={false} /></>;
 
   // Sin el rol, pero con overlays que alguien le compartió: entra solo a gestionar esos.
   const sharedOnly = access.status === 'denied' && (await hasSharedLinks(access.userId));
   if (access.status === 'denied' && !sharedOnly) {
-    return <OverlayLanding email={access.email} waiting={access.email ? await hasOpenRequest(access.email) : false} />;
+    return <><UiFonts /><OverlayLanding email={access.email} waiting={access.email ? await hasOpenRequest(access.email) : false} /></>;
   }
 
   // El plan decide qué se puede personalizar (y al aire se vuelve a aplicar).
   const plan = await getOverlayPlan(access.userId, access.role).catch(() => 'basico' as const);
-  return <OverlayBuilder plan={plan} canCreate={!sharedOnly} />;
+  return <><UiFonts /><OverlayBuilder plan={plan} canCreate={!sharedOnly} /></>;
 }

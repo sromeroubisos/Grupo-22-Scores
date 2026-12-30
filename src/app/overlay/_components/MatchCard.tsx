@@ -43,7 +43,7 @@ function lastName(name: string | null) {
 
 /**
  * La tarjeta de un partido con la marca G22: escudos grandes, marcador en
- * Dharma Gothic, estado (hora, EN VIVO con reloj, FINAL), los anotadores de
+ * Barlow, estado (hora, EN VIVO con reloj, FINAL), los anotadores de
  * cada lado y, cuando entra un try o una tarjeta, la placa adentro de la misma
  * tarjeta.
  */

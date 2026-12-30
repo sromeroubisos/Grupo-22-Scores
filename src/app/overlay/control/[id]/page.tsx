@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import UiFonts from '../../_components/UiFonts';
 import ControlPanel from './ControlPanel';
 
 export const metadata: Metadata = {
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 
 export default async function OverlayControlPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <ControlPanel id={decodeURIComponent(id)} />;
+  return <><UiFonts /><ControlPanel id={decodeURIComponent(id)} /></>;
 }

@@ -47,7 +47,7 @@
 
 .h1 {
   margin: 4px 0 0;
-  font-family: 'dharma-gothic-c', 'Bebas Neue', sans-serif;
+  font-family: 'Barlow Condensed', 'Outfit', sans-serif;
   font-weight: 800;
   font-size: 40px;
   line-height: 0.95;
@@ -223,7 +223,7 @@
 
 .clock,
 .score {
-  font-family: 'dharma-gothic-e', 'Bebas Neue', sans-serif;
+  font-family: 'Barlow Semi Condensed', 'Outfit', sans-serif;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 0.9;

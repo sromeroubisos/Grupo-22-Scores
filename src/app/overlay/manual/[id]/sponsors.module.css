@@ -100,7 +100,7 @@
 }
 
 .gridHead span {
-  font-family: var(--ov-head, 'dharma-gothic-c', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-head, 'Barlow Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-head-weight, 800);
   font-size: 44px;
   line-height: 0.95;
@@ -127,7 +127,7 @@
   align-items: center;
   gap: 16px;
   width: 100%;
-  font-family: var(--ov-text, 'articulat-cf', 'Outfit', sans-serif);
+  font-family: var(--ov-text, 'Barlow', 'Outfit', sans-serif);
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.22em;
@@ -162,7 +162,7 @@
   padding: 0 26px;
   background: var(--sp-accent);
   color: #04110b;
-  font-family: var(--ov-head, 'dharma-gothic-c', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-head, 'Barlow Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-head-weight, 800);
   font-size: 50px;
   line-height: 0.88;
@@ -213,7 +213,7 @@
 }
 
 .cornerLabel {
-  font-family: var(--ov-text, 'articulat-cf', 'Outfit', sans-serif);
+  font-family: var(--ov-text, 'Barlow', 'Outfit', sans-serif);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.22em;
@@ -232,7 +232,7 @@
 .empty {
   padding: 22px 30px;
   border-radius: 14px;
-  font-family: var(--ov-text, 'articulat-cf', 'Outfit', sans-serif);
+  font-family: var(--ov-text, 'Barlow', 'Outfit', sans-serif);
   font-size: 22px;
   font-weight: 700;
 }

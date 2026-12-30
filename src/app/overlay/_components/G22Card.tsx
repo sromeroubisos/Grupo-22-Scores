@@ -13,7 +13,7 @@ import {
 import styles from './g22.module.css';
 
 /**
- * La tarjeta con la marca de G22: encabezado con el wordmark, título en Dharma
+ * La tarjeta con la marca de G22: encabezado con el wordmark, título condensado
  * Gothic, bajada en verde y el logo del torneo; cuerpo libre; pie opcional.
  * Es la misma pieza para un partido, una fecha, un playoff o un jugador.
  */

@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- el wordmark es un PNG local chico. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FONT_FAMILIES, ROLE_DEFAULTS, TV_ROLE_DEFAULTS, fontFamilyDef, parseRoleFont, roleFontParam, type FontRole, type RoleFont } from './_lib/fonts';
+import { FONT_FAMILIES, ROLE_DEFAULTS, fontFamilyDef, parseRoleFont, roleFontParam, type FontRole, type RoleFont } from './_lib/fonts';
 import {
   DEFAULT_ROWS, KIND_DEFS, KIND_GROUPS, SCOREBOARD_STYLES, UUID_RE,
   hasScoreboard, idFrom, isList, isManual, isMatchKind, isScoreboardStyle, isTv, needsTournament, requiredPlan,
@@ -594,7 +594,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const rules = planRules(plan);
   const [brand, setBrand] = useState<BrandPosition>(r.oneOf('marca', ['arriba-der', 'abajo-der', 'no'] as const, 'arriba-der'));
   const [logo, setLogo] = useState(r.text('logo'));
-  const roleDefaults = isTv(kind) ? TV_ROLE_DEFAULTS : ROLE_DEFAULTS;
+  const roleDefaults = ROLE_DEFAULTS;
   const [fonts, setFonts] = useState<Record<FontRole, RoleFont>>(() => {
     const next = { ...roleDefaults };
     for (const role of ROLES) {

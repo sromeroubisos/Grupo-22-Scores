@@ -6,7 +6,7 @@
  * - Animaciones solo de transform/opacity/clip-path: no hacen relayout y no
  *   tironean un encoder que ya está al 80 %.
  * - Tamaños en px pensados para un lienzo de 1920×1080; `--ov-scale` ajusta.
- * - El resultado va en Dharma Gothic E Heavy (900), igual que la tarjeta y la
+ * - El resultado va en Barlow Semi Condensed, igual que la tarjeta y la
  *   placa de G22 Base.
  */
 
@@ -171,7 +171,7 @@
   min-width: 64px;
   padding: 0 10px;
   background: var(--ov-panel-2);
-  font-family: var(--ov-score, 'dharma-gothic-e', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: 40px;
   line-height: 1;
@@ -199,7 +199,7 @@
 }
 
 .clockTime {
-  font-family: var(--ov-score, 'dharma-gothic-e', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: 38px;
   line-height: 0.9;
@@ -271,7 +271,7 @@
 }
 
 .barDash {
-  font-family: var(--ov-score, 'dharma-gothic-e', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: 40px;
   color: var(--ov-ink-dim);
@@ -318,7 +318,7 @@
 }
 
 .plateTitle {
-  font-family: var(--ov-score, 'dharma-gothic-e', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: 38px;
   line-height: 1;
@@ -349,7 +349,7 @@
 }
 
 .plateMinute {
-  font-family: var(--ov-score, 'dharma-gothic-e', 'Bebas Neue', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: 28px;
   color: var(--ov-ink-dim);
@@ -485,7 +485,7 @@
 }
 
 .sinbinTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(22px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -527,7 +527,7 @@
   place-items: center;
   min-width: 82px;
   background: var(--ov-panel);
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(50px * var(--ov-score-size, 1));
   line-height: 1;
@@ -549,7 +549,7 @@
 }
 
 .fTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(32px * var(--ov-num-size, 1));
   line-height: 0.9;
@@ -605,7 +605,7 @@
   padding: 2px 12px;
   border-radius: 8px;
   background: var(--ov-panel-2);
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(34px * var(--ov-score-size, 1));
   line-height: 1.05;
@@ -623,7 +623,7 @@
   border-radius: 999px;
   background: var(--ov-brand);
   color: #04110b;
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(22px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -675,7 +675,7 @@
 .block .teamLogoFallback { width: 44px; height: 44px; }
 
 .blockScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(92px * var(--ov-score-size, 1));
   line-height: 0.85;
@@ -700,7 +700,7 @@
 }
 
 .blockClock b {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(28px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -747,7 +747,7 @@
 }
 
 .fxTitle {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(46px * var(--ov-score-size, 1));
   letter-spacing: 0.04em;
@@ -767,7 +767,7 @@
   border-radius: 10px;
   background: #fff;
   color: #04110b;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(46px * var(--ov-score-size, 1));
   line-height: 1;
@@ -855,7 +855,7 @@
 }
 
 .crestScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(96px * var(--ov-score-size, 1));
   line-height: 0.85;
@@ -874,7 +874,7 @@
   border-radius: 999px;
   background: var(--ov-brand);
   color: #04110b;
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(24px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -911,7 +911,7 @@
   display: grid;
   place-items: center;
   min-width: 44px;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(30px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -924,7 +924,7 @@
   padding: 0 12px;
   background: var(--ov-brand);
   color: #04110b;
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(19px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1052,7 +1052,7 @@
 }
 
 .crestDash {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(56px * var(--ov-score-size, 1));
   color: var(--ov-ink-dim);
@@ -1145,7 +1145,7 @@
 }
 
 .qTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(48px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1196,7 +1196,7 @@
 .qScore {
   min-width: 64px;
   text-align: right;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(64px * var(--ov-score-size, 1));
   line-height: 1;
@@ -1254,7 +1254,7 @@
 }
 
 .pScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(78px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1273,7 +1273,7 @@
 .pTime {
   width: 150px;
   text-align: center;
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(38px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1346,7 +1346,7 @@
 }
 
 .prScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(84px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1372,7 +1372,7 @@
 }
 
 .prClock {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(40px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1415,7 +1415,7 @@
 .shotTime {
   min-width: 70px;
   text-align: right;
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(32px * var(--ov-num-size, 1));
   line-height: 1;
@@ -1467,7 +1467,7 @@
 .tPeriod { font-size: 15px; font-weight: 800; letter-spacing: 0.08em; }
 
 .tTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   line-height: 1.1;
@@ -1507,7 +1507,7 @@
   padding: 0 8px;
   background: #fff;
   color: #0b0b0b;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(48px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1537,7 +1537,7 @@
   transform: rotateY(180deg);
   background: var(--fx-color, var(--ov-brand));
   color: var(--fx-ink, #fff);
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: 900;
   font-size: 44px;
 }
@@ -1589,7 +1589,7 @@
   position: absolute;
   top: 50%;
   left: 0;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: 900;
   font-size: 250px;
   line-height: 1;
@@ -1695,7 +1695,7 @@
 }
 
 .mScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(78px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1730,7 +1730,7 @@
 .mPeriod { font-size: 18px; font-weight: 800; letter-spacing: 0.06em; }
 
 .mTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(38px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1790,7 +1790,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.3);
   color: #fff;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(46px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1810,7 +1810,7 @@
 .kPeriod { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; color: var(--ov-ink-dim); }
 
 .kTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1847,7 +1847,7 @@
 }
 
 .lScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(112px * var(--ov-score-size, 1));
   line-height: 0.9;
@@ -1884,7 +1884,7 @@
 .lPeriod { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; color: var(--ov-ink-dim); }
 
 .lMid b {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1957,7 +1957,7 @@
   min-width: 78px;
   background: #fff;
   color: #0b0d10;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(46px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -1975,7 +1975,7 @@
 .nPeriod { font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: var(--ov-ink-dim); }
 
 .nTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2039,7 +2039,7 @@
 .sTeam[data-side='away'] .sName { text-align: right; }
 
 .sScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(76px * var(--ov-score-size, 1));
   line-height: 1;
@@ -2060,7 +2060,7 @@
 .sPeriod { font-size: 17px; font-weight: 900; letter-spacing: 0.06em; }
 
 .sTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(28px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2130,7 +2130,7 @@
 
 .cjScore {
   position: relative;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(62px * var(--ov-score-size, 1));
   line-height: 0.95;
@@ -2152,7 +2152,7 @@
 .cjFoot span { font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: var(--ov-ink-dim); }
 
 .cjFoot b {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(26px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2200,7 +2200,7 @@
 .gScore {
   min-width: 64px;
   text-align: center;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(58px * var(--ov-score-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2218,7 +2218,7 @@
 .gPeriod { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; color: var(--ov-ink-dim); }
 
 .gTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2280,7 +2280,7 @@
 .dTeam[data-side='away'] .dName { text-align: right; }
 
 .dScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(60px * var(--ov-score-size, 1));
   color: #fff;
@@ -2296,7 +2296,7 @@
 }
 
 .dMid b {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(32px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2455,7 +2455,7 @@
   position: relative;
   min-width: 70px;
   text-align: center;
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(60px * var(--ov-score-size, 1));
   line-height: 1;
@@ -2475,7 +2475,7 @@
 }
 
 .symTime {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(30px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2555,7 +2555,7 @@
 .tlTop .teamLogoFallback { width: 46px; height: 46px; }
 
 .tlScore {
-  font-family: var(--ov-score, 'dharma-gothic-e', sans-serif);
+  font-family: var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif);
   font-weight: var(--ov-score-weight, 900);
   font-size: calc(58px * var(--ov-score-size, 1));
   line-height: 1;
@@ -2586,7 +2586,7 @@
 .tlFoot span { font-size: 14px; font-weight: 900; letter-spacing: 0.08em; color: var(--ov-ink-dim); }
 
 .tlFoot b {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(26px * var(--ov-num-size, 1));
   font-variant-numeric: tabular-nums;
@@ -2939,7 +2939,7 @@ img.teamLogo { object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 
 
 /* Sin reloj corriendo (FINAL, ENTRETIEMPO), el rótulo del pie se tiene que leer. */
 .blockClock span:last-child {
-  font-family: var(--ov-num, var(--ov-score, 'dharma-gothic-e', sans-serif));
+  font-family: var(--ov-num, var(--ov-score, 'Barlow Semi Condensed', 'Outfit', sans-serif));
   font-weight: var(--ov-num-weight, 900);
   font-size: calc(28px * var(--ov-num-size, 1));
   letter-spacing: 0.04em;
