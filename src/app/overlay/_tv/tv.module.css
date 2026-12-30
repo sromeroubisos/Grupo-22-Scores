@@ -63,7 +63,26 @@
 .boardAnchor[data-pos^='medio'] { top: 50%; transform: translateY(-50%); }
 .boardAnchor[data-pos='centro'] { top: 50%; transform: translate(-50%, -50%); }
 
-.boardWrap { transform: scale(var(--board-scale)); transform-origin: top left; }
+/*
+ * Las piezas se dibujan grandes y se achican acá. --unit deja el marcador al 100%
+ * en un tercio del ancho, como en la tele (medido: Seis Naciones 30%, Top 14 hasta 50%).
+ */
+.stage { --unit: 0.5; }
+.stage[data-family='linea'] { --unit: 0.56; }
+.stage[data-family='capsula'], .stage[data-family='cristal'], .stage[data-family='neon'], .stage[data-family='retro'], .stage[data-family='claro'], .stage[data-family='diamante'], .stage[data-family='bruma'], .stage[data-family='medallon'], .stage[data-family='alas'] { --unit: 0.58; }
+.stage[data-family='cinta'] { --unit: 0.62; }
+.stage[data-family='apilado'], .stage[data-family='bloques'], .stage[data-family='suelto'] { --unit: 0.66; }
+.stage[data-family='fichas'] { --unit: 0.8; }
+.boardWrap { transform: scale(calc(var(--board-scale) * var(--unit))); transform-origin: top left; }
+/* Lo chico del marcador crece aparte: achicado parejo no se leería. */
+.under { zoom: 1.35; }
+.stage[data-family='apilado'] .under { zoom: 1.2; }
+.stage[data-family='bloques'] .under, .stage[data-family='fichas'] .under { zoom: 1; }
+.chips, .marks { zoom: 1.5; }
+.stage[data-family='fichas'] .marks { zoom: 1; }
+.stage[data-family='linea'] .board .clock, .stage[data-family='cinta'] .board .clock { font-size: calc(46px * var(--ov-num-size, 1)); }
+.stage .board .clock[data-word], .stage .under .clock[data-word] { font-size: 28px; letter-spacing: 0.03em; }
+.stage[data-family='fichas'] .under .clock[data-word] { font-size: 19px; letter-spacing: 0; }
 .boardAnchor[data-pos$='der'] .boardWrap { transform-origin: top right; }
 .boardAnchor[data-pos$='centro'] .boardWrap { transform-origin: top center; }
 .boardAnchor[data-pos^='abajo'] .boardWrap { transform-origin: bottom left; }
@@ -72,9 +91,9 @@
 .boardAnchor[data-pos='centro'] .boardWrap { transform-origin: center; }
 .boardAnchor[data-pos$='der'] .chips { justify-content: flex-end; }
 
-.lowerAnchor { position: absolute; left: 110px; bottom: 92px; z-index: 3; }
-.stage[data-low] .lowerAnchor { bottom: 300px; }
-.otherAnchor { position: absolute; right: 48px; top: 150px; z-index: 2; }
+.lowerAnchor { position: absolute; left: 96px; bottom: 84px; z-index: 3; transform: scale(0.7); transform-origin: bottom left; }
+.stage[data-low] .lowerAnchor { bottom: 230px; }
+.otherAnchor { position: absolute; right: 48px; top: 130px; z-index: 2; transform: scale(0.76); transform-origin: top right; }
 .fullAnchor { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; display: flex; align-items: center; justify-content: center; z-index: 4; }
 .wipeAnchor { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 9; }
 
@@ -262,7 +281,7 @@
   animation: wipeSlant 560ms var(--out) 260ms both;
 }
 .lwSide b { font-family: var(--ov-head); font-weight: var(--ov-head-weight); font-size: calc(62px * var(--ov-head-size, 1)); letter-spacing: 0.02em; text-transform: uppercase; }
-.lwSide span { font-size: 25px; color: var(--dim); }
+.lwSide span { font-size: 31px; color: var(--dim); }
 .lower[data-tone='amarilla'] .lwSide { background: var(--yellow); color: #14120a; }
 .lower[data-tone='roja'] .lwSide { background: var(--red); color: #fff; }
 .lower[data-tone='amarilla'] .lwSide span { color: rgba(20, 18, 10, 0.78); }
@@ -276,7 +295,7 @@
 .stage[data-family='linea'] .lwNumber { font-size: calc(66px * var(--ov-score-size, 1)); }
 .stage[data-family='linea'] .lwSide { margin-left: 0; background: var(--team); color: var(--team-ink); clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%); }
 .stage[data-family='linea'] .lwSide b { font-size: calc(48px * var(--ov-head-size, 1)); }
-.stage[data-family='linea'] .lwSide span { font-size: 21px; color: inherit; }
+.stage[data-family='linea'] .lwSide span { font-size: 28px; color: inherit; }
 .stage[data-family='linea'] .lower[data-tone='amarilla'] .lwSide { background: var(--yellow); color: #14120a; }
 .stage[data-family='linea'] .lower[data-tone='roja'] .lwSide { background: var(--red); color: #fff; }
 
@@ -651,7 +670,7 @@
 .stage[data-family='diamante'] .sweep b { font-size: calc(58px * var(--ov-head-size, 1)); }
 
 /* Cinta: de margen a margen. */
-.stage[data-family='cinta'] .board { display: flex; width: calc((1920px - 2 * var(--margin)) / var(--board-scale)); height: 74px; background: var(--panel); }
+.stage[data-family='cinta'] .board { display: flex; width: calc((1920px - 2 * var(--margin)) / var(--board-scale) / var(--unit)); height: 74px; background: var(--panel); }
 .stage[data-family='cinta'] .board .clock { min-width: 140px; padding: 0 24px; background: var(--brand); color: #fff; }
 .stage[data-family='cinta'] .half { flex: 1 1 0; min-width: 0; }
 .stage[data-family='cinta'] .crestBox { width: 78px; margin: 0 10px 0 16px; }
@@ -772,7 +791,6 @@
 .tileLogo img { max-width: 118px; height: 74px; object-fit: contain; }
 .tileLogo img[data-g22] { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
 .stage[data-family='fichas'] .under .clock { width: 150px; min-width: 0; height: 50px; padding: 0; clip-path: none; font-size: calc(40px * var(--ov-num-size, 1)); }
-.stage[data-family='fichas'] .under .clock[data-word] { font-size: 17px; letter-spacing: 0; }
 .stage[data-family='fichas'] .board { height: 150px; gap: 6px; }
 .stage[data-family='fichas'] .half, .stage[data-family='fichas'] .half[data-side='away'] { display: grid; grid-template-columns: 82px 1fr; grid-template-rows: 48px 102px; min-width: 212px; background: var(--panel); color: #fff; animation: tile 620ms var(--out) 160ms both; }
 .stage[data-family='fichas'] .half[data-side='away'] { background: #fff; color: #101418; animation-delay: 280ms; }
@@ -929,7 +947,7 @@
 .stage[data-family='suelto'] .lwSide { min-width: 0; height: 92px; margin-left: 12px; padding: 0 36px; border-radius: 46px; }
 .stage[data-family='suelto'] .lower[data-sub] .lwSide { margin-left: 12px; }
 .stage[data-family='suelto'] .lwSide b { font-size: calc(48px * var(--ov-head-size, 1)); }
-.stage[data-family='suelto'] .lwSide span { font-size: 22px; }
+.stage[data-family='suelto'] .lwSide span { font-size: 29px; }
 .stage[data-family='suelto'] .subs { min-width: 0; border-radius: 30px; height: 120px; box-sizing: border-box; }
 .stage[data-family='suelto'] .tmo { border-radius: 52px; overflow: hidden; }
 .stage[data-family='suelto'] .versus { gap: 24px; height: 520px; }

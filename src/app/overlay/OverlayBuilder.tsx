@@ -1483,7 +1483,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                 </select>
               </Field>
               <Field label={`Tamaño: ${Math.round(scale * 100)}%`}>
-                <input type="range" min={0.5} max={1.5} step={0.05} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
+                <input type="range" min={0.5} max={2} step={0.05} value={scale} onChange={(e) => setScale(Number(e.target.value))} />
               </Field>
               {!isManual(kind) ? (
                 <>
