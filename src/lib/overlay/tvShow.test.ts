@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import type { OverlayEvent } from './matchOverlayModel.ts';
 import { applyManualPatch, defaultManualState, readManualState, type ManualScoreState } from './manualOverlay.ts';
+import { readBackdrop, readTransition, stingerFor } from './tvMotion.ts';
 import {
   autoScene,
   countdownView,
@@ -153,4 +154,25 @@ test('el color encendido aclara los oscuros y deja en paz a los claros', () => {
   assert.notEqual(litOn('#101820'), '#101820');
   assert.match(litOn('#101820'), /^#[0-9a-f]{6}$/);
   assert.equal(litOn('cualquiera'), '#ffffff');
+});
+
+test('con fondo vivo las gráficas también rotan durante el juego, y la previa no muestra el 0 a 0', () => {
+  const { auto } = defaultTvState();
+  const has = { presentacion: true, estadisticas: true };
+  const at = (moment: 'juego' | 'previa', seconds: number) => autoScene(moment, auto, has, NOW, NOW + seconds * 1000, true);
+  assert.equal(at('juego', 0), null);
+  assert.equal(at('juego', 45), 'estadisticas');
+  assert.equal(at('juego', 60), null);
+  assert.equal(at('previa', 13), 'presentacion');
+  assert.equal(at('previa', 20), 'presentacion');
+  assert.equal(autoScene('juego', auto, has, NOW, NOW + 45_000), null);
+});
+
+test('cada diseño tiene su transición, se puede elegir otra o ninguna', () => {
+  for (const family of TV_FAMILIES) assert.ok(stingerFor('auto', family));
+  assert.equal(stingerFor(readTransition('persiana'), 'poster'), 'persiana');
+  assert.equal(stingerFor(readTransition('ninguna'), 'poster'), null);
+  assert.equal(readTransition('cualquiera'), 'auto');
+  assert.equal(readBackdrop('luces'), 'luces');
+  assert.equal(readBackdrop('verde'), null);
 });

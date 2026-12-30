@@ -130,7 +130,7 @@ export function useNow(everyMs = 250) {
  * marcado como `leaving` y recién después entra lo nuevo. Con la misma `key`, los
  * datos nuevos pasan de largo (una tabla al aire se actualiza sin volver a entrar).
  */
-export function usePresence<T>(key: string | null, value: T | null, exitMs: number): { key: string; value: T; leaving: boolean } | null {
+export function usePresence<T>(key: string | null, value: T | null, exitMs: number, enterMs = 0): { key: string; value: T; leaving: boolean } | null {
   const [shown, setShown] = useState<{ key: string; value: T } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const latest = useRef({ key, value });
@@ -143,11 +143,11 @@ export function usePresence<T>(key: string | null, value: T | null, exitMs: numb
       setLeaving(false);
       setShown(next.key !== null && next.value !== null ? { key: next.key, value: next.value } : null);
     };
-    if (shownKey === null) { enter(); return undefined; }
-    setLeaving(true);
-    const timer = window.setTimeout(enter, exitMs);
+    if (shownKey === null && (key === null || enterMs === 0)) { enter(); return undefined; }
+    if (shownKey !== null) setLeaving(true);
+    const timer = window.setTimeout(enter, shownKey === null ? enterMs : exitMs);
     return () => window.clearTimeout(timer);
-  }, [key, shownKey, exitMs]);
+  }, [key, shownKey, exitMs, enterMs]);
   if (!shown) return null;
   return { key: shown.key, value: shown.key === key && value !== null ? value : shown.value, leaving };
 }

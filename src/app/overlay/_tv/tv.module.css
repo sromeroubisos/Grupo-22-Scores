@@ -1,5 +1,5 @@
 /*
- * TRANSMISIÓN COMPLETA: las doce familias sobre las mismas piezas. Cada familia cambia la forma con variables (`--slant`, `--dots`…)
+ * TRANSMISIÓN COMPLETA: todas las familias sobre las mismas piezas. Cada familia cambia la forma con variables (`--slant`, `--dots`…)
  * y las pocas reglas que no se pueden decir con una variable.
  *
  * Tamaños en px para 1920×1080. Solo se anima transform, opacity y clip-path. El
@@ -696,11 +696,258 @@
 .stage[data-family='linea'] .lower, .stage[data-family='cristal'] .lower, .stage[data-family='claro'] .lower, .stage[data-family='retro'] .lower,
 .stage[data-family='cristal'] .tmo, .stage[data-family='claro'] .tmo, .stage[data-family='retro'] .tmo { animation: lowIn 480ms var(--out) both; }
 
+/* ═══ seis más ═══ */
+
+.stage[data-family='bruma'], .stage[data-family='fichas'], .stage[data-family='medallon'], .stage[data-family='alas'], .stage[data-family='suelto'] { --slant: 0px; --cut: 0; --dots: linear-gradient(transparent, transparent); }
+.stage[data-family='bruma'] { --panel: #050d0b; --panel-2: rgba(255, 255, 255, 0.07); --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E"); }
+.stage[data-family='fichas'] { --panel: #101418; --panel-2: #1d242b; }
+.stage[data-family='medallon'] { --round: 26px; --panel: #14102b; --panel-2: #221c45; }
+.stage[data-family='alas'] { --round: 40px; --panel: #0e1a33; --panel-2: #1a2a4d; }
+.stage[data-family='rayas'] { --slant: 34px; --dots: linear-gradient(transparent, transparent); --panel: #0c0c0e; --panel-2: #1b1b20; }
+.stage[data-family='suelto'] { --round: 20px; --panel: #0a0f14; --panel-2: #18212a; }
+
+.stage[data-family='medallon'] .panel, .stage[data-family='alas'] .panel, .stage[data-family='suelto'] .panel, .stage[data-family='medallon'] .lineup, .stage[data-family='alas'] .lineup, .stage[data-family='suelto'] .lineup, .stage[data-family='medallon'] .other, .stage[data-family='alas'] .other, .stage[data-family='suelto'] .other, .stage[data-family='medallon'] .versus, .stage[data-family='alas'] .versus { border-radius: var(--round); overflow: hidden; }
+.stage[data-family='medallon'] .chip, .stage[data-family='alas'] .chip, .stage[data-family='suelto'] .chip { border-radius: 19px; overflow: hidden; }
+.stage[data-family='bruma'] .board, .stage[data-family='alas'] .board { grid-template-columns: 1fr auto 1fr; height: 84px; }
+.stage[data-family='bruma'] .name, .stage[data-family='medallon'] .name, .stage[data-family='alas'] .name { padding: 0 26px 0 0; font-size: calc(58px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='bruma'] .half[data-side='away'] .name, .stage[data-family='medallon'] .half[data-side='away'] .name, .stage[data-family='alas'] .half[data-side='away'] .name { padding: 0 0 0 26px; }
+.stage[data-family='bruma'] .centre, .stage[data-family='medallon'] .centre, .stage[data-family='alas'] .centre, .stage[data-family='suelto'] .centre { margin: 0; clip-path: none; }
+
+/* El resultado grande entra entre los dos escudos sin tocarlos. */
+.stage[data-family='bruma'] .vsScore, .stage[data-family='fichas'] .vsScore, .stage[data-family='medallon'] .vsScore, .stage[data-family='alas'] .vsScore, .stage[data-family='rayas'] .vsScore, .stage[data-family='suelto'] .vsScore { padding: 0 34px; gap: 22px; font-size: calc(160px * var(--ov-score-size, 1)); }
+
+/* Bruma: negro con una luz del color del club que entra desde la punta, y grano. */
+.stage[data-family='bruma'] .half { color: #fff; background: var(--grain), linear-gradient(90deg, transparent 70px, rgba(5, 13, 11, 0.72) 150px), radial-gradient(ellipse 88% 190% at 0% 100%, var(--team-lit) 0%, var(--team) 34%, transparent 100%), var(--panel); }
+.stage[data-family='bruma'] .half[data-side='away'] { background: var(--grain), linear-gradient(270deg, transparent 70px, rgba(5, 13, 11, 0.72) 150px), radial-gradient(ellipse 88% 190% at 100% 100%, var(--team-lit) 0%, var(--team) 34%, transparent 100%), var(--panel); }
+.stage[data-family='bruma'] .name { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
+.stage[data-family='bruma'] .crestBox { width: 88px; margin: 0 10px 0 14px; }
+.stage[data-family='bruma'] .half[data-side='away'] .crestBox { margin: 0 14px 0 10px; }
+.stage[data-family='bruma'] .crest { width: 68px; height: 68px; }
+.stage[data-family='bruma'] .centre { padding: 0 20px; background: var(--grain), var(--panel); }
+.stage[data-family='bruma'] .centre .score + .score, .stage[data-family='alas'] .centre .score + .score { margin-left: 34px; }
+.stage[data-family='bruma'] .centre::after, .stage[data-family='alas'] .centre::after { content: ''; position: absolute; top: 50%; left: 50%; width: 18px; height: 8px; margin: -4px 0 0 -9px; border-radius: 4px; background: currentColor; opacity: 0.55; }
+.stage[data-family='bruma'] .digits { font-size: calc(84px * var(--ov-score-size, 1)); color: #e6fbf0; }
+.stage[data-family='bruma'] .under .clock { clip-path: none; min-width: 164px; background: var(--grain), var(--panel); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+.stage[data-family='bruma'] .sweep { background: var(--grain), linear-gradient(90deg, var(--panel), var(--team)); }
+.stage[data-family='bruma'] .sweep b { color: #e6fbf0; }
+.stage[data-family='bruma'] .lwCrest { width: 140px; margin: 0; background: var(--grain), var(--panel); }
+.stage[data-family='bruma'] .lwCrest img { width: 104px; height: 104px; }
+.stage[data-family='bruma'] .lwMain { padding-left: 34px; color: #fff; background: var(--grain), linear-gradient(270deg, transparent 20px, rgba(5, 13, 11, 0.72) 90px), radial-gradient(ellipse 80% 200% at 100% 100%, var(--team-lit) 0%, var(--team) 36%, transparent 100%), var(--panel); }
+.stage[data-family='bruma'] .lwName { text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); }
+.stage[data-family='bruma'] .lower { align-items: flex-start; }
+.stage[data-family='bruma'] .lwMain, .stage[data-family='bruma'] .lwCrest, .stage[data-family='bruma'] .subs { height: 108px; }
+.stage[data-family='bruma'] .lwSide { height: 92px; margin: 34px 0 0 -46px; padding: 0 40px; z-index: 2; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5); }
+.stage[data-family='bruma'] .lwSide b { font-size: calc(52px * var(--ov-head-size, 1)); }
+.stage[data-family='bruma'] .lower[data-tone='amarilla'] .lwSide, .stage[data-family='bruma'] .lower[data-tone='roja'] .lwSide { box-shadow: none; }
+.stage[data-family='bruma'] .panel, .stage[data-family='bruma'] .lineup { background: var(--grain), radial-gradient(ellipse 70% 80% at 100% 100%, rgba(120, 220, 175, 0.72) 0%, rgba(0, 110, 72, 0.8) 32%, transparent 100%), radial-gradient(ellipse 60% 60% at 0% 0%, rgba(0, 96, 74, 0.9), transparent 100%), var(--panel); }
+.stage[data-family='bruma'] .rows li, .stage[data-family='bruma'] .fixtures li, .stage[data-family='bruma'] .stRows li { background: rgba(3, 10, 8, 0.5); }
+.stage[data-family='bruma'] .rows li:nth-child(even), .stage[data-family='bruma'] .fixtures li:nth-child(even) { background: rgba(3, 10, 8, 0.7); }
+.stage[data-family='bruma'] .rows li[data-hot] { background: var(--team); }
+.stage[data-family='bruma'] .panelHead { background: none; }
+.stage[data-family='bruma'] .tmoLogo { background: var(--grain), var(--panel); }
+.stage[data-family='bruma'] .luHead { background: none; color: #fff; }
+.stage[data-family='bruma'] .luList { background: rgba(3, 10, 8, 0.6); }
+.stage[data-family='bruma'] .luBench { background: rgba(3, 10, 8, 0.78); }
+.stage[data-family='bruma'] .luList em { color: #050d0b; }
+.stage[data-family='bruma'] .show { position: relative; }
+.stage[data-family='bruma'] .versus { height: 470px; margin: 44px 0; }
+.stage[data-family='bruma'] .vsHalf { color: #fff; background: var(--grain), linear-gradient(0deg, transparent 16px, rgba(5, 13, 11, 0.7) 44px, rgba(5, 13, 11, 0.7) 112px, transparent 210px), radial-gradient(ellipse 100% 110% at 0% 100%, var(--team-lit) 0%, var(--team) 36%, transparent 100%), var(--panel); top: -34px; }
+.stage[data-family='bruma'] .vsHalf[data-side='away'] { top: 34px; background: var(--grain), linear-gradient(0deg, transparent 16px, rgba(5, 13, 11, 0.7) 44px, rgba(5, 13, 11, 0.7) 112px, transparent 210px), radial-gradient(ellipse 100% 110% at 100% 100%, var(--team-lit) 0%, var(--team) 36%, transparent 100%), var(--panel); }
+.stage[data-family='bruma'] .vsGhost { display: none; }
+.stage[data-family='bruma'] .vsName { text-shadow: 0 3px 16px rgba(0, 0, 0, 0.75); }
+.stage[data-family='bruma'] .vsCentre > b { background: var(--grain), var(--panel); color: #e6fbf0; }
+.stage[data-family='bruma'] .showTop { margin-bottom: 0; }
+.stage[data-family='bruma'] .showFoot { margin-top: 0; }
+.echo { position: absolute; top: 50%; left: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; overflow: hidden; background: rgba(3, 14, 10, 0.72); }
+.echo > span { position: absolute; top: -34px; left: 0; display: flex; white-space: nowrap; animation: drift 40s linear both; }
+.echo > span + span { top: auto; bottom: -34px; left: auto; right: 0; animation-name: driftBack; }
+.echo b { padding-right: 70px; font-family: var(--ov-score); font-weight: var(--ov-score-weight); font-size: calc(250px * var(--ov-score-size, 1)); line-height: 0.92; text-transform: uppercase; color: #8fcfa9; }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-1500px); } }
+@keyframes driftBack { from { transform: translateX(0); } to { transform: translateX(1500px); } }
+
+/* Fichas: sigla arriba, escudo y número abajo; el reloj es la primera. */
+.stage[data-family='fichas'] .boardWrap { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.stage[data-family='fichas'] .under { order: -1; flex-direction: column; justify-content: flex-start; width: 150px; height: 150px; margin-right: 6px; background: #fff; }
+.tileLogo { flex: 1; display: flex; align-items: center; justify-content: center; }
+.tileLogo img { max-width: 118px; height: 74px; object-fit: contain; }
+.tileLogo img[data-g22] { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.stage[data-family='fichas'] .under .clock { width: 150px; min-width: 0; height: 50px; padding: 0; clip-path: none; font-size: calc(40px * var(--ov-num-size, 1)); }
+.stage[data-family='fichas'] .under .clock[data-word] { font-size: 17px; letter-spacing: 0; }
+.stage[data-family='fichas'] .board { height: 150px; gap: 6px; }
+.stage[data-family='fichas'] .half, .stage[data-family='fichas'] .half[data-side='away'] { display: grid; grid-template-columns: 82px 1fr; grid-template-rows: 48px 102px; min-width: 212px; background: var(--panel); color: #fff; animation: tile 620ms var(--out) 160ms both; }
+.stage[data-family='fichas'] .half[data-side='away'] { background: #fff; color: #101418; animation-delay: 280ms; }
+.stage[data-family='fichas'] .name, .stage[data-family='fichas'] .half[data-side='away'] .name { grid-column: 1 / 3; grid-row: 1; height: 48px; padding: 0 14px; line-height: 48px; text-align: left; background: var(--team); color: var(--team-ink); font-size: calc(46px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='fichas'] .crestBox { grid-column: 1; grid-row: 2; align-items: flex-start; padding: 7px 0 0 12px; }
+.stage[data-family='fichas'] .crest { width: 70px; height: 70px; }
+.stage[data-family='fichas'] .half[data-side='away'] .crestFallback { color: #101418; }
+.stage[data-family='fichas'] .score { grid-column: 2; grid-row: 2; align-items: center; height: 102px; min-width: 120px; }
+.stage[data-family='fichas'] .digits { font-size: calc(100px * var(--ov-score-size, 1)); }
+.stage[data-family='fichas'] .marks { position: absolute; bottom: 3px; left: 10px; height: 20px; padding: 0; }
+.stage[data-family='fichas'] .chips { flex-basis: 100%; }
+.stage[data-family='fichas'] .sweep { flex-direction: column; gap: 6px; }
+.stage[data-family='fichas'] .sweep b { font-size: calc(64px * var(--ov-head-size, 1)); }
+.stage[data-family='fichas'] .lower { height: 128px; }
+.stage[data-family='fichas'] .lwCrest { width: 128px; margin: 0 6px 0 0; background: #fff; }
+.stage[data-family='fichas'] .lwCrest img { width: 96px; height: 96px; }
+.stage[data-family='fichas'] .lwCrest .crestFallback { height: 128px; width: 128px; }
+.stage[data-family='fichas'] .lwSide { margin-left: 6px; }
+.stage[data-family='fichas'] .lower:not([data-tone='amarilla']):not([data-tone='roja']):not([data-sub]) .lwSide { background: #fff; color: #101418; }
+.stage[data-family='fichas'] .lower:not([data-tone='amarilla']):not([data-tone='roja']):not([data-sub]) .lwSide span { color: rgba(16, 20, 24, 0.78); }
+.stage[data-family='fichas'] .versus { gap: 10px; }
+.stage[data-family='fichas'] .vsHalf, .stage[data-family='fichas'] .vsHalf[data-side='away'] { padding: 0 0 118px; margin: 0; background: linear-gradient(0deg, var(--team) 128px, transparent 128px), var(--panel); }
+.stage[data-family='fichas'] .vsHalf[data-side='away'] { background: linear-gradient(0deg, var(--team) 128px, transparent 128px), #fff; }
+.stage[data-family='fichas'] .vsHalf[data-side='away'] .vsCrest.crestFallback { color: #101418; }
+.stage[data-family='fichas'] .vsName { position: absolute; bottom: 12px; }
+.stage[data-family='fichas'] .vsGhost { display: none; }
+.stage[data-family='fichas'] .vsCentre { top: 216px; }
+.stage[data-family='fichas'] .vsCentre > b { background: var(--brand); color: #fff; }
+@keyframes tile { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Medallón: círculo con el logo y números que se salen de la barra. */
+.stage[data-family='medallon'] .boardWrap { padding-top: 20px; }
+.stage[data-family='medallon'] .board { grid-template-columns: 1fr auto 1fr; height: 74px; }
+.stage[data-family='medallon'] .half { min-width: 330px; border-radius: 16px 0 0 16px; background: linear-gradient(90deg, var(--team) 84%, var(--panel)); }
+.stage[data-family='medallon'] .half[data-side='away'] { border-radius: 0 16px 16px 0; background: linear-gradient(270deg, var(--team) 84%, var(--panel)); }
+.stage[data-family='medallon'] .crestBox { width: 76px; margin: 0 8px 0 12px; }
+.stage[data-family='medallon'] .half[data-side='away'] .crestBox { margin: 0 12px 0 8px; }
+.stage[data-family='medallon'] .crest { width: 60px; height: 60px; }
+.stage[data-family='medallon'] .name { font-size: calc(54px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='medallon'] .marks { color: #fff; }
+.stage[data-family='medallon'] .centre { padding: 0; background: var(--panel); }
+.stage[data-family='medallon'] .centre .score { height: 118px; align-items: center; min-width: 118px; margin: 0; }
+.stage[data-family='medallon'] .digits { font-size: calc(116px * var(--ov-score-size, 1)); text-shadow: 0 0 6px var(--panel), 0 4px 0 var(--panel), 0 -3px 0 var(--panel), 3px 0 0 var(--panel), -3px 0 0 var(--panel); }
+.medal { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; margin: 0 8px; border-radius: 50%; background: var(--panel-2); box-shadow: inset 0 0 0 5px #fff; animation: pop 620ms var(--out) 200ms both; }
+.medal img { max-width: 76px; height: 66px; object-fit: contain; }
+.stage[data-family='medallon'] .under { height: 52px; }
+.stage[data-family='medallon'] .under .clock { min-width: 158px; height: 52px; padding: 12px 22px 0; box-sizing: border-box; clip-path: none; border-radius: 0 0 18px 18px; font-size: calc(34px * var(--ov-num-size, 1)); }
+.stage[data-family='medallon'] .chips { margin-top: 10px; }
+.stage[data-family='medallon'] .sweep { border-radius: inherit; }
+.stage[data-family='medallon'] .sweep b { font-size: calc(60px * var(--ov-head-size, 1)); }
+.stage[data-family='medallon'] .lower { height: 96px; margin-bottom: 12px; }
+.stage[data-family='medallon'] .lwCrest { width: 132px; height: 132px; margin: -18px -66px -18px 0; flex: none; border-radius: 50%; background: var(--panel-2); box-shadow: inset 0 0 0 5px #fff; z-index: 3; }
+.stage[data-family='medallon'] .lwCrest img { width: 88px; height: 88px; }
+.stage[data-family='medallon'] .lwCrest .crestFallback { background: none; }
+.stage[data-family='medallon'] .lwMain, .stage[data-family='medallon'] .subs { padding-left: 92px; }
+.stage[data-family='medallon'] .lwMain { background: linear-gradient(90deg, var(--team) 84%, var(--panel)); }
+.stage[data-family='medallon'] .lwName { font-size: calc(76px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='medallon'] .lwSide { border-radius: 0 18px 18px 0; padding: 0 44px; }
+.stage[data-family='medallon'] .lwSide b { font-size: calc(52px * var(--ov-head-size, 1)); }
+.stage[data-family='medallon'] .vsHalf { background: linear-gradient(90deg, var(--team) 78%, var(--panel)); }
+.stage[data-family='medallon'] .vsHalf[data-side='away'] { background: linear-gradient(270deg, var(--team) 78%, var(--panel)); }
+.stage[data-family='medallon'] .vsCentre > b { border-radius: 50%; width: 270px; height: 270px; padding: 0; box-shadow: inset 0 0 0 10px #fff; }
+.stage[data-family='medallon'] .vsScore { width: 440px !important; border-radius: 135px !important; }
+.stage[data-family='medallon'] .vsClock { width: 520px !important; border-radius: 135px !important; }
+.stage[data-family='medallon'] .showTop, .stage[data-family='medallon'] .showFoot { border-radius: 26px; }
+
+/* Alas: puntas curvas, filo claro y el reloj en una pestaña. */
+.stage[data-family='alas'] .boardWrap { display: flex; flex-direction: column; }
+.stage[data-family='alas'] .under { order: -1; height: 40px; margin-bottom: -2px; }
+.stage[data-family='alas'] .under .clock { height: 42px; min-width: 176px; clip-path: none; border-radius: 26px 26px 0 0; }
+.stage[data-family='alas'] .half { min-width: 390px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, 0.26)), var(--team); border-radius: 12px 0 0 78px; box-shadow: inset 0 6px 0 #fff; }
+.stage[data-family='alas'] .half[data-side='away'] { border-radius: 0 12px 78px 0; }
+.stage[data-family='alas'] .crestBox { width: 70px; margin: 4px 14px 0 42px; }
+.stage[data-family='alas'] .half[data-side='away'] .crestBox { margin: 4px 42px 0 14px; }
+.stage[data-family='alas'] .crest { width: 66px; height: 66px; }
+.stage[data-family='alas'] .name { padding-top: 5px; }
+.stage[data-family='alas'] .half[data-side='away'] .name { padding-top: 5px; }
+.stage[data-family='alas'] .centre { height: 100px; padding: 0 28px; background: #fff; color: #0e1a33; border-radius: 0 0 44px 44px; }
+.stage[data-family='alas'] .digits { font-size: calc(88px * var(--ov-score-size, 1)); }
+.stage[data-family='alas'] .chips { margin-top: 22px; }
+.stage[data-family='alas'] .sweep { border-radius: inherit; }
+.stage[data-family='alas'] .lower { height: 104px; }
+.stage[data-family='alas'] .lwCrest { width: 150px; margin: 0; background: #fff; border-radius: 12px 0 0 78px; }
+.stage[data-family='alas'] .lwCrest img { width: 88px; height: 88px; }
+.stage[data-family='alas'] .lwCrest .crestFallback { height: 104px; background: none; color: #0e1a33; }
+.stage[data-family='alas'] .lwMain { padding-left: 34px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, 0.26)), var(--team); }
+.stage[data-family='alas'] .lwSide { border-radius: 0 12px 78px 0; padding: 0 74px 0 40px; }
+.stage[data-family='alas'] .lower[data-sub] .lwSide { border-radius: 0 12px 78px 0; }
+.stage[data-family='alas'] .tmo { border-radius: 12px 12px 78px 78px; overflow: hidden; }
+.stage[data-family='alas'] .tmoLogo { padding-left: 24px; }
+.stage[data-family='alas'] .versus { border-radius: 30px 30px 150px 150px; }
+.stage[data-family='alas'] .vsHalf { background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.3)), var(--team); box-shadow: inset 0 12px 0 #fff; }
+.stage[data-family='alas'] .vsCentre > b { background: #fff; color: #0e1a33; border-radius: 0 0 70px 70px; }
+.stage[data-family='alas'] .showTop { border-radius: 40px 40px 0 0; }
+.stage[data-family='alas'] .showFoot { border-radius: 0 0 40px 40px; }
+
+/* Rayas: negro, inclinado, con el color entrando a rayas. */
+.stage[data-family='rayas'] .board { height: 88px; }
+.stage[data-family='rayas'] .half { min-width: 420px; background: repeating-linear-gradient(111deg, var(--team) 0 13px, transparent 13px 25px) 0 0 / 116px 100% no-repeat, var(--panel); color: #fff; padding-left: 122px; clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+.stage[data-family='rayas'] .half[data-side='away'] { padding: 0 122px 0 0; margin-left: calc(var(--slant) * -1 + 8px); background: repeating-linear-gradient(111deg, var(--team) 0 13px, transparent 13px 25px) 100% 0 / 116px 100% no-repeat, var(--panel); }
+.stage[data-family='rayas'] .crestBox { width: 76px; margin: 0 12px 0 4px; }
+.stage[data-family='rayas'] .half[data-side='away'] .crestBox { margin: 0 4px 0 12px; }
+.stage[data-family='rayas'] .crest { width: 72px; height: 72px; }
+.stage[data-family='rayas'] .name { font-size: calc(62px * var(--fit, 1) * var(--ov-head-size, 1)); transform: skewX(-10deg); }
+.stage[data-family='rayas'] .score { align-items: center; height: 100%; min-width: 132px; margin-left: 22px; padding: 0 16px 0 24px; background: var(--team); color: var(--team-ink); clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%); }
+.stage[data-family='rayas'] .half[data-side='away'] .score { margin: 0 22px 0 0; padding: 0 24px 0 16px; clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+.stage[data-family='rayas'] .digits { font-size: calc(84px * var(--ov-score-size, 1)); }
+.stage[data-family='rayas'] .sweep { background: repeating-linear-gradient(111deg, rgba(0, 0, 0, 0.16) 0 26px, transparent 26px 52px), var(--team); color: var(--team-ink); }
+.stage[data-family='rayas'] .sweep b { transform: skewX(-10deg); animation: none; }
+.stage[data-family='rayas'] .sweep em { color: inherit; }
+.stage[data-family='rayas'] .under .clock { background: #fff; color: #0c0c0e; clip-path: polygon(17px 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.stage[data-family='rayas'] .under .clock[data-expired] { color: #b51f25; }
+.stage[data-family='rayas'] .lwCrest { width: 140px; margin-right: 26px; }
+.stage[data-family='rayas'] .lwCrest img { width: 136px; height: 136px; }
+.stage[data-family='rayas'] .lwMain { padding: 0 60px 0 124px; margin-left: -60px; color: #fff; background: repeating-linear-gradient(111deg, var(--team) 0 13px, transparent 13px 25px) 0 0 / 112px 100% no-repeat, var(--panel); clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+.stage[data-family='rayas'] .lwName { transform: skewX(-10deg); }
+.stage[data-family='rayas'] .lower:not([data-tone='amarilla']):not([data-tone='roja']) .lwSide { background: var(--team); color: var(--team-ink); margin-left: -26px; }
+.stage[data-family='rayas'] .lower:not([data-tone='amarilla']):not([data-tone='roja']) .lwSide span { color: inherit; }
+.stage[data-family='rayas'] .panelHead { background: repeating-linear-gradient(111deg, var(--brand) 0 16px, transparent 16px 32px) 100% 0 / 300px 100% no-repeat, var(--panel-2); }
+.stage[data-family='rayas'] .panelSub { position: relative; padding: 12px 18px; background: var(--panel); }
+.stage[data-family='rayas'] .vsHalf { color: #fff; background: repeating-linear-gradient(111deg, var(--team) 0 30px, transparent 30px 58px) 0 0 / 190px 100% no-repeat, linear-gradient(0deg, var(--team) 22px, transparent 22px), var(--panel); }
+.stage[data-family='rayas'] .vsHalf[data-side='away'] { background: repeating-linear-gradient(111deg, var(--team) 0 30px, transparent 30px 58px) 100% 0 / 190px 100% no-repeat, linear-gradient(0deg, var(--team) 22px, transparent 22px), var(--panel); }
+.stage[data-family='rayas'] .vsGhost { display: none; }
+.stage[data-family='rayas'] .vsName { height: 92px; padding: 0 22px; background: var(--panel); }
+.stage[data-family='rayas'] .vsCentre > b { background: #fff; color: #0c0c0e; }
+
+/* Suelto: nada detrás. El contorno oscuro es lo que lo hace legible sobre el pasto. */
+.stage[data-family='suelto'] .board { grid-template-columns: auto auto auto; height: 142px; }
+.stage[data-family='suelto'] .half, .stage[data-family='suelto'] .half[data-side='away'] { flex-direction: column; justify-content: space-between; min-width: 150px; background: none; }
+.stage[data-family='suelto'] .crestBox { height: 100px; }
+.stage[data-family='suelto'] .crest { width: 98px; height: 98px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6)); }
+.stage[data-family='suelto'] .crestFallback { border-radius: 50%; background: var(--team); }
+.stage[data-family='suelto'] .name, .stage[data-family='suelto'] .half[data-side='away'] .name { flex: none; min-width: 104px; height: 38px; padding: 0 14px; box-sizing: border-box; border-radius: 19px; line-height: 38px; text-align: center; background: var(--team); color: var(--team-ink); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.92); font-size: calc(36px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='suelto'] .marks { position: absolute; top: 4px; right: 0; padding: 0; flex-direction: column; color: #fff; text-shadow: 0 0 5px #000, 0 0 5px #000; }
+.stage[data-family='suelto'] .half[data-side='away'] .marks { right: auto; left: 0; }
+.stage[data-family='suelto'] .centre { gap: 34px; padding: 0 6px; background: none; color: #fff; }
+.stage[data-family='suelto'] .centre .score { min-width: 128px; height: 156px; align-items: center; margin: 0; }
+.stage[data-family='suelto'] .centre .score + .score::before { content: none; }
+.stage[data-family='suelto'] .centre::after { content: ''; position: absolute; top: 65px; left: 50%; width: 26px; height: 12px; margin-left: -13px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 4px var(--panel); }
+.stage[data-family='suelto'] .digits { font-size: calc(144px * var(--ov-score-size, 1)); text-shadow: 5px 0 0 var(--panel), -5px 0 0 var(--panel), 0 5px 0 var(--panel), 0 -5px 0 var(--panel), 4px 4px 0 var(--panel), -4px 4px 0 var(--panel), 4px -4px 0 var(--panel), -4px -4px 0 var(--panel), 0 8px 12px rgba(0, 0, 0, 0.5); }
+.stage[data-family='suelto'] .under { height: 46px; }
+.stage[data-family='suelto'] .under .clock { height: 42px; margin-top: 4px; min-width: 124px; padding: 0 22px; border-radius: 21px; clip-path: none; }
+.stage[data-family='suelto'] .chips { justify-content: center; }
+.stage[data-family='suelto'] .sweep { flex-direction: column; gap: 4px; border-radius: 20px; background: var(--team); color: var(--team-ink); }
+.stage[data-family='suelto'] .sweep b { font-size: calc(56px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='suelto'] .sweep em { color: inherit; }
+.stage[data-family='suelto'] .lower { align-items: center; height: 130px; }
+.stage[data-family='suelto'] .lwCrest { width: 150px; margin-right: 14px; }
+.stage[data-family='suelto'] .lwCrest img { width: 146px; height: 146px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
+.stage[data-family='suelto'] .lwCrest .crestFallback { border-radius: 50%; height: 120px; }
+.stage[data-family='suelto'] .lwMain { min-width: 0; height: 92px; padding: 0 36px; border-radius: 46px; box-shadow: inset 0 0 0 4px #fff; }
+.stage[data-family='suelto'] .lwName { font-size: calc(76px * var(--fit, 1) * var(--ov-head-size, 1)); }
+.stage[data-family='suelto'] .lwNumber { font-size: calc(76px * var(--ov-score-size, 1)); }
+.stage[data-family='suelto'] .lwSide { min-width: 0; height: 92px; margin-left: 12px; padding: 0 36px; border-radius: 46px; }
+.stage[data-family='suelto'] .lower[data-sub] .lwSide { margin-left: 12px; }
+.stage[data-family='suelto'] .lwSide b { font-size: calc(48px * var(--ov-head-size, 1)); }
+.stage[data-family='suelto'] .lwSide span { font-size: 22px; }
+.stage[data-family='suelto'] .subs { min-width: 0; border-radius: 30px; height: 120px; box-sizing: border-box; }
+.stage[data-family='suelto'] .tmo { border-radius: 52px; overflow: hidden; }
+.stage[data-family='suelto'] .versus { gap: 24px; height: 520px; }
+.stage[data-family='suelto'] .vsHalf, .stage[data-family='suelto'] .vsHalf[data-side='away'] { border-radius: 40px; margin: 0; }
+.stage[data-family='suelto'] .vsGhost { display: none; }
+.stage[data-family='suelto'] .vsCentre > b { border-radius: 95px; box-shadow: inset 0 0 0 8px #fff; }
+.stage[data-family='suelto'] .showTop { margin-bottom: 18px; border-radius: 43px; }
+.stage[data-family='suelto'] .showFoot { margin-top: 18px; border-radius: 40px; }
+
 /* ─── cortina ─── */
 
-.wipe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
-.wipe > i { position: absolute; top: -20px; left: -420px; width: 2760px; height: 1120px; transform: translateX(-3200px) skewX(-18deg); animation: band 1900ms calc(var(--i) * 70ms) both; }
-.wipeLogo { position: absolute; top: 380px; left: 660px; width: 600px; height: 320px; object-fit: contain; animation: wipeLogo 1900ms linear both; }
+.stage[data-cut] .fullAnchor[data-leaving] .show, .stage[data-cut] .fullAnchor[data-leaving] .panel, .stage[data-cut] .fullAnchor[data-leaving] .lineup { animation: none; }
+
+/* ─── sin cámara: el resultado grande hace de marcador ─── */
+
+.stage[data-live] .fullAnchor { z-index: 2; }
+.liveClock { min-width: 4.2ch; margin-left: 18px; font-family: var(--ov-num); font-variant-numeric: tabular-nums; font-size: 1.15em; text-align: center; }
+.liveNum { display: inline-block; animation: pop 520ms var(--out) both; }
 
 /* ─── movimiento ─── */
 
@@ -732,14 +979,9 @@
   18%, 80% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
   100% { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
 }
-@keyframes band {
-  0% { transform: translateX(-3200px) skewX(-18deg); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  36%, 58% { transform: translateX(0) skewX(-18deg); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
-  100% { transform: translateX(3200px) skewX(-18deg); }
-}
-@keyframes wipeLogo { 0%, 18% { opacity: 0; transform: scale(0.7); } 32%, 56% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: scale(1.12); } }
 
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition: none !important; }
-  .sweep, .wipe { display: none; }
+  .sweep { display: none; }
+  .echo > span { animation: none !important; }
 }

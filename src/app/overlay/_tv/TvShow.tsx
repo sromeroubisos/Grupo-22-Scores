@@ -11,12 +11,14 @@ import {
   autoScene, defaultTvState, distinctAway, liveScene, mergeLinkedEvents, playerTally, sceneDef, scoreChanges, splitPlayer,
   type OtherScore, type TvFamily, type TvMoment, type TvSceneId, type TvState,
 } from '@/lib/overlay/tvShow';
+import { stingerFor } from '@/lib/overlay/tvMotion';
 import { tvWord } from '@/lib/overlay/tvWords';
 import type { OverlayConfig } from '../_lib/config';
 import { fontVars } from '../_lib/fonts';
 import { SetupHint } from '../_components/G22Card';
 import TvBoard, { type BoardFx } from './TvBoard';
-import { Lower, SceneView, isZero, type SceneData } from './TvScenes';
+import { Backdrop, Stinger } from './TvMotion';
+import { LiveResult, Lower, SceneView, isZero, type SceneData } from './TvScenes';
 import { Crest, TvLangContext, teamVars, type TvTeam } from './parts';
 import { demoLeaders, demoRound, demoScene, demoTable, demoTvState, playReel } from './tvDemo';
 import { useG22Match, useG22Rosters, useManualState, useMatchExtras, useNow, usePresence, useTournamentFeed } from './useTvData';
@@ -27,6 +29,8 @@ const PLATE_MS = 6_500;
 const EXIT_MS = 480;
 const OTHER_MS = 7_000;
 const FX_MS = 2_600;
+/** Lo que dura una transición; la pantalla cambia a los EXIT_MS, con todo tapado. */
+const STINGER_MS = 1_200;
 
 /** Las posiciones de la URL que no dicen sus dos ejes, escritas completas para el CSS. */
 const BOARD_PLACE: Record<string, string> = { arriba: 'arriba-centro', abajo: 'abajo-centro', izq: 'medio-izq', der: 'medio-der' };
@@ -110,7 +114,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   /* ─── tabla, goleadores y otros partidos: solo cuando hacen falta ─── */
   const sent = liveScene(tv.scene, serverNow);
   const tournamentId = tv.tournament?.id ?? extras?.tournament?.id ?? null;
-  const resting = moment !== 'juego' && tv.auto[moment];
+  const resting = moment === 'juego' ? config.backdrop !== null : tv.auto[moment];
   const liveTable = useTournamentFeed('tabla', tournamentId, resting || sent?.id === 'tabla', 60_000);
   const liveLeaders = useTournamentFeed('goleadores', tournamentId, resting || sent?.id === 'goleadores', 300_000);
   const liveRound = useTournamentFeed('fecha', tournamentId, resting || sent?.id === 'fecha' || (tv.auto.otros && moment === 'juego'), 20_000);
@@ -170,7 +174,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     fecha: Boolean(round?.matches?.length),
   };
   const visible = Boolean(match && teams) && (usesPanel ? state?.visible ?? true : true);
-  const asked: TvSceneId | null = !visible ? null : sent ? (available[sent.id] ? sent.id : null) : autoScene(moment, tv.auto, available, since, now);
+  const asked: TvSceneId | null = !visible ? null : sent ? (available[sent.id] ? sent.id : null) : autoScene(moment, tv.auto, available, since, now, config.backdrop !== null);
   // El TMO cambia de «revisando» a la decisión sin salir y volver a entrar.
   const askedKey = asked === null ? null : sent ? (sent.id === 'tmo' ? 'tmo' : `${sent.id}@${sent.at}`) : `auto-${asked}`;
 
@@ -179,9 +183,23 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const logo = rules.tournamentLogo ? config.logo ?? extras?.tournament?.logo ?? null : null;
   const data: SceneData | null = match && teams ? {
     family, ...teams, title: config.title ?? title, context: usesPanel ? extras?.context ?? null : null, kickoff: match.dateTime, logo,
-    events: match.events, lineups, stats, table, leaders, round, scene: sent, serverNow,
+    events: match.events, lineups, stats, table, leaders, round, scene: sent, serverNow, stinger: stingerFor(config.transition, family) ?? 'barrido',
   } : null;
-  const onAir = usePresence(askedKey, asked && data ? { id: asked, data } : null, EXIT_MS);
+  /* ─── la transición: entre una pantalla plena y lo que venga ─── */
+  const stinger = stingerFor(config.transition, family);
+  const fullKey = asked && sceneDef(asked).layout === 'plena' ? askedKey : null;
+  const lastFull = useRef<string | null>(null);
+  const [cut, setCut] = useState<string | null>(null);
+  useEffect(() => {
+    if (lastFull.current === fullKey) return undefined;
+    lastFull.current = fullKey;
+    if (!stinger) return undefined;
+    setCut(`${Date.now()}`);
+    const timer = window.setTimeout(() => setCut(null), STINGER_MS);
+    return () => window.clearTimeout(timer);
+  }, [fullKey, stinger]);
+
+  const onAir = usePresence(askedKey, asked && data ? { id: asked, data } : null, EXIT_MS, stinger && fullKey ? EXIT_MS : 0);
   const layout = onAir ? sceneDef(onAir.value.id).layout : null;
   const full = layout === 'plena';
 
@@ -207,10 +225,12 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     if (plates.length) queue.current = [...queue.current, ...plates].slice(-3);
     const gained = (['home', 'away'] as const).map((side, index) => ({ side, points: (score[index] ?? 0) - (before.score[index] ?? 0) })).find((item) => item.points > 0);
     if (gained) {
+      // Sin cámara, un tanto trae el resultado de vuelta a la pantalla.
+      if (moment === 'juego') setSince(Date.now());
       const scored = [...plates].reverse().find((item) => item.event.team === gained.side);
       setFx({ key: `${Date.now()}`, side: gained.side, points: gained.points, title: scored ? plateFor(scored.event, { substitutions: false })?.title ?? 'PUNTOS' : 'PUNTOS' });
     }
-  }, [match, gameId, usesPanel, tv.auto.anuncios, config.conversion, config.substitutions]);
+  }, [match, gameId, moment, usesPanel, tv.auto.anuncios, config.conversion, config.substitutions]);
 
   useEffect(() => {
     if (!fx) return undefined;
@@ -278,8 +298,13 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
 
   return (
     <TvLangContext.Provider value={config.lang}>
-    <div className={styles.stage} data-family={family} data-low={position.startsWith('abajo') ? '' : undefined} style={stage}>
-      {boardPiece ? (
+    <div className={styles.stage} data-family={family} data-low={position.startsWith('abajo') ? '' : undefined} data-live={config.backdrop && !full ? '' : undefined} data-cut={cut ? '' : undefined} style={stage}>
+      {config.backdrop ? <Backdrop kind={config.backdrop} home={teams.home} away={teams.away} fx={fx} /> : null}
+      {config.backdrop && boardPiece && data ? (
+        <div className={styles.fullAnchor} data-leaving={boardPiece.leaving ? '' : undefined}>
+          <LiveResult data={data} label={half ? 'ENTRETIEMPO' : clock.label} time={half || !config.showClock ? null : clockText(clock, config.clockMode)} />
+        </div>
+      ) : boardPiece ? (
         <div className={styles.boardAnchor} data-pos={position} data-leaving={boardPiece.leaving ? '' : undefined}>
           <TvBoard
             family={family}
@@ -326,6 +351,8 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
           <SceneView id={onAir.value.id} data={onAir.value.data} />
         </div>
       ) : null}
+
+      {cut && stinger && visible ? <Stinger key={cut} kind={stinger} home={teams.home} away={teams.away} logo={logo} /> : null}
     </div>
     </TvLangContext.Provider>
   );

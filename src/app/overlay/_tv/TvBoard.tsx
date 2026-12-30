@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import type { TeamCards } from '@/lib/overlay/matchOverlayModel';
 import type { ShotView } from '@/lib/overlay/shotClock';
-import { TV_FAMILY_LAYOUT, inkOn, type TvFamily } from '@/lib/overlay/tvShow';
+import { TV_FAMILY_LAYOUT, TV_SHORT_NAMES, inkOn, type TvFamily } from '@/lib/overlay/tvShow';
 import { Brand, Crest, fit, teamVars, useWord, type TvTeam } from './parts';
 import styles from './tv.module.css';
 
@@ -33,8 +33,7 @@ export default function TvBoard({ family, home, away, time, label: clockLabel, e
   const t = useWord();
   const layout = TV_FAMILY_LAYOUT[family];
   const team = { home, away };
-  // Bloques es puro número: el nombre entero lo dejaría tan ancho como los demás.
-  const label = (side: 'home' | 'away') => (family === 'bloques' ? team[side].short : team[side].label);
+  const label = (side: 'home' | 'away') => (TV_SHORT_NAMES.has(family) ? team[side].short : team[side].label);
   const clock = showClock ? (
     <span className={styles.clock} data-expired={expired ? '' : undefined} data-word={time ? undefined : ''}>{time ?? t(clockLabel)}</span>
   ) : null;
@@ -72,7 +71,7 @@ export default function TvBoard({ family, home, away, time, label: clockLabel, e
         {layout === 'barra' ? <span className={styles.lead}><Brand src={logo} /></span> : null}
         {layout === 'barra' ? clock : null}
         {half('home')}
-        {layout === 'centro' ? <span className={styles.centre}>{score('home')}{score('away')}</span> : null}
+        {layout === 'centro' ? <span className={styles.centre}>{score('home')}{family === 'medallon' ? <span className={styles.medal}><Brand src={logo} /></span> : null}{score('away')}</span> : null}
         {layout === 'barra' ? (
           <span className={styles.pair}>
             <span style={teamVars(home.color)}>{score('home')}</span>
@@ -81,7 +80,7 @@ export default function TvBoard({ family, home, away, time, label: clockLabel, e
         ) : null}
         {half('away')}
       </div>
-      {layout === 'barra' ? null : <div className={styles.under}>{clock}</div>}
+      {layout === 'barra' ? null : <div className={styles.under}>{family === 'fichas' ? <span className={styles.tileLogo}><Brand src={logo} /></span> : null}{clock}</div>}
       {sinBins.length || shot ? (
         <div className={styles.chips}>
           {sinBins.map((item) => (

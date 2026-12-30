@@ -10,6 +10,7 @@ import {
   type OverlayPlan,
 } from '@/lib/overlay/overlayPlan';
 import { readTvLang, type TvLang } from '@/lib/overlay/tvWords';
+import { readBackdrop, readTransition, type TvBackdrop, type TvTransition } from '@/lib/overlay/tvMotion';
 import { ROLE_DEFAULTS, TV_ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type FontRole, type OverlayFonts, type RoleFont } from './fonts';
 
 /**
@@ -50,6 +51,10 @@ export interface OverlayConfig {
   nameMode: NameMode;
   /** Idioma de los textos fijos (solo la transmisión completa). */
   lang: TvLang;
+  /** `fondo=luces`: la transmisión completa con su propio fondo en movimiento, sin cámara. */
+  backdrop: TvBackdrop | null;
+  /** `transicion=`: cómo se pasa de una pantalla plena a otra. */
+  transition: TvTransition;
   background: string | null;
   demo: boolean;
   /** Ciclo aparecer/desaparecer: segundos visible y oculto. null = siempre visible. */
@@ -169,6 +174,8 @@ export function parseOverlayConfig(
     homeFull: first(params.local_largo).slice(0, 40) || null,
     awayFull: first(params.visita_largo).slice(0, 40) || null,
     lang: readTvLang(first(params.idioma)),
+    backdrop: readBackdrop(first(params.fondo)),
+    transition: readTransition(first(params.transicion)),
     nameMode: first(params.nombres) === 'siglas' ? 'siglas' : first(params.nombres) === 'completo' ? 'completo' : 'auto',
     background: BACKGROUNDS[first(params.fondo)] ?? null,
     // `prueba=real` (solo en local) dibuja el partido de verdad: no es muestra.

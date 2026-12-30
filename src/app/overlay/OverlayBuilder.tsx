@@ -16,6 +16,7 @@ import { Crest, MatchPicker, TournamentPicker, matchWhen, type OverlaySearchMatc
 import ControlPanel from './control/[id]/ControlPanel';
 import { TV_FAMILIES, TV_FAMILY_LABELS, readFamily, type TvFamily } from '@/lib/overlay/tvShow';
 import { TV_LANGS, readTvLang, type TvLang } from '@/lib/overlay/tvWords';
+import { TV_BACKDROPS, TV_TRANSITIONS, readBackdrop, readTransition, type TvTransition } from '@/lib/overlay/tvMotion';
 import { LiveLink, MyOverlays, useSavedLinks, type SavedLinks } from './_builder/MyOverlays';
 import { manualKind, reader, savedTarget } from './_builder/fromPath';
 import { linkAirPath, normalizeLinkPath, type SavedLink } from '@/lib/overlay/overlayLinks';
@@ -561,6 +562,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
 
   const [family, setFamily] = useState<TvFamily>(readFamily(r.get('familia') ?? undefined));
   const [lang, setLang] = useState<TvLang>(readTvLang(r.get('idioma')));
+  const [transition, setTransition] = useState<TvTransition>(readTransition(r.get('transicion')));
 
   // Manual
   const [manualStyle, setManualStyle] = useState<Kind>(() => {
@@ -762,6 +764,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       params.set('vista', 'tv');
       if (family !== 'poster') params.set('familia', family);
       if (lang !== 'es') params.set('idioma', lang);
+      if (transition !== 'auto') params.set('transicion', transition);
     }
     if (isScoreboardStyle(kind) || kind === 'tv') {
       if (homeColor) params.set('local', hexParam(homeColor));
@@ -790,7 +793,8 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       if (rows !== DEFAULT_ROWS[kind]) params.set('filas', String(rows));
       if (rotate !== 10) params.set('rotar', String(rotate));
     }
-    if (background) params.set('fondo', background);
+    // Los fondos vivos son solo de la transmisión completa.
+    if (background && (isTv(kind) || !readBackdrop(background))) params.set('fondo', background);
     if (brand !== 'arriba-der') params.set('marca', brand);
     if (logo && rules.tournamentLogo && hasScoreboard(kind)) params.set('logo', logo);
     if (title.trim() && !isManual(kind)) params.set('titulo', title.trim());
@@ -806,7 +810,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     const query = params.toString();
     return `${path}${query ? `?${query}` : ''}`;
   }, [kind, match, matches, tournamentId, round, phase, group, stat, limit, day, dayTournaments, sport, liveOnly,
-    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, family, lang, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
+    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, family, lang, transition, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
     homeName, awayName, clockMode, showCards, header, position, defaultPosition, scale, cycle, showFor, hideFor, rows, rotate,
     background, title, fonts, roleDefaults, customKind, customValue, customScale, options, brand, logo, rules.tournamentLogo]);
 
@@ -1037,6 +1041,17 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
               </div>
               <p className={styles.hint}>{TV_FAMILY_LABELS[family].hint}</p>
               <Segment label="Idioma de las gráficas" value={lang} options={TV_LANGS} onChange={setLang} />
+              <Field label="Fondo">
+                <select value={readBackdrop(background) ?? ''} onChange={(e) => setBackground(e.target.value)}>
+                  <option value="">El video de tu cámara</option>
+                  {TV_BACKDROPS.map(([id, label]) => <option key={id} value={id}>Fondo vivo: {label}</option>)}
+                </select>
+              </Field>
+              <Field label="Transición entre pantallas">
+                <select value={transition} onChange={(e) => setTransition(readTransition(e.target.value))}>
+                  {TV_TRANSITIONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </Field>
             </Step>
           ) : null}
 
@@ -1477,6 +1492,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
               <Field label="Fondo">
                 <select value={background} onChange={(e) => setBackground(e.target.value)}>
                   <option value="">Transparente (OBS, vMix)</option>
+                  {isTv(kind) ? TV_BACKDROPS.map(([id, label]) => <option key={id} value={id}>Fondo vivo: {label}</option>) : null}
                   <option value="verde">Verde chroma</option>
                   <option value="azul">Azul chroma</option>
                   <option value="negro">Negro (luma key)</option>

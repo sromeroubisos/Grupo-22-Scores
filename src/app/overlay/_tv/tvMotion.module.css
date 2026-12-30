@@ -1,0 +1,87 @@
+/* Fondos vivos y transiciones. Mismas reglas que tv.module.css: 1920×1080, solo transform, opacity y clip-path, y Chromium 86. */
+
+.backdrop { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060d0b; z-index: 0; }
+.backdrop i { font-style: normal; }
+.shade { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse 75% 75% at 50% 50%, transparent 40%, rgba(3, 8, 6, 0.62)); }
+
+.flash { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; animation: flash 2600ms ease-out both; }
+.flash[data-side='home'] { background: radial-gradient(ellipse 90% 130% at 0% 50%, var(--home), transparent 75%); }
+.flash[data-side='away'] { background: radial-gradient(ellipse 90% 130% at 100% 50%, var(--away), transparent 75%); }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 20% { opacity: 0.45; } 30% { opacity: 0.95; } 100% { opacity: 0; } }
+
+/* luces */
+.glow { position: absolute; width: 1500px; height: 1500px; background: radial-gradient(circle, var(--home), transparent 66%); opacity: 0.8; animation: floatA 17s ease-in-out infinite alternate; }
+.glow:nth-child(1) { left: -600px; top: -700px; }
+.glow:nth-child(2) { left: 1000px; top: 200px; background: radial-gradient(circle, var(--away), transparent 66%); animation: floatB 21s ease-in-out infinite alternate; }
+.glow:nth-child(3) { left: 300px; top: 600px; background: radial-gradient(circle, #00a365, transparent 66%); opacity: 0.35; animation: floatB 14s ease-in-out infinite alternate; }
+.glow:nth-child(4) { left: 1100px; top: -900px; background: radial-gradient(circle, var(--away), transparent 66%); opacity: 0.5; animation-duration: 25s; }
+.glow:nth-child(5) { left: -500px; top: 400px; opacity: 0.45; animation: floatB 28s ease-in-out infinite alternate; }
+@keyframes floatA { from { transform: translate(0, 0) scale(1); } to { transform: translate(320px, 180px) scale(1.2); } }
+@keyframes floatB { from { transform: translate(0, 0) scale(1.15); } to { transform: translate(-340px, -160px) scale(0.95); } }
+
+/* estadio */
+.backdrop[data-kind='estadio'] { background: linear-gradient(180deg, #0a1722, #060d0b 60%); }
+.crowd { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(ellipse 55% 75% at 0% 100%, var(--home), transparent), radial-gradient(ellipse 55% 75% at 100% 100%, var(--away), transparent); opacity: 0.7; }
+.beam { position: absolute; top: -120px; left: calc(var(--i) * 340px - 140px); width: 480px; height: 1500px; background: linear-gradient(180deg, rgba(235, 246, 255, 0.55), rgba(235, 246, 255, 0) 82%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: beam 9s calc(var(--i) * -2.3s) ease-in-out infinite alternate; }
+@keyframes beam { from { transform: rotate(-24deg); opacity: 0.5; } to { transform: rotate(24deg); opacity: 1; } }
+
+/* cancha */
+.pitch { position: absolute; top: 0; left: 0; width: 100%; height: 100%; perspective: 2200px; perspective-origin: 50% 0; }
+.pitch > i { position: absolute; left: -1200px; top: -1900px; width: 4320px; height: 4400px; animation: pitch 16s linear infinite;
+  background: repeating-linear-gradient(180deg, transparent 0, transparent 790px, rgba(255, 255, 255, 0.75) 790px, rgba(255, 255, 255, 0.75) 800px), linear-gradient(90deg, transparent 1400px, rgba(255, 255, 255, 0.75) 1400px, rgba(255, 255, 255, 0.75) 1410px, transparent 1410px, transparent 2910px, rgba(255, 255, 255, 0.75) 2910px, rgba(255, 255, 255, 0.75) 2920px, transparent 2920px), repeating-linear-gradient(180deg, #12512c 0, #12512c 200px, #1c7040 200px, #1c7040 400px); }
+@keyframes pitch { from { transform: rotateX(55deg) translateY(-800px); } to { transform: rotateX(55deg) translateY(0); } }
+.backdrop[data-kind='cancha'] .shade { background: linear-gradient(180deg, rgba(4, 12, 9, 0.8), rgba(4, 12, 9, 0.15) 45%, rgba(4, 12, 9, 0.35)); }
+
+/* franjas: el período es 960px y se corre justo eso */
+.stripes { position: absolute; top: 0; left: -1400px; width: 4800px; height: 100%; background: repeating-linear-gradient(90deg, var(--home) 0, var(--home) 200px, #0b1411 200px, #0b1411 480px, var(--away) 480px, var(--away) 680px, #101d18 680px, #101d18 960px); animation: stripes 18s linear infinite; }
+@keyframes stripes { from { transform: skewX(-18deg) translateX(0); } to { transform: skewX(-18deg) translateX(960px); } }
+.backdrop[data-kind='franjas'] .shade { background: radial-gradient(ellipse 80% 80% at 50% 50%, rgba(5, 12, 9, 0.35), rgba(5, 12, 9, 0.72)); }
+
+/* escudos y nombres: dos mitades iguales, se corre una */
+.backdrop[data-kind='escudos'], .backdrop[data-kind='nombres'] { background: linear-gradient(100deg, var(--home), #0b1411 38%, #0b1411 62%, var(--away)); }
+.crests, .names { display: flex; width: max-content; height: 270px; align-items: center; animation: run 60s linear infinite; }
+.crests[data-back], .names[data-back] { animation-direction: reverse; }
+.crest { width: 190px; height: 190px; margin: 0 65px; object-fit: contain; flex: none; opacity: 0.3; }
+.names b { padding: 0 45px; font-family: var(--ov-head); font-weight: 800; font-size: calc(250px * var(--ov-head-size, 1)); text-transform: uppercase; white-space: nowrap; color: rgba(255, 255, 255, 0.13); }
+.names b[data-side='away'] { color: transparent; -webkit-text-stroke: 3px rgba(255, 255, 255, 0.24); }
+@keyframes run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ─── transiciones ─── */
+/* Todo tapado entre los 480 ms (cuando cambia la pantalla) y los 600; `--k` estira los tiempos en la cortina. */
+
+.stinger { --k: 1; --dur: calc(1000ms * var(--k)); --go: cubic-bezier(0.3, 0.9, 0.3, 1); --out: cubic-bezier(0.7, 0, 0.84, 0); position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; overflow: hidden; z-index: 9; }
+.stinger[data-slow] { --k: 1.7; }
+.stinger > i, .stinger > div { position: absolute; }
+.logo { position: absolute; top: 380px; left: 660px; width: 600px; height: 320px; object-fit: contain; animation: logo var(--dur) linear both; }
+@keyframes logo { 0%, 24% { opacity: 0; transform: scale(0.7); } 38%, 58% { opacity: 1; transform: none; } 70%, 100% { opacity: 0; transform: scale(1.15); } }
+
+.stinger[data-kind='barrido'] > i { top: -20px; left: -420px; width: 2760px; height: 1120px; animation: sweep var(--dur) calc(var(--i) * 50ms * var(--k)) both; }
+@keyframes sweep { 0% { transform: translateX(-3200px) skewX(-18deg); animation-timing-function: var(--go); } 36%, 60% { transform: translateX(0) skewX(-18deg); animation-timing-function: var(--out); } 100% { transform: translateX(3200px) skewX(-18deg); } }
+
+.stinger[data-kind='persiana'] > i { top: 0; width: 162px; height: 1080px; animation: slat var(--dur) calc(var(--i) * 9ms * var(--k)) both; }
+@keyframes slat { 0% { transform: translateY(1090px); animation-timing-function: var(--go); } 36%, 60% { transform: none; animation-timing-function: var(--out); } 100% { transform: translateY(-1090px); } }
+
+.stinger[data-kind='circulo'] > i { top: -660px; left: -240px; width: 2400px; height: 2400px; border-radius: 50%; animation: iris var(--dur) calc(var(--i) * 50ms * var(--k)) both; }
+@keyframes iris { 0% { transform: scale(0); animation-timing-function: var(--go); } 36%, 60% { transform: none; opacity: 1; animation-timing-function: var(--out); } 100% { transform: translateY(-2300px); opacity: 1; } }
+
+.stinger[data-kind='mosaico'] > i { width: 242px; height: 218px; animation: tile var(--dur) calc(var(--i) * 9ms * var(--k)) both; }
+@keyframes tile { 0% { transform: scale(0); animation-timing-function: var(--go); } 34%, 60% { transform: none; animation-timing-function: var(--out); } 90%, 100% { transform: scale(0); } }
+
+.stinger[data-kind='choque'] > div { top: 0; width: 1130px; height: 1080px; background: var(--team); }
+.stinger[data-kind='choque'] > div[data-side='home'] { left: 0; clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%); animation: clashLeft var(--dur) both; }
+.stinger[data-kind='choque'] > div[data-side='away'] { right: 0; width: 962px; clip-path: polygon(17.5% 0, 100% 0, 100% 100%, 0 100%); animation: clashRight var(--dur) both; }
+.clash { position: absolute; top: 310px; left: 300px; width: 460px; height: 460px; object-fit: contain; animation: clash var(--dur) both; }
+@keyframes clashLeft { 0% { transform: translateX(-1200px); animation-timing-function: var(--go); } 36%, 60% { transform: none; animation-timing-function: var(--out); } 100% { transform: translateX(-1200px); } }
+@keyframes clashRight { 0% { transform: translateX(1200px); animation-timing-function: var(--go); } 36%, 60% { transform: none; animation-timing-function: var(--out); } 100% { transform: translateX(1200px); } }
+@keyframes clash { 0%, 20% { transform: scale(1.5); opacity: 0; } 40%, 100% { transform: none; opacity: 1; } }
+
+.stinger[data-kind='cinta'] > div { left: -60px; display: flex; align-items: center; width: 2040px; height: 218px; overflow: hidden; background: var(--team); color: var(--team-ink); animation: ribbonA var(--dur) calc(var(--i) * 20ms * var(--k)) both; }
+.stinger[data-kind='cinta'] > div[data-back] { animation-name: ribbonB; }
+.stinger[data-kind='cinta'] b { flex: none; padding: 0 28px; font-family: var(--ov-head); font-weight: 800; font-size: calc(190px * var(--ov-head-size, 1)); text-transform: uppercase; white-space: nowrap; }
+@keyframes ribbonA { 0% { transform: translateX(-2060px); animation-timing-function: var(--go); } 36%, 60% { transform: none; animation-timing-function: var(--out); } 100% { transform: translateX(2060px); } }
+@keyframes ribbonB { 0% { transform: translateX(2060px); animation-timing-function: var(--go); } 36%, 60% { transform: none; animation-timing-function: var(--out); } 100% { transform: translateX(-2060px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i, .backdrop div { animation: none !important; }
+  .stinger { display: none; }
+}

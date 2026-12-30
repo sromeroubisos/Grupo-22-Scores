@@ -16,7 +16,8 @@ import { isGoalKickAttemptEvent, isGoalKickMade } from '../matchEventStats.ts';
 
 /* ─── familias ─── */
 
-export const TV_FAMILIES = ['poster', 'escudos', 'linea', 'apilado', 'capsula', 'cristal', 'neon', 'retro', 'claro', 'bloques', 'diamante', 'cinta'] as const;
+export const TV_FAMILIES = ['poster', 'escudos', 'linea', 'apilado', 'capsula', 'cristal', 'neon', 'retro', 'claro', 'bloques', 'diamante', 'cinta',
+  'bruma', 'fichas', 'medallon', 'alas', 'rayas', 'suelto'] as const;
 export type TvFamily = (typeof TV_FAMILIES)[number];
 
 export const TV_FAMILY_LABELS: Record<TvFamily, { label: string; hint: string }> = {
@@ -32,6 +33,12 @@ export const TV_FAMILY_LABELS: Record<TvFamily, { label: string; hint: string }>
   bloques: { label: 'Bloques', hint: 'Siglas y números enormes. Se lee en un celular chico.' },
   diamante: { label: 'Diamante', hint: 'Barra angosta con el resultado en un hexágono que sobresale.' },
   cinta: { label: 'Cinta', hint: 'De punta a punta de la pantalla. Queda mejor abajo.' },
+  bruma: { label: 'Bruma', hint: 'Luces difusas y grano de cine en el color de cada club. En las pantallas grandes, la palabra pasa enorme por detrás.' },
+  fichas: { label: 'Fichas', hint: 'Dos fichas con sigla, escudo y número, y el reloj en su propia ficha.' },
+  medallon: { label: 'Medallón', hint: 'El logo del torneo en un círculo, con los números más grandes que la barra.' },
+  alas: { label: 'Alas', hint: 'Curva hacia las puntas, con el reloj en una pestaña arriba.' },
+  rayas: { label: 'Rayas', hint: 'Negra y veloz, con rayas inclinadas en el color de cada club.' },
+  suelto: { label: 'Suelto', hint: 'Sin barra: escudos y números directamente sobre la cancha.' },
 };
 
 /**
@@ -42,7 +49,11 @@ export type TvLayout = 'mitades' | 'centro' | 'barra';
 export const TV_FAMILY_LAYOUT: Record<TvFamily, TvLayout> = {
   poster: 'mitades', escudos: 'centro', linea: 'barra', apilado: 'mitades', capsula: 'centro', cristal: 'centro',
   neon: 'mitades', retro: 'centro', claro: 'centro', bloques: 'mitades', diamante: 'centro', cinta: 'barra',
+  bruma: 'centro', fichas: 'mitades', medallon: 'centro', alas: 'centro', rayas: 'mitades', suelto: 'centro',
 };
+
+/** Las que llevan siempre la sigla: con el nombre entero perderían la forma. */
+export const TV_SHORT_NAMES: ReadonlySet<TvFamily> = new Set<TvFamily>(['bloques', 'fichas', 'suelto']);
 
 export function readFamily(raw: unknown): TvFamily {
   return TV_FAMILIES.includes(raw as TvFamily) ? (raw as TvFamily) : 'poster';
@@ -231,14 +242,19 @@ const PROGRAMS: Record<Exclude<TvMoment, 'juego'>, Array<[TvSceneId | null, numb
   final: [['final', 20], ['estadisticas', 15], ['tabla', 14], ['fecha', 14], [null, 10]],
 };
 
+/** Con fondo vivo no hay jugada que mostrar: durante el juego el resultado (`null`) alterna con el resto. */
+const STANDALONE_GAME: Array<[TvSceneId | null, number]> = [[null, 40], ['estadisticas', 12], [null, 40], ['tabla', 12], [null, 40], ['fecha', 12]];
+
 /**
  * Qué toca del programa automático. Cuenta desde `sinceMs` (cuando empezó ese
  * momento), así el entretiempo siempre abre con el resultado. Lo que no tiene
  * datos se saltea: nunca sale una tabla vacía.
  */
-export function autoScene(moment: TvMoment, auto: TvAuto, available: TvAvailable, sinceMs: number, nowMs: number): TvSceneId | null {
-  if (moment === 'juego' || !auto[moment]) return null;
-  const program = PROGRAMS[moment].filter(([id]) => id === null || available[id]);
+export function autoScene(moment: TvMoment, auto: TvAuto, available: TvAvailable, sinceMs: number, nowMs: number, standalone = false): TvSceneId | null {
+  if (moment === 'juego' ? !standalone : !auto[moment]) return null;
+  const source = moment === 'juego' ? STANDALONE_GAME : PROGRAMS[moment];
+  // En la previa con fondo vivo no hay nada que dejar ver: el 0 a 0 no se muestra.
+  const program = source.filter(([id]) => (id === null ? !(standalone && moment === 'previa') : available[id]));
   if (!program.some(([id]) => id !== null)) return null;
   const total = program.reduce((sum, [, seconds]) => sum + seconds, 0);
   let cursor = (Math.max(0, nowMs - sinceMs) / 1000) % total;

@@ -6,6 +6,8 @@ import type { OverlayFeed } from '@/lib/overlay/overlayFeedTypes';
 import { statShare, type LineupPlayer, type ManualStatRow } from '@/lib/overlay/matchStats';
 import { countdownView, sameClub, scorerLines, splitPlayer, type TvFamily, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
 import { Brand, Crest, Panel, fit, teamVars, useWord, type TvTeam } from './parts';
+import type { TvStinger } from '@/lib/overlay/tvMotion';
+import { Stinger } from './TvMotion';
 import styles from './tv.module.css';
 
 /** Todo lo que puede necesitar una escena. */
@@ -26,6 +28,8 @@ export interface SceneData {
   round: OverlayFeed | null;
   scene: TvScene | null;
   serverNow: number;
+  /** La forma de la cortina. */
+  stinger: TvStinger;
 }
 
 const order = (index: number) => ({ '--i': index }) as CSSProperties;
@@ -67,11 +71,22 @@ function Versus({ data, centre }: { data: SceneData; centre: React.ReactNode }) 
   );
 }
 
+/** Bruma: la palabra del momento, enorme, pasando por detrás del cruce. */
+function Echo({ data, word }: { data: SceneData; word: string }) {
+  if (data.family !== 'bruma') return null;
+  return (
+    <div className={styles.echo} aria-hidden="true">
+      {[0, 1].map((row) => <span key={row}>{Array.from({ length: 6 }, (_, index) => <b key={index}>{word}</b>)}</span>)}
+    </div>
+  );
+}
+
 function Presentation({ data }: { data: SceneData }) {
   const t = useWord();
   const when = data.kickoff ? kickoffParts(data.kickoff) : null;
   return (
     <div className={styles.show}>
+      <Echo data={data} word={t('Hoy juegan')} />
       <div className={styles.showTop}><Brand src={data.logo} /><span>{data.title || t('Hoy juegan')}</span></div>
       <Versus data={data} centre={<b className={styles.vsWord}>VS</b>} />
       {data.context || when ? <div className={styles.showFoot}>{[data.context, when ? `${t(when.day)} · ${when.time}` : null].filter(Boolean).join(' · ')}</div> : null}
@@ -85,6 +100,7 @@ function Countdown({ data }: { data: SceneData }) {
   const view = countdownView(data.scene, data.serverNow);
   return (
     <div className={styles.show}>
+      <Echo data={data} word={t('Arrancamos en')} />
       <div className={styles.showTop}><Brand src={data.logo} /><span>{data.scene.title || t('Arrancamos en')}</span></div>
       <Versus data={data} centre={<b className={styles.vsClock}>{view.text}</b>} />
       <div className={styles.showBar}><i style={{ transform: `scaleX(${view.progress})` }} /></div>
@@ -97,6 +113,7 @@ function Result({ data, word }: { data: SceneData; word: string }) {
   const lines = { home: scorerLines(data.events, 'home'), away: scorerLines(data.events, 'away') };
   return (
     <div className={styles.show}>
+      <Echo data={data} word={t(word)} />
       <div className={styles.showTop}><Brand src={data.logo} /><span>{t(word)}</span></div>
       <Versus data={data} centre={<b className={styles.vsScore}><span>{data.home.score ?? 0}</span><span>{data.away.score ?? 0}</span></b>} />
       {lines.home.length || lines.away.length ? (
@@ -108,6 +125,18 @@ function Result({ data, word }: { data: SceneData; word: string }) {
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** El resultado grande de la transmisión sin cámara: ocupa el lugar del marcador. */
+export function LiveResult({ data, label, time }: { data: SceneData; label: string; time: string | null }) {
+  const t = useWord();
+  return (
+    <div className={`${styles.show} ${styles.live}`}>
+      <div className={styles.showTop}><Brand src={data.logo} /><span>{t(label)}</span>{time ? <b className={styles.liveClock}>{time}</b> : null}</div>
+      <Versus data={data} centre={<b className={styles.vsScore}>{(['home', 'away'] as const).map((side) => <span key={side}><i key={data[side].score ?? 0} className={styles.liveNum}>{data[side].score ?? 0}</i></span>)}</b>} />
+      {data.title ? <div className={styles.showFoot}><span>{data.title}</span></div> : null}
     </div>
   );
 }
@@ -343,12 +372,9 @@ function NamePlate({ data }: { data: SceneData }) {
 
 /* ─── cortina ─── */
 
-/** Cuatro bandas que tapan toda la pantalla y se van: el momento de cambiar de cámara. */
+/** Tapa toda la pantalla y se va: el momento de cambiar de cámara. */
 function Wipe({ data }: { data: SceneData }) {
   return (
-    <div className={styles.wipe}>
-      {[data.away.color, '#0b1411', data.home.color, '#00a365'].map((color, index) => <i key={index} style={{ background: color, ...order(index) }} />)}
-      <Brand src={data.logo} className={styles.wipeLogo} />
-    </div>
+    <Stinger kind={data.stinger} home={data.home} away={data.away} logo={data.logo} slow />
   );
 }
