@@ -232,7 +232,7 @@ function TeamFacts({ data, side }: { data: SceneData; side: 'home' | 'away' }) {
         </div>
       </header>
       <div className={styles.factBody}>
-        <div className={styles.factPos}><b>{row.position}º</b><span>{t('Posición')}</span></div>
+        <div className={styles.factPos}><b>{t(`${row.position}º`)}</b><span>{t('Posición')}</span></div>
         <ul>{facts.map(([label, value], index) => <li key={label} style={order(index)}><b>{value}</b><span>{t(label)}</span></li>)}</ul>
       </div>
       {best ? <p className={`${styles.luBench} ${styles.factBest}`}><b>{t('Goleador del equipo')}</b><span>{best.name} · {best.value} {data.leaders?.leaders?.unit}</span></p> : null}
@@ -247,7 +247,7 @@ function Duel({ data }: { data: SceneData }) {
   if (!home || !away) return null;
   // En la posición gana el número más chico.
   const rows = [
-    { label: 'Posición', home: `${home.position}º`, away: `${away.position}º`, edge: away.position - home.position },
+    { label: 'Posición', home: t(`${home.position}º`), away: t(`${away.position}º`), edge: away.position - home.position },
     { label: 'Puntos', home: String(home.points), away: String(away.points), edge: home.points - away.points },
     { label: 'Ganados', home: String(home.won), away: String(away.won), edge: home.won - away.won },
     { label: 'Perdidos', home: String(home.lost), away: String(away.lost), edge: away.lost - home.lost },

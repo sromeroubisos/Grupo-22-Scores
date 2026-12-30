@@ -39,6 +39,9 @@ export function tvWord(lang: TvLang, text: string): string {
   // "2.º try en el partido", lo que arma `playerTally`.
   const tally = text.match(/^(\d+)\.[ºª] (.+) en el partido$/);
   if (tally) return `${ordinal(Number(tally[1]))} ${NOUNS[tally[2]] ?? tally[2]} of the match`;
+  // "2º", la posición en la tabla.
+  const place = text.match(/^(\d+)º$/);
+  if (place) return ordinal(Number(place[1]));
   // "SÁB 12/04", el día de `kickoffParts`.
   const day = text.match(/^(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM)( .+)$/);
   if (day) return DAYS[day[1]] + day[2];
