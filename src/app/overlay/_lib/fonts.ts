@@ -30,6 +30,8 @@ export interface FontFamilyDef {
    * una condensada. Dharma = 1.
    */
   size: number;
+  /** Se baja de Google Fonts solo cuando un rol la usa (el sitio no la carga). */
+  google?: string;
 }
 
 export const FONT_FAMILIES: FontFamilyDef[] = [
@@ -42,6 +44,9 @@ export const FONT_FAMILIES: FontFamilyDef[] = [
   { id: 'outfit', label: 'Outfit', css: "'Outfit', 'Inter', sans-serif", weights: [300, 400, 500, 600, 700, 800, 900], defaultWeight: 800, size: 0.7 },
   { id: 'inter', label: 'Inter', css: "'Inter', system-ui, sans-serif", weights: [300, 400, 500, 600, 700, 800, 900], defaultWeight: 800, size: 0.68 },
   { id: 'playfair', label: 'Playfair Display', css: "'Playfair Display', Georgia, serif", weights: [400, 500, 600, 700, 900], defaultWeight: 900, size: 0.72 },
+  { id: 'barlow-c', label: 'Barlow Condensed (muy legible)', css: "'Barlow Condensed', 'Outfit', sans-serif", weights: [500, 600, 700, 800, 900], defaultWeight: 800, size: 0.8, google: 'Barlow Condensed' },
+  { id: 'barlow-sc', label: 'Barlow Semi Condensed (números claros)', css: "'Barlow Semi Condensed', 'Outfit', sans-serif", weights: [500, 600, 700, 800, 900], defaultWeight: 800, size: 0.9, google: 'Barlow Semi Condensed' },
+  { id: 'barlow', label: 'Barlow', css: "'Barlow', 'Outfit', sans-serif", weights: [500, 600, 700, 800, 900], defaultWeight: 600, size: 0.7, google: 'Barlow' },
   { id: 'propia', label: 'Fuente propia', css: "'G22 Propia', 'Outfit', sans-serif", weights: [100, 200, 300, 400, 500, 600, 700, 800, 900], defaultWeight: 700, size: 0.8 },
 ];
 
@@ -78,6 +83,18 @@ export const ROLE_DEFAULTS: Record<FontRole, RoleFont> = {
   num: { family: 'articulat', weight: 900 },
   head: { family: 'dharma-c', weight: 800 },
   text: { family: 'outfit', weight: 700 },
+};
+
+/**
+ * Las de la transmisión completa. La Dharma es un título de afiche: chica y
+ * sobre video se empasta. Acá va lo que usan los canales: sans semicondensada,
+ * pesada, de formas abiertas y con números simples.
+ */
+export const TV_ROLE_DEFAULTS: Record<FontRole, RoleFont> = {
+  score: { family: 'barlow-sc', weight: 800 },
+  num: { family: 'barlow-sc', weight: 700 },
+  head: { family: 'barlow-c', weight: 800 },
+  text: { family: 'barlow', weight: 600 },
 };
 
 /** `dharma-e:900`, `articulat`, `propia:700` → familia + el peso existente más cercano. */
@@ -167,16 +184,15 @@ export function fontVars(fonts: OverlayFonts): Record<string, string | number> {
 
 /** Hojas de Google Fonts a pedir: una por peso usado, así un peso inexistente no tumba al resto. */
 export function googleFontUrls(fonts: OverlayFonts): string[] {
-  if (fonts.custom?.kind !== 'google') return [];
-  const name = encodeURIComponent(fonts.custom.name).replace(/%20/g, '+');
-  const weights = new Set(
-    (['score', 'num', 'head', 'text'] as const)
-      .map((role) => fonts[role])
-      .filter((font) => font.family === 'propia')
-      .map((font) => font.weight),
-  );
-  return [...weights].sort((a, b) => a - b).map((weight) =>
-    `https://fonts.googleapis.com/css2?family=${name}:wght@${weight}&display=block`);
+  const custom = fonts.custom?.kind === 'google' ? fonts.custom.name : null;
+  const wanted = new Map<string, Set<number>>();
+  for (const role of ['score', 'num', 'head', 'text'] as const) {
+    const { family, weight } = fonts[role];
+    const name = family === 'propia' ? custom : BY_ID.get(family)?.google;
+    if (name) wanted.set(name, (wanted.get(name) ?? new Set()).add(weight));
+  }
+  return [...wanted].flatMap(([name, weights]) => [...weights].sort((a, b) => a - b).map((weight) =>
+    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}:wght@${weight}&display=block`));
 }
 
 /** @font-face para una fuente propia por URL (o instalada en la PC, con su nombre). */

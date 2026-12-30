@@ -28,6 +28,7 @@ export function savedTarget(path: string): SavedTarget | null {
   const routeId = rawId && !rawId.startsWith('demo') ? rawId : null;
 
   if (route === 'partido') {
+    if (params.get('vista') === 'tv') return { kind: 'tv', routeId, params };
     const style = params.get('estilo');
     const kind = style && KIND_DEFS.has(style as Kind) && isScoreboardStyle(style as Kind) ? (style as Kind) : 'partido';
     return { kind, routeId, params };
@@ -45,6 +46,7 @@ export function savedTarget(path: string): SavedTarget | null {
 export function manualKind(kind: string, view: string | null = null): Kind | null {
   if (kind === 'marcador' && view === 'formacion') return 'manual-formacion';
   if (kind === 'marcador' && view === 'estadisticas') return 'manual-estadisticas';
+  if (kind === 'marcador' && view === 'tv') return 'manual-tv';
   if (kind === 'marcador') return 'manual-marcador';
   if (kind === 'titular') return 'manual-titular';
   if (kind === 'sponsors') return 'manual-sponsors';

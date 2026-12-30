@@ -3,10 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- el wordmark es un PNG local chico. */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FONT_FAMILIES, ROLE_DEFAULTS, fontFamilyDef, parseRoleFont, roleFontParam, type FontRole, type RoleFont } from './_lib/fonts';
+import { FONT_FAMILIES, ROLE_DEFAULTS, TV_ROLE_DEFAULTS, fontFamilyDef, parseRoleFont, roleFontParam, type FontRole, type RoleFont } from './_lib/fonts';
 import {
   DEFAULT_ROWS, KIND_DEFS, KIND_GROUPS, SCOREBOARD_STYLES, UUID_RE,
-  hasScoreboard, idFrom, isList, isManual, isMatchKind, isScoreboardStyle, needsTournament, requiredPlan,
+  hasScoreboard, idFrom, isList, isManual, isMatchKind, isScoreboardStyle, isTv, needsTournament, requiredPlan,
   type Kind, type KindDef,
 } from './_builder/catalog';
 import { PLAN_LABELS, planAtLeast, planRules, type BrandPosition, type OverlayPlan } from '@/lib/overlay/overlayPlan';
@@ -14,6 +14,8 @@ import { teamAcronym, type NameMode } from '@/lib/overlay/teamAcronym';
 import { Canvas } from './_builder/Canvas';
 import { Crest, MatchPicker, TournamentPicker, matchWhen, type OverlaySearchMatch } from './_builder/Pickers';
 import ControlPanel from './control/[id]/ControlPanel';
+import { TV_FAMILIES, TV_FAMILY_LABELS, readFamily, type TvFamily } from '@/lib/overlay/tvShow';
+import { TV_LANGS, readTvLang, type TvLang } from '@/lib/overlay/tvWords';
 import { LiveLink, MyOverlays, useSavedLinks, type SavedLinks } from './_builder/MyOverlays';
 import { manualKind, reader, savedTarget } from './_builder/fromPath';
 import { linkAirPath, normalizeLinkPath, type SavedLink } from '@/lib/overlay/overlayLinks';
@@ -557,6 +559,9 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const [homeFull, setHomeFull] = useState(r.text('local_largo'));
   const [awayFull, setAwayFull] = useState(r.text('visita_largo'));
 
+  const [family, setFamily] = useState<TvFamily>(readFamily(r.get('familia') ?? undefined));
+  const [lang, setLang] = useState<TvLang>(readTvLang(r.get('idioma')));
+
   // Manual
   const [manualStyle, setManualStyle] = useState<Kind>(() => {
     const style = kind === 'manual-marcador' ? r.get('estilo') : null;
@@ -572,7 +577,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const [creating, setCreating] = useState(false);
 
   // Ubicación y tipografía
-  const defaultPosition = kind === 'manual-titular' || kind === 'presentacion' ? 'abajo' : kind === 'manual-sponsors' ? 'auto' : 'centro';
+  const defaultPosition = kind === 'manual-titular' || kind === 'presentacion' ? 'abajo' : kind === 'manual-sponsors' ? 'auto' : isTv(kind) ? 'arriba-izq' : 'centro';
   const [position, setPosition] = useState(r.text('pos', defaultPosition));
   const [scale, setScale] = useState(r.number('escala', 1));
   const [cycle, setCycle] = useState(Boolean(r.get('mostrar')));
@@ -586,11 +591,12 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const rules = planRules(plan);
   const [brand, setBrand] = useState<BrandPosition>(r.oneOf('marca', ['arriba-der', 'abajo-der', 'no'] as const, 'arriba-der'));
   const [logo, setLogo] = useState(r.text('logo'));
+  const roleDefaults = isTv(kind) ? TV_ROLE_DEFAULTS : ROLE_DEFAULTS;
   const [fonts, setFonts] = useState<Record<FontRole, RoleFont>>(() => {
-    const next = { ...ROLE_DEFAULTS };
+    const next = { ...roleDefaults };
     for (const role of ROLES) {
       const raw = r.get(role.param);
-      if (raw) next[role.id] = parseRoleFont(raw, ROLE_DEFAULTS[role.id]);
+      if (raw) next[role.id] = parseRoleFont(raw, roleDefaults[role.id]);
     }
     return next;
   });
@@ -695,6 +701,11 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       if (!plates) params.set('placas', '0');
       if (subs) params.set('cambios', '1');
       if (conversion && kind !== 'partido') params.set('conversion', '60');
+    } else if (kind === 'tv') {
+      path = `/overlay/partido/${match?.id ?? 'demo'}`;
+      if (!plates) params.set('placas', '0');
+      if (subs) params.set('cambios', '1');
+      if (conversion) params.set('conversion', '60');
     } else if (kind === 'formacion') {
       path = `/overlay/formacion/${match?.id ?? 'demo'}`;
       if (side !== 'ambos') params.set('lado', side);
@@ -747,7 +758,12 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       }
       if (kind === 'manual-estadisticas') params.set('vista', 'estadisticas');
     }
-    if (isScoreboardStyle(kind)) {
+    if (isTv(kind)) {
+      params.set('vista', 'tv');
+      if (family !== 'poster') params.set('familia', family);
+      if (lang !== 'es') params.set('idioma', lang);
+    }
+    if (isScoreboardStyle(kind) || kind === 'tv') {
       if (homeColor) params.set('local', hexParam(homeColor));
       if (awayColor) params.set('visita', hexParam(awayColor));
       if (homeName.trim()) params.set('local_nombre', homeName.trim());
@@ -758,9 +774,9 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     if (hasScoreboard(kind)) {
       if (clockMode !== 'normal') params.set('reloj', clockMode);
       if (!showCards) params.set('tarjetas', '0');
-      if (celebration === 'cinta' && kind !== 'partido') params.set('festejo', 'cinta');
+      if (celebration === 'cinta' && kind !== 'partido' && !isTv(kind)) params.set('festejo', 'cinta');
       if (showTries && kind !== 'partido') params.set('tries', '1');
-      if (showPeriod && kind !== 'partido') params.set('periodo', '1');
+      if (showPeriod && kind !== 'partido' && !isTv(kind)) params.set('periodo', '1');
       if (nameMode !== 'auto') params.set('nombres', nameMode);
     }
     if (!header && (kind === 'partido' || kind === 'escudos' || kind === 'franja' || kind === 'bloques')) params.set('encabezado', '0');
@@ -780,7 +796,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     if (title.trim() && !isManual(kind)) params.set('titulo', title.trim());
     for (const role of ROLES) {
       const font = fonts[role.id];
-      const fallback = ROLE_DEFAULTS[role.id];
+      const fallback = roleDefaults[role.id];
       if (font.family !== fallback.family || font.weight !== fallback.weight) params.set(role.param, roleFontParam(font));
     }
     if (Object.values(fonts).some((font) => font.family === 'propia') && customValue.trim()) {
@@ -790,9 +806,9 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     const query = params.toString();
     return `${path}${query ? `?${query}` : ''}`;
   }, [kind, match, matches, tournamentId, round, phase, group, stat, limit, day, dayTournaments, sport, liveOnly,
-    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
+    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, family, lang, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
     homeName, awayName, clockMode, showCards, header, position, defaultPosition, scale, cycle, showFor, hideFor, rows, rotate,
-    background, title, fonts, customKind, customValue, customScale, options, brand, logo, rules.tournamentLogo]);
+    background, title, fonts, roleDefaults, customKind, customValue, customScale, options, brand, logo, rules.tournamentLogo]);
 
   const url = `${origin}${relative}`;
 
@@ -954,7 +970,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const managing = Boolean(manual) && manualMode === 'manejar';
   const designing = !manual || manualMode === 'diseno';
   const stepOrder = [
-    isScoreboardStyle(kind) && 'estilo',
+    (isScoreboardStyle(kind) || kind === 'tv' || (kind === 'manual-tv' && designing)) && 'estilo',
     isMatchKind(kind) && 'partido',
     kind === 'partidos' && 'partidos',
     (needsTournament(kind) || kind === 'jugador') && 'torneo',
@@ -964,7 +980,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     kind === 'manual-marcador' && designing && 'diseno',
     kind === 'manual-formacion' && designing && 'formacion',
     showsVisibility && designing && 'visible',
-    isScoreboardStyle(kind) && 'colores',
+    (isScoreboardStyle(kind) || kind === 'tv') && 'colores',
     designing && 'marca',
   ].filter((item): item is string => Boolean(item));
   stepOrder.forEach((id, index) => numbers.set(id, index + 1));
@@ -1003,6 +1019,24 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
           {isScoreboardStyle(kind) ? (
             <Step n={n('estilo')} title="El estilo" hint="Tocá uno: la vista previa cambia al toque. Después elegís el partido.">
               <StylePicker value={kind} onPick={onStyle} label="Estilo del marcador" />
+            </Step>
+          ) : null}
+
+          {kind === 'tv' || (kind === 'manual-tv' && designing) ? (
+            <Step n={n('estilo')} title="El estilo" hint="Todas las gráficas cambian juntas: marcador, anuncios y pantallas.">
+              <div className={styles.segmentWrap}>
+                <span>Diseño</span>
+                <div className={styles.families} role="radiogroup" aria-label="Diseño">
+                  {TV_FAMILIES.map((id) => (
+                    <button key={id} type="button" role="radio" aria-checked={family === id} onClick={() => setFamily(id)}>
+                      <img src={`/overlay-thumbs/tv-${id}.webp`} alt="" width={480} height={135} loading="lazy" decoding="async" />
+                      <span>{TV_FAMILY_LABELS[id].label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className={styles.hint}>{TV_FAMILY_LABELS[family].hint}</p>
+              <Segment label="Idioma de las gráficas" value={lang} options={TV_LANGS} onChange={setLang} />
             </Step>
           ) : null}
 
@@ -1177,11 +1211,11 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
             <div className={styles.modeTabs} role="tablist" aria-label="Qué hacer con este overlay">
               <button type="button" role="tab" aria-selected={manualMode === 'manejar'} onClick={() => setManualMode('manejar')}>
                 <b>Manejar</b>
-                <span>{kind === 'manual-marcador' ? 'Equipos, puntos, reloj y partidos' : kind === 'manual-sponsors' ? 'Subir y ordenar los logos' : 'Los títulos y cuál sale al aire'}</span>
+                <span>{kind === 'manual-tv' ? 'El partido y qué sale al aire' : kind === 'manual-marcador' ? 'Equipos, puntos, reloj y partidos' : kind === 'manual-sponsors' ? 'Subir y ordenar los logos' : 'Los títulos y cuál sale al aire'}</span>
               </button>
               <button type="button" role="tab" aria-selected={manualMode === 'diseno'} onClick={() => setManualMode('diseno')}>
                 <b>Diseño</b>
-                <span>{kind === 'manual-marcador' ? 'Estilo, qué se ve, marca y ubicación' : 'Marca, tipografías y ubicación'}</span>
+                <span>{kind === 'manual-marcador' || kind === 'manual-tv' ? 'Estilo, qué se ve, marca y ubicación' : 'Marca, tipografías y ubicación'}</span>
               </button>
             </div>
           ) : null}
@@ -1227,6 +1261,8 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                       <p className={styles.hint}>
                         {kind === 'manual-sponsors'
                           ? 'Subí los PNG en cada nivel. La vista previa de al lado se actualiza sola.'
+                          : kind === 'manual-tv'
+                            ? 'Cargá el partido y mandá cada gráfica con un toque. En la vista previa se ve lo mismo que en OBS.'
                           : kind === 'manual-titular'
                             ? 'Los textos y cuál sale al aire. La vista previa de al lado se actualiza sola.'
                             : 'Equipos, puntos, reloj, formaciones y estadísticas: todo el partido acá. Lo que cambies sale en el marcador, la formación y las estadísticas.'}
@@ -1239,7 +1275,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                       ) : null}
                     </div>
                   </div>
-                  <ControlPanel id={manual.id} embedded initialKey={manual.key} />
+                  <ControlPanel id={manual.id} embedded initialKey={manual.key} tv={kind === 'manual-tv'} />
                 </div>
               ) : (
                 <div role="status">
@@ -1266,8 +1302,8 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                   />
                   <Check label="Amarillas, rojas y sin-bin" checked={showCards} onChange={setShowCards} />
                   {kind !== 'partido' ? <Check label="Contador de tries de cada equipo" checked={showTries} onChange={setShowTries} /> : null}
-                  {kind !== 'partido' ? <Check label="Período junto al reloj (1T, 2T)" checked={showPeriod} onChange={setShowPeriod} disabled={clockMode === 'oculto'} /> : null}
-                  {kind === 'manual-marcador' ? (
+                  {kind !== 'partido' && !isTv(kind) ? <Check label="Período junto al reloj (1T, 2T)" checked={showPeriod} onChange={setShowPeriod} disabled={clockMode === 'oculto'} /> : null}
+                  {kind === 'manual-marcador' || isTv(kind) ? (
                     <Segment
                       label="Cómo se escriben los clubes"
                       value={nameMode}
@@ -1275,7 +1311,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                       onChange={setNameMode}
                     />
                   ) : null}
-                  {kind !== 'partido' ? (
+                  {kind !== 'partido' && !isTv(kind) ? (
                     <Segment
                       label="Festejo del tanto"
                       value={celebration}
@@ -1285,7 +1321,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                   ) : null}
                 </>
               ) : null}
-              {isScoreboardStyle(kind) ? (
+              {isScoreboardStyle(kind) || kind === 'tv' ? (
                 <>
                   <Check label="Placa de quien anota (try, penal, tarjeta)" checked={plates} onChange={setPlates} />
                   <Check label="Placa de los cambios" checked={subs} onChange={setSubs} disabled={!plates} />
@@ -1312,7 +1348,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
             </Step>
           ) : null}
 
-          {isScoreboardStyle(kind) ? (
+          {isScoreboardStyle(kind) || kind === 'tv' ? (
             <Step n={n('colores')} title={rules.colors ? 'Colores y nombres' : 'Nombres'} hint="Vacío = el color del club en G22, su nombre y la sigla que sale de él.">
               <Segment
                 label="Cómo se escriben los clubes"
@@ -1410,7 +1446,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                   </Field>
                 </>
               ) : <p className={styles.hint}>Elegí «Fuente propia» en cualquiera para usar una de Google Fonts, un archivo o una instalada en la PC.</p>}
-              <button type="button" className={styles.linkButton} onClick={() => setFonts({ ...ROLE_DEFAULTS })}>Volver a las de G22</button>
+              <button type="button" className={styles.linkButton} onClick={() => setFonts({ ...roleDefaults })}>{isTv(kind) ? 'Volver a las del paquete' : 'Volver a las de G22'}</button>
               </> : null}
             </div>
           </details>

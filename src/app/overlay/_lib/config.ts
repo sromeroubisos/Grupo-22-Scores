@@ -9,7 +9,8 @@ import {
   type BrandPosition,
   type OverlayPlan,
 } from '@/lib/overlay/overlayPlan';
-import { ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type OverlayFonts } from './fonts';
+import { readTvLang, type TvLang } from '@/lib/overlay/tvWords';
+import { ROLE_DEFAULTS, TV_ROLE_DEFAULTS, customFontFaceCss, parseCustomFont, parseRoleFont, type FontRole, type OverlayFonts, type RoleFont } from './fonts';
 
 /**
  * Configuración de un overlay, toda por la URL: una productora lo ajusta sin
@@ -47,6 +48,8 @@ export interface OverlayConfig {
   awayFull: string | null;
   /** `nombres=`: `siglas`, `completo` o automático (siglas en los chicos, nombre en los anchos). */
   nameMode: NameMode;
+  /** Idioma de los textos fijos (solo la transmisión completa). */
+  lang: TvLang;
   background: string | null;
   demo: boolean;
   /** Ciclo aparecer/desaparecer: segundos visible y oculto. null = siempre visible. */
@@ -62,6 +65,8 @@ export interface OverlayConfig {
   bracketView: 'llave' | 'columnas';
   /** Tipografía por rol (resultado, números, títulos, texto) y fuente propia. Ver `fonts.ts`. */
   fonts: OverlayFonts;
+  /** Las tipografías de fábrica de este gráfico: la transmisión completa tiene las suyas. */
+  fontDefaults: Record<FontRole, RoleFont>;
   /** Sponsors: `forma=` pisa la forma elegida en el panel (grilla, banda o esquina). */
   sponsorLayout: 'grilla' | 'banda' | 'esquina' | null;
   /** Segundos de la cuenta de la conversión que arranca sola con cada try (0 = apagada). */
@@ -143,6 +148,7 @@ export function parseOverlayConfig(
   const showFor = numberParam(params.mostrar);
   const hideFor = numberParam(params.ocultar);
   const cup = numberParam(params.copa);
+  const fontDefaults = first(params.vista) === 'tv' ? TV_ROLE_DEFAULTS : ROLE_DEFAULTS;
 
   return {
     style,
@@ -162,6 +168,7 @@ export function parseOverlayConfig(
     awayName: first(params.visita_nombre).slice(0, 24) || null,
     homeFull: first(params.local_largo).slice(0, 40) || null,
     awayFull: first(params.visita_largo).slice(0, 40) || null,
+    lang: readTvLang(first(params.idioma)),
     nameMode: first(params.nombres) === 'siglas' ? 'siglas' : first(params.nombres) === 'completo' ? 'completo' : 'auto',
     background: BACKGROUNDS[first(params.fondo)] ?? null,
     // `prueba=real` (solo en local) dibuja el partido de verdad: no es muestra.
@@ -183,12 +190,13 @@ export function parseOverlayConfig(
     plan: 'premium',
     lockColors: false,
     sponsorLayout: (['grilla', 'banda', 'esquina'] as const).find((value) => value === first(params.forma)) ?? null,
+    fontDefaults,
     fonts: {
-      score: parseRoleFont(first(params.resultado), ROLE_DEFAULTS.score),
+      score: parseRoleFont(first(params.resultado), fontDefaults.score),
       // `numeros=articulat` (sin peso) sigue valiendo: toma el peso por defecto.
-      num: parseRoleFont(legacyFont(first(params.numeros)), ROLE_DEFAULTS.num),
-      head: parseRoleFont(legacyFont(first(params.titulos)), ROLE_DEFAULTS.head),
-      text: parseRoleFont(first(params.texto), ROLE_DEFAULTS.text),
+      num: parseRoleFont(legacyFont(first(params.numeros)), fontDefaults.num),
+      head: parseRoleFont(legacyFont(first(params.titulos)), fontDefaults.head),
+      text: parseRoleFont(first(params.texto), fontDefaults.text),
       custom: parseCustomFont(first(params.fuente)),
       customScale: clamp(numberParam(params.fuente_escala), 0.3, 2, 1),
     },
@@ -212,7 +220,7 @@ export function applyPlan(config: OverlayConfig, plan: OverlayPlan): OverlayConf
     homeName: config.homeName,
     awayName: config.awayName,
     lockColors: !rules.colors,
-    fonts: rules.fonts ? config.fonts : { ...ROLE_DEFAULTS, custom: null, customScale: 1 },
+    fonts: rules.fonts ? config.fonts : { ...config.fontDefaults, custom: null, customScale: 1 },
     logo: rules.tournamentLogo ? config.logo : null,
     brand: effectiveBrand(plan, config.brand),
   };

@@ -21,6 +21,7 @@ import {
 } from '@/lib/overlay/manualOverlay';
 import { ClubPicker, MatchPicker } from '../../_builder/Pickers';
 import { sevensClockPatch, teamsFromMatch } from '../../_builder/matchTeams';
+import TvPanel from './TvPanel';
 import SponsorsPanel, { type UploadedLogo } from './SponsorsPanel';
 import { g22ScoreOf, type G22Score } from '../../_components/g22Score';
 import styles from './control.module.css';
@@ -43,7 +44,7 @@ type PanelLink = { path: string; token: string; expiresAt: string };
 const KEY_STORAGE = (id: string) => `g22-overlay-key:${id}`;
 
 type Patch = Record<string, unknown>;
-type Payload = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: { home: number; away: number } };
+type Payload = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; tv?: unknown; g22?: { home: number; away: number } };
 
 function readKey(id: string): string {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('clave');
@@ -69,8 +70,10 @@ function parseMmss(raw: string): number | null {
   return Number(match[1]) * 60 + Number(match[2] ?? 0);
 }
 
-export default function ControlPanel({ id, embedded = false, initialKey = '' }: {
+export default function ControlPanel({ id, embedded = false, initialKey = '', tv = false }: {
   id: string;
+  /** Suma la mesa de la transmisión completa. En la pestaña del panel se sabe por la ruta guardada. */
+  tv?: boolean;
   /** Adentro del editor de overlays: sin cabecera ni URL (están al lado). */
   embedded?: boolean;
   /** La clave recién creada (el editor la tiene; el link del panel la trae en el #). */
@@ -214,6 +217,7 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
     return { url: String(body.url), ratio: Number(body.ratio) || 2 };
   }, [id, key, canEdit]);
 
+  const showsTv = tv || /[?&]vista=tv(&|$)/.test(link?.path ?? '');
   const overlayUrl = link ? `${origin}${linkAirPath(link.path, link.token)}` : '';
   const linkInfo = link && serverClock ? linkStatus(link.expiresAt, serverClock) : null;
 
@@ -223,7 +227,7 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
       <header className={styles.header}>
         <div>
           <p className={styles.eyebrow}>Panel de control · G22</p>
-          <h1 className={styles.h1}>{kind === 'titular' ? 'Titulares' : kind === 'sponsors' ? 'Sponsors' : 'Marcador manual'}</h1>
+          <h1 className={styles.h1}>{kind === 'titular' ? 'Titulares' : kind === 'sponsors' ? 'Sponsors' : showsTv ? 'Transmisión completa' : 'Marcador manual'}</h1>
         </div>
         <span className={styles.saving}>{saving ? 'Guardando…' : error ? '' : 'Al día'}</span>
       </header>
@@ -263,7 +267,7 @@ export default function ControlPanel({ id, embedded = false, initialKey = '' }: 
         ? <HeadlinePanel state={state as ManualHeadlineState} offset={offset} patchNow={patchNow} />
         : kind === 'sponsors'
           ? <SponsorsPanel state={state as ManualSponsorsState} patchNow={patchNow} uploadLogo={uploadLogo} />
-          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} send={send} />}
+          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} send={send} tv={showsTv} />}
     </main>
   );
 }
@@ -277,7 +281,9 @@ function ScorePanel({
   offset,
   patchNow,
   send,
+  tv,
 }: {
+  tv: boolean;
   state: ManualScoreState;
   offset: number;
   patchNow: (patch: Patch) => void;
@@ -344,6 +350,15 @@ function ScorePanel({
 
   return (
     <div className={styles.grid}>
+      {tv ? (
+        <TvPanel
+          state={state}
+          serverNow={now + offset}
+          onAir={(action) => void send({ tv: action })}
+          onAuto={(auto) => patchNow({ tv: { auto } })}
+          onTournament={(tournament) => patchNow({ tv: { tournament } })}
+        />
+      ) : null}
       <GamesCard state={state} send={send} />
       <section className={`${styles.card} ${styles.teamsCard}`}>
         <h2>Equipos</h2>

@@ -12,6 +12,7 @@ export type Kind =
   | 'central' | 'rotulo' | 'tablero' | 'agua' | 'claro' | 'tablilla'
   | 'partidos' | 'fecha' | 'dia' | 'home'
   | 'tabla' | 'grupo' | 'goleadores' | 'playoff' | 'jugador' | 'noticia'
+  | 'tv' | 'manual-tv'
   | 'manual-marcador' | 'manual-titular' | 'manual-sponsors' | 'manual-formacion' | 'manual-estadisticas';
 
 export interface KindDef {
@@ -33,6 +34,15 @@ export interface KindGroup {
 const scoreboard = (style: string, zoom = 1.9) => `/overlay/partido/demo?estilo=${style}&escala=${zoom}`;
 
 export const KIND_GROUPS: KindGroup[] = [
+  {
+    id: 'tv',
+    label: 'Transmisión completa',
+    description: 'Una sola fuente en OBS con todo el partido: marcador, anuncios, formaciones, tabla, TMO y cortinas, del mismo estilo.',
+    kinds: [
+      { id: 'manual-tv', label: 'La manejás vos', hint: 'Mandás cada gráfica desde un panel, en la compu o el celular. Lo que quieras, sale solo.', thumb: '/overlay/manual/demo?vista=tv' },
+      { id: 'tv', label: 'Automática, con G22', hint: 'Elegís el partido y no tocás nada más: sigue lo que se carga en G22.', thumb: '/overlay/partido/demo?vista=tv&familia=escudos' },
+    ],
+  },
   {
     id: 'partido',
     label: 'Un partido',
@@ -143,14 +153,16 @@ export const SCOREBOARD_STYLES: Array<{ id: Kind; label: string }> = [
 const SCOREBOARD_KINDS = new Set<Kind>(['marcador', 'barra', 'franja', 'compacto', 'bloques', 'escudos', 'tira', 'cuadro', 'paneles', 'presentacion', 'pestana', 'medallon', 'capsula', 'flotante', 'linea', 'pisos', 'caja', 'sesgado', 'degrade', 'central', 'rotulo', 'tablero', 'agua', 'claro', 'tablilla']);
 
 export const isScoreboardStyle = (kind: Kind) => SCOREBOARD_KINDS.has(kind) || kind === 'partido';
-export const isMatchKind = (kind: Kind) => isScoreboardStyle(kind) || kind === 'formacion';
-export const isManual = (kind: Kind) => kind === 'manual-marcador' || kind === 'manual-titular' || kind === 'manual-sponsors' || isManualMatchView(kind);
+export const isMatchKind = (kind: Kind) => isScoreboardStyle(kind) || kind === 'formacion' || kind === 'tv';
+export const isManual = (kind: Kind) => kind === 'manual-marcador' || kind === 'manual-titular' || kind === 'manual-sponsors' || kind === 'manual-tv' || isManualMatchView(kind);
 /** Formación y estadísticas: otras vistas del mismo PARTIDO MANUAL que el marcador. */
 export const isManualMatchView = (kind: Kind) => kind === 'manual-formacion' || kind === 'manual-estadisticas';
 /** Los que se manejan desde el panel de un partido manual (equipos, puntos, planteles, estadísticas). */
-export const isManualMatch = (kind: Kind) => kind === 'manual-marcador' || isManualMatchView(kind);
+export const isManualMatch = (kind: Kind) => kind === 'manual-marcador' || kind === 'manual-tv' || isManualMatchView(kind);
+/** La transmisión completa, con panel o automática. */
+export const isTv = (kind: Kind) => kind === 'tv' || kind === 'manual-tv';
 /** Las versiones que dibujan un marcador (con reloj, tarjetas, colores de club). */
-export const hasScoreboard = (kind: Kind) => isScoreboardStyle(kind) || kind === 'manual-marcador';
+export const hasScoreboard = (kind: Kind) => isScoreboardStyle(kind) || kind === 'manual-marcador' || isTv(kind);
 export const needsTournament = (kind: Kind) => kind === 'fecha' || kind === 'playoff' || kind === 'tabla' || kind === 'grupo' || kind === 'goleadores';
 export const isList = (kind: Kind) => ['partidos', 'fecha', 'dia', 'home', 'tabla', 'goleadores'].includes(kind);
 
@@ -163,6 +175,7 @@ export const DEFAULT_ROWS: Partial<Record<Kind, number>> = { partidos: 6, fecha:
  */
 export function requiredPlan(kind: Kind): OverlayPlan {
   if (kind === 'manual-sponsors') return 'premium';
+  if (isTv(kind)) return 'colores';
   if (isScoreboardStyle(kind) && !canUseStyle('basico', kind === 'partido' ? 'tarjeta' : kind)) return 'colores';
   return 'basico';
 }

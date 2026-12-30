@@ -1,0 +1,18 @@
+/* La mesa de la transmisión completa. Colores y botones base: control.module.css. */
+.desk { grid-column: 1 / -1; }
+.group { display: flex; flex-direction: column; gap: 9px; padding-top: 14px; border-top: 1px solid var(--c-line); }
+.group h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.now { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 8px 6px 14px; border-radius: 10px; border: 1px solid var(--c-line); font-size: 16px; }
+.now[data-on] { background: rgba(0, 163, 101, 0.2); border-color: var(--c-green); }
+.now span { min-width: 0; overflow-wrap: anywhere; }
+.scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.scenes button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; padding: 8px; text-align: center; }
+.scenes button b { font-weight: 700; }
+.scenes button small { font-size: 12px; font-weight: 500; line-height: 1.25; }
+.scenes button[aria-pressed='true'] { background: var(--c-green); border-color: var(--c-green); color: #04110b; }
+.scenes button[data-tone='si'] { border-color: var(--c-green); }
+.scenes button[data-tone='no'] { border-color: #e5262b; }
+.auto { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0; cursor: pointer; }
+.auto input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--c-green); }
+.auto span { display: flex; flex-direction: column; gap: 2px; }
+.auto small { font-size: 13px; color: var(--c-dim); line-height: 1.35; }

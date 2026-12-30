@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import LinkWatch from '../../_components/LinkWatch';
 import { checkOverlayLink } from '../../_lib/linkGate';
 import MatchOverlay from './MatchOverlay';
+import TvShow from '../../_tv/TvShow';
+import { TV_SCENES, readFamily } from '@/lib/overlay/tvShow';
 import FontAssets from '../../_components/FontAssets';
 import { applyPlan, overlayPageCss, parseOverlayConfig, type SearchParams } from '../../_lib/config';
 
@@ -13,6 +15,7 @@ import { applyPlan, overlayPageCss, parseOverlayConfig, type SearchParams } from
  *   estilo=tarjeta  (por defecto) la tarjeta G22 con escudos, marcador, anotadores y placas
  *   estilo=marcador el marcador chico de esquina
  *   estilo=barra    el zócalo ancho abajo
+ *   vista=tv        la transmisión completa: marcador, anuncios y pantallas, solos
  *
  * Todo lo demás (posición, escala, ciclo de aparición, colores, chroma) se
  * configura por la URL: ver `_lib/config.ts`. El generador en `/overlay` la arma.
@@ -37,12 +40,19 @@ export default async function OverlayMatchPage({
   // Lo que pide la URL, recortado al plan del dueño del enlace.
   const config = applyPlan(asked, gate.status === 'ok' ? gate.plan : 'basico');
 
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  // Con el plan básico, la transmisión completa queda en el marcador.
+  const tv = one(query.vista) === 'tv' && config.plan !== 'basico';
+  const demoScene = config.demo ? TV_SCENES.find((scene) => scene.id === one(query.escena))?.id ?? null : null;
+
   return (
     <>
       <style>{overlayPageCss(config.background, config.fonts)}</style>
       <FontAssets fonts={config.fonts} />
       <LinkWatch gate={gate} brand={config.brand}>
-        <MatchOverlay matchId={decodeURIComponent(id)} config={config} />
+        {tv
+          ? <TvShow id={decodeURIComponent(id)} config={config} family={readFamily(one(query.familia))} manual={false} demoSceneId={demoScene} />
+          : <MatchOverlay matchId={decodeURIComponent(id)} config={config} />}
       </LinkWatch>
     </>
   );

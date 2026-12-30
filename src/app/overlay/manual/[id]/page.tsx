@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import LinkWatch from '../../_components/LinkWatch';
 import { checkOverlayLink } from '../../_lib/linkGate';
 import ManualOverlay from './ManualOverlay';
+import TvShow from '../../_tv/TvShow';
+import { TV_SCENES, readFamily } from '@/lib/overlay/tvShow';
 import FontAssets from '../../_components/FontAssets';
 import { applyPlan, overlayPageCss, parseOverlayConfig, type SearchParams } from '../../_lib/config';
 
@@ -39,12 +41,18 @@ export default async function ManualOverlayPage({
   const rawDrawing = one(query.dibujo);
   const drawing = rawDrawing === 'cancha' || rawDrawing === 'lista' ? rawDrawing : 'auto';
 
+  // La transmisión completa: todas las gráficas en esta misma URL. Con el plan básico queda el marcador.
+  const tv = rawView === 'tv' && config.plan !== 'basico';
+  const demoScene = config.demo ? TV_SCENES.find((scene) => scene.id === one(query.escena))?.id ?? null : null;
+
   return (
     <>
       <style>{overlayPageCss(config.background, config.fonts)}</style>
       <FontAssets fonts={config.fonts} />
       <LinkWatch gate={gate} brand={config.brand}>
-        <ManualOverlay id={decodeURIComponent(id)} config={config} view={view} side={side} drawing={drawing} />
+        {tv
+          ? <TvShow id={decodeURIComponent(id)} config={config} family={readFamily(one(query.familia))} manual demoSceneId={demoScene} />
+          : <ManualOverlay id={decodeURIComponent(id)} config={config} view={view} side={side} drawing={drawing} />}
       </LinkWatch>
     </>
   );

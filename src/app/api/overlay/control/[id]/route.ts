@@ -12,7 +12,8 @@ import { applyManualPatch, readManualState, type ManualKind, type ManualPatch } 
  *            clock?: 'start'|'pause'|'reset'|{set:segundos}|{adjust:±segundos},
  *            score?: {event:{team,type,player}} | {undo:true|<id del evento>},
  *            shot?: {start:{label,seconds,team}} | 'pause'|'resume'|'stop',
- *            game?: {add:{home,away,title,sport}} | {switch:<id>} | {remove:<id>} | {update:{id,…}} }
+ *            game?: {add:{home,away,title,sport}} | {switch:<id>} | {remove:<id>} | {update:{id,…}},
+ *            tv?: {air:{id,seconds,team,title,…}} | 'stop' }
  *          con el header `x-overlay-key: <clave del panel>`
  *
  * Leer es público (es lo que ya se ve al aire); escribir pide la clave, o la

@@ -26,6 +26,8 @@ import {
   type ShotClock,
 } from './shotClock.ts';
 
+import { applyTvAction, defaultTvState, mergeTvState, parseTvAction, type TvState } from './tvShow.ts';
+
 export type { ManualSponsorsState } from './sponsorsOverlay.ts';
 
 export type ManualKind = 'marcador' | 'titular' | 'sponsors';
@@ -93,6 +95,8 @@ export interface ManualScoreState {
   /** Los overlays de formación y de estadísticas se prenden y apagan aparte del marcador. */
   showLineups: boolean;
   showStats: boolean;
+  /** La transmisión completa (`?vista=tv`): qué escena está al aire y qué sale solo. */
+  tv: TvState;
 }
 
 /**
@@ -225,6 +229,7 @@ export function defaultManualState(kind: ManualKind): ManualState {
     statsAuto: true,
     showLineups: true,
     showStats: true,
+    tv: defaultTvState(),
   };
 }
 
@@ -450,6 +455,8 @@ export function mergeManualState(kind: ManualKind, current: unknown, patch: unkn
     statsAuto: flag(incoming.statsAuto ?? saved.statsAuto, true),
     showLineups: flag(incoming.showLineups ?? saved.showLineups, true),
     showStats: flag(incoming.showStats ?? saved.showStats, true),
+    // La escena al aire solo se mueve con su acción (`applyTvAction`), con la hora del servidor.
+    tv: mergeTvState(saved.tv, incoming.tv),
   };
 }
 
@@ -588,6 +595,8 @@ export function applyGameAction(state: ManualScoreState, action: GameAction, now
     stats: incoming.stats,
     gameId: incoming.id,
     shot: null,
+    // Lo que estaba al aire era del partido que sale.
+    tv: { ...state.tv, scene: null },
     // El que sale va al FINAL de la fila: el primero de la fila es siempre el que sigue.
     queue: [...state.queue.filter((game) => game.id !== incoming.id), outgoing],
   };
@@ -783,7 +792,7 @@ export function manualToOverlayMatch(id: string, state: ManualScoreState, offset
 
 /* ─── un pedido del panel, entero ─── */
 
-export type ManualPatch = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown };
+export type ManualPatch = { state?: unknown; clock?: unknown; score?: unknown; shot?: unknown; game?: unknown; g22?: unknown; tv?: unknown };
 
 /**
  * Lo que hace UN pedido del panel sobre el estado, en el mismo orden en el
@@ -809,6 +818,8 @@ export function applyManualPatch(kind: ManualKind, current: unknown, patch: Manu
   if (scoreAction) state = applyScoreAction(state as ManualScoreState, scoreAction, nowMs);
   const shotAction = parseShotAction(patch.shot);
   if (shotAction) state = applyShotAction(state as ManualScoreState, shotAction, nowMs);
+  const tvAction = parseTvAction(patch.tv);
+  if (tvAction) state = { ...(state as ManualScoreState), tv: applyTvAction((state as ManualScoreState).tv, tvAction, nowMs) };
   return state;
 }
 
