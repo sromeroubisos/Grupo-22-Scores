@@ -40,7 +40,7 @@ const piernas = (e: number) => (e >= 85 ? 'Entero' : e >= 70 ? 'Bien' : e >= 55 
 /** El perfil: el club, cómo está con la jefatura, el plantel y la hinchada, y lo que ganó. */
 function Perfil({ c }: { c: Career }) {
     const l = trophies(c), energia = Math.round(c.squad.reduce((a, p) => a + p.energy, 0) / Math.max(1, c.squad.length)), por = [...new Set(l.map((t) => t.label))].map((label) => ({ label, n: l.filter((t) => t.label === label).length }));
-    const cosas: [string, string, number][] = [['Jefatura', trustWord(c.trust), c.trust], ['Plantel', piernas(energia), energia], ['Hinchada', fansWord(c.fans), c.fans]];
+    const cosas: [string, string, number][] = [...(c.ut ? [] : [['Jefatura', trustWord(c.trust), c.trust] as [string, string, number]]), ['Plantel', piernas(energia), energia], ['Hinchada', fansWord(c.fans), c.fans]];
     return <section className={j.perfil} aria-label="Tu perfil">
         <div className={j.quien}><Shield name={c.you.name} kit={c.you.kit} size={84} /><p><strong translate="no">{c.dt?.name ?? c.you.name}</strong><span>{c.dt && <><span translate="no">{c.you.name}</span> · </>}Temporada {c.season}</span></p></div>
         <dl>{cosas.map(([t, como, v]) => <div key={t}><dt>{t}</dt><dd>{como}<b>{v}</b></dd><i data-mal={v < 35 || undefined} data-duda={(v >= 35 && v < 45) || undefined} aria-hidden="true"><u style={{ width: `${v}%` }} /></i></div>)}</dl>
@@ -52,7 +52,7 @@ export default function Jefatura({ c, pos }: { c: Career; pos: number }) {
     const d = c.dt;
     return <>
         <Perfil c={c} />
-        <div><h3>De la temporada</h3><Objetivos c={c} pos={pos} />{!d && <p className={s.note}>{budgetText(c.trust)}</p>}</div>
+        <div><h3>De la temporada</h3><Objetivos c={c} pos={pos} />{!d && !c.ut && <p className={s.note}>{budgetText(c.trust)}</p>}</div>
         {d && <div><h3>{d.name} y la jefatura</h3><p className={s.note}>{relacion(d, c.trust)}</p><p className={s.note}>{budgetText(c.trust)}</p>
             {d.clubes.length > 0 && <><h3>Clubes que dirigiste</h3><ul className={m.people}>{d.clubes.slice().reverse().map((q) => <li key={q.from}><span className={j.paso}><Shield name={q.name} kit={q.kit} size={30} /><span>{q.name}<small>{q.from === q.to ? `Temporada ${q.from}` : `Temporadas ${q.from} a ${q.to}`}{q.out ? ' · Terminó en despido' : ''}</small></span></span><b>{q.won === 1 ? '1 título' : `${q.won} títulos`}</b></li>)}</ul></>}</div>}
     </>;

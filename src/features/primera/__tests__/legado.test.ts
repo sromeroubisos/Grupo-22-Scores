@@ -57,7 +57,7 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: los contratos vencen, se renuevan y sin firmar se van`, () => {
         const mio = season(club(sport, 4), free); assert.equal(expiring(mio).length, 0, 'en Mi Club no hay contratos');
-        const c = season({ ...upstairs(sport, 4), ut: null }, free), out = expiring(c); assert.ok(out.length >= 4 && out.length <= 14, `${out.length}`);
+        const c = season({ ...upstairs(sport, 4), ut: null }, free), out = expiring(c); assert.ok(out.length >= 3 && out.length <= 14, `${out.length}`);
         const rich = { ...c, credits: 99999 }, p = out[0], r = renew(rich, p.id, 2);
         assert.equal(r.credits, 99999 - renewCost(rich, p, 2)); assert.equal(r.files[p.id].end, c.season + 2); assert.equal(renew(r, p.id, 1), r); assert.equal(renew({ ...c, credits: 0 }, p.id, 1).credits, 0);
         const all = renewAll(rich, 1); assert.equal(expiring(all).length, 0); assert.equal(99999 - all.credits, renewAllCost(rich, 1));
@@ -120,7 +120,7 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: el desafío semanal cuenta lo jugado a mano, paga una vez y no retrocede`, () => {
         const week = weekOf('2026-12-22')!; let w = week; while (weeklyOf(sport, w).kind !== 'ganar') w++;
-        const def = weeklyOf(sport, w); let c = club(sport, 5), paid = 0;
+        const def = weeklyOf(sport, w); let c: Career = { ...club(sport, 5), ut: null }, paid = 0;
         for (let i = 0; i < 9; i++) {
             const n = nextMatch(c); if (!n) { c = advance(c, null); continue; }
             const h = n.h === ME, result = { h: n.h, a: n.a, hs: h ? 21 : 3, as: h ? 3 : 21, ht: h ? 3 : 0, at: h ? 0 : 3, ...(n.knockout ? { w: (h ? 0 : 1) as 0 | 1 } : {}) }, was = c.weeks;

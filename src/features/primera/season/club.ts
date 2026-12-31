@@ -66,7 +66,7 @@ import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Eu
 import { bajanDe, below, byRun, climbs, commonCups, confOf, crossSeeds, drawCup, drawEuro, drops, extraAfter, extraFor, farIn, fitConf, fmtOf, inLocal, laps, mixes, openReal, ownCut, playoffs, reshuffle, rise, type Common, type Edit, type Extra, type Mix, type Mixed, type Real, type Roster, accesos, alDia as formatoAlDia, cruces, porSubir, propiosDe } from './real.ts';
 import { jugarVeco, vaAlVeco, VECO, zonasVeco } from './veco.ts';
 import { spotFor, type Places, type Zone } from './zones.ts';
-import { stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
+import { llevan, objetivosOf, stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
 import { calledAway, WINDOW, windowsOf } from './windows.ts';
 import { franchiseOf, SRA, sraRounds, SUB_GAP } from './super-rugby.ts';
 import { boost, DRAFT_LEAGUES, draftOver, onClock, openDraft, runDraft, take, type Draft } from './draft.ts';
@@ -1500,7 +1500,9 @@ export const bills = (c: Career) => wages(c) + upkeep(c) + staffCost(c.staff, pu
 const gate = (c: Career) => (lentOut(c) ? 0 : (c.fac.estadio * (24 + rung(c) * 6) + stands(c.works) * purse(c) * 0.05) * crowd(c.fans));
 const duesOf = (c: Career) => Math.round(purse(c) * 0.06 * c.works.sede);
 /** Más o menos lo que entra por partido: a mitad de camino entre ganar y perder, y entre local y visitante. */
-export const takings = (c: Career) => Math.round((purse(c) * ((paga(c).win + paga(c).loss) / 2) + gate(c) / 2) * budgetOf(c.trust) + (c.sponsor?.kind === 'fijo' ? c.sponsor.pay : c.sponsor?.kind === 'victoria' ? c.sponsor.pay / 2 : 0)) + duesOf(c);
+/** En Mi Club el dueño es el usuario: no hay jefatura que lo evalúe, le recorte ni lo eche. */
+const presupuesto = (c: Career) => (c.ut ? 1 : budgetOf(c.trust));
+export const takings = (c: Career) => Math.round((purse(c) * ((paga(c).win + paga(c).loss) / 2) + gate(c) / 2) * presupuesto(c) + (c.sponsor?.kind === 'fijo' ? c.sponsor.pay : c.sponsor?.kind === 'victoria' ? c.sponsor.pay / 2 : 0)) + duesOf(c);
 /** El nivel con el que el equipo llega a jugar: los cansados rinden menos, igual que en la cancha. */
 export function freshLevel(c: Career): number {
     const slots = slotsOf(c.sport, c.tactics.formation);
@@ -1693,7 +1695,7 @@ export function advance(prev: Career, played: Played | null): Career {
         const r = played.result, home = r.h === ME, my = home ? r.hs : r.as, his = home ? r.as : r.hs;
         const won = my > his || (!league && winnerOf(r) === ME);
         const k = DIFFICULTY_PAY[played.difficulty ?? 'normal'], cost = bills(c);
-        const pay = played.forfeit ? 0 : Math.round((purse(c) * (won ? paga(c).win : my === his ? paga(c).draw : paga(c).loss) + (home ? gate(c) : 0)) * k * budgetOf(c.trust));
+        const pay = played.forfeit ? 0 : Math.round((purse(c) * (won ? paga(c).win : my === his ? paga(c).draw : paga(c).loss) + (home ? gate(c) : 0)) * k * presupuesto(c));
         const ad = !c.sponsor || played.forfeit || c.sponsor.kind === 'meta' || (c.sponsor.kind === 'victoria' && !won) ? 0 : c.sponsor.pay;
         const pts = played.forfeit || c.ut ? 0 : 4 + c.fac.entrenamiento * 2 + c.works.cancha + (won ? 2 : 0), dues = duesOf(c);
         c.credits += pay + ad + dues - cost; c.points += pts;
@@ -1716,9 +1718,15 @@ export function advance(prev: Career, played: Played | null): Career {
         // El desafío de la semana: solo lo que se juega a mano. Una semana vieja no cuenta: el reloj no vuelve atrás.
         if (played.week !== undefined && played.difficulty && !played.forfeit && played.week >= c.week.id) {
             if (played.week > c.week.id) c.week = { id: played.week, n: 0, done: false, paid: c.week.paid ?? 0 };
-            const w = weeklyOf(c.sport, played.week);
+            const w = weeklyOf(c.sport, played.week), hecho = { won, my, his, scored: c.sport === 'rugby' ? (home ? r.ht : r.at) : my, young, hard: played.difficulty === 'dificil' || played.difficulty === 'leyenda' || played.difficulty === 'extremo' };
+            // En Mi Club son tres, y cada uno que se cumple deja una mejora.
+            if (c.ut) {
+                const van = llevan(c.week); let gana = 0;
+                objetivosOf(c.sport, played.week).forEach((q, k) => { const n = Math.min(q.n, van[k] + stepOf(q, c.sport, hecho)); if (van[k] < q.n && n >= q.n && !(k === 0 && c.week.done)) { gana++; c.ut!.mej = [...(c.ut!.mej ?? []), sortear(`${openSeed(c)}:semana:${played.week}:${k}`, c.fac.entrenamiento)]; } if (k === 1) c.week.n2 = n; if (k === 2) c.week.n3 = n; });
+                if (gana) c.news.push(gana === 1 ? 'Objetivo de la semana cumplido: ganaste una mejora.' : `Objetivos de la semana cumplidos: ganaste ${gana} mejoras.`);
+            }
             if (!c.week.done) {
-                c.week.n = Math.min(w.n, c.week.n + stepOf(w, c.sport, { won, my, his, scored: c.sport === 'rugby' ? (home ? r.ht : r.at) : my, young, hard: played.difficulty === 'dificil' || played.difficulty === 'leyenda' || played.difficulty === 'extremo' }));
+                c.week.n = Math.min(w.n, c.week.n + stepOf(w, c.sport, hecho));
                 if (c.week.n >= w.n) {
                     const prize = weekPrize(c, w.pay), full = (c.week.paid ?? 0) >= WEEK_PRIZES; c.week.done = true; c.weeks++; if (!c.ut) c.points += w.points;
                     // En Mi Club no hay puntos de entrenamiento: después de los primeros, un sobre de bronce.
@@ -1794,8 +1802,9 @@ const full = (p: Player) => `${p.first} ${p.last}`; // para no repetir gente; en
 export const weekPrize = (c: Career, pay: number) => Math.round((purse(c) * pay) / 10) * 10;
 /** Lo que miran las decisiones para saber cuál toca. */
 /** Lo que en Mi Club no se pregunta: lo que da puntos de entrenamiento, hace crecer a alguien o habla de su contrato. */
+const HABLA_DE_JEFES = /dirigencia|jefatura/i;
 const SIN_UT = ((): string[] => {
-    const no = new Set(DILEMMAS.filter((d) => d.options.some((o) => o.out.some(({ fx }) => fx.points || (fx.own?.skills ?? 0) > 0 || (fx.own?.pot ?? 0) > 0 || fx.own?.years || fx.own?.sour || fx.own?.leave))).map((d) => d.id));
+    const no = new Set(DILEMMAS.filter((d) => d.options.some((o) => o.out.some(({ fx }) => fx.points || (fx.own?.skills ?? 0) > 0 || (fx.own?.pot ?? 0) > 0 || fx.own?.years || fx.own?.sour || fx.own?.leave)) || HABLA_DE_JEFES.test(JSON.stringify(d))).map((d) => d.id));
     // Y lo que lleva a una de esas, como el llamado del representante.
     for (const d of DILEMMAS) if (d.options.some((o) => o.out.some(({ fx }) => fx.later && no.has(fx.later.id)))) no.add(d.id);
     return [...no].sort();
@@ -1826,6 +1835,7 @@ function momentos(c: Career, r: Result | undefined): Momento[] {
 }
 /** La conferencia de prensa de hoy, si hay. Lo que ya estaba abierto y toca hoy va primero. */
 function hablar(c: Career, rng: Rng, r: Result | undefined): boolean {
+    if (c.ut) return false; // las preguntas son sobre la jefatura, y en Mi Club no hay
     const sc = scene(c); if (c.threads.some((t) => t.day && ripeNow(t, sc) && alive(t, sc))) return false;
     const l = momentos(c, r), antes = l.some((m) => m === 'final' || m === 'playoff' || m === 'clasico' || m === 'revancha' || m === 'espina'), rival = antes ? nextMatch(c)?.rival : r && (r.h === ME ? r.a : r.h);
     // La que habla del próximo rival y la que habla del que pasó no se mezclan: si las dos valen, va la del próximo.
@@ -2016,7 +2026,7 @@ function close(c: Career, rng: Rng) {
     if (c.sponsor?.kind === 'meta') { const ok = place <= c.sponsor.top!; if (ok) c.credits += c.sponsor.pay; c.news.push(ok ? `${c.sponsor.name} pagó ${c.sponsor.pay} por el puesto.` : `${c.sponsor.name} no paga: pedía terminar entre los ${c.sponsor.top} primeros.`); }
     let cumplio = true;
     if (c.goals.length) {
-        const was = budgetOf(c.trust); if (c.dt) cumplio = rendir(c, place, move); else c.trust = clamp(c.trust + verdict(c.closed.goals, move), 0, 100); const now = budgetOf(c.trust);
+        const was = presupuesto(c); if (c.dt) cumplio = rendir(c, place, move); else c.trust = clamp(c.trust + verdict(c.closed.goals, move), 0, 100); const now = presupuesto(c);
         if (now < was) c.news.push('La dirigencia recorta el presupuesto: la próxima temporada cada partido deja menos.');
         else if (now > was) c.news.push('La dirigencia amplía el presupuesto para la próxima temporada.');
     }
@@ -2031,7 +2041,7 @@ function close(c: Career, rng: Rng) {
         c.credits += price(p); leave(c, p, 'venta', rng); c.news.push(`La dirigencia vendió a ${nameOf(p)} por ${price(p)} para tapar la deuda.`);
     }
     startDraft(c, rng); if (c.am) { c.market = []; c.am.who = {}; }
-    if (c.credits < 0) { c.news.push(`La dirigencia cubrió una deuda de ${-c.credits} créditos. No le gustó.`); c.credits = 0; c.trust = clamp(c.trust - 12, 0, 100); }
+    if (c.credits < 0) { c.news.push(c.ut ? `El club saldó una deuda de ${-c.credits} créditos.` : `La dirigencia cubrió una deuda de ${-c.credits} créditos. No le gustó.`); c.credits = 0; c.trust = clamp(c.trust - 12, 0, 100); }
     if (c.dt) { c.dt.ult = c.trust - nota; if (!c.dt.fuera && despide(c.dt, c.trust, cumplio)) { c.dt.fuera = 1; c.dt.fama = clamp(c.dt.fama - 8, 0, 100); c.news.push(`La jefatura despidió a ${c.dt.name}.`); } }
 }
 

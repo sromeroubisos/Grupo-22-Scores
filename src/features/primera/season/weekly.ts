@@ -7,7 +7,7 @@ import type { Sport } from '../data/model.ts';
 
 export interface Weekly { id: number; kind: 'ganar' | 'anotar' | 'cerrar' | 'juveniles' | 'dificil' | 'paliza'; n: number; title: string; text: string; /** En partidos de recaudación. */ pay: number; points: number }
 /** Cómo va: `n` de la semana `id`. */
-export interface Streak { id: number; n: number; done: boolean; /** Los premios cobrados en la temporada. */ paid?: number }
+export interface Streak { id: number; n: number; done: boolean; /** Los premios cobrados en la temporada. */ paid?: number; /** En Mi Club, cómo van los otros dos objetivos. */ n2?: number; n3?: number }
 /** Cuántos desafíos por temporada dejan créditos y un sobre. Los demás, solo puntos. */
 export const WEEK_PRIZES = 3;
 
@@ -22,7 +22,11 @@ export function weekOf(date: string): number | null {
     const days = era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
     return Math.floor((days - 4) / 7);
 }
-export function weeklyOf(sport: Sport, week: number): Weekly {
+/** Los tres de la semana en Mi Club: el desafío y dos más. Cada uno deja una mejora. Ninguno se repite de una semana a la otra. */
+export const objetivosOf = (sport: Sport, week: number): Weekly[] => [0, 2, 4].map((salto) => weeklyOf(sport, week, salto));
+/** Cuánto lleva cada uno de los tres. */
+export const llevan = (w: Streak): [number, number, number] => [w.n, w.n2 ?? 0, w.n3 ?? 0];
+export function weeklyOf(sport: Sport, week: number, salto = 0): Weekly {
     const rng = createRng(hashSeed(`semana:${sport}:${week}`)), rugby = sport === 'rugby', what = rugby ? 'tries' : 'goles';
     const all: Omit<Weekly, 'id'>[] = [
         { kind: 'ganar', n: 3, title: 'Tres para festejar', text: 'Ganá tres partidos.', pay: 3, points: 10 },
@@ -33,7 +37,7 @@ export function weeklyOf(sport: Sport, week: number): Weekly {
         { kind: 'paliza', n: 2, title: 'Sin sufrir', text: rugby ? 'Ganá dos partidos por 15 puntos o más.' : 'Ganá dos partidos por tres goles o más.', pay: 3.5, points: 12 },
     ];
     // De a cinco sobre seis: pasan todas antes de repetir y nunca sale la misma dos semanas seguidas.
-    const q = all[(hashSeed(`vuelta:${sport}`) + week * 5) % all.length];
+    const q = all[(hashSeed(`vuelta:${sport}`) + week * 5 + salto) % all.length];
     return { id: week, ...q, points: q.points + rng.int(0, 2) };
 }
 /** Lo que se sabe de un partido propio terminado. */

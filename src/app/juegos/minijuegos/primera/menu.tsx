@@ -74,7 +74,7 @@ export function Sheet({ title, onClose, children, wide, hold = 0 }: { title: str
         document.addEventListener('keydown', key);
         return () => { document.removeEventListener('keydown', key); if (was?.isConnected) was.focus({ preventScroll: true }); };
     }, []);
-    return <div ref={veil} className={k.veil} onClick={(e) => { /* El segundo toque de un doble toque cae acá mientras la ventana sube: no la cierra. */ if (e.target === e.currentTarget && age() > 400) leave(); }}>
+    return <div ref={veil} className={k.veil} data-velo onClick={(e) => { /* El segundo toque de un doble toque cae acá mientras la ventana sube: no la cierra. */ if (e.target === e.currentTarget && age() > 400) leave(); }}>
         <div ref={box} className={k.sheet} data-wide={wide || undefined} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
             <header {...glide.drag}><h3>{title}</h3><button type="button" className={k.close} aria-label="Cerrar" onClick={leave}><Cross /></button></header>
             <div className={k.sheetBody}>{children}</div>

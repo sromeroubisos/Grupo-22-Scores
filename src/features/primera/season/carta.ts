@@ -106,7 +106,7 @@ export function buyStop(me: string, seller: string, price: number, born: number,
 }
 /** La misma persona, aunque haya entrenado o cumplido años. */
 export const sameMan = (a: Card, b: Card) => a.f === b.f && a.l === b.l && a.pos === b.pos && String(a.look) === String(b.look);
-/** Por qué no se puede poner en venta, o null. `sold` y `bought`: lo que vendió y compró en el mes. `stars`: los de platino que vendió en la semana o tiene en venta. */
+/** Por qué no se puede poner en venta, o null. `sold` y `bought`: lo que vendió y compró en el mes. `stars`: los de más de 90 que vendió en la semana o tiene en venta. */
 export function sellStop(card: Card, sold: Card[], bought: Card[], stars: number): string | null {
     const v = ovr(playerOf(card, 'x')), times = (l: Card[]) => l.filter((q) => sameMan(q, card)).length;
     if (v > TOP) return 'Ese jugador no entra en el mercado.';

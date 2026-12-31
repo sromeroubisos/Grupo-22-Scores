@@ -1,0 +1,5 @@
+/* Dos jugadores lado a lado: el que gana cada renglón va en verde. */
+.quienes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; margin-bottom: 8px; } .quienes p { margin: 0; display: grid; gap: 2px; text-align: center; } .quienes strong { font-size: 19px; font-weight: 900; } .quienes small { display: block; font-size: 14px; text-align: center; color: var(--dim); } .quienes [role='group'] > span { display: none; }
+.filas { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.filas li { display: grid; grid-template-columns: 1fr minmax(0, 170px) 1fr; align-items: center; padding: 5px 0; background: var(--card); border-radius: 8px; text-align: center; } .filas span { font-size: 15px; font-weight: 600; } .filas b { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--dim); } .filas [data-gana] { color: #5fd38a; }
+@container (max-height: 460px) { .quienes { margin-bottom: 5px; } .quienes strong { font-size: 17px; } .quienes small { font-size: 13px; } .filas { gap: 2px; } .filas li { padding: 1px 0; } .filas b { font-size: 17px; } .filas span { font-size: 14px; } }

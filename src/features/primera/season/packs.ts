@@ -9,18 +9,18 @@ import { COMODIN, sinMejoras } from './mejoras.ts';
 import { clamp, CLUBS, makePlayer, ovr, POSITIONS, type Club, type Gender, type Player, type Sport, claveOf } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
-export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'platino' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'tots';
+export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'tots';
 export type Pack = Exclude<Tier, 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad'>;
 export interface TierInfo {
-    id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number;
+    id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number; /** Hasta dónde es lo habitual en su sobre. Más arriba sale casi nunca y paga distinto. */ comun?: number;
     /** Desde dónde sale en un sobre. */ low: number; /** Cuánto más raro es cada punto de más. */ fade: number;
     /** De cada diez mil cartas de su sobre, cuántas caen en cada tramo. Sin esto, todas en el suyo. */ bands?: [from: number, to: number, n: number][];
     /** Lo que cuesta el sobre. En rugby sale de lo que vale uno de `mid`. */ cost?: number; mid?: number;
 }
 /*
- * Los niveles, del más bajo al más alto: bronce hasta 60; en rugby, plata hasta 71, oro hasta 84 y platino de 85 para
- * arriba; en hockey, plata hasta 75, oro hasta 90 y platino de 91. En rugby hay clubes de barrio muy por debajo del bronce: para ellos está el básico.
- * El platino solo sale del sobre de oro, casi nunca. Cada sobre trae solo gente de su nivel: el que quiere uno de oro abre
+ * Los niveles, del más bajo al más alto: bronce hasta 60; en rugby, plata hasta 71 y oro de ahí para arriba; en
+ * hockey, plata hasta 75. Una carta común nunca pasa de oro, valga lo que valga: los otros colores son de las especiales. En rugby hay clubes de barrio muy por debajo del bronce: para ellos está el básico.
+ * Cada sobre trae solo gente de su nivel: el que quiere uno de oro abre
  * uno de oro.
  */
 /** El sobre de oro: casi siempre de 76 a 79. En uno de cada dos sobres viene al menos uno de 80 o más. */
@@ -30,14 +30,12 @@ export const TIERS: Record<Sport, TierInfo[]> = {
         { id: 'basico', label: 'Básico', name: 'básico', from: 0, to: 49, low: 25, fade: 0.93, mid: 33 },
         { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 50, to: 60, low: 50, fade: 0.97, mid: 55 },
         { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 71, low: 61, fade: 0.88, mid: 66 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 72, to: 84, low: 76, fade: 0.75, bands: GOLD, mid: 78.5 },
-        { id: 'platino', label: 'Platino', name: 'de platino', from: 85, to: 97, low: 85, fade: 0.6 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 72, to: 97, comun: 84, low: 76, fade: 0.75, bands: GOLD, mid: 78.5 },
     ],
     hockey: [
         { id: 'bronce', label: 'Bronce', name: 'de bronce', from: 0, to: 60, low: 52, fade: 0.9, cost: 200 },
         { id: 'plata', label: 'Plata', name: 'de plata', from: 61, to: 75, low: 61, fade: 0.85, cost: 500 },
-        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 90, low: 76, fade: 0.75, bands: GOLD_HOCKEY, cost: 1500 },
-        { id: 'platino', label: 'Platino', name: 'de platino', from: 91, to: 97, low: 91, fade: 0.6 },
+        { id: 'oro', label: 'Oro', name: 'de oro', from: 76, to: 97, comun: 90, low: 76, fade: 0.75, bands: GOLD_HOCKEY, cost: 1500 },
     ],
 };
 /** El nivel de una valoración de las que se ven: da el color de la carta. */
@@ -89,7 +87,7 @@ const bandsOf = (t: TierInfo) => t.bands ?? [[t.low, t.to, 10000] as [number, nu
 /** Lo que cuesta. En rugby, lo que vale un jugador del medio del sobre y un poco más. */
 export const packCost = (id: Pack, w: Shop) => { const q = infoOf(w, id); return (w.even ? EVEN_COST[id] : undefined) ?? q.cost ?? Math.max(40, Math.round((40 * 1.068 ** (w.into(q.mid!) - 35) * 1.56) / 10) * 10); };
 /** Entre qué valoraciones salen casi todas las cartas de un sobre. */
-export const packRange = (id: Pack, w: Shop) => { const t = infoOf(w, id); return { from: t.low, to: t.to }; };
+export const packRange = (id: Pack, w: Shop) => { const t = infoOf(w, id); return { from: t.low, to: t.comun ?? t.to }; };
 /** Una valoración al azar, de las que se ven: primero el tramo, después el punto. Cuanto mejor, más raro. */
 export function draw(rng: Rng, pack: Pack, w: Shop): number {
     let n = rng.int(1, 10000);
@@ -111,9 +109,9 @@ export function cardSale(pack: Pack, p: Player, w: Shop): number {
 /** Lo que hace falta saber de la partida: el nivel de hoy de cada club como se ve, su plantel (si uno trae `club`, la carta dice ese), el tope de una habilidad, los nombres que ya están en el tuyo y los que pueden repetirse. */
 export interface Where extends Shop { level: (c: Club) => number; squad: (c: Club) => Player[]; top: number; lasts: Set<string>; fulls: Set<string>; /** Los tuyos que llegaron de un club real. */ mine?: Player[]; /** Las leyendas que pueden salir. */ legends?: Player[]; /** Los de lo mejor de 2026 que pueden salir: comparten la chance de las leyendas. */ bests?: Player[]; /** Las versiones especiales que pueden salir. */ logros?: Player[]; /** Las del equipo de la temporada que pueden salir. */ tots?: Player[] }
 /** Las versiones especiales del nivel de ese sobre: en uno de plata no sale una de oro, ni al revés. */
-export const logrosIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'logros'>): Player[] => (w.logros ?? []).filter((p) => { const t = tierOf(w.see(ovr(p)), w.sport).id; return (t === 'platino' ? 'oro' : t) === pack; });
+export const logrosIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'logros'>): Player[] => (w.logros ?? []).filter((p) => tierOf(w.see(ovr(p)), w.sport).id === pack);
 /** Las del equipo de la temporada que pueden salir en ese sobre: en el suyo, todas; en los comunes, las de su nivel. */
-export const totsIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'tots'>): Player[] => (w.tots ?? []).filter((p) => { if (pack === 'tots') return w.see(ovr(p)) >= 80; const t = tierOf(w.see(ovr(p)), w.sport).id; return (t === 'platino' ? 'oro' : t) === pack; });
+export const totsIn = (pack: Pack, w: Pick<Where, 'sport' | 'see' | 'tots'>): Player[] => (w.tots ?? []).filter((p) => (pack === 'tots' ? w.see(ovr(p)) >= 80 : tierOf(w.see(ovr(p)), w.sport).id === pack));
 /** De qué valoraciones pueden salir y con qué peso, según las que quedan. */
 const totsBands = (l: Player[], see: (v: number) => number, bands = TOTS_BANDS) => bands.map(([from, k], i) => { const to = i ? bands[i - 1][0] : 100; return { from, k, l: l.filter((p) => { const v = see(ovr(p)); return v >= from && v < to; }) }; }).filter((q) => q.l.length);
 /** Cada cuántos sobres sale una del equipo de la temporada de `from` puntos o más. Cero: no sale. */

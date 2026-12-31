@@ -401,3 +401,4 @@
 .poner { display: flex; align-items: center; gap: 12px; } .poner p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 1px; } .poner b { font-size: 17px; font-weight: 900; } .poner span { font-size: 14px; } .poner button { flex: none; padding-inline: 16px; font-size: 16px; white-space: nowrap; }
 .aprende { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; } .aprende p { grid-column: 1 / -1; margin: 0; }
 @container (max-width: 700px) { .aprende { grid-template-columns: minmax(0, 1fr); } }
+@container (max-height: 460px) and (min-width: 700px) { .gestion { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .gestion > button { font-size: 15px; } }

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
 import { answer, clubOf, conContrato, expiring, farewell, matchCost, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
 import { isIdol } from '@/features/primera/season/legacy';
-import { WEEK_PRIZES, weeklyOf, weekOf } from '@/features/primera/season/weekly';
+import { llevan, objetivosOf, WEEK_PRIZES, weeklyOf, weekOf } from '@/features/primera/season/weekly';
 import { Sheet } from './menu';
 import { today } from './storage';
 import s from './game.module.css';
@@ -58,7 +58,13 @@ export function Farewell({ c, onChange }: { c: Career; onChange: Change }) {
 export function WeekCard({ c }: { c: Career }) {
     const [date] = useState(today), week = weekOf(date);
     if (week === null) return null;
+    // En Mi Club son tres: cada uno deja una mejora y el primero, además, lo del desafío.
+    if (c.ut) {
+        const van = c.week.id === week ? llevan(c.week) : [0, 0, 0], quedan = (c.week.paid ?? 0) < WEEK_PRIZES || (c.week.id === week && c.week.done);
+        return <div><h3>Objetivos de la semana</h3><ul className={s.goalList}>{objetivosOf(c.sport, week).map((q, i) => { const listo = van[i] >= q.n; return <li key={q.kind} data-ok={listo || undefined}><span>{q.title}<small>{q.text}</small></span><b>{listo ? 'Cumplido' : `${van[i]} de ${q.n}`}</b></li>; })}</ul>
+            <p className={s.note}>{quedan ? `Cada uno deja una mejora. El primero, además, un sobre y ${weekPrize(c, weeklyOf(c.sport, week).pay)} créditos.` : 'Cada uno deja una mejora. El primero, además, un sobre.'} Lo simulado no cuenta. El lunes cambian.</p></div>;
+    }
     const w = weeklyOf(c.sport, week), on = c.week.id === week ? c.week : { n: 0, done: false };
-    return <div><h3>Desafío de la semana</h3><ul className={s.goalList}><li data-ok={on.done || undefined}><span>{w.title}<small>{w.text} {'Solo cuenta lo que jugás, no lo simulado.'} {(c.week.paid ?? 0) < WEEK_PRIZES || on.done ? (c.ut ? `Premio: ${weekPrize(c, w.pay)} créditos y un sobre.` : `Premio: ${weekPrize(c, w.pay)} créditos y ${w.points} puntos.`) : c.ut ? 'Premio: un sobre. Los créditos de esta temporada ya los ganaste.' : `Premio: ${w.points} puntos. Los créditos de esta temporada ya los ganaste.`}</small></span><b>{on.done ? 'Cumplido' : `${on.n} de ${w.n}`}</b></li></ul>
+    return <div><h3>Desafío de la semana</h3><ul className={s.goalList}><li data-ok={on.done || undefined}><span>{w.title}<small>{w.text} {'Solo cuenta lo que jugás, no lo simulado.'} {(c.week.paid ?? 0) < WEEK_PRIZES || on.done ? `Premio: ${weekPrize(c, w.pay)} créditos y ${w.points} puntos.` : `Premio: ${w.points} puntos. Los créditos de esta temporada ya los ganaste.`}</small></span><b>{on.done ? 'Cumplido' : `${on.n} de ${w.n}`}</b></li></ul>
         <p className={s.note}>{on.done ? 'El lunes hay otro.' : 'Cierra el domingo a la noche.'}{c.weeks > 0 && ` Llevás ${c.weeks} ${c.weeks === 1 ? 'cumplido' : 'cumplidos'}.`}</p></div>;
 }

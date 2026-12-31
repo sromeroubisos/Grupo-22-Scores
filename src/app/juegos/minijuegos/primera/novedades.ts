@@ -1,8 +1,10 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2026-12-31', KEY = 'g22-primera-novedades';
+const EDICION = '2026-12-31-b', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Objetivos de la semana', texto: 'Tres por semana en Mi Club. Cada uno te deja una mejora.' },
+    { titulo: 'Comparar', texto: 'Mirá a dos jugadores lado a lado antes de fichar o cambiar.' },
     { titulo: 'Puntuaciones', texto: 'Al terminar el partido, mirá cuánto sacó cada uno.' },
     { titulo: 'Mi Club sin contratos', texto: 'Cada sobre trae una mejora y vos elegís a quién ponérsela.' },
     { titulo: 'Hasta tres puestos', texto: 'Enseñale a un jugador a jugar de otra cosa.' },

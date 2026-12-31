@@ -20,6 +20,7 @@ import { Radio } from './ui';
 import s from './game.module.css';
 import k from './menu.module.css';
 import t from './traspasos.module.css';
+import Comparar from './Comparar';
 
 /** Al girar pasan muchas: la que no cambió no se dibuja de nuevo. */
 const Quieta = memo(PlayerCard);
@@ -40,7 +41,7 @@ function File({ c, p, vende, children }: { c: Career; p: Player; /** Se le está
     const see = useEscala();
     return <div className={t.file} data-vende={vende || undefined}><div className={t.card}><PlayerCard c={c} p={p} /></div><div>
         <ul className={t.skills}>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul>
-        {children}</div></div>;
+        {!vende && <Comparar c={c} p={p} />}{children}</div></div>;
 }
 const Enter = ({ c, children }: { c: Career; children: ReactNode }) => <Link className={`${s.go} ${t.enter}`} href={`/login?returnTo=/juegos/minijuegos/primera-${c.sport}`}><>{children}</></Link>;
 

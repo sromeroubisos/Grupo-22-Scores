@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findClub, ovr, SKILL_KEYS, type Player, type Sport } from '../data/model.ts';
 import { sound } from '../season/backup.ts';
-import { aLaVara, advance, answer, cheer, conContrato, keepCards, levelOf, ME, mejorar, mejorarBlock, migrateCareer, newCareer, nextMatch, nextSeason, openPack, simulateMine, standings, wages, type Career } from '../season/club.ts';
+import { aLaVara, advance, answer, cheer, conContrato, keepCards, levelOf, ME, mejorar, mejorarBlock, migrateCareer, newCareer, nextMatch, nextSeason, openPack, simulateMine, standings, takings, wages, type Career } from '../season/club.ts';
 import { conMejoras, cual, cuantas, opciones, SUBE_MAX, sinMejoras, sortear, suena } from '../season/mejoras.ts';
+import { DILEMMAS } from '../season/decisions.ts';
+import { objetivosOf } from '../season/weekly.ts';
 import { bajo, subo } from '../season/parejo.ts';
 
 const mine = (sport: Sport = 'rugby', seed = 4): Career => ({ ...newCareer({ sport, gender: 'm', club: { ...findClub(sport, sport === 'rugby' ? 'ar-hindu-club' : 'ho-m-geba') ?? findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 200_000 });
@@ -53,4 +55,26 @@ test('una partida de antes pasa a la vara de hoy al empezar el año: nadie gana 
 });
 test('las partidas guardadas de antes se siguen abriendo', () => {
     for (const f of ['club-v3-hockey', 'club-v3-rugby', 'club-v5-mezcla-f', 'club-v5-mezcla-m']) { const c = migrateCareer(JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), 'utf8')))!; assert.ok(c && sound(c), f); assert.equal(c.vara, undefined); }
+});
+
+test('los tres objetivos de la semana dejan una mejora cada uno, una sola vez', () => {
+    for (const sport of ['rugby', 'hockey'] as const) for (let w = 3000; w < 3012; w++) {
+        const l = objetivosOf(sport, w).map((q) => q.kind); assert.equal(new Set(l).size, 3); assert.ok(objetivosOf(sport, w + 1).every((q) => !l.includes(q.kind)), 'se repite de una semana a la otra');
+    }
+    const base = mine(), n = nextMatch(base)!, h = n.h === ME, win = { h: n.h, a: n.a, hs: h ? 60 : 0, as: h ? 0 : 60, ht: h ? 9 : 0, at: h ? 0 : 9 };
+    const juega = (c: Career, week: number, a_mano = true) => { const q: Career = { ...c, day: 0, squad: c.squad.map((p) => ({ ...p, age: 19, inj: 0, energy: 100 })) }; return advance(q, { result: win, ids: q.squad.slice(0, 15).map((p) => p.id), goals: {}, ...(a_mano ? { difficulty: 'dificil' as const } : {}), week }); };
+    let c = base; const was = c.ut!.mej!.length; c = juega(c, 3000, false); assert.equal(c.ut!.mej!.length, was, 'lo simulado no cuenta');
+    for (let i = 0; i < 6; i++) c = juega(c, 3000); assert.equal(c.ut!.mej!.length, was + 3); assert.ok(c.ut!.mej!.every(suena)); assert.ok(sound(c));
+    c = juega(c, 3000); assert.equal(c.ut!.mej!.length, was + 3, 'se cobra una vez');
+    for (let i = 0; i < 6; i++) c = juega(c, 3001); assert.equal(c.ut!.mej!.length, was + 6); assert.ok(sound(c));
+    // En el modo carrera sigue habiendo uno solo.
+    const carrera = juega({ ...base, ut: null }, 3000); assert.equal(carrera.week.n2, undefined);
+});
+
+test('en Mi Club el dueño es el usuario: nadie lo evalúa, le recorta ni lo echa', () => {
+    const base = mine(); assert.equal(base.dt, undefined); assert.equal(takings({ ...base, trust: 5 }), takings({ ...base, trust: 95 }));
+    for (const sport of ['rugby', 'hockey'] as const) {
+        let c: Career = { ...mine(sport, 8), trust: 3 };
+        for (let y = 0; y < 3; y++) { while (!c.closed) { assert.ok(!/jefatura|dirigencia/i.test(c.news.join(' ')), c.news.join(' ')); if (c.ask) assert.ok(!/jefatura|dirigencia/i.test(JSON.stringify(DILEMMAS.find((d) => d.id === c.ask!.id)))); while (c.party.length) c = cheer(c); if (c.bid) c = answer(c, 'rechazar'); const n = nextMatch(c), q = n ? simulateMine(c) : null; c = advance(q ? { ...c, rng: q.rng } : c, q?.played ?? null); } assert.ok(!/jefatura|dirigencia/i.test(c.news.join(' '))); while (c.party.length) c = cheer(c); c = nextSeason(c); }
+    }
 });
