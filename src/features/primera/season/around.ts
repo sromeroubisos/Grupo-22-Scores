@@ -53,7 +53,7 @@ export interface Tour {
     id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** Cuántos de los que suben y de los que bajan juegan antes un partido de acceso. */ po?: Lados; /** Cómo se sube, donde hay playoffs. */ sube?: Fmt['sube']; /** Una liga de abajo tiene `n` lugares propios acá: quiénes son los suyos. */ propios?: { ids: string[]; n: number; m: number };
-    /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
+    /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Los puntos descontados. */ menos?: Record<string, number>; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
     /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
     /** Las conferencias, y cómo se llaman. */ conf?: Omit<Conf, 'cross'>; /** Cómo se arma el cuadro. */ form?: KoForm; /** El formato de una copa entre varias ligas. */ cup?: CupForm; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string;
 }
@@ -97,8 +97,8 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
     const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
     const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
     let results = play(t.rounds, 0);
-    if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap) }; results = [...results, ...play(t.rounds, fixture(t.ids, false).length)]; }
-    const flat = table(sport, t.ids, results, false, t.gap), rows = t.conf ? sortConf(flat, t.conf) : flat, ko: Result[][] = [];
+    if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap, t.menos) }; results = [...results, ...play(t.rounds, fixture(t.ids, false).length)]; }
+    const flat = table(sport, t.ids, results, false, t.gap, { menos: t.menos }), rows = t.conf ? sortConf(flat, t.conf) : flat, ko: Result[][] = [];
     let champion: string | null = null;
     if (t.knockout) {
         let next = openKo(t.ids);

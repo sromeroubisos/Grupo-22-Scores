@@ -5,3 +5,9 @@
 .divs strong { flex: 1 0 92px; font-size: 16px; } .divs small { flex: none; font-size: 14px; color: var(--dim); }
 .divs span { min-width: 0; height: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; overflow: hidden; }
 
+.divs small + small { color: var(--gold); }
+/* El descuento de puntos: a quiénes, y la lista para cambiarlo. */
+.menos { display: flex; align-items: center; gap: 12px; min-height: 50px; } .menos > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.menos strong { font-size: 15px; } .menos small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--dim); } .menos b { font-weight: 600; } .menos button { flex: none; width: auto; }
+.puntos { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } .puntos b { width: 34px; text-align: center; font-variant-numeric: tabular-nums; } .puntos li[data-on] b { color: var(--gold); }
+.puntos li > button { flex: none; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; color: inherit; background: transparent; border: 1px solid var(--line, currentColor); border-radius: 8px; } .puntos li > button:disabled { opacity: .35; }

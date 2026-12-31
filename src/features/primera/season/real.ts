@@ -48,7 +48,7 @@ export function commonCups(sport: Sport, tiers: Tier[], fmt: Record<string, Fmt>
 }
 export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: number }
 /** Un cambio de torneo para el año que viene: el formato de una división, los que suben y bajan, y los clubes que entran y salen de la del club propio. */
-export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; up?: number; down?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
+export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; /** Cuántos suben y bajan directo, y cuántos más lo juegan en un play-out. */ up?: number; down?: number; acUp?: number; acDown?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
 /** Si una liga se juega en la escala local (`data/scale.ts`): las de los clubes amateurs de América. En una armada a mano, si tiene alguno. */
 export const inLocal = (sport: Sport, leagues: string[], clubs: string[]) => sport === 'rugby' && (leagues.some((id) => isAmateur(sport, id)) || (leagues.every((id) => id.startsWith(OWN_DIVISION)) && clubs.some((id) => isAmateur(sport, id))));
 /** Los partidos de acceso que tiene esa liga en el catálogo. */
@@ -74,7 +74,7 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
     const sys = all.filter((l) => l.id === league || !moved || here(l).length >= LEAST);
     const divs = sys.map((l) => here(l).filter((id) => findClub(sport, id)));
     const local = inLocal(sport, sys.map((l) => l.id), divs.flat()), mean = (d: string[]) => d.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, local), 0) / Math.max(1, d.length);
-    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}), ...accesoDe(l), ...(PROPIOS.includes(l.id) && !crosses(sport).has(l.id) ? { propio: true as const } : {}) }));
+    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) && l.ac === undefined ? { po: true as const } : {}), ...accesoDe(l), ...(PROPIOS.includes(l.id) && !crosses(sport).has(l.id) ? { propio: true as const } : {}) }));
     // Subir siempre paga más: cada división mueve al menos medio escalón más que las que ascienden a ella.
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
     const home: Record<string, string> = {};
@@ -187,7 +187,7 @@ export function fitConf(q: Conf, ids: string[]): Conf {
 export function drawConf(sport: Sport, ids: string[], n: number, cross: number): Conf {
     const land = (id: string) => { const q = findClub(sport, id); return q ? countryOf(q.id, q.group) : ''; }, l = ids.slice().sort((a, b) => land(a).localeCompare(land(b)) || a.localeCompare(b)), of: string[][] = [];
     for (let i = 0, from = 0; i < n; i++) { const size = Math.floor(l.length / n) + Number(i < l.length % n); of.push(l.slice(from, from + size)); from += size; }
-    return { names: of.map((_, i) => `Conferencia ${'ABCD'[i]}`), of, cross };
+    return { names: of.map((_, i) => `${n > 4 ? 'Grupo' : 'Conferencia'} ${'ABCDEFGH'[i]}`), of, cross };
 }
 /** Cuántas veces se enfrentan todos: ida y vuelta, el doble en las ligas muy chicas, una sola si se eligió la corta. */
 export const laps = (real: Real, n: number, id?: string) => (id && real.fmt?.[id]?.laps) || (n <= 5 ? 4 : n > 10 && real.short ? 1 : 2);

@@ -8,7 +8,7 @@ import type { Sheet, Tally } from './scorers.ts';
 
 /** Un partido. `ht` y `at` son los tries (rugby), para el bonus. `w` es quién pasa si fue mata-mata. */
 export interface Result { h: string; a: string; hs: number; as: number; ht: number; at: number; w?: 0 | 1; /** Quién anotó, de cada lado. Solo de los partidos propios. */ sc?: [Sheet | null, Sheet | null]; /** Los números de cada uno, si se jugó en la cancha. */ nu?: Tally; /** Los del otro equipo. */ nr?: Tally }
-export interface Row { id: string; pj: number; g: number; e: number; p: number; pf: number; pc: number; bonus: number; pts: number; form: ('G' | 'E' | 'P')[] }
+export interface Row { id: string; pj: number; g: number; e: number; p: number; pf: number; pc: number; bonus: number; pts: number; /** Los puntos que le descontaron, ya restados. */ menos?: number; form: ('G' | 'E' | 'P')[] }
 
 /** Todos contra todos por el método del círculo. Con número impar, alguien queda libre. */
 export function fixture(ids: string[], double: boolean): [string, string][][] {
@@ -28,15 +28,15 @@ export function fixture(ids: string[], double: boolean): [string, string][][] {
 }
 
 /** Una rueda y después otra entre los `top` primeros, con la localía al revés. La segunda recién se conoce cuando termina la primera. */
-export function splitRounds(sport: Sport, ids: string[], results: Result[], top: number, gap = false): [string, string][][] {
+export function splitRounds(sport: Sport, ids: string[], results: Result[], top: number, gap = false, menos?: Rule['menos']): [string, string][][] {
     const base = fixture(ids, false), n = base.flat().length, blank = top - 1 + (top % 2);
     if (results.length < n) return [...base, ...Array.from({ length: blank }, () => [])];
-    const at = new Set(base.flat().map(([h, a]) => `${h}|${a}`)), l = table(sport, ids, results.slice(0, n), false, gap).slice(0, top).map((r) => r.id);
+    const at = new Set(base.flat().map(([h, a]) => `${h}|${a}`)), l = table(sport, ids, results.slice(0, n), false, gap, { menos }).slice(0, top).map((r) => r.id);
     return [...base, ...fixture(l, false).map((d) => d.map(([h, a]): [string, string] => (at.has(`${h}|${a}`) ? [a, h] : [h, a])))];
 }
 
 /** Cómo se suman los puntos cuando no es como hoy. `pts`: por ganar, empatar y perder. `plain`: sin bonus. */
-export interface Rule { pts?: [number, number, number]; plain?: boolean; /** Solo el defensivo, o el ofensivo por hacer tres tries más que el rival. */ bonus?: 'defensivo' | 'tres' }
+export interface Rule { /** Puntos que se le descuentan a cada uno. */ menos?: Record<string, number>; pts?: [number, number, number]; plain?: boolean; /** Solo el defensivo, o el ofensivo por hacer tres tries más que el rival. */ bonus?: 'defensivo' | 'tres' }
 /** `duel`: entre dos empatados en puntos manda el partido que jugaron. `gap`: el bonus ofensivo es para el que gana por tres tries o más. */
 export function table(sport: Sport, ids: string[], results: Result[], duel = false, gap = false, rule: Rule = {}): Row[] {
     const rows = new Map<string, Row>(ids.map((id) => [id, { id, pj: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, bonus: 0, pts: 0, form: [] }]));
@@ -50,6 +50,7 @@ export function table(sport: Sport, ids: string[], results: Result[], duel = fal
             if (sport === 'rugby' && !rule.plain) { const b = (rule.bonus !== 'defensivo' && (gap || rule.bonus === 'tres' ? pf > pc && tries - theirs >= 3 : tries >= 4) ? 1 : 0) + (pf < pc && pc - pf <= 7 ? 1 : 0); q.bonus += b; q.pts += b; }
         }
     }
+    for (const q of rows.values()) { const n = rule.menos?.[q.id]; if (n) { q.menos = n; q.pts -= n; } }
     const out = [...rows.values()].sort((a, b) => b.pts - a.pts || b.g - a.g || (b.pf - b.pc) - (a.pf - a.pc) || b.pf - a.pf || a.id.localeCompare(b.id));
     if (duel) for (let i = 0; i + 1 < out.length; i++) {
         const [a, b] = [out[i], out[i + 1]];

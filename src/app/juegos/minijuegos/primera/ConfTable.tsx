@@ -3,6 +3,7 @@
 
 import { useState, type ComponentProps } from 'react';
 import type { Conf } from '@/features/primera/data/eras';
+import { Stepper } from './menu';
 import { Radio, Table } from './ui';
 import s from './game.module.css';
 
@@ -13,6 +14,8 @@ export default function ConfTable({ conf, rows, zone, ...rest }: Omit<ComponentP
     if (una) return <Table {...rest} rows={rows} zone={zone} group={de} />;
     // La general va por puntos; qué se juega cada uno sale de su lugar en la conferencia.
     const shown = z ? rows.filter((r) => z.includes(r.id)) : conf.mode === 'grupos' ? rows.slice().sort((a, b) => b.pts - a.pts || (b.pf - b.pc) - (a.pf - a.pc)) : rows;
-    return <div className={s.general}><Radio label="Qué ver" value={ver} onChange={setVer} options={[...conf.names.map((label, i) => ({ id: String(i), label })), { id: 'general', label: 'General' }]} />
+    const options = [...conf.names.map((label, i) => ({ id: String(i), label })), { id: 'general', label: 'General' }], q = { value: ver, onChange: setVer, options };
+    // Con muchos grupos, una solapa para cada uno no entra en el celular.
+    return <div className={s.general}>{options.length > 5 ? <Stepper label="Grupo" {...q} /> : <Radio label="Qué ver" {...q} />}
         <Table {...rest} rows={shown} zone={(r) => zone(r, rows.indexOf(r))} group={z ? undefined : de} /></div>;
 }
