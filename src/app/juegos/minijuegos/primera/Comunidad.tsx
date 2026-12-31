@@ -15,7 +15,7 @@ import type { League } from '@/features/primera/season/custom';
 import { Escalera, Fondo, Tabla } from './Crear';
 import Face from './Face';
 import { Shirt } from './Shirt';
-import { leerPack } from '@/features/primera/data/pack';
+import { imagenesZip, leerPack } from '@/features/primera/data/pack';
 import { avisar, bajar, borrar, listar, mias, publicar, puntuar, type Vuelta } from './comunidadRed';
 import { Confirm, Icon, Sheet } from './menu';
 import type { Lista as Nombrados } from './nombres';
@@ -98,8 +98,10 @@ export default function Comunidad({ inicio, onLogos, sport, uid, q, base, onBase
     const poner = async (b: Blob, tipo: Tipo, autor: string): Promise<string | null> => {
         if (tipo === 'logos') {
             const r = await leerPack(b, esEquipo()); if (r.ok === false) return r.why;
-            const run = () => { setAsk(null); void instalarLogos(r.pack, sport).then((ok) => { if (ok) { void protect(); setVer(null); setSaid('Los logos ya están puestos.'); } else setMal('No queda lugar en este dispositivo para guardar el pack.'); }); };
-            if (packInstalado()) setAsk({ title: 'Cambiar el pack', text: 'El que tenés puesto se borra y queda el nuevo.', yes: 'Cambiarlo', run, danger: true }); else run();
+            // Al lado de los logos puede traer los nombres de clubes y jugadores: entran juntos.
+            const z = await imagenesZip(b), textos = z.ok ? await Promise.all(z.textos.map((f) => f())) : [], b2 = textos.flatMap((t) => { const q = t ? leerBase(t) : null; return q?.ok && q.base.nombres && q.base.sport === sport ? [q.base] : []; })[0];
+            const run = () => { setAsk(null); void instalarLogos(r.pack, sport).then((ok) => { if (ok) { void protect(); setVer(null); if (b2 && !onNombres({ nombre: r.pack.nombre || b2.nombre, autor, nombres: b2.nombres!, ...(b2.jugadores ? { jugadores: b2.jugadores } : {}) })) { setMal('Los logos ya están puestos, pero no quedó lugar para los nombres.'); return; } setSaid(b2 ? 'Los logos y los nombres ya están puestos.' : 'Los logos ya están puestos.'); } else setMal('No queda lugar en este dispositivo para guardar el pack.'); }); };
+            if (packInstalado() || (b2 && nombres)) setAsk({ title: 'Cambiar el pack', text: b2 ? 'Los logos y los nombres que tenés puestos se borran y quedan los nuevos.' : 'El que tenés puesto se borra y queda el nuevo.', yes: 'Cambiarlo', run, danger: true }); else run();
             return null;
         }
         if (b.size > MAX_BASE) return 'Esa base de datos es demasiado grande.';

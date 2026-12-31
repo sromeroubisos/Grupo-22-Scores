@@ -2,6 +2,9 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Los logos ya están puestos, pero no quedó lugar para los nombres.': 'I loghi ci sono, ma non c’era spazio per i nomi.',
+    'Los logos y los nombres ya están puestos.': 'Loghi e nomi sono al loro posto.',
+    'Los logos y los nombres que tenés puestos se borran y quedan los nuevos.': 'I loghi e i nomi attuali vengono eliminati e sostituiti dai nuovi.',
     '177 ligas nuevas, con más de 1.400 clubes.': '177 nuovi campionati, con oltre 1.400 club.',
     'Toda Colombia': 'Tutta la Colombia',
     'Cali y Pereira': 'Cali e Pereira',

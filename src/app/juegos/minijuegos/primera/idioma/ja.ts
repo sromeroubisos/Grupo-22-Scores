@@ -2,6 +2,9 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Los logos ya están puestos, pero no quedó lugar para los nombres.': 'ロゴは設定しましたが、名前を保存する空きがありません。',
+    'Los logos y los nombres ya están puestos.': 'ロゴと名前を設定しました。',
+    'Los logos y los nombres que tenés puestos se borran y quedan los nuevos.': '今のロゴと名前は削除され、新しいものに替わります。',
     '177 ligas nuevas, con más de 1.400 clubes.': '177の新リーグ、1,400以上のクラブ。',
     'Toda Colombia': 'コロンビア全土',
     'Cali y Pereira': 'カリとペレイラ',

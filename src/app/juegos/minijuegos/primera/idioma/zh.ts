@@ -2,6 +2,9 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'Los logos ya están puestos, pero no quedó lugar para los nombres.': '队徽已装好，但没有空间保存名称。',
+    'Los logos y los nombres ya están puestos.': '队徽和名称已装好。',
+    'Los logos y los nombres que tenés puestos se borran y quedan los nuevos.': '现有的队徽和名称会被删除，换成新的。',
     '177 ligas nuevas, con más de 1.400 clubes.': '新增177个联赛，超过1400家俱乐部。',
     'Toda Colombia': '哥伦比亚全境',
     'Cali y Pereira': '卡利和佩雷拉',
