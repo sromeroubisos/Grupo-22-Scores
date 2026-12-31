@@ -276,7 +276,7 @@
 .revert { display: grid; gap: 8px; } .revert p { margin: 0; }
 
 /* La tabla usa todo el alto: en el celular se esconde la barra de arriba. */
-.pane[data-board] { display: flex; flex-direction: column; overflow: hidden; } .pane[data-board] .sub { flex: none; } .pane[data-board] > .team { flex: 1; height: auto; min-height: 0; }
+.pane:is([data-board], :has(> [data-tablas])) { display: flex; flex-direction: column; overflow: hidden; } .pane[data-board] .sub { flex: none; } .pane[data-board] > .team { flex: 1; height: auto; min-height: 0; }
 /* En un celular la cabecera del club se guarda en las pantallas con listas: todas las solapas de Liga igual. */
 @container (max-height: 460px) { .hub:has(> .pane:is([data-board], [data-alto])) > .hubBar { display: none; } .pane:is([data-board], [data-alto]) { padding-top: max(6px, var(--st)); padding-bottom: max(6px, var(--sb)); } .pane:is([data-board], [data-alto]) .sub { margin-bottom: 6px; } .pane:is([data-board], [data-alto]) .sub button { min-height: 40px; } }
 
