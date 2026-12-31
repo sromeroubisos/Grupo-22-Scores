@@ -128,11 +128,11 @@ const FISH: Record<Difficulty, number> = { facil: 0.8, aficionado: 0.74, casual:
  * Para que la máquina no regale su pelota. `CONTEST`: cuánto rinden el robo en el scrum y la pesca ruck tras ruck del que juega (la primera pesca vale entera). `CUIDA`: cada cuánto (por segundo) suma un hombre a su ruck
  * cuando le están metiendo más gente; en cero no reacciona.
  */
-const CONTEST: Record<Difficulty, number> = { facil: 1, aficionado: 0.82, casual: 0.66, normal: 0.5, dificil: 0.42, leyenda: 0.37, extremo: 0.29 };
-const CUIDA: Record<Difficulty, number> = { facil: 0, aficionado: 1.2, casual: 2.5, normal: 3.5, dificil: 8, leyenda: 10, extremo: 15 };
-const FISH_CPU = 0.34, SLOW: Record<Difficulty, number> = { facil: 1.45, aficionado: 1.41, casual: 1.36, normal: 1.32, dificil: 1.26, leyenda: 1.18, extremo: 1.04 };
+const CONTEST: Record<Difficulty, number> = { facil: 1, aficionado: 0.756, casual: 0.58, normal: 0.46, dificil: 0.39, leyenda: 0.342, extremo: 0.274 };
+const CUIDA: Record<Difficulty, number> = { facil: 0, aficionado: 1.72, casual: 3, normal: 5.75, dificil: 9.2, leyenda: 11.75, extremo: 16 };
+const FISH_CPU = 0.34, SLOW: Record<Difficulty, number> = { facil: 1.45, aficionado: 1.39, casual: 1.34, normal: 1.29, dificil: 1.212, leyenda: 1.131, extremo: 1.012 };
 /** Desde qué distancia te agarra un rival que te pasa cerca, en metros. */
-const REACH: Record<Difficulty, number> = { facil: 1.2, aficionado: 1.27, casual: 1.33, normal: 1.4, dificil: 1.55, leyenda: 1.7, extremo: 1.85 };
+const REACH: Record<Difficulty, number> = { facil: 1.2, aficionado: 1.294, casual: 1.365, normal: 1.475, dificil: 1.64, leyenda: 1.752, extremo: 1.88 };
 /** Cuánto se le puede errar al salto del line, en segundos para cada lado. Y lo que tarda en llegar arriba. */
 const LEAP: Record<Difficulty, number> = { facil: 0.22, aficionado: 0.2, casual: 0.185, normal: 0.17, dificil: 0.13, leyenda: 0.1, extremo: 0.08 }, RISE = 0.38;
 /** El compás del scrum, en segundos, y qué parte de cada compás es el "ya". */
@@ -173,8 +173,8 @@ const MEJOR = { tackle: 0.95, reach: 2.2, trick: 2.2, max: 0.3 };
  * `brazo`, cuánto le pesa al que llega estirado; `giro`, los segundos que quedan clavados los de al lado cuando pasa a uno. Fácil queda como antes y de ahí sube de a un escalón hasta Extremo.
  */
 const ATAQUE = {
-    firme: { facil: 0, aficionado: 0.022, casual: 0.038, normal: 0.048, dificil: 0.076, leyenda: 0.092, extremo: 0.13 }, finta: { facil: 1, aficionado: 0.91, casual: 0.83, normal: 0.78, dificil: 0.71, leyenda: 0.66, extremo: 0.55 },
-    brazo: { facil: 1, aficionado: 0.88, casual: 0.76, normal: 0.68, dificil: 0.57, leyenda: 0.49, extremo: 0.34 }, giro: { facil: BREAK.turn, aficionado: 0.44, casual: 0.38, normal: 0.32, dificil: 0.29, leyenda: 0.26, extremo: 0.19 },
+    firme: { facil: 0, aficionado: 0.028, casual: 0.043, normal: 0.062, dificil: 0.086, leyenda: 0.105, extremo: 0.138 }, finta: { facil: 1, aficionado: 0.878, casual: 0.805, normal: 0.745, dificil: 0.68, leyenda: 0.622, extremo: 0.528 },
+    brazo: { facil: 1, aficionado: 0.832, casual: 0.72, normal: 0.625, dificil: 0.522, leyenda: 0.438, extremo: 0.31 }, giro: { facil: 0.5, aficionado: 0.416, casual: 0.35, normal: 0.305, dificil: 0.272, leyenda: 0.236, extremo: 0.176 },
 };
 /** Lo que pierde la defensa por cada ruck en que la vienen llevando para atrás: tackle, y paciencia para no adelantarse. */
 const RETREAT = { tackle: 0.1, offside: 2.5 };

@@ -38,7 +38,7 @@ function ruck(seed: number) {
     }
     return null;
 }
-const varios = <T>(f: (seed: number) => T | null, n: number) => { const l: T[] = []; for (let s = 1; s < 60 && l.length < n; s++) { const q = f(s); if (q) l.push(q); } assert.ok(l.length === n, `solo ${l.length} situaciones`); return l; };
+const varios = <T>(f: (seed: number) => T | null, n: number) => { const l: T[] = []; for (let s = 1; s < 90 && l.length < n; s++) { const q = f(s); if (q) l.push(q); } assert.ok(l.length === n, `solo ${l.length} situaciones`); return l; };
 
 test('el stick tiene que ir bien de costado', () => {
     assert.equal(costado({ mx: 0, mz: 1 }), 1); assert.equal(costado({ mx: 0.4, mz: -0.8 }), -1);
@@ -88,7 +88,8 @@ test('desde el ruck, el grupo de tres se para, la recibe la punta y los otros do
     assert.ok(pegados >= 14, `${pegados} pegados en total`);
 });
 test('si se pide otra cosa mientras se arma el grupo, vale lo último', () => {
-    const { m, i, lado } = varios(ruck, 1)[0]; quieto(i); i.mz = lado; feed(i.c, true); m.step(i); quieto(i); i.side = lado; i.pass = true; m.step(i);
+    // Una donde el grupo todavía no está parado: si ya lo está, la pelota sale en el momento y no hay nada que cambiar.
+    const { m, i, lado } = varios((s) => { const q = ruck(s); if (!q) return null; quieto(q.i); q.i.mz = q.lado; feed(q.i.c, true); q.m.step(q.i); return q.m.phase === 'base' ? q : null; }, 1)[0]; quieto(i); i.side = lado; i.pass = true; m.step(i);
     for (let n = 0; n < 200 && m.phase === 'base'; n++) { quieto(i); m.step(i); }
     assert.ok(!m.prep?.va); assert.equal(m.vistas[0].grupo, undefined);
 });

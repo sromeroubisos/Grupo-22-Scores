@@ -93,12 +93,12 @@ export const difficultiesOf = (sport: Sport) => (sport === 'hockey' ? DIFFICULTI
 export const CPU: Record<'rugby' | 'seven' | 'hockey', Record<Difficulty, { speed: number; tackle: number; brain: number }>> = {
     // En el quince la línea cierra sola: el tackle pesa más que en el seven, donde hay lugar para escaparse.
     rugby: {
-        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, aficionado: { speed: 0.913, tackle: 0.63, brain: 0.55 }, casual: { speed: 0.937, tackle: 0.77, brain: 0.7 }, normal: { speed: 0.96, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 0.99, tackle: 1.02, brain: 1.02 }, leyenda: { speed: 1.022, tackle: 1.16, brain: 1.2 }, extremo: { speed: 1.06, tackle: 1.4, brain: 1.6 },
+        facil: { speed: 0.89, tackle: 0.5, brain: 0.4 }, aficionado: { speed: 0.923, tackle: 0.686, brain: 0.61 }, casual: { speed: 0.949, tackle: 0.835, brain: 0.775 }, normal: { speed: 0.975, tackle: 0.96, brain: 0.935 },
+        dificil: { speed: 1.009, tackle: 1.104, brain: 1.128 }, leyenda: { speed: 1.035, tackle: 1.244, brain: 1.34 }, extremo: { speed: 1.068, tackle: 1.448, brain: 1.68 },
     },
     seven: {
-        facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, aficionado: { speed: 0.887, tackle: 0.753, brain: 0.58 }, casual: { speed: 0.908, tackle: 0.827, brain: 0.72 }, normal: { speed: 0.93, tackle: 0.9, brain: 0.85 },
-        dificil: { speed: 1.005, tackle: 1.02, brain: 1.1 }, leyenda: { speed: 1.042, tackle: 1.13, brain: 1.27 }, extremo: { speed: 1.075, tackle: 1.25, brain: 1.45 },
+        facil: { speed: 0.865, tackle: 0.68, brain: 0.45 }, aficionado: { speed: 0.895, tackle: 0.783, brain: 0.636 }, casual: { speed: 0.919, tackle: 0.863, brain: 0.785 }, normal: { speed: 0.968, tackle: 0.96, brain: 0.975 },
+        dificil: { speed: 1.027, tackle: 1.086, brain: 1.202 }, leyenda: { speed: 1.054, tackle: 1.172, brain: 1.333 }, extremo: { speed: 1.082, tackle: 1.274, brain: 1.486 },
     },
     // Medido con jugadores automáticos (scripts/primera/jugador-hockey.ts): el que juega más o menos gana la mitad en Normal, pelea en Difícil y casi nunca gana en Leyenda.
     hockey: {

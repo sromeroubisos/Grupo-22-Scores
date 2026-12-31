@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'De Aficionado para arriba cuesta más, y cada nivel se nota.': 'アマチュア以上は難しくなり、各レベルの違いがはっきりします。',
     'Más parejas: cuentan el puesto, los compañeros, el rival y el resultado.': 'より公平に。ポジション、味方、相手、結果を反映します。',
     'Negociar': '交渉する',
     'En el Modo carrera, pedí más por los tuyos y ofrecé menos por los de otros.': 'キャリアモードでは、自分の選手は高く、他の選手は安く交渉できます。',

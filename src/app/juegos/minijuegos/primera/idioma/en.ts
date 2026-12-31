@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'De Aficionado para arriba cuesta más, y cada nivel se nota.': 'From Amateur up it is harder, and you can feel each level.',
     'Más parejas: cuentan el puesto, los compañeros, el rival y el resultado.': 'Fairer: position, teammates, the opponent and the result all count.',
     'Negociar': 'Negotiate',
     'En el Modo carrera, pedí más por los tuyos y ofrecé menos por los de otros.': 'In Career mode, ask for more for your players and offer less for others.',

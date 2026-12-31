@@ -2,6 +2,7 @@
 import type { Diccionario } from './tr';
 
 export const DIC: Diccionario = {
+    'De Aficionado para arriba cuesta más, y cada nivel se nota.': '从业余难度开始更有挑战，每一级都有明显差别。',
     'Más parejas: cuentan el puesto, los compañeros, el rival y el resultado.': '更均衡：位置、队友、对手和比分都算在内。',
     'Negociar': '谈判',
     'En el Modo carrera, pedí más por los tuyos y ofrecé menos por los de otros.': '生涯模式中，卖自己的球员可多要价，买别人的可少出价。',
