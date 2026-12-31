@@ -46,6 +46,9 @@ ul.people.people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300
 .gap { margin: 12px 0 18px; }
 .sumar { display: grid; gap: 10px; } .sumar > p { margin: 0; }
 .over { position: absolute; inset: 0; z-index: 5; overflow: auto; background: var(--bg, #f4f1ea); }
+/* En el celular las solapas hacen de título. */
+@container (max-width: 1000px) { .plan > header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@container (max-width: 760px) { .wide > header { gap: 12px; } .wide > header h2 { font-size: 21px; white-space: nowrap; } .wide > header .save { padding: 0 12px; font-size: 15px; white-space: nowrap; } }
 .wide { max-width: 1180px; } .wide > header { position: sticky; top: 0; z-index: 2; margin: 0 -18px; padding: 6px 18px; background: var(--bg); } .save { margin-left: auto; min-height: 44px; padding: 0 22px; font-size: 17px; }
 .field { display: grid; gap: 5px; font-size: 14px; font-weight: 600; } .field input, .search { width: 100%; min-height: 46px; padding: 0 14px; font-size: 17px; background: var(--card); border: 2px solid var(--line); border-radius: 9px; }
 .form > h3 { margin: 0; }

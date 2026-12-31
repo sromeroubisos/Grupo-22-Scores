@@ -5,7 +5,7 @@
 import { contiGames, GROUP_DAYS } from './continental.ts';
 import { comunGames, groupDays, type Comun } from './comun.ts';
 import { REPECHAJE } from './mundial.ts';
-import { leido, advance, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, porMundial, rounds, sharedName, simulateMine, type Career } from './club.ts';
+import { leido, advance, aperturaDe, fechaDe, torneoHoy, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, porMundial, rounds, sharedName, simulateMine, type Career } from './club.ts';
 import { DILEMMAS } from './decisions.ts';
 import { fixture, winnerOf, type Result } from './league.ts';
 import { mails } from './ojeo.ts';
@@ -47,6 +47,7 @@ function jugado(c: Career, x: Career['cal'][number], all: [string, string][][], 
     if (x.k === 'liga') return mio(c.results.slice(from[x.n], from[x.n] + (all[x.n]?.length ?? 0)));
     if (x.k === 'local' || x.k === 'inter') return deCopa(c[x.k], x.n);
     if (x.k === 'conti') return c.conti && (x.n < GROUP_DAYS ? deGrupo(c.conti.results, cruce(contiGames(c.conti, x.n))) : mio(c.conti.ko[x.n - GROUP_DAYS]));
+    if (x.k === 'copa' && c.ape) return mio(x.n < c.ape.ko.length ? c.ape.ko[x.n] : c.cup.ko?.[x.n - c.ape.ko.length]);
     if (x.k === 'copa') return mio((c.cup.ko ?? (c.cup.results.length ? [c.cup.results] : []))[x.n]);
     if (x.k === 'ascenso') return mio(c.asc?.ko[x.n]);
     if (x.k === 'reclas') { const re = c.real?.noa?.re; return re && deGrupo(re.results, cruce(fixture(re.ids, false)[x.n])); }
@@ -64,7 +65,7 @@ function porElMundo(c: Career): Salio[] {
 }
 const torneoDe = (c: Career, k: Fecha['k']) => (k === 'liga' ? leagueName(c) : k === 'local' || k === 'inter' ? sharedName(c, k) : k === 'conti' ? contiName(c) : k === 'campeones' ? extraName(c) : k === 'ascenso' ? (c.real ? 'Play-out' : porMundial(c) ? REPECHAJE : 'Playoff por el ascenso') : k === 'reclas' ? 'Reclasificación' : c.real ? 'Playoffs' : cupName(c));
 /** Ya no hay nada propio por jugar en ese torneo. */
-const afuera = (c: Career, k: Fecha['k']) => !!(k === 'local' || k === 'inter' ? !c[k] || c[k]?.out : k === 'conti' ? !c.conti || c.conti.out || !c.conti.groups.some((g) => g.includes(ME)) : k === 'campeones' ? !c.champs || c.champs.out : k === 'copa' ? c.cup.out : k === 'ascenso' ? c.asc?.out : false);
+const afuera = (c: Career, k: Fecha['k'], /** Son los playoffs del Clausura y todavía se juega el Apertura. */ otroTorneo = false) => !!(k === 'local' || k === 'inter' ? !c[k] || c[k]?.out : k === 'conti' ? !c.conti || c.conti.out || !c.conti.groups.some((g) => g.includes(ME)) : k === 'campeones' ? !c.champs || c.champs.out : k === 'copa' ? !otroTorneo && c.cup.out : k === 'ascenso' ? c.asc?.out : false);
 /** Pasa directo a la ronda siguiente. */
 const directo = (c: Career, k: Fecha['k']) => !!(k === 'local' || k === 'inter' ? c[k]?.byes.includes(ME) : k === 'copa' ? c.cup.byes?.includes(ME) : k === 'ascenso' ? c.asc?.byes.includes(ME) : false);
 
@@ -72,7 +73,7 @@ export function fechas(c: Career): Fecha[] {
     const all = rounds(c), from: number[] = []; let n = 0; for (const r of all) { from.push(n); n += r.length; }
     const mundo = porElMundo(c), vistos: Partial<Record<Fecha['k'], number>> = {}; let copa = 0;
     return dias(c).map((dia, i): Fecha => {
-        const x = c.cal[i], base = { i, dia, k: x.k, torneo: torneoDe(c, x.k), estado: i < c.day ? 'jugada' as const : i === c.day ? 'hoy' as const : 'falta' as const }, nro = x.k === 'liga' ? { ronda: `Fecha ${x.n + 1} de ${all.length}` } : x.k === 'reclas' ? { ronda: `Fecha ${x.n + 1} de 3` } : x.k === 'conti' ? { ronda: contiStage(x.n) } : {};
+        const x = c.cal[i], dos = aperturaDe(c), medio = dos ? c.cal.findIndex((d) => d.k === 'liga' && d.n === dos) : -1, base = { i, dia, k: x.k, torneo: x.k === 'copa' && dos ? `Playoffs del ${i < medio ? 'Apertura' : 'Clausura'}` : torneoDe(c, x.k), estado: i < c.day ? 'jugada' as const : i === c.day ? 'hoy' as const : 'falta' as const }, nro = x.k === 'liga' ? { ronda: fechaDe(c, x.n, all.length) } : x.k === 'reclas' ? { ronda: `Fecha ${x.n + 1} de 3` } : x.k === 'conti' ? { ronda: contiStage(x.n) } : {};
         if (i < c.day) {
             if (x.k === 'campeones') { const p = mundo[copa++]; return p ? { ...base, ...p, torneo: p.torneo! } : { ...base, libre: !mundo.length && c.champs ? 'perdido' : 'libre' }; }
             const r = jugado(c, x, all, from); return r ? { ...base, ...nro, ...salio(r) } : { ...base, ...nro, libre: 'libre' };
@@ -82,7 +83,7 @@ export function fechas(c: Career): Fecha[] {
         const m = i !== c.day && x.k === 'liga' ? cruce(all[x.n]) : i === c.day || nth === 1 || grupos ? nextMatch(i === c.day ? c : { ...c, day: i }) : null;
         if (Array.isArray(m)) return { ...base, ...nro, rival: m[0] === ME ? m[1] : m[0], local: m[0] === ME };
         if (m) return { ...base, ronda: m.label.split(' · ').slice(x.k === 'liga' ? 0 : -1)[0], rival: m.rival, local: m.h === ME };
-        return { ...base, ...nro, libre: i === c.day || afuera(c, x.k) || (nth === 1 && directo(c, x.k)) || (x.k === 'liga' && !!all[x.n]?.length) ? 'libre' : 'definir' };
+        return { ...base, ...nro, libre: i === c.day || afuera(c, x.k, i > medio && torneoHoy(c) === 'Apertura') || (nth === 1 && directo(c, x.k)) || (x.k === 'liga' && !!all[x.n]?.length) ? 'libre' : 'definir' };
     });
 }
 /** Los partidos de la primera etapa del año, donde hay dos: al empezar la segunda, el calendario de la partida se arma de nuevo. Si no quedó guardado el de antes, se ven solo los de la liga. */

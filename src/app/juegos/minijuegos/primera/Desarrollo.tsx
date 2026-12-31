@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { inventClub } from '@/features/primera/data/invent';
 import { regionInfo, type Region } from '@/features/primera/data/regions';
 import type { Club, Gender, Sport } from '@/features/primera/data/model';
-import { clubOf, devClubs, devLevel, divisionName, MAX_DIVISION, plainLevel, planDev, type Career } from '@/features/primera/season/club';
+import { clubOf, devClubs, devLevel, divisionName, MAX_DIVISION, MAX_FRANQUICIAS, plainLevel, planDev, type Career } from '@/features/primera/season/club';
 import type { Taller } from './DivisionEditor';
 import { Stepper } from './menu';
 import { pasar } from './paso';
@@ -28,6 +28,13 @@ export function DevPick({ clubs, none = 'Todavía no creaste clubes de esa regi�
     return <><h3>Tus clubes</h3>{clubs.length > 0 ? <ul className={n.teams}>{clubs.map((t, i) => { const on = value.includes(t.id); return <li key={t.id} style={at(i)}><button type="button" aria-pressed={on} disabled={!on && value.length >= MAX_DIVISION - 1} onClick={() => onChange(on ? value.filter((q) => q !== t.id) : [...value, t.id])}><Crest id={t.id} name={t.name} kit={t.kit} size={32} /><span>{t.name}<small>{on ? 'Entra' : 'No entra'}</small></span><b>{level(t)}</b></button></li>; })}</ul> : <p className={s.note}>{none}</p>}
         <p className={s.note}>Juegan con jugadores genéricos de nivel bajo, no con los que les pusiste en el editor.</p>
         <div className={s.actions}><button type="button" className={s.alt} onClick={onNew}>Crear un club</button></div></>;
+}
+/** Las otras franquicias propias que entran al torneo. Las dirige el juego. */
+export function Franquicias({ clubs, value, onChange, onNew }: { clubs: Club[]; value: string[]; onChange: (l: string[]) => void; onNew: () => void }) {
+    const lleno = value.length >= MAX_FRANQUICIAS;
+    return <><p className={s.note}>{`Entran al torneo con la tuya, hasta ${MAX_FRANQUICIAS}. Vos dirigís una y las demás juegan solas, con el plantel que les armes.`}</p>
+        {clubs.length > 0 && <ul className={n.teams}>{clubs.map((t, i) => { const on = value.includes(t.id); return <li key={t.id} style={at(i)}><button type="button" aria-pressed={on} disabled={!on && lleno} onClick={() => onChange(on ? value.filter((q) => q !== t.id) : [...value, t.id])}><Crest id={t.id} name={t.name} kit={t.kit} size={32} /><span>{t.name}<small>{on ? 'Entra' : 'No entra'}</small></span><b>{t.level}</b></button></li>; })}</ul>}
+        <div className={s.actions} style={{ marginTop: 12 }}><button type="button" className={s.alt} disabled={lleno} onClick={onNew}>{lleno ? 'Ya entran todas las que se puede' : 'Crear otra franquicia'}</button></div></>;
 }
 /** La opción al fundar Mi Club: sumar la división y elegir desde dónde se arranca. */
 export function DevStart({ sport, gender, region, last, taller, value, onChange, onNew }: { sport: Sport; gender: Gender; region: Region; /** Cómo se llama la última de siempre. */ last: string; taller: Taller; value: Dev | null; onChange: (d: Dev | null) => void; onNew: () => void }) {

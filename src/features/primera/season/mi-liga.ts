@@ -2,24 +2,25 @@
  * «Tu liga»: juntar los clubes de las ligas que se quieran en un solo lugar y repartirlos en divisiones, de la más fuerte a la más
  * floja, con ascensos y descensos. Cada división es una de las armadas a mano: se guarda, se cambia y se vuelve a usar como esas. Puro.
  */
-import { caben, LEAST, leagueById, MAX_DIVISION, OWN_DIVISION, partOf, systemOf, type Fmt, type OwnDivision, type RealLeague } from '../data/leagues.ts';
+import { caben, LEAST, leagueById, MAX_TABLA, OWN_DIVISION, partOf, systemOf, type Fmt, type OwnDivision, type RealLeague } from '../data/leagues.ts';
 import { findClub, type Gender, type Sport } from '../data/model.ts';
 import { drawConf, fitConf } from './real.ts';
 
 /** Cuántos clubes entran en una división con una sola tabla, y cuántas divisiones en una liga. */
-export const POR_DIVISION = MAX_DIVISION, DIVISIONES = 24;
+export const POR_DIVISION = MAX_TABLA, DIVISIONES = 24;
 /** Cuántas divisiones armadas a mano se guardan, entre todas las ligas. */
 export const MAX_PROPIAS = 72;
+const CORTES = [16, 8, 6, 4, 2, 0];
 const ORDEN = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima'];
 /** Cómo se llama la división `i`. */
 export const nombreDe = (i: number) => ORDEN[i] ?? `División ${i + 1}`;
 /** El formato sin los clubes: es lo que se vuelve a usar en otra liga. `conf` son cuántas conferencias, y `cross`, cuántos partidos contra cada una de las otras. */
-export interface Molde { laps?: 1 | 2; cut?: number; ko?: Fmt['ko']; conf?: number; cross?: number; mode?: 'grupos' | 'general' }
-export const moldeDe = (f: Fmt | undefined): Molde => (f ? { ...(f.laps ? { laps: f.laps } : {}), ...(f.cut === undefined ? {} : { cut: f.cut }), ...(f.ko ? { ko: f.ko } : {}), ...(f.conf ? { conf: f.conf.of.length, cross: f.conf.cross, ...(f.conf.mode ? { mode: f.conf.mode as 'grupos' | 'general' } : {}) } : {}) } : {});
+export interface Molde { laps?: 1 | 2; cut?: number; dos?: boolean; ko?: Fmt['ko']; conf?: number; cross?: number; mode?: 'grupos' | 'general' }
+export const moldeDe = (f: Fmt | undefined): Molde => (f ? { ...(f.laps ? { laps: f.laps } : {}), ...(f.cut === undefined ? {} : { cut: f.cut }), ...(f.dos ? { dos: true } : {}), ...(f.ko ? { ko: f.ko } : {}), ...(f.conf ? { conf: f.conf.of.length, cross: f.conf.cross, ...(f.conf.mode ? { mode: f.conf.mode as 'grupos' | 'general' } : {}) } : {}) } : {});
 /** Ese formato puesto en estos clubes: lo que no entra por la cantidad, se achica. */
 export function conMolde(sport: Sport, q: Molde, clubs: string[]): Fmt | undefined {
     const n = q.conf && q.conf > 1 && q.conf * 3 <= clubs.length ? q.conf : 0, c = n ? drawConf(sport, clubs, n, Math.min(q.cross ?? 1, Math.floor(clubs.length / n))) : null;
-    const f: Fmt = { ...(q.laps ? { laps: q.laps } : {}), ...(q.cut === undefined ? {} : { cut: [8, 6, 4, 2, 0].find((x) => x <= q.cut! && x <= clubs.length && (!x || !n || q.mode === 'general' || x >= n)) ?? 0 }), ...(q.ko && (q.ko === 'sorteo' || n) ? { ko: q.ko } : {}), ...(c ? { conf: { ...c, ...(q.mode ? { mode: q.mode } : {}) } } : {}) };
+    const f: Fmt = { ...(q.laps ? { laps: q.laps } : {}), ...(q.cut === undefined ? {} : { cut: CORTES.find((x) => x <= q.cut! && x <= clubs.length && (!x || !n || q.mode === 'general' || x >= n)) ?? 0 }), ...(q.dos ? { dos: true } : {}), ...(q.ko && (q.ko === 'sorteo' || n) ? { ko: q.ko } : {}), ...(c ? { conf: { ...c, ...(q.mode ? { mode: q.mode } : {}) } } : {}) };
     return Object.keys(f).length ? f : undefined;
 }
 /** Todos los clubes de esas ligas, con las divisiones que cuelgan de cada una, del más fuerte al más flojo. `mas` son otros que ya estaban. */
@@ -46,7 +47,7 @@ export const hastaCuantos = (total: number, sizes: number[], i: number, f?: Fmt)
 export function calzar(f: Fmt | undefined, clubs: string[]): Fmt | undefined {
     if (!f) return undefined;
     const { conf, menos, ...q } = structuredClone(f), z = conf && conf.of.length * 3 <= clubs.length ? fitConf(conf, clubs) : null, left = Object.entries(menos ?? {}).filter(([id]) => clubs.includes(id)), o: Fmt = { ...q, ...(z ? { conf: { ...z, cross: Math.min(z.cross, ...z.of.map((g) => g.length)) } } : {}), ...(left.length ? { menos: Object.fromEntries(left) } : {}) };
-    if (o.cut) o.cut = [8, 6, 4, 2, 0].find((x) => x <= o.cut! && x <= clubs.length && (!x || !z || z.mode === 'general' || x >= z.of.length)) ?? 0;
+    if (o.cut) o.cut = CORTES.find((x) => x <= o.cut! && x <= clubs.length && (!x || !z || z.mode === 'general' || x >= z.of.length)) ?? 0;
     if (!z && o.ko && o.ko !== 'sorteo') delete o.ko;
     return Object.keys(o).length ? o : undefined;
 }
@@ -64,6 +65,13 @@ export function armar(q: { sport: Sport; gender: Gender; name: string; ligas: st
     const zone = zona(q.sport, q.ligas), id = (i: number) => `${OWN_DIVISION}${q.code}-${i}`;
     return q.divs.map((clubs, i) => { const x = q.cada?.[i], fmt = x ? calzar(x.fmt, clubs) : conMolde(q.sport, q.molde, clubs), most = i ? cambian(q.divs[i - 1].length, clubs.length) : 0, ac = x ? Math.min(x.ac, most) : 0, tope = Math.floor(Math.min(clubs.length, q.divs[i - 1]?.length ?? clubs.length) / 2); return { id: id(i), name: q.divs.length > 1 ? `${q.name}, ${nombreDe(i)}` : q.name, zone, gender: q.gender, up: i ? id(i - 1) : null, down: null, swap: x ? Math.min(x.swap, most - ac) : i ? Math.max(1, Math.min(q.swap, tope)) : 0, ...(ac ? { ac } : {}), clubs, ...(fmt ? { fmt } : {}) }; });
 }
+/** Al cambiar una liga con nombres propios o con dos ramas, cada división conserva el suyo y a cuál asciende. Si cambió la cantidad, queda una debajo de la otra. */
+export function comoEstaba(nuevas: OwnDivision[], was: OwnDivision[]): OwnDivision[] {
+    if (nuevas.length !== was.length) return nuevas;
+    return nuevas.map((d, i) => { const w = was[i], at = was.findIndex((x) => x.id === w.up), fin = parteDe(w.name); return { ...d, ...(fin ? { name: `${d.name.split(', ')[0]}, ${fin}` } : {}), ...(i && at >= 0 && at < i ? { up: nuevas[at].id } : {}) }; });
+}
+/** El nombre de la división, sin el de la liga. */
+export const parteDe = (name: string) => name.split(', ').slice(1).join(', ');
 /** Suma un club a la división `to`, o lo saca si ya estaba. Si jugaba en otra de la liga, la deja; ninguna queda con menos de los que hacen falta. */
 export function poner(divs: string[][], to: number, id: string, max = POR_DIVISION): string[][] {
     const at = divs.findIndex((d) => d.includes(id)); if (at >= 0 && divs[at].length <= LEAST) return divs; if (at !== to && divs[to].length >= max) return divs;

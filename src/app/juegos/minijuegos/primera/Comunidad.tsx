@@ -30,12 +30,13 @@ import c from './comunidad.module.css';
 import t from './crear.module.css';
 
 type Parte = Tipo | Clase | 'tuyo';
-const PARTES: Record<Parte, string> = { logos: 'Nombres y logos', club: 'Clubes', jugador: 'Jugadores', torneo: 'Torneos', division: 'Ligas y divisiones', nombres: 'Nombres de los clubes', base: 'Bases de datos', tuyo: 'Lo tuyo' };
+const PARTES: Record<Parte, string> = { logos: 'Nombres y logos', club: 'Clubes', jugador: 'Jugadores', torneo: 'Torneos', formato: 'Formatos', division: 'Divisiones', nombres: 'Nombres de los clubes', base: 'Bases de datos', tuyo: 'Lo tuyo' };
 /** Cómo se habla de cada cosa que se comparte de a una. */
 const DE: Record<Clase, { uno: string; publicar: string; nada: string; como: string }> = {
     club: { uno: 'Club', publicar: 'Publicar un club', nada: 'Todavía nadie publicó un club. El primero puede ser tuyo.', como: 'Acá van los clubes que retocaste y los que armaste en Crear.' },
     jugador: { uno: 'Jugador', publicar: 'Publicar un jugador', nada: 'Todavía nadie publicó un jugador. El primero puede ser tuyo.', como: 'Acá van los jugadores que creaste en Crear.' },
     torneo: { uno: 'Torneo', publicar: 'Publicar un torneo', nada: 'Todavía nadie publicó un torneo. El primero puede ser tuyo.', como: 'Acá van las ligas propias que armaste en Crear. Viajan sin los resultados.' },
+    formato: { uno: 'Formato', publicar: 'Publicar un formato', nada: 'Todavía nadie publicó un formato. El primero puede ser tuyo.', como: 'Acá van las ligas con varias divisiones que armaste en Armá tu liga.' },
     division: { uno: 'División', publicar: 'Publicar una división', nada: 'Todavía nadie publicó una división. La primera puede ser tuya.', como: 'Acá van las divisiones que armaste en Crear.' },
     nombres: { uno: 'Nombres de los clubes', publicar: 'Publicar tus nombres', nada: 'Todavía nadie publicó nombres. Los primeros pueden ser tuyos.', como: 'Acá van los nombres que cambiaste en Editar clubes y los que trajiste de un archivo.' },
 };
@@ -50,7 +51,7 @@ const miles = (n: number) => n.toLocaleString('es-AR'), mega = (n: number) => (n
 /** Qué trae, en pocas palabras. */
 const todas = (q: Cuenta) => ([[q.logos, 'logo', 'logos'], [q.clubes, 'club cambiado', 'clubes cambiados'], [q.nuevos, 'club nuevo', 'clubes nuevos'], [q.divisiones, 'división', 'divisiones']] as [number | undefined, string, string][]).filter(([n]) => n).map(([n, one, many]) => `${miles(n!)} ${n === 1 ? one : many}`);
 const equipos = (n: number) => `${n} ${n === 1 ? 'equipo' : 'equipos'}`;
-const trae = (q: Cuenta): string[] => q.clase === 'jugador' && q.jugador ? [POS_LABEL[q.jugador.pos], `${q.jugador.v} de valoración`] : q.clase === 'club' ? [q.nuevos ? 'Club nuevo' : 'Club retocado', ...(q.jugadores ? [`${q.jugadores} jugadores`] : [])] : q.nombres ? [`${miles(q.nombres)} nombres`] : q.equipos ? [equipos(q.equipos)] : todas(q);
+const trae = (q: Cuenta): string[] => q.clase === 'jugador' && q.jugador ? [POS_LABEL[q.jugador.pos], `${q.jugador.v} de valoración`] : q.clase === 'club' ? [q.nuevos ? 'Club nuevo' : 'Club retocado', ...(q.jugadores ? [`${q.jugadores} jugadores`] : [])] : q.nombres ? [`${miles(q.nombres)} nombres`] : q.clase === 'formato' ? [`${q.divisiones} divisiones`, `${q.equipos} clubes`] : q.equipos ? [equipos(q.equipos)] : todas(q);
 const guardarArchivo = (b: Blob, name: string) => { const url = URL.createObjectURL(b), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
 const archivo = (t: string, tipo: Tipo) => `${t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}.${tipo === 'base' ? 'json' : 'zip'}`;
 const Lista = ({ de }: { de: string[] }) => <>{de.map((q, i) => <span key={q}>{i > 0 && ' · '}<span className={c.cosa}>{q}</span></span>)}</>;
@@ -59,8 +60,8 @@ const Lista = ({ de }: { de: string[] }) => <>{de.map((q, i) => <span key={q}>{i
 const fuertes = (sport: Sport) => conLogo(sport).filter((x) => x.gender === (sport === 'hockey' ? 'f' : 'm') && !yaNoJuega(x.id)).sort((a, b) => b.level - a.level).filter((x, i, l) => l.findIndex((y) => y.name === x.name) === i).slice(0, 8);
 
 /** Lo que comparten otros, para bajar e instalar, y lo propio, para publicar. Al entrar se elige qué: cada cosa tiene su lugar. Lo que se instala queda en el dispositivo. */
-export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onParte, onQuitar, onBack, leagues, nombres, onNombres }: { /** Abre la pantalla para ponerles logo. */ onLogos: () => void; /** El complemento de nombres que está puesto. */ nombres: Nombrados | null; /** Lo cambia o lo quita. Falso si no entró en el dispositivo. */ onNombres: (n: Nombrados | null) => boolean; sport: Sport; /** Los torneos armados a mano. */ leagues: League[]; /** La cuenta abierta. */ uid: string | null; /** Lo armado a mano, con lo de la base que esté puesta. */ q: Armado; base: Puesta | null; /** Falso si no entró en el dispositivo. */ onBase: (b: Base, autor: string) => boolean; /** Suma una parte de una base: un club, una formación, un jugador, una división o un torneo. */ onParte: (q: Pick<Armado, 'edits' | 'teams'> & Partial<Armado>, torneo?: Molde) => boolean; onQuitar: () => void; onBack: () => void }) {
-    const [parte, setParte] = useState<Parte | null>(null), [nuevas, setNuevas] = useState(false), [lista, setLista] = useState<Publicacion[] | null>(null), [mal, setMal] = useState(''), [ver, setVer] = useState<Publicacion | null>(null), [said, setSaid] = useState(''), [n, setN] = useState(0);
+export default function Comunidad({ inicio, onLogos, sport, uid, q, base, onBase, onParte, onQuitar, onBack, leagues, nombres, onNombres }: { /** Entra derecho a esa sección, y al volver sale. */ inicio?: Parte; /** Abre la pantalla para ponerles logo. */ onLogos: () => void; /** El complemento de nombres que está puesto. */ nombres: Nombrados | null; /** Lo cambia o lo quita. Falso si no entró en el dispositivo. */ onNombres: (n: Nombrados | null) => boolean; sport: Sport; /** Los torneos armados a mano. */ leagues: League[]; /** La cuenta abierta. */ uid: string | null; /** Lo armado a mano, con lo de la base que esté puesta. */ q: Armado; base: Puesta | null; /** Falso si no entró en el dispositivo. */ onBase: (b: Base, autor: string) => boolean; /** Suma una parte de una base: un club, una formación, un jugador, una división o un torneo. */ onParte: (q: Pick<Armado, 'edits' | 'teams'> & Partial<Armado>, torneo?: Molde) => boolean; onQuitar: () => void; onBack: () => void }) {
+    const [parte, setParte] = useState<Parte | null>(inicio ?? null), [nuevas, setNuevas] = useState(false), [lista, setLista] = useState<Publicacion[] | null>(null), [mal, setMal] = useState(''), [ver, setVer] = useState<Publicacion | null>(null), [said, setSaid] = useState(''), [n, setN] = useState(0);
     const [ask, setAsk] = useState<{ title: string; text: string; yes: string; run: () => void; danger?: boolean } | null>(null), [nueva, setNueva] = useState<Tipo | Suelto | null>(null), /** Qué se vino a publicar: solo eso se muestra. */ [solo, setSolo] = useState<Clase | null>(null), file = useRef<HTMLInputElement>(null), [abierta, setAbierta] = useState<Base | null>(null), [word, setWord] = useState('');
     const otra = useCallback(() => { setLista(null); setMal(''); setN((x) => x + 1); }, []);
     useEffect(() => {
@@ -70,7 +71,7 @@ export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onPart
         return () => { on = false; };
     }, [parte, sport, nuevas, uid, n]);
     const go = (p: Parte | null, que: Clase | null = null) => { if (p === parte) return; setParte(p); setSolo(que); setLista(null); setMal(''); setSaid(''); setWord(''); };
-    const atras = () => go(solo); useBack(parte ? atras : null);
+    const atras = () => (inicio && parte === inicio ? onBack() : go(solo)); useBack(parte ? atras : null);
     const mio = loMio(q, base), hayMio = mio.edits.length + mio.teams.length + mio.divisions.length > 0, unos = parte === 'tuyo' && uid ? sueltos(sport, mio, leagues, q, nombres && !nombres.autor ? nombres.nombres : undefined).filter((x) => !solo || x.clase === solo) : [];
     /** Un club, un jugador, una división o un torneo sueltos: entran como propios y reemplazan al que había. */
     const ponerUno = (b: Base, clase: Clase, autor: string): string | null => {
@@ -80,13 +81,14 @@ export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onPart
             return null;
         }
         const all = [...b.edits, ...b.teams], x = all[0]; if (clase === 'jugador') { setVer(null); setAbierta(b); return null; }
-        const nombre = clase === 'club' ? x.name : clase === 'division' ? b.divisions[0].name : b.torneo!.name;
+        const nombre = clase === 'club' ? x.name : clase === 'formato' ? b.divisions.find((d) => !d.up)!.name.split(', ')[0] : clase === 'division' ? b.divisions[0].name : b.torneo!.name;
         const run = () => {
-            setAsk(null); const ok = clase === 'club' ? onParte(traerClub(q, x)) : onParte(traerTodo(q, b), b.torneo);
-            if (ok) { void protect(); setVer(null); setMal(''); setSaid(clase === 'torneo' ? `${nombre} ya está en Ligas propias. En Editar elegís con cuál jugás.` : `${nombre} ya está en tu juego.`); } else setMal('No queda lugar en este dispositivo para guardarlo.');
+            setAsk(null); const ok = clase === 'club' ? onParte(traerClub(q, x)) : onParte(traerTodo(q, clase === 'formato' ? { ...b, edits: [] } : b), b.torneo);
+            if (ok) { void protect(); setVer(null); setMal(''); setSaid(clase === 'torneo' ? `${nombre} ya está en Ligas propias. En Editar elegís con cuál jugás.` : clase === 'formato' ? `${nombre} ya está en Mis formatos. Lo elegís al empezar una carrera.` : `${nombre} ya está en tu juego.`); } else setMal('No queda lugar en este dispositivo para guardarlo.');
         };
-        const pisa = all.filter((y) => tuyo(q, y.id)).map((y) => y.name), otra = b.divisions.some((d) => q.divisions.some((y) => y.id === d.id));
+        const pisa = (clase === 'formato' ? b.teams : all).filter((y) => tuyo(q, y.id)).map((y) => y.name), otra = b.divisions.some((d) => q.divisions.some((y) => y.id === d.id));
         if (clase === 'club' && pisa.length) setAsk({ title: 'Ese club ya lo cambiaste', text: 'El tuyo se borra y queda el que descargás.', yes: 'Reemplazarlo', run, danger: true });
+        else if (otra && clase === 'formato') setAsk({ title: 'Ese formato ya lo tenés', text: 'El tuyo se borra y queda el que descargás. Las carreras empezadas siguen con el suyo.', yes: 'Reemplazarlo', run, danger: true });
         else if (otra) setAsk({ title: 'Esa división ya la tenés', text: 'La tuya se borra y queda la que descargás, con sus clubes.', yes: 'Reemplazarla', run, danger: true });
         else if (pisa.length) setAsk({ title: 'Trae clubes que ya cambiaste', text: `Los tuyos se borran y quedan los que descargás: ${pisa.slice(0, 6).join(', ')}.`, yes: 'Reemplazarlos', run, danger: true });
         else run();
@@ -126,6 +128,7 @@ export default function Comunidad({ onLogos, sport, uid, q, base, onBase, onPart
             {puerta('club', 'Con su camiseta y su plantel', <span className={t.ropa}><Shirt sport={sport} kit={top[0].kit} female={top[0].gender === 'f'} name={top[0].name} size={150} /></span>)}
             {puerta('jugador', 'Para el club que quieras', <><Fondo>{[-60, 10, 80, 150].map((y) => <path key={y} d={`M-20 ${y + 110} 200 ${y} 420 ${y + 110} V${y + 146} L200 ${y + 36} -20 ${y + 146}Z`} opacity=".06" />)}</Fondo><span className={t.cara}><Face shot="busto" sport={sport} female={top[1].gender === 'f'} kit={top[1].kit} p={nuevoJugador(sport, top[1], sport === 'rugby' ? 'AP' : 'DL', 22)} /></span></>)}
             {puerta('torneo', 'Armados y listos para jugar', <Tabla />)}
+            {puerta('formato', 'Ligas enteras para tu carrera', <Escalera />)}
             {puerta('division', 'Con sus clubes y sus ascensos', <Escalera />)}
             {puerta('base', 'Todo junto, de una vez', <span className={t.mazo}>{[[-15, -26], [13, 26], [-2, 0]].map(([r, x], i) => <span key={i} style={{ '--r': `${r}deg`, '--x': `${x}%` } as CSSProperties}><Shield big name={top[i + 3].name} kit={top[i + 3].kit} size={120} /></span>)}</span>)}
         </div>
@@ -187,6 +190,7 @@ function Detalle({ x, sport, mia, firmado, onPoner, onElegir, onBorrar, onVoto, 
         <div className={c.detalle}><Caras x={x} /><div><strong translate="no">{x.titulo}</strong><span><Autor x={x} /></span>{libre && <Numeros x={x} />}</div></div>
         <p><Lista de={[...trae(x.cuenta), mega(x.peso)]} /></p>
         {muestra.length > 0 && <p className={s.note}><span translate="no">{muestra.join(', ')}</span>{total > muestra.length && <> <>y {miles(total - muestra.length)} más</></>}</p>}
+        {clase === 'formato' && <p className={s.note}>Se suma a Mis formatos y lo elegís al empezar una carrera. Las ligas del juego, Mi Club y tus otras partidas quedan igual.</p>}
         {x.estado === 'revision' && <p className={s.note}>La estamos revisando. Cuando esté aprobada la ven todos.</p>}
         {x.estado === 'rechazado' && <p className={m.bad}>No se publicó: <span translate="no">{x.porque}</span></p>}
         <p role="alert" className={m.bad}>{why}</p><p role="status" className={s.done}>{ok}</p>

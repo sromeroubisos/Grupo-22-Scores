@@ -2,11 +2,15 @@
 .ligas button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--gold); }
 .divs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .divs button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; text-align: left; color: inherit; background: var(--card); border: 0; border-radius: 10px; }
-.divs strong { flex: 1 0 92px; font-size: 16px; } .divs small { flex: none; font-size: 14px; color: var(--dim); }
+.divs strong { flex: 1 0 104px; font-size: 16px; line-height: 1.2; text-wrap: balance; } .divs small { flex: none; font-size: 14px; color: var(--dim); }
 .divs span { min-width: 0; height: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; overflow: hidden; }
 
 .divs small + small { color: var(--gold); }
 /* El descuento de puntos: a quiénes, y la lista para cambiarlo. */
+.cual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .cual > div > span { display: none; } .cual > p { flex: 1 1 200px; margin: 0; } .tablas { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.solapas { display: flex; gap: 6px; } .solapas button { min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 800; white-space: nowrap; background: var(--card); border: 0; border-radius: 9px; } .solapas button[aria-pressed='true'] { background: var(--turf); color: #fff; }
+@container (max-width: 760px) { .solapas button { padding: 0 10px; font-size: 14px; } .divs strong { flex-basis: 116px; } }
+.dos { display: grid; } .dos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px 20px; align-items: start; } .dos h3 { display: none; } .dos p { margin: 0; align-self: center; }
 .menos { display: flex; align-items: center; gap: 12px; min-height: 50px; } .menos > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .menos strong { font-size: 15px; } .menos small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--dim); } .menos b { font-weight: 600; } .menos button { flex: none; width: auto; }
 .puntos { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } .puntos b { width: 34px; text-align: center; font-variant-numeric: tabular-nums; } .puntos li[data-on] b { color: var(--gold); }

@@ -17,6 +17,7 @@ import { ofertasDe } from '@/features/primera/season/ofertas';
 import Premios from './Premios';
 import { Champion, mineIn, YearDetail } from './Years';
 import { useBack } from './ui';
+import { Solapas } from './Medida';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -56,14 +57,14 @@ export default function SeasonEnd({ c, due, extras, onDraft, onNext, onChange, o
 export function SeasonStart({ c, onClose }: { c: Career; onClose: () => void }) {
     const was = c.history.at(-1), cut = titleCut(c), days = rounds(c).length;
     const list: [string, string][] = [[leagueName(c), isReg(c, c.div) ? `${days} fechas y playoff por el ascenso` : `${days} fechas${mixOf(c) ? ` y playoffs cruzados con ${mixName(c)}` : subeDe(c) === 'espera' ? ` y playoffs por el ascenso del segundo al ${ORDINAL[cut + 1]}` : hasPlayoffs(c) ? ` y playoffs para los ${HOW_MANY[cut] ?? cut} primeros` : ''}`], ...(c.conti && inConti(c.conti, ME) ? [[contiName(c), 'Dieciséis clubes en cuatro grupos. Pasan dos'] as [string, string]] : []), ...(c.local ? [[localName(c, c.div), c.real ? (c.local.grp ? 'Compartida con otra liga: grupos y después el cuadro' : 'Compartida con otra liga, a un solo partido') : isReg(c, c.div) ? 'Con los clubes de tu grupo' : 'Con los clubes de tu división'] as [string, string]] : []), ...(c.inter ? [[interName(c), c.inter.grp ? 'Con clubes de otras ligas: grupos y después el cuadro' : 'Con clubes de otras ligas, a un solo partido'] as [string, string]] : []), ...(c.real ? [] : [[cupName(c), 'Con clubes de todas las divisiones'] as [string, string]]), ...(c.champs ? [[extraName(c), 'Te clasificaste el año pasado'] as [string, string]] : [])];
-    const pide = !!c.dt && c.goals.length > 0;
-    return <Sheet title={`Empieza la temporada ${c.season}`} onClose={onClose}><div className={`${s.stack} ${m.fresh}`}>
+    const pide = !!c.dt && c.goals.length > 0, [hoja, setHoja] = useState('viene');
+    return <Sheet wide title={`Empieza la temporada ${c.season}`} onClose={onClose}><div className={`${s.stack} ${m.fresh}`}>{c.news.length > 0 && <Solapas label="Qué ver" value={hoja} onChange={setHoja} options={[{ id: 'viene', label: 'Lo que viene' }, { id: 'cambios', label: 'Qué cambió' }]} />}
+        {hoja === 'viene' ? <div className={m.arranque}>
         {was && <p className={s.lead}>{was.move < 0 ? 'Ascendiste: ' : was.move > 0 ? 'Descendiste: ' : 'Seguís en la misma división: '}este año jugás en {leagueName(c)}.</p>}
         {pide && <div><h3>Lo que pide la jefatura</h3><ul className={m.people}>{c.goals.map((g, i) => <li key={g.kind}><span>{goalText(g, c.sport)}</span>{i === 0 && <b>Lo principal</b>}</li>)}</ul></div>}
-        <ul className={m.people} aria-label="Lo que jugás este año">{list.map(([t, q]) => <li key={t}><span>{t}<small>{q}</small></span></li>)}</ul>
+        <div><h3>Lo que jugás</h3><ul className={m.people} aria-label="Lo que jugás este año">{list.map(([t, q]) => <li key={t}><span>{t}<small>{q}</small></span></li>)}</ul></div></div>
+            : <><Cambios c={c} /><ul className={s.news}>{c.news.map((q, i) => <li key={i}>{q}</li>)}</ul></>}
         <button type="button" className={s.go} onClick={onClose}>Empezar</button>
-        <Cambios c={c} />
-        {c.news.length > 0 && <div><h3>Qué cambió</h3><ul className={s.news}>{c.news.map((q, i) => <li key={i}>{q}</li>)}</ul></div>}
         </div></Sheet>;
 }
 /** Otro club salió campeón: un aviso corto. */

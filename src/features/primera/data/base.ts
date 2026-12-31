@@ -16,7 +16,7 @@ import { seNombra, type Nombres } from './nombres.ts';
 export const FORMATO_BASE = 'g22-primera-base';
 /** Topes: el archivo tiene que entrar en el celular junto con las partidas. */
 export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 92, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
-const MAX_PLANTEL = 45, MAX_LIGA = 20;
+const MAX_PLANTEL = 45, MAX_LIGA = 30;
 /** Lo más que se le descuenta a un club. */
 export const MAX_MENOS = 30;
 
@@ -24,7 +24,7 @@ export const MAX_MENOS = 30;
 export interface Armado { edits: Club[]; teams: Club[]; divisions: OwnDivision[] }
 export interface Base extends Armado { nombre: string; sport: Sport; /** Un torneo suelto, sin jugar. */ torneo?: Molde; /** El jugador que se comparte: viaja con su club. */ foco?: string; /** Un complemento de nombres: cómo se llama cada club. Va solo. */ nombres?: Nombres; /** Con ellos, cómo se lee cada jugador de los planteles. */ jugadores?: Apodos }
 /** Lo que se comparte de a uno. */
-export type Clase = 'club' | 'jugador' | 'division' | 'torneo' | 'nombres';
+export type Clase = 'club' | 'jugador' | 'division' | 'formato' | 'torneo' | 'nombres';
 /** Lo que se muestra antes de bajarla. */
 export interface Cuenta { /** Si es una cosa sola. Sin esto, es una base entera. */ clase?: Clase; /** El que se comparte solo. */ jugador?: { pos: Pos; v: number }; /** Cuántos juegan esa división o ese torneo. */ equipos?: number; clubes?: number; nuevos?: number; divisiones?: number; jugadores?: number; logos?: number; nombres?: number; /** Los nombres: en la lista se busca por ellos. */ muestra: string[]; /** Para dibujar sus escudos. */ caras?: { name: string; kit: Kit }[] }
 /** La que está puesta: de qué partes se compone y lo que había antes en su lugar. */
@@ -83,7 +83,7 @@ const readCup = (q: Raw, league: (v: unknown) => string, there: (v: string) => b
 const pick = (v: unknown, l: number[]) => Number(one(String(v), l.map(String)));
 function readFmt(q: Raw, clubs: string[], league: (v: unknown) => string, there: (v: string) => boolean): { fmt?: Fmt } {
     const f: Fmt = some<Fmt>(q, {
-        laps: (v) => one(String(v), ['1', '2']) === '2' ? 2 : 1, cut: (v) => one(String(v), ['0', '2', '4', '6', '8']) && Number(v),
+        laps: (v) => one(String(v), ['1', '2']) === '2' ? 2 : 1, cut: (v) => one(String(v), ['0', '2', '4', '6', '8', '16']) && Number(v), dos: (v) => v === true,
         conf: (v) => { const c = obj(v), of = list(c.of, 8).map((z) => list(z, MAX_GRUPOS).map((x) => id(x, /^[\w-]{1,90}$/)).filter((x) => clubs.includes(x))), names = list(c.names, 8).map((t) => text(t, 40)), all = of.flat(); if (of.length < 2 || names.length !== of.length || new Set(all).size !== all.length) throw new Mal('conferencias'); return { names, of, cross: Math.round(num(c.cross, 0, MAX_LIGA)), ...some<Pick<Conf, 'mode'>>(c, { mode: (v) => one(v, ['general', 'grupos'] as const) }) }; },
         menos: (v) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => clubs.includes(k)).map(([k, n]) => [k, Math.round(num(n, 1, MAX_MENOS))])),
         mas: (v) => Math.round(num(v, -10, 20)), top: (v) => Math.round(num(v, 2, MAX_LIGA)), sube: (v) => one(v, ['tabla', 'directo', 'espera'] as const),
@@ -134,11 +134,14 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
 /* ---------- armar ---------- */
 /** Lo que se publica: todo lo armado o una cosa sola. */
 export type Pieza = Armado & Pick<Base, 'torneo' | 'foco' | 'nombres' | 'jugadores'>;
+/** Una pirámide entera y propia: una sola arriba, y todas las demás ascienden a otra de ahí. No toca ninguna liga del juego. */
+export const esFormato = (d: OwnDivision[]) => d.length > 1 && d.every((x) => isOwn(x.id) && (x.up === null || d.some((y) => y.id === x.up && y !== x))) && d.filter((x) => !x.up).length === 1;
 /** Qué es, por lo que trae: nadie lo declara. Undefined: una base entera. */
 export function claseDe(b: Pieza): Clase | undefined {
     const all = [...b.teams, ...b.edits], d = b.divisions;
     if (b.nombres) return 'nombres'; if (b.torneo) return 'torneo'; if (b.foco) return 'jugador'; if (!d.length) return all.length === 1 ? 'club' : undefined;
-    return d.length === 1 && all.every((c) => d[0].clubs.includes(c.id)) ? 'division' : undefined;
+    if (!all.every((c) => d.some((x) => x.clubs.includes(c.id)))) return undefined;
+    return d.length === 1 ? 'division' : esFormato(d) ? 'formato' : undefined;
 }
 /** El archivo con lo armado a mano. */
 export const armarBase = (sport: Sport, nombre: string, q: Pieza): string => JSON.stringify({ formato: FORMATO_BASE, version: 1, nombre, sport, edits: q.edits, teams: q.teams, divisions: q.divisions, torneo: q.torneo, foco: q.foco, nombres: q.nombres, jugadores: q.jugadores });
@@ -156,6 +159,7 @@ export function contar(b: Pieza, sport: Sport = 'rugby'): Cuenta {
     if (p) return { clase, jugador: { pos: p.pos, v: ovr(p) }, muestra: [`${p.first} ${p.last}`.trim(), all[0].name], caras: caras(all) };
     if (b.torneo) return { clase, equipos: b.torneo.teams.length, clubes: b.edits.length, nuevos: b.teams.length, muestra: [b.torneo.name, ...b.torneo.teams.map((t) => t.name)], caras: b.torneo.teams.slice(0, 3).map((t) => ({ name: t.name, kit: t.kit })) };
     if (clase === 'division') { const l = b.divisions[0].clubs.flatMap((x) => all.find((q) => q.id === x) ?? originalClub(sport, x) ?? []); return { clase, equipos: l.length, clubes: b.edits.length, nuevos: b.teams.length, muestra: [b.divisions[0].name, ...l.map((x) => x.name)], caras: caras(l) }; }
+    if (clase === 'formato') { const top = b.divisions.find((d) => !d.up)!, l = [...new Set(b.divisions.flatMap((d) => d.clubs))], arriba = top.clubs.flatMap((x) => all.find((q) => q.id === x) ?? originalClub(sport, x) ?? []); return { clase, equipos: l.length, divisiones: b.divisions.length, clubes: b.edits.length, nuevos: b.teams.length, muestra: b.divisions.map((d) => d.name), caras: caras(arriba) }; }
     return { ...(clase ? { clase } : {}), clubes: b.edits.length, nuevos: b.teams.length, divisiones: b.divisions.length, jugadores: all.reduce((n, c) => n + (c.squad?.length ?? 0), 0), muestra: [...all.map((c) => c.name), ...b.divisions.map((d) => d.name)].slice(0, MAX_CLUBES + MAX_DIVISIONES), caras: all.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit })) };
 }
 

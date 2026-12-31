@@ -42,7 +42,7 @@
 
 /* Opciones */
 .radio > span { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; opacity: .75; }
-.radio > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.radio > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .radio button { min-height: 44px; padding: 0 13px; font-weight: 700; background: var(--card); border: 2px solid transparent; border-radius: 7px; }
 .page .radio button[aria-checked='true'] { background: var(--turf); color: #fff; }
 
@@ -122,7 +122,9 @@
 .page .alt:disabled { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--dim); cursor: default; }
 .page .danger { background: #b3202c; border-color: #b3202c; color: #fff; }
 .warn { margin: 0; padding: 10px 12px; font-weight: 600; background: var(--me); border-left: 4px solid var(--gold); border-radius: 7px; }
-.note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--dim); }
+.note { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--dim); text-wrap: pretty; }
+.cols > div > h3 { margin: 0 0 10px; font-size: 20px; font-weight: 800; line-height: 1.15; } .cols > div > h3 + .note { margin: 0 0 12px; }
+.actions .erase { min-height: 44px; padding: 0 16px; font-weight: 700; color: var(--bad); background: none; border: 2px solid var(--line); border-radius: 8px; }
 .news { margin: 0; padding-left: 18px; line-height: 1.55; }
 .results { list-style: none; margin: 0; padding: 0; }
 .results li { display: grid; padding-block: 4px; line-height: 1.2; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; min-height: 38px; border-top: 1px solid var(--line); }
@@ -148,6 +150,11 @@
 .table .ahead { width: calc(var(--row) * 1.9); } .ahead > span { height: calc(var(--row) - 1px); display: grid; place-items: center; } .ahead canvas { width: calc(var(--row) * .82) !important; height: calc(var(--row) * .82) !important; }
 .table .last { width: 74px; } @container (min-width: 1000px) and (min-height: 560px) { .table { font-size: clamp(11.5px, calc(var(--row) * .46), 20px); } .table .last { width: 104px; } .last i { width: 13px !important; height: 13px !important; } } .last > span { display: flex; justify-content: flex-end; gap: 4px; padding-right: 6px; } .last i { width: 9px; height: 9px; background: var(--mid); border-radius: 50%; } .last i[data-w='G'] { background: var(--ok); } .last i[data-w='P'] { background: var(--bad); }
 /* Los colores, al costado de la tabla: adentro, los textos largos estiraban las filas. Parado, abajo. */
+.cabe[data-dos] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; overflow: hidden auto; } .cabe[data-dos] .table { table-layout: fixed; font-size: clamp(12px, calc(var(--row) * .7), 17px); } .cabe[data-dos] .table :is(td, th) { padding-inline: 2px; } .cabe[data-dos] .table :is(td, th):first-child { width: 32px; } .cabe[data-dos] .table :is(td, th):nth-child(2) { width: calc(var(--row) * 1.2); } .cabe[data-dos] .table [data-chica] { width: 34px; } .cabe[data-dos] .table :is(td, th):last-child { width: 38px; } .cabe[data-dos] .table :is(tbody th, thead th:nth-child(3)) { padding-left: 6px; overflow: hidden; text-overflow: ellipsis; } .cabe[data-dos] .table td:first-child > i { width: auto; height: calc(var(--row) - 3px); border: 0; border-radius: 4px; color: var(--ink); } .cabe[data-dos] .table tr[data-me] td:first-child > i { color: #14201b; } .cabe[data-dos] thead th { position: sticky; top: 0; z-index: 1; background: var(--card); } .cabe[data-dos] .table { overflow: visible; } .cabe[data-dos] .name { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Con dos columnas, los colores van abajo y los nombres ganan ese ancho. */
+@container (min-height: 370px) { .fit[data-dos] { flex-direction: column; gap: 6px; } .fit[data-dos] > .zonas { width: auto; flex-direction: row; flex-wrap: wrap; } .fit[data-dos] > .zonas li[data-zone] { padding: 3px 10px; } }
+@container (max-width: 480px) { .cabe[data-dos] .table [data-chica] { display: none; } }
+.cabe[data-larga] { overflow: hidden auto; overscroll-behavior: contain; border-radius: 12px; } .cabe[data-larga] .table { --row: 25px; font-size: 14px; overflow: visible; } .cabe[data-larga] thead th { position: sticky; top: 0; z-index: 1; background: var(--card); box-shadow: 0 1px 0 var(--line); }
 .zonas { flex: none; width: 132px; max-height: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; overflow: auto; font-size: 12.5px; line-height: 1.2; }
 .zonas li { --z: transparent; padding: 0 8px; color: var(--dim); } .zonas li[data-zone] { display: grid; gap: 2px; padding: 5px 8px; font-weight: 700; color: var(--z); background: var(--card); box-shadow: inset 3px 0 0 var(--z); border-radius: 4px 8px 8px 4px; }
 @container (min-width: 1000px) { .fit > .zonas { width: 190px; font-size: 14px; } }
@@ -242,12 +249,16 @@
 /* Armado de copas, circuito y ligas: la pantalla entra entera. A la izquierda las opciones, a la derecha la lista, que es lo único que se desliza. */
 @container (min-width: 621px) {
     .quick { height: 100cqh; min-height: 0; box-sizing: border-box; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 10px; padding-top: max(10px, var(--st)); padding-bottom: 0; }
+    .quick ul[aria-label='Clubes'] span, .quick ul:not([aria-label]) span { font-size: 15px; line-height: 1.1; }
     .quick .setup { grid-row: 2; min-height: 0; overflow: auto; } .quick .dock { grid-row: 3; align-self: end; position: static; padding-top: 0; }
     .quick .picker { grid-row: 2 / 4; padding-bottom: max(12px, var(--sb)); box-sizing: border-box; } .quick .picker ul { flex: 1; min-height: 0; max-height: none; }
 }
 .bar > nav, .bar > button + h2 + * { margin-left: auto; }
 /* Un doble toque no selecciona el texto de los botones. */
 .page button { user-select: none; -webkit-user-select: none; }
+/* Pantalla muy baja: el rótulo al costado y sin aclaraciones, para que entre todo sin deslizar. */
+@container (max-height: 420px) { .quick .setup > .note:last-child:not(:nth-child(-n + 3)) { display: none; } }
+@container (max-height: 350px) { .quick .setup { gap: 6px; } .quick .setup .radio > div { flex-wrap: nowrap; } .quick .setup .radio button { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 1.1; } .quick .setup > .note { display: none; } .quick .setup > div:has(> span + div) { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; } .quick .setup > div > span { margin: 0; } .quick .setup .actions { gap: 6px; } .quick .setup .actions button { padding: 0 10px; font-size: 14px; } }
 @container (max-width: 620px) { .quick { min-height: 0; } .bar { flex-wrap: wrap; } }
 /* Todo botón responde apenas se lo aprieta. Los del partido tienen lo suyo. */
 .page button:not([data-phase] *) { transition: scale .1s ease-out, transform .16s ease-out; }

@@ -4,7 +4,7 @@
 import { SIDEWAYS } from './entrada';
 import { sheetOf, tallySide } from '@/features/primera/season/scorers';
 import { tono, type Zone } from '@/features/primera/season/zones';
-import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode, useState } from 'react';
 import { conDibujo, dibujo, PATTERNS, tercero, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
 import { difficultiesOf, type Difficulty } from '@/features/primera/match/core';
@@ -196,21 +196,28 @@ const zoneLines = (label: string) => {
     const l = label.split(' · '), i = l.findIndex((q) => q.startsWith('Torneo del Interior')), one = i >= 0 && !!l[i + 1] && !l[i + 1].includes(':');
     return (one ? [...l.slice(0, i), `${l[i]} · ${l[i + 1]}`, ...l.slice(i + 2)] : l).map((q) => (l.length > 2 || one ? q.replace('Torneo del Interior', 'TDI') : q));
 };
+/** El alto mínimo de un renglón para que se lea. */
+const FILA_MINIMA = 15;
 const FORM = { G: 'ganado', E: 'empatado', P: 'perdido' };
 /** Con quién juega un equipo en una fecha. */
 export const rivalIn = (round: [string, string][] | undefined, id: string) => { const g = round?.find((q) => q.includes(id)); return g && (g[0] === id ? g[1] : g[0]) || undefined; };
 export function Table({ sport, rows, name, kit, mine, zone, next, group, onTeam }: { /** En qué conferencia está. */ group?: (id: string) => string; /** Abre la ficha de un equipo. */ onTeam?: (id: string) => void; sport: Sport; rows: Row[]; name: (id: string) => string; kit: (id: string) => Kit; mine: string[]; /** Contra quién juega la fecha que viene. */ next?: (id: string) => string | undefined; /** Qué se juega en ese puesto. */ zone: (r: Row, i: number) => Zone | null }) {
     const cols = ['PJ', 'G', 'E', 'P', ...(sport === 'rugby' ? ['PF', 'PC'] : ['GF', 'GC']), 'Dif', ...(sport === 'rugby' ? ['Bon'] : []), 'Pts'], groups: { z: Zone | null; list: { r: Row; i: number }[] }[] = [];
     const rivalOf = (id?: string) => id && <span title={name(id)}><Crest id={id} name={name(id)} kit={kit(id)} size={40} /><span className={s.sr}>{name(id)}</span></span>;
-    rows.forEach((r, i) => { const z = zone(r, i), last = groups.at(-1); if (last && last.z?.label === z?.label) last.list.push({ r, i }); else groups.push({ z, list: [{ r, i }] }); });
-    const zs = groups.flatMap((g) => g.z ?? []), tags = zs.length > 0, form = rows.some((r) => r.form.length), ahead = !!next && rows.some((r) => next(r.id));
-    return <div className={s.fit}><div className={s.cabe} style={{ '--n': rows.length + 1, '--z': groups.length } as CSSProperties}><table className={s.table}>
-        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}><span translate="no">{letra(q)}</span></abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}</tr></thead>
-        {groups.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z ? tono(z, zs) : undefined}>
+    // Siempre todo a la vista, sin tocar nada. La que no entra legible y es larga va en dos columnas, con los datos que importan. Donde ni así entra, se desliza adentro con el encabezado fijo y abre con el equipo propio a la vista. En una hoja se desliza la hoja.
+    const caja = useRef<HTMLDivElement>(null), [{ alto, ancho }, setMide] = useState({ alto: 0, ancho: 0 }), larga = alto > 0 && (alto - 12) / (rows.length + 1) < FILA_MINIMA, dos = larga && rows.length > 16 && ancho >= 380, mitad = dos ? Math.ceil(rows.length / 2) : rows.length;
+    useEffect(() => { const el = caja.current; if (!el || el.closest('[role="dialog"]')) return; const ro = new ResizeObserver(() => setMide((q) => (q.alto === el.clientHeight && q.ancho === el.clientWidth ? q : { alto: el.clientHeight, ancho: el.clientWidth }))); ro.observe(el); return () => ro.disconnect(); }, []);
+    useEffect(() => { const el = caja.current, yo = larga && !dos ? el?.querySelector('tr[data-me]') : null; if (el && yo) el.scrollTop += yo.getBoundingClientRect().top - el.getBoundingClientRect().top - el.clientHeight / 2; }, [larga, dos]);
+    rows.forEach((r, i) => { const z = zone(r, i), last = groups.at(-1); if (last && last.z?.label === z?.label && i !== mitad) last.list.push({ r, i }); else groups.push({ z, list: [{ r, i }] }); });
+    const zs = rows.map(zone).filter((z, i, l): z is Zone => !!z && l.findIndex((q) => q?.label === z.label) === i), tags = zs.length > 0, form = !dos && rows.some((r) => r.form.length), ahead = !dos && !!next && rows.some((r) => next(r.id));
+    const parte = (l: typeof groups) => <table className={s.table}>
+        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{(dos ? ['PJ', 'Dif', 'Pts'] : cols).map((q) => <th key={q} scope="col" data-chica={dos && q !== 'Pts' ? q : undefined}><abbr title={LONG[q]}><span translate="no">{letra(q)}</span></abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}</tr></thead>
+        {l.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z ? tono(z, zs) : undefined}>
             {list.map(({ r, i }) => <tr key={r.id} data-me={mine.includes(r.id) || undefined} data-tap={onTeam ? true : undefined} onClick={onTeam && (() => onTeam(r.id))}>
-                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName>{group && <small className={s.conf}>{group(r.id)}</small>}{r.menos && <small className={s.menos}>{`−${r.menos} puntos`}</small>}</th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}</tr>)}
+                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName>{group && <small className={s.conf}>{group(r.id)}</small>}{r.menos && <small className={s.menos}>{`−${r.menos} puntos`}</small>}</th>{dos ? <><td data-chica="PJ">{r.pj}</td><td data-chica="Dif">{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td></> : <><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}</>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}</tr>)}
         </tbody>)}
-    </table></div>{tags && <Zonas l={zs} />}</div>;
+    </table>;
+    return <div className={s.fit} data-dos={dos || undefined}><div ref={caja} className={s.cabe} data-larga={(larga && !dos) || undefined} data-dos={dos || undefined} style={{ '--n': mitad + 1, '--z': dos ? Math.ceil(groups.length / 2) : groups.length } as CSSProperties}>{dos ? <>{parte(groups.filter((q) => q.list[0].i < mitad))}{parte(groups.filter((q) => q.list[0].i >= mitad))}</> : parte(groups)}</div>{tags && <Zonas l={zs} />}</div>;
 }
 /** Qué se juega cada color, al costado: adentro de la tabla, los textos largos estiraban las filas. Lo que se repite va una vez, al final. */
 function Zonas({ l }: { l: Zone[] }) {

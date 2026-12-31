@@ -22,7 +22,7 @@ export function tono(z: Zone, all: Zone[]): Tono {
 export function titleZone(cut: number, i: number): Zone | null {
     if (i >= cut) return null;
     if (cut === 6) return i < 2 ? { kind: 'playoff', label: 'Playoffs: directo a la semifinal' } : { kind: 'playoff2', label: 'Playoffs: cuartos de final' };
-    return { kind: 'playoff', label: cut === 2 ? 'Playoffs: final' : cut === 4 ? 'Playoffs: semifinal' : 'Playoffs: cuartos de final' };
+    return { kind: 'playoff', label: cut === 2 ? 'Playoffs: final' : cut === 4 ? 'Playoffs: semifinal' : cut === 16 ? 'Playoffs: octavos de final' : 'Playoffs: cuartos de final' };
 }
 /** Lo que hace falta para saber qué copa da un puesto: los lugares de hoy en las de América y en las abiertas de Europa, y qué se eligió jugar. */
 export interface Places { cupos?: Cupos; euro?: Euro; path?: Path }

@@ -190,7 +190,13 @@ export function drawConf(sport: Sport, ids: string[], n: number, cross: number):
     return { names: of.map((_, i) => `${n > 4 ? 'Grupo' : 'Conferencia'} ${'ABCDEFGH'[i]}`), of, cross };
 }
 /** Cuántas veces se enfrentan todos: ida y vuelta, el doble en las ligas muy chicas, una sola si se eligió la corta. */
-export const laps = (real: Real, n: number, id?: string) => (id && real.fmt?.[id]?.laps) || (n <= 5 ? 4 : n > 10 && real.short ? 1 : 2);
+export const laps = (real: Real, n: number, id?: string) => (id && real.fmt?.[id]?.laps) || (n <= 5 ? 4 : (n > 20 && !!id && !real.fmt?.[id]?.conf) || (n > 10 && real.short) ? 1 : 2);
+/** Si esa división juega Apertura y Clausura. No va con playoffs cruzados ni donde después de la primera rueda siguen algunos. */
+export const conDos = (real: Real, divs: string[][], i: number): boolean => { const f = real.fmt?.[real.tiers[i]?.id]; return !!f?.dos && !real.noa && !f.top && !mixes(real, divs)[i] && ownCut(real, divs, i) > 1; };
+/** Cómo se sube de esa división. Con dos campeones por año, por la tabla anual. */
+export const comoSube = (real: Real, divs: string[][], i: number): Fmt['sube'] => (conDos(real, divs, i) ? 'tabla' : real.fmt?.[real.tiers[i]?.id]?.sube);
+/** La última fecha del Apertura, de `n`. */
+export const mitad = (n: number) => Math.ceil(n / 2);
 
 /** Dos divisiones que cruzaron los playoffs, y cómo terminaron todos los que los jugaron. */
 export interface Mixed { of: [number, number]; order: string[] }

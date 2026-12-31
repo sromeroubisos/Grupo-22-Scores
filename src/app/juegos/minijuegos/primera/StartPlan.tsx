@@ -15,6 +15,7 @@ import { EmblemMark } from './emblem';
 import { cutOf, teamsIn, usual, type Format } from './Format';
 import type { Exigencia } from '@/features/primera/season/jefatura';
 import { Datos } from './Jefatura';
+import { Solapas } from './Medida';
 import { Stepper } from './menu';
 import { Crest, useBack } from './ui';
 import s from './game.module.css';
@@ -36,7 +37,7 @@ export function Plans({ sport, plans, value, onChange }: { sport: Sport; plans: 
         {q.cups.length > 0 && <span className={n.cups}>{q.cups.map((t) => <span key={t}><EmblemMark emblem={emblemOf({ sport, name: t })} size={28} />{t}</span>)}</span>}
     </button></li>)}</ul>;
 }
-export const cutText = (cut: number) => (cut === 8 ? 'Cuartos de final, semifinal y final.' : cut === 6 ? 'Los dos primeros van directo a la semifinal. Del tercero al sexto juegan cuartos de final.' : cut === 4 ? 'Semifinal y final.' : cut === 2 ? 'Los dos primeros juegan la final.' : 'Sin playoffs: es campeón el primero de la tabla.');
+export const cutText = (cut: number) => (cut > 8 ? `Clasifican ${cut}, con octavos, cuartos, semifinal y final.` : cut === 8 ? 'Cuartos de final, semifinal y final.' : cut === 6 ? 'Los dos primeros van directo a la semifinal. Del tercero al sexto juegan cuartos de final.' : cut === 4 ? 'Semifinal y final.' : cut === 2 ? 'Los dos primeros juegan la final.' : 'Sin playoffs: es campeón el primero de la tabla.');
 
 /** Cómo se juega con conferencias, en una frase. */
 export function confText(q: Pick<Conf, 'cross' | 'mode'>, laps: number): string {
@@ -51,22 +52,22 @@ export default function StartPlan({ sport, gender, league, club, fixed, extra = 
     const [path, setPath] = useState<Path | undefined>(plans[0].path), [short, setShort] = useState(ONE_ROUND.includes(league)), [draft, setDraft] = useState(false), [pago, setPago] = useState(''), [when, setWhen] = useState(''), era = eraOf(league, when), [format, setFormat] = useState<Format>({ ...usual(league), past: fixed ? [fixed] : [] });
     const back = !!era && !extra && !era.teams.includes(club.id), teams = era ? era.teams.length + Number(extra || back) : old ? teamsIn(league, format, extra) : l.clubs.length + Number(extra), long = !era && teams > 10, cut = cutOf(format, teams), flip = (id: string) => setFormat({ ...format, past: format.past.includes(id) ? format.past.filter((q) => q !== id) : [...format.past, id] });
     // La liga con el formato cambiado en Crear se juega así.
-    const mix = era ? undefined : crosses(sport).get(league), own = era ? undefined : l.fmt, how = [own?.conf ? confText(own.conf, own.laps ?? 2) : own?.laps ? [own.laps > 1 ? 'Todos contra todos, ida y vuelta.' : (own.mas ?? 0) < 0 ? 'Una sola rueda, sin llegar a jugar con todos.' : 'Todos contra todos, una vez.', (own.mas ?? 0) > 0 ? `Cada club repite ${own.mas} partidos.` : '', own.top ? `Después siguen los ${own.top} primeros, con los puntos que tienen.` : ''].filter(Boolean).join(' ') : '', mix ? `Playoffs cruzados con ${leagueById(sport, mix.with)!.name}: entran ${mix.n} de cada liga.` : own?.cut !== undefined ? (own.sube === 'espera' ? 'El primero es campeón y sube. Los que siguen juegan los playoffs por el otro lugar.' : cutText(own.cut)) : '', l.ac ? 'También hay play-out por un lugar arriba.' : ''].filter(Boolean);
-    const [name, setName] = useState(''), [modo, setModo] = useState<Exigencia>('normal');
+    const mix = era ? undefined : crosses(sport).get(league), own = era ? undefined : l.fmt, how = [own?.conf ? confText(own.conf, own.laps ?? 2) : own?.laps ? [own.laps > 1 ? 'Todos contra todos, ida y vuelta.' : (own.mas ?? 0) < 0 ? 'Una sola rueda, sin llegar a jugar con todos.' : 'Todos contra todos, una vez.', (own.mas ?? 0) > 0 ? (own.mas === 1 ? 'Cada club repite un partido.' : `Cada club repite ${own.mas} partidos.`) : '', own.top ? `Después siguen los ${own.top} primeros, con los puntos que tienen.` : ''].filter(Boolean).join(' ') : '', mix ? `Playoffs cruzados con ${leagueById(sport, mix.with)!.name}: entran ${mix.n} de cada liga.` : own?.cut !== undefined ? (own.sube === 'espera' ? 'El primero es campeón y sube. Los que siguen juegan los playoffs por el otro lugar.' : cutText(own.cut)) : '', l.ac ? 'También hay play-out por un lugar arriba.' : ''].filter(Boolean);
+    const [hoja, setHoja] = useState('vos'), [name, setName] = useState(''), [modo, setModo] = useState<Exigencia>('normal');
     const firma = pago ? pago === 'pro' : ligaConContrato(sport, league, l.clubs);
     useBack(onBack);
-    return <section className={`${s.quick} ${n.alta}`}>
-        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Cómo se juega tu temporada</h2></header>
+    return <section className={`${s.quick} ${n.alta} ${n.plan}`}>
+        <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Cómo se juega</h2><Solapas label="Qué elegir" value={hoja} onChange={setHoja} options={[{ id: 'vos', label: 'Tu cargo' }, { id: 'liga', label: 'La temporada' }]} /></header>
         <div className={s.setup}>
             <div className={n.who}><Crest id={club.id} name={club.name} kit={club.kit} size={52} /><span><strong>{club.name}</strong><small>{l.name}, {teams} equipos</small></span></div>
-            <Datos pro={firma} name={name} modo={modo} onName={setName} onModo={setModo} />
-            {eras.length > 0 && <><Stepper label="Formato de qué año" value={when} onChange={setWhen} options={[{ id: '', label: 'El de hoy' }, ...eras.map((q) => ({ id: q.id, label: eraName(q) }))]} />{era && <p className={s.note}>{eraText(era)}{back && ' Tu club no estaba ese año: entra igual.'}</p>}</>}
+            {hoja === 'vos' && <Datos pro={firma} name={name} modo={modo} onName={setName} onModo={setModo} />}
+            {hoja === 'liga' && <>{eras.length > 0 && <><Stepper label="Formato de qué año" value={when} onChange={setWhen} options={[{ id: '', label: 'El de hoy' }, ...eras.map((q) => ({ id: q.id, label: eraName(q) }))]} />{era && <p className={s.note}>{eraText(era)}{back && ' Tu club no estaba ese año: entra igual.'}</p>}</>}
             {how.length > 0 && <p className={s.note}>{how.map((q, i) => <span key={q}>{i > 0 && ' '}{q}</span>)}</p>}
             {long && !own?.laps && <Stepper label="Temporada" value={short ? 'corta' : 'completa'} onChange={(v) => setShort(v === 'corta')} options={[{ id: 'completa', label: 'Completa, ida y vuelta' }, { id: 'corta', label: 'Corta, una rueda' }]} />}
             {old && !era && !mix && own?.cut === undefined && <><Stepper label="Clasifican a playoffs" value={String(cut)} onChange={(v) => setFormat({ ...format, cut: Number(v) })} options={cuts(teams).map((q) => ({ id: String(q), label: `${q} de ${teams}` }))} /><p className={s.note}>{cutText(cut)}{maxCut(teams) < 8 && ` Con ${teams} equipos pueden clasificar hasta ${maxCut(teams)}.`}</p></>}
             <Stepper label="Tu club es" value={pago} onChange={setPago} options={PAGO} /><p className={s.note}>{firma ? 'Profesional: hay mercado, contratos y ventas.' : 'Amateur: nadie cobra. Se acercan jugadores al club y suben más juveniles.'}</p>
             {drafts && <><Stepper label="Draft al final del año" value={draft ? 'si' : 'no'} onChange={(v) => setDraft(v === 'si')} options={[{ id: 'no', label: 'No' }, { id: 'si', label: 'Sí' }]} /><p className={s.note}>{draft ? `Al terminar la temporada, los equipos eligen por turno a los mejores jóvenes, en ${DRAFT_ROUNDS} vueltas. Arranca el que salió último.` : 'Los planteles cambian solo con fichajes.'}</p></>}
-            {note}
+            {note}</>}
         </div>
         <div className={s.picker} data-tall><div className={n.scroll}>
             {plans.length > 1 && <div><h3>¿Qué copas querés jugar?</h3></div>}

@@ -32,14 +32,14 @@ export interface Far { name: string; zone: string; clubs: string[]; laps?: 1 | 2
 /** Los playoffs cruzados: con qué liga y cuántos entran de cada una. */
 export interface Cruce { with: string; n: number; far?: Far }
 /** El formato de una liga cuando se lo cambia: veces que se enfrentan y cuántos juegan los playoffs (cero, gana la tabla). */
-export interface Fmt { /** Los puntos que se le descuentan a cada club en la tabla. Vale una temporada. */ menos?: Record<string, number>; laps?: 1 | 2; cut?: number; /** Partidos de más o de menos, los que siguen en otra rueda y cómo se sube: ver `Regla`. */ mas?: number; top?: number; sube?: 'tabla' | 'directo' | 'espera'; /** Las conferencias. Null, si se las sacó. */ conf?: Conf | null; /** Los playoffs se juegan con los de otra liga. Null, si se lo sacó. */ cruce?: Cruce | null; /** Cómo se arma el cuadro: por sorteo, cruzando las conferencias o con la final entre las conferencias. Si falta, el mejor contra el peor. */ ko?: KoForm | null; /** Las copas cambiadas dentro de una carrera. Null, si se la sacó. */ cups?: Copas }
+export interface Fmt { /** Los puntos que se le descuentan a cada club en la tabla. Vale una temporada. */ menos?: Record<string, number>; laps?: 1 | 2; cut?: number; /** Apertura y Clausura: el año se parte en dos torneos, cada uno con su tabla, sus playoffs y su campeón. La tabla anual, con todo, es la de los ascensos y los descensos. */ dos?: boolean; /** Partidos de más o de menos, los que siguen en otra rueda y cómo se sube: ver `Regla`. */ mas?: number; top?: number; sube?: 'tabla' | 'directo' | 'espera'; /** Las conferencias. Null, si se las sacó. */ conf?: Conf | null; /** Los playoffs se juegan con los de otra liga. Null, si se lo sacó. */ cruce?: Cruce | null; /** Cómo se arma el cuadro: por sorteo, cruzando las conferencias o con la final entre las conferencias. Si falta, el mejor contra el peor. */ ko?: KoForm | null; /** Las copas cambiadas dentro de una carrera. Null, si se la sacó. */ cups?: Copas }
 export type KoForm = 'sorteo' | 'cruce' | 'conf';
 /** Hasta cuántos entran de cada liga en los playoffs cruzados. */
 export const MAX_CRUCE = 4;
 export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; /** Cuántos más se juegan el lugar en un play-out con los de arriba. Si falta, como venía. */ ac?: number; down: string | null; clubs: string[]; cup?: SharedCup; inter?: SharedCup; fmt?: Fmt }
 /** Hasta cuántos clubes entran en una división: con una sola tabla y con grupos. */
-export const MAX_DIVISION = 20, MAX_GRUPOS = 40;
-export const caben = (f?: Fmt | null) => (f?.conf ? MAX_GRUPOS : MAX_DIVISION);
+export const MAX_TABLA = 30, MAX_GRUPOS = 40;
+export const caben = (f?: Fmt | null) => (f?.conf ? MAX_GRUPOS : MAX_TABLA);
 /** En cuántos grupos se puede partir una división. */
 export const GRUPOS = [2, 3, 4, 5, 6, 8];
 const parse = (rows: string[]): RealLeague[] => rows.map((r) => {
