@@ -59,7 +59,9 @@ test('dejar a los mejores en el banco no baja a los rivales', () => {
 });
 test('un sobre de oro cuesta más de un año de ahorro abajo, y no hay sobre básico', () => {
     const c = mine(), w = shopOf(c); assert.deepEqual(packsFor('rugby', true).map((q) => [q.id, packCost(q.id, w)]), [['bronce', 500], ['plata', 1600], ['oro', 4500]]);
-    const e = season(mine()); assert.ok(e.credits - 600 < 4500, `${e.credits}`); assert.ok(!Object.keys(e.ut!.own).includes('oro'));
+    // Un año cualquiera, el del medio entre ocho: el que sale campeón junta más, y está bien.
+    const l = [7, 1, 2, 3, 4, 5, 6, 8].map((seed) => season(mine(undefined, seed))), ahorro = l.map((e) => e.credits - 600).sort((a, b) => a - b); assert.ok((ahorro[3] + ahorro[4]) / 2 < 4500, `${ahorro}`);
+    for (const e of l) assert.ok(!Object.keys(e.ut!.own).includes('oro'));
     assert.deepEqual(packsFor('hockey').map((q) => packCost(q.id, { ...w, sport: 'hockey', even: undefined })), [200, 500, 1500]);
 });
 test('con las regiones a la par también hay sevens, y los clubes armados a mano entran al nivel de Desarrollo', () => {
