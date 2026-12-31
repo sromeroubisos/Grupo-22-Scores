@@ -103,3 +103,7 @@ it('una liga del juego cambiada viaja en la base, en su lugar de siempre, y al q
     // Cambiada encima, pasa a ser propia: al quitar la base queda esa sola.
     const otra = { ...on, divisions: [{ ...d, name: 'Tocada' }] }; assert.deepEqual(sacarBase(otra, apropiar(on.base, on, otra), () => false).divisions.map((x) => x.name), ['Tocada']);
 });
+it('la ficha de una base enorme entra en lo que acepta la base de datos', () => {
+    const teams = Array.from({ length: 300 }, (_, i) => ({ ...own('rugby', `propio-g${i}`, `札幌ラグビークラブ ${i}`) })), n = contar({ edits: [], teams, divisions: [] });
+    assert.equal(n.nuevos, 300); assert.ok(n.muestra.length > 60); assert.ok(new TextEncoder().encode(JSON.stringify(n)).length < 5700);
+});

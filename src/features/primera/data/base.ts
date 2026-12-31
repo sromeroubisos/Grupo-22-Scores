@@ -150,7 +150,14 @@ export function loMio(q: Armado, on: Puesta | null | undefined): Armado {
     if (!on) return { edits: q.edits, teams: q.teams, divisions: q.divisions };
     return { edits: [...q.edits.filter((c) => !on.edits.includes(c.id)), ...on.antes], teams: q.teams.filter((c) => !on.teams.includes(c.id)), divisions: [...q.divisions.filter((d) => !on.divisions.includes(d.id)), ...(on.ligas ?? [])] };
 }
+/** Lo que ocupan los nombres en la ficha de una publicación: la base de datos no acepta fichas de más de 6.000 bytes. */
+const MUESTRA = 4500;
+/** La ficha de una publicación: qué trae, con los nombres que entran. */
 export function contar(b: Pieza, sport: Sport = 'rugby'): Cuenta {
+    const q = ficha(b, sport), e = new TextEncoder(); let n = 0;
+    return { ...q, muestra: q.muestra.filter((t) => (n += e.encode(JSON.stringify(t)).length + 2) <= MUESTRA) };
+}
+function ficha(b: Pieza, sport: Sport): Cuenta {
     const all = [...b.teams, ...b.edits], clase = claseDe(b), p = b.foco ? all[0].squad!.find((x) => x.id === b.foco)! : undefined, caras = (l: Club[]) => l.slice(0, 3).map((c) => ({ name: c.name, kit: c.kit }));
     if (b.nombres) {
         const l = Object.entries(b.nombres).flatMap(([id, [name]]) => { const c = originalClub(sport, id); return c ? [{ name, kit: c.kit, level: c.level }] : []; }).sort((x, y) => y.level - x.level);
