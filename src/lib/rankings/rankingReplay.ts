@@ -201,6 +201,34 @@ export function isYouthTournament(input: { ageGrade?: string | null; category?: 
     return YOUTH_LABEL.test(normalizeLabel(input.ageGrade)) || YOUTH_LABEL.test(normalizeLabel(input.category));
 }
 
+/**
+ * El ranking es de rugby de XV y del primer equipo de cada club, nada mas.
+ *
+ * El seven, la reserva y la intermedia se cargan con el id del club mayor, la
+ * categoria "Primera" y el deporte "rugby", asi que lo unico que los delata es
+ * el nombre del torneo o el de la fase (la Copa Santa Fe trae la Primera, la
+ * Reserva y la Pre Reserva en un mismo torneo). Medido el 31/12/2026: entraban
+ * 19 partidos del Circuito Cordoba 7's —dos derrotas de seven le sacaron la
+ * punta a Tala— y mas de 240 de reservas del Litoral y de Santa Fe.
+ */
+const NOT_FIRST_XV_LABEL =
+    /\bsevens?\b|\b7\s*['\u2019\u00b4`]?\s*s\b|\breservas?\b|intermedia|\bpre\s*-?\s*[a-f]\b|\bm\s*-?\s*\d{1,2}\b/;
+
+/** Torneos que no son del primer equipo y cuyo nombre no alcanza para saberlo. */
+const NOT_FIRST_XV_TOURNAMENTS = new Set([
+    // "Primera B - Alto Valle": Neuquen y Marabunta la juegan el mismo dia que
+    // su Primera juega el Patagonico o el Oficial. (La Primera B de la URBA si
+    // es de primeros equipos, por eso no va por nombre.)
+    'primera b - alto valle',
+    'test torneo auto-qa 2026',
+]);
+
+export function isFirstXvCompetition(input: { tournamentName?: string | null; phaseName?: string | null }): boolean {
+    const tournament = normalizeLabel(input.tournamentName);
+    if (NOT_FIRST_XV_TOURNAMENTS.has(tournament)) return false;
+    return !NOT_FIRST_XV_LABEL.test(tournament) && !NOT_FIRST_XV_LABEL.test(normalizeLabel(input.phaseName));
+}
+
 const PHASE_WITHOUT_BONUS = /repechaje|revalida|permanencia|descenso|promocion|reclasificacion|plata|bronce|estimulo|consuelo/;
 const ROUND_WITHOUT_BONUS = /octavos|avos de final|ronda de|tercer|3er|puesto|plata|bronce|estimulo|consuelo/;
 

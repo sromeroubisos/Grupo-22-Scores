@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   computeMatchExchange,
   computeWorldRugbyExchange,
+  isFirstXvCompetition,
   isYouthTournament,
   playoffStageWithBonus,
   rankByRating,
@@ -75,6 +76,33 @@ test('un torneo juvenil no cuenta aunque se haya cargado con el club mayor', () 
   assert.equal(isYouthTournament({ ageGrade: 'Mayores (Adults)', category: 'Profesional' }), false);
   assert.equal(isYouthTournament({ ageGrade: null, category: 'Primera División' }), false);
   assert.equal(isYouthTournament({ ageGrade: null, category: null }), false);
+});
+
+test('solo cuenta el XV de Primera: ni seven, ni reserva, ni intermedia', () => {
+  // Nombres reales de la base, medidos el 31/12/2026.
+  for (const tournamentName of [
+    'Circuito Córdoba 7´s 2026',
+    "Circuito 7's",
+    'Seven de la República',
+    'Torneo Regional del Litoral - Reserva',
+    'Torneo Regional del Litoral "B" - Reserva',
+    'Top 10 A Intermedia',
+    'Torneo Cordobés Preintermedia "B"',
+    'Torneo Regional del Litoral - Pre A',
+    'Torneo Eduardo Barletta M2 (Andina)',
+    'Primera B - Alto Valle',
+  ]) assert.equal(isFirstXvCompetition({ tournamentName }), false, tournamentName);
+
+  // La Copa Santa Fe trae las tres categorias en un mismo torneo.
+  const copa = '2026 Oficial U.R.R. - Copa Santa Fe';
+  assert.equal(isFirstXvCompetition({ tournamentName: copa, phaseName: 'Pre Reserva - TORNEO U.R.R. OFICIAL' }), false);
+  assert.equal(isFirstXvCompetition({ tournamentName: copa, phaseName: 'Playoff Reserva' }), false);
+  assert.equal(isFirstXvCompetition({ tournamentName: copa, phaseName: 'Fase Regular' }), true);
+
+  for (const tournamentName of [
+    'Top 14 de la URBA', 'Primera "B" de la URBA', 'Top 10 del Centro', 'Súper 9 "B"', 'Torneo Regional Del Litoral "B"',
+    'Clasificatorio URF "TOP 5" 2026', 'Regional Centro "A"', 'Nacional de Clubes', null,
+  ]) assert.equal(isFirstXvCompetition({ tournamentName }), true, String(tournamentName));
 });
 
 test('el bonus lo cobra solo el ganador, aparte del intercambio, y el perdedor no pierde nada mas', () => {

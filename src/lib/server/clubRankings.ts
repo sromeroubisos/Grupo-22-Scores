@@ -2,6 +2,7 @@ import { canonicalizeSportId } from '@/lib/clubDerivatives';
 import { normalizeRankingPositionLabels } from '@/lib/rankings/rankingTable';
 import {
     computeMatchExchange,
+    isFirstXvCompetition,
     isYouthTournament,
     rankByRating,
     replaySeason,
@@ -178,6 +179,8 @@ type MatchSnapshot = {
     playoff_stage?: PlayoffStage | null;
     /** El torneo es juvenil (M17, M19...): no cuenta aunque los clubes esten en la tabla. */
     youth_tournament?: boolean;
+    /** false si es seven, reserva o intermedia: no cuenta para el ranking. */
+    first_xv?: boolean;
 };
 
 type ImportRankingEntryInput = {
@@ -467,6 +470,7 @@ function normalizeMatchSnapshot(row: MatchSnapshot | null | undefined): MatchSna
         updated_at: readText(row.updated_at),
         playoff_stage: row.playoff_stage ?? null,
         youth_tournament: row.youth_tournament ?? false,
+        first_xv: row.first_xv ?? true,
     };
 }
 
@@ -585,14 +589,14 @@ async function getTournamentSportMap(
     tournamentIds: string[],
 ) {
     const uniqueTournamentIds = Array.from(new Set(tournamentIds.filter(Boolean)));
-    if (uniqueTournamentIds.length === 0) return new Map<string, { sport: string | null; youth: boolean }>();
+    if (uniqueTournamentIds.length === 0) return new Map<string, { sport: string | null; youth: boolean; name: string | null }>();
 
     const columnVariants = [
-        'id, sport_id, sport, age_grade, category',
-        'id, sport_id, sport',
-        'id, sport_id',
-        'id, sport',
-        'id',
+        'id, name, sport_id, sport, age_grade, category',
+        'id, name, sport_id, sport',
+        'id, name, sport_id',
+        'id, name, sport',
+        'id, name',
     ] as const;
 
     let lastError: unknown = null;
@@ -607,6 +611,7 @@ async function getTournamentSportMap(
             return new Map(
                 ((data || []) as unknown as Array<{
                     id: string;
+                    name?: string | null;
                     sport_id?: string | null;
                     sport?: string | null;
                     age_grade?: string | null;
@@ -615,6 +620,7 @@ async function getTournamentSportMap(
                     .map((row) => [row.id, {
                         sport: canonicalizeSportId(row.sport_id || row.sport || null),
                         youth: isYouthTournament({ ageGrade: row.age_grade, category: row.category }),
+                        name: readText(row.name),
                     }]),
             );
         }
@@ -647,6 +653,7 @@ async function enrichMatchesWithTournamentSport(
                 sport_id: match.sport_id ?? tournament?.sport ?? null,
                 sport: match.sport ?? tournament?.sport ?? null,
                 youth_tournament: tournament?.youth ?? false,
+                first_xv: isFirstXvCompetition({ tournamentName: tournament?.name }),
             } as MatchSnapshot);
         })
         .filter((match): match is MatchSnapshot => Boolean(match));
@@ -666,10 +673,10 @@ const LOOKUP_CHUNK = 100;
  */
 async function enrichMatchesWithPlayoffStage(
     supabase: ReturnType<typeof getAdminClient>,
-    matches: MatchSnapshot[],
+    input: MatchSnapshot[],
 ) {
-    const phaseIds = Array.from(new Set(matches.map((match) => match.phase_id ?? '').filter(Boolean)));
-    if (phaseIds.length === 0) return matches;
+    const phaseIds = Array.from(new Set(input.map((match) => match.phase_id ?? '').filter(Boolean)));
+    if (phaseIds.length === 0) return input;
 
     const phases = new Map<string, { name: string | null; phase_type: string | null }>();
     for (let desde = 0; desde < phaseIds.length; desde += LOOKUP_CHUNK) {
@@ -686,6 +693,13 @@ async function enrichMatchesWithPlayoffStage(
             phases.set(row.id, { name: readText(row.name), phase_type: readText(row.phase_type) });
         }
     }
+
+    // Un torneo puede traer la Primera y la Reserva como fases distintas.
+    const matches = input.map((match) => ({
+        ...match,
+        first_xv: match.first_xv !== false
+            && isFirstXvCompetition({ phaseName: phases.get(match.phase_id ?? '')?.name }),
+    }));
 
     const playoffPhaseIds = [...phases.entries()]
         .filter(([, phase]) => {
@@ -1882,6 +1896,7 @@ function isRankingEligibleForMatch(
     if (!entryMap.has(match.home_club_id) || !entryMap.has(match.away_club_id)) return false;
     if (normalizedSport && matchSport && normalizedSport !== matchSport) return false;
     if (match.youth_tournament) return false;
+    if (match.first_xv === false) return false;
     if (readText(match.status)?.toLowerCase() !== 'final') return false;
     if (!score) return false;
     if (!isSeasonMatch(match, ranking.results_season)) return false;
