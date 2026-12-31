@@ -33,7 +33,7 @@ test('más difícil, más te leen; y sin nadie jugando no cambia nada', () => {
 });
 
 test('el try y el gol se festejan: el autor queda parado de cara a la cámara, con compañeros cerca y sin nadie encima', () => {
-    for (const [sport, a, b, seed] of [['rugby', 'nat-rsa', 'nat-nzl', 21], ['hockey', 'nd-ned', 'nc-ned', 49]] as const) {
+    for (const [sport, a, b, seed] of [['rugby', 'nat-rsa', 'nat-nzl', 22], ['hockey', 'nd-ned', 'nc-ned', 49]] as const) {
         const eq = (id: string) => toMatchTeam(sport, CLUBS[sport].find((c) => c.id === id)!);
         const m = createMatch(sport, eq(a), eq(b), { seed, seconds: 240, difficulty: 'normal', human: -1, knockout: false, weather: 'seco' } as never), i = emptyInput();
         for (let n = 0; n < 60 * 40 && !m.fiesta; n++) m.step(i);

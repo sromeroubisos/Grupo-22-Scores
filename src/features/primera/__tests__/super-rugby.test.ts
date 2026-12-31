@@ -4,7 +4,7 @@ import { leagueById, LEAGUES } from '../data/leagues.ts';
 import { awayWord, findClub, juegaDe, slotsOf, STARTERS } from '../data/model.ts';
 import { squadOf } from '../data/squads.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { advance, clubOf, dayTeam, facing, lent, levelOf, ME, minSquad, newCareer, nextMatch, nextSeason, onPitch, others, simulateMine, sraLeft, teamFor, type Career } from '../season/club.ts';
+import { advance, clubOf, dayTeam, editTour, facing, lent, levelOf, ME, minSquad, newCareer, nextMatch, nextSeason, onPitch, others, simulateMine, sraLeft, teamFor, type Career } from '../season/club.ts';
 import { franchiseOf, SRA, sraRounds } from '../season/super-rugby.ts';
 
 const leagueOfClub = (id: string) => LEAGUES.rugby.find((l) => l.clubs.includes(id))!.id;
@@ -36,15 +36,15 @@ test('mientras se juega el Super Rugby Américas no están en su club, y vuelven
     while (!c.closed) { c = day(c); assert.equal(gone(c).length, 0); } const next = nextSeason(c); assert.ok(gone(next).length > 0, 'el año que viene se van de nuevo'); assert.deepEqual(nextSeason(c), next);
 });
 test('dura la primera mitad del regional en su formato de siempre; las fechas que se agregan se juegan con todos', () => {
-    // El Super Rugby Américas de hoy: catorce fechas y dos de playoffs.
-    assert.equal(sraRounds(16, 26, 26), 13); assert.equal(sraRounds(16, 18, 18), 9); assert.equal(sraRounds(16, 13, 26), 7, 'la temporada corta'); assert.equal(sraRounds(16, 30, 15), 8, 'se le sumó una rueda'); assert.equal(sraRounds(16, 34, 34), 13, 'nunca más fines de semana de los que tiene');
+    // El Super Rugby Américas de hoy: catorce fechas y tres de playoffs, que son de seis.
+    assert.equal(sraRounds(17, 26, 26), 13); assert.equal(sraRounds(17, 18, 18), 9); assert.equal(sraRounds(17, 13, 26), 7, 'la temporada corta'); assert.equal(sraRounds(17, 30, 15), 8, 'se le sumó una rueda'); assert.equal(sraRounds(17, 34, 34), 13, 'nunca más fines de semana de los que tiene');
     assert.equal(sraRounds(30, 26, 26), 26, 'si se duplicara, taparía el año entero');
     const until = (c: Career) => c.cal.slice(0, sraLeft(c)).filter((d) => d.k === 'liga').length, all = (c: Career) => c.cal.filter((d) => d.k === 'liga').length;
     const top = start('ar-club-newman'), short = newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', 'ar-club-newman')! }, from: 'ar-club-newman', league: 'ar-urba-top14', seed: 5, short: true });
     assert.deepEqual([until(top), all(top)], [13, 26]); assert.deepEqual([until(short), all(short)], [7, 13]);
     // La de Entre Ríos es a una rueda: jugada a dos, vuelven en la misma fecha.
     const id = leagueById('rugby', 'ar-litoral-entre-rios')!.clubs[0], er = (one: boolean) => newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', id)! }, from: id, league: 'ar-litoral-entre-rios', seed: 5, short: one });
-    assert.deepEqual([until(er(true)), all(er(true))], [8, 15]); assert.deepEqual([until(er(false)), all(er(false))], [8, 30]);
+    assert.deepEqual([until(er(true)), all(er(true))], [8, 15]); const dos = editTour(er(false), { league: 'ar-litoral-entre-rios', fmt: { laps: 2 }, add: [], out: [] }); assert.deepEqual([until(dos), all(dos)], [8, 30]);
     // En el NOA el año son dos torneos: se pierden el primero y para el Regional ya están.
     let c = start('ar-tucuman-lawn-tennis'); assert.ok(c.real!.noa); assert.ok(gone(c).length > 0); assert.equal(until(c), all(c));
     for (let n = 0; c.real!.noa!.stage === 1 && n < 60; n++) c = day(c); assert.equal(c.real!.noa!.stage, 2); assert.equal(gone(c).length, 0);

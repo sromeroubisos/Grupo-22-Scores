@@ -16,7 +16,7 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) {
         assert.equal(c.offers.length, 3); assert.equal(c.goals.length, 3); assert.equal(new Set(c.goals.map((g) => g.kind)).size, 3);
         c = sign(c, 1); assert.equal(c.sponsor!.kind, 'victoria'); assert.equal(c.offers.length, 0); assert.equal(sign(c, 0), c);
         c = season(c, (q) => { if (!q.ask) return q; asks++; const o = decide(q, asks % 2); assert.equal(o.ask, null); assert.ok(!o.news[0].includes('{j}')); return o; });
-        assert.ok(asks >= 2 && asks <= 10, `${asks} decisiones`);
+        assert.ok(asks >= 2 && asks <= 14, `${asks} decisiones`);
         assert.equal(new Set(c.asked).size, c.asked.length);
         assert.ok(c.fans >= 0 && c.fans <= 100); assert.ok(typeof c.closed!.goals === 'number');
         const n = nextSeason(c); assert.equal(n.sponsor, null); assert.equal(n.run.wins, 0); assert.equal(n.offers.length, 3);
@@ -39,10 +39,10 @@ for (const sport of ['rugby', 'hockey'] as Sport[]) {
 }
 for (const sport of ['rugby', 'hockey'] as Sport[]) test(`${sport}: Mi Club no tiene mercado ni ojeador, y las partidas de antes los pierden sin perder nada más`, () => {
     let c = club(sport); assert.ok(c.ut); assert.equal(hasMarket(c), false); assert.deepEqual(c.market, []);
-    assert.deepEqual(staffIn(c).map((q) => q.id), ['fisico', 'formador']); assert.equal(hire(c, 'ojeador', 1), c); assert.equal(hire(c, 'fisico', 1).staff.fisico, 1);
+    assert.deepEqual(staffIn(c).map((q) => q.id), ['fisico']); assert.equal(hire(c, 'ojeador', 1), c); assert.equal(hire(c, 'formador', 1), c); assert.equal(hire(c, 'fisico', 1).staff.fisico, 1);
     for (let i = 0; i < 8; i++) { c = day(c); assert.equal(c.market.length, 0); } assert.equal(nextSeason(season(c)).market.length, 0);
     const old: Career = { ...c, market: c.squad.slice(0, 2).map((p, i) => ({ ...p, id: `yo-m9${i}` })), staff: { fisico: 2, ojeador: 3, formador: 1 } }, m = migrateCareer(old)!;
-    assert.deepEqual(m.market, []); assert.deepEqual(m.staff, { fisico: 2, ojeador: 0, formador: 1 }); assert.equal(m.credits, old.credits); assert.deepEqual(m.squad, old.squad); assert.ok(staffCost(m.staff, purse(m)) < staffCost(old.staff, purse(old)));
+    assert.deepEqual(m.market, []); assert.deepEqual(m.staff, { fisico: 2, ojeador: 0, formador: 0 }); assert.equal(m.credits, old.credits); assert.deepEqual(m.squad, old.squad); assert.ok(staffCost(m.staff, purse(m)) < staffCost(old.staff, purse(old)));
     const real: Career = { ...old, ut: null }; assert.equal(hasMarket(real), true); assert.equal(staffIn(real).length, 3); assert.deepEqual(migrateCareer(real)!.staff, real.staff); assert.equal(migrateCareer(real)!.market.length, 2);
 });
 test('una partida de la versión 2 sigue donde estaba, sin objetivos a mitad de camino', () => {

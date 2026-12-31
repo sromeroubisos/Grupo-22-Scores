@@ -4,12 +4,13 @@
 import { useState } from 'react';
 import type { Armado } from '@/features/primera/data/base';
 import { conEdad, conHabilidad, conValoracion, creados, enPuesto, MAX, MIN, nuevoJugador, paisDe, ponerJugador, sacarJugador, TOPE } from '@/features/primera/data/creado';
-import { CLUBS, HAIR, lum, nameOf, otroPuesto, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, SKIN, type Club, type Gender, type Player, type Pos, type Sport } from '@/features/primera/data/model';
+import { CLUBS, HAIR, lum, nameOf, ovr, POS_LABEL, POSITIONS, SKILL_KEYS, skillLabel, SKIN, type Club, type Gender, type Player, type Pos, type Sport } from '@/features/primera/data/model';
 import { caraCon, faceOf, lookOf, type Face as Rasgos } from '@/features/primera/data/faces';
 import { countryOf } from '@/features/primera/data/names';
 import Face from './Face';
 import { Arrow, Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import { PlayerCard } from './PackOpening';
+import { EligePuestos } from './Puestos';
 import { TeamPicker } from './QuickMatch';
 import { Crest, Dial, Flag, useBack } from './ui';
 import s from './game.module.css';
@@ -61,8 +62,8 @@ function Ficha({ sport, start, own, onSave, onRemove, onBack }: { sport: Sport; 
                 {part === 'datos' && <>
                     <label>Nombre de pila<input value={p.first} maxLength={18} autoComplete="off" onChange={(e) => setP({ ...p, first: e.target.value })} /></label>
                     <label>Apellido<input value={p.last} maxLength={18} autoComplete="off" onChange={(e) => setP({ ...p, last: e.target.value })} /></label>
-                    <Stepper label="Posición" value={p.pos} onChange={(x) => setP({ ...enPuesto(p, x as Pos), pos2: null })} options={POSITIONS[sport].map((x) => ({ id: x, label: POS_LABEL[x] }))} />
-                    {p.pos !== 'AR' && <Stepper label="También juega de" value={otroPuesto(p) ?? ''} onChange={(x) => setP({ ...p, pos2: (x || null) as Pos | null })} options={[{ id: '', label: 'Ningún otro puesto' }, ...POSITIONS[sport].filter((x) => x !== p.pos && x !== 'AR').map((x) => ({ id: x, label: POS_LABEL[x] }))]} />}
+                    <Stepper label="Posición" value={p.pos} onChange={(x) => setP({ ...enPuesto(p, x as Pos), pos2: null, pos3: null })} options={POSITIONS[sport].map((x) => ({ id: x, label: POS_LABEL[x] }))} />
+                    <EligePuestos p={p} onSet={(q) => setP({ ...p, ...q })} />
                     <div className={c.elige}><span>Club</span><button type="button" onClick={() => setPick('club')}><Crest id={club.id} name={club.name} kit={club.kit} size={30} /><span>{club.name}</span><Arrow /></button></div>
                     <Dial label={`Edad: ${p.age}`} min={17} max={40} step={1} value={p.age} lo="17" hi="40" onChange={(x) => setP(conEdad(p, x))} />
                     <div className={c.elige}><span>País</span><button type="button" onClick={() => setPick('pais')}>{nation && <Flag id={nation.id} h={20} />}<span>{nation?.name ?? 'Argentina'}</span><Arrow /></button></div>

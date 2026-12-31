@@ -26,7 +26,7 @@ export default function FiguraClub({ c, onChange, onBack }: { c: Career; onChang
         return <section className={f.page}>
             {bar}
             <div className={f.pair}><Carta c={c} p={now} w="var(--ancho)" /><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 24h34M27 10l14 14-14 14" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /></svg><div className={f.nueva}><Carta c={c} p={next} w="var(--ancho)" /></div>
-                <div className={f.side} role="status"><strong>{nameOf(now)} cumplió los tres objetivos.</strong><p>Pasa de {v} a {to} de valoración.</p><p>Su techo pasa de {see(now.pot)} a {see(next.pot)}.</p>{pay.plays > was.plays && <p>Va a cobrar {pay.plays} por partido. Hoy cobra {was.plays}.</p>}<p>Con esta carta no se vende.</p></div></div>
+                <div className={f.side} role="status"><strong>{nameOf(now)} cumplió los tres objetivos.</strong><p>Pasa de {v} a {to} de valoración.</p>{!c.ut && <p>Su techo pasa de {see(now.pot)} a {see(next.pot)}.</p>}{!c.ut && pay.plays > was.plays && <p>Va a cobrar {pay.plays} por partido. Hoy cobra {was.plays}.</p>}<p>Con esta carta no se vende.</p></div></div>
             <div className={f.foot}><button type="button" className={s.go} onClick={() => onChange(giveFigura(c))}>Darle su carta</button></div>
         </section>;
     }

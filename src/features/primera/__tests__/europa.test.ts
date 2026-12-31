@@ -93,8 +93,8 @@ test('los equipos de antes que se suman no le ganan a los de hoy', () => {
     assert.ok(lv('club-olimpia-lions') < lv('club-yacare-xv') - 6); assert.ok(lv('club-jaguares-xv') >= Math.max(...now));
 });
 test('el formato se cambia: enseguida si no se jugó nada, y si no, el año que viene', () => {
-    const c = start('uy-primera', 'liga'), was = shapeOfTour(c), own = leagueById('rugby', 'uy-primera')!.clubs, gone = own.find((id) => leagueOf(c).includes(id))!; assert.ok(canEdit(c)); assert.equal(rounds(c).length, 26);
-    const e = { league: 'uy-primera', fmt: { laps: 1 as const, cut: 8 }, add: ['club-olimpia-lions'], out: [gone] }, now = editTour(c, e);
+    const c = start('uy-primera', 'liga'), was = shapeOfTour(c), own = leagueById('rugby', 'uy-primera')!.clubs, gone = own.find((id) => leagueOf(c).includes(id))!; assert.ok(canEdit(c)); assert.equal(rounds(c).length, 20, 'una rueda y siete que siguen');
+    const e = { league: 'uy-primera', fmt: { laps: 1 as const, top: undefined, cut: 8 }, add: ['club-olimpia-lions'], out: [gone] }, now = editTour(c, e);
     assert.equal(rounds(now).length, 13); assert.equal(titleCut(now), 8); assert.ok(leagueOf(now).includes('club-olimpia-lions') && !leagueOf(now).includes(gone)); assert.equal(now.real!.edit, undefined); assert.equal(now.cal.filter((d) => d.k === 'copa').length, 3); assert.equal(now.sponsor, c.sponsor);
     assert.equal(season(now, () => true).closed!.cup, 'Campeón');
     // Con una fecha jugada espera al año que viene, y se puede arrepentir.

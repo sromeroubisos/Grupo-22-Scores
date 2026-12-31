@@ -12,8 +12,8 @@ export interface Premios { mvp: Premiado; gol?: Premiado; tac?: Premiado; rev?: 
 
 /** Lo que aportó en un partido, en una sola cuenta. Se compara siempre contra los de su puesto. */
 export const aporte = (sport: Sport, q: Linea) => (sport === 'rugby'
-    ? q.n * 4 + Math.max(0, q.pts - q.n * 5) * 0.25 + q.tackles + q.metros * 0.06 + q.quiebres * 1.5 + q.robos * 3 + q.pases * 0.15 - q.errados * 0.7 - q.perdidas - q.penales * 1.2
-    : q.n * 5 + q.robos * 1.2 + q.quiebres + q.metros * 0.04 + q.pases * 0.15 + q.tackles - q.perdidas * 0.5 - q.penales * 0.6) / Math.max(1, q.in);
+    ? q.n * 4 + Math.max(0, q.pts - q.n * 5) * 0.25 + q.asistencias * 3 - (q.tiros - q.palos) * 0.6 + q.tackles + q.metros * 0.06 + q.quiebres * 1.5 + q.robos * 3 + q.pases * 0.15 - q.errados * 0.7 - q.perdidas - q.penales * 1.2
+    : q.n * 5 + q.asistencias * 3 + q.robos * 1.2 + q.quiebres + q.metros * 0.04 + q.pases * 0.15 + q.tackles - q.perdidas * 0.5 - q.penales * 0.6) / Math.max(1, q.in);
 /** Cuánto pesa haber terminado arriba, y cuántos puntos de valoración hacen lo mismo que destacarse. */
 const TABLA = 1, VALOR = 12;
 /** Hasta qué edad puede ser revelación. */

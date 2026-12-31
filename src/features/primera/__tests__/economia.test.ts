@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findClub, ovr, STARTERS, type Gender, type Sport } from '../data/model.ts';
-import { price, salePrice } from '../season/carta.ts';
+import { cartaSale, price } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
 import {
     advance, answer, bills, CAP_GAMES, cheer, FACILITIES, freshCards, keepCards, matchCost, MAX_LEVEL, migrateCareer, newCareer, nextMatch, nextSeason, nextStep, openPack, purse, renewCost, RESERVE, salaryOf, saleValue, shopOf, simulateMine,
@@ -19,6 +19,8 @@ const year = (c: Career): Career => { for (let i = 0; i < 90 && !c.closed; i++) 
 /** Todos con esa habilidad. */
 const all = (c: Career, v: number): Career => ({ ...c, squad: c.squad.map((p) => ({ ...p, sk: Object.fromEntries(Object.keys(p.sk).map((k) => [k, v])) as typeof p.sk, pot: Math.max(p.pot, v) })) });
 const both = ['rugby', 'hockey'] as const;
+/** La misma partida, como en Modo carrera: ahí sí hay sueldos y dirigencia que gasta. */
+const carrera = (sport: Sport = 'rugby', seed = 3): Career => ({ ...mine(sport, seed), ut: null });
 
 test('las obras y las instalaciones cuestan lo mismo en fechas de ingresos, en cualquier división', () => {
     const low = mine(), top = { ...low, div: 0 }; assert.ok(purse(top) > purse(low) * 1.5);
@@ -32,7 +34,7 @@ test('las obras y las instalaciones cuestan lo mismo en fechas de ingresos, en c
 });
 test('los sueldos tienen un tope: ni con un plantel de figuras se funde el club', () => {
     for (const sport of both) {
-        const c = mine(sport), stars = all(c, 97); assert.ok(wages(c) < purse(c) * WAGE_CAP); assert.equal(wages(stars), Math.round(purse(c) * WAGE_CAP));
+        const c = carrera(sport), stars = all(c, 97); assert.equal(wages(mine(sport)), 0); assert.ok(wages(c) < purse(c) * WAGE_CAP); assert.equal(wages(stars), Math.round(purse(c) * WAGE_CAP));
         // Con lo básico, perder también deja algo.
         assert.ok(bills(stars) < purse(c) * 1.05, `${bills(stars)} de ${purse(c)}`); assert.ok(takings(stars) > bills(stars));
         const w = salaryOf(c, c.squad[0]); assert.ok(w.plays > w.rests && w.rests >= 1 && w.plays < purse(c) * WAGE_CAP);
@@ -55,7 +57,7 @@ test('un repetido se vende rápido a precio de sobre', () => {
     for (let seed = 1; seed < 40 && seen < 3; seed++) {
         let c: Career = { ...mine('rugby', seed), credits: 1e6 }; for (let i = 0; i < 4; i++) c = keepCards(openPack(c, 'plata'));
         const q = c.tr?.list.find((x) => x.rep); if (!q) continue; seen++;
-        assert.ok(q.cap! > 0 && quickValue(q) <= q.cap!); assert.equal(quickSale(c, q.p.id).credits, c.credits + quickValue(q)); assert.equal(quickValue({ p: q.p }), saleValue(q.p)); assert.ok(sound(c));
+        assert.ok(q.cap! > 0 && quickValue(q) <= q.cap!); assert.equal(quickSale(c, q.p.id).credits, c.credits + quickValue(q)); assert.equal(quickValue({ p: q.p }), saleValue(q.p, undefined, true)); assert.ok(sound(c));
     }
     assert.ok(seen > 0);
 });
@@ -63,9 +65,9 @@ test('del sobre se puede mandar a uno a la lista de traspasos: no pasa por el pl
     for (const sport of both) {
         const o = openPack({ ...mine(sport), credits: 1e6 }, 'plata'), l = freshCards(o), p = l[0], pay = cardSale('plata', p, shopOf(o)), n = listCard(o, p.id), q = trOf(n).list.find((x) => x.p.id === p.id)!;
         assert.equal(n.squad.length, o.squad.length); assert.deepEqual(n.squad.map((x) => x.id), o.squad.map((x) => x.id)); assert.ok(!n.files[p.id]); assert.equal(n.credits, o.credits); assert.equal(freshCards(n).length, l.length - 1); assert.ok(sound(n));
-        assert.equal(quickValue(q), Math.min(pay, salePrice(p))); assert.equal(quickSale(n, p.id).credits, o.credits + quickValue(q));
+        assert.equal(quickValue(q), Math.min(pay, cartaSale(p))); assert.equal(quickSale(n, p.id).credits, o.credits + quickValue(q));
         // Si vuelve al plantel no se saca de encima el precio de sobre.
-        const back = fromList(n, p.id); assert.equal(back.files[p.id].hold, CAP_GAMES); assert.equal(saleValue(back.squad.at(-1)!, back.files[p.id]), quickValue(q)); assert.ok(n.ut!.album.includes(p.club!));
+        const back = fromList(n, p.id); assert.equal(back.files[p.id].hold, CAP_GAMES); assert.equal(saleValue(back.squad.at(-1)!, back.files[p.id], true), quickValue(q)); assert.ok(n.ut!.album.includes(p.club!));
         // El último cierra el sobre. Lo que ya no está no se vuelve a mandar.
         let c = o; for (const x of l) c = listCard(c, x.id); assert.equal(c.ut!.open, null); assert.equal(trOf(c).list.filter((x) => !x.rep).length, l.length); assert.equal(listCard(c, p.id), c); assert.ok(sound(c));
         let full = c; for (const x of full.squad.slice().reverse()) { if (trOf(full).list.length >= LIST) break; full = toList(full, x.id); }
@@ -92,14 +94,14 @@ test('el álbum da un sobre chico cada veinte clubes', () => {
     assert.equal(ALBUM_STEP, 20); const c = { ...mine('hockey'), credits: 1e6 }; c.ut = { ...c.ut!, album: Array.from({ length: 19 }, (_, i) => `x${i}`) };
     const o = openPack(c, 'bronce'), n = keepCards(o); assert.equal(n.ut!.own.bronce ?? 0, (o.ut!.own.bronce ?? 0) + 1); assert.equal(n.ut!.own.oro, o.ut!.own.oro);
 });
-test('el desafío semanal paga tres veces por temporada; después deja puntos', () => {
+test('el desafío semanal paga tres veces por temporada; después, un sobre de bronce', () => {
     let c = mine(), paid = 0; const n = nextMatch(c)!, h = n.h === 'yo', win = { h: n.h, a: n.a, hs: h ? 60 : 0, as: h ? 0 : 60, ht: h ? 9 : 0, at: h ? 0 : 9 };
     const young = (q: Career): Career => ({ ...q, day: 0, squad: q.squad.map((p) => ({ ...p, age: 19, inj: 0, energy: 100 })) });
     for (let week = 3000; week < 3006; week++) {
-        const w = weeklyOf('rugby', week), start = c.weeks; let tries = 0;
+        const start = c.weeks; let tries = 0;
         while (c.weeks === start && tries++ < 6) {
             const was = young(c); c = advance(was, { result: win, ids: was.squad.slice(0, STARTERS.rugby).map((p) => p.id), goals: {}, difficulty: 'dificil', week });
-            if (c.weeks > start) { const got = c.news.find((q) => q.startsWith('Desafío'))!; assert.ok(got.includes(`${w.points} puntos`)); if (/créditos/.test(got)) paid++; }
+            if (c.weeks > start) { const got = c.news.find((q) => q.startsWith('Desafío'))!; assert.ok(!/puntos/.test(got)); assert.equal(c.points, was.points); if (/créditos/.test(got)) paid++; else assert.ok(c.news.some((q) => /por el desafío/.test(q))); }
         }
         assert.equal(c.weeks, start + 1);
     }
@@ -118,7 +120,9 @@ test('el próximo paso es lo más barato que ya se puede pedir, y dice cuánto f
     const done = mine(); done.fac = { estadio: 5, entrenamiento: 5, inferiores: 5, medico: 5 }; for (const w of WORKS) done.works[w.id] = MAX_STAGE; assert.equal(nextStep(done), null);
 });
 test('la plata que sobra: la dirigencia usa la mitad de lo que pasa del tope', () => {
-    const c = year({ ...mine(), credits: 60000 }), top = purse(c) * RESERVE; assert.ok(c.closed); assert.ok(c.credits < top + (60000 - top) * 0.62 && c.credits > top, `${c.credits}`);
+    const c = year({ ...carrera(), credits: 60000 }), top = purse(c) * RESERVE; assert.ok(c.closed); assert.ok(c.credits < top + (60000 - top) * 0.62 && c.credits > top, `${c.credits}`);
+    // En Mi Club los créditos son del usuario: nadie los toca.
+    const u = year({ ...mine(), credits: 60000 }); assert.ok(u.credits >= 60000, `${u.credits}`);
 });
 test('las partidas guardadas de antes se abren, y una obra empezada no tarda más que las de ahora', () => {
     const c = mine(), old: Career = JSON.parse(JSON.stringify({ ...c, credits: -3000, fac: { ...c.fac, estadio: 3 }, site: { id: 'popular', left: 11 } })), n = migrateCareer(old)!;
@@ -129,9 +133,9 @@ test('las partidas guardadas de antes se abren, y una obra empezada no tarda má
 });
 test('esperar los cuarenta partidos para revender un sobre tampoco es negocio', () => {
     for (const sport of both) for (const { id } of packsFor(sport)) {
-        const c = { ...mine(sport), credits: 1e6 }; let back = 0, pay = 0; const N = 60;
-        for (let i = 0; i < N; i++) { const o = openPack({ ...c, open: { ...c.open!, seed: 500 + i * 7919 } }, id); for (const p of freshCards(o)) { back += salePrice(p); pay += salaryOf(c, p).plays * CAP_GAMES; } }
-        // En esos cuarenta partidos cobran sueldo, y es más de lo que se gana.
-        const gain = (back - pay) / N - packCost(id, shopOf(c)); assert.ok(gain < 0, `${sport} ${id}: ${Math.round(gain)}, de sueldos ${Math.round(pay / N)}`);
+        const c = { ...mine(sport), credits: 1e6 }; let back = 0; const N = 60;
+        for (let i = 0; i < N; i++) { const o = openPack({ ...c, open: { ...c.open!, seed: 500 + i * 7919 } }, id); for (const p of freshCards(o)) back += cartaSale(p); }
+        // En Mi Club nadie cobra sueldo: igual, las cinco cartas no llegan a lo que costó el sobre.
+        const gain = back / N - packCost(id, shopOf(c)); assert.ok(gain < 0, `${sport} ${id}: ${Math.round(gain)}`);
     }
 });

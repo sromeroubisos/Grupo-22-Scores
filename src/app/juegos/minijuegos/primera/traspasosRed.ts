@@ -1,9 +1,9 @@
 /* La parte en línea de Mi Club: los pedidos al mercado de traspasos y su paso a la partida. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sinRepetir, TANDAS, tanda, vueltaDe, type DeCasa } from '@/features/primera/season/casa';
-import { MARKET, type Card } from '@/features/primera/season/carta';
+import { enVara, MARKET, type Card } from '@/features/primera/season/carta';
 import { cuna, type Career } from '@/features/primera/season/club';
-import { bidded, cardIn, endBuy, fromMarket, liveOf, publish, published, settleBids, settleSales, startBid, startBuy, toMarket, trOf, type BidState, type Offer, type State } from '@/features/primera/season/traspasos';
+import { bidded, cardIn, endBuy, fromMarket, liveOf, publish, published, settleBids, settleSales, startBid, startBuy, toMarket, trOf, varaHoy, type BidState, type Offer, type State } from '@/features/primera/season/traspasos';
 
 const API = '/api/juegos/traspasos';
 /** Uno en venta, de otro usuario. `precio`: en los créditos de esta partida. `quedan`: segundos. */
@@ -19,7 +19,7 @@ async function pedir<T>(url: string, body?: object): Promise<Dio<T>> {
 /** Los que venden otros usuarios. Se filtran acá, junto con los del juego. */
 export async function enVenta(c: Career) {
     const r = await pedir<{ lista: Venta[] }>(`${API}?${new URLSearchParams({ sport: c.sport, gender: c.gender, orden: 'mejor' })}`);
-    return r.ok ? { ...r, data: { lista: r.data.lista.map((v) => ({ ...v, precio: fromMarket(c, v.carta, v.precio), precioM: v.precio, minimoM: v.minimo ?? null, minimo: v.minimo == null ? null : fromMarket(c, v.carta, v.minimo), pujas: v.pujas ?? 0, tuya: !!v.tuya })) } } : r;
+    return r.ok ? { ...r, data: { lista: r.data.lista.map((v) => ({ ...v, carta: enVara(v.carta, varaHoy(c)), precio: fromMarket(c, v.carta, v.precio), precioM: v.precio, minimoM: v.minimo ?? null, minimo: v.minimo == null ? null : fromMarket(c, v.carta, v.minimo), pujas: v.pujas ?? 0, tuya: !!v.tuya })) } } : r;
 }
 /** Las tandas del juego que ya se armaron. Se guardan mientras la pestaña esté abierta. */
 const armadas = new Map<string, DeCasa[]>();

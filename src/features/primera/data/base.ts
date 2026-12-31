@@ -58,7 +58,7 @@ function readPlayer(sport: Sport, v: unknown): Player {
     return {
         id: id(q.id, GENTE), first: q.first === '' ? '' : text(q.first, 40), last: text(q.last, 40), pos: one(q.pos, POSITIONS[sport]), age: Math.round(num(q.age, 14, 60)), sk: Object.fromEntries(SKILL_KEYS.map((k) => [k, pct(sk[k])])) as unknown as Skills, pot: pct(q.pot),
         energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: hex(look.skin), hair: hex(look.hair), style: num(look.style, 0, 3) as Player['look']['style'], ...some<Player['look']>(look, { f: (n) => num(n, 0, 0xffffffff) }) },
-        ...some<Player>(q, { from: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, ini: () => 1 as const }),
+        ...some<Player>(q, { from: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, ini: () => 1 as const, pos2: (x) => (x === null ? null : one(x, POSITIONS[sport])), pos3: (x) => (x === null ? null : one(x, POSITIONS[sport])) }),
     };
 }
 const HORAS: Hour[] = ['auto', 'dia', 'tarde', 'noche'];
@@ -83,6 +83,7 @@ function readFmt(q: Raw, clubs: string[], league: (v: unknown) => string, there:
     const f: Fmt = some<Fmt>(q, {
         laps: (v) => one(String(v), ['1', '2']) === '2' ? 2 : 1, cut: (v) => one(String(v), ['0', '2', '4', '6', '8']) && Number(v),
         conf: (v) => { const c = obj(v), of = list(c.of, 4).map((z) => list(z, MAX_LIGA).map((x) => id(x, /^[\w-]{1,90}$/)).filter((x) => clubs.includes(x))), names = list(c.names, 4).map((t) => text(t, 40)), all = of.flat(); if (of.length < 2 || names.length !== of.length || new Set(all).size !== all.length) throw new Mal('conferencias'); return { names, of, cross: Math.round(num(c.cross, 0, MAX_LIGA)), ...some<Pick<Conf, 'mode'>>(c, { mode: (v) => one(v, ['general', 'grupos'] as const) }) }; },
+        mas: (v) => Math.round(num(v, -10, 20)), top: (v) => Math.round(num(v, 2, MAX_LIGA)), sube: (v) => one(v, ['tabla', 'directo', 'espera'] as const),
         ko: (v) => one(v, ['sorteo', 'cruce', 'conf'] as const),
         cruce: (v) => { const c = obj(v); return { with: league(c.with), n: Math.round(num(c.n, 1, MAX_CRUCE)) }; },
     });

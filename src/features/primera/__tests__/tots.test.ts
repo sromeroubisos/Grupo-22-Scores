@@ -6,7 +6,7 @@ import { cardOf, readCard } from '../season/carta.ts';
 import { sound } from '../season/backup.ts';
 import { claveOf } from '../data/model.ts';
 import { keepCards, newCareer, openPack, packBlock, shopOf, totsFor, type Career } from '../season/club.ts';
-import { cardSale, cardTier, packsFor, TOTS_PACK, TOTS_RATE, totsEvery, totsIn } from '../season/packs.ts';
+import { cardSale, cardTier, packsFor, TOTS_FLOOR, TOTS_PACK, totsEvery, totsIn } from '../season/packs.ts';
 import { cardBlock, fromList, listBlock, listCard, rangeOf, toList, trOf } from '../season/traspasos.ts';
 
 const born = (seed = 3): Career => ({ ...newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', 'ar-hindu-club')!, name: 'Mío' }, seed }), credits: 9_000_000 });
@@ -19,18 +19,21 @@ test('son ocho equipos de quince, de clubes que están en el juego y mayores de 
     assert.equal(new Set(TOTS.map((q) => `${q.p.club}|${claveOf(q.p)}`)).size, 120);
     for (const { p } of TOTS) { assert.ok(findClub('rugby', p.club!), p.club); assert.ok(p.age >= 18); assert.ok(ovr(p) <= 97 && p.pot >= ovr(p), nameOf(p)); for (const k of SKILL_KEYS) assert.ok(p.sk[k] > 0 && p.sk[k] <= 99, `${nameOf(p)} ${k}`); }
 });
-test('el sobre TOTS es aparte, caro, y casi nunca trae a uno de los buenos', () => {
+test('el sobre TOTS es aparte, caro, y siempre trae a uno de los equipos de la temporada de 85 o más', () => {
     const c = born(), w = { ...shopOf(c), tots: totsFor(c) };
     assert.ok(!packsFor('rugby', true).some((q) => String(q.id) === 'tots')); assert.ok(TOTS_PACK.cost >= 2 * 4500);
-    const any = totsEvery('tots', 0, w), good = totsEvery('tots', 76, w), top = totsEvery('tots', 91, w);
-    assert.deepEqual([good, top], [70, 330]);
-    const each = 1 / (1 - (1 - TOTS_RATE.tots! / 10000) ** 5); assert.ok(Math.abs(each - 25) < 0.5 && any > 0, `${each}`);
+    let noventa = 0; const N = 60;
+    for (let i = 0; i < N; i++) {
+        const l = openPack({ ...c, open: { ...c.open!, seed: 5 + i * 7919 } }, 'tots').ut!.open!.cards, v = l.map((p) => ovr(p)); assert.ok(l.some((p) => p.esp === 'tots' && ovr(p) >= TOTS_FLOOR), v.join()); assert.ok(v.every((q) => q >= 79), v.join());
+        if (v.some((q) => q > 90)) noventa++;
+    }
+    // Los de más de 90 siguen siendo raros, también acá.
+    assert.ok(noventa > 0 && noventa < N / 2, `${noventa}`); assert.equal(totsEvery('tots', TOTS_FLOOR, w), 1);
     for (const id of ['oro', 'plata', 'bronce'] as const) assert.ok(totsEvery(id, 0, w) === 0 || totsEvery(id, 0, w) >= 300, id);
-    assert.ok(totsEvery('oro', 91, w) > top);
 });
 test('en los sobres comunes salen solo los de su nivel', () => {
     const c = born(), w = { ...shopOf(c), tots: totsFor(c) }, see = w.see;
-    assert.ok(totsIn('oro', w).every((p) => see(ovr(p)) >= 76)); assert.ok(totsIn('plata', w).every((p) => see(ovr(p)) >= 61 && see(ovr(p)) <= 75)); assert.equal(totsIn('tots', w).length, 120);
+    assert.ok(totsIn('oro', w).every((p) => see(ovr(p)) >= 72)); assert.ok(totsIn('plata', w).every((p) => see(ovr(p)) >= 61 && see(ovr(p)) <= 71)); assert.ok(totsIn('tots', w).length > 40 && totsIn('tots', w).every((p) => see(ovr(p)) >= 80));
 });
 test('sale con su carta, entra al plantel, no se repite y se puede vender', () => {
     const { c, p } = uno(); assert.equal(cardTier(p, ovr(p), 'rugby').id, 'tots'); assert.equal(totsFor(c).length, 120); assert.ok(cardSale('tots', p, shopOf(c)) < TOTS_PACK.cost);

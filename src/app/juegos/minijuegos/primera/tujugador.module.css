@@ -40,3 +40,8 @@
 .plantel li[data-banco] button { background: none; box-shadow: inset 0 0 0 1px var(--line); } .plantel li[data-yo] button { background: var(--gold); } .plantel li[data-yo] :is(strong, i, small, b) { color: #14201b; }
 /* El que pelea por el mismo puesto. */
 .confia .juntos { height: auto; background: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 14px; } .confia .pelea { display: flex; align-items: center; gap: 8px; } .ultimo .el { font-size: inherit; font-weight: 700; color: inherit; }
+/* Qué entrena, a la izquierda, y quién lo ayuda, a la derecha. */
+.entreno { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 26px; max-width: 980px; } .entreno > div { display: grid; align-content: start; gap: 10px; } .entreno :is(p, h3) { margin: 0; } .entreno p { font-size: 15px; line-height: 1.3; } .entreno h3 { font-size: 17px; font-weight: 900; }
+.entreno ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .entreno li { display: grid; gap: 2px; padding: 9px 12px; background: var(--card); border-radius: 10px; font-size: 14px; line-height: 1.25; } .entreno li strong { font-size: 16px; font-weight: 800; } .entreno li:not([data-si]) :is(strong, span) { opacity: .62; } .entreno li[data-si] strong { color: var(--ok); } .entreno li small { font-size: 13px; font-weight: 700; }
+@container (max-height: 460px) { .entreno > div { gap: 6px; } .entreno ul { gap: 5px; } .entreno li { padding: 5px 10px; font-size: 13px; } .entreno li strong { font-size: 14px; } .entreno p { font-size: 14px; } }
+@container (max-width: 560px) { .entreno { grid-template-columns: minmax(0, 1fr); } }

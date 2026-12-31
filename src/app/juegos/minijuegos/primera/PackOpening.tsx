@@ -7,13 +7,13 @@ import { totwOf } from '@/features/primera/data/totw';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { findClub, nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, type Esp, type Player } from '@/features/primera/data/model';
-import { freshCards, igualDe, salaryOf, saleOf, shopOf, type Career } from '@/features/primera/season/club';
-import { wageText } from '@/features/primera/season/office';
+import { freshCards, igualDe, peorQue, saleOf, shopOf, type Career } from '@/features/primera/season/club';
 import { cardBlock, quickValue, trOf } from '@/features/primera/season/traspasos';
 import { cardSale, cardTier, TIERS, type Pack } from '@/features/primera/season/packs';
 import { contrast } from '@/features/primera/render/figure';
 import { useEscala } from './escala';
 import Face from './Face';
+import { paraQue } from './Mejoras';
 import { Icon } from './menu';
 import Revelado, { Brillo } from './Revelado';
 import { Shield } from './Shield';
@@ -169,12 +169,12 @@ export default function PackOpening({ c, fresh, said, onKeep, onSell, onSwap, on
         {vuelo && <><i className={g.boca} aria-hidden="true" /><div ref={caja} className={g.caja} style={vuelo.a === 'plantel' ? { '--f': c.you.kit.a, '--t': contrast(c.you.kit.a) } as CSSProperties : undefined} aria-hidden="true">
             {vuelo.a === 'plantel' ? <><Shield name={c.you.name} kit={c.you.kit} size={46} /><strong>Plantel</strong><b>{c.squad.length + llegan}</b></> : vuelo.a === 'mercado' ? <><Icon name="fichajes" size={34} /><strong>Mercado de traspasos</strong><b>{trOf(c).list.length + llegan}</b></> : <><strong>Créditos</strong><b>{(c.credits + cobra).toLocaleString('es-AR')}</b></>}
         </div></>}
-        {done && !vuelo && said && <p className={g.said} role="status">{said}</p>}
+        {done && !vuelo && (said ? <p className={g.said} role="status">{said}</p> : open.mej && <p className={g.mejora}><b>+1</b><span><strong>Una mejora</strong>{paraQue(c.sport, open.mej)}</span></p>)}
         {done && !vuelo && <div className={g.later}>{left.length > 1 && <button type="button" className={sure === 'todas' ? s.danger : s.alt} onClick={() => (sure === 'todas' ? ir('venta', left, onSellAll) : setSure('todas'))}>{sure === 'todas' ? `Sí, vender ${left.length} por ${all}` : 'Vender todos'}</button>}<button type="button" className={s.alt} onClick={onLater}>Después</button></div>}
         <div className={g.bar}>
             {step === 'sobre' && <button ref={go} type="button" className={s.go} onClick={tear}>Abrir el sobre</button>}
             {step === 'abre' && <button type="button" className={s.alt} onClick={skip}>Saltear</button>}
-            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp === 'mejor' ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : p.esp === 'tots' ? `Equipo de la temporada: ${totOf(p.club, p)?.of ?? '2026'}. ` : p.esp === 'semana' ? `Equipo de la semana ${totwOf(p.club, p)?.n ?? ''}. ` : ''}{!p.leg && club ? `${club.name}. ` : ''}Puede llegar a {see(p.pot)}. {rep(p.id) ? (misma ? 'Es igual al que ya tenés.' : entro ? 'Te quedás con este. El de antes está en tu lista de traspasos.' : doble ? `Ya lo tenés, y el tuyo vale ${see(ovr(tuyo))}. ¿Con cuál te quedás?` : mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && at >= 0 && ' Entra por el que ya tenés, que pasa a tu lista de traspasos.'}{!rep(p.id) && ` ${wageText(salaryOf(c, p))}`}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
+            {done && <><div role="status"><strong>{nameOf(p)} · <Puesto p={p} /> · {p.age} años</strong><span>{p.leg ? 'Leyenda del rugby. ' : logroOf(p.club, p) && p.esp === 'mejor' ? `${logroLabel(logroOf(p.club, p)!)} de 2026 en ${logroOf(p.club, p)!.of}. ` : p.esp === 'mejor' ? 'Lo mejor de 2026. ' : p.esp === 'tots' ? `Equipo de la temporada: ${totOf(p.club, p)?.of ?? '2026'}. ` : p.esp === 'semana' ? `Equipo de la semana ${totwOf(p.club, p)?.n ?? ''}. ` : ''}{!p.leg && club ? `${club.name}. ` : ''}{rep(p.id) ? (misma ? 'Es igual al que ya tenés.' : entro ? 'Te quedás con este. El de antes está en tu lista de traspasos.' : doble ? `Ya lo tenés, y el tuyo vale ${see(ovr(tuyo))}. ¿Con cuál te quedás?` : mine ? 'Ya lo tenés: pasó a tu lista de traspasos.' : 'Ya lo vendiste.') : v > was ? better(see(v) - see(was)) : 'No mejora a tu titular.'}{!rep(p.id) && at >= 0 && (peorQue(c, p) ? ' Tenés una carta mejor de este jugador: esta pasa a tu lista de traspasos.' : ' Entra por el que ya tenés, que pasa a tu lista de traspasos. Las mejoras que le pusiste siguen.')}</span><ul>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul></div>
                 {(mine ? !mine.net : !rep(p.id)) && <button type="button" className={sure === 'una' ? s.danger : s.alt} disabled={!!vuelo} onClick={() => (sure !== 'una' ? setSure('una') : entro ? onSell(p.id) : ir('venta', [p], () => onSell(p.id)))}>{sure === 'una' ? `Sí, vender por ${pay.toLocaleString('es-AR')}` : entro ? `Vender el de antes: ${pay.toLocaleString('es-AR')}` : `Venta rápida: ${pay.toLocaleString('es-AR')}`}</button>}
                 {doble && !misma ? <button type="button" className={s.alt} disabled={!!vuelo} onClick={() => { setSure(null); onSwap(p.id); }}>{entro ? 'Volver al de antes' : 'Quedarme con este'}</button> : (mine || !rep(p.id)) && <button type="button" className={s.alt} disabled={!!vuelo || !!full} onClick={() => (mine ? onList(p.id) : ir('mercado', [p], () => onList(p.id)))}>{full ?? 'Mercado de traspasos'}</button>}<button ref={go} type="button" className={s.go} disabled={!!vuelo} onClick={keep}>{left.length > 1 ? `Quedarme con los ${left.length}` : left.length ? `Quedarme con ${nameOf(left[0])}` : 'Listo'}</button></>}
         </div>

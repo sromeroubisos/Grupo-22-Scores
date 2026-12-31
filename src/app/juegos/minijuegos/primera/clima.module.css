@@ -13,4 +13,4 @@
 .enCancha { position: absolute; top: -4px; right: 8px; z-index: 1; display: block; padding: 2px; background: #0c1410; border-radius: 50%; } .enCancha .cielo { width: 15px !important; height: 15px !important; }
 .enBanco { display: inline-block; margin-left: 5px; vertical-align: -3px; }
 @container (max-width: 700px) { .enCancha { right: 2px; } }
-@container (max-height: 460px) { .puntajes { margin-bottom: 8px; } .puntajes ol { height: 66px; } .puntajes p { font-size: 14px; } }
+@container (max-height: 460px) { .puntajes { margin-bottom: 2px; } .puntajes ol { height: 50px; } .puntajes p { margin-bottom: 2px; font-size: 14px; } .puntajes small { font-size: 12px; } }

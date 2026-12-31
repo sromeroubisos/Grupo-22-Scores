@@ -59,6 +59,6 @@ export function WeekCard({ c }: { c: Career }) {
     const [date] = useState(today), week = weekOf(date);
     if (week === null) return null;
     const w = weeklyOf(c.sport, week), on = c.week.id === week ? c.week : { n: 0, done: false };
-    return <div><h3>Desafío de la semana</h3><ul className={s.goalList}><li data-ok={on.done || undefined}><span>{w.title}<small>{w.text} {'Solo cuenta lo que jugás, no lo simulado.'} {(c.week.paid ?? 0) < WEEK_PRIZES || on.done ? `Premio: ${weekPrize(c, w.pay)} créditos y ${w.points} puntos.` : `Premio: ${w.points} puntos. Los créditos de esta temporada ya los ganaste.`}</small></span><b>{on.done ? 'Cumplido' : `${on.n} de ${w.n}`}</b></li></ul>
+    return <div><h3>Desafío de la semana</h3><ul className={s.goalList}><li data-ok={on.done || undefined}><span>{w.title}<small>{w.text} {'Solo cuenta lo que jugás, no lo simulado.'} {(c.week.paid ?? 0) < WEEK_PRIZES || on.done ? (c.ut ? `Premio: ${weekPrize(c, w.pay)} créditos y un sobre.` : `Premio: ${weekPrize(c, w.pay)} créditos y ${w.points} puntos.`) : c.ut ? 'Premio: un sobre. Los créditos de esta temporada ya los ganaste.' : `Premio: ${w.points} puntos. Los créditos de esta temporada ya los ganaste.`}</small></span><b>{on.done ? 'Cumplido' : `${on.n} de ${w.n}`}</b></li></ul>
         <p className={s.note}>{on.done ? 'El lunes hay otro.' : 'Cierra el domingo a la noche.'}{c.weeks > 0 && ` Llevás ${c.weeks} ${c.weeks === 1 ? 'cumplido' : 'cumplidos'}.`}</p></div>;
 }

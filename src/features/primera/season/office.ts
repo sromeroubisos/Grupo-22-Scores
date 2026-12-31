@@ -54,7 +54,7 @@ export function goalText(g: Goal, sport: Sport): string {
         case 'salvarse': return 'No descender';
         case 'ultimo': return 'No salir último';
         case 'ascenso': return 'Ascender';
-        case 'crecer': return `Hacer mejorar a ${g.n} menores de 23`;
+        case 'crecer': return g.n === 1 ? 'Hacer mejorar a un menor de 23' : `Hacer mejorar a ${g.n} menores de 23`;
         case 'obra': return 'Mejorar una instalación o el estadio';
         case 'estadio': return 'Empezar una obra en el estadio';
         case 'anotar': return `Hacer ${g.n} ${sport === 'rugby' ? 'tries' : 'goles'}`;

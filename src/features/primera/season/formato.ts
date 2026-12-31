@@ -3,9 +3,9 @@
  * quién, tercer puesto, copas de consuelo, puntos por ganar y cuánto vale el try. De acá salen los torneos de época y los
  * formatos que arma el usuario. Puro y determinista.
  */
-import type { Sport } from '../data/model.ts';
+import { clamp, type Sport } from '../data/model.ts';
 import type { Stage } from './bracket.ts';
-import { fixture, roundName, table, winnerOf, type Result, type Row, type Rule } from './league.ts';
+import { fixture, roundName, splitRounds, table, winnerOf, type Result, type Row, type Rule } from './league.ts';
 
 export interface Area { name: string; ids: string[] }
 /**
@@ -84,6 +84,16 @@ export function evened(zones: string[][], laps: number, cross: number): number[]
     const played = zones.map((z, i) => laps * (z.length - 1) + zones.reduce((v, o, j) => { if (i === j) return v; const big = z.length > o.length || (z.length === o.length && i < j), n = Math.min(cross, big ? o.length : z.length); return v + (big ? n : (n * o.length) / z.length); }, 0)), top = Math.max(...played);
     // En una conferencia impar solo se pueden repetir de a dos: si no, a alguno le faltaría rival.
     return zones.map((z, i) => { const step = z.length % 2 ? 2 : 1; return Math.min(Math.round((top - played[i]) / step) * step, z.length - 1); });
+}
+/** Si después de la primera rueda siguen solo algunos: cuántos. Cero, si siguen todos. */
+export const siguen = (q: { top?: number } | null | undefined, n: number, laps: number) => (q?.top && laps === 1 && q.top < n ? q.top : 0);
+/** Las fechas de una liga con una sola tabla. `mas`: los partidos de más o de menos de cada uno. `top`: los que siguen en otra rueda, que salen de lo que va en `results`. */
+export function fechas(sport: Sport, ids: string[], laps: number, q: { mas?: number; top?: number } | null = null, results: Result[] = []): Pair[][] {
+    const top = siguen(q, ids.length, laps); if (top) return splitRounds(sport, ids, results, top);
+    const one = fixture(ids, false), l = laps > 1 ? fixture(ids, true) : one, all = laps > 2 ? [...l, ...l] : l, mas = clamp(q?.mas ?? 0, laps > 1 ? 0 : -Math.max(0, one.length - 4), ids.length - 1); if (!mas) return all;
+    // Con un club de menos por fecha las ruedas no se pueden cortar por la mitad: se reparten de a pares.
+    if (ids.length % 2) return mas > 0 ? zoneRounds([ids], laps, 0, mas - (mas % 2)) : all;
+    return mas < 0 ? one.slice(0, mas) : [...all, ...one.slice(0, mas).map((d) => d.map(([h, a]): Pair => (laps % 2 ? [a, h] : [h, a])))];
 }
 /** Cómo se cuentan los puntos en ese formato. */
 export const ruleOf = (q: Shape) => ({ pts: q.pts, plain: q.plain, bonus: q.bonus });

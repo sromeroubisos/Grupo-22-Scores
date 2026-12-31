@@ -3,7 +3,7 @@
 
 import { SIDEWAYS } from './entrada';
 import { sheetOf, tallySide } from '@/features/primera/season/scorers';
-import type { Zone } from '@/features/primera/season/zones';
+import { tono, type Zone } from '@/features/primera/season/zones';
 import { useEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type RefObject, type CSSProperties, type ReactNode } from 'react';
 import { conDibujo, dibujo, PATTERNS, tercero, type Kit, type Pattern, type Sport } from '@/features/primera/data/model';
 import { teamFlag } from '@/features/primera/data/flags';
@@ -203,12 +203,17 @@ export function Table({ sport, rows, name, kit, mine, zone, next, group, onTeam 
     const cols = ['PJ', 'G', 'E', 'P', ...(sport === 'rugby' ? ['PF', 'PC'] : ['GF', 'GC']), 'Dif', ...(sport === 'rugby' ? ['Bon'] : []), 'Pts'], groups: { z: Zone | null; list: { r: Row; i: number }[] }[] = [];
     const rivalOf = (id?: string) => id && <span title={name(id)}><Crest id={id} name={name(id)} kit={kit(id)} size={40} /><span className={s.sr}>{name(id)}</span></span>;
     rows.forEach((r, i) => { const z = zone(r, i), last = groups.at(-1); if (last && last.z?.label === z?.label) last.list.push({ r, i }); else groups.push({ z, list: [{ r, i }] }); });
-    const tags = groups.some((g) => g.z), form = rows.some((r) => r.form.length), ahead = !!next && rows.some((r) => next(r.id));
-    return <div className={s.fit} style={{ '--n': rows.length + 1, '--z': groups.length } as CSSProperties}><table className={s.table}>
-        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}><span translate="no">{letra(q)}</span></abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}{tags && <th scope="col"><span className={s.sr}>Qué se juega</span></th>}</tr></thead>
-        {groups.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z?.kind}>
-            {list.map(({ r, i }, at) => <tr key={r.id} data-me={mine.includes(r.id) || undefined} data-tap={onTeam ? true : undefined} onClick={onTeam && (() => onTeam(r.id))}>
-                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName>{group && <small className={s.conf}>{group(r.id)}</small>}</th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}{tags && !at && <td className={s.zone} rowSpan={list.length} title={z?.label}>{z && zoneLines(z.label).map((q) => <span key={q}>{q}</span>)}</td>}</tr>)}
+    const zs = groups.flatMap((g) => g.z ?? []), tags = zs.length > 0, form = rows.some((r) => r.form.length), ahead = !!next && rows.some((r) => next(r.id));
+    return <div className={s.fit}><div className={s.cabe} style={{ '--n': rows.length + 1, '--z': groups.length } as CSSProperties}><table className={s.table}>
+        <thead><tr><th scope="col"><span className={s.sr}>Puesto</span></th><th scope="col"><span className={s.sr}>Escudo</span></th><th scope="col">Equipo</th>{cols.map((q) => <th key={q} scope="col"><abbr title={LONG[q]}><span translate="no">{letra(q)}</span></abbr></th>)}{ahead && <th scope="col" data-col="next">Próximo</th>}{form && <th scope="col" data-col="last">Últimos</th>}</tr></thead>
+        {groups.map(({ z, list }) => <tbody key={list[0].r.id} data-zone={z ? tono(z, zs) : undefined}>
+            {list.map(({ r, i }) => <tr key={r.id} data-me={mine.includes(r.id) || undefined} data-tap={onTeam ? true : undefined} onClick={onTeam && (() => onTeam(r.id))}>
+                <td><i>{i + 1}</i></td><td className={s.logo}><span><Crest id={r.id} name={name(r.id)} kit={kit(r.id)} size={46} /></span></td><th scope="row"><TeamName onClick={onTeam && (() => onTeam(r.id))}>{name(r.id)}</TeamName>{group && <small className={s.conf}>{group(r.id)}</small>}</th><td data-col="pj">{r.pj}</td><td>{r.g}</td><td data-col="e">{r.e}</td><td>{r.p}</td><td data-col="pf">{r.pf}</td><td data-col="pc">{r.pc}</td><td>{r.pf - r.pc > 0 ? '+' : ''}{r.pf - r.pc}</td>{sport === 'rugby' && <td>{r.bonus}</td>}<td className={s.pts}>{r.pts}</td>{ahead && <td className={s.ahead} data-col="next">{rivalOf(next(r.id))}</td>}{form && <td className={s.last} data-col="last"><span role="img" aria-label={`Últimos: ${r.form.slice(-5).map((q) => FORM[q]).join(', ') || 'todavía no jugó'}`}>{r.form.slice(-5).map((q, j) => <i key={j} data-w={q} />)}</span></td>}</tr>)}
         </tbody>)}
-    </table></div>;
+    </table></div>{tags && <Zonas l={zs} />}</div>;
+}
+/** Qué se juega cada color, al costado: adentro de la tabla, los textos largos estiraban las filas. Lo que se repite va una vez, al final. */
+function Zonas({ l }: { l: Zone[] }) {
+    const unas = l.filter((z, i) => l.findIndex((q) => q.label === z.label) === i).map((z) => { const q = zoneLines(z.label); return z.kind === 'copa' ? { z, son: q, mas: [] } : { z, son: q.slice(0, 1), mas: q.slice(1) }; }), mas = [...new Set(unas.flatMap((q) => q.mas))];
+    return <ul className={s.zonas} aria-label="Qué se juega">{unas.map(({ z, son }) => <li key={z.label} data-zone={tono(z, l)}>{son.map((q) => <span key={q}>{q}</span>)}</li>)}{mas.map((q) => <li key={q}>{q.includes(':') ? q : `Los de playoffs: ${q}`}</li>)}</ul>;
 }

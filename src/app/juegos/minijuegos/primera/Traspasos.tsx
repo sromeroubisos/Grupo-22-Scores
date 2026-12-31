@@ -7,7 +7,6 @@ import { useAuth } from '@/context/AuthContext';
 import { nameOf, ovr, POS_LABEL, SKILL_KEYS, skillLabel, STARTERS, type Player } from '@/features/primera/data/model';
 import { HOURS, MAX_LIVE, net, nextBid } from '@/features/primera/season/carta';
 import { igualDe, shownIn, type Career } from '@/features/primera/season/club';
-import { wageText } from '@/features/primera/season/office';
 import { filtrar, GRUPOS, ordenar, puesta, type Filtros, type Orden, type Puesto } from '@/features/primera/season/filtros';
 import { askFor, backBlock, bidBlock, buyBlock, buyCasa, cambiar, fromList, LIST, listBlock, liveOf, quick, quickValue, rangeOf, salaryIn, toList, trOf, type Offer } from '@/features/primera/season/traspasos';
 import { Escala, useEscala } from './escala';
@@ -40,7 +39,7 @@ export default function Traspasos({ c, onChange, red }: { c: Career; onChange: (
 function File({ c, p, vende, children }: { c: Career; p: Player; /** Se le está poniendo precio: en el celular, sin las habilidades entra todo. */ vende?: boolean; children: ReactNode }) {
     const see = useEscala();
     return <div className={t.file} data-vende={vende || undefined}><div className={t.card}><PlayerCard c={c} p={p} /></div><div>
-        <ul className={t.skills}>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}<li>Techo <b>{see(p.pot)}</b></li></ul>
+        <ul className={t.skills}>{SKILL_KEYS.map((q) => <li key={q}>{skillLabel(c.sport, p.pos, q)} <b>{see(p.sk[q])}</b></li>)}</ul>
         {children}</div></div>;
 }
 const Enter = ({ c, children }: { c: Career; children: ReactNode }) => <Link className={`${s.go} ${t.enter}`} href={`/login?returnTo=/juegos/minijuegos/primera-${c.sport}`}><>{children}</></Link>;
@@ -89,7 +88,7 @@ function Buy({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) => 
         {filtrando && <FiltrosMercado sport={c.sport} l={all} f={f} credits={c.credits} onChange={setF} onClose={() => setFiltrando(false)} />}
         {on && p && <Sheet wide title={nameOf(p)} onClose={() => setOn(null)}><File c={c} p={p}>
             {on.apodo && <p className={t.de}>{`Lo vende ${on.apodo}`}{on.casa && <small>Club del juego</small>}</p>}
-            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} Quedan {falta(left(on)).toLowerCase()}.{` ${wageText(salaryIn(c, p))}`}{libre && ` Tenés ${num(c.credits)} créditos.`}</p>
+            <p>{best ? ovr(p) > best ? `Mejora ${ovr(p) - best} a tu mejor ${POS_LABEL[p.pos].toLowerCase()}.` : `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${best}.` : 'No tenés a nadie en ese puesto.'} Quedan {falta(left(on)).toLowerCase()}.{libre && ` Tenés ${num(c.credits)} créditos.`}</p>
             {libre && on.venta?.tuya && <p className={t.de}>Vas ganando la puja por este jugador.</p>}
             <div className={t.pagos}>{libre && on.venta && !on.venta.tuya && on.venta.minimoM !== null && on.venta.minimoM < on.venta.precioM && <Pujar key={`${on.id}${on.venta.minimoM}`} c={c} v={on.venta} red={red} onBid={(m) => void pujar(on, m)} />}
             {libre ? <button type="button" className={s.go} disabled={!!why || red.ocupado} onClick={() => void comprar(on)}>{red.ocupado ? 'Un momento' : why ?? `Comprar por ${num(on.precio)}`}</button>
@@ -118,7 +117,7 @@ function Mine({ c, onChange, red, sides }: { c: Career; onChange: (c: Career) =>
 export function Ponerle({ c, pid, red, onChange, onClose }: { c: Career; pid: string; red: Mercado; onChange: (c: Career) => void; onClose: (said: string | null) => void }) {
     const now = useAhora(), q = trOf(c).list.find((x) => x.p.id === pid); if (!q) return null;
     const time = q.net && red.fin[q.net.id] ? falta((red.fin[q.net.id] - now) / 1000) : '';
-    return <Sheet wide title={nameOf(q.p)} onClose={() => onClose(null)}><File c={c} p={q.p} vende={!q.net}><Sell key={`${q.p.id}${q.net?.id ?? ''}`} c={c} q={q} red={red} time={time} onChange={onChange} onDone={onClose} /></File></Sheet>;
+    return <Sheet wide title={nameOf(q.p)} onClose={() => onClose(null)}><File c={c} p={q.p} vende={!q.net}>{q.p.mej && !q.net && <p className={t.de}>Se vende como salió del sobre, sin las mejoras que le pusiste.</p>}<Sell key={`${q.p.id}${q.net?.id ?? ''}`} c={c} q={q} red={red} time={time} onChange={onChange} onDone={onClose} /></File></Sheet>;
 }
 const LABEL: Record<number, string> = { 1: '1 hora', 6: '6 horas', 24: '1 día', 72: '3 días' };
 /** Ponerle precio y tiempo a uno de la lista, o sacarlo. */

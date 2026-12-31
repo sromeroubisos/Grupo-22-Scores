@@ -20,7 +20,7 @@ function enPrimera(region: string): Career {
 
 test('se funda con diez clubes de todas las regiones, y nadie juega en dos lados', () => {
     const c = born(); assert.equal(c.cont.length, PLAZAS); assert.equal(new Set(c.cont.map(regionOf)).size, 7); assert.equal(new Set(todos(c)).size, todos(c).length);
-    assert.equal(divisionName(-1, c), LIGA_MUNDIAL); for (const id of c.cont) assert.ok(levelOf(c, id) >= 84 && levelOf(c, id) <= 92, `${clubOf(c, id).name} ${levelOf(c, id)}`);
+    assert.equal(divisionName(-1, c), LIGA_MUNDIAL); for (const id of c.cont) assert.ok(levelOf(c, id) >= 78 && levelOf(c, id) <= 85, `${clubOf(c, id).name} ${levelOf(c, id)}`);
     assert.deepEqual(reparto(7), [2, 2, 2, 1, 1, 1, 1]); assert.deepEqual(born().cont, c.cont); assert.ok(sound(c));
 });
 test('cada año sube uno y baja uno, y ninguna división cambia de largo', () => {

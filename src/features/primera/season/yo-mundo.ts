@@ -9,7 +9,8 @@ import { elsewhere, playTour, type Around, type Tour } from './around.ts';
 import { copasDe, type Copa } from './copas.ts';
 import { confRounds } from './club.ts';
 import { cuts } from '../data/past.ts';
-import { fixture, type Result } from './league.ts';
+import { fechas as fechasDe, siguen } from './formato.ts';
+import type { Result } from './league.ts';
 import { M20, youthLevel, youthSquad } from './m20.ts';
 import { fitConf } from './real.ts';
 import { HECHOS, shareOut, works, type Tally } from './scorers.ts';
@@ -61,7 +62,7 @@ function ligas(y: Yo): { l: RealLeague; cerca: boolean }[] {
 function torneo(l: RealLeague, cerca: boolean): Tour {
     const mios = l.clubs.filter((id) => findClub('rugby', id)), conf = l.fmt?.conf ? fitConf(l.fmt.conf, mios) : null, n = l.fmt?.laps ?? (mios.length < 10 ? 2 : 1), si = conf && conf.of.length > 1 ? conf : null;
     return {
-        id: l.id, name: l.name, zone: l.zone, group: cerca ? 'tuya' : /^a[rf]-/.test(l.id) ? 'pais' : 'mundo', tier: -1, ids: mios, rounds: si ? confRounds(si, n) : fixture(mios, n > 1), ...(si ? { conf: { names: si.names, of: si.of, ...(si.mode ? { mode: si.mode } : {}) } } : {}),
+        id: l.id, name: l.name, zone: l.zone, group: cerca ? 'tuya' : /^a[rf]-/.test(l.id) ? 'pais' : 'mundo', tier: -1, ids: mios, rounds: si ? confRounds(si, n) : fechasDe('rugby', mios, n, l.fmt), ...(!si && siguen(l.fmt, mios.length, n) ? { top: siguen(l.fmt, mios.length, n) } : {}), ...(si ? { conf: { names: si.names, of: si.of, ...(si.mode ? { mode: si.mode } : {}) } } : {}),
         cut: l.fmt?.cut !== undefined ? l.fmt.cut && Math.min(l.fmt.cut, ...cuts(mios.length).slice(-1)) : mios.length >= 6 ? 4 : 0, ...(l.fmt?.ko ? { form: l.fmt.ko } : {}), up: 0, down: 0,
     };
 }

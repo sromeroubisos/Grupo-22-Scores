@@ -77,12 +77,13 @@ test('cada sobre trae solo gente de su nivel, y cuanto mejor, más raro', () => 
     for (const w of shops) for (const own of packsFor(w.sport)) {
         const lucky = own.id === 'oro'; assert.equal(own.bands?.reduce((a, [, , n]) => a + n, 0) ?? 10000, 10000);
         const rng = createRng(7), N = lucky ? 200000 : 40000, n = new Map<number, number>(); for (let i = 0; i < N; i++) { const v = draw(rng, own.id, w); n.set(v, (n.get(v) ?? 0) + 1); }
-        const at = (v: number) => n.get(v) ?? 0; for (let v = own.low; v + 3 <= Math.min(own.to, 88); v++) assert.ok(at(v) > at(v + 3), `${own.id} ${v}`);
+        const at = (v: number) => n.get(v) ?? 0; for (let v = own.low; v + 3 <= Math.min(own.to, w.sport === 'rugby' ? 82 : 88); v++) assert.ok(at(v) > at(v + 3), `${own.id} ${v}`);
         // De bronce no sale plata, de plata no sale oro. Arriba del oro solo está el platino, casi nunca.
         const max = Math.max(...n.keys()), min = Math.min(...n.keys()); assert.ok(min >= own.low); assert.ok(max <= (lucky ? 97 : own.to), `${own.id} ${max}`);
-        if (lucky) for (const from of [80, 84, 90]) { const up = [...n].filter(([v]) => v >= from).reduce((a, [, k]) => a + k, 0) / N; assert.ok(Math.abs((1 - (1 - up) ** CARDS) * 100 - packChance(own.id, from, w)) < 1, `${from}`); }
+        if (lucky) for (const from of w.sport === 'rugby' ? [80, 83, 85] : [80, 84, 90]) { const up = [...n].filter(([v]) => v >= from).reduce((a, [, k]) => a + k, 0) / N; assert.ok(Math.abs((1 - (1 - up) ** CARDS) * 100 - packChance(own.id, from, w)) < 1, `${from}`); }
     }
-    for (const w of shops) { const [a, b, c, d] = [80, 84, 90, 91].map((v) => packChance('oro', v, w)); assert.ok(a > 15 && a < 25 && b < a / 3 && c < b / 5 && d <= c, `${a} ${b} ${c} ${d}`); assert.equal(packChance('plata', 76, w), 0);
+    // En uno de cada dos sobres de oro hay al menos uno de 80 o más.
+    for (const w of shops) { const [a, b, c, d] = (w.sport === 'rugby' ? [80, 83, 85, 98] : [80, 84, 90, 91]).map((v) => packChance('oro', v, w)); assert.ok(a > 50 && a < 75 && b < a / 3 && c < b / 4 && d <= c, `${a} ${b} ${c} ${d}`); assert.equal(packChance('plata', 76, w), 0);
     // Un sobre de bronce ronda los 55.
     const rng = createRng(3); let sum = 0; for (let i = 0; i < 20000; i++) sum += draw(rng, 'bronce', w); assert.ok(Math.abs(sum / 20000 - 55) < 1.5, `${sum / 20000}`); }
 });
@@ -92,7 +93,7 @@ test('vender el sobre: vuelve una parte, y solo se sale ganando con un platino',
         for (let seed = 1; seed <= N; seed++) {
             const a = openPack({ ...from, open: { ...from.open!, seed: seed * 7919 } }, id), l = freshCards(a), pay = saleOf(a), b = sellPack(a); back += pay;
             assert.equal(pay, l.reduce((v, p) => v + cardSale(id, p, w), 0)); assert.equal(b.credits, a.credits + pay); assert.equal(b.ut!.open, null); assert.deepEqual(b.squad, a.squad); assert.equal(sellPack(b), b);
-            if (pay > packCost(id, w)) { wins++; assert.ok(id === 'oro' && l.some((p) => w.see(ovr(p)) > 89), `${id} ${seed}`); }
+            if (pay > packCost(id, w)) { wins++; assert.ok(id === 'oro' && l.some((p) => w.see(ovr(p)) > (sport === 'rugby' ? 84 : 89)), `${id} ${seed}`); }
         }
         const share = back / N / packCost(id, w); assert.ok(share > 0.2 && share < 0.75, `${id} ${share}`); assert.ok(wins < N / 10, `${id} ${wins}`);
     }
@@ -110,8 +111,8 @@ test('los repetidos pasan solos a la lista de traspasos y no cuentan como nuevos
     }
     assert.ok(seen >= 3, `${seen}`);
 });
-test('los colores de las cartas: bronce hasta 60, plata hasta 75, oro hasta 90 y platino de 91 para arriba, en los dos deportes', () => {
-    for (const s of ['rugby', 'hockey'] as const) { assert.deepEqual([55, 60, 61, 75, 76, 90, 91, 99].map((v) => tierOf(v, s).id), ['bronce', 'bronce', 'plata', 'plata', 'oro', 'oro', 'platino', 'platino']); for (const q of packsFor(s)) for (const v of [q.low, q.to]) assert.equal(tierOf(v, s).id, q.id); }
+test('los colores de las cartas: bronce hasta 60; en rugby plata hasta 71, oro hasta 84 y platino de 85; en hockey, 75, 90 y 91', () => {
+    for (const s of ['rugby', 'hockey'] as const) { assert.deepEqual((s === 'rugby' ? [55, 60, 61, 71, 72, 84, 85, 99] : [55, 60, 61, 75, 76, 90, 91, 99]).map((v) => tierOf(v, s).id), ['bronce', 'bronce', 'plata', 'plata', 'oro', 'oro', 'platino', 'platino']); for (const q of packsFor(s)) for (const v of [q.low, q.to]) assert.equal(tierOf(v, s).id, q.id); }
     assert.equal(tierOf(12, 'rugby').id, 'basico'); assert.equal(tierOf(12, 'hockey').id, 'bronce');
 });
 test('en rugby cada sobre es una franja de valoración, igual en cualquier división, y cuesta más cuanto más alta', () => {

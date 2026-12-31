@@ -6,7 +6,7 @@ import { emptyInput, other, type Body, type Match, type Planilla, type Side } fr
 import { HockeyMatch } from '../match/hockey.ts';
 import { RugbyMatch } from '../match/rugby.ts';
 
-const K: (keyof Planilla)[] = ['tackles', 'errados', 'metros', 'quiebres', 'pases', 'robos', 'perdidas', 'penales'];
+const K: (keyof Planilla)[] = ['tackles', 'errados', 'metros', 'quiebres', 'pases', 'robos', 'perdidas', 'penales', 'asistencias', 'palos', 'tiros'];
 const team = (sport: Sport, id: string): MatchTeam => {
     const tactics = defaultTactics(sport);
     return { id, name: id, short: id, kit: { a: '#ffffff', b: '#000000', shorts: '#000000', pattern: 'liso' }, players: makeSquad(sport, id, 68, 'm', tactics.formation), tactics, stadium: 1 };
@@ -117,8 +117,10 @@ test('la definición de hockey no va a la planilla, salvo las faltas', () => {
     }
     assert.ok(n > 0, 'ninguno llegó a la definición');
 });
-test('contar no decide nada ni arma objetos por paso', () => {
-    for (const mk of [() => xv(61), () => seven(62), () => hockey(63, true)] as (() => Match)[]) {
+test('contar no decide nada, salvo quién sale en los cambios, ni arma objetos por paso', () => {
+    // Los cambios sí miran cómo viene jugando cada uno: acá se juega sin ese dato.
+    const ciego = <M extends Match>(m: M): M => Object.assign(m, { notaDe: () => null });
+    for (const mk of [() => ciego(xv(61)), () => ciego(seven(62)), () => ciego(hockey(63, true))] as (() => Match)[]) {
         const a = play(mk()), rows = new Map<string, Planilla>(), b = mk(); let k = 0;
         // Al segundo le ensucian la planilla todo el tiempo: si alguna decisión la mirara, saldría otro partido.
         play(b, (m) => { if (++k % 50 === 0) for (const h of Object.values(m.planilla)) { h.tackles += 1000; h.metros += 1e6; h.penales += 7; } for (const q of m.bodies) { const h = m.planilla[q.p.id]; assert.equal(rows.get(q.p.id) ?? h, h, 'el mismo renglón de punta a punta'); rows.set(q.p.id, h); } });

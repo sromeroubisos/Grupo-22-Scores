@@ -81,7 +81,8 @@ test('los jugadores se desarrollan: los pibes crecen con los años', () => {
     let c = start('rugby', 'ar-urba-primera-b', 4, 11); const kids = c.squad.filter((p) => p.age <= 21).map((p) => [p.id, ovr(p)] as const); assert.ok(kids.length);
     for (let i = 0; i < 3; i++) c = nextSeason(season(c));
     const all = [...c.squad, ...c.ex.map((q) => q.p)], grown = kids.map(([id, v]) => { const p = all.find((q) => q.id === id); return p ? ovr(p) - v : null; }).filter((v) => v !== null);
-    assert.ok(grown.length && grown.reduce((a, b) => a + b, 0) / grown.length > 2, String(grown));
+    // De a poco: menos de un punto por año, pero siempre para arriba.
+    const media = grown.reduce((a, b) => a + b, 0) / grown.length; assert.ok(media >= 1 && media <= 5, String(grown));
 });
 
 test('la misma semilla da la misma carrera, y la copia de seguridad la trae igual', () => {

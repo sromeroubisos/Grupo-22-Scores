@@ -88,13 +88,14 @@ export interface Player {
     first: string;
     last: string;
     pos: Pos;
-    /** El otro puesto en el que rinde, elegido a mano. Null: ninguno. Sin el dato sale de quién es (`otroPuesto`). */ pos2?: Pos | null;
+    /** El otro puesto en el que rinde, elegido a mano. Null: ninguno. Sin el dato sale de quién es (`otroPuesto`). */ pos2?: Pos | null; /** El tercero, siempre aprendido o elegido a mano. */ pos3?: Pos | null; /** El puesto que está aprendiendo, y cuántas fechas le faltan. */ ap?: { pos: Pos; n: number };
     age: number;
     sk: Skills;
     /** Techo de la valoración: el entrenamiento no lo pasa. */
     pot: number;
     /** Lo que jugó en la temporada, en partidos enteros: la mitad de uno cuenta 0,5. */
     min?: number;
+    /** Los puntos que le puso el usuario con las mejoras de los sobres (`season/mejoras.ts`): ya están sumados en `sk`. */ mej?: Partial<Record<SkillKey, number>>;
     /** De qué club real llegó, si salió de un sobre. */ club?: string;
     /** 0-100. Baja con los partidos y vuelve con el descanso. */
     energy: number;
@@ -149,15 +150,27 @@ export function otroPuesto(p: Pick<Player, 'pos' | 'pos2' | 'last' | 'aka' | 'lo
     return h % 3 ? null : l[Math.floor(h / 3) % l.length];
 }
 /** Si ese puesto es uno de los suyos. */
-export const juegaDe = (p: Player, pos: Pos) => p.pos === pos || otroPuesto(p) === pos;
+/** Los puestos que cada uno puede sumar: solo los que se complementan con el suyo. Un centro puede ser tercera línea; un wing, no. */
+export const COMPLEMENTOS: Record<Pos, Pos[]> = { PI: ['HO', 'SL'], HO: ['PI', 'TL'], SL: ['TL', 'PI'], TL: ['SL', 'HO', 'CE'], MS: ['AP', 'WI'], AP: ['CE', 'FB', 'MS'], CE: ['AP', 'WI', 'FB', 'TL'], WI: ['FB', 'CE', 'MS'], FB: ['WI', 'AP', 'CE'], AR: [], DF: ['VO'], VO: ['DF', 'DL'], DL: ['VO'] };
+/** El tercer puesto, si tiene. */
+export function tercerPuesto(p: Pick<Player, 'pos' | 'pos2' | 'pos3' | 'last' | 'aka' | 'look'>): Pos | null { const q = p.pos3; return q && q !== p.pos && q !== 'AR' && p.pos !== 'AR' && W[q] && q !== otroPuesto(p) ? q : null; }
+/** De qué juega, del que mejor le sale al que menos: hasta tres. */
+export const susPuestos = (p: Pick<Player, 'pos' | 'pos2' | 'pos3' | 'last' | 'aka' | 'look'>): Pos[] => [p.pos, otroPuesto(p), tercerPuesto(p)].filter((q): q is Pos => !!q);
+/** Los que todavía puede sumar. */
+export const porAprender = (p: Player): Pos[] => { const ya = susPuestos(p); return COMPLEMENTOS[p.pos].filter((q) => !ya.includes(q)); };
+/** Suma un puesto: el segundo si no tenía y, si no, el tercero. Con tres, el nuevo ocupa el lugar del último. */
+export function conPuesto<T extends Player>(p: T, pos: Pos): T { const otro = otroPuesto(p), q = { ...p, pos2: otro ?? pos, pos3: otro ? pos : null }; delete q.ap; return q; }
+/** Pasa a jugar de uno de los que ya sabe: el de antes queda segundo. */
+export function pasaA<T extends Player>(p: T, pos: Pos): T { const l = susPuestos(p); if (!l.includes(pos) || p.pos === pos) return p; const [a, b] = l.filter((q) => q !== pos); return { ...p, pos, pos2: a, pos3: b ?? null }; }
+export const juegaDe = (p: Player, pos: Pos) => susPuestos(p).includes(pos);
 /** Cuánto pierde, como mucho, en su otro puesto. */
-const SEGUNDO = 2;
+const SEGUNDO = 2, /** Y en el tercero. */ TERCERO = 4;
 
 /** Lo que rinde un jugador en un puesto que puede no ser el suyo. */
 export function ovrAt(p: Player, pos: Pos): number {
     const raw = ovrIn(p.sk, pos);
     if (p.pos === pos) return Math.round(raw);
-    if (otroPuesto(p) === pos) { const own = ovrIn(p.sk, p.pos); return Math.round(Math.max(own - SEGUNDO, Math.min(own, raw))); }
+    if (juegaDe(p, pos)) { const own = ovrIn(p.sk, p.pos); return Math.round(Math.max(own - (otroPuesto(p) === pos ? SEGUNDO : TERCERO), Math.min(own, raw))); }
     if ((p.pos === 'AR') !== (pos === 'AR')) return Math.round(Math.min(raw, 30));
     const near = FORWARDS.includes(p.pos) === FORWARDS.includes(pos);
     return Math.round(raw - (near ? 3 : 9));

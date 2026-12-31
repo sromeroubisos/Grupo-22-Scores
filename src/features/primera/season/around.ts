@@ -3,14 +3,14 @@
  * de la semilla de la temporada, partido por partido, así que la misma fecha da siempre lo mismo. Puro.
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
-import { LEAGUES, type CupForm, type KoForm } from '../data/leagues.ts';
+import { LEAGUES, type CupForm, type Fmt, type KoForm } from '../data/leagues.ts';
 import type { Conf } from '../data/eras.ts';
 import { emptyBracket, type Stage } from './bracket.ts';
 import { isInner, landZone } from '../data/within.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import type { Region } from '../data/regions.ts';
 import type { Zone } from './zones.ts';
-import { quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
+import { fixture, quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
 
 /** La tabla de una liga con conferencias: los primeros de cada una van arriba y después el resto, por puntos. */
 export function leadersUp(rows: Row[], of: string[][]): Row[] { const lead = new Set(of.map((z) => rows.find((r) => z.includes(r.id))?.id)); return [...rows.filter((r) => lead.has(r.id)), ...rows.filter((r) => !lead.has(r.id))]; }
@@ -40,16 +40,19 @@ export function koSeeds(ids: string[], ko: KoForm | null | undefined, q: Pick<Co
 }
 /** Una liga antes de jugarse. */
 /** El cuadro antes de que haya tabla: en lugar de clubes, el puesto de cada uno. */
-export function blankBracket(cut: number, q?: Pick<Conf, 'of' | 'names' | 'mode'> | null, form?: KoForm | null): Stage[] {
+export function blankBracket(cut: number, q?: Pick<Conf, 'of' | 'names' | 'mode'> | null, form?: KoForm | null, /** Los primeros que no lo juegan. */ desde = 0): Stage[] {
+    if (desde) return emptyBracket(cut, (n) => `${n + desde}.º de la tabla`);
     if (!form || !koForms(cut, q).includes(form)) return q?.mode === 'grupos' && cut >= q.of.length ? emptyBracket(cut, (n) => (n <= q.of.length ? `${n}.º entre los punteros` : `${n}.º clasificado`)) : emptyBracket(cut);
     if (form === 'sorteo') return emptyBracket(cut, (n) => (cut === 6 && n < 3 ? `${n}.º de la tabla` : 'Por sorteo'));
     const of = q!.names.map((name) => Array.from({ length: cut / q!.of.length }, (_, i) => `${i + 1}.º de ${name}`)), l = koSeeds(of[0].flatMap((_, i) => of.map((z) => z[i])), form, { of, mode: 'grupos' }, 0);
     return emptyBracket(cut, (n) => l[n - 1]);
 }
+/** Cuántos juegan un partido de acceso por subir y por no bajar. */
+export interface Lados { sube: number; baja: number }
 export interface Tour {
     id: string; name: string; zone: string; group: 'tuya' | 'copa' | 'pais' | 'mundo'; /** Qué división de la carrera es, o -1. */ tier: number;
     ids: string[]; rounds: [string, string][][]; /** Mata-mata desde el principio: `ids` va del más fuerte al más flojo. */ knockout?: boolean;
-    /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** El que sube o el que baja juega antes un play-out. */ po?: 'sube' | 'baja'; /** Una liga de abajo tiene `n` lugares propios acá: quiénes son los suyos. */ propios?: { ids: string[]; n: number; m: number };
+    /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** Cuántos de los que suben y de los que bajan juegan antes un partido de acceso. */ po?: Lados; /** Cómo se sube, donde hay playoffs. */ sube?: Fmt['sube']; /** Una liga de abajo tiene `n` lugares propios acá: quiénes son los suyos. */ propios?: { ids: string[]; n: number; m: number };
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
     /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
     /** Las conferencias, y cómo se llaman. */ conf?: Omit<Conf, 'cross'>; /** Cómo se arma el cuadro. */ form?: KoForm; /** El formato de una copa entre varias ligas. */ cup?: CupForm; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string;
@@ -94,7 +97,7 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
     const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
     const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
     let results = play(t.rounds, 0);
-    if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap) }; results = [...results, ...play(t.rounds, t.rounds.length - t.top + 1)]; }
+    if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap) }; results = [...results, ...play(t.rounds, fixture(t.ids, false).length)]; }
     const flat = table(sport, t.ids, results, false, t.gap), rows = t.conf ? sortConf(flat, t.conf) : flat, ko: Result[][] = [];
     let champion: string | null = null;
     if (t.knockout) {
@@ -105,13 +108,13 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
     }
     // Los playoffs cruzados se juegan aparte, cuando terminan las dos ligas.
     if (t.mix) return { ...t, now, results, rows, ko, champion };
-    const seeds = koSeeds(rows.slice(0, t.cut).map((r) => r.id), t.form, t.conf, hashSeed(`${seed}:${t.id}`));
+    const desde = Number(t.sube === 'espera'), seeds = koSeeds(rows.slice(desde, desde + t.cut).map((r) => r.id), t.form, t.conf, hashSeed(`${seed}:${t.id}`));
     if (now === t.rounds.length && rows.length) {
         const q = playKo(seeds, at - now, (key, h, a) => game(key, h, a, true)), left = q.left; ko.push(...q.ko);
         // Hasta la final no hay campeón. Sin playoffs, es el primero de la tabla.
-        if (left.length < 2) champion = left[0] ?? rows[0].id;
+        if (left.length < 2) champion = desde ? rows[0].id : left[0] ?? rows[0].id;
     }
-    return { ...t, now, results, rows, ko, champion, ...(t.form && now ? { seeds } : {}) };
+    return { ...t, now, results, rows, ko, champion, ...((t.form || desde) && now ? { seeds } : {}) };
 }
 /** Las ligas más altas de las otras zonas, sin las que ya están en la pirámide propia. Los circuitos de adentro de un país se siguen solo desde ese país. */
 export function elsewhere(sport: Sport, gender: Gender, mine: string[]) {
@@ -119,4 +122,4 @@ export function elsewhere(sport: Sport, gender: Gender, mine: string[]) {
     return LEAGUES[sport].filter((l) => !l.up && l.gender === gender && !mine.includes(l.id) && (!isInner(l.zone) || home.has(landZone(l.zone))));
 }
 /** Cuántos bajan de una liga que no es de la pirámide propia. */
-export const relegated = (sport: Sport, id: string, n: number) => Math.min(Math.max(1, Math.floor(n / 4)), LEAGUES[sport].filter((l) => l.up === id).reduce((v, l) => v + l.swap, 0));
+export const relegated = (sport: Sport, id: string, n: number) => Math.min(Math.max(1, Math.floor(n / 4)), LEAGUES[sport].filter((l) => l.up === id).reduce((v, l) => v + l.swap + (l.ac ?? 0), 0));

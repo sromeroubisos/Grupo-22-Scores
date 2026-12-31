@@ -4,7 +4,7 @@
 import type { MatchTeam } from '@/features/primera/data/model';
 import type { Match } from '@/features/primera/match/core';
 import type { Career } from '@/features/primera/season/club';
-import { DATOS, destacados, leer, ROTULO } from '@/features/primera/season/cuenta';
+import { DATOS, destacados, leer, punteria, ROTULO } from '@/features/primera/season/cuenta';
 import { Puntajes } from './Clima';
 import { Crest, Radio } from './ui';
 import s from './game.module.css';
@@ -19,15 +19,10 @@ export const Solapas = ({ value, onChange, gestion }: { /** Con la parte de lo q
 export function Numeros({ c, id }: { c: Career; id: string }) {
     const b = c.files[id], year = leer(b?.yr), all = leer(b?.st), L = ROTULO[c.sport];
     if (!all) return <p className={s.note}>Todavía no tiene números. Se suman en los partidos que jugás: los simulados no cuentan.</p>;
-    // En su primer año las dos columnas dirían lo mismo.
-    const cols = [...(year ? [{ t: 'Este año', q: year }] : []), ...(year?.n === all.n ? [] : [{ t: 'En el club', q: all }])];
-    return <><Puntajes l={b?.ul} /><table className={n.tabla}>
-        <thead><tr><td />{cols.map((q) => <th key={q.t} scope="col">{q.t}</th>)}</tr></thead>
-        <tbody>
-            <tr><th scope="row">Partidos contados</th>{cols.map((q) => <td key={q.t}>{miles(q.q.n)}</td>)}</tr>
-            {DATOS.filter((k) => all[k] > 0).map((k) => <tr key={k}><th scope="row">{L[k]}</th>{cols.map((q) => <td key={q.t}>{miles(q.q[k])}</td>)}</tr>)}
-        </tbody>
-    </table><p className={s.note}>Los partidos simulados no suman.</p></>;
+    // En su primer año los dos números dirían lo mismo.
+    const hoy = year ?? all, dos = !!year && year.n !== all.n, casillas: [string, string, string][] = [['Partidos', miles(hoy.n), miles(all.n)], ...(all.tiros > 0 ? [['A los palos', punteria(hoy) || '–', punteria(all) || '–'] as [string, string, string]] : []), ...DATOS.filter((k) => all[k] > 0 && k !== 'palos' && k !== 'tiros').map((k): [string, string, string] => [L[k], miles(hoy[k]), miles(all[k])])];
+    return <><Puntajes l={b?.ul} /><h4 className={n.cuando}>{year ? 'Este año' : 'En el club'}<small>Los partidos simulados no suman.</small></h4>
+        <dl className={n.datos}>{casillas.map(([t, v, total]) => <div key={t}><dt>{t}</dt><dd>{v}{dos && <small>{`En el club: ${total}`}</small>}</dd></div>)}</dl></>;
 }
 
 /** Al terminar un partido, el mejor en cada cosa, de cualquiera de los dos equipos. */

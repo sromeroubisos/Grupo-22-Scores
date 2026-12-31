@@ -51,7 +51,7 @@ export function principal(q: Contexto, modo: Exigencia): Omit<Goal, 'pay'> {
 /** Los tres del año: la tabla, los jóvenes y el club. */
 export function objetivos(rng: Rng, sport: Sport, q: Contexto, modo: Exigencia): Goal[] {
     const pay = (k: number) => Math.round((q.purse * k) / 10) * 10, crece = q.young >= 4 && rng.chance(0.5);
-    const joven: Goal = crece ? { kind: 'crecer', n: clamp(Math.round(q.young / 3), 2, 4), pay: pay(1.4) } : { kind: 'juveniles', n: q.games * (q.young >= 4 && modo !== 'libre' ? 2 : 1), pay: pay(1.4) };
+    const joven: Goal = crece ? { kind: 'crecer', n: clamp(Math.round(q.young / 4), 1, 2), pay: pay(1.4) } : { kind: 'juveniles', n: q.games * (q.young >= 4 && modo !== 'libre' ? 2 : 1), pay: pay(1.4) };
     const club: Goal[] = [...(q.estadio ? [{ kind: 'estadio' as const, n: 1, pay: pay(1.6) }] : []), ...(q.obra ? [{ kind: 'obra' as const, n: 1, pay: pay(1.4) }] : []), ...goalsFor(rng, sport, q.purse, q.rank, q.games, true).filter((g) => g.kind === 'racha' || g.kind === 'anotar').slice(0, 1)];
     return [{ ...principal(q, modo), pay: pay(2.6) }, joven, rng.pick(club)];
 }

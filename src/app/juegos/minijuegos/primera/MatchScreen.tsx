@@ -36,6 +36,8 @@ import EnCancha from './EnCancha';
 import Lineup from './Lineup';
 import Banco, { dibujarPizarra, Ordenes, type Marcha } from './Banco';
 import { Destacados } from './Numeros';
+import Puntuaciones, { Pelota } from './Puntuaciones';
+import pt from './puntuaciones.module.css';
 import { SLOWS, SUBS, type SubsPref, BODY, guess, loadRitmo, loadVideo, PADS, PASSES, STICKS, type StickId, type PassId, QUALITIES, storeRitmo, storeVideo, ZOOMS, type QualityPref, type Video } from './video';
 import { AYUDAS, marcarVista, olvidarVistas, situacion, yaVistas, type Ayuda } from './ayudas';
 import { nombreDe, rotulo, situacionDe, haceEn, type Accion, type Pie, type Situacion } from '@/features/primera/match/mando';
@@ -96,7 +98,7 @@ interface Hud {
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
 /** Cómo se le dice a cada cosa que le cambia el puntaje a «Tu jugador». */
-const JUGADA: Record<Jugada, string> = { try: 'Try', robos: 'Pelota robada', quiebres: 'Rompiste el tackle', tackles: 'Tackle', penales: 'Hiciste un penal', perdidas: 'Perdiste la pelota', errados: 'Erraste el tackle', enseguida: 'Te bajaron enseguida', meta: 'Objetivo cumplido' };
+const JUGADA: Record<Jugada, string> = { try: 'Try', asistencias: 'Pase de try', robos: 'Pelota robada', quiebres: 'Rompiste el tackle', tackles: 'Tackle', penales: 'Hiciste un penal', perdidas: 'Perdiste la pelota', errados: 'Erraste el tackle', enseguida: 'Te bajaron enseguida', meta: 'Objetivo cumplido' };
 const conSigno = (v: number) => `${v < 0 ? '−' : '+'}${conComa(Math.max(0.1, Math.abs(v)))}`;
 type Device = 'keys' | 'pad' | 'touch';
 type Menu = 'none' | 'relevos' | 'tip' | 'pause' | 'subs' | 'video' | 'help' | 'quit' | 'lineup' | 'lugar' | 'clip' | 'repe' | 'ordenes' | 'defensa' | 'teclas';
@@ -914,9 +916,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const verRepe = () => { if (!cinta.current?.alcanza) return; const q = new Repe(cinta.current.todo()); repe.current = q; setVuelta(q); setMenu('repe'); };
     const cierraRepe = () => { repe.current = null; setVuelta(null); setMenu('pause'); };
     const conClip = jugada && !!tipoClip && !practice;
+    /** Las puntuaciones, encima del resultado del entretiempo o del final. */
+    const [puntos, setPuntos] = useState(false), verPuntos = puntos && !!hud && (hud.phase === 'half' || !!hud.over) && menu === 'none';
+    const botonPuntos = <button type="button" className={s.conDibujo} onClick={() => setPuntos(true)}><Pelota sport={sport} />Puntuaciones</button>;
     const kickoff = () => setMenu(first ? 'help' : 'none');
-    useEffect(() => { escape.current = () => { if (menu === 'lineup') kickoff(); else if (!over || menu === 'clip') goBack(); }; });
-    useBack(() => { if (error) onQuit(); else if (menu === 'clip') cierraClip(); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
+    useEffect(() => { escape.current = () => { if (verPuntos) setPuntos(false); else if (menu === 'lineup') kickoff(); else if (!over || menu === 'clip') goBack(); }; });
+    useBack(() => { if (error) onQuit(); else if (menu === 'clip') cierraClip(); else if (verPuntos) setPuntos(false); else if (over) finish(); else if (menu === 'lineup') kickoff(); else goBack(); });
 
     /** Cierra la pausa y deja que lo que queda lo juegue la computadora. */
     const rest = () => { sim.current = cut.current = true; setSimming(true); setMenu('none'); };
@@ -985,9 +990,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 </div>}
             </div>}
             {hud && <>
-                {hud.phase === 'half' && !over && menu === 'none' && <Panel label="Entretiempo" className={s.cierre}><Final home={home} away={away} m={m!} name="Entretiempo" title={props.title} kits={kits} estilo={estilo} /><div className={s.row}><button type="button" className={s.main} data-first onClick={() => { sound.current?.start(); m?.resume(); }}>Segundo tiempo</button>{propio >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{dirige !== undefined && <button type="button" onClick={() => setMenu('ordenes')}>Órdenes</button>}</div></Panel>}
+                {verPuntos && <Panel label="Puntuaciones" className={pt.panel}><Puntuaciones m={m!} home={home} away={away} propio={propio as Side | -1} mio={props.mio && { id: props.mio.id, nota: Math.round(notaVivo(llevaDe(m!, props.mio.id), props.mio.metas ?? [], seconds, props.mio.entra) * 10) / 10 }} onBack={() => setPuntos(false)} /></Panel>}
+                {hud.phase === 'half' && !over && menu === 'none' && !verPuntos && <Panel label="Entretiempo" className={s.cierre}><Final home={home} away={away} m={m!} name="Entretiempo" title={props.title} kits={kits} estilo={estilo} /><div className={s.row}><button type="button" className={s.main} data-first onClick={() => { sound.current?.start(); m?.resume(); }}>Segundo tiempo</button>{botonPuntos}{propio >= 0 && <button type="button" onClick={() => setMenu('subs')}>Cambios</button>}{dirige !== undefined && <button type="button" onClick={() => setMenu('ordenes')}>Órdenes</button>}</div></Panel>}
                 {hud.over && latePanel && menu !== 'clip' && <Panel label="Final del desafío">{latePanel(lateOf(m!))}</Panel>}
-                {hud.over && !latePanel && menu !== 'clip' && <Panel label="Final del partido" className={s.cierre}><Final home={home} away={away} m={m!} name="Final del partido" title={props.title} kits={kits} estilo={estilo} /><Destacados home={home} away={away} m={m!} />{tuned0 && difficulty !== 'leyenda' && quedaChica(sport, difficulty) && <p>Ganaste los últimos tres por mucho. Probá con más dificultad.</p>}<div className={s.row}>{onAgain && propio >= 0 ? <><button type="button" className={s.main} data-first onClick={() => onAgain(false)}>Revancha</button><button type="button" onClick={finish}>Cambiar equipos</button>{human >= 0 && difficulty !== 'facil' && m!.winner() === (human ? 0 : 1) && <button type="button" onClick={() => onAgain(true)}>Probá en Fácil</button>}{props.reto && human >= 0 && !cut.current && m!.winner() !== (human ? 0 : 1) && props.reto([m!.score[0], m!.score[1]])}</> : <button type="button" className={s.main} data-first onClick={finish}>Continuar</button>}{conClip && <button type="button" onClick={() => grabar('none')}>Video de la última jugada</button>}</div></Panel>}
+                {hud.over && !latePanel && menu !== 'clip' && !verPuntos && <Panel label="Final del partido" className={s.cierre}><Final home={home} away={away} m={m!} name="Final del partido" title={props.title} kits={kits} estilo={estilo} /><Destacados home={home} away={away} m={m!} />{tuned0 && difficulty !== 'leyenda' && quedaChica(sport, difficulty) && <p>Ganaste los últimos tres por mucho. Probá con más dificultad.</p>}<div className={s.row}>{onAgain && propio >= 0 ? <><button type="button" className={s.main} data-first onClick={() => onAgain(false)}>Revancha</button><button type="button" onClick={finish}>Cambiar equipos</button>{human >= 0 && difficulty !== 'facil' && m!.winner() === (human ? 0 : 1) && <button type="button" onClick={() => onAgain(true)}>Probá en Fácil</button>}{props.reto && human >= 0 && !cut.current && m!.winner() !== (human ? 0 : 1) && props.reto([m!.score[0], m!.score[1]])}</> : <button type="button" className={s.main} data-first onClick={finish}>Continuar</button>}{!practice && !props.serie && botonPuntos}{conClip && <button type="button" onClick={() => grabar('none')}>Video de la última jugada</button>}</div></Panel>}
             </>}
             {gesto && van.listo && menu === 'none' && <Panel label="Ya te sale"><h2>Ya te sale</h2><p>{elGesto?.title}</p><div className={s.row}>{onSigue && <button type="button" className={s.main} data-first onClick={onSigue}>Seguir con otro</button>}<button type="button" onClick={onQuit}>Volver al menú</button></div></Panel>}
             {guide && !gesto && lesson >= STEPS[sport].length && menu === 'none' && <Learned next={debut} all={opening === 0 && missed.current >= STEPS[sport].length}><p>{GOAL[sport]}</p><div className={s.row}><button type="button" className={s.main} data-first onClick={finish}>{debut ? `Jugar contra ${away.name}` : 'Jugar un partido'}</button><button type="button" onClick={onSkip ?? onQuit}>{onSkip ? 'Saltear el partido' : 'Volver al menú'}</button></div></Learned>}

@@ -33,7 +33,7 @@ for (const sport of SPORTS) {
         for (const bad of [{ ...c, squad: c.squad.slice(0, 3) }, { ...c, divs: [] }, { ...c, credits: null }, { ...c, v: 99 }, { ...c, you: { ...c.you, kit: { a: 'url(x)' } } }, { ...c, squad: c.squad.map((p) => ({ ...p, sk: {} })) }, null, 7]) why(packCareer({ ...(bad as Career), sport } as Career));
     });
     test(`${sport}: se acuerda de cada jugador, premia el año y arma la vitrina`, () => {
-        let c = club(sport, 11);
+        let c: Career = { ...club(sport, 11), ut: null };
         for (let y = 0; y < 8; y++) {
             c = season(c, free);
             assert.ok(c.closed!.star); if (c.closed!.top) assert.ok(c.closed!.top.g > 0);
@@ -56,7 +56,8 @@ for (const sport of SPORTS) {
         }
     });
     test(`${sport}: los contratos vencen, se renuevan y sin firmar se van`, () => {
-        const c = season(upstairs(sport, 4), free), out = expiring(c); assert.ok(out.length >= 4 && out.length <= 14, `${out.length}`);
+        const mio = season(club(sport, 4), free); assert.equal(expiring(mio).length, 0, 'en Mi Club no hay contratos');
+        const c = season({ ...upstairs(sport, 4), ut: null }, free), out = expiring(c); assert.ok(out.length >= 4 && out.length <= 14, `${out.length}`);
         const rich = { ...c, credits: 99999 }, p = out[0], r = renew(rich, p.id, 2);
         assert.equal(r.credits, 99999 - renewCost(rich, p, 2)); assert.equal(r.files[p.id].end, c.season + 2); assert.equal(renew(r, p.id, 1), r); assert.equal(renew({ ...c, credits: 0 }, p.id, 1).credits, 0);
         const all = renewAll(rich, 1); assert.equal(expiring(all).length, 0); assert.equal(99999 - all.credits, renewAllCost(rich, 1));
@@ -135,7 +136,7 @@ test('las partidas de la versión 3 se abren, siguen y no pierden nada', () => {
     for (const f of ['rugby', 'hockey']) {
         const old = JSON.parse(readFileSync(new URL(`./fixtures/club-v3-${f}.json`, import.meta.url), 'utf8')) as Career; assert.equal(old.v, 3);
         const c = migrateCareer(structuredClone(old))!; assert.equal(c.v, CAREER_VERSION);
-        for (const k of ['credits', 'points', 'season', 'div', 'day', 'fans', 'history', 'results', 'fac', 'staff', 'sponsor'] as const) assert.deepEqual(c[k], old[k], k);
+        for (const k of ['credits', 'season', 'div', 'day', 'fans', 'history', 'results', 'fac', 'staff', 'sponsor'] as const) assert.deepEqual(c[k], old[k], k);
         assert.deepEqual(c.squad, f === 'rugby' ? old.squad.map(feetOf) : old.squad); // los forwards pasan a patear como forwards
         // Las de siempre quedan igual; en el rugby se suman las regionales abajo.
         assert.deepEqual(c.divs.slice(0, old.divs.length), old.divs); assert.equal(c.divs.length, old.divs.length + (f === 'rugby' ? 2 : 0));

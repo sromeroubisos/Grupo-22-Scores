@@ -8,8 +8,8 @@
  */
 import { clamp, locally, worldly, type Player, nameOf, claveOf } from '../data/model.ts';
 import { LOCAL_TOP } from '../data/scale.ts';
-import { askRange, cardOf, HOURS, MAX_BIDS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
-import { alAlbum, amateurs, CAP_GAMES, copy, drop, enElAlbum, freshCards, igualDe, join, releva, shopOf, legendOf, price, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
+import { askRange, cardOf, cartaPrice, enVara, HOURS, MAX_BIDS, MAX_LIVE, net, playerOf, proRate, worthOf, type Card } from './carta.ts';
+import { alAlbum, amateurs, CAP_GAMES, copy, drop, enElAlbum, freshCards, igualDe, join, releva, shopOf, legendOf, salaryOf, saleValue, sellBlock, sellCard, squadMax, welcome, type Career } from './club.ts';
 import { remember, worth, type Bio } from './legacy.ts';
 import { cardSale } from './packs.ts';
 
@@ -65,7 +65,7 @@ function bye(c: Career, q: Offer) {
     if (l.idol) { const d = { ...c, files: { ...c.files, [q.p.id]: q.bio } }; alAlbum(d, q.p, 'idolo'); c.album = d.album; c.fans = clamp(c.fans - 6, 0, 100); }
 }
 /** Lo que entra por la venta rápida. */
-export const quickValue = (q: Offer) => Math.min(q.cap ?? Infinity, saleValue(q.p, q.bio));
+export const quickValue = (q: Offer) => Math.min(q.cap ?? Infinity, saleValue(q.p, q.bio, true));
 /** Venta rápida: se paga menos, pero en el momento y sin conexión. */
 export function quick(prev: Career, pid: string): Career {
     const q = trOf(prev).list[find(prev, pid)]; if (!q || q.net) return prev;
@@ -103,14 +103,16 @@ const shown = (c: Career, p: Player) => (amateurs(c) ? worldly(p) : p);
 const rate = (c: Career, p: Player) => (c.sport === 'rugby' && !amateurs(c) && !c.even ? proRate(p) : 1);
 /** Lo que va a cobrar uno del mercado, si juega y en la reserva. */
 export const salaryIn = (c: Career, p: Player) => salaryOf(c, amateurs(c) ? locally(p, LOCAL_TOP) : p);
-export const cardIn = (c: Career, p: Player): Card | null => cardOf(p, amateurs(c));
+/** Si las cartas de esta partida van en la vara de hoy. */
+export const varaHoy = (c: Career) => !!c.even && c.vara === 2;
+export const cardIn = (c: Career, p: Player): Card | null => { const q = cardOf(p, amateurs(c)); return q && !q.t && varaHoy(c) ? { ...q, s: 2 } : q; };
 /** Lo menos y lo más que se puede pedir por uno tuyo, en los créditos de esta partida. */
 export function rangeOf(c: Career, p: Player): { min: number; max: number } {
     const q = shown(c, p), r = askRange(c.sport, q), k = rate(c, q);
     return k === 1 ? r : { min: Math.max(5, Math.ceil((r.min * k) / 5) * 5), max: Math.max(10, Math.floor((r.max * k) / 5) * 5) };
 }
 /** Lo que se sugiere pedir por uno tuyo, siempre entre los límites. */
-export function askFor(c: Career, p: Player): number { const r = rangeOf(c, p); return Math.min(r.max, Math.max(r.min, (c.even ? worthOf(c.sport, p) : price(p)) * (p.esp === 'tots' ? 4 : 1))); }
+export function askFor(c: Career, p: Player): number { const r = rangeOf(c, p); return Math.min(r.max, Math.max(r.min, (c.even ? worthOf(c.sport, p) : cartaPrice(p)) * (p.esp === 'tots' ? 4 : 1))); }
 /** Un precio tuyo, en créditos del mercado. */
 export function toMarket(c: Career, p: Player, ask: number): number { const q = shown(c, p), r = askRange(c.sport, q); return Math.min(r.max, Math.max(r.min, Math.round(ask / rate(c, q)))); }
 /** Un precio del mercado, en los créditos de esta partida. */
@@ -172,7 +174,7 @@ export function endBuy(prev: Career, id: string, card: Card | null): Career {
 }
 /** El jugador comprado o ganado firma. Si no entra en el plantel o ya está, va a la lista. */
 function llega(c: Career, tr: Tr, ask: number, card: Card): Career {
-    const got = playerOf(card, `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => claveOf(q) === claveOf(p) && q.club === p.club);
+    const got = playerOf(enVara(card, varaHoy(c)), `yo-${c.nextId++}`), p = amateurs(c) ? locally(got, LOCAL_TOP) : got, have = c.squad.some((q) => claveOf(q) === claveOf(p) && q.club === p.club);
     if (have || c.squad.length >= squadMax(c)) tr.list.push({ p, ...(have ? { rep: true } : {}) }); else join(c, p);
     c.news.push(`Compraste a ${nameOf(p)} por ${ask} créditos.`);
     return c;

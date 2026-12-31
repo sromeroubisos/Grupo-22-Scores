@@ -103,7 +103,7 @@ test('menos silbatos, y el resultado rápido da los mismos goles que el partido 
 
 test('dejar un partido empezado es derrota, en liga y en copa, y no paga', () => {
     for (const sport of ['hockey', 'rugby'] as const) {
-        let c = club(sport), cup = false, league = false;
+        let c: Career = { ...club(sport), ut: null }, cup = false, league = false;
         for (let i = 0; i < 8 && !(cup && league); i++) {
             const n = nextMatch(c); if (!n) { c = advance(c, null); continue; }
             const live = JSON.parse(JSON.stringify(begin(c))) as Career; assert.equal(live.live, true);
@@ -123,7 +123,7 @@ test('simular con el plantel cansado cuesta partidos', () => {
     assert.ok(wins(t) < wins(c) * 0.75);
 });
 test('la dificultad paga y los sueldos se cobran', () => {
-    const c = club(), n = nextMatch(c)!, home = n.h === ME, result = { h: n.h, a: n.a, hs: home ? 3 : 0, as: home ? 0 : 3, ht: 0, at: 0 };
+    assert.equal(wages(club()), 0, 'en Mi Club no hay sueldos'); const c: Career = { ...club(), ut: null }, n = nextMatch(c)!, home = n.h === ME, result = { h: n.h, a: n.a, hs: home ? 3 : 0, as: home ? 0 : 3, ht: 0, at: 0 };
     const pay = (difficulty?: Difficulty) => advance(c, { result, ids: [], goals: {}, difficulty }).credits - c.credits + wages(c);
     assert.ok(pay('facil') < pay('normal') && pay('normal') < pay('dificil') && pay('dificil') < pay('leyenda')); assert.equal(pay(), pay('normal'));
     const rich = { ...c, squad: c.squad.map((p) => ({ ...p, sk: { ...p.sk, vel: 95, man: 95, def: 95, pie: 95 } })) };

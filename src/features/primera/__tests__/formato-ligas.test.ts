@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { applyDivisions, crosses, editOf, leagueById, LEAGUES, stepOf, type Fmt, type OwnDivision } from '../data/leagues.ts';
+import { FORMATOS } from '../data/formatos.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import { bracketOf } from '../season/bracket.ts';
 import { winnerOf } from '../season/league.ts';
@@ -19,8 +20,10 @@ const whole = (c: Career) => { assert.ok(sound(JSON.parse(JSON.stringify(c)))); 
 const tier = (c: Career, id: string) => c.real!.tiers.findIndex((t) => t.id === id);
 afterEach(() => { applyDivisions('rugby', []); applyDivisions('hockey', []); });
 
-test('sin cambiar nada, ninguna liga tiene formato propio ni cruces', () => {
-    for (const sport of ['rugby', 'hockey'] as const) { assert.equal(crosses(sport).size, 0); assert.ok(LEAGUES[sport].every((l) => !l.fmt)); }
+/** Los cruces que ya trae el catálogo, contados de los dos lados. */
+const DE_FABRICA = Object.values(FORMATOS).filter((q) => q.cruce).length * 2;
+test('sin cambiar nada, solo tienen formato propio las ligas que lo tienen de verdad', () => {
+    for (const sport of ['rugby', 'hockey'] as const) { assert.equal(crosses(sport).size, sport === 'rugby' ? DE_FABRICA : 0); assert.ok(LEAGUES[sport].every((l) => !l.fmt || FORMATOS[l.id])); }
     assert.equal(start(UNO).real!.fmt, undefined);
 });
 test('una división de abajo puede tener conferencias y playoffs, y asciende el que los gana', () => {
@@ -81,8 +84,8 @@ test('también en hockey, con conferencias y con playoffs cruzados', () => {
     const c = start(a.id, 0, 2, 'hockey'); assert.equal(titleCut(c), 4); assert.equal(conferences(c)!.of.length, 2); const e = year(c); assert.equal(e.cup.ko!.length, 2); whole(nextSeason(e));
 });
 test('un cruce con una liga que no está, de otra rama o que ya se cruza no cuenta', () => {
-    put('rugby', [UNO, { cruce: { with: 'no-existe', n: 2 } }]); assert.equal(crosses('rugby').size, 0); assert.equal(titleCut(start(UNO)), 0);
-    put('rugby', [UNO, { cruce: { with: DOS, n: 2 } }], [NUEVE, { cruce: { with: DOS, n: 1 } }]); assert.equal(crosses('rugby').size, 2);
+    put('rugby', [UNO, { cruce: { with: 'no-existe', n: 2 } }]); assert.equal(crosses('rugby').size, DE_FABRICA); assert.equal(titleCut(start(UNO)), 0);
+    put('rugby', [UNO, { cruce: { with: DOS, n: 2 } }], [NUEVE, { cruce: { with: DOS, n: 1 } }]); assert.equal(crosses('rugby').size, DE_FABRICA + 2);
 });
 test('la tabla marca quién entra al playoff por el ascenso o a los cruzados', () => {
     const z = (o: object, i: number) => leagueZone({ sport: 'rugby', league: 'x', n: 8, cut: 2, up: 0, down: 1, ...o }, i);

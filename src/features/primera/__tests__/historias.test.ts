@@ -33,13 +33,13 @@ test('apurar la vuelta: o juega la próxima o recae y es peor', () => {
     const w = herido(4, 'les-larga'), d = decide(w.c, 0); assert.equal(de(d, w.pid).inj, 3); assert.ok(d.credits < w.c.credits);
 });
 test('el representante llama y después manda la oferta: aceptarla lo saca del club', () => {
-    const c = structuredClone(club('hockey')), pid = c.squad[2].id; c.ask = { id: 'of-llamado', pid }; const n = decide(c, 0); assert.equal(n.threads.at(-1)!.id, 'of-oferta');
+    const c = { ...structuredClone(club('hockey')), ut: null } as Career, pid = c.squad[2].id; c.ask = { id: 'of-llamado', pid }; const n = decide(c, 0); assert.equal(n.threads.at(-1)!.id, 'of-oferta');
     let q = n; for (let i = 0; i < 4 && q.ask?.id !== 'of-oferta'; i++) q = day(q);
     assert.equal(q.ask?.id, 'of-oferta'); const f = decide(q, 0); assert.ok(f.credits > q.credits); assert.ok(!f.squad.some((p) => p.id === pid));
 });
 test('las historias salen en las temporadas, sin repetirse y siempre igual con la misma semilla', () => {
     const own = new Set(HISTORIAS.map((d) => d.id));
-    const run = (sport: Sport, seed: number) => { let c = club(sport, seed), n = 0; const ids: string[] = []; for (let y = 0; y < 3; y++) { n = 0; while (!c.closed && n++ < 60) { if (c.ask) { ids.push(c.ask.id); c = decide(c, c.ask.id === 'of-oferta' ? 2 : ids.length % 2); c = { ...c, ask: null }; } c = day(c); } assert.equal(new Set(c.asked).size, c.asked.length); c = nextSeason(renewAll(c, 2)); assert.ok(!c.threads.some((t) => t.id.startsWith('les-'))); } return { ids, c }; };
+    const run = (sport: Sport, seed: number) => { let c: Career = { ...club(sport, seed), ut: null }, n = 0; const ids: string[] = []; for (let y = 0; y < 3; y++) { n = 0; while (!c.closed && n++ < 60) { if (c.ask) { ids.push(c.ask.id); c = decide(c, c.ask.id === 'of-oferta' ? 2 : ids.length % 2); c = { ...c, ask: null }; } c = day(c); } assert.equal(new Set(c.asked).size, c.asked.length); c = nextSeason(renewAll(c, 2)); assert.ok(!c.threads.some((t) => t.id.startsWith('les-'))); } return { ids, c }; };
     const all = [1, 2, 3, 4].flatMap((s) => [run('rugby', s), run('hockey', s)]), seen = all.flatMap((r) => r.ids);
     assert.ok(new Set(seen.filter((i) => own.has(i))).size >= 6, [...new Set(seen)].join()); assert.ok(seen.filter((i) => own.has(i)).length < seen.length * 0.75);
     assert.deepEqual(run('rugby', 2).c, all[2].c); assert.deepEqual(JSON.parse(JSON.stringify(all[0].c)), all[0].c);

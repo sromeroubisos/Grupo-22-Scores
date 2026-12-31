@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Kit, MatchTeam, Sport } from '@/features/primera/data/model';
 import type { Result } from '@/features/primera/season/league';
 import { lineas, ordenar, scorers, topBy, topWork, works, type Columna, type Hecho } from '@/features/primera/season/scorers';
+import { punteria } from '@/features/primera/season/cuenta';
 import { IDEAL } from '@/features/primera/season/premios';
 import Ideal from './Ideal';
 import { Crest, Radio } from './ui';
@@ -14,12 +15,12 @@ import n from './numeros.module.css';
 
 /** Las columnas de la tabla completa: qué dato, el título corto y el largo. */
 const COLS: Record<Sport, [Columna, string, string][]> = {
-    rugby: [['pts', 'Pts', 'Puntos'], ['n', 'Tries', 'Tries'], ['metros', 'Metros', 'Metros ganados'], ['quiebres', 'Quiebres', 'Quiebres'], ['pases', 'Pases', 'Pases dados'], ['tackles', 'Tackles', 'Tackles'], ['errados', 'Errados', 'Tackles errados'], ['robos', 'Recup.', 'Recuperaciones'], ['perdidas', 'Pérdidas', 'Pérdidas'], ['penales', 'Penales', 'Penales cometidos'], ['in', 'Partidos', 'Partidos']],
-    hockey: [['n', 'Goles', 'Goles'], ['metros', 'Metros', 'Metros ganados'], ['quiebres', 'Regates', 'Regates'], ['pases', 'Pases', 'Pases dados'], ['tackles', 'Quites', 'Quites'], ['robos', 'Recup.', 'Recuperaciones'], ['perdidas', 'Pérdidas', 'Pérdidas'], ['penales', 'Faltas', 'Faltas'], ['in', 'Partidos', 'Partidos']],
+    rugby: [['pts', 'Pts', 'Puntos'], ['n', 'Tries', 'Tries'], ['asistencias', 'Asist.', 'Asistencias'], ['palos', 'Palos', 'A los palos: adentro de las que pateó'], ['metros', 'Metros', 'Metros ganados'], ['quiebres', 'Quiebres', 'Quiebres'], ['pases', 'Pases', 'Pases dados'], ['tackles', 'Tackles', 'Tackles'], ['errados', 'Errados', 'Tackles errados'], ['robos', 'Recup.', 'Recuperaciones'], ['perdidas', 'Pérdidas', 'Pérdidas'], ['penales', 'Penales', 'Penales cometidos'], ['in', 'Partidos', 'Partidos']],
+    hockey: [['n', 'Goles', 'Goles'], ['asistencias', 'Asist.', 'Asistencias'], ['metros', 'Metros', 'Metros ganados'], ['quiebres', 'Regates', 'Regates'], ['pases', 'Pases', 'Pases dados'], ['tackles', 'Quites', 'Quites'], ['robos', 'Recup.', 'Recuperaciones'], ['perdidas', 'Pérdidas', 'Pérdidas'], ['penales', 'Faltas', 'Faltas'], ['in', 'Partidos', 'Partidos']],
 };
 const TOPS: Record<Sport, [Hecho, string, string][]> = {
-    rugby: [['tackles', 'Más tackles', 'tackles'], ['metros', 'Más metros', 'metros'], ['quiebres', 'Más quiebres', 'quiebres'], ['robos', 'Más recuperaciones', 'recuperaciones']],
-    hockey: [['robos', 'Más recuperaciones', 'recuperaciones'], ['metros', 'Más metros', 'metros'], ['quiebres', 'Más regates', 'regates'], ['pases', 'Más pases', 'pases'], ['tackles', 'Más quites', 'quites']],
+    rugby: [['asistencias', 'Más asistencias', 'asistencias'], ['tackles', 'Más tackles', 'tackles'], ['metros', 'Más metros', 'metros'], ['quiebres', 'Más quiebres', 'quiebres'], ['robos', 'Más recuperaciones', 'recuperaciones']],
+    hockey: [['asistencias', 'Más asistencias', 'asistencias'], ['robos', 'Más recuperaciones', 'recuperaciones'], ['metros', 'Más metros', 'metros'], ['quiebres', 'Más regates', 'regates'], ['pases', 'Más pases', 'pases'], ['tackles', 'Más quites', 'quites']],
 };
 type Ver = 'mejores' | 'todo' | 'mios' | 'ideal';
 
@@ -42,7 +43,7 @@ export default function Scorers({ sport, female, results, squad, seed, name, kit
         {at === 'ideal' ? <Ideal sport={sport} female={female} results={results} squad={squad} seed={seed} orden={orden} name={name} kit={kit} mine={mine} /> : at === 'mejores' ? <div className={s.cols}>{sport === 'rugby' ? <>{list('Máximos anotadores', 'pts', 'puntos')}{list('Más tries', 'n', 'tries')}</> : list(female ? 'Goleadoras' : 'Goleadores', 'n', 'goles')}{TOPS[sport].map(([k, title, unit]) => rows(title, topWork(done, k).map((q) => ({ ...q, v: q[k] })), unit))}</div>
             : <div className={n.todo} tabIndex={0} role="region" aria-label="Estadísticas por jugador"><table>
                 <thead><tr><th scope="col">Jugador</th>{COLS[sport].map(([k, short, long]) => <th key={k} scope="col" aria-sort={by === k ? 'descending' : undefined}><button type="button" title={long} onClick={() => setBy(k)}>{short}</button></th>)}</tr></thead>
-                <tbody>{shown.map((q, i) => <tr key={`${q.team}-${q.id}`} data-me={mine?.includes(q.team) || undefined}><th scope="row"><u>{i + 1}</u><Crest id={q.team} name={name(q.team)} kit={kit(q.team)} size={24} />{who(q)}</th>{COLS[sport].map(([k]) => <td key={k} data-on={by === k || undefined}>{q[k]}</td>)}</tr>)}</tbody>
+                <tbody>{shown.map((q, i) => <tr key={`${q.team}-${q.id}`} data-me={mine?.includes(q.team) || undefined}><th scope="row"><u>{i + 1}</u><Crest id={q.team} name={name(q.team)} kit={kit(q.team)} size={24} />{who(q)}</th>{COLS[sport].map(([k]) => <td key={k} data-on={by === k || undefined}>{k === 'palos' ? punteria(q) || '–' : q[k]}</td>)}</tr>)}</tbody>
             </table></div>}
     </>;
 }

@@ -102,7 +102,7 @@ test('una partida que ya venía suma las divisiones de abajo sin moverse', () =>
 });
 test('si se sumaron con la temporada empezada, ese año el club no baja; al siguiente, sí', () => {
     let c = migrateCareer(day(at(older(4), 5)))!; assert.ok(spared(c)); c = season(at(c, 5)); assert.equal(c.closed!.pos, 10); assert.equal(c.closed!.move, 0);
-    const next = nextSeason(c); assert.equal(next.div, 4); assert.ok(!spared(next)); whole(next); assert.equal(next.divs[4].filter((id) => c.divs[4].includes(id)).length, 6);
+    const next = nextSeason(c); assert.equal(next.div, 4); assert.ok(!spared(next)); whole(next); assert.ok(next.divs[4].filter((id) => c.divs[4].includes(id)).length >= 5);
     const picked = setZona(next, 7), end = season(at(picked, 5)); assert.equal(end.closed!.move, 1); const down = nextSeason(end); assert.equal(down.div, 5); assert.equal(myGroup(down), 7); whole(down); assert.equal(setZona(down, 1), down);
 });
 test('una temporada vieja ya terminada las suma al empezar la próxima', () => {

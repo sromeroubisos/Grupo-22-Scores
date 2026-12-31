@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { LEAGUES, systemOf } from '../data/leagues.ts';
 import { findClub } from '../data/model.ts';
 import { sound } from '../season/backup.ts';
-import { advance, ME, newCareer, nextMatch, nextSeason, poSide, simulateMine, standings, type Career } from '../season/club.ts';
+import { advance, ME, lados, newCareer, nextMatch, nextSeason, simulateMine, standings, type Career } from '../season/club.ts';
 
 const liga = (id: string) => LEAGUES.rugby.find((l) => l.id === id)!;
 const start = (league: string, seed = 5) => { const l = liga(league), club = findClub('rugby', l.clubs[0])!; return newCareer({ sport: 'rugby', gender: 'm', club, from: club.id, league, short: false, seed }); };
@@ -30,14 +30,14 @@ test('las cuatro categorías de Córdoba tienen los clubes de 2027', () => {
 });
 test('el último del Top 9 recibe al campeón del B: si gana se queda y si pierde baja', () => {
     for (const final of [true, false]) {
-        const c = start('ar-centro-top10'); assert.equal(poSide(c), 'baja');
+        const c = start('ar-centro-top10'); assert.deepEqual(lados(c), { sube: 0, baja: 1 });
         const q = anio(c, { liga: false, final }); assert.equal(standings(q.c).at(-1)!.id, ME); assert.equal(q.local, true); assert.ok(q.vs && q.c.divs[c.real!.tiers.findIndex((t) => t.id === 'ar-centro-super9b')].includes(q.vs));
         const e = nextSeason(q.c); assert.equal(nombre(e), final ? 'ar-centro-top10' : 'ar-centro-super9b'); assert.equal(e.divs[e.real!.tiers.findIndex((t) => t.id === 'ar-centro-top10')].length, 9); assert.equal(e.divs[e.div].includes(q.vs!), false); assert.ok(sound(e));
     }
 });
 test('el campeón del B sube solo si gana el play-out, de visitante', () => {
     for (const final of [true, false]) {
-        const c = start('ar-centro-super9b'); assert.equal(poSide(c), 'sube');
+        const c = start('ar-centro-super9b'); assert.deepEqual(lados(c), { sube: 1, baja: 0 });
         const q = anio(c, { liga: true, final }); assert.equal(q.local, false); assert.ok(q.vs);
         const e = nextSeason(q.c); assert.equal(nombre(e), final ? 'ar-centro-top10' : 'ar-centro-super9b'); assert.deepEqual(e.divs.flat().sort(), c.divs.flat().sort()); assert.ok(sound(e));
     }
@@ -45,7 +45,7 @@ test('el campeón del B sube solo si gana el play-out, de visitante', () => {
 test('si lo juegan otros, el que mira desde el C ve siempre la misma pirámide y algún año el último se salva', () => {
     let salvo = 0, bajo = 0;
     for (let seed = 1; seed <= 12; seed++) {
-        const c = start('ar-centro-super8c', seed); assert.equal(poSide(c), undefined);
+        const c = start('ar-centro-super8c', seed); assert.equal(lados(c), null);
         const q = anio(c, { liga: false, final: false }), a = nextSeason(q.c), b = nextSeason(q.c), top = c.real!.tiers.findIndex((t) => t.id === 'ar-centro-top10');
         assert.deepEqual(a.divs, b.divs); assert.equal(a.divs[top].length, 9);
         if (a.divs[top].every((id) => c.divs[top].includes(id))) salvo++; else bajo++;

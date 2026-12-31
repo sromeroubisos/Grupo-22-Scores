@@ -5,7 +5,7 @@ import type { Site } from '../data/ground.ts';
 import type { Facility } from './club.ts';
 
 export type Work = 'cesped' | 'luces' | 'popular' | 'lateral' | 'cabecera' | 'platea' | 'sede' | 'cancha';
-export const WORKS: { id: Work; label: string; hint: string; /** Lo que hay que tener antes. */ need: { fac: Facility; lv: number }; stages: [string, string, string] }[] = [
+export const WORKS: { id: Work; label: string; hint: string; /** Lo que hace en Mi Club, si es otra cosa. */ ut?: string; /** Lo que hay que tener antes. */ need: { fac: Facility; lv: number }; stages: [string, string, string] }[] = [
     { id: 'cesped', label: 'Césped', hint: 'Los jugadores se cansan menos.', need: { fac: 'estadio', lv: 1 }, stages: ['Riego y resiembra', 'Drenaje nuevo', 'Césped híbrido'] },
     { id: 'luces', label: 'Luces', hint: 'Se juega de noche y va más gente.', need: { fac: 'estadio', lv: 1 }, stages: ['Cuatro torres', 'Torres altas', 'Luces de televisión'] },
     { id: 'popular', label: 'Tribuna popular', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 2 }, stages: ['Escalones de cemento', 'Techo', 'Bandeja alta'] },
@@ -13,7 +13,7 @@ export const WORKS: { id: Work; label: string; hint: string; /** Lo que hay que 
     { id: 'cabecera', label: 'Cabecera', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 4 }, stages: ['Escalones de cemento', 'Techo', 'Pantalla gigante'] },
     { id: 'platea', label: 'Platea', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 5 }, stages: ['Butacas', 'Palcos', 'Cabinas y museo'] },
     { id: 'sede', label: 'Sede social', hint: 'Los socios dejan créditos en todos los partidos.', need: { fac: 'inferiores', lv: 3 }, stages: ['Quincho y vestuarios', 'Gimnasio', 'Edificio propio'] },
-    { id: 'cancha', label: 'Segunda cancha', hint: 'Más puntos de entrenamiento y piernas más frescas.', need: { fac: 'entrenamiento', lv: 3 }, stages: ['Terreno y riego', 'Luces', 'Superficie nueva'] },
+    { id: 'cancha', label: 'Segunda cancha', hint: 'Más puntos de entrenamiento y piernas más frescas.', ut: 'Piernas más frescas entre partido y partido.', need: { fac: 'entrenamiento', lv: 3 }, stages: ['Terreno y riego', 'Luces', 'Superficie nueva'] },
 ];
 /** Dónde queda cada obra en el estadio. */
 export const PLACE: Record<Work, Site['at']> = { cesped: 'pasto', luces: 'luces', platea: 'n', lateral: 's', popular: 'w', cabecera: 'e', sede: 'sede', cancha: 'cancha' };

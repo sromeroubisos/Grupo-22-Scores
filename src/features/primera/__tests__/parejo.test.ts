@@ -22,7 +22,8 @@ const inside = (c: Career, where: string) => c.divs.forEach((d, i) => { const [h
 test('el mejor de cada división vale lo mismo en cualquier región, y el último también', () => {
     const of = (r: Region) => { const c = mine(r); return c.divs.map((d) => d.filter((id) => id !== ME).map((id) => Math.round(levelOf(c, id))).sort((a, b) => b - a)); }, eu = of('eu');
     for (const { id } of regionsFor('rugby', 'm')) { const l = of(id); assert.equal(l.length, id === 'ar' ? eu.length + 2 : eu.length); l.slice(0, eu.length).forEach((d, i) => { assert.equal(d[0], eu[i][0], `${id} ${i}`); assert.ok(Math.abs(d.at(-1)! - eu[i].at(-1)!) <= 1, `${id} ${i}`); }); }
-    assert.ok(eu[0][0] >= 86 && eu[0].at(-1)! >= 82);
+    // Los mejores, un poco por encima de 80: nadie arranca imposible.
+    assert.ok(eu[0][0] >= 79 && eu[0][0] <= 83 && eu[0].at(-1)! >= 76, `${eu[0]}`);
 });
 test('en la División 6 y la 7 todos los grupos valen lo mismo, y cada categoría es más floja que la de arriba', () => {
     let c = mine(); assert.equal(c.div, 5); const check = (when: string) => {
@@ -42,8 +43,9 @@ test('los clubes viven su vida dentro del rango de su división, y no miran al j
 });
 test('abajo nadie se acerca: recién en Primera, los que ya pasaste, de a poco y nunca del todo', () => {
     const low = nextSeason(season(strong(mine(), 80))); if (low.div > 0) for (const id of leagueOf(low)) assert.equal(facing(low, id), levelOf(low, id));
-    let c = nextSeason(season(top(strong(mine(), 96)))); if (c.div !== 0) c = nextSeason(season(c)); assert.equal(c.div, 0);
-    const me = levelOf(c, ME), l = leagueOf(c).filter((id) => id !== ME); assert.ok(me > 90, `${me}`); assert.ok(l.some((id) => facing(c, id) > levelOf(c, id)));
+    // Si gana la copa de los campeones sube a la Liga Mundial: se busca un año en el que siga en Primera.
+    let c = mine(); for (let seed = 7; c.div !== 0 && seed < 19; seed++) c = nextSeason(season(top(strong(mine('ar', seed), 92)))); assert.equal(c.div, 0);
+    const me = levelOf(c, ME), l = leagueOf(c).filter((id) => id !== ME); assert.ok(me > 86, `${me}`); assert.ok(l.some((id) => facing(c, id) > levelOf(c, id)));
     for (const id of l) { const v = levelOf(c, id), f = facing(c, id); assert.ok(f >= v && (f === v || f <= me - NEAR_BY + 2.5), `${id} ${v} ${f} ${me}`); assert.ok(f <= (v + me) / 2 + 2.5); }
     assert.equal(handicapped(c), true); const off = setPar(c, true); for (const id of l) assert.equal(facing(off, id), levelOf(off, id));
 });

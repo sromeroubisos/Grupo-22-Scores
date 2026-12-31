@@ -10,11 +10,11 @@ import { squadOf } from '../data/squads.ts';
 
 /** Lo que lleva en `sel` el que está con su franquicia. */
 export const SRA = 'SRA';
-/** El calendario, en fines de semana: el Super Rugby Américas empieza tres antes que los torneos de los clubes, y un regional de punta a punta ocupa veintiséis. */
-const AHEAD = 3, YEAR = 26;
+/** El calendario, en fines de semana: el Super Rugby Américas empieza cuatro antes que los torneos de los clubes, y un regional de punta a punta ocupa veintiséis. */
+const AHEAD = 4, YEAR = 26;
 /**
  * Cuántas fechas del regional se juegan sin ellos. `sra`: las que tiene el Super Rugby Américas, con sus playoffs: las
- * dieciséis de siempre ocupan la primera mitad del año. `total`: las que tiene el regional hoy; `normal`: las que tiene en
+ * diecisiete de siempre ocupan la primera mitad del año. `total`: las que tiene el regional hoy; `normal`: las que tiene en
  * su formato de siempre. Si se le agregaron fechas, el regional se alarga y el otro no: vuelven en la misma de siempre.
  */
 export function sraRounds(sra: number, total: number, normal: number): number {

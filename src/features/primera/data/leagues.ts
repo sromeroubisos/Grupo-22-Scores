@@ -7,6 +7,7 @@ import type { Conf } from './eras.ts';
 import type { Gender, Sport } from './model.ts';
 import type { Region } from './regions.ts';
 import { zonesOf } from './within.ts';
+import { FORMATOS } from './formatos.ts';
 
 export interface RealLeague {
     id: string; name: string; zone: string; gender: Gender;
@@ -14,7 +15,8 @@ export interface RealLeague {
     /** El orden de fuerza de los clubes es aproximado: esa liga no publica tablas completas. */ est: boolean;
     /** Lugares en el Torneo del Interior A y B. */ a: number; b: number;
     /** Del más fuerte al más flojo. */ clubs: string[];
-    /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup; inter?: SharedCup; /** Cómo se juega, si se lo cambió. */ fmt?: Fmt;
+    /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup; inter?: SharedCup; /** Cómo se juega, si no es lo de siempre. */ fmt?: Fmt;
+    /** Cuántos juegan un partido de acceso con los de arriba, además de los que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true;
 }
 /** Una copa que juegan juntos los clubes de varias ligas. */
 /** Cómo se juega una copa: los grupos (cero, mata-mata), cuántos pasan de cada uno y las vueltas. */
@@ -26,11 +28,11 @@ export const GROUP_OPTIONS = [0, 2, 4, 8], PASS_OPTIONS = [1, 2, 4], TOP_OPTIONS
 export interface Copas { cup?: SharedCup | null; inter?: SharedCup | null }
 /** Una división armada a mano. Se cuelga de una liga del catálogo o arranca sola; `down`: la que antes subía a `up` y ahora sube a esta. */
 /** Una liga de afuera de la pirámide con la que se cruzan los playoffs, como estaba al empezar la carrera. */
-export interface Far { name: string; zone: string; clubs: string[]; laps?: 1 | 2; conf?: Conf | null }
+export interface Far { name: string; zone: string; clubs: string[]; laps?: 1 | 2; mas?: number; conf?: Conf | null }
 /** Los playoffs cruzados: con qué liga y cuántos entran de cada una. */
 export interface Cruce { with: string; n: number; far?: Far }
 /** El formato de una liga cuando se lo cambia: veces que se enfrentan y cuántos juegan los playoffs (cero, gana la tabla). */
-export interface Fmt { laps?: 1 | 2; cut?: number; /** Las conferencias. Null, si se las sacó. */ conf?: Conf | null; /** Los playoffs se juegan con los de otra liga. Null, si se lo sacó. */ cruce?: Cruce | null; /** Cómo se arma el cuadro: por sorteo, cruzando las conferencias o con la final entre las conferencias. Si falta, el mejor contra el peor. */ ko?: KoForm | null; /** Las copas cambiadas dentro de una carrera. Null, si se la sacó. */ cups?: Copas }
+export interface Fmt { laps?: 1 | 2; cut?: number; /** Partidos de más o de menos, los que siguen en otra rueda y cómo se sube: ver `Regla`. */ mas?: number; top?: number; sube?: 'tabla' | 'directo' | 'espera'; /** Las conferencias. Null, si se las sacó. */ conf?: Conf | null; /** Los playoffs se juegan con los de otra liga. Null, si se lo sacó. */ cruce?: Cruce | null; /** Cómo se arma el cuadro: por sorteo, cruzando las conferencias o con la final entre las conferencias. Si falta, el mejor contra el peor. */ ko?: KoForm | null; /** Las copas cambiadas dentro de una carrera. Null, si se la sacó. */ cups?: Copas }
 export type KoForm = 'sorteo' | 'cruce' | 'conf';
 /** Hasta cuántos entran de cada liga en los playoffs cruzados. */
 export const MAX_CRUCE = 4;
@@ -44,7 +46,13 @@ const NATIONAL_CUPS: Record<string, SharedCup> = {
     'es-dh': { name: 'Copa del Rey', with: ['es-elite'] }, prem: { name: 'Copa de la Premiership', with: [] }, 'it-serie-a-elite': { name: 'Copa Italia', with: [] },
     'wa-premier': { name: 'Copa de Gales', with: ['wa-campeonato'] }, 'sc-premier': { name: 'Copa de Escocia', with: ['sc-nacional'] }, 'pt-honra': { name: 'Copa de Portugal', with: ['pt-primeira'] },
 };
-export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES).map((l) => (NATIONAL_CUPS[l.id] ? { ...l, cup: NATIONAL_CUPS[l.id] } : l)), hockey: parse(HOCKEY_LEAGUES) };
+/** Le pone a una liga del catálogo su formato de verdad. */
+function conRegla(l: RealLeague): RealLeague {
+    const q = FORMATOS[l.id]; if (!q) return l;
+    const { swap, ac, abajo, ...fmt } = q;
+    return { ...l, ...(swap !== undefined ? { swap } : {}), ...(ac ? { ac } : {}), ...(abajo ? { abajo } : {}), ...(Object.keys(fmt).length ? { fmt: structuredClone(fmt) } : {}) };
+}
+export const LEAGUES: Record<Sport, RealLeague[]> = { rugby: parse(RUGBY_LEAGUES).map((l) => (NATIONAL_CUPS[l.id] ? { ...l, cup: NATIONAL_CUPS[l.id] } : l)).map(conRegla), hockey: parse(HOCKEY_LEAGUES).map(conRegla) };
 export const leagueById = (sport: Sport, id: string) => LEAGUES[sport].find((l) => l.id === id);
 const copyOf = (l: RealLeague[]) => l.map((q) => ({ ...q, clubs: q.clubs.slice() }));
 const BASE: Record<Sport, RealLeague[]> = { rugby: copyOf(LEAGUES.rugby), hockey: copyOf(LEAGUES.hockey) };
@@ -68,7 +76,7 @@ export function applyDivisions(sport: Sport, list: OwnDivision[]) {
         const q = isOwn(d.id) ? undefined : at(d.id); if (!q || q.gender !== d.gender) continue;
         // El club que llega deja la que tenía en esa pirámide, salvo que la deje sin torneo.
         const rest = pyramid(l, d.id).filter((x) => x !== q).map((x) => ({ x, clubs: x.clubs.filter((id) => !d.clubs.includes(id)) })), stay = new Set(rest.filter((r) => r.clubs.length < LEAST).flatMap((r) => r.x.clubs)), clubs = d.clubs.filter((id) => !stay.has(id));
-        q.name = d.name; if (q.up) q.swap = d.swap; if (d.cup) q.cup = d.cup; else delete q.cup; if (d.inter) q.inter = d.inter; else delete q.inter; if (d.fmt) q.fmt = d.fmt; else delete q.fmt;
+        q.name = d.name; if (q.up && q.swap !== d.swap) { q.swap = d.swap; delete q.ac; } if (d.cup) q.cup = d.cup; else delete q.cup; if (d.inter) q.inter = d.inter; else delete q.inter; if (d.fmt) q.fmt = d.fmt;
         if (clubs.length >= LEAST) { q.clubs = clubs; for (const r of rest) if (r.clubs.length >= LEAST) r.x.clubs = r.clubs; }
     }
     let left = list.filter((d) => isOwn(d.id));
@@ -97,7 +105,7 @@ export function crosses(sport: Sport): Map<string, Cruce> {
     return out;
 }
 /** Esa liga, para guardarla en una carrera que no la tiene en su pirámide. */
-export function farOf(sport: Sport, id: string): Far | undefined { const l = leagueById(sport, id); return l && { name: l.name, zone: l.zone, clubs: l.clubs.slice(), ...(l.fmt?.laps ? { laps: l.fmt.laps } : {}), ...(l.fmt?.conf ? { conf: structuredClone(l.fmt.conf) } : {}) }; }
+export function farOf(sport: Sport, id: string): Far | undefined { const l = leagueById(sport, id); return l && { name: l.name, zone: l.zone, clubs: l.clubs.slice(), ...(l.fmt?.laps ? { laps: l.fmt.laps } : {}), ...(l.fmt?.mas ? { mas: l.fmt.mas } : {}), ...(l.fmt?.conf ? { conf: structuredClone(l.fmt.conf) } : {}) }; }
 /** En qué escalón de su pirámide está: cero, la más alta. */
 export function stepOf(sport: Sport, id: string | null): number { let n = 0; for (let l = id ? leagueById(sport, id) : undefined; l?.up && n < 20; l = leagueById(sport, l.up)) n++; return n; }
 /** Dónde se puede meter una división nueva en esa pirámide: debajo de una liga, o entre dos. */

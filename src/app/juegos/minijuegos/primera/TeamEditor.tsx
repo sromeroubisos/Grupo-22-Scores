@@ -10,6 +10,7 @@ import { ClasicoBtn, ClasicoSheet } from './Clasico';
 import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import Estadio from './Estadio';
 import { tr } from './idioma/tr';
+import { EligePuestos } from './Puestos';
 import { TeamPicker } from './QuickMatch';
 import { BadgeEditor, Shield } from './Shield';
 import { TeamBoard } from './squad';
@@ -101,6 +102,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
             <label>Inicial<input value={leido(p)[0]} maxLength={1} onChange={(e) => player(on!, { ...p, first: e.target.value, last: leido(p)[1], ini: 1 })} /></label><label>Apellido<input value={leido(p)[1]} maxLength={18} onChange={(e) => player(on!, { ...p, first: leido(p)[0], last: e.target.value, ini: 1 })} /></label>
             <div className={k.level}><button type="button" className={s.alt} aria-label="Bajar la valoración" onClick={() => player(on!, shift(p, -1))}>−</button><b aria-live="polite">{ovr(p)}<small>valoración</small></b><button type="button" className={s.alt} aria-label="Subir la valoración" onClick={() => player(on!, shift(p, 1))}>+</button></div>
             <ul className={k.six}>{SKILL_KEYS.map((q) => <li key={q}><span>{skillLabel(sport, p.pos, q)}</span><button type="button" aria-label={`Bajar ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] <= LOW} onClick={() => player(on!, skill(p, q, p.sk[q] - 1))}>−</button><b aria-live="polite">{p.sk[q]}</b><button type="button" aria-label={`Subir ${skillLabel(sport, p.pos, q)}`} disabled={p.sk[q] >= 99} onClick={() => player(on!, skill(p, q, p.sk[q] + 1))}>+</button></li>)}</ul>
+            <EligePuestos p={p} onSet={(q) => player(on!, { ...p, ...q })} />
             {own(p) && !alike(own(p)!, p) && <button type="button" className={s.alt} onClick={() => player(on!, back(p))}>Volver a la {word}: {ovr(own(p)!)}</button>}
             <button type="button" className={s.alt} onClick={() => { setSwap(on); setOn(null); }}>Cambiar de lugar con otro</button>
             <button type="button" className={s.go} onClick={() => setOn(null)}>Listo</button></div></Sheet>}

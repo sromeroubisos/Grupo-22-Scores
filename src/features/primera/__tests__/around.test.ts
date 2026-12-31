@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEAGUES } from '../data/leagues.ts';
+import { winnerOf } from '../season/league.ts';
 import { findClub, STARTERS, type Gender, type Sport } from '../data/model.ts';
 import { advance, clubOf, localName, ME, migrateCareer, nextMatch, nextSeason, newCareer, others, simulateMine, teamFor, trophies, type Career } from '../season/club.ts';
 
@@ -22,7 +23,9 @@ for (const [sport, gender, league] of [['rugby', 'm', 'ar-centro-top10'], ['hock
 });
 test('Suben y bajan los que decían las tablas', () => {
     const c = finish(start('rugby', 'm', 'ar-urba-top14')), t = others(c).find((q) => q.group === 'tuya' && q.to && q.up > 0 && q.tier !== c.div && c.real!.tiers[q.tier].up !== c.div)!, up = c.real!.tiers[t.tier].up, n = nextSeason(c);
-    assert.ok(t.rows.slice(0, t.up).every((r) => n.divs[up].includes(r.id)), `${t.name}: ${t.rows.slice(0, t.up).map((r) => r.id)}`);
+    // En la URBA sube el primero, y el otro lugar es del que gana los playoffs.
+    const suben = t.sube === 'espera' ? [t.rows[0].id, winnerOf(t.ko.at(-1)![0])] : t.rows.slice(0, t.up).map((r) => r.id);
+    assert.ok(suben.every((id) => n.divs[up].includes(id)), `${t.name}: ${suben}`);
     assert.notEqual(n.open!.seed, c.open!.seed);
 });
 test('Vender a alguien no reescribe lo que ya pasó en otra liga', () => {

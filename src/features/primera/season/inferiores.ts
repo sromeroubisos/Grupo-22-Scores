@@ -47,7 +47,7 @@ const GROWN = 26;
 const AGES = [15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 21, 22], LAST_AGE = 22;
 /** Cuánto le falta a cada edad para el nivel de los 19. */
 export const YOUNG: Record<number, number> = { 15: 14, 16: 10.5, 17: 7, 18: 3.5, 19: 1, 20: 0, 21: 0, 22: 0 };
-const wantAt = (base: number, fac: number, age: number) => base - 7 + fac * 2 - (YOUNG[age] ?? 0);
+const wantAt = (base: number, fac: number, age: number) => base - 5.5 + fac * 0.5 - (YOUNG[age] ?? 0);
 /** En un club amateur hay más chicos: son la base del plantel. */
 export const WIDE: Record<Sport, number[]> = { rugby: [15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20, 21, 22], hockey: [15, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 20, 21, 22] };
 export const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
@@ -59,7 +59,7 @@ function newKid(o: Nursery, rng: Rng, n: number, pos: Pos, age: number, base: nu
     if (at && at !== 'ARG') p.from = at;
     // Cara de pibe: sin barba ni pelada.
     for (let i = 0; i < 40; i++) { const q = faceOf(p.look, o.gender === 'f'); if (!q.beard && q.hair !== 4) break; p.look.f = hashSeed(`cara:${p.id}:${n}:${i}`); }
-    p.pot = Math.round(clamp(wantAt(base, o.fac, 19) + rng.normal(11, 6, -2, 24) + o.fac * 1.5, now + 2, 98));
+    p.pot = Math.round(clamp(wantAt(base, o.fac, 19) + rng.normal(5, 5, -4, 16) + (o.fac - 1) * 0.5, now + 2, 98)); // la mayoría queda para el plantel; un titular sale cada tanto y una figura, casi nunca
     return { ...rename(rng, p, o.gender, lasts, fulls), was: now };
 }
 /** Los puestos que más faltan, para que no salgan todos de lo mismo. */
@@ -103,7 +103,7 @@ export const push = (y: Youth) => { for (const p of y.kids) if (y.bets.includes(
 /** Cierra el año de las inferiores: todos crecen, suben los que están listos, se van los más grandes y entran nuevos.
     `up`: cuántos suben. `won`: las divisiones que salieron campeonas. */
 export function turnKids(o: Nursery, y: Youth, seed: number, base: number, up: number, coach: number, won: string[], names: { lasts: Set<string>; fulls: Set<string> }, /** Un club amateur: cuántos chicos hay de cada edad y quién está para subir. */ am?: { ages: number[]; ok: (k: Kid) => boolean }): { kids: Kid[]; n: number; rise: Player[]; paid: { p: Player; by: number }[] } {
-    const rng = createRng(hashSeed(`${seed}:cierre-inferiores`)), club = Math.max(0, base - y.base) * 0.9;
+    const rng = createRng(hashSeed(`${seed}:cierre-inferiores`)), club = clamp(base - y.base, 0, 3) * 0.4;
     const l = y.kids.map((q): Kid => {
         const p: Kid = { ...q, sk: { ...q.sk } }, bet = y.bets.includes(p.id), at = divisionOf(o.sport, q, y.base);
         p.pot = Math.round(clamp(p.pot + club + (bet ? rng.int(1, 3) : 0), 0, 98));

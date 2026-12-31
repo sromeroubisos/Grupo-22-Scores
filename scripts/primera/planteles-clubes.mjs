@@ -95,7 +95,7 @@ for (const [id, c] of [...clubs].sort(([a], [b]) => (a < b ? -1 : 1))) {
     out.push(`    '${id}': '${L}:${text}',`);
 }
 fs.writeFileSync('src/features/primera/data/squads.clubs.generated.ts', `// ARCHIVO GENERADO por scripts/primera/planteles-clubes.mjs — no editar a mano.
-// Nombres y puestos: las formaciones de primera cargadas en G22 Scores en la temporada 2026. Las edades son inventadas y las valoraciones, una estimación propia.
+// Nombres y puestos: las formaciones de primera cargadas en G22 Scores en la temporada 2026. Las edades de acá son un relleno: después de regenerar hay que correr scripts/primera/edades.mts. Las valoraciones son una estimación propia.
 // Nivel del club, dos puntos, y los puestos en orden (PI HO SL TL MS AP CE WI FB) separados por punto y coma: nombre/apellido/valoración/edad/marca/país si es de afuera.
 export const CLUB_SQUADS: Record<string, string> = {
 ${out.join('\n')}

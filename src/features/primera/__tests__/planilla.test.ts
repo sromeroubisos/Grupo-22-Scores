@@ -57,8 +57,8 @@ test('las estadísticas por jugador: de lo jugado en la cancha va lo que pasó, 
         // Lo guardado antes traía solo tackles y metros, y de los propios: se sigue leyendo.
         const p = A.players[2], old = works(sport, [{ ...base, nu: { s: 0, l: [[p.id, 7, 41]] } }], squad, 1).filter((q) => q.team === A.id);
         assert.equal(old.length, 1); assert.deepEqual([old[0].tackles, old[0].metros, old[0].quiebres], [7, 41, 0]);
-        const sim = works(sport, Array.from({ length: 30 }, (_, i) => ({ ...base, hs: i, as: 10 })), squad, 1);
-        for (const k of HECHOS) if (sport === 'rugby' || k !== 'errados') { const n = sim.reduce((v, q) => v + q[k], 0) / 60; assert.ok(n > 0.4 && n < 500, `${sport} ${k} ${n}`); }
+        const sim = works(sport, Array.from({ length: 30 }, (_, i) => ({ ...base, hs: sport === 'rugby' ? 17 + i : i, as: 17, ht: 2, at: 2 })), squad, 1);
+        for (const k of HECHOS) if (sport === 'rugby' || !['errados', 'palos', 'tiros'].includes(k)) { const n = sim.reduce((v, q) => v + q[k], 0) / 60; assert.ok(n > 0.4 && n < 500, `${sport} ${k} ${n}`); }
         const t = ordenar(lineas(scorers(sport, [base], squad, 1), sim), 'pases'); assert.ok(t.length > 10 && t.every((q, i) => !i || t[i - 1].pases >= q.pases));
     }
 });

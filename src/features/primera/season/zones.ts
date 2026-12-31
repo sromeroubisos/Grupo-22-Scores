@@ -5,10 +5,19 @@
 import type { Sport } from '../data/model.ts';
 import { allowed, cupFor, type Path } from './clubcups.ts';
 import { placeFor, type Cupos } from './cupos.ts';
+import type { Lados } from './around.ts';
+import type { Fmt } from '../data/leagues.ts';
 import { euroLabel, euroPlace, type Euro } from './eurocopas.ts';
 
 /** `playoff` y `ascenso` van en verde; `playoff2`, en un verde más claro; `copa`, en azul; `baja`, en rojo. */
 export interface Zone { kind: 'playoff' | 'playoff2' | 'ascenso' | 'copa' | 'baja'; label: string }
+/** De qué color va cada puesto: verde lo mejor y verde claro lo que sigue; azul una copa y violeta la otra; naranja el que se juega la categoría y rojo el que baja. */
+export type Tono = Zone['kind'] | 'copa2' | 'riesgo';
+export function tono(z: Zone, all: Zone[]): Tono {
+    if (z.kind === 'baja') return /^(Play-out|Reclasificación)/.test(z.label) ? 'riesgo' : 'baja';
+    if (z.kind === 'copa') return all.find((q) => q.kind === 'copa')?.label === z.label ? 'copa' : 'copa2';
+    return z.kind === 'playoff' && all.some((q) => q.kind === 'ascenso') ? 'playoff2' : z.kind;
+}
 /** Los que pelean el título, del primero al último. */
 export function titleZone(cut: number, i: number): Zone | null {
     if (i >= cut) return null;
@@ -30,13 +39,20 @@ export function titlePrizes(cut: number, at: (place: number) => string | null): 
     for (let p = 1; p <= cut; p++) { const cup = at(p), last = runs.at(-1); if (last && last.cup === cup) last.b = p; else runs.push({ cup, a: p, b: p }); }
     return runs.filter((r) => r.cup).map((r) => (runs.length === 1 ? r.cup! : `${span(r.a, r.b)}: ${r.cup}`));
 }
+/** Lo que se eligió jugar vale para el club propio. Al mirar la liga de otros se muestra a qué clasifica de verdad: en la Argentina, siempre el Interior. */
+export function deOtros(q: Places, league: string): Places {
+    const path = league.startsWith('ar-') ? (q.path && q.path !== 'america' ? 'pais' : undefined) : q.path === 'final' || (q.path === 'europa' && q.euro && euroPlace(q.euro, league, 1, true)) ? q.path : undefined;
+    return { ...q, path };
+}
 /** Todo lo que se juega en el puesto `i` de una liga real de `n` equipos. */
-export function leagueZone(q: { sport: Sport; league: string; n: number; cut: number; /** Los playoffs se juegan con los de otra liga: entran `cut` de esta. */ mix?: boolean; up: number; down: number; /** A dónde se sube. */ to?: string; /** El que sube o el que baja juega antes un play-out. */ po?: 'sube' | 'baja' } & Places, i: number): Zone | null {
-    if (i >= q.n - q.down) return q.po === 'baja' && i === q.n - 1 ? { kind: 'baja', label: 'Play-out por la permanencia' } : { kind: 'baja', label: 'Descenso' };
-    if (q.po === 'sube' && !q.cut && !i) return { kind: 'playoff', label: 'Play-out por el ascenso' };
+export function leagueZone(q: { sport: Sport; league: string; n: number; cut: number; /** Los playoffs se juegan con los de otra liga: entran `cut` de esta. */ mix?: boolean; up: number; down: number; /** A dónde se sube. */ to?: string; /** Cuántos de los que suben y de los que bajan juegan antes un partido de acceso. */ po?: Lados; sube?: Fmt['sube'] } & Places, i: number): Zone | null {
+    const directos = q.up - (q.po?.sube ?? 0), subir: Zone = { kind: 'ascenso', label: q.to ? `Ascenso a ${q.to}` : 'Ascenso' };
+    if (i >= q.n - q.down) return { kind: 'baja', label: i < q.n - q.down + (q.po?.baja ?? 0) ? 'Play-out por la permanencia' : 'Descenso' };
+    if (q.up && (!q.cut || q.sube === 'tabla') && i < q.up) return i < directos ? subir : { kind: 'playoff', label: 'Play-out por el ascenso' };
+    if (q.up && q.sube === 'tabla') return titleZone(q.cut, i);
+    if (q.up && q.cut && q.sube) return !i ? subir : i < q.cut + Number(q.sube === 'espera') ? { kind: 'playoff', label: 'Playoff por el ascenso' } : null;
     // Donde se asciende por los playoffs, el puesto en la tabla solo da el lugar para jugarlos.
     if (q.up && q.cut) return i < q.cut ? { kind: 'playoff', label: 'Playoff por el ascenso' } : null;
-    if (i < q.up) return { kind: 'ascenso', label: q.to ? `Ascenso a ${q.to}` : 'Ascenso' };
     const t: Zone | null = q.mix ? (i < q.cut ? { kind: 'playoff', label: 'Playoffs cruzados' } : null) : titleZone(q.cut, i), cup = cupZone(q.sport, q.league, i, q);
     if (t) return { ...t, label: [t.label, ...titlePrizes(q.cut, (p) => allowed(cupFor(q.sport, q.league, p, p === 1), q.path)), ...titlePrizes(q.cut, (p) => spotFor(q, q.sport, q.league, p, p === 1))].join(' · ') };
     return cup ? { kind: 'copa', label: cup } : null;

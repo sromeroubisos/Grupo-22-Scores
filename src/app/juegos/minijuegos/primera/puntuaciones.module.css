@@ -1,0 +1,24 @@
+/* Las puntuaciones del partido: los 23 a la vista en un celular acostado, sin deslizar. */
+.pelota { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.panel { width: min(760px, 96cqw); }
+.todo { display: grid; gap: 10px; }
+.todo button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.clubes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.clubes button { min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; font-weight: 800; line-height: 1.1; background: #1c262c; border-radius: 8px; }
+.clubes button[aria-pressed='true'] { color: #14181a; background: #ffe14d; } .clubes span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px 12px; }
+.lista button { width: 100%; min-height: 34px; display: flex; align-items: center; gap: 7px; padding: 2px 6px; font-size: 15px; line-height: 1.1; text-align: left; background: none; border-radius: 6px; }
+.lista button[aria-pressed='true'] { background: #26333b; } .lista u { flex: none; width: 22px; text-align: right; text-decoration: none; font-variant-numeric: tabular-nums; color: #a9b6bc; }
+.lista b { flex: 1; min-width: 0; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.lista i { flex: none; padding: 1px 5px; font-size: 12px; font-style: normal; font-weight: 800; color: #14181a; background: #dfe7ea; border-radius: 4px; } .lista i[data-a] { color: #dfe7ea; background: #3a4a54; } .lista .figura { padding: 0; font-size: 15px; color: #ffe14d; background: none; }
+.lista em { flex: none; min-width: 2.3em; text-align: center; font-style: normal; color: #a9b6bc; }
+.que { display: flex; align-items: center; gap: 16px; padding: 7px 12px; background: #1c262c; border-radius: 8px; } .que strong { flex: none; max-width: 34%; font-size: 15px; line-height: 1.15; overflow-wrap: anywhere; } .que small { display: block; font-size: 12px; font-weight: 500; color: #a9b6bc; }
+.que dl { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; } .que dl div { display: flex; align-items: baseline; gap: 5px; } .que dt { font-size: 13px; color: #c9d3d8; } .que dd { margin: 0; font-weight: 900; font-variant-numeric: tabular-nums; }
+.todo .volver { min-height: 44px; font-weight: 800; background: #243038; border-radius: 8px; }
+@container (max-height: 460px) {
+    .panel { padding: 8px 14px; } .todo { gap: 5px; } .clubes button { min-height: 36px; font-size: 14px; } .lista { gap: 0 12px; } .lista button { min-height: 0; height: 21px; padding-block: 0; font-size: 13.500px; } .lista i { padding: 0 4px; font-size: 11px; }
+    .que { padding: 4px 10px; gap: 12px; } .que strong { font-size: 13px; } .que small { font-size: 11px; } .que dl { gap: 0 12px; } .que dt { font-size: 12px; } .que dd { font-size: 14px; } .todo .volver { min-height: 36px; font-size: 14px; }
+}
+@container (max-height: 345px) { .lista button { height: 19px; font-size: 13px; } .clubes button, .todo .volver { min-height: 32px; } }
+/* Parado: el plantel en dos columnas igual, y lo que hizo cada uno abajo. */
+@container (max-width: 520px) { .lista { gap: 2px 6px; } .lista button { padding-inline: 2px; gap: 5px; font-size: 13px; } .lista u { width: 17px; } .que { display: block; } .que strong { max-width: none; } .que dl { margin-top: 4px; } }

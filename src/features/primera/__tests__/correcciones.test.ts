@@ -33,7 +33,7 @@ for (const sport of SPORTS) {
     test(`${sport}: contratar al ojeador no renueva el mercado`, () => { const c = club(sport), q = hire(c, 'ojeador', 3); assert.deepEqual(q.market, c.market); assert.equal(q.rng, c.rng); });
     test(`${sport}: los patrocinadores esperan ${SPONSOR_DAYS} fechas`, () => { let c = club(sport); assert.equal(c.offers.length, 3); for (let i = 0; i < SPONSOR_DAYS; i++) c = day(c); assert.equal(c.offers.length, 0); });
     test(`${sport}: la plata que sobra se achica al cerrar el año, y mejorar un contrato suma dos temporadas`, () => {
-        let c = club(sport); while (c.day < c.cal.length - 1) c = day(c);
+        let c: Career = { ...club(sport), ut: null }; while (c.day < c.cal.length - 1) c = day(c);
         const rich = { ...c, credits: 90000 }, end = day(rich); assert.ok(end.closed); assert.ok(end.credits < 90000 - (90000 - purse(c) * RESERVE) * 0.15);
         const p = club(sport).squad[1], d = club(sport), b = { ...d, credits: 9000, bid: { pid: p.id, club: d.divs[d.div].find((q) => q !== ME)!, pay: 200 } }; b.files[p.id].end = 3;
         assert.equal(answer(b, 'igualar').files[p.id].end, 5);

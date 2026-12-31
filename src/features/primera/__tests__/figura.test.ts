@@ -122,7 +122,7 @@ test('cuánto cambia el equipo: poco, y sin fundirlo', () => {
         const c = born(sport, gender, region), p = c.squad.slice(0, STARTERS[sport]).sort((x, y) => ovr(y) - ovr(x) || x.id.localeCompare(y.id))[0], after = copy(c); after.squad = after.squad.map((q) => (q.id === p.id ? figuraCard(c, q) : q));
         const was = levelOf(c, ME), now = levelOf(after, ME), riv = rivalLevel(c), win = (lv: number) => { const rng = createRng(hashSeed('figura')); let n = 0; for (let i = 0; i < 20000; i++) if (winnerOf(quick(sport, ME, 'x', lv, riv, rng, true)) === ME) n++; return n / 200; };
         const w0 = win(was), w1 = win(now); rows.push(`${sport} ${region}: ${was.toFixed(2)} -> ${now.toFixed(2)}, gana ${w0.toFixed(1)}% -> ${w1.toFixed(1)}%, sueldos ${wages(c)} -> ${wages(after)}`);
-        assert.ok(now > was && now - was < 0.5); assert.ok(w1 - w0 < 3); assert.ok(wages(after) - wages(c) < wages(c) * 0.06);
+        assert.ok(now > was && now - was < 0.5); assert.ok(w1 - w0 < 3); assert.equal(wages(c), 0, 'en Mi Club no hay sueldos'); assert.equal(wages(after), 0);
     }
     console.log(rows.join('\n'));
 });

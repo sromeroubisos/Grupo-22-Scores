@@ -6,7 +6,7 @@ import { soundMemoria } from './pica.ts';
 import { GRUPOS, LEVELS, PER } from './grupos.ts';
 import { soundFig } from './figura.ts';
 import { hashSeed } from '../../career/engine/random.ts';
-import { SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
+import { POSITIONS, SKILL_KEYS, STARTERS, type Sport } from '../data/model.ts';
 import { shapeOf } from '../data/regions.ts';
 import { soundYouth } from './inferiores.ts';
 import type { Bio } from './legacy.ts';
@@ -14,6 +14,7 @@ import { soundCups, soundYear } from './memory.ts';
 import { soundPalmares } from './palmares.ts';
 import { soundVidas } from './vida.ts';
 import { soundAlbum } from './album.ts';
+import { suena } from './mejoras.ts';
 import { sana } from './cuenta.ts';
 import { soundEyes } from './ojeo.ts';
 import { soundManager } from './jefatura.ts';
@@ -56,7 +57,7 @@ const ids = (v: unknown): v is string[] => Array.isArray(v) && v.every(str);
 /** El formato de una división: las conferencias y los playoffs cruzados tienen que estar enteros. */
 const soundConf = (q: Conf | null | undefined) => !q || (ids(q.names) && Array.isArray(q.of) && q.of.length === q.names.length && q.of.length > 1 && q.of.every(ids) && num(q.cross) && [undefined, 'general', 'grupos'].includes(q.mode));
 const soundShared = (q: SharedCup | null | undefined) => !q || (str(q.name) && ids(q.with) && [q.groups, q.pass, q.laps, q.top].every((v) => v === undefined || num(v)));
-const soundFmt = (f: Fmt) => !!f && (f.laps === undefined || num(f.laps)) && (f.cut === undefined || num(f.cut)) && soundConf(f.conf) && [undefined, null, 'sorteo', 'cruce', 'conf'].includes(f.ko) && soundShared(f.cups?.cup) && soundShared(f.cups?.inter) && (!f.cruce || (str(f.cruce.with) && num(f.cruce.n) && (!f.cruce.far || (str(f.cruce.far.name) && str(f.cruce.far.zone) && ids(f.cruce.far.clubs) && soundConf(f.cruce.far.conf)))));
+const soundFmt = (f: Fmt) => !!f && (f.laps === undefined || num(f.laps)) && (f.cut === undefined || num(f.cut)) && [f.mas, f.top].every((v) => v === undefined || num(v)) && [undefined, 'tabla', 'directo', 'espera'].includes(f.sube) && soundConf(f.conf) && [undefined, null, 'sorteo', 'cruce', 'conf'].includes(f.ko) && soundShared(f.cups?.cup) && soundShared(f.cups?.inter) && (!f.cruce || (str(f.cruce.with) && num(f.cruce.n) && (!f.cruce.far || (str(f.cruce.far.name) && str(f.cruce.far.zone) && ids(f.cruce.far.clubs) && soundConf(f.cruce.far.conf)))));
 /** Una copa entre ligas: el cuadro y, si los hay, los grupos. */
 const soundCup = (q: Comun | null | undefined) => !q || (Array.isArray(q.pairs) && q.pairs.every(ids) && ids(q.byes) && Array.isArray(q.ko) && q.ko.every(Array.isArray) && (q.out === null || str(q.out)) && (!q.grp || (Array.isArray(q.grp.of) && q.grp.of.length > 1 && q.grp.of.every((g) => ids(g) && g.length > 1) && num(q.grp.pass) && num(q.grp.laps) && Array.isArray(q.grp.results))));
 const hex = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -72,6 +73,8 @@ export function sound(c: Career): boolean {
     if (c.inf !== undefined && (!soundYouth(c.inf) || [...c.inf.kids, ...(c.inf.abajo ?? []).map((q) => q.p)].some((k) => c.squad.some((p) => p.id === k.id)))) return false;
     const people = [...c.squad, ...c.market, ...c.ex.map((q) => q.p), ...(c.inf?.kids ?? []), ...(c.inf?.abajo ?? []).map((q) => q.p), ...(c.riv?.p ?? []), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.p) : [])];
     if (!people.every((p) => str(p.id) && str(p.first) && str(p.last) && (p.aka === undefined || (Array.isArray(p.aka) && p.aka.length === 2 && p.aka.every(str))) && num(p.age) && num(p.pot) && num(p.energy) && num(p.inj) && hex(p.look?.skin) && hex(p.look?.hair) && SKILL_KEYS.every((k) => num(p.sk?.[k]) && p.sk[k] >= 0 && p.sk[k] <= roof(c)))) return false;
+    const lugar = (q: unknown) => q === undefined || q === null || (POSITIONS[c.sport] as unknown[]).includes(q);
+    if (!c.squad.every((p) => lugar(p.pos2) && lugar(p.pos3) && (p.ap === undefined || (!!p.ap && (POSITIONS[c.sport] as unknown[]).includes(p.ap.pos) && num(p.ap.n))))) return false;
     if (c.squad.length < Math.min(minSquad(c.sport), STARTERS[c.sport]) || new Set(c.squad.map((p) => p.id)).size !== c.squad.length) return false;
     if (!c.squad.every((p) => { const b = c.files?.[p.id]; return b && num(b.end) && num(b.yrs) && num(b.pj) && num(b.g); })) return false;
     const bios: (Pick<Bio, 'yr' | 'st' | 'ul'> | undefined)[] = [...Object.values(c.files), ...c.ex.map((q) => q.bio), ...(Array.isArray(c.tr?.list) ? c.tr.list.map((q) => q.bio) : [])];
@@ -92,6 +95,7 @@ export function sound(c: Career): boolean {
     if (!soundAm(c)) return false;
     if ((c.nav !== undefined && !num(c.nav)) || !soundFig(c.fig) || !soundAlbum(c.album)) return false;
     if ((c.par !== undefined && c.par !== true) || (c.due !== undefined && !num(c.due))) return false;
+    if ((c.vara !== undefined && c.vara !== 2) || (c.ut?.mej !== undefined && !(Array.isArray(c.ut.mej) && c.ut.mej.every(suena)))) return false;
     if ((c.even !== undefined && c.even !== true) || (c.near !== undefined && !(c.near && Object.values(c.near).every(num)))) return false;
     if (c.gone !== undefined && !(c.gone && Object.values(c.gone).every((l) => Array.isArray(l) && l.every(str)))) return false;
     if (![c.local, c.inter].every(soundCup) || !(c.real?.cups ?? []).every((q) => str(q.name) && ids(q.in) && ids(q.far)) || !(c.real?.order === undefined || Object.values(c.real.order).every(ids))) return false;

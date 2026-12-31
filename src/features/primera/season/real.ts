@@ -4,7 +4,7 @@
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
 import type { Rng } from '../../career/engine/random.ts';
-import { crosses, farOf, HOME_LEAGUE, leagueById, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, PROPIOS, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
+import { crosses, farOf, HOME_LEAGUE, leagueById, originalLeague, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, PROPIOS, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
 import { cuts } from '../data/past.ts';
 import { countryOf } from '../data/names.ts';
@@ -17,7 +17,7 @@ import { euroPlace, euroRivals, type Euro } from './eurocopas.ts';
 import { fixture, winnerOf, type Result, type Row } from './league.ts';
 import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
-export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. */ po?: true; /** Tiene `swap` lugares propios en la de arriba: suben esos y vuelven los suyos peor ubicados. */ propio?: true }
+export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. Es lo mismo que `ac: 1` sin nadie que suba directo. */ po?: true; /** Cuántos juegan un partido de acceso, además de los `swap` que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true; /** Tiene `swap` lugares propios en la de arriba: suben esos y vuelven los suyos peor ubicados. */ propio?: true }
 export interface Real {
     zone: string; tiers: Tier[];
     /** Una sola rueda en las ligas largas. */ short: boolean;
@@ -29,7 +29,8 @@ export interface Real {
     /** Los lugares de cada país en la Libertadores y la Sudamericana, y los partidos propios de este año en esas copas. */ cupos?: Cupos; copas?: { won: number; lost: number };
     /** Qué copas se eligió jugar, y con qué elección arrancó este año (ver `Path`). */ path?: Path; on?: Path;
     /** Los lugares de cada liga en las copas abiertas de Europa, si se eligieron. Usan `copas` igual que las de América. */ euro?: Euro;
-    /** El formato cambiado a mano, por división. */ fmt?: Record<string, Fmt>; /** Lo que cambia el año que viene. */ edit?: Edit;
+    /** Ya tiene los formatos de verdad (`data/formatos.ts`). */ al?: 1;
+    /** El formato de cada división, si no es el de siempre. */ fmt?: Record<string, Fmt>; /** Lo que cambia el año que viene. */ edit?: Edit;
     /** Las copas que comparten varias ligas: cuáles de la pirámide la juegan y qué clubes vienen de afuera. */ cups?: Common[];
     /** Cómo terminó cada división el año pasado, si a alguna copa entran unos pocos de cada una. */ order?: Record<string, string[]>;
     /** Las divisiones armadas a mano que entran o salen el año que viene. */ plan?: { add: OwnDivision[]; out: string[] };
@@ -50,6 +51,20 @@ export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: 
 export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; up?: number; down?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
 /** Si una liga se juega en la escala local (`data/scale.ts`): las de los clubes amateurs de América. En una armada a mano, si tiene alguno. */
 export const inLocal = (sport: Sport, leagues: string[], clubs: string[]) => sport === 'rugby' && (leagues.some((id) => isAmateur(sport, id)) || (leagues.every((id) => id.startsWith(OWN_DIVISION)) && clubs.some((id) => isAmateur(sport, id))));
+/** Los partidos de acceso que tiene esa liga en el catálogo. */
+const accesoDe = (l: { ac?: number; abajo?: true }) => ({ ...(l.ac ? { ac: l.ac } : {}), ...(l.abajo ? { abajo: l.abajo } : {}) });
+/** Una carrera de antes de que las ligas tuvieran su formato de verdad: lo toma al empezar el año. Lo que se cambió a mano queda como está. */
+export function alDia(sport: Sport, real: Real) {
+    if (real.al || real.noa) return;
+    real.al = 1; const ids = real.tiers.map((t) => t.id);
+    for (const t of real.tiers) {
+        const l = originalLeague(sport, t.id); if (!l || real.fmt?.[t.id]) continue;
+        if (l.up && t.swap >= 1) { if (l.ac) { t.ac = l.ac; t.swap = l.swap; if (l.abajo) t.abajo = l.abajo; } else if (l.swap > t.swap) t.swap = l.swap; }
+        const f = fmtOf(sport, t.id, ids); if (!f) continue;
+        // Si al empezar se eligió cuántos entran a los playoffs, vale eso.
+        real.fmt = { ...real.fmt, [t.id]: { ...f, ...(t.up < 0 && real.cut && real.cut !== 4 ? { cut: real.cut } : {}) } };
+    }
+}
 export function openReal(sport: Sport, league: string, land: string, short: boolean, format: { /** Equipos de antes que vuelven. */ past?: string[]; cut?: number; path?: Path; /** Como se jugaba en otra época (`data/eras.ts`), y el club que se eligió: entra aunque ese año no estuviera. */ era?: string; from?: string } = {}): { real: Real; divs: string[][] } {
     if (sport === 'rugby' && isNoa({ tiers: systemOf(sport, league) as unknown as Tier[] })) { const q = openNoa(land); return format.path ? { ...q, real: { ...q.real, path: format.path } } : q; }
     const era = sport === 'rugby' ? eraOf(league, format.era) : undefined, old = oldOf(league), all = systemOf(sport, league), today = all.find((l) => l.id === league)!.clubs;
@@ -59,14 +74,16 @@ export function openReal(sport: Sport, league: string, land: string, short: bool
     const sys = all.filter((l) => l.id === league || !moved || here(l).length >= LEAST);
     const divs = sys.map((l) => here(l).filter((id) => findClub(sport, id)));
     const local = inLocal(sport, sys.map((l) => l.id), divs.flat()), mean = (d: string[]) => d.reduce((v, id) => v + levelAs(sport, findClub(sport, id)!, local), 0) / Math.max(1, d.length);
-    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}), ...(PROPIOS.includes(l.id) && !crosses(sport).has(l.id) ? { propio: true as const } : {}) }));
+    const tiers = sys.map((l, i): Tier => ({ id: l.id, name: (l.id === league && era?.title) || l.name, up: sys.findIndex((q) => q.id === l.up), swap: l.swap, rank: clamp(Math.round((mean(divs[i]) - 36) / 4) / 2, 1, 6), ...(PLAYOUT.includes(l.id) ? { po: true as const } : {}), ...accesoDe(l), ...(PROPIOS.includes(l.id) && !crosses(sport).has(l.id) ? { propio: true as const } : {}) }));
     // Subir siempre paga más: cada división mueve al menos medio escalón más que las que ascienden a ella.
     for (let n = 0; n < tiers.length; n++) for (const t of tiers) if (t.up >= 0) tiers[t.up].rank = Math.max(tiers[t.up].rank, t.rank + 0.5);
     const home: Record<string, string> = {};
     // Los de arriba también: cuando bajen dos veces, vuelven a la liga de su zona.
     if (tiers.some((_, i) => below(tiers, i).length > 1)) for (const l of sys) for (const id of l.clubs) if (HOME_LEAGUE[id]) home[id] = HOME_LEAGUE[id];
     const cups = commonCups(sport, tiers), fmt = Object.fromEntries(sys.flatMap((l): [string, Fmt][] => { const f = era && l.id === league ? { laps: era.laps, cut: era.cut, ...(era.conf ? { conf: structuredClone(era.conf) } : {}) } : fmtOf(sport, l.id, tiers.map((t) => t.id), era ? league : undefined); return f ? [[l.id, f]] : []; }));
-    return { real: { zone: sys[0].zone, tiers, short, land, home, ...(cups.length ? { cups } : {}), est: sys.some((l) => l.est), ...(format.cut && !era ? { cut: format.cut } : {}), ...(Object.keys(fmt).length ? { fmt } : {}), ...(format.path ? { path: format.path } : {}) }, divs };
+    // El corte que se eligió al empezar manda sobre el de la liga.
+    if (format.cut && !era && fmt[league]) fmt[league] = { ...fmt[league], cut: format.cut };
+    return { real: { zone: sys[0].zone, al: 1, tiers, short, land, home, ...(cups.length ? { cups } : {}), est: sys.some((l) => l.est), ...(format.cut && !era ? { cut: format.cut } : {}), ...(Object.keys(fmt).length ? { fmt } : {}), ...(format.path ? { path: format.path } : {}) }, divs };
 }
 /** Una liga de afuera, con los clubes que existen. */
 export function farIn(sport: Sport, id: string): Far | undefined { const l = farOf(sport, id); return l && { ...l, clubs: l.clubs.filter((q) => findClub(sport, q)) }; }
@@ -101,6 +118,11 @@ export function byRun(ids: string[], ko: Result[][] | undefined): string[] {
     const w = winnerOf(end[0]), two = [w, end[0].h === w ? end[0].a : end[0].h].filter((id) => ids.includes(id));
     return [...two, ...ids.filter((id) => !two.includes(id))];
 }
+/** El orden que vale para subir, según cómo se sube donde hay playoffs: por los playoffs, por la tabla, o el primero de la tabla y después los playoffs. */
+export function porSubir(ids: string[], ko: Result[][] | undefined, sube?: Fmt['sube']): string[] {
+    if (sube === 'tabla') return ids;
+    const l = byRun(ids, ko); return sube ? [ids[0], ...l.filter((id) => id !== ids[0])] : l;
+}
 /** Las divisiones que ascienden a `i`. */
 export const below = (tiers: Tier[], i: number): number[] => tiers.flatMap((t, k) => (t.up === i ? [k] : []));
 /** Con cuántos clubes una división no manda a nadie arriba, donde varias ascienden a la misma. */
@@ -122,7 +144,7 @@ export function drops(tiers: Tier[], divs: string[][], i: number): number {
     const kids = below(tiers, i);
     if (!kids.length) return 0;
     const own = propioEn(tiers, i); if (own >= 0) return tiers[own].swap + kids.length - 1;
-    const cap = Math.max(1, Math.floor(divs[i].length / 4)), want = kids.reduce((v, k) => v + tiers[k].swap, 0);
+    const ac = kids.length === 1 ? tiers[kids[0]].ac ?? 0 : 0, cap = Math.max(1, Math.floor(divs[i].length / (ac ? 3 : 4))), want = kids.reduce((v, k) => v + tiers[k].swap, ac);
     return Math.min(cap, want, kids.length > 1 ? kids.filter((k) => divs[k].length > FEW).length : want);
 }
 /** Cuántos suben de `i`. Donde varias ligas ascienden a la misma, sube el campeón. */
@@ -131,11 +153,17 @@ export function climbs(tiers: Tier[], divs: string[][], i: number): number {
     if (up < 0) return 0;
     return below(tiers, up).length > 1 ? (tiers[i].propio ? tiers[i].swap : 1) : drops(tiers, divs, up);
 }
-/** Entre qué divisiones hay play-out, o null: la de arriba y la de abajo. Solo si sube uno y es la única que asciende ahí. */
-export function playoutAt(tiers: Tier[], divs: string[][]): { up: number; kid: number } | null {
-    const kid = tiers.findIndex((t, i) => t.po && t.up >= 0 && t.swap === 1 && divs[i].length > 1 && divs[t.up].length > 1 && below(tiers, t.up).length === 1);
-    return kid < 0 ? null : { up: tiers[kid].up, kid };
+/** Los partidos de acceso entre dos divisiones: la de arriba, la de abajo, cuántos cambian sin jugarlo y cuántos lo juegan. */
+export interface Acceso { up: number; kid: number; d: number; n: number; /** En la cancha del de abajo. */ abajo?: true }
+/** Todos los de la pirámide. Solo donde asciende una única división. */
+export function accesos(tiers: Tier[], divs: string[][]): Acceso[] {
+    return tiers.flatMap((t, kid): Acceso[] => {
+        const want = t.po ? Number(t.swap === 1) : t.ac ?? 0; if (!want || t.up < 0 || divs[kid].length < 2 || divs[t.up].length < 2 || below(tiers, t.up).length !== 1) return [];
+        const all = drops(tiers, divs, t.up), n = Math.min(want, all); return n ? [{ up: t.up, kid, d: all - n, n, ...(t.abajo ? { abajo: true as const } : {}) }] : [];
+    });
 }
+/** Quién juega con quién: el último de los que no bajan directo con el primero de los que no suben directo, y así. */
+export const cruces = (q: Acceso, orders: string[][]): { arriba: string; abajo: string }[] => Array.from({ length: q.n }, (_, j) => ({ arriba: orders[q.up][orders[q.up].length - 1 - q.d - j], abajo: orders[q.kid][q.d + j] })).filter((p) => p.arriba && p.abajo);
 /** Cuántos juegan los playoffs de esa división: con los cruzados, los de las dos ligas. Cero, si define la tabla. */
 export const playoffs = (real: Real, divs: string[][], i: number): number => (mixes(real, divs)[i]?.n ?? 0) * 2 || ownCut(real, divs, i);
 /** Cuántos entran si se juegan solo entre los de la división: los que se eligieron o, en la más alta, cuatro. */
@@ -178,12 +206,18 @@ export function rise(real: Real, divs: string[][], orders: string[][], i: number
     const sort = (l: { q: number; id: string }[]) => l.sort((a, b) => Number(b.id === me) - Number(a.id === me) || level(b.id) - level(a.id) || a.id.localeCompare(b.id));
     return [...sort(units.flatMap((l) => l.slice(0, 1))), ...sort(units.flatMap((l) => l.slice(1)))].slice(0, n);
 }
-/** Las divisiones después de los cruces. `orders`: cada una por posición. `me` asciende siempre que sale campeón. `queda`: la división que no cambia, porque el último ganó el play-out. */
-export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number, mixed: Mixed[] = [], queda = -1): string[][] {
+/** Las divisiones después de los cruces. `orders`: cada una por posición. `me` asciende siempre que sale campeón. `pasan`: los que ganaron el partido de acceso y a quién le sacaron el lugar. */
+export function reshuffle(real: Real, divs: string[][], orders: string[][], me: string, level: (id: string) => number, mixed: Mixed[] = [], pasan: { arriba: string; abajo: string }[] = []): string[][] {
     const out = divs.map((d) => d.slice()), { tiers } = real;
     const move = (id: string, a: number, b: number) => { out[a] = out[a].filter((q) => q !== id); out[b].push(id); };
     tiers.forEach((_, i) => {
-        if (i === queda) return;
+        const ac = accesos(tiers, divs).find((q) => q.up === i);
+        if (ac) {
+            for (const id of orders[ac.kid].slice(0, ac.d)) move(id, ac.kid, i);
+            for (const id of ac.d ? orders[i].slice(-ac.d) : []) move(id, i, ac.kid);
+            for (const p of cruces(ac, orders)) if (pasan.some((q) => q.arriba === p.arriba && q.abajo === p.abajo)) { move(p.abajo, ac.kid, i); move(p.arriba, i, ac.kid); }
+            return;
+        }
         const kids = below(tiers, i), champs = kids.length > 1 ? rise(real, divs, orders, i, me, level, mixed) : [], n = kids.length > 1 ? champs.length : drops(tiers, divs, i);
         if (!n) return;
         const own = propiosDe(real, divs, i);

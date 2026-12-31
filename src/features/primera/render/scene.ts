@@ -775,7 +775,7 @@ export class Scene {
             else if (me && cam.solo) {
                 // Con uno solo para manejar, entran él y la pelota: si están lejos, la cámara se abre lo que haga falta, hasta un tope.
                 const by = framing(e as P3, l as P3, asp < 1 ? fov * 1.25 : fov, asp, [{ at: [b.x, b.y, b.z], edge: [0.8, 0.8, 0.7] }, ...[0, 2].map((y): Spot => ({ at: [me.x, y, me.z], fixed: true, edge: [0.84, 0.76, 0.66] }))], tele ? 130 : 60), out = framing(this.eye as P3, this.look as P3, this.fov, asp, [{ at: [me.x, 1, me.z], fixed: true, edge: [0.86, 0.84, 0.74] }], 0).some((v) => Math.abs(v) > 0.05);
-                for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i]; k = Math.max(k, out ? 7 : 4);
+                for (const v of [e, l]) for (let i = 0; i < 3; i++) v[i] += by[i]; k = Math.max(k, out ? 12 : 4);
             } else if (me && cam.id !== 'aerea') {
                 // El que manejás siempre en cuadro: si quedó atrás o a un costado de la pelota, la cámara se corre hasta agarrarlo.
                 const dx = me.x - x, dz = me.z - z, a = dx * fw[0] + dz * fw[1], c = dz * fw[0] - dx * fw[1];

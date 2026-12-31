@@ -365,7 +365,7 @@ export class HockeyMatch extends Match {
         if (high) b.lock = Math.max(b.lock, 0.3);
         this.ball.holder = b.i; this.ball.vx = this.ball.vy = this.ball.vz = 0;
         this.poss = b.team; this.shot = null; this.pass = null; this.flick = null; this.think = 0.1; this.head = 0;
-        this.last = { team: b.team, who: b.i, inD: inD(b.x, b.z, this.att(b.team)) };
+        this.recibe(b); this.last = { team: b.team, who: b.i, inD: inD(b.x, b.z, this.att(b.team)) };
         this.pickCtl();
     }
     private pickCtl(next = false) {
@@ -623,8 +623,10 @@ export class HockeyMatch extends Match {
         const at = this.att(q.team);
         if (this.near && (q.team !== this.near.team || this.near.run >= 5)) this.near = null;
         if (inD(q.x, q.z, at)) this.lastAtt = { team: q.team, inD: true };
-        this.last = { team: q.team, who: q.i, inD: inD(q.x, q.z, at) };
+        this.recibe(q); this.last = { team: q.team, who: q.i, inD: inD(q.x, q.z, at) };
     }
+    /** Le llega de otra: antes de anotar el toque se mira quién fue la última. Si ya la tenía, sigue siendo la misma. */
+    private recibe(q: Body) { const u = this.bodies[this.last.who]; if (u !== q) this.dio = u && this.last.team === q.team ? { de: u.p, a: q.p } : null; }
 
     /* ---------- arquero ---------- */
     private saves(s: NonNullable<HockeyMatch['shot']>, v: number): boolean {
@@ -708,7 +710,7 @@ export class HockeyMatch extends Match {
             return;
         }
         const kind = this.set?.kind === 'pc' ? 'Gol de córner corto' : this.set?.kind === 'stroke' ? 'Gol de penal' : 'Gol';
-        this.credit(t, who, kind, 1);
+        this.credit(t, who, kind, 1); if (this.set?.kind !== 'stroke') this.asiste(who.p);
         this.say('Gol', `${nameOf(who.p)}${this.shot?.how ? `, ${this.shot.how === 'Desvío' ? 'con un desvío' : 'de primera'}` : ''}`, this.toneFor(t));
         this.replay++;
         this.shot = null; this.set = null;
@@ -1068,7 +1070,7 @@ export class HockeyMatch extends Match {
         if (this.hit(c, dx, tz - c.z, v, err)) return;
         const T = d / v, y = drag ? Math.max(0.15, 0.3 + power * 1.55 + this.rng.normal(0, 0.4 * (1.1 - c.pie))) : power > 0.45 ? (power - 0.45) * 2.6 + this.rng.normal(0, 0.35 * (1.1 - c.pie)) : 0;
         this.ball.vy = y > 0 ? y / T + (G * T) / 2 : 0;
-        this.last = { team: c.team, who: c.i, inD: inD(c.x, c.z, at) };
+        this.recibe(c); this.last = { team: c.team, who: c.i, inD: inD(c.x, c.z, at) };
         this.shot = { team: c.team, who: c.i, t: 0, tried: [], bonus: this.duel ? -0.12 : 0.17 - (quick ? 0.25 : late ? -0.22 : how === 'Desvío' ? 0.34 : how ? 0.28 : 0), how, late };
         this.stats[c.team].a++; this.tuvo = null;
         // El gesto: arrastrada si se pidió; picada si va alta con la arquera encima; cruzada desde la izquierda, revés; si no, bochazo.

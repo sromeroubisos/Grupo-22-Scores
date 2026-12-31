@@ -22,7 +22,8 @@ test('cada país tiene su liga, su pirámide y su emblema', () => {
 test('la carrera arranca con gente del país y con el calendario completo', () => {
     for (const [id, land, n] of PLACES) {
         const c = start(id); assert.equal(c.real!.land, land); assert.ok(c.squad.every((p) => p.from === land));
-        assert.equal(c.cal.filter((d) => d.k === 'liga').length, (n - 1 + n % 2) * (n <= 4 ? 4 : 2));
+        // Uruguay: una rueda y después siguen los siete primeros. Las demás, según las vueltas de su formato.
+        const dias = c.cal.filter((d) => d.k === 'liga').length; if (id === 'uy-primera') assert.equal(dias, 13 + 7); else if (!leagueById('rugby', id)!.fmt) assert.equal(dias, (n - 1 + n % 2) * (n <= 4 ? 4 : 2), id); else assert.ok(dias >= 6, `${id}: ${dias}`);
         assert.ok(others(c).some((t) => t.group === 'pais')); assert.ok(!others(c).some((t) => t.id === id));
     }
     const c = start('cl-tercera'); assert.equal(c.real!.tiers[c.div].name, 'Tercera División');

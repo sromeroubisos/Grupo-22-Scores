@@ -5,7 +5,8 @@
 import { between, goalOf, type Pace } from './adapt.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { anotada, AVISO, espera, type Habito } from './lectura.ts';
-import { nameOf, clamp, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
+import { puntaje } from '../season/clima.ts';
+import { nameOf, clamp, juegaDe, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
 
 export const DT = 1 / 60;
 export type Side = 0 | 1;
@@ -112,7 +113,7 @@ export interface Notice { text: string; sub?: string; tone: Tone; id: number }
 export interface Score { team: Side; kind: string; who: string; minute: number; points: number; pid: string }
 export interface Stats { poss: number; terr: number; a: number; b: number; c: number; d: number }
 /** Lo que hizo un jugador en un partido. */
-export interface Planilla { tackles: number; errados: number; metros: number; quiebres: number; pases: number; robos: number; perdidas: number; penales: number }
+export interface Planilla { tackles: number; errados: number; metros: number; quiebres: number; pases: number; robos: number; perdidas: number; penales: number; /** Los tries o goles que dio: el último pase, o la última patada, antes de que otro anote. */ asistencias?: number; /** Las conversiones y los penales que metió, y los que pateó. */ palos?: number; tiros?: number }
 export interface Choice { id: string; label: string; hint?: string; key: 'a' | 'b' | 'c' | 'd' }
 /** Lo que la pantalla tiene que dibujar encima de la cancha. */
 /** El reloj de la patada a los palos: dónde empieza el rojo, media zona verde, la fuerza ya fijada, los metros y el viento (km/h y hacia dónde va, en grados desde adelante). */
@@ -238,9 +239,13 @@ export abstract class Match {
         const [plus, by] = this.teams[b.team].ficha ?? [0, 1]; b.leg = clamp((plus + p.sk.pie * by - pen) * tired, 1, 99) / 100;
         b.cap = 0.4 + 0.6 * this.fuelOf(p); b.st = Math.min(0.55 + 0.45 * (p.energy / 100), b.cap);
     }
-    private hoja(p: Player): Planilla { return this.planilla[p.id] ??= { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0 }; }
+    private hoja(p: Player): Planilla { return this.planilla[p.id] ??= { tackles: 0, errados: 0, metros: 0, quiebres: 0, pases: 0, robos: 0, perdidas: 0, penales: 0, asistencias: 0, palos: 0, tiros: 0 }; }
     /** Le anota algo a uno. */
-    protected anota(p: Player, k: keyof Planilla, n = 1) { this.hoja(p)[k] += n; }
+    protected anota(p: Player, k: keyof Planilla, n = 1) { const h = this.hoja(p); h[k] = (h[k] ?? 0) + n; }
+    /** El último que se la dio al que la tiene, con la mano o con el pie: si anota, la asistencia es suya. */
+    protected dio: { de: Player; a: Player } | null = null;
+    /** Anotó `p`: si se la dio otro, le queda la asistencia. */
+    protected asiste(p: Player) { const d = this.dio; this.dio = null; if (d && d.a.id === p.id && d.de.id !== p.id) this.anota(d.de, 'asistencias'); }
     /** Quién la lleva, desde dónde, hasta dónde llegó y para qué lado ataca: con eso salen los metros de cada corrida. */
     private lleva: Player | null = null; private desde = 0; protected hasta = 0; private rumbo = 1;
     /** Si lo que se corre ahora cuenta para la planilla. */
@@ -282,15 +287,32 @@ export abstract class Match {
     /** Los que pueden entrar: los primeros del banco, no todo el plantel. */
     benchOf(t: Side): Player[] { const S = this.bodies.length / 2; return this.teams[t].players.slice(S, S + (this.sport === 'rugby' && S > 7 ? 8 : 5)); }
     subsLeft(t: Side) { return this.sport === 'rugby' ? (this.bodies.length < 20 ? 5 : 8) - this.subs[t] : 99; }
-    /** Los cambios que convienen ahora: sale el más gastado y entra uno de su puesto, más fresco y no mucho peor. En rugby, primero la primera línea. */
+    /** El puntaje que lleva en este partido, o null si todavía no jugó lo suficiente para juzgarlo. */
+    notaDe(p: Player): number | null {
+        const l = this.scores.filter((q) => q.pid === p.id && !q.kind.startsWith('Try penal'));
+        return this.planilla[p.id] ? puntaje(this.sport, p, this.planilla[p.id], (this.onField.get(p.id) ?? 0) / Math.max(1, this.whole), this.sport === 'hockey' ? l.length : l.filter((q) => q.kind === 'Try').length, l.reduce((v, q) => v + q.points, 0), this.opt.seconds) : null;
+    }
+    /** Lo que da ahora en ese puesto: lo que es, menos el cansancio, más o menos cómo viene jugando. Con eso se decide quién sale: el que la está rompiendo se queda aunque esté cansado, y el que viene mal sale aunque no lo esté. */
+    private rinde(p: Player, pos: Pos) { return ovrAt(p, pos) - (1 - this.fuelOf(p)) * 24 + clamp((this.notaDe(p) ?? 6) - 6, -2.5, 3.5) * 3; }
+    /** El del banco que más mejora el lugar de `b`, y cuánto. Primero los de su puesto; si no hay, uno que también juegue de eso. */
+    private relevoDe(b: Body, bench: (Player | undefined)[], used: Set<number>): { k: number; gana: number } | null {
+        const was = this.rinde(b.p, b.pos); let out: { k: number; gana: number } | null = null;
+        for (const otro of [false, true]) {
+            bench.forEach((p, k) => {
+                if (!p || used.has(k) || !this.canEnter(p) || this.fuelOf(p) < Math.max(0.6, this.fuelOf(b.p) + 0.05) || (otro ? !juegaDe(p, b.pos) : p.pos !== b.pos) || ovrAt(p, b.pos) < ovrAt(b.p, b.pos) - 9) return;
+                const gana = this.rinde(p, b.pos) - was; if (gana > 0 && (!out || gana > out.gana)) out = { k, gana };
+            });
+            if (out) break;
+        }
+        return out;
+    }
+    /** Los cambios que convienen ahora: sale el que menos está dando, por cansado o porque viene mal, y entra uno de su puesto que da más. En rugby, primero la primera línea. */
     advice(t: Side, max = 3): Change[] {
         const S = this.bodies.length / 2, bench = this.benchOf(t), used = new Set<number>(), out: Change[] = [], front = (b: Body) => Number(S > 11 && (b.pos === 'PI' || b.pos === 'HO'));
-        const l = this.squad(t).filter((b) => b.pos !== 'AR' && this.fuelOf(b.p) < 0.74).sort((a, b) => front(b) - front(a) || this.fuelOf(a.p) - this.fuelOf(b.p) || a.i - b.i);
-        for (const b of l) {
+        const l = this.squad(t).filter((b) => b.pos !== 'AR' && (this.fuelOf(b.p) < 0.74 || (this.notaDe(b.p) ?? 6) < 4.5)).map((b) => ({ b, gana: this.relevoDe(b, bench, used)?.gana ?? 0 })).filter((q) => q.gana > 0).sort((a, b) => front(b.b) - front(a.b) || b.gana - a.gana || a.b.i - b.b.i);
+        for (const { b } of l) {
             if (out.length >= Math.min(max, this.subsLeft(t))) break;
-            let k = -1;
-            bench.forEach((p, i) => { if (!used.has(i) && p.pos === b.pos && this.canEnter(p) && this.fuelOf(p) >= this.fuelOf(b.p) + 0.15 && ovrAt(p, b.pos) >= ovrAt(b.p, b.pos) - 9 && (k < 0 || ovrAt(p, b.pos) > ovrAt(bench[k], b.pos))) k = i; });
-            if (k >= 0) { used.add(k); out.push({ slot: b.slot, bench: S + k }); }
+            const q = this.relevoDe(b, bench, used); if (q) { used.add(q.k); out.push({ slot: b.slot, bench: S + q.k }); }
         }
         return out;
     }
@@ -338,6 +360,8 @@ export abstract class Match {
     /** El número de la espalda: el del lugar que tenía al empezar. El que entra trae el suyo, no el del que sale. */
     dorsal(b: Body): number { return this.dorsales.get(`${b.team}${b.p.id}`) ?? b.slot + 1; }
     private readonly dorsales = new Map<string, number>();
+    /** El número de camiseta de uno del plantel, si jugó o jugó otro por él. */
+    numeroDe(t: Side, p: Player): number | undefined { return this.dorsales.get(`${t}${p.id}`); }
     /** Hacia dónde ataca cada equipo: +1 o -1 en x. */
     att(t: Side): 1 | -1 { return ((t === 0) !== this.flip ? 1 : -1); }
     private role = ''; private old = { a: false, b: false, c: false, d: false };
@@ -563,18 +587,16 @@ export abstract class Match {
     faceBall(b: Body) { if (Math.hypot(b.vx, b.vz) < 0.8) b.dir = turn(b.dir, Math.atan2(this.ball.z - b.z, this.ball.x - b.x), 6 * DT); }
     /** Tarjetas: corre el tiempo de los que están afuera. */
     protected benchTime(game: number) { for (const b of this.bodies) if (b.out > 0 && b.out < 1e8) { b.out -= game; if (b.out <= 0) { b.out = 0; b.x = 0; } } }
-    /** Los cambios de la máquina: en el segundo tiempo salen los más cansados. */
+    /** Los cambios de la máquina: en el segundo tiempo salen los que menos están dando. */
     protected cpuSubs(n: number) {
         const S = this.bodies.length / 2;
         for (const t of [0, 1] as Side[]) {
             if ((t === this.human && !this.opt.mio) || t === this.opt.coach) continue;
-            const tired = this.squad(t).filter((b) => b.p.id !== this.opt.mio?.id).sort((a, b) => this.fuelOf(a.p) - this.fuelOf(b.p) || a.i - b.i);
+            const no = new Set<number>(), bench = () => this.teams[t].players.slice(S), l = this.squad(t).filter((b) => b.p.id !== this.opt.mio?.id && b.pos !== 'AR').map((b) => ({ b, gana: this.relevoDe(b, bench(), no)?.gana ?? 0 })).filter((q) => q.gana > 0).sort((a, b) => b.gana - a.gana || a.b.i - b.b.i);
             let done = 0;
-            for (const b of tired) {
+            for (const { b } of l) {
                 if (done >= n) break;
-                const pl = this.teams[t].players;
-                const k = pl.findIndex((p, i) => i >= S && p && p.pos === b.pos && this.canEnter(p) && p.energy > 60);
-                if (k > 0 && ovrAt(pl[k], b.pos) > ovrAt(b.p, b.pos) - 9 && this.substitute(t, b.slot, k)) done++;
+                const q = this.relevoDe(b, bench(), no); if (q && this.substitute(t, b.slot, S + q.k)) done++;
             }
         }
     }

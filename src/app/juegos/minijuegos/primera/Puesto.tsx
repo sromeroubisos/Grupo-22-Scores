@@ -1,5 +1,6 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
-import { otroPuesto, POS_LABEL, type Player } from '@/features/primera/data/model';
+import { Fragment } from 'react';
+import { POS_LABEL, susPuestos, type Player } from '@/features/primera/data/model';
 
-/** Su puesto y, si rinde en otro, los dos. */
-export default function Puesto({ p }: { p: Player }) { const q = otroPuesto(p); return q ? <>{POS_LABEL[p.pos]} / {POS_LABEL[q]}</> : <>{POS_LABEL[p.pos]}</>; }
+/** De qué juega: su puesto y los otros en los que rinde, hasta tres. */
+export default function Puesto({ p }: { p: Player }) { return <>{susPuestos(p).map((q, i) => <Fragment key={q}>{i > 0 && ' / '}{POS_LABEL[q]}</Fragment>)}</>; }

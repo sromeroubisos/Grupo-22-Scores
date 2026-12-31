@@ -130,11 +130,12 @@
 .scroll { overflow-x: auto; background: var(--card); border-radius: 12px; }
 .results li[data-mine] { padding-inline: 10px; background: var(--me); box-shadow: inset 4px 0 0 var(--gold); border-radius: 6px; }
 /* La tabla entra entera: el alto de cada fila sale de repartir el lugar entre los equipos. */
-.fit { container-type: size; flex: 1; min-height: 0; --row: clamp(15px, calc((100cqh - var(--z) * 4px) / var(--n)), 52px); }
-.table { --row: clamp(15px, calc((100cqh - var(--z) * 4px) / var(--n)), 52px); width: 100%; border-collapse: collapse; font-size: clamp(11.5px, calc(var(--row) * .56), 16px); line-height: 1; font-variant-numeric: tabular-nums; background: var(--card); border-radius: 12px; overflow: hidden; }
+.fit { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.cabe { container-type: size; flex: 1; min-width: 0; min-height: 0; --row: clamp(15px, calc((100cqh - var(--z) * 4px) / var(--n)), 52px); }
+.table { --row: clamp(15px, calc((100cqh - var(--z) * 4px) / var(--n)), 52px); width: 100%; border-collapse: collapse; font-size: clamp(11.5px, min(calc(var(--row) * .56), 2.45cqw), 16px); line-height: 1; font-variant-numeric: tabular-nums; background: var(--card); border-radius: 12px; overflow: hidden; }
 .table td, .table th { height: var(--row); box-sizing: border-box; padding: 0 5px; text-align: center; white-space: nowrap; } .table thead th { font-weight: 600; color: var(--dim); }
 .table abbr { text-decoration: none; }
-.table tbody tr > :not(.zone) { box-shadow: inset 0 1px 0 var(--line); }
+.table tbody tr > * { box-shadow: inset 0 1px 0 var(--line); }
 .table tbody td { color: var(--dim); }
 .table tbody th, .table thead th:nth-child(3) { padding: 0 8px 0 10px; text-align: left; font-weight: 700; }
 /* El puesto va en un aro, del color de lo que se juega ahí. */
@@ -145,10 +146,15 @@
 .table tbody .pts { width: 46px; color: var(--ink); font-size: 1.16em; font-weight: 900; }
 .table .ahead { width: calc(var(--row) * 1.9); } .ahead > span { height: calc(var(--row) - 1px); display: grid; place-items: center; } .ahead canvas { width: calc(var(--row) * .82) !important; height: calc(var(--row) * .82) !important; }
 .table .last { width: 74px; } @container (min-width: 1000px) and (min-height: 560px) { .table { font-size: clamp(11.5px, calc(var(--row) * .46), 20px); } .table .last { width: 104px; } .last i { width: 13px !important; height: 13px !important; } } .last > span { display: flex; justify-content: flex-end; gap: 4px; padding-right: 6px; } .last i { width: 9px; height: 9px; background: var(--mid); border-radius: 50%; } .last i[data-w='G'] { background: var(--ok); } .last i[data-w='P'] { background: var(--bad); }
-.table .zone { width: 158px; padding: 0 8px; font-size: clamp(11.5px, calc(var(--row) * .5), 14px); font-weight: 700; line-height: 1.15; white-space: normal; text-align: left; color: var(--z); box-shadow: inset 3px 0 0 var(--z); } .zone span { display: block; } .zone span + span { margin-top: 2px; font-weight: 600; }
-.table tbody[data-zone='playoff'], .table tbody[data-zone='ascenso'] { --z: #5fd38a; background: #15301f; } .table tbody[data-zone='playoff2'] { --z: #a6dd7f; background: #1f2d1b; } .table tbody[data-zone='copa'] { --z: #7db8ff; background: #182a40; } .table tbody[data-zone='baja'] { --z: #ff8b7b; background: #371f1e; }
+/* Los colores, al costado de la tabla: adentro, los textos largos estiraban las filas. Parado, abajo. */
+.zonas { flex: none; width: 132px; max-height: 100%; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; overflow: auto; font-size: 12.5px; line-height: 1.2; }
+.zonas li { --z: transparent; padding: 0 8px; color: var(--dim); } .zonas li[data-zone] { display: grid; gap: 2px; padding: 5px 8px; font-weight: 700; color: var(--z); background: var(--card); box-shadow: inset 3px 0 0 var(--z); border-radius: 4px 8px 8px 4px; }
+@container (min-width: 1000px) { .fit > .zonas { width: 190px; font-size: 14px; } }
+@container (max-width: 620px) { .fit { flex-direction: column; } .fit > .zonas { width: auto; flex-direction: row; flex-wrap: wrap; } .zonas li[data-zone] { padding: 3px 8px; } }
+.zonas :is([data-zone='playoff'], [data-zone='ascenso']) { --z: #5fd38a; } .zonas [data-zone='playoff2'] { --z: #a6dd7f; } .zonas [data-zone='copa'] { --z: #7db8ff; } .zonas [data-zone='copa2'] { --z: #c3a1ff; } .zonas [data-zone='riesgo'] { --z: #ffa94d; } .zonas [data-zone='baja'] { --z: #ff6f61; }
+.table tbody[data-zone='playoff'], .table tbody[data-zone='ascenso'] { --z: #5fd38a; background: #15301f; } .table tbody[data-zone='playoff2'] { --z: #a6dd7f; background: #1f2d1b; } .table tbody[data-zone='copa'] { --z: #7db8ff; background: #182a40; } .table tbody[data-zone='copa2'] { --z: #c3a1ff; background: #2a2142; } .table tbody[data-zone='riesgo'] { --z: #ffa94d; background: #3a2812; } .table tbody[data-zone='baja'] { --z: #ff6f61; background: #3b1a1a; }
 .table tbody + tbody { border-top: 4px solid var(--bg); }
-.table tr[data-me] > :not(.zone) { background: var(--me); } .table tr[data-me] td:first-child > i { background: var(--gold); border-color: var(--gold); color: #14201b; } .table tr[data-me] th { font-weight: 900; } .table tr[data-me] .pts { color: var(--gold); }
+.table tr[data-me] > * { background: var(--me); } .table tr[data-me] td:first-child > i { background: var(--gold); border-color: var(--gold); color: #14201b; } .table tr[data-me] th { font-weight: 900; } .table tr[data-me] .pts { color: var(--gold); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Plantel */
@@ -221,11 +227,11 @@
 /* En una hoja la altura sale de lo que tiene adentro: las filas se miden con la pantalla, no con un marco que todavía no tiene alto. */
 /* Una tabla por conferencia: cada una mide lo que necesita y la pantalla se desliza. */
 .general { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; } .general > div[role='radiogroup'] > span { display: none; }
-[role='dialog'] .fit { container-type: inline-size; height: auto; } [role='dialog'] .table { --row: clamp(26px, calc((100cqh - 100px - var(--z) * 4px) / var(--n)), 52px); }
-@container (max-width: 1000px) { .table [data-col='next'] { display: none; } .table .zone { width: 132px; } }
+[role='dialog'] .fit { flex: none; } [role='dialog'] .cabe { container-type: inline-size; flex: none; height: auto; } [role='dialog'] .table { --row: clamp(26px, calc((100cqh - 100px - var(--z) * 4px) / var(--n)), 52px); }
+@container (max-width: 1000px) { .table [data-col='next'] { display: none; } }
 @container (max-width: 780px) { .table tbody td, .table thead th:nth-child(n + 4) { padding-inline: 3.5px; } }
 @container (max-width: 780px) { .table:has(.conf) :is([data-col='last'], [data-col='pf'], [data-col='pc'], thead th:nth-child(8), thead th:nth-child(9)) { display: none; } } @container (max-width: 700px) { .table [data-col='last'] { display: none; } }
-@container (max-width: 660px) { .table thead th:is(:nth-child(8), :nth-child(9)), .table :is([data-col='pf'], [data-col='pc']) { display: none; } .table .zone { width: 118px; } }
+@container (max-width: 660px) { .table thead th:is(:nth-child(8), :nth-child(9)), .table :is([data-col='pf'], [data-col='pc']) { display: none; } }
 /* Pantalla baja: los números del club entran al lado del nombre. */
 @container (max-height: 460px) and (max-width: 760px) { .purse { gap: 12px; } .purse dt { font-size: 13px; } .purse dd { font-size: 18px; } }
 @container (max-height: 460px) { .page .next .duel svg { width: 32px; height: 32px; } .page .next .duel strong { font-size: 14px; line-height: 1.15; } }

@@ -239,7 +239,7 @@
 .other { display: none; }
 .stage .panel button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* El cierre, como en la tele: cada club con su color a un lado, el resultado al medio y los datos con su barra. */
-.cierre { width: min(680px, 94cqw); } .cierre .row button { padding-inline: 10px; line-height: 1.2; }
+.cierre { width: min(680px, 94cqw); } .cierre .row button { padding-inline: 10px; line-height: 1.2; } .row .conDibujo { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .tele { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); background: #0a1013; border-radius: 10px; overflow: hidden; }
 .tele > span { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 26px 12px 14px; letter-spacing: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); animation: deIzq .5s cubic-bezier(.2, .9, .3, 1) both; }
 .tele > .tb { flex-direction: row-reverse; padding: 12px 14px 12px 26px; text-align: right; clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); animation-name: deDer; }

@@ -12,7 +12,7 @@ import { DE, QUIENES } from '../data/vendedores.ts';
 import { askRange, cardOf, playerOf, worthOf, type Card } from './carta.ts';
 import { amateurs, paraVender, shownIn, taken, type Career } from './club.ts';
 import { tierOf, type Tier } from './packs.ts';
-import { fromMarket } from './traspasos.ts';
+import { fromMarket, varaHoy } from './traspasos.ts';
 
 /** Cuántas tandas hay a la vez, cuántos trae cada una y cuánto dura. */
 export const TANDAS = 16, POR_TANDA = 120, DURA = 8 * 3600_000;
@@ -40,7 +40,7 @@ export function tanda(c: Career, b: number, vuelta: number): DeCasa[] {
         for (let k = 0; k < 40; k++) {
             const { q } = rng.pick(rng.pick(pools[n])), l = plantel(q.id).filter((p) => tierOf(see(ovr(p)), sport).id === NIVELES[n].id); if (!l.length) continue;
             const was = rng.pick(l), club = was.club ?? q.id, from = was.from ?? countryOf(q.id, q.group), key = `${claveOf(was)}|${club}`; if (ya.has(key)) continue;
-            const carta = cardOf({ ...was, club, from: from === 'ARG' ? undefined : from }, amateurs(c)); if (!carta) continue;
+            const carta = cardOf({ ...was, club, from: from === 'ARG' ? undefined : from }, amateurs(c)); if (!carta) continue; if (varaHoy(c)) carta.s = 2;
             const p = playerOf(carta, 'x'), r = askRange(sport, p), ask = Math.min(r.max, Math.max(r.min, Math.round((worthOf(sport, p) * rng.int(85, 140)) / 500) * 5));
             ya.add(key); out.push({ id: `casa-${b}-${vuelta}-${i}`, precio: fromMarket(c, carta, ask), fin, carta, apodo: vendedor(rng), casa: true }); break;
         }

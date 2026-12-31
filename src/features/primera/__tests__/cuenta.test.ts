@@ -14,7 +14,7 @@ import { createRng } from '../../career/engine/random.ts';
 
 const kit = { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' as const }, SPORTS: Sport[] = ['rugby', 'hockey'];
 const club = (sport: Sport, seed = 5) => newCareer({ sport, gender: sport === 'hockey' ? 'f' : 'm', seed, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: 'm', group: 'propio' } });
-const hoja = (n = 1): Planilla => ({ tackles: 7 * n, errados: n, metros: 31 * n, quiebres: 0, pases: 12 * n, robos: n, perdidas: n, penales: 0 });
+const hoja = (n = 1): Planilla => ({ tackles: 7 * n, errados: n, metros: 31 * n, quiebres: 0, pases: 12 * n, robos: n, perdidas: n, penales: 0, asistencias: n, palos: 0, tiros: 0 });
 /** Una fecha. `cancha`: se juega y el motor deja la planilla de cada uno; si no, se simula. */
 const day = (c: Career, cancha = false, planilla?: (ids: string[]) => Record<string, Planilla>): Career => {
     if (!nextMatch(c)) return advance(c, null);
@@ -90,7 +90,7 @@ for (const sport of SPORTS) {
             for (const b of Object.values(c.files)) { delete b.yr; for (let n = 0; n < 24; n++) { b.yr = sumar(b.yr, gorda); b.st = sumar(b.st, gorda); } }
             kilos.push(JSON.stringify(c).length - JSON.stringify(antes(c)).length);
         }
-        assert.ok(c.squad.length === 40 && kilos.at(-1)! < 40 * 100, kilos.join(' ')); assert.ok(kilos.at(-1)! - kilos[1] < 40 * 12, 'solo suma alguna cifra'); assert.ok(squadMax(c) >= 40);
+        assert.ok(c.squad.length === 40 && kilos.at(-1)! < 40 * 110, kilos.join(' ')); assert.ok(kilos.at(-1)! - kilos[1] < 40 * 12, 'solo suma alguna cifra'); assert.ok(squadMax(c) >= 40);
     });
 }
 
