@@ -5,7 +5,7 @@
  *   GET  /api/juegos/comunidad?tipo=base&sport=rugby&clase=club → { lista }   solo clubes. También jugador, division, torneo y nombres
  *   GET  /api/juegos/comunidad?mias=1        → { lista, apodo }   lo de esta cuenta, en cualquier estado
  *   POST { hacer: 'empezar', tipo, sport, titulo, peso } → { id, url }   adónde subir el archivo
- *   POST { hacer: 'listo', id }              → { estado }   abre lo que se subió, lo revisa y lo deja esperando
+ *   POST { hacer: 'listo', id }              → { estado }   abre lo que se subió, lo revisa y lo publica. Con insultos, links o logos queda esperando
  *   POST { hacer: 'bajar', id }              → { url }   sirve un minuto. Sin sesión también
  *   POST { hacer: 'puntuar', id, estrellas } → { votos, estrellas }   de 1 a 5, un voto por cuenta que se puede cambiar
  *   POST { hacer: 'avisar', id }             → { ok }   hay algo mal
@@ -19,6 +19,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { contar, leerBase, type Cuenta } from '@/features/primera/data/base';
 import { archivoDe, AVISOS, CLASES, CUPO, esPuntaje, PESO, POR_DIA, promedio, titulo, type Estado, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
+import { grave, queMolesta } from '@/features/primera/data/filtro';
 import { conLogo, type Sport } from '@/features/primera/data/model';
 import { leerPack } from '@/features/primera/data/pack';
 import { isSuperAdmin } from '@/lib/auth/server';
@@ -64,16 +65,16 @@ export async function GET(request: NextRequest) {
 }
 
 /** Abre lo que se subió. Devuelve lo que trae, o por qué no sirve. */
-async function revisar(file: Blob, tipo: Tipo, sport: Sport | null): Promise<{ cuenta: Cuenta; sport: Sport | null } | { why: string }> {
+async function revisar(file: Blob, tipo: Tipo, sport: Sport | null): Promise<{ cuenta: Cuenta; sport: Sport | null; /** Trae algo que hay que mirar antes de mostrarlo. */ mirar: boolean } | { why: string }> {
     if (file.size > PESO[tipo]) return { why: 'El archivo pesa demasiado.' };
     if (tipo === 'base') {
         const r = leerBase(await file.text()); if (r.ok === false) return { why: r.why };
-        return r.base.sport === sport ? { cuenta: contar(r.base, r.base.sport), sport } : { why: 'Esa base de datos es del otro deporte.' };
+        return r.base.sport === sport ? { cuenta: contar(r.base, r.base.sport), sport, mirar: !!queMolesta(r.base) } : { why: 'Esa base de datos es del otro deporte.' };
     }
     const name = new Map((['rugby', 'hockey'] as const).flatMap((s) => conLogo(s).map((c) => [c.id, { name: c.name, sport: s }] as const)));
     const r = await leerPack(file, (id) => name.has(id)); if (r.ok === false) return { why: r.why };
     const teams = Object.keys(r.pack.equipos).map((id) => name.get(id)!), sports = new Set(teams.map((t) => t.sport));
-    return { cuenta: { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }, sport: sports.size === 1 ? [...sports][0] : null };
+    return { cuenta: { logos: teams.length, muestra: [...new Set(teams.map((t) => t.name))].slice(0, 40) }, sport: sports.size === 1 ? [...sports][0] : null, mirar: true };
 }
 
 export async function POST(request: NextRequest) {
@@ -119,8 +120,8 @@ export async function POST(request: NextRequest) {
     }
     if (b.hacer === 'avisar') { const { error } = await db.rpc('game_pack_report', { p_id: id, p_user: me, p_max: AVISOS }); return error ? fail('avisar', error.message) : reply({ ok: true }); }
 
-    const one = await db.from('game_packs').select('kind, sport, state').eq('id', id).eq('user_id', me).maybeSingle(); if (one.error) return fail('una', one.error.message);
-    const r = one.data as { kind: Tipo; sport: Sport | null; state: Estado } | null; if (!r) return reply({ error: 'Esa publicación no existe.' }, 404);
+    const one = await db.from('game_packs').select('kind, sport, state, title').eq('id', id).eq('user_id', me).maybeSingle(); if (one.error) return fail('una', one.error.message);
+    const r = one.data as { kind: Tipo; sport: Sport | null; state: Estado; title: string } | null; if (!r) return reply({ error: 'Esa publicación no existe.' }, 404);
     const file = archivoDe(id, r.kind), drop = async () => { const gone = await store.remove([file]); if (gone.error) return gone.error.message; return (await db.from('game_packs').delete().eq('id', id).eq('user_id', me)).error?.message; };
 
     if (b.hacer === 'borrar') { const bad = await drop(); return bad ? fail('borrar', bad) : reply({ ok: true }); }
@@ -128,8 +129,8 @@ export async function POST(request: NextRequest) {
         if (r.state !== 'subiendo') return reply({ estado: r.state });
         const got = await store.download(file); if (got.error) return fail('abrir', got.error.message);
         const q = await revisar(got.data, r.kind, r.sport); if ('why' in q) { const bad = await drop(); if (bad) console.error('[api/juegos/comunidad] limpiar', bad); return reply({ error: q.why }, 422); }
-        // Lo que sube el equipo no necesita que el equipo lo apruebe.
-        const estado: Estado = (await isSuperAdmin()) ? 'publicado' : 'revision';
+        // Se ve enseguida. Espera solo lo que trae insultos o links, y los packs de logos, que son imágenes de otros.
+        const estado: Estado = (!q.mirar && !grave(r.title)) || (await isSuperAdmin()) ? 'publicado' : 'revision';
         const { error } = await db.from('game_packs').update({ state: estado, sport: q.sport, size: got.data.size, summary: q.cuenta, ...(estado === 'publicado' ? { published_at: new Date().toISOString() } : {}) }).eq('id', id).eq('state', 'subiendo');
         return error ? fail('listo', error.message) : reply({ estado });
     }

@@ -8,7 +8,7 @@ export type Estado = 'subiendo' | 'revision' | 'publicado' | 'rechazado';
 export const CLASES: readonly Clase[] = ['club', 'jugador', 'torneo', 'formato', 'division', 'nombres'];
 /** Cuánto puede pesar lo que se publica, y cuántas de cada tipo tiene a la vez una persona. El depósito deja hasta 100 MB por
  *  pack, pero el límite general de Supabase corta en 50: subirlo acá recién cuando se suba allá. */
-export const PESO: Record<Tipo, number> = { base: 1.2e6, logos: 50e6 }, CUPO: Record<Tipo, number> = { base: 40, logos: 3 }, POR_DIA = 40;
+export const PESO: Record<Tipo, number> = { base: 4e6, logos: 50e6 }, CUPO: Record<Tipo, number> = { base: 40, logos: 3 }, POR_DIA = 40;
 /** Con cuántos avisos de cuentas distintas deja de verse hasta que se revise. */
 export const AVISOS = 3;
 export const MIME: Record<Tipo, string> = { base: 'application/json', logos: 'application/zip' };

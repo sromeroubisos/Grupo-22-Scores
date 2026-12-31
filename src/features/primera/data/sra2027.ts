@@ -58,7 +58,7 @@ export const SRA_SQUADS: Record<string, RealSquad> = {
         FB: list('M/Siler/80/26/t'),
     },
     'club-pampas': {
-        PI: list('L/Volle/72/20/j, N/Zinini/71/21, V/Vecente Vidal/71/21, F/Cabrón/70/19, G/Tallo/69/22, T/Dalmastro/69/19, A/Selva/69/22'),
+        PI: list('L/Volle/72/20/j, N/Zinini/71/21, V/Vecente Vidal/71/21, F/Cubrón/70/19, G/Tallo/69/22, T/Dalmastro/69/19, A/Selva/69/22'),
         HO: list('F/Lisarreta/73/25, T/Ladesma Arocena/70/21, B/Cac/69/20'),
         SL: list('R/Farnández Criado/77/26, F/Sliga/76/24, B/Vaero/69/22, N/Angelhard/69/19'),
         TL: list('J/Barnasconi/76/28, N/D’Omorim/75/26, J/Panoucos/75/27, J/Sirondo/72/20/j, J/Párez Rachel/71/19, C/Minti/69/22'),

@@ -389,6 +389,8 @@ export interface Club {
     tactics?: Tactics;
     /** El lugar de donde salen los apellidos, si el equipo se armó a mano. */
     land?: string;
+    /** De qué región salen sus jugadores, si es una franquicia creada a mano. */
+    zona?: string;
     /** El estadio, si se lo retocó. */
     ground?: Ground;
     /** El clásico que se le eligió, por id. Si ese club ya no está, no cuenta. */

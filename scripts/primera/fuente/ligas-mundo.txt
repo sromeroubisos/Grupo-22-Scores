@@ -1714,3 +1714,1809 @@ C|clf-universidad-catolica|Universidad Católica|UCA|#f4f4f4|#1f5bab|#1f5bab|fra
 C|clf-prince-of-wales|Prince of Wales|PWC|#f4f4f4|#1f3f7a|#1f3f7a|liso
 C|clf-los-troncos|Los Troncos|LTR|#1f6b3f|#f4f4f4|#f4f4f4|aros
 C|clf-galas-san-felipe|Galas San Felipe|GAL|#c8102e|#f2c200|#111111|liso
+
+# -------------------- africa
+
+L|za-wp-super-b|Super League B|Ciudad del Cabo|za-wp-clubes|43|34|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-collegians|Collegians|COL|#0b3d91|#ffffff|#0b3d91|aros
+C|za-macassar|Macassar|MAC|#c8102e|#ffffff|#111111|liso
+C|za-belhar|Belhar|BEL|#00703c|#f2c200|#111111|aros
+C|za-hands-and-heart|Hands and Heart|HAN|#111111|#f2c200|#111111|banda
+C|za-kraaifontein|Kraaifontein|KRA|#0a2a5e|#8bb8e8|#111111|liso
+C|za-cape-peninsula-university|Cape Peninsula University|CPE|#7a1530|#ffffff|#111111|aros
+C|za-connect-ntk|Connect-Ntk|CNT|#f2c200|#111111|#f2c200|aros
+C|za-hamlets|Hamlets|HAM|#006b3f|#ffffff|#111111|liso
+C|za-all-saints|All Saints|ASA|#f26a21|#111111|#111111|aros
+C|za-violets|Violets|VIO|#5b2a86|#ffffff|#5b2a86|banda
+C|za-vineyards|Vineyards|VIN|#c8102e|#111111|#111111|liso
+C|za-bellville|Bellville|BEB|#0072bc|#f2c200|#111111|aros
+C|za-hamediehs|Hamediehs|HAH|#ffffff|#0b3d91|#0b3d91|aros
+C|za-saint-georges|Saint Georges|SGE|#111111|#c8102e|#111111|liso
+C|za-young-peoples|Young Peoples|YPE|#0090b2|#ffffff|#111111|aros
+C|za-goodwood|Goodwood|GOO|#00843d|#111111|#00843d|banda
+
+L|za-wp-super-c|Super League C|Ciudad del Cabo|za-wp-super-b|36|28|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-rangers|Rangers|RAN|#111111|#f2c200|#111111|liso
+C|za-watsonia|Watsonia|WAT|#0a2a5e|#8bb8e8|#111111|aros
+C|za-pniel-villagers|Pniel Villagers|PVI|#7a1530|#ffffff|#7a1530|banda
+C|za-kylemore|Kylemore|KYL|#f2c200|#111111|#111111|liso
+C|za-gardens-ciudad-del-cabo|Gardens Ciudad del Cabo|GCI|#006b3f|#ffffff|#111111|aros
+C|za-eersterivier|Eersterivier|EER|#f26a21|#111111|#f26a21|aros
+C|za-delft-united|Delft United|DUN|#5b2a86|#ffffff|#111111|liso
+C|za-busy-bee|Busy Bee|BBE|#c8102e|#111111|#111111|aros
+C|za-langa|Langa|LAN|#0072bc|#f2c200|#0072bc|banda
+C|za-sir-lowrians|Sir Lowrians|SLO|#ffffff|#0b3d91|#111111|liso
+C|za-raithby-universals|Raithby Universals|RUN|#111111|#c8102e|#111111|aros
+C|za-scottsdene-central|Scottsdene-Central|SCE|#0090b2|#ffffff|#0090b2|aros
+C|za-strand|Strand|STR|#00843d|#111111|#111111|liso
+C|za-atlantis|Atlantis|ATL|#0b3d91|#ffffff|#111111|aros
+C|za-strand-united|Strand United|SUN|#c8102e|#ffffff|#c8102e|banda
+C|za-caledonian-roses|Caledonian Roses|CRO|#00703c|#f2c200|#111111|liso
+
+L|za-wp-central|WP Central|Ciudad del Cabo||32|26|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-elsies-river-united|Elsies River United|ERI|#f2c200|#111111|#111111|aros
+C|za-manenberg-rangers|Manenberg Rangers|MRA|#006b3f|#ffffff|#006b3f|banda
+C|za-northerns|Northerns|NOR|#f26a21|#111111|#111111|liso
+C|za-silvertree|Silvertree|SIL|#5b2a86|#ffffff|#111111|aros
+C|za-young-stars|Young Stars|YST|#c8102e|#111111|#c8102e|aros
+C|za-silverleaf|Silverleaf|SIS|#0072bc|#f2c200|#111111|liso
+C|za-temps-cities|Temps-Cities|TCI|#ffffff|#0b3d91|#111111|aros
+C|za-young-ideas|Young Ideas|YID|#111111|#c8102e|#111111|banda
+C|za-suburban-warriors|Suburban Warriors|SWA|#0090b2|#ffffff|#111111|liso
+C|za-lavis|Lavis|LAV|#00843d|#111111|#111111|aros
+C|za-thistles|Thistles|THI|#0b3d91|#ffffff|#0b3d91|aros
+
+L|za-wp-southern|WP Sur|Ciudad del Cabo||32|26|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-masi|Masi|MAS|#5b2a86|#ffffff|#5b2a86|banda
+C|za-retreat|Retreat|RET|#c8102e|#111111|#111111|liso
+C|za-blue-jet|Blue Jet|BJE|#0b3d91|#ffffff|#111111|aros
+C|za-young-wesleys|Young Wesleys|YWE|#ffffff|#0b3d91|#0b3d91|aros
+C|za-rocklands|Rocklands|ROC|#111111|#c8102e|#111111|liso
+C|za-lagunya|Lagunya|LAG|#0090b2|#ffffff|#111111|aros
+C|za-peninsula|Peninsula|PEN|#00843d|#111111|#00843d|banda
+C|za-titans|Titans|TIT|#0b3d91|#ffffff|#111111|liso
+C|za-imiqhayi|Imiqhayi|IMI|#c8102e|#ffffff|#111111|aros
+C|za-khayelitsha|Khayelitsha|KHA|#00703c|#f2c200|#00703c|aros
+
+L|za-wp-paarl|WP Paarl|Paarl||33|26|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-lower-paarl|Lower Paarl|LPA|#ffffff|#0b3d91|#111111|liso
+C|za-young-gardens|Young Gardens|YGA|#111111|#c8102e|#111111|aros
+C|za-albions|Albions|ALB|#0090b2|#ffffff|#0090b2|aros
+C|za-perel-united|Perel United|PUN|#00843d|#111111|#111111|liso
+C|za-paarl-rangers|Paarl Rangers|PRA|#0b3d91|#ffffff|#111111|aros
+C|za-young-standards|Young Standards|YST|#c8102e|#ffffff|#c8102e|banda
+C|za-riverstones|Riverstones|RIV|#00703c|#f2c200|#111111|liso
+C|za-violets-paarl|Violets Paarl|VPA|#5b2a86|#f2c200|#111111|aros
+C|za-windmeul-united|Windmeul United|WUN|#0a2a5e|#8bb8e8|#0a2a5e|aros
+C|za-drakenstein|Drakenstein|DRA|#7a1530|#ffffff|#111111|liso
+C|za-simondium|Simondium|SIM|#f2c200|#111111|#111111|aros
+C|za-paarl|Paarl|PAA|#006b3f|#ffffff|#006b3f|banda
+
+L|za-wp-northern|WP Norte|Ciudad del Cabo||32|26|club|tabla|2026|https://gametime.wpclubrugby.co.za/FPLogs
+C|za-blue-stars-united|Blue Stars United|BST|#0072bc|#ffffff|#111111|aros
+C|za-fisantekraal|Fisantekraal|FIS|#0b3d91|#ffffff|#0b3d91|aros
+C|za-morningstar|Morningstar|MOR|#c8102e|#ffffff|#111111|liso
+C|za-blakes|Blakes|BLA|#00703c|#f2c200|#111111|aros
+C|za-whistling-wheels|Whistling Wheels|WWH|#111111|#f2c200|#111111|banda
+C|za-stellenbosch-coronations|Stellenbosch Coronations|SCO|#0a2a5e|#8bb8e8|#111111|liso
+C|za-faure|Faure|FAU|#7a1530|#ffffff|#111111|aros
+C|za-police-blackheath|Police-Blackheath|PBL|#f2c200|#111111|#f2c200|aros
+C|za-gordons-bay-pioneers|Gordons Bay Pioneers|GBA|#006b3f|#ffffff|#111111|liso
+C|za-excelsior|Excelsior|EXC|#f26a21|#111111|#111111|aros
+C|za-cloetesville|Cloetesville|CLO|#5b2a86|#ffffff|#5b2a86|banda
+
+L|za-super-norte-dos|Super League Norte Shield|Norte de Sudáfrica||44|36|club|aprox|2026|https://bullsrugby.co.za/?p=20719
+C|za-harties|Harties|HAR|#00703c|#f2c200|#00703c|aros
+C|za-knights|Knights|KNI|#111111|#f2c200|#111111|liso
+C|za-pretoria|Pretoria|PRE|#0a2a5e|#8bb8e8|#111111|aros
+C|za-bronkhorstspruit|Bronkhorstspruit|BRO|#7a1530|#ffffff|#7a1530|banda
+C|za-noordelikes-pretoria|Noordelikes Pretoria|NPR|#f2c200|#111111|#111111|liso
+C|za-oryx|Oryx|ORY|#006b3f|#ffffff|#111111|aros
+C|za-atteridgeville|Atteridgeville|ATT|#f26a21|#111111|#f26a21|aros
+C|za-mogol|Mogol|MOG|#5b2a86|#ffffff|#111111|liso
+C|za-potgietersrus|Potgietersrus|POT|#c8102e|#111111|#111111|aros
+C|za-letaba|Letaba|LET|#0072bc|#f2c200|#0072bc|banda
+C|za-loskop|Loskop|LOS|#ffffff|#0b3d91|#111111|liso
+C|za-nylstroom|Nylstroom|NYL|#111111|#c8102e|#111111|aros
+C|za-noordelikes-limpopo|Noordelikes Limpopo|NLI|#0090b2|#ffffff|#0090b2|aros
+C|za-kwagga|Kwagga|KWA|#00843d|#111111|#111111|liso
+C|za-siyanda|Siyanda|SIY|#0b3d91|#ffffff|#111111|aros
+C|za-dipoo|Dipoo|DIP|#c8102e|#ffffff|#c8102e|banda
+
+L|na-primera|First Division|Namibia|na-premier|39|31|club|aprox|2026|https://www.we.com.na/sport-wrap-main/rams-end-oranjemunds-unbeaten-run-NMH013729-11-16943
+C|na-sparta-united|Sparta United|SUN|#7a1530|#ffffff|#111111|liso
+C|na-oranjemund|Oranjemund|ORA|#f2c200|#111111|#111111|aros
+C|na-vikings|Vikings|VIK|#006b3f|#ffffff|#006b3f|banda
+C|na-keetmanshoop-rams|Keetmanshoop Rams|KRA|#f26a21|#111111|#111111|liso
+C|na-vipers|Vipers|VIP|#5b2a86|#ffffff|#111111|aros
+C|na-oceans|Oceans|OCE|#c8102e|#111111|#c8102e|aros
+C|na-mariental|Mariental|MAR|#0072bc|#f2c200|#111111|liso
+C|na-eastern-bulls|Eastern Bulls|EBU|#ffffff|#0b3d91|#111111|aros
+C|na-okahandja-highlanders|Okahandja Highlanders|OHI|#111111|#c8102e|#111111|banda
+C|na-nust|NUST|NUS|#0090b2|#ffffff|#111111|liso
+C|na-ocean-swallows|Ocean Swallows|OSW|#00843d|#111111|#111111|aros
+
+L|ng-suroeste|Liga Nacional Suroeste|Nigeria||39|31|club|aprox|2024|https://nigeria.rugby/fixtures/league-table/
+C|ng-racing-lagos|Racing Lagos|RLA|#0072bc|#f2c200|#0072bc|banda
+C|ng-cowrie|Cowrie|COW|#ffffff|#0b3d91|#111111|liso
+C|ng-nigeria-police|Nigeria Police|NPO|#111111|#c8102e|#111111|aros
+C|ng-eco-ii|Eco II|EII|#0090b2|#ffffff|#0090b2|aros
+C|ng-gosar|Gosar|GOS|#00843d|#111111|#111111|liso
+C|ng-ogun-state-kings|Ogun State Kings|OST|#0b3d91|#ffffff|#111111|aros
+
+L|ke-nationwide-oeste|Nationwide Oeste|Kenia|ke-championship|36|28|club|aprox|2025-26|https://scrummage.co.ke/?p=28929
+C|ke-kibabii-university|Kibabii University|KUN|#006b3f|#ffffff|#111111|liso
+C|ke-vihiga-granites|Vihiga Granites|VGR|#f26a21|#111111|#111111|aros
+C|ke-sigalagala-polytechnic|Sigalagala Polytechnic|SPO|#5b2a86|#ffffff|#5b2a86|banda
+C|ke-kisiwa|Kisiwa|KIS|#c8102e|#111111|#111111|liso
+C|ke-bungoma|Bungoma|BUN|#0072bc|#f2c200|#111111|aros
+C|ke-shamberere-polytechnic|Shamberere Polytechnic|SHA|#ffffff|#0b3d91|#0b3d91|aros
+C|ke-webuye|Webuye|WEB|#111111|#c8102e|#111111|liso
+C|ke-busia-borderrucks|Busia BorderRucks|BBO|#0090b2|#ffffff|#111111|aros
+C|ke-mbale|Mbale|MBA|#00843d|#111111|#00843d|banda
+
+L|ke-nationwide-nyanza|Nationwide Nyanza|Kenia|ke-championship|35|27|club|aprox|2025-26|https://scrummage.co.ke/?p=28929
+C|ke-maseno-university|Maseno University|MUN|#c8102e|#111111|#111111|aros
+C|ke-homabay|Homabay|HOM|#0072bc|#f2c200|#0072bc|banda
+C|ke-kisii-polytechnic|Kisii Polytechnic|KPO|#ffffff|#0b3d91|#111111|liso
+C|ke-siaya|Siaya|SIA|#111111|#c8102e|#111111|aros
+C|ke-transmara-kilgoris|Transmara Kilgoris|TKI|#0090b2|#ffffff|#0090b2|aros
+C|ke-winam|Winam|WIN|#00843d|#111111|#111111|liso
+C|ke-oyugis|Oyugis|OYU|#0b3d91|#ffffff|#111111|aros
+C|ke-rongo|Rongo|RON|#c8102e|#ffffff|#c8102e|banda
+C|ke-jooust|JOOUST|JOO|#00703c|#f2c200|#111111|liso
+
+L|mg-top20-b|Top 20 Grupo B|Madagascar|mg-top12|36|30|club|aprox|2025-26|https://fr.allafrica.com/stories/202601210404.html
+C|mg-rosa-club|Rosa Club|RCL|#111111|#c8102e|#111111|banda
+C|mg-usikopa|Usikopa|USI|#0090b2|#ffffff|#111111|liso
+C|mg-ftba|FTBA|FTB|#00843d|#111111|#111111|aros
+C|mg-3fai|3FAI|3FA|#0b3d91|#ffffff|#0b3d91|aros
+C|mg-besarety|Besarety|BES|#c8102e|#ffffff|#111111|liso
+
+# -------------------- america
+
+L|us-club-d2-medio-oeste-centro|D2 Medio Oeste Centro|Clubes de Estados Unidos|us-club-d1-midwest|46|36|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-grand-rapids-gazelles|Grand Rapids Gazelles|GRG|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|us-lincoln-park|Lincoln Park|LIP|#0f4d2e|#f2c200|#111111|aros
+C|us-southside-irish|Southside Irish|SOI|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-chicago-riot|Chicago Riot|CHR|#c8102e|#111111|#111111|liso
+C|us-fox-valley-maori|Fox Valley Maori|FVM|#111111|#f4f4f4|#f4f4f4|liso
+C|us-westside-condors|Westside Condors|WEC|#1f56b8|#f2c200|#111111|aros
+
+L|us-club-d2-medio-oeste-este|D2 Medio Oeste Este|Clubes de Estados Unidos|us-club-d1-midwest|46|36|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-buffalo|Buffalo|BUF|#1f56b8|#c8102e|#111111|aros
+C|us-fort-wayne|Fort Wayne|FOW|#c8102e|#111111|#111111|liso
+C|us-columbus|Columbus|COL|#0b2447|#f4f4f4|#f4f4f4|aros
+C|us-cleveland-crusaders|Cleveland Crusaders|CLC|#111111|#c8102e|#111111|liso
+C|us-south-pittsburgh-hooligans|South Pittsburgh Hooligans|SPH|#111111|#f2c200|#111111|aros
+C|us-detroit|Detroit|DET|#c8102e|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-medio-oeste-oeste|D2 Medio Oeste Oeste|Clubes de Estados Unidos||47|35|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-palmer-college|Palmer College|PAC|#5b2a86|#f4f4f4|#f4f4f4|liso
+C|us-wisconsin-rfc|Wisconsin RFC|WIR|#c8102e|#f4f4f4|#f4f4f4|aros
+C|us-green-bay|Green Bay|GRB|#0f4d2e|#f2c200|#111111|liso
+C|us-des-moines|Des Moines|DEM|#0f7a3d|#111111|#111111|liso
+C|us-eastside-banshees|Eastside Banshees|EAB|#111111|#0f7a3d|#111111|liso
+C|us-milwaukee-barbarians|Milwaukee Barbarians|MIB|#111111|#f4f4f4|#f4f4f4|aros
+C|us-milwaukee|Milwaukee|MIL|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-lake-country-coyotes|Lake Country Coyotes|LCC|#1f56b8|#f2c200|#111111|liso
+
+L|us-club-d2-nueva-inglaterra|D2 Nueva Inglaterra|Clubes de Estados Unidos||47|38|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-boston-irish-wolfhounds|Boston Irish Wolfhounds|BIW|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|us-portland|Portland|POR|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-worcester|Worcester|WOR|#7a1529|#f4f4f4|#f4f4f4|aros
+C|us-boston|Boston|BOS|#1f56b8|#f2c200|#111111|aros
+C|us-newport|Newport|NEW|#0b2447|#c8102e|#111111|liso
+
+L|us-club-d2-capital|D2 Capital|Clubes de Estados Unidos|us-club-d1-mid-atlantic|45|37|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-raleigh|Raleigh|RAL|#0f4d2e|#f4f4f4|#f4f4f4|aros
+C|us-riverlands-golden-boars|Riverlands Golden Boars|RGB|#f2c200|#111111|#111111|liso
+C|us-james-river|James River|JAR|#0b2447|#c8102e|#111111|aros
+C|us-norfolk-blues|Norfolk Blues|NOB|#1f56b8|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-pensilvania-este|D2 Este de Pensilvania|Clubes de Estados Unidos||46|35|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-2-october-2026-recap/
+C|us-north-bay|North Bay|NBA|#0b2447|#f2c200|#111111|liso
+C|us-old-gaelic|Old Gaelic|OLG|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-philadelphia-whitemarsh|Philadelphia Whitemarsh|PHW|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-media|Media|MED|#111111|#c8102e|#111111|aros
+C|us-lancaster-roses|Lancaster Roses|LAR|#c8102e|#f4f4f4|#f4f4f4|aros
+C|us-monmouth|Monmouth|MON|#0b2447|#c8102e|#111111|liso
+C|us-doylestown|Doylestown|DOY|#0f7a3d|#111111|#111111|aros
+C|us-south-jersey|South Jersey|SOJ|#1f56b8|#f4f4f4|#f4f4f4|liso
+
+L|us-club-d2-california-norte|D2 Norte de California|Clubes de Estados Unidos|us-club-d1-pacifico|47|38|club|tabla|2025-26|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-silicon-valley|Silicon Valley|SIV|#111111|#1f56b8|#111111|liso
+C|us-east-palo-alto|East Palo Alto|EPA|#c8102e|#111111|#111111|liso
+C|us-santa-rosa|Santa Rosa|SAR|#0f7a3d|#f2c200|#111111|aros
+C|us-san-jose|San Jose|SAJ|#1f56b8|#f2c200|#111111|aros
+C|us-sacramento|Sacramento|SAC|#5b2a86|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-noroeste|D2 Pacífico Noroeste|Clubes de Estados Unidos||47|37|club|tabla|2025-26|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-eastside-tsunami|Eastside Tsunami|EAT|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-valley-kangaroos|Valley Kangaroos|VAK|#111111|#f2c200|#111111|liso
+C|us-orsu-jesters|ORSU Jesters|ORJ|#0f7a3d|#c8102e|#111111|aros
+C|us-chuckanut-bay-geoducks|Chuckanut Bay Geoducks|CBG|#111111|#0f7a3d|#111111|aros
+C|us-bend-roughriders|Bend Roughriders|BER|#111111|#f07a1c|#111111|liso
+C|us-tacoma-nomads|Tacoma Nomads|TAN|#c8102e|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-noroeste|D3 Pacífico Noroeste|Clubes de Estados Unidos|us-club-d2-noroeste|38|30|club|tabla|2025-26|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-portland-pigs|Portland Pigs|POP|#111111|#c8102e|#111111|aros
+C|us-clark-county-chiefs|Clark County Chiefs|CCC|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-budd-bay-buffaloes|Budd Bay Buffaloes|BBB|#0f7a3d|#f2c200|#111111|liso
+C|us-snohomish-rhinos|Snohomish Rhinos|SNR|#7d8794|#f4f4f4|#f4f4f4|liso
+C|us-seattle-quake|Seattle Quake|SEQ|#1f56b8|#111111|#111111|aros
+C|us-yakima-griffins|Yakima Griffins|YAG|#7a1529|#f2c200|#111111|aros
+
+L|us-club-d2-california-sur|D2 Sur de California|Clubes de Estados Unidos|us-club-d1-socal|46|36|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-los-angeles|Los Angeles|LOA|#c8102e|#111111|#111111|aros
+C|us-san-luis-obispo|San Luis Obispo|SLO|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-beach-cities|Beach Cities|BEC|#6fb6e6|#0b2447|#111111|liso
+C|us-grunions|Grunions|GRU|#1f56b8|#f2c200|#111111|liso
+C|us-san-fernando|San Fernando|SAF|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-ventura-county|Ventura County|VEC|#0b2447|#f07a1c|#111111|liso
+C|us-pasadena|Pasadena|PAS|#c8102e|#f2c200|#111111|aros
+C|us-gurkhas|Gurkhas|GUR|#0f4d2e|#111111|#111111|liso
+C|us-kern-county|Kern County|KEC|#1f56b8|#c8102e|#111111|aros
+
+L|us-club-d3-california-sur|D3 Sur de California|Clubes de Estados Unidos|us-club-d2-california-sur|38|30|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-fullerton-dead-elephants|Fullerton Dead Elephants|FDE|#111111|#f4f4f4|#f4f4f4|liso
+C|us-la-soul|LA Soul|LAS|#5b2a86|#f2c200|#111111|liso
+C|us-temecula|Temecula|TEM|#0b2447|#f4f4f4|#f4f4f4|liso
+C|us-riverside|Riverside|RIV|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-la-rebellion|LA Rebellion|LRE|#111111|#c8102e|#111111|liso
+C|us-west-coast-marines|West Coast Marines|WCM|#c8102e|#f2c200|#111111|aros
+C|us-san-diego-armada|San Diego Armada|SDA|#0b2447|#f2c200|#111111|aros
+
+L|us-club-d3-california-norte|D3 Norte de California|Clubes de Estados Unidos|us-club-d2-california-norte|39|30|club|tabla|2025-26|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-olde-gaels|Olde Gaels|OGA|#c8102e|#1f56b8|#111111|aros
+C|us-marin|Marin|MAR|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|us-baracus|Baracus|BAR|#111111|#f2c200|#111111|liso
+C|us-colusa|Colusa|COU|#0f7a3d|#f2c200|#111111|aros
+C|us-san-francisco-golden-gate|San Francisco Golden Gate|SFG|#0b2447|#c8102e|#111111|aros
+C|us-berkeley|Berkeley|BEK|#0b2447|#f2c200|#111111|liso
+C|us-reno|Reno|REN|#c8102e|#111111|#111111|liso
+
+L|us-club-d2-suroeste|D2 y D3 Suroeste|Clubes de Estados Unidos||46|30|club|aprox|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-scottsdale-blues|Scottsdale Blues|SCB|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-red-mountain-warthogs|Red Mountain Warthogs|RMW|#c8102e|#111111|#111111|liso
+C|us-brujos|Brujos|BRU|#111111|#c8102e|#111111|liso
+C|us-landsharks|Landsharks|LAN|#1f56b8|#111111|#111111|liso
+C|us-el-paso|El Paso|ELP|#c8102e|#f4f4f4|#f4f4f4|aros
+C|us-santa-fe-santos|Santa Fe Santos|SFS|#7d8794|#f2c200|#111111|liso
+C|us-las-vegas-irish|Las Vegas Irish|LVI|#0f7a3d|#111111|#111111|liso
+C|us-phoenix-camelback|Phoenix Camelback|PHC|#0f7a3d|#f2c200|#111111|aros
+C|us-phoenix|Phoenix|PHO|#111111|#f07a1c|#111111|liso
+C|us-wolfhounds|Wolfhounds|WOL|#7d8794|#111111|#111111|liso
+C|us-tempe-old-devils|Tempe Old Devils|TOD|#c8102e|#111111|#111111|aros
+C|us-tucson-magpies|Tucson Magpies|TUM|#111111|#f4f4f4|#f4f4f4|aros
+C|us-phoenix-storm|Phoenix Storm|PHS|#5b2a86|#111111|#111111|liso
+C|us-albuquerque-aardvarks|Albuquerque Aardvarks|ALA|#7a1529|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-sur|D2 Sur Profundo|Clubes de Estados Unidos||49|37|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-atlanta-old-white|Atlanta Old White|AOW|#f4f4f4|#1f56b8|#1f56b8|liso
+C|us-nashville|Nashville|NAS|#0b2447|#f2c200|#111111|aros
+C|us-new-orleans|New Orleans|NEO|#0f7a3d|#f2c200|#111111|aros
+C|us-birmingham-vulcans|Birmingham Vulcans|BIV|#111111|#c8102e|#111111|liso
+
+L|us-club-d3-sur|D3 Sur Profundo|Clubes de Estados Unidos|us-club-d2-sur|39|29|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-huntsville|Huntsville|HUN|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-pensacola-aviators|Pensacola Aviators|PEA|#0b2447|#f2c200|#111111|liso
+C|us-memphis-blues|Memphis Blues|MEB|#1f56b8|#111111|#111111|aros
+C|us-knoxville-possums|Knoxville Possums|KNP|#f07a1c|#f4f4f4|#f4f4f4|liso
+C|us-chattanooga|Chattanooga|CHA|#c8102e|#1f56b8|#111111|aros
+C|us-crescent-city-blues|Crescent City Blues|CCB|#6fb6e6|#f4f4f4|#f4f4f4|liso
+C|us-montgomery-yellowhammers|Montgomery Yellowhammers|MOY|#f2c200|#111111|#111111|liso
+C|us-panama-city-hurricanes|Panama City Hurricanes|PCH|#0f7a3d|#f07a1c|#111111|liso
+C|us-wiregrass-flyers|Wiregrass Flyers|WIF|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-clarksville-headhunters|Clarksville Headhunters|CLH|#111111|#c8102e|#111111|liso
+
+L|us-club-d3-georgia|D3 Georgia|Clubes de Estados Unidos||38|29|club|aprox|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-gainesville-spartans|Gainesville Spartans|GAS|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|us-charleston-outlaws|Charleston Outlaws|CHO|#111111|#f4f4f4|#f4f4f4|aros
+C|us-savannah-shamrocks|Savannah Shamrocks|SAS|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-atlanta-renegades|Atlanta Renegades|ATR|#111111|#c8102e|#111111|liso
+C|us-high-country|High Country|HIC|#0f4d2e|#111111|#111111|liso
+C|us-athens|Athens|ATH|#c8102e|#111111|#111111|liso
+C|us-atlanta-bucks|Atlanta Bucks|ATB|#1f56b8|#f07a1c|#111111|liso
+C|us-columbus-georgia|Columbus (Georgia)|COG|#0b2447|#c8102e|#111111|liso
+C|us-augusta-maddogs|Augusta Maddogs|AUM|#111111|#f2c200|#111111|aros
+C|us-macon-love|Macon Love|MAL|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-gwinnett-lions|Gwinnett Lions|GWL|#f2c200|#0b2447|#111111|aros
+
+L|us-club-d2-texas|D2 Texas|Clubes de Estados Unidos|us-club-d1-red-river|47|36|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-houston-united|Houston United|HOU|#111111|#c8102e|#111111|liso
+C|us-san-antonio|San Antonio|SAA|#c8102e|#111111|#111111|aros
+C|us-grand-prairie-mavericks|Grand Prairie Mavericks|GPM|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-the-woodlands|The Woodlands|THW|#0f4d2e|#f4f4f4|#f4f4f4|liso
+C|us-fort-worth|Fort Worth|FWO|#0b2447|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-red-river|D3 Texas y Red River|Clubes de Estados Unidos|us-club-d2-texas|39|29|club|aprox|2026|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-corpus-christi-crabs|Corpus Christi Crabs|COC|#1f56b8|#f07a1c|#111111|liso
+C|us-bay-area|Bay Area|BAA|#0b2447|#f2c200|#111111|aros
+C|us-okc-legion|OKC Legion|OKL|#c8102e|#111111|#111111|liso
+C|us-arkansas-gryphons|Arkansas Gryphons|ARG|#7a1529|#f4f4f4|#f4f4f4|liso
+C|us-shreveport|Shreveport|SHR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-houston-arrows|Houston Arrows|HOA|#111111|#f2c200|#111111|liso
+C|us-darc|DARC|DAR|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-tulsa|Tulsa|TUL|#0f7a3d|#111111|#111111|aros
+C|us-little-rock|Little Rock|LIR|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-alliance|Alliance|ALL|#7d8794|#0b2447|#111111|liso
+C|us-galveston|Galveston|GAL|#6fb6e6|#f4f4f4|#f4f4f4|aros
+C|us-cy-fair|Cy-Fair|CYF|#c8102e|#f4f4f4|#f4f4f4|liso
+
+L|us-club-d2-florida|D2 Florida|Clubes de Estados Unidos||46|36|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-fort-lauderdale-knights|Fort Lauderdale Knights|FLK|#111111|#f4f4f4|#f4f4f4|liso
+C|us-boca-raton|Boca Raton|BOR|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-pelicans|Pelicans|PEL|#0f7a3d|#f2c200|#111111|liso
+C|us-tampa-krewe|Tampa Krewe|TAK|#c8102e|#111111|#111111|aros
+C|us-orlando|Orlando|ORL|#5b2a86|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-florida|D3 Florida|Clubes de Estados Unidos|us-club-d2-florida|39|29|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-3-march-2026-recap/
+C|us-palm-beach-panthers|Palm Beach Panthers|PBP|#111111|#1f56b8|#111111|liso
+C|us-brevard-old-red-eye|Brevard Old Red Eye|BRO|#c8102e|#f4f4f4|#f4f4f4|liso
+C|us-jacksonville|Jacksonville|JAC|#0f7a3d|#111111|#111111|aros
+C|us-sarasota|Sarasota|SAO|#6fb6e6|#f4f4f4|#f4f4f4|liso
+C|us-gainesville|Gainesville|GAI|#1f56b8|#f07a1c|#111111|liso
+C|us-hammerheads|Hammerheads|HAM|#7d8794|#1f56b8|#111111|liso
+C|us-claymores|Claymores|CLA|#0b2447|#c8102e|#111111|aros
+C|us-daytona-beach|Daytona Beach|DAB|#111111|#f2c200|#111111|aros
+C|us-lakeland|Lakeland|LAK|#c8102e|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-carolinas|D2 Carolinas|Clubes de Estados Unidos||46|36|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-2-november-2026-recap/
+C|us-charlotte-olde-originals|Charlotte Olde Originals|COO|#111111|#f4f4f4|#f4f4f4|liso
+C|us-columbia-rhinos|Columbia Rhinos|COR|#7a1529|#111111|#111111|liso
+C|us-southern-pines-big-cones|Southern Pines Big Cones|SPB|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-cape-fear|Cape Fear|CAF|#111111|#c8102e|#111111|aros
+C|us-asheville-iguanas|Asheville Iguanas|ASI|#0f7a3d|#111111|#111111|liso
+C|us-greenville-griffins|Greenville Griffins|GGR|#c8102e|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-carolinas|D3 Carolinas|Clubes de Estados Unidos|us-club-d2-carolinas|38|29|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-3-november-2026-recap/
+C|us-tobacco-road|Tobacco Road|TOR|#1f56b8|#111111|#111111|liso
+C|us-onslow-misfits|Onslow Misfits|ONM|#c8102e|#111111|#111111|liso
+C|us-clayton-bootleggers|Clayton Bootleggers|CLB|#111111|#f2c200|#111111|liso
+C|us-charlotte-barbarians|Charlotte Barbarians|CHB|#111111|#f4f4f4|#f4f4f4|aros
+C|us-fayetteville-dragons|Fayetteville Dragons|FAD|#c8102e|#f2c200|#111111|aros
+C|us-myrtle-beach-man-o-war|Myrtle Beach Man O' War|MBM|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-triad|Triad|TRI|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-hartsville-hydras|Hartsville Hydras|HAH|#0f4d2e|#c8102e|#111111|liso
+
+L|us-club-d2-centro|D2 Centro|Clubes de Estados Unidos||46|36|club|tabla|2026|https://usaclub.rugby/2026/04/02/mens-division-2-march-2026-recap/
+C|us-kansas-city|Kansas City|KAC|#1f56b8|#c8102e|#111111|aros
+C|us-omaha-goats|Omaha GOATs|OMG|#111111|#f4f4f4|#f4f4f4|liso
+C|us-wichita|Wichita|WIC|#c8102e|#111111|#111111|aros
+C|us-royal-ramblers|Royal Ramblers|ROR|#5b2a86|#f2c200|#111111|liso
+
+L|us-club-d3-centro|D3 Centro|Clubes de Estados Unidos|us-club-d2-centro|38|30|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-3-november-2026-recap/
+C|us-sunday-morning|Sunday Morning|SUM|#111111|#f4f4f4|#f4f4f4|aros
+C|us-springfield-mudpuppies|Springfield Mudpuppies|SPM|#0f7a3d|#111111|#111111|liso
+C|us-northland|Northland|NOR|#1f56b8|#f2c200|#111111|liso
+C|us-st-louis-hornets|St. Louis Hornets|SLH|#f2c200|#111111|#111111|aros
+C|us-springfield-celts|Springfield Celts|SPC|#0f7a3d|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d2-rocosas|D2 Montañas Rocosas|Clubes de Estados Unidos||48|38|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-2-november-2026-recap/
+C|us-park-city-haggis|Park City Haggis|PCI|#0b2447|#f4f4f4|#f4f4f4|liso
+C|us-denver-barbarians|Denver Barbarians|DEB|#111111|#f4f4f4|#f4f4f4|aros
+C|us-gentlemen-of-aspen|Gentlemen of Aspen|GOA|#c8102e|#111111|#111111|liso
+C|us-denver-water-dogs|Denver Water Dogs|DWD|#1f56b8|#f2c200|#111111|aros
+
+L|us-club-d3-rocosas|D3 Montañas Rocosas|Clubes de Estados Unidos|us-club-d2-rocosas|40|30|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-3-november-2026-recap/
+C|us-boulder|Boulder|BOU|#111111|#f2c200|#111111|aros
+C|us-northern-colorado-flamingos|Northern Colorado Flamingos|NCF|#ee7fb0|#111111|#111111|liso
+C|us-queen-city-rams|Queen City Rams|QCR|#0b2447|#f4f4f4|#f4f4f4|liso
+C|us-littleton-scots|Littleton Scots|LIS|#0b2447|#c8102e|#111111|aros
+C|us-denver-highlanders|Denver Highlanders|DEH|#0f7a3d|#0b2447|#111111|aros
+C|us-colorado-springs-grizzlies|Colorado Springs Grizzlies|CSG|#0f7a3d|#f2c200|#111111|liso
+C|us-scalliwags|Scalliwags|SCA|#111111|#c8102e|#111111|liso
+C|us-denver-harlequins|Denver Harlequins|DHA|#c8102e|#1f56b8|#111111|cuartos
+
+L|us-club-d3-chicago|D3 Chicago|Clubes de Estados Unidos|us-club-d2-medio-oeste-centro|38|31|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-rockford-ravens|Rockford Ravens|RRA|#111111|#f4f4f4|#f4f4f4|liso
+C|us-chicago-silverbacks|Chicago Silverbacks|CHS|#7d8794|#111111|#111111|liso
+C|us-peoria-pigs|Peoria Pigs|PEP|#ee7fb0|#111111|#111111|liso
+C|us-northwest-woodsmen|Northwest Woodsmen|NOW|#0f7a3d|#111111|#111111|aros
+
+L|us-club-d3-grandes-lagos|D3 Grandes Lagos|Clubes de Estados Unidos|us-club-d2-medio-oeste-este|38|31|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-cleveland-rovers|Cleveland Rovers|CLR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-canton-akron|Canton-Akron|CAA|#c8102e|#111111|#111111|liso
+C|us-erie|Erie|ERI|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-greensburg-maulers|Greensburg Maulers|GRM|#111111|#f2c200|#111111|liso
+
+L|us-club-d3-michigan|D3 Michigan|Clubes de Estados Unidos||38|30|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-flint-rogues|Flint Rogues|FLR|#1f56b8|#111111|#111111|liso
+C|us-capital-area-crisis|Capital Area Crisis|CAC|#111111|#c8102e|#111111|liso
+C|us-toledo-celtics|Toledo Celtics|TOC|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-washtenaw|Washtenaw|WAS|#0b2447|#f2c200|#111111|liso
+C|us-findlay-scars|Findlay Scars|FIS|#c8102e|#111111|#111111|aros
+C|us-tri-city-barbarians|Tri-City Barbarians|TCB|#111111|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-ohio|D3 Ohio|Clubes de Estados Unidos||38|31|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-columbus-castaways|Columbus Castaways|CCA|#111111|#f2c200|#111111|liso
+C|us-cincinnati-kelts|Cincinnati Kelts|CIK|#0f7a3d|#111111|#111111|aros
+C|us-louisville|Louisville|LOU|#c8102e|#111111|#111111|aros
+C|us-dayton|Dayton|DAY|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-queen-city|Queen City|QUC|#5b2a86|#f4f4f4|#f4f4f4|liso
+
+L|us-club-d3-medio-oeste-norte|D3 Medio Oeste Norte|Clubes de Estados Unidos|us-club-d2-medio-oeste-oeste|39|30|club|aprox|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-bremer-county-bucks|Bremer County Bucks|BCB|#111111|#f07a1c|#111111|liso
+C|us-red-river-ruffians|Red River Ruffians|RRR|#0f7a3d|#f2c200|#111111|aros
+C|us-fox-city-gargoyles|Fox City Gargoyles|FCG|#7d8794|#111111|#111111|liso
+C|us-st-paul-jazz-pigs|St. Paul Jazz Pigs|SPJ|#111111|#5b2a86|#111111|liso
+C|us-west-des-moines-wombats|West Des Moines Wombats|WDM|#7a1529|#f2c200|#111111|liso
+C|us-rochester-rogues|Rochester Rogues|RRO|#0b2447|#c8102e|#111111|liso
+C|us-waukesha|Waukesha|WAU|#c8102e|#111111|#111111|aros
+C|us-oshkosh-mighty-pigs|Oshkosh Mighty Pigs|OMP|#111111|#ee7fb0|#111111|liso
+C|us-dubuque-river-boat-gamblers|Dubuque River Boat Gamblers|DRB|#0f7a3d|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-nueva-inglaterra|D3 Nueva Inglaterra|Clubes de Estados Unidos|us-club-d2-nueva-inglaterra|39|29|club|tabla|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-new-london-county|New London County|NLC|#0b2447|#f4f4f4|#f4f4f4|aros
+C|us-hartford-wanderers|Hartford Wanderers|HAW|#111111|#c8102e|#111111|aros
+C|us-burlington|Burlington|BUR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-albany-knickerbockers|Albany Knickerbockers|ALK|#f07a1c|#1f56b8|#111111|liso
+C|us-boston-maccabi|Boston Maccabi|BOM|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-charles-river|Charles River|CRI|#c8102e|#111111|#111111|aros
+C|us-providence|Providence|PRO|#0b2447|#f2c200|#111111|liso
+C|us-south-shore-anchors|South Shore Anchors|SSA|#0b2447|#f4f4f4|#f4f4f4|liso
+C|us-north-shore|North Shore|NOS|#111111|#1f56b8|#111111|liso
+C|us-amoskeag|Amoskeag|AMO|#7a1529|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-nueva-york|D2 y D3 Nueva York|Clubes de Estados Unidos||45|29|club|aprox|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-new-york-rugby-club|New York Rugby Club|NYR|#c8102e|#0b2447|#111111|liso
+C|us-long-island|Long Island|LOI|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|us-suffolk-bull-moose|Suffolk Bull Moose|SBM|#0f7a3d|#111111|#111111|liso
+C|us-village-lions|Village Lions|VIL|#111111|#f2c200|#111111|liso
+C|us-brooklyn|Brooklyn|BRK|#111111|#f4f4f4|#f4f4f4|aros
+C|us-rockaway|Rockaway|ROC|#0f7a3d|#f2c200|#111111|aros
+C|us-queens-rfc|Queens RFC|QUR|#5b2a86|#f4f4f4|#f4f4f4|liso
+
+L|us-club-d3-nueva-jersey|D2 y D3 Nueva Jersey|Clubes de Estados Unidos||45|29|club|aprox|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-montclair|Montclair|MOT|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-union-county-mudturtles|Union County Mudturtles|UCM|#0f7a3d|#f2c200|#111111|liso
+C|us-morris-lions|Morris Lions|MOL|#c8102e|#f2c200|#111111|aros
+C|us-bayonne-bombers|Bayonne Bombers|BAB|#7a1529|#f4f4f4|#f4f4f4|liso
+C|us-princeton|Princeton|PRI|#111111|#f07a1c|#111111|aros
+C|us-central-jersey|Central Jersey|CEJ|#0b2447|#f4f4f4|#f4f4f4|liso
+
+L|us-club-d3-empire-norte|D3 Empire Norte|Clubes de Estados Unidos||39|29|club|aprox|2026|https://usaclub.rugby/2026/11/05/mens-division-3-october-2026-recap/
+C|us-syracuse-rfc|Syracuse RFC|SYR|#c8102e|#f4f4f4|#f4f4f4|aros
+C|us-greenwich|Greenwich|GRE|#7a1529|#1f56b8|#111111|liso
+C|us-danbury-madhatters|Danbury Madhatters|DAM|#111111|#f2c200|#111111|liso
+C|us-rochester-aardvarks|Rochester Aardvarks|ROA|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|us-fairfield-yankees|Fairfield Yankees|FAY|#0b2447|#f4f4f4|#f4f4f4|aros
+C|us-new-haven-old-black|New Haven Old Black|NHO|#111111|#f4f4f4|#f4f4f4|liso
+C|us-south-buffalo|South Buffalo|SOB|#0f7a3d|#f4f4f4|#f4f4f4|aros
+
+L|us-club-d3-capital|D3 Capital|Clubes de Estados Unidos|us-club-d2-capital|38|29|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-3-november-2026-recap/
+C|us-severn-river|Severn River|SER|#0b2447|#f2c200|#111111|aros
+C|us-western-suburbs|Western Suburbs|WES|#c8102e|#111111|#111111|aros
+C|us-virginia|Virginia|VIR|#0b2447|#f07a1c|#111111|liso
+C|us-washington-renegades|Washington Renegades|WAR|#1f56b8|#111111|#111111|liso
+C|us-frederick|Frederick|FRE|#0f7a3d|#111111|#111111|aros
+C|us-newport-news|Newport News|NEN|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|us-virginia-beach|Virginia Beach|VIB|#6fb6e6|#f4f4f4|#f4f4f4|liso
+C|us-roanoke|Roanoke|RON|#7a1529|#f4f4f4|#f4f4f4|aros
+C|us-loudoun|Loudoun|LOD|#111111|#f2c200|#111111|liso
+
+L|us-club-d3-pensilvania-este|D3 Este de Pensilvania|Clubes de Estados Unidos|us-club-d2-pensilvania-este|39|29|club|tabla|2026|https://usaclub.rugby/2026/12/03/mens-division-3-november-2026-recap/
+C|us-jersey-shore|Jersey Shore|JES|#6fb6e6|#0b2447|#111111|aros
+C|us-lehigh-valley|Lehigh Valley|LEV|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|us-northeast-philadelphia|Northeast Philadelphia|NOP|#0b2447|#c8102e|#111111|aros
+C|us-wilmington|Wilmington|WIL|#c8102e|#f4f4f4|#f4f4f4|aros
+C|us-wilkes-barre|Wilkes-Barre|WIB|#0f7a3d|#111111|#111111|aros
+C|us-phoenixville-white-horse|Phoenixville White Horse|PWH|#f4f4f4|#1f56b8|#1f56b8|liso
+C|us-brandywine|Brandywine|BRA|#7a1529|#f2c200|#111111|aros
+C|us-harrisburg|Harrisburg|HAR|#c8102e|#111111|#111111|liso
+C|us-reading|Reading|REA|#1f56b8|#f2c200|#111111|aros
+C|us-blackthorn|Blackthorn|BLA|#111111|#f4f4f4|#f4f4f4|liso
+C|us-montgomery-bucks|Montgomery Bucks|MOB|#0f7a3d|#f2c200|#111111|liso
+
+L|ca-bc-division-1|BC División 1|Columbia Británica|ca-bc-premier|47|38|club|tabla|2025-26|https://bcrugbynews.com/?p=11782
+C|ca-vancouver-rowing-club|Vancouver Rowing Club|VRC|#c8102e|#f4f4f4|#f4f4f4|aros
+C|ca-nanaimo-hornets|Nanaimo Hornets|NAH|#111111|#f2c200|#111111|aros
+C|ca-bayside|Bayside|BAY|#0b2447|#6fb6e6|#111111|liso
+C|ca-axemen|Axemen|AXE|#0f7a3d|#c8102e|#111111|liso
+C|ca-langley|Langley|LAN|#1f56b8|#f2c200|#111111|aros
+C|ca-comox-valley-kickers|Comox Valley Kickers|CVK|#c8102e|#f2c200|#111111|liso
+C|ca-abbotsford|Abbotsford|ABB|#111111|#c8102e|#111111|liso
+C|ca-port-alberni-black-sheep|Port Alberni Black Sheep|PAB|#111111|#f4f4f4|#f4f4f4|liso
+C|ca-cowichan|Cowichan|COW|#0b2447|#f4f4f4|#f4f4f4|aros
+
+L|ca-bc-division-2|BC División 2|Columbia Británica|ca-bc-division-1|40|32|club|tabla|2025-26|https://bcrugbynews.com/?p=11782
+C|ca-kelowna-crows|Kelowna Crows|KEC|#111111|#c8102e|#111111|liso
+C|ca-surrey-beavers|Surrey Beavers|SUB|#0f7a3d|#f2c200|#111111|liso
+C|ca-kamloops|Kamloops|KAM|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-united|United|UNI|#c8102e|#0b2447|#111111|liso
+C|ca-kats|Kats|KAT|#111111|#f4f4f4|#f4f4f4|aros
+C|ca-chilliwack-crusaders|Chilliwack Crusaders|CHC|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ca-richmond|Richmond|RIC|#c8102e|#1f56b8|#111111|aros
+C|ca-ridge-meadows|Ridge Meadows|RIM|#0f7a3d|#1f56b8|#111111|aros
+C|ca-brit-lions|Brit Lions|BRL|#0b2447|#c8102e|#111111|liso
+
+L|ca-alberta-division-1|Alberta Cup|Alberta||50|41|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-alberta/rugby-alberta-provincial-competition-2026/senior-men-alberta-cup-senior-mens-div-1/43d29a02/ladder
+C|ca-norwesters|Nor'Westers|NOR|#0f7a3d|#111111|#111111|aros
+C|ca-canucks|Canucks|CAN|#c8102e|#f4f4f4|#f4f4f4|aros
+C|ca-leprechaun-tigers|Leprechaun Tigers|LET|#0f7a3d|#f07a1c|#111111|aros
+C|ca-calgary-hornets|Calgary Hornets|CAH|#f2c200|#111111|#111111|aros
+C|ca-clansmen|Clansmen|CLA|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|ca-calgary-saracens|Calgary Saracens|CAS|#111111|#c8102e|#111111|liso
+
+L|ca-alberta-edmonton|Edmonton 2.ª y 3.ª|Alberta|ca-alberta-division-1|41|33|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/edmonton-rugby-eru/edmonton-rugby-eru-provincial-competition-2026/senior-men-e2e3/a7ee57e6/ladder
+C|ca-druids|Druids|DRU|#7a1529|#f4f4f4|#f4f4f4|aros
+C|ca-la-crude|LA Crude|LAC|#111111|#f07a1c|#111111|liso
+C|ca-st-albert|St. Albert|STA|#1f56b8|#f2c200|#111111|aros
+C|ca-centaurs|Centaurs|CEN|#1f56b8|#111111|#111111|liso
+C|ca-pirates|Pirates|PIR|#111111|#f4f4f4|#f4f4f4|liso
+C|ca-sharks|Sharks|SHA|#7d8794|#1f56b8|#111111|liso
+
+L|ca-saskatchewan|División 1 de Saskatchewan|Praderas||44|33|club|aprox|2026|https://www.playhq.com/ca/rugby-canada/org/saskatchewan-rugby/saskatchewan-rugby-provincial-competitions-2026/senior-men-division-1/ba28aff5/ladder
+C|ca-badgers|Badgers|BAD|#111111|#f4f4f4|#f4f4f4|aros
+C|ca-wild-oats|Wild Oats|WIO|#0f7a3d|#f2c200|#111111|aros
+C|ca-rogues|Rogues|ROG|#c8102e|#111111|#111111|liso
+C|ca-campion-grads|Campion Grads|CAG|#7a1529|#f4f4f4|#f4f4f4|aros
+C|ca-krems|Krems|KRE|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ca-highlanders|Highlanders|HIG|#0b2447|#c8102e|#111111|liso
+C|ca-condors|Condors|CON|#111111|#f2c200|#111111|liso
+C|ca-gophers|Gophers|GOP|#f07a1c|#111111|#111111|aros
+
+L|ca-manitoba|Premier de Manitoba|Praderas||42|34|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-manitoba/manitoba-rugby-provincial-competition-2026/senior-men-premier/ea5f28df/ladder
+C|ca-wombats|Wombats|WOM|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-assassins|Assassins|ASS|#111111|#c8102e|#111111|liso
+C|ca-wasps|Wasps|WAS|#111111|#f2c200|#111111|aros
+C|ca-brandon-barbarians|Brandon Barbarians|BRB|#111111|#f4f4f4|#f4f4f4|aros
+
+L|ca-nueva-escocia|División 1 Nueva Escocia|Nueva Escocia||43|32|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-nova-scotia/rugby-nova-scotia-provincial-competition-2026/men-division-1/2abedbd3/ladder
+C|ca-halifax-tars|Halifax Tars|HAT|#0b2447|#f4f4f4|#f4f4f4|liso
+C|ca-enfield|Enfield|ENF|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|ca-crfc|CRFC|CRF|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-halifax|Halifax|HAL|#111111|#c8102e|#111111|aros
+C|ca-pictou-county|Pictou County|PIC|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ca-valley|Valley|VAL|#7a1529|#f2c200|#111111|aros
+
+L|ca-u-atlantico|Conferencia del Atlántico|Universitario de Canadá||44|35|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-nova-scotia/rugby-nova-scotia-provincial-competition-2026/university-mens-division-1/dcaf0006/ladder
+C|ca-u-dalhousie|Dalhousie|DAL|#111111|#f2c200|#111111|liso
+C|ca-u-prince-edward-island|Prince Edward Island|PEI|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|ca-u-new-brunswick|New Brunswick|NEB|#c8102e|#111111|#111111|liso
+C|ca-u-acadia|Acadia|ACA|#0b2447|#c8102e|#111111|aros
+C|ca-u-st-francis-xavier|St. Francis Xavier|SFX|#1f56b8|#f4f4f4|#f4f4f4|liso
+
+L|ca-ontario-championship|Championship de Ontario|Ontario|ca-ontario-premiership|47|37|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-ontario/rugby-ontario-provincial-competition-2026/marshall-championship/f5069276/ladder
+C|ca-ajax-wanderers|Ajax Wanderers|AJW|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-peterborough-pagans|Peterborough Pagans|PEP|#111111|#c8102e|#111111|aros
+C|ca-bytown-blues|Bytown Blues|BYB|#0b2447|#6fb6e6|#111111|aros
+C|ca-guelph-rfc|Guelph RFC|GUR|#0f7a3d|#111111|#111111|liso
+C|ca-oshawa-vikings|Oshawa Vikings|OSV|#1f56b8|#111111|#111111|liso
+C|ca-markham-irish-canadian|Markham Irish Canadian|MIC|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|ca-niagara-wasps|Niagara Wasps|NIW|#111111|#f2c200|#111111|aros
+C|ca-toronto-nomads|Toronto Nomads|TON|#c8102e|#111111|#111111|liso
+
+L|ca-ontario-toronto|Premiership de Toronto|Ontario|ca-ontario-championship|42|31|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/toronto-rugby-union-tru/toronto-rugby-union-tru-provincial-competition-2026/tru-senior-mens-premiership/4eeeaf1c/ladder
+C|ca-brock-rfc|Brock RFC|BRR|#c8102e|#1f56b8|#111111|aros
+C|ca-vaughan-yeomen|Vaughan Yeomen|VAY|#0f7a3d|#f2c200|#111111|liso
+C|ca-lindsay|Lindsay|LIN|#111111|#0f7a3d|#111111|liso
+C|ca-belleville-bulldogs|Belleville Bulldogs|BEB|#c8102e|#f4f4f4|#f4f4f4|aros
+C|ca-fergus-highland|Fergus Highland|FEH|#0b2447|#c8102e|#111111|liso
+C|ca-barrie|Barrie|BAR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|ca-georgian-bay-titans|Georgian Bay Titans|GBT|#7d8794|#0b2447|#111111|liso
+C|ca-brampton-beavers|Brampton Beavers|BBE|#0f7a3d|#f2c200|#111111|aros
+C|ca-bay-street-pigs|Bay Street Pigs|BSP|#ee7fb0|#111111|#111111|liso
+C|ca-toronto-dragons|Toronto Dragons|TOD|#c8102e|#111111|#111111|liso
+C|ca-mississauga-blues|Mississauga Blues|MIB|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-toronto-buccaneers|Toronto Buccaneers|TOB|#111111|#f4f4f4|#f4f4f4|liso
+C|ca-north-halton-highlanders|North Halton Highlanders|NHH|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|ca-toronto-saracens|Toronto Saracens|TOS|#111111|#c8102e|#111111|aros
+
+L|ca-ontario-niagara|Premiership de Niagara|Ontario|ca-ontario-championship|42|33|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/niagara-rugby-union-nru/niagara-rugby-union-nru-provincial-competition-2026/nru-senior-men-premiership/b3913863/ladder
+C|ca-norfolk-harvesters|Norfolk Harvesters|NOH|#0f7a3d|#f2c200|#111111|liso
+C|ca-sarnia-saints|Sarnia Saints|SAS|#0b2447|#f2c200|#111111|liso
+C|ca-stratford-blackswans|Stratford Blackswans|STB|#111111|#f4f4f4|#f4f4f4|liso
+C|ca-windsor-rogues|Windsor Rogues|WIR|#111111|#c8102e|#111111|liso
+C|ca-hamilton-hornets|Hamilton Hornets|HAH|#111111|#f2c200|#111111|aros
+C|ca-stoney-creek-camels|Stoney Creek Camels|SCC|#1f56b8|#f2c200|#111111|liso
+
+L|ca-ontario-este|Premiership de Ottawa|Ontario||42|33|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/eastern-ontario-rugby-union-eoru/eastern-ontario-rugby-union-eoru-provincial-competition-2026/eoru-senior-mens-premiership/4c66e8e1/ladder
+C|ca-kingston-panthers|Kingston Panthers|KIP|#111111|#f4f4f4|#f4f4f4|aros
+C|ca-barrhaven-scottish|Barrhaven Scottish|BAS|#0b2447|#f4f4f4|#f4f4f4|liso
+C|ca-ottawa-irish|Ottawa Irish|OTI|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|ca-lanark-highlanders|Lanark Highlanders|LAH|#0f7a3d|#0b2447|#111111|liso
+C|ca-ottawa-beavers|Ottawa Beavers|OTB|#c8102e|#111111|#111111|aros
+C|ca-ottawa-ospreys|Ottawa Ospreys|OTO|#7d8794|#f4f4f4|#f4f4f4|liso
+
+L|ca-quebec-p1|Quebec P1|Quebec|ca-quebec-super-ligue|40|33|club|tabla|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-quebec/rugby-quebec-provincial-competition-2026/p1-masculin/2e0b53b6/ladder
+C|ca-parc-olympique|Parc Olympique|PAO|#1f56b8|#f2c200|#111111|liso
+C|ca-montreal-wanderers|Montreal Wanderers|MOW|#c8102e|#111111|#111111|aros
+C|ca-xv-de-montreal|XV de Montréal|XDM|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|ca-abenakis-de-sherbrooke|Abénakis de Sherbrooke|ADS|#0f7a3d|#f2c200|#111111|aros
+C|ca-westmount|Westmount|WES|#1f56b8|#c8102e|#111111|aros
+C|ca-st-lambert-locks|St-Lambert Locks|SLL|#111111|#c8102e|#111111|aros
+
+L|ca-quebec-p2|Quebec P2 y P3|Quebec|ca-quebec-p1|35|28|club|aprox|2026|https://www.playhq.com/ca/rugby-canada/org/rugby-quebec/rugby-quebec-provincial-competition-2026/p2-p3-masculin/a2671215/ladder
+C|ca-braves-de-trois-rivieres|Braves de Trois-Rivières|BDT|#c8102e|#111111|#111111|liso
+C|ca-ormstown-saracens|Ormstown Saracens|ORS|#111111|#c8102e|#111111|aros
+C|ca-brome-lake-ducks|Brome Lake Ducks|BLD|#0f7a3d|#f2c200|#111111|liso
+C|ca-montreal-phenix|Montréal Phénix|MOP|#c8102e|#f07a1c|#111111|liso
+C|ca-nomades-de-laval|Nomades de Laval|NDL|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|ca-mont-tremblant|Mont-Tremblant|MOT|#0f7a3d|#f4f4f4|#f4f4f4|liso
+C|ca-barracudas-de-saint-jean|Barracudas de Saint-Jean|BDS|#6fb6e6|#1f56b8|#111111|liso
+C|ca-armada-de-montreal|Armada de Montréal|ADM|#0b2447|#f4f4f4|#f4f4f4|liso
+C|ca-montreal-barbarians|Montreal Barbarians|MOB|#111111|#f4f4f4|#f4f4f4|aros
+
+L|ky-liga|Liga de Islas Caimán|Islas Caimán||40|35|club|aprox|2026-27|https://caymanresident.com/profile/cayman-rugby-football-union
+C|ky-pigs-trotters|Pigs Trotters|PIT|#ee7fb0|#111111|#111111|liso
+C|ky-buccaneers|Buccaneers|BUC|#111111|#c8102e|#111111|liso
+C|ky-cayman-storm|Cayman Storm|CAS|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|ky-iguanas|Iguanas|IGU|#0f7a3d|#f4f4f4|#f4f4f4|aros
+
+# -------------------- asia-oceania
+
+L|ws-apia-senior|Senior A de Apia|Samoa||53|42|club|tabla|2025|https://samoaobserver.ws/category/sport/114106
+C|ws-vaimoso|Vaimoso|VAI|#1d4fa3|#ffffff|#ffffff|liso
+C|ws-marist-apia|Marist Apia|MSA|#0b6b3a|#c8102e|#ffffff|aros
+C|ws-vaiala-ulalei|Vaiala Ulalei|VAU|#f2b705|#111111|#111111|liso
+C|ws-apia-maroons|Apia Maroons|APM|#7a1f2b|#ffffff|#ffffff|liso
+C|ws-magiagi|Magiagi|MAG|#0b6b3a|#ffffff|#ffffff|liso
+C|ws-moataa|Moataa|MOA|#c8102e|#ffffff|#ffffff|aros
+C|ws-moamoa|Moamoa|MOM|#6db3e8|#ffffff|#14234b|liso
+C|ws-letogo|Letogo|LET|#14234b|#f2b705|#14234b|liso
+C|ws-laulii|Laulii|LAU|#e8701a|#111111|#111111|liso
+C|ws-scopa|SCOPA|SCO|#1d4fa3|#f2b705|#1d4fa3|aros
+
+L|ws-union-siumu|Unión de Siumu|Samoa||47|38|club|aprox|2025|https://samoaobserver.ws/category/samoa/113979
+C|ws-sataoa|Sataoa|SAT|#c8102e|#ffffff|#ffffff|liso
+C|ws-lotofaga|Lotofaga|LOT|#1d4fa3|#ffffff|#ffffff|liso
+C|ws-siumu|Siumu|SIU|#0b6b3a|#ffffff|#ffffff|aros
+C|ws-saanapu|Saanapu|SAA|#f2b705|#111111|#111111|liso
+C|ws-poutasi|Poutasi|POU|#14234b|#ffffff|#ffffff|liso
+C|ws-tafitoala|Tafitoala|TAF|#7a1f2b|#ffffff|#ffffff|liso
+C|ws-mulivai|Mulivai|MUL|#6db3e8|#14234b|#14234b|liso
+C|ws-vaiee|Vaiee|VAE|#e8701a|#ffffff|#111111|aros
+
+L|pg-port-moresby|A Grade de Port Moresby|Papúa Nueva Guinea||48|37|club|aprox|2026|https://pnghausbung.com/harlequins-lead-tight-a-grade-race-as-defence-close-the-gap/
+C|pg-harlequins-port-moresby|Harlequins Port Moresby|HAR|#c8102e|#6db3e8|#111111|aros
+C|pg-brothers-port-moresby|Brothers Port Moresby|BRO|#1d4fa3|#f2b705|#1d4fa3|aros
+C|pg-defence-port-moresby|Defence Port Moresby|DEF|#0b6b3a|#111111|#111111|liso
+C|pg-marlins-port-moresby|Marlins Port Moresby|MAR|#14234b|#6db3e8|#14234b|liso
+C|pg-valley-hunters|Valley Hunters|VAH|#0b6b3a|#f2b705|#0b6b3a|liso
+C|pg-university-port-moresby|University Port Moresby|UPN|#7a1f2b|#f2b705|#7a1f2b|liso
+C|pg-nova-port-moresby|Nova Port Moresby|NOV|#111111|#f2b705|#111111|liso
+C|pg-juggernauts|Juggernauts|JUG|#5b2c83|#ffffff|#5b2c83|liso
+C|pg-sharks-port-moresby|Sharks Port Moresby|SHA|#8a8f98|#111111|#111111|liso
+C|pg-crusaders-port-moresby|Crusaders Port Moresby|CRU|#c8102e|#111111|#111111|liso
+C|pg-wanderers-port-moresby|Wanderers Port Moresby|WAN|#ffffff|#111111|#111111|banda
+
+L|fj-vanua|Vanua Championship|Fiyi|fj-skipper-cup|54|42|club|aprox|2026|https://www.fbcnews.com.fj/sports/rugby/round-three-fixtures-set-as-teams-chase-top-spots/
+C|fj-macuata|Macuata|MAC|#7a1f2b|#ffffff|#ffffff|liso
+C|fj-cakaudrove|Cakaudrove|CAK|#1d4fa3|#ffffff|#ffffff|liso
+C|fj-tavua|Tavua|TAV|#c8102e|#111111|#111111|liso
+C|fj-vatukoula|Vatukoula|VAT|#f2b705|#111111|#111111|liso
+C|fj-northland-fiyi|Northland Fiyi|NLF|#0b6b3a|#ffffff|#ffffff|liso
+C|fj-namosi|Namosi|NAM|#111111|#0b6b3a|#111111|liso
+C|fj-ovalau|Ovalau|OVA|#14234b|#ffffff|#ffffff|aros
+C|fj-ra|Ra|RAA|#6db3e8|#14234b|#14234b|liso
+C|fj-bua|Bua|BUA|#0b6b3a|#f2b705|#0b6b3a|liso
+C|fj-yasawa|Yasawa|YAS|#6db3e8|#ffffff|#ffffff|liso
+C|fj-northern-bulls|Northern Bulls|NBU|#111111|#ffffff|#111111|liso
+C|fj-serua|Serua|SER|#e8701a|#ffffff|#ffffff|liso
+C|fj-nasinu|Nasinu|NAS|#5b2c83|#ffffff|#ffffff|liso
+C|fj-coastland|Coastland|COA|#0f7f86|#ffffff|#ffffff|liso
+
+L|mn-liga|Campeonato Nacional|Mongolia||34|28|club|aprox|2026|https://en.wikipedia.org/wiki/Rugby_union_in_Mongolia
+C|mn-khartsaga|Khartsaga|KHA|#c8102e|#ffffff|#ffffff|liso
+C|mn-khan-uul|Khan Uul|KUU|#1d4fa3|#ffffff|#ffffff|liso
+C|mn-hunter-lions|Hunter Lions|HLI|#f2b705|#111111|#111111|liso
+C|mn-warriors-ulan-bator|Warriors Ulán Bator|WAR|#111111|#ffffff|#111111|liso
+
+L|nz-whanganui-premier|Premier de Whanganui|Whanganui||51|39|club|aprox|2026|https://www.nzherald.co.nz/whanganui-chronicle/sport/whanganui-rugby-new-look-wrfu-club-competition-kicks-off-on-saturday/3FJ5RJ4AF5CK5FZKGX7AB7MJG4
+C|nz-marist-whanganui|Marist Whanganui|MWH|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-counties-whanganui|Counties Whanganui|COU|#c8102e|#1d4fa3|#14234b|liso
+C|nz-border|Border|BOR|#7a1f2b|#ffffff|#ffffff|liso
+C|nz-kaierau|Kaierau|KAI|#1d4fa3|#111111|#111111|aros
+C|nz-taihape|Taihape|TAI|#c8102e|#ffffff|#1d4fa3|liso
+C|nz-ratana|Rātana|RAT|#5b2c83|#ffffff|#ffffff|liso
+C|nz-ruapehu|Ruapehu|RUA|#f2b705|#111111|#111111|aros
+
+L|nz-whanganui-segunda|Segunda de Whanganui|Whanganui|nz-whanganui-premier|40|34|club|aprox|2026|https://www.nzherald.co.nz/whanganui-chronicle/sport/whanganui-rugby-new-look-wrfu-club-competition-kicks-off-on-saturday/3FJ5RJ4AF5CK5FZKGX7AB7MJG4
+C|nz-utiku-old-boys|Utiku Old Boys|UTI|#111111|#ffffff|#111111|aros
+C|nz-pirates-whanganui|Pirates Whanganui|PIR|#111111|#c8102e|#111111|aros
+C|nz-hunterville|Hunterville|HUN|#c8102e|#f2b705|#111111|liso
+C|nz-marton|Marton|MTN|#1d4fa3|#f2b705|#1d4fa3|liso
+
+L|nz-king-country-premier|Premier de King Country|King Country||51|40|club|tabla|2026|https://kingcountrynews.co.nz/2026/07/young-guns-on-target-again/
+C|nz-taupo-marist|Taupō Marist|TMA|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-taumarunui-districts|Taumarunui Districts|TDI|#1d4fa3|#f2b705|#1d4fa3|liso
+C|nz-taupo-sports|Taupō Sports|TSP|#c8102e|#111111|#111111|liso
+C|nz-waitete|Waitete|WTT|#111111|#ffffff|#111111|aros
+C|nz-taumarunui-eels|Taumarunui Eels|EEL|#111111|#f2b705|#111111|liso
+C|nz-piopio|Piopio|PIO|#7a1f2b|#f2b705|#7a1f2b|aros
+C|nz-waitomo|Waitomo|WMO|#14234b|#ffffff|#ffffff|liso
+
+L|nz-wairarapa-premier|Premier de Wairarapa|Wairarapa||50|42|club|aprox|2026|https://en.wikipedia.org/wiki/Wairarapa_Bush_Rugby_Football_Union
+C|nz-greytown|Greytown|GRE|#1d4fa3|#ffffff|#1d4fa3|liso
+C|nz-carterton|Carterton|CAR|#c8102e|#1d4fa3|#1d4fa3|aros
+C|nz-east-coast-wairarapa|East Coast Wairarapa|ECW|#0b6b3a|#ffffff|#ffffff|liso
+C|nz-marist-masterton|Marist Masterton|MMA|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-martinborough|Martinborough|MBO|#111111|#f2b705|#111111|aros
+C|nz-masterton-red-star|Masterton Red Star|RST|#c8102e|#ffffff|#111111|liso
+
+L|nz-horowhenua-premier|Premier de Horowhenua|Horowhenua-Kapiti||50|40|club|aprox|2026|https://en.wikipedia.org/wiki/Horowhenua-Kapiti_Rugby_Football_Union
+C|nz-foxton|Foxton|FOX|#c8102e|#111111|#111111|aros
+C|nz-paraparaumu|Paraparaumu|PAR|#1d4fa3|#f2b705|#1d4fa3|liso
+C|nz-levin-wanderers|Levin Wanderers|LWA|#111111|#ffffff|#111111|aros
+C|nz-waikanae|Waikanae|WKN|#0b6b3a|#f2b705|#0b6b3a|liso
+C|nz-rahui|Rahui|RAH|#c8102e|#ffffff|#111111|liso
+C|nz-toa-levin|Toa Levin|TOA|#14234b|#6db3e8|#14234b|liso
+
+L|nz-thames-valley-premier|Premier de Thames Valley|Thames Valley||52|38|club|aprox|2026|https://en.wikipedia.org/wiki/Thames_Valley_Rugby_Football_Union
+C|nz-waihi-athletic|Waihi Athletic|WAA|#c8102e|#111111|#111111|aros
+C|nz-thames|Thames|THA|#f2b705|#c8102e|#111111|liso
+C|nz-te-aroha-cobras|Te Aroha COBRAS|COB|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-whangamata|Whangamata|WHA|#14234b|#ffffff|#ffffff|aros
+C|nz-paeroa|Paeroa|PAE|#6db3e8|#14234b|#14234b|liso
+C|nz-hauraki-north|Hauraki North|HNO|#0b6b3a|#ffffff|#ffffff|aros
+C|nz-mercury-bay|Mercury Bay|MER|#1d4fa3|#f2b705|#1d4fa3|aros
+C|nz-waihou|Waihou|WHO|#c8102e|#ffffff|#ffffff|aros
+C|nz-ngatea|Ngatea|NGA|#0b6b3a|#f2b705|#0b6b3a|liso
+C|nz-coromandel|Coromandel|COR|#111111|#ffffff|#111111|liso
+C|nz-tairua|Tairua|TRU|#0f7f86|#ffffff|#ffffff|liso
+
+L|nz-poverty-bay-premier|Premier de Poverty Bay|Poverty Bay||50|43|club|aprox|2026|https://www.nzherald.co.nz/gisborne-herald/sport/draws-for-poverty-bay-ngati-porou-east-coast-club-rugby/ADVGXWX3FVAR7J3M2QC7F3JKKU/
+C|nz-ymp|YMP|YMP|#0b6b3a|#ffffff|#ffffff|liso
+C|nz-high-school-old-boys-gisborne|High School Old Boys Gisborne|GHS|#6db3e8|#14234b|#14234b|aros
+C|nz-tapuae|Tapuae|TPU|#7a1f2b|#ffffff|#ffffff|liso
+C|nz-ngatapa|Ngatapa|NTP|#0b6b3a|#111111|#111111|aros
+
+L|nz-poverty-bay-senior|Senior de Poverty Bay|Poverty Bay|nz-poverty-bay-premier|42|35|club|aprox|2026|https://www.nzherald.co.nz/gisborne-herald/sport/draws-for-poverty-bay-ngati-porou-east-coast-club-rugby/ADVGXWX3FVAR7J3M2QC7F3JKKU/
+C|nz-waikohu|Waikohu|WKH|#c8102e|#111111|#111111|aros
+C|nz-nuhaka|Nuhaka|NUH|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-wairoa-athletic|Wairoa Athletic|WRO|#111111|#f2b705|#111111|liso
+C|nz-mahia|Mahia|MAH|#6db3e8|#ffffff|#14234b|liso
+C|nz-turanga-pirates|Turanga Pirates|TPI|#111111|#ffffff|#111111|aros
+
+L|nz-east-coast-premier|Premier de la Costa Este|East Coast||49|39|club|aprox|2026|https://www.nzherald.co.nz/gisborne-herald/sport/east-coast-rugby-competition-anyones-race/ORJWIXCQUBHVBF2MCQKYK2LZME
+C|nz-tokararangi|Tokararangi|TOK|#c8102e|#ffffff|#111111|liso
+C|nz-uawa|Uawa|UAW|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-waiapu|Waiapu|WPU|#0b6b3a|#ffffff|#ffffff|aros
+C|nz-hikurangi-costa-este|Hikurangi Costa Este|HIK|#6db3e8|#14234b|#14234b|liso
+C|nz-ruatoria-city|Ruatoria City|RCI|#111111|#ffffff|#111111|aros
+C|nz-waima|Waima|WMA|#f2b705|#111111|#111111|liso
+C|nz-tokomaru-bay-united|Tokomaru Bay United|TKB|#7a1f2b|#ffffff|#ffffff|liso
+
+L|nz-mid-canterbury-premier|Watters Cup|Mid Canterbury||52|40|club|aprox|2026|https://en.wikipedia.org/wiki/Mid_Canterbury_Rugby_Football_Union
+C|nz-rakaia|Rakaia|RAK|#7a1f2b|#ffffff|#ffffff|liso
+C|nz-methven|Methven|MET|#111111|#c8102e|#111111|aros
+C|nz-celtic-ashburton|Celtic Ashburton|CEL|#0b6b3a|#ffffff|#ffffff|aros
+C|nz-southern-ashburton|Southern Ashburton|SOU|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-hampstead|Hampstead|HAM|#14234b|#f2b705|#14234b|liso
+C|nz-tinwald|Tinwald|TIN|#f2b705|#111111|#111111|aros
+C|nz-allenton|Allenton|ALL|#c8102e|#ffffff|#111111|aros
+C|nz-collegiate-ashburton|Collegiate Ashburton|CLG|#6db3e8|#14234b|#14234b|liso
+C|nz-mount-somers|Mount Somers|MSO|#0b6b3a|#111111|#111111|liso
+
+L|nz-south-canterbury-premier|Hamersley Shield|South Canterbury||52|40|club|aprox|2026|https://en.wikipedia.org/wiki/South_Canterbury_Rugby_Football_Union
+C|nz-harlequins-timaru|Harlequins Timaru|HTI|#c8102e|#6db3e8|#111111|aros
+C|nz-temuka|Temuka|TEM|#1d4fa3|#ffffff|#ffffff|aros
+C|nz-timaru-celtic|Timaru Celtic|TCE|#0b6b3a|#ffffff|#ffffff|aros
+C|nz-old-boys-timaru|Old Boys Timaru|OBT|#14234b|#ffffff|#14234b|liso
+C|nz-waimate|Waimate|WTE|#c8102e|#111111|#111111|liso
+C|nz-mackenzie|Mackenzie|MCK|#f2b705|#111111|#111111|liso
+C|nz-geraldine|Geraldine|GER|#7a1f2b|#ffffff|#ffffff|liso
+C|nz-pleasant-point|Pleasant Point|PPO|#111111|#ffffff|#111111|aros
+C|nz-pareora|Pareora|PRA|#e8701a|#ffffff|#ffffff|liso
+
+L|nz-north-otago-premier|Citizens Shield|North Otago||51|42|club|aprox|2026|https://www.odt.co.nz/regions/north-otago/all-play-citizens-shield-semis
+C|nz-valley-oamaru|Valley Oamaru|VAL|#c8102e|#111111|#111111|liso
+C|nz-excelsior|Excelsior|EXC|#1d4fa3|#ffffff|#ffffff|aros
+C|nz-old-boys-oamaru|Old Boys Oamaru|OBO|#7a1f2b|#ffffff|#ffffff|liso
+C|nz-athletic-marist|Athletic Marist|ATM|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-maheno|Maheno|MHN|#f2b705|#111111|#111111|liso
+C|nz-kurow|Kurow|KUR|#c8102e|#ffffff|#ffffff|aros
+
+L|nz-west-coast-premier|Premier de West Coast|West Coast||49|39|club|aprox|2026|https://westcoastrfu.com/wsct/clubs/
+C|nz-kiwi|Kiwi|KIW|#111111|#ffffff|#111111|liso
+C|nz-wests-hokitika|Wests Hokitika|WHK|#c8102e|#ffffff|#ffffff|aros
+C|nz-greymouth-marist|Greymouth Marist|GMA|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-blaketown|Blaketown|BLA|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-grey-valley|Grey Valley|GVA|#f2b705|#111111|#111111|liso
+C|nz-south-westland|South Westland|SWE|#7a1f2b|#ffffff|#ffffff|liso
+
+L|nz-central-otago-premier|White Horse Cup|Central Otago||52|42|club|aprox|2026|https://www.odt.co.nz/regions/central-otago/cromwell-win-again
+C|nz-upper-clutha|Upper Clutha|UCL|#14234b|#f2b705|#14234b|aros
+C|nz-cromwell|Cromwell|CRO|#111111|#f2b705|#111111|liso
+C|nz-wakatipu|Wakatipu|WTP|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-alexandra|Alexandra|ALE|#c8102e|#111111|#111111|liso
+C|nz-maniototo|Maniototo|MTO|#7a1f2b|#ffffff|#ffffff|aros
+C|nz-matakanui-combined|Matakanui Combined|MTK|#0b6b3a|#ffffff|#ffffff|liso
+
+L|nz-south-otago-premier|Premier de South Otago|South Otago||52|39|club|aprox|2026|https://www.odt.co.nz/regions/south-otago/dominant-clutha-still-top-table
+C|nz-clutha|Clutha|CLU|#7a1f2b|#f2b705|#7a1f2b|liso
+C|nz-west-taieri|West Taieri|WTA|#1d4fa3|#ffffff|#ffffff|aros
+C|nz-toko|Toko|TKO|#0b6b3a|#f2b705|#0b6b3a|liso
+C|nz-clutha-valley|Clutha Valley|CLV|#c8102e|#111111|#111111|liso
+C|nz-heriot|Heriot|HER|#14234b|#c8102e|#14234b|aros
+C|nz-crescent|Crescent|CRE|#111111|#ffffff|#111111|liso
+C|nz-lawrence|Lawrence|LAW|#f2b705|#111111|#111111|aros
+C|nz-owaka|Owaka|OWA|#6db3e8|#14234b|#14234b|liso
+C|nz-clinton|Clinton|CLI|#c8102e|#ffffff|#ffffff|liso
+
+L|nz-eastern-bay-premier|Premier de Eastern Bay|Eastern Bay of Plenty||50|40|club|aprox|2026|https://easternbayapp.co.nz/news/articles/69fc2d2ab2e7ca00014594ee
+C|nz-te-teko|Te Teko|TTK|#f2b705|#111111|#111111|liso
+C|nz-whakatane-marist|Whakatāne Marist|WMR|#0b6b3a|#c8102e|#ffffff|aros
+C|nz-ruatoki|Rūātoki|RUT|#c8102e|#ffffff|#111111|liso
+C|nz-tihirau-victory-club|Tihirau Victory Club|TVC|#0b6b3a|#ffffff|#ffffff|liso
+C|nz-taneatua|Tāneatua|TNT|#1d4fa3|#ffffff|#ffffff|liso
+C|nz-poroporo|Poroporo|POR|#111111|#ffffff|#111111|aros
+C|nz-paroa|Paroa|PRO|#7a1f2b|#ffffff|#ffffff|liso
+
+L|au-cairns|Premier de Cairns|Far North Queensland||48|39|club|aprox|2026|https://www.cairnslocalnews.com.au/jcu-mariners-taking-charge-in-union-2026-05-01
+C|au-jcu-cairns|JCU Cairns|JCU|#14234b|#f2b705|#14234b|liso
+C|au-barron-trinity|Barron Trinity|BTR|#0b6b3a|#f2b705|#0b6b3a|liso
+C|au-northern-beaches-cairns|Northern Beaches Cairns|NBE|#1d4fa3|#ffffff|#ffffff|aros
+C|au-southside-cairns|Southside Cairns|SSC|#c8102e|#111111|#111111|liso
+C|au-port-douglas|Port Douglas|PDO|#6db3e8|#14234b|#14234b|liso
+
+L|au-sunshine-coast|Premier de Sunshine Coast|Sunshine Coast||50|41|club|aprox|2026|https://en.wikipedia.org/wiki/Sunshine_Coast_Rugby_Union
+C|au-university-sunshine-coast|University Sunshine Coast|USC|#6db3e8|#14234b|#14234b|liso
+C|au-noosa|Noosa|NOO|#1d4fa3|#f2b705|#1d4fa3|aros
+C|au-maroochydore|Maroochydore|MRO|#c8102e|#ffffff|#14234b|aros
+C|au-caloundra|Caloundra|CAL|#0b6b3a|#f2b705|#0b6b3a|liso
+C|au-wynnum|Wynnum|WYN|#7a1f2b|#ffffff|#ffffff|liso
+C|au-caboolture|Caboolture|CAB|#111111|#c8102e|#111111|liso
+
+L|au-tasmania|Premiership de Tasmania|Tasmania||48|37|club|aprox|2026|https://en.wikipedia.org/wiki/Tasmanian_Rugby_Union
+C|au-taroona|Taroona|TAR|#1d4fa3|#f2b705|#1d4fa3|aros
+C|au-launceston|Launceston|LCS|#c8102e|#111111|#111111|aros
+C|au-devonport|Devonport|DEV|#111111|#ffffff|#111111|aros
+C|au-hobart-harlequins|Hobart Harlequins|HHA|#c8102e|#6db3e8|#111111|aros
+C|au-glenorchy|Glenorchy|GLE|#0b6b3a|#ffffff|#ffffff|liso
+C|au-hobart-lions|Hobart Lions|HLN|#f2b705|#c8102e|#111111|liso
+C|au-university-of-tasmania|University of Tasmania|UTA|#c8102e|#ffffff|#111111|liso
+C|au-burnie|Burnie|BUR|#14234b|#ffffff|#ffffff|liso
+C|au-eastern-suburbs-hobart|Eastern Suburbs Hobart|ESH|#14234b|#c8102e|#14234b|aros
+
+L|au-central-west|Blowes Cup|Central West||53|44|club|aprox|2026|https://en.wikipedia.org/wiki/Central_West_Rugby_Union
+C|au-dubbo-kangaroos|Dubbo Kangaroos|DUB|#c8102e|#ffffff|#14234b|liso
+C|au-orange-emus|Orange Emus|EMU|#0b6b3a|#ffffff|#ffffff|liso
+C|au-orange-city|Orange City|ORC|#1d4fa3|#f2b705|#1d4fa3|liso
+C|au-bathurst-bulldogs|Bathurst Bulldogs|BAT|#111111|#f2b705|#111111|aros
+C|au-cowra|Cowra|COW|#f2b705|#111111|#111111|liso
+C|au-forbes|Forbes|FOR|#111111|#ffffff|#111111|aros
+
+L|au-central-west-dos|New Holland Cup|Central West|au-central-west|44|37|club|aprox|2026|https://en.wikipedia.org/wiki/Central_West_Rugby_Union
+C|au-molong|Molong|MOL|#111111|#ffffff|#111111|aros
+C|au-narromine|Narromine|NRM|#1d4fa3|#f2b705|#1d4fa3|liso
+C|au-mudgee|Mudgee|MUD|#7a1f2b|#f2b705|#7a1f2b|liso
+C|au-dubbo-rhinos|Dubbo Rhinos|RHI|#8a8f98|#111111|#111111|liso
+C|au-parkes|Parkes|PKS|#c8102e|#ffffff|#111111|liso
+C|au-csu-mitchell|CSU Mitchell|CSM|#14234b|#ffffff|#ffffff|aros
+
+L|au-south-west-cup|South West Cup|South West|au-central-west-dos|40|32|club|aprox|2025|https://www.cowraguardian.com.au/regional/goldies-claim-the-2025-south-west-fuel-cup
+C|au-boorowa|Boorowa|BOO|#f2b705|#111111|#111111|liso
+C|au-harden|Harden|HRD|#c8102e|#ffffff|#ffffff|liso
+C|au-young|Young|YOU|#0b6b3a|#f2b705|#0b6b3a|liso
+C|au-cootamundra|Cootamundra|COO|#1d4fa3|#ffffff|#c8102e|aros
+C|au-temora|Temora|TMR|#14234b|#ffffff|#ffffff|liso
+C|au-west-wyalong|West Wyalong|WWY|#0b6b3a|#ffffff|#ffffff|aros
+C|au-condobolin|Condobolin|CON|#1d4fa3|#ffffff|#ffffff|liso
+C|au-grenfell|Grenfell|GRF|#111111|#ffffff|#111111|liso
+
+L|au-central-north|Central North|Tamworth||48|40|club|aprox|2026|https://en.wikipedia.org/wiki/Central_Coast_Rugby_Union
+C|au-moree|Moree|MOR|#0b6b3a|#f2b705|#0b6b3a|liso
+C|au-quirindi|Quirindi|QUI|#c8102e|#ffffff|#ffffff|liso
+C|au-pirates-tamworth|Pirates Tamworth|PTA|#111111|#ffffff|#111111|aros
+C|au-narrabri|Narrabri|NAR|#1d4fa3|#ffffff|#ffffff|liso
+C|au-gunnedah|Gunnedah|GUN|#c8102e|#111111|#111111|aros
+C|au-inverell|Inverell|INV|#7a1f2b|#6db3e8|#7a1f2b|liso
+
+L|au-new-england|Bruxner Shield|New England||48|40|club|aprox|2026|https://en.wikipedia.org/wiki/New_England_Rugby_Union
+C|au-armidale|Armidale|ARM|#1d4fa3|#ffffff|#ffffff|liso
+C|au-st-alberts-college|St Alberts College|STA|#c8102e|#f2b705|#111111|liso
+C|au-walcha|Walcha|WAL|#0b6b3a|#ffffff|#ffffff|aros
+C|au-tamworth|Tamworth|TAM|#7a1f2b|#ffffff|#ffffff|liso
+C|au-barbarians-armidale|Barbarians Armidale|BAR|#111111|#ffffff|#111111|aros
+C|au-robb-college|Robb College|ROB|#0b6b3a|#111111|#111111|liso
+
+L|au-central-coast|Premier de Central Coast|Central Coast||51|42|club|aprox|2026|https://centralcoastrugby.com.au/round-3-results-2026/
+C|au-lake-macquarie|Lake Macquarie|LAK|#1d4fa3|#f2b705|#1d4fa3|liso
+C|au-razorbacks-ourimbah|Razorbacks Ourimbah|RAZ|#111111|#c8102e|#111111|liso
+C|au-avoca-beach|Avoca Beach|AVO|#14234b|#6db3e8|#14234b|aros
+C|au-terrigal|Terrigal|TER|#111111|#ffffff|#111111|liso
+C|au-warnervale|Warnervale|WVA|#0b6b3a|#f2b705|#0b6b3a|liso
+C|au-woy-woy|Woy Woy|WOY|#c8102e|#ffffff|#111111|aros
+C|au-gosford-kariong|Gosford-Kariong|GKA|#c8102e|#111111|#111111|aros
+
+L|au-southern-inland|Southern Inland|Riverina||49|39|club|aprox|2025|https://en.wikipedia.org/wiki/Southern_Inland_Rugby_Union
+C|au-wagga-waratahs|Wagga Waratahs|WWA|#6db3e8|#ffffff|#14234b|liso
+C|au-wagga-city|Wagga City|WCI|#c8102e|#ffffff|#14234b|liso
+C|au-griffith|Griffith|GRI|#111111|#ffffff|#111111|aros
+C|au-tumut|Tumut|TUM|#c8102e|#111111|#111111|liso
+C|au-wagga-agricultural-college|Wagga Agricultural College|WAC|#0b6b3a|#f2b705|#0b6b3a|aros
+C|au-leeton|Leeton|LEE|#5b2c83|#ffffff|#ffffff|liso
+C|au-csu-wagga|CSU Wagga|CSU|#7a1f2b|#f2b705|#7a1f2b|liso
+C|au-albury-wodonga|Albury-Wodonga|ALB|#14234b|#f2b705|#14234b|liso
+
+L|au-mid-north-coast|Mid North Coast|Mid North Coast||49|40|club|aprox|2026|https://coffscoast.newsofthearea.com.au/?p=174741
+C|au-coffs-harbour|Coffs Harbour|COF|#c8102e|#ffffff|#14234b|liso
+C|au-port-macquarie-pirates|Port Macquarie Pirates|PMP|#111111|#ffffff|#111111|aros
+C|au-grafton|Grafton|GRA|#c8102e|#111111|#111111|liso
+C|au-hastings-valley|Hastings Valley|HVA|#5b2c83|#f2b705|#5b2c83|liso
+C|au-scu-marlins|SCU Marlins|SCU|#1d4fa3|#ffffff|#ffffff|liso
+C|au-kempsey|Kempsey|KEM|#14234b|#f2b705|#14234b|aros
+
+L|au-illawarra|Premier de Illawarra|Illawarra||52|42|club|aprox|2026|https://www.illawarramercury.com.au/story/9237988/great-start-for-illawarra-rugby-champs-kiama-and-heavyweights/
+C|au-campbelltown-harlequins|Campbelltown Harlequins|CAM|#c8102e|#6db3e8|#111111|aros
+C|au-shoalhaven|Shoalhaven|SHO|#1d4fa3|#ffffff|#ffffff|aros
+C|au-kiama|Kiama|KIA|#111111|#ffffff|#111111|liso
+C|au-bowral|Bowral|BOW|#111111|#ffffff|#111111|aros
+C|au-camden|Camden|CDN|#7a1f2b|#6db3e8|#7a1f2b|liso
+C|au-vikings-wollongong|Vikings Wollongong|VIK|#c8102e|#f2b705|#111111|liso
+C|au-tech-waratahs|Tech Waratahs|TEC|#6db3e8|#ffffff|#14234b|liso
+
+L|jp-top-east-a|Top East A|Este de Japón||60|53|club|tabla|2026|https://rugbydb.tokyo/league/topeast2026.html
+C|jp-tokyo-gas|Tokyo Gas|TGA|#1d4fa3|#ffffff|#14234b|liso
+C|jp-clean-fighters-yamanashi|Clean Fighters Yamanashi|CFY|#0f7f86|#ffffff|#111111|liso
+C|jp-yokogawa-musashino|Yokogawa Musashino|YOK|#f2b705|#111111|#111111|liso
+C|jp-akita|Akita|AKI|#c8102e|#111111|#111111|liso
+C|jp-meiji-yasuda|Meiji Yasuda|MYA|#0b6b3a|#ffffff|#ffffff|aros
+
+L|jp-top-east-b|Top East B|Este de Japón|jp-top-east-a|53|46|club|tabla|2026|https://rugbydb.tokyo/league/topeastb2026.html
+C|jp-hitachi|Hitachi|HIT|#c8102e|#ffffff|#111111|liso
+C|jp-fujifilm|Fujifilm|FUJ|#0b6b3a|#ffffff|#ffffff|liso
+C|jp-lion|Lion|LIO|#e8701a|#ffffff|#111111|liso
+C|jp-jr-east|JR East|JRE|#0b6b3a|#111111|#111111|aros
+C|jp-otsuka-hake|Otsuka Hake|OTS|#14234b|#ffffff|#ffffff|liso
+
+L|jp-top-east-c|Top East C|Este de Japón|jp-top-east-b|47|38|club|tabla|2026|https://rugbydb.tokyo/league/topeastc2026.html
+C|jp-suntory-foods|Suntory Foods|SUF|#6db3e8|#ffffff|#14234b|liso
+C|jp-funaoka-sdf|Funaoka SDF|FUN|#0b6b3a|#f2b705|#0b6b3a|liso
+C|jp-jal|JAL|JAL|#c8102e|#ffffff|#ffffff|liso
+C|jp-aioi-nissay-dowa|Aioi Nissay Dowa|AND|#e8701a|#ffffff|#14234b|liso
+C|jp-policia-de-tokio|Policía de Tokio|POT|#14234b|#f2b705|#14234b|aros
+C|jp-msm-steelers|MSM Steelers|MSM|#8a8f98|#111111|#111111|liso
+C|jp-big-blues|Big Blues|BBL|#1d4fa3|#ffffff|#ffffff|liso
+C|jp-waseda-club|Waseda Club|WCL|#7a1f2b|#111111|#111111|aros
+
+L|jp-top-west|Top West|Oeste de Japón||58|46|club|tabla|2026|https://rugbydb.tokyo/league/topwest2026.html
+C|jp-osaka-gas|Osaka Gas|OGA|#1d4fa3|#ffffff|#ffffff|liso
+C|jp-policia-de-osaka|Policía de Osaka|POS|#14234b|#f2b705|#14234b|liso
+C|jp-kansai-maruwa|Kansai Maruwa|KMA|#c8102e|#ffffff|#ffffff|liso
+C|jp-chubu-electric|Chubu Electric|CHE|#e8701a|#ffffff|#14234b|liso
+C|jp-shimadzu|Shimadzu|SHI|#1d4fa3|#c8102e|#ffffff|aros
+C|jp-jr-west|JR West|JRW|#6db3e8|#14234b|#14234b|liso
+C|jp-toyota-tsusho|Toyota Tsusho|TTS|#c8102e|#111111|#111111|liso
+C|jp-ricoh-japan|Ricoh Japan|RIC|#111111|#ffffff|#111111|liso
+
+L|jp-top-kyushu|Top Kyushu|Kyushu||58|45|club|aprox|2025|https://rugbydb.tokyo/league/topkyushu2025.html
+C|jp-nippon-steel-yawata|Nippon Steel Yawata|NSY|#c8102e|#f2b705|#111111|liso
+C|jp-yaskawa-electric|Yaskawa Electric|YSK|#1d4fa3|#ffffff|#ffffff|liso
+C|jp-jr-kyushu|JR Kyushu|JRK|#c8102e|#111111|#111111|liso
+C|jp-banco-de-fukuoka|Banco de Fukuoka|BFU|#0b6b3a|#ffffff|#ffffff|liso
+C|jp-mitsubishi-nagasaki|Mitsubishi Nagasaki|MNA|#14234b|#c8102e|#14234b|aros
+C|jp-banco-de-kagoshima|Banco de Kagoshima|BKA|#6db3e8|#14234b|#14234b|liso
+C|jp-nishi-nippon-city-bank|Nishi-Nippon City Bank|NCB|#e8701a|#ffffff|#14234b|liso
+C|jp-sparktec|Sparktec|SPK|#f2b705|#111111|#111111|aros
+
+L|jp-uni-kansai-b|Kansai B|Universitario de Japón|jp-uni-kansai|52|42|club|tabla|2026|https://rugbydb.tokyo/league/kansaib2026.html
+C|jp-u-ryukoku|Ryukoku|RYU|#7a1f2b|#ffffff|#ffffff|aros
+C|jp-u-osaka-taiiku|Osaka Taiiku|OTA|#5b2c83|#ffffff|#ffffff|liso
+C|jp-u-kyoto|Kyoto|KYO|#14234b|#ffffff|#14234b|aros
+C|jp-u-konan|Konan|KON|#1d4fa3|#ffffff|#ffffff|liso
+C|jp-u-otemon-gakuin|Otemon Gakuin|OTE|#c8102e|#ffffff|#ffffff|liso
+C|jp-u-osaka-sangyo|Osaka Sangyo|OSA|#6db3e8|#14234b|#14234b|liso
+C|jp-u-osaka-international|Osaka International|OIU|#0b6b3a|#ffffff|#ffffff|liso
+C|jp-u-osaka-keizai|Osaka Keizai|OKE|#14234b|#f2b705|#14234b|aros
+
+L|jp-uni-kanto-dos|Liga de Kanto Segunda|Universitario de Japón|jp-uni-kanto|53|43|club|tabla|2026|https://rugbydb.tokyo/league/leagueb2026.html
+C|jp-u-chuo|Chuo|CHU|#14234b|#c8102e|#14234b|aros
+C|jp-u-yamanashi-gakuin|Yamanashi Gakuin|YGA|#1d4fa3|#f2b705|#1d4fa3|liso
+C|jp-u-takushoku|Takushoku|TAK|#e8701a|#111111|#111111|liso
+C|jp-u-kokugakuin|Kokugakuin|KOK|#5b2c83|#f2b705|#5b2c83|liso
+C|jp-u-hakuoh|Hakuoh|HAK|#6db3e8|#ffffff|#14234b|liso
+C|jp-u-korea-de-tokio|Korea de Tokio|KOR|#c8102e|#ffffff|#14234b|aros
+C|jp-u-kokushikan|Kokushikan|KSK|#1d4fa3|#ffffff|#ffffff|aros
+
+L|jp-uni-taikosen-b|Taikosen B|Universitario de Japón|jp-uni-taikosen|54|43|club|tabla|2026|https://rugbydb.tokyo/league/taikoub2026.html
+C|jp-u-seikei|Seikei|SEI|#111111|#ffffff|#111111|aros
+C|jp-u-musashi|Musashi|MUS|#14234b|#ffffff|#ffffff|liso
+C|jp-u-meiji-gakuin|Meiji Gakuin|MGA|#f2b705|#1d4fa3|#1d4fa3|aros
+C|jp-u-seijo|Seijo|SJO|#0b6b3a|#ffffff|#ffffff|aros
+C|jp-u-hitotsubashi|Hitotsubashi|HTB|#7a1f2b|#ffffff|#ffffff|liso
+C|jp-u-gakushuin|Gakushuin|GAK|#14234b|#5b2c83|#ffffff|liso
+C|jp-u-sophia|Sophia|SOP|#7a1f2b|#ffffff|#7a1f2b|aros
+C|jp-u-tokyo|Tokyo|TOK|#6db3e8|#111111|#111111|aros
+
+L|jp-uni-kyushu|Universitaria de Kyushu|Universitario de Japón||50|40|club|aprox|2026|https://rugbydb.tokyo/league/kyusyuu2026.html
+C|jp-u-fukuoka-kogyo|Fukuoka Kogyo|FKG|#14234b|#f2b705|#14234b|liso
+C|jp-u-kyushu-kyoritsu|Kyushu Kyoritsu|KKY|#c8102e|#ffffff|#ffffff|liso
+C|jp-u-fukuoka|Fukuoka|FUK|#0b6b3a|#ffffff|#ffffff|aros
+C|jp-u-nippon-bunri|Nippon Bunri|NBU|#1d4fa3|#ffffff|#ffffff|liso
+C|jp-u-seinan-gakuin|Seinan Gakuin|SEN|#0b6b3a|#f2b705|#0b6b3a|liso
+C|jp-u-kagoshima|Kagoshima|KAG|#7a1f2b|#ffffff|#ffffff|liso
+
+L|jp-uni-tokai|Universitaria de Tokai|Universitario de Japón||50|39|club|tabla|2026|https://rugbydb.tokyo/league/toukai2026.html
+C|jp-u-chukyo|Chukyo|CHK|#1d4fa3|#ffffff|#ffffff|aros
+C|jp-u-asahi|Asahi|ASA|#c8102e|#ffffff|#ffffff|liso
+C|jp-u-kanazawa-gakuin|Kanazawa Gakuin|KAN|#5b2c83|#ffffff|#ffffff|liso
+C|jp-u-aichi-gakuin|Aichi Gakuin|AIC|#0b6b3a|#ffffff|#ffffff|liso
+C|jp-u-meijo|Meijo|MEI|#14234b|#f2b705|#14234b|liso
+C|jp-u-nihon-fukushi|Nihon Fukushi|NFU|#6db3e8|#14234b|#14234b|liso
+C|jp-u-chubu|Chubu|CHB|#7a1f2b|#111111|#111111|aros
+C|jp-u-nagoya-gakuin|Nagoya Gakuin|NGG|#e8701a|#111111|#111111|liso
+
+# -------------------- europa
+
+L|fr-federal-2-1|Fédérale 2 Zona 1|Francia|fr-federal-1a|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-paris-uc|Paris UC|PAR|#5b2a86|#f4f4f4|#f4f4f4|aros
+C|fr-auxerre|Auxerre|AUX|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-bourges|Bourges|BOU|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-nantua|Nantua|NAN|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-riom|Riom|RIO|#111111|#f4f4f4|#f4f4f4|liso
+C|fr-ris-orangis|Ris-Orangis|RIS|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-antony|Antony|ANT|#1f4fa3|#6cb6e8|#6cb6e8|liso
+C|fr-clermont-cournon|Clermont Cournon|CLE|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-chalon|Chalon|CHA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-vincennes|Vincennes|VIN|#c8102e|#111111|#111111|liso
+C|fr-le-creusot|Le Creusot|CRE|#14234a|#c8102e|#c8102e|liso
+C|fr-bagneux|Bagneux|BAG|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|fr-federal-2-2|Fédérale 2 Zona 2|Francia|fr-federal-1b|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-bievre-saint-geoirs|Bièvre Saint-Geoirs|BIE|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-voiron|Voiron|VOI|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-saint-jean-de-bournay|Saint-Jean-de-Bournay|SAI|#c8102e|#111111|#111111|liso
+C|fr-saint-priest|Saint-Priest|SPR|#c8102e|#14234a|#14234a|liso
+C|fr-lons|Lons|LON|#f2b705|#c8102e|#111111|liso
+C|fr-saint-claude|Saint-Claude|SCL|#6cb6e8|#f4f4f4|#f4f4f4|aros
+C|fr-andrezieux-boutheon|Andrézieux-Bouthéon|AND|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-rillieux|Rillieux|RIL|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-villefranche-sur-saone|Villefranche-sur-Saône|VIL|#6cb6e8|#f4f4f4|#14234a|aros
+C|fr-la-dombes|La Dombes|DOM|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-saint-savin|Saint-Savin|SSA|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-vallons-de-la-tour|Vallons de la Tour|VAL|#1f4fa3|#f2b705|#f2b705|liso
+
+L|fr-federal-2-3|Fédérale 2 Zona 3|Francia|fr-federal-1b|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-monaco|Monaco|MON|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-palavas|Palavas|PAL|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-avignon-le-pontet|Avignon Le Pontet|AVI|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-millau|Millau|MIL|#c8102e|#f2b705|#f2b705|liso
+C|fr-grasse|Grasse|GRA|#14234a|#7a1f35|#7a1f35|liso
+C|fr-pezenas|Pézenas|PEZ|#c8102e|#111111|#111111|liso
+C|fr-cavaillon|Cavaillon|CAV|#c8102e|#1f4fa3|#1f4fa3|liso
+C|fr-aubagne|Aubagne|AUB|#f2b705|#1f4fa3|#1f4fa3|liso
+C|fr-montelimar|Montélimar|MOT|#c8102e|#1f4fa3|#1f4fa3|liso
+C|fr-servian-boujan|Servian Boujan|SER|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-les-angles|Les Angles|ANG|#c8102e|#111111|#111111|liso
+C|fr-saint-marcellin|Saint-Marcellin|SMA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|fr-federal-2-4|Fédérale 2 Zona 4|Francia|fr-federal-1c|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-leucate|Leucate|LEU|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-leguevin|Léguevin|LEG|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-prades|Prades|PRA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-quillan-limoux|Quillan Limoux|QUI|#14234a|#c8102e|#c8102e|liso
+C|fr-rieumes|Rieumes|RIE|#c8102e|#111111|#111111|liso
+C|fr-villefranche-de-lauragais|Villefranche-de-Lauragais|VLA|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-lombez-samatan|Lombez Samatan|LOM|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-gimont|Gimont|GIM|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-salanque|Salanque|SAL|#1f4fa3|#f2b705|#f2b705|liso
+C|fr-castanet|Castanet|CAS|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-thuir|Thuir|THU|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-balma|Balma|BAL|#c8102e|#f4f4f4|#f4f4f4|liso
+
+L|fr-federal-2-5|Fédérale 2 Zona 5|Francia|fr-federal-1d|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-pont-long|Pont-Long|PON|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-hasparren|Hasparren|HAS|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-mouguerre|Mouguerre|MOU|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-oursbelille-borderes|Oursbelille Bordères|OUR|#1f4fa3|#f2b705|#f2b705|liso
+C|fr-coarraze-nay|Coarraze Nay|COA|#c8102e|#1f4fa3|#1f4fa3|liso
+C|fr-morlaas|Morlaàs|MOR|#f4f4f4|#1f4fa3|#1f4fa3|liso
+C|fr-emak-hor|Emak Hor|EMA|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-ger-seron|Ger Séron|GER|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-boucau-tarnos|Boucau Tarnos|BTA|#111111|#f4f4f4|#f4f4f4|liso
+C|fr-aramits-asasp|Aramits Asasp|ARA|#c8102e|#111111|#111111|liso
+C|fr-navarrenx|Navarrenx|NAV|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-larressore|Larressore|LAR|#0b6b3a|#c8102e|#c8102e|liso
+
+L|fr-federal-2-6|Fédérale 2 Zona 6|Francia|fr-federal-1c|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-sor-agout|Sor Agout|SOR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-vergt|Vergt|VER|#c8102e|#111111|#111111|liso
+C|fr-alban|Alban|ALB|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-arpajon-veinazes|Arpajon Veinazès|ARP|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-belves|Belvès|BEL|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-causse-vezere|Causse Vézère|CAU|#c8102e|#f2b705|#f2b705|liso
+C|fr-beaumont-de-lomagne|Beaumont-de-Lomagne|BEA|#f4f4f4|#1f4fa3|#1f4fa3|aros
+C|fr-lavaur|Lavaur|LAV|#14234a|#c8102e|#c8102e|liso
+C|fr-decazeville|Decazeville|DEC|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-caussade|Caussade|CAA|#c8102e|#111111|#111111|liso
+C|fr-malemort|Malemort|MAL|#f2b705|#111111|#111111|liso
+
+L|fr-federal-2-7|Fédérale 2 Zona 7|Francia|fr-federal-1d|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-castillon|Castillon|CAT|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-merignac|Mérignac|MER|#1f4fa3|#f4f4f4|#1f4fa3|aros
+C|fr-lormont|Lormont|LOR|#f07c1e|#14234a|#14234a|liso
+C|fr-bazas|Bazas|BAZ|#14234a|#f4f4f4|#f4f4f4|liso
+C|fr-la-roche-sur-yon|La Roche-sur-Yon|ROC|#f2b705|#111111|#111111|liso
+C|fr-casteljaloux|Casteljaloux|CAE|#c8102e|#111111|#111111|liso
+C|fr-rion-morcenx|Rion Morcenx|RMO|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-les-sables-dolonne|Les Sables-d'Olonne|SAB|#c8102e|#14234a|#14234a|liso
+C|fr-mugron|Mugron|MUG|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-stade-bordelais|Stade Bordelais Burdeos|STA|#7a1f35|#f4f4f4|#f4f4f4|aros
+C|fr-surgeres|Surgères|SUR|#c8102e|#111111|#111111|liso
+C|fr-villeneuve-sur-lot|Villeneuve-sur-Lot|VSL|#0b6b3a|#111111|#111111|liso
+
+L|fr-federal-2-8|Fédérale 2 Zona 8|Francia|fr-federal-1a|42|35|club|tabla|2025-26|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_2e_division_f%C3%A9d%C3%A9rale_2025-2026
+C|fr-le-rheu|Le Rheu|RHE|#f2b705|#111111|#111111|liso
+C|fr-gennevilliers|Gennevilliers|GEN|#111111|#f4f4f4|#f4f4f4|liso
+C|fr-chartres|Chartres|CHR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-pays-de-meaux|Pays de Meaux|PAY|#f2b705|#111111|#111111|liso
+C|fr-plaisir|Plaisir|PLA|#c8102e|#111111|#111111|liso
+C|fr-maisons-laffitte-poissy|Maisons-Laffitte Poissy|MAI|#14234a|#f4f4f4|#f4f4f4|liso
+C|fr-versailles|Versailles|VES|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-scuf|SCUF|SCU|#111111|#f4f4f4|#f4f4f4|liso
+C|fr-roubaix|Roubaix|ROU|#c8102e|#111111|#111111|liso
+C|fr-evreux|Évreux|EVR|#c8102e|#1f4fa3|#1f4fa3|liso
+C|fr-stade-caennais|Stade Caennais|SCA|#1f4fa3|#111111|#111111|liso
+C|fr-le-havre|Le Havre|HAV|#14234a|#6cb6e8|#6cb6e8|aros
+
+L|en-regional-1-midlands|Regional 1 Midlands|Inglaterra|en-nacional-2-oeste|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_Midlands
+C|en-bournville|Bournville|BOR|#7a1f35|#1f4fa3|#1f4fa3|liso
+C|en-newport-salop|Newport Salop|NEW|#8a0547|#f4f4f4|#8a0547|aros
+C|en-stourbridge|Stourbridge|STO|#000080|#f4f4f4|#000080|aros
+C|en-newent|Newent|NEE|#0b6b3a|#111111|#111111|liso
+C|en-bromsgrove|Bromsgrove|BRO|#c8102e|#111111|#ffffff|banda
+C|en-lichfield|Lichfield|LIC|#14234a|#c8102e|#0b6b3a|liso
+C|en-bridgnorth|Bridgnorth|BRI|#14234a|#f4f4f4|#f4f4f4|liso
+C|en-banbury|Banbury|BAN|#0b1f4d|#f4f4f4|#0b1f4d|aros
+C|en-lutterworth|Lutterworth|LUT|#1f4fa3|#6cb6e8|#6cb6e8|liso
+C|en-drybrook|Drybrook|DRY|#0b6b3a|#111111|#111111|liso
+C|en-dudley-kingswinford|Dudley Kingswinford|DUD|#77b5fe|#14234a|#000066|aros
+C|en-nuneaton|Nuneaton|NUN|#111111|#c8102e|#000000|aros
+
+L|en-regional-1-noreste|Regional 1 Noreste|Inglaterra|en-nacional-2-norte|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_North_East
+C|en-heath|Heath|HEA|#0b6b3a|#c8102e|#c8102e|liso
+C|en-alnwick|Alnwick|ALN|#0000ff|#f2b705|#ffffff|liso
+C|en-harrogate|Harrogate|HAR|#c8102e|#f2b705|#111111|aros
+C|en-ilkley|Ilkley|ILK|#c8102e|#f2b705|#111111|aros
+C|en-blaydon|Blaydon|BLA|#ff0000|#111111|#000000|liso
+C|en-driffield|Driffield|DRI|#14234a|#6cb6e8|#6cb6e8|aros
+C|en-sandal|Sandal|SAN|#ffcc00|#790301|#000000|liso
+C|en-kendal|Kendal|KEN|#000000|#f2b705|#000000|liso
+C|en-middlesbrough|Middlesbrough|MID|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|en-york|York|YOR|#0b6b3a|#111111|#111111|aros
+C|en-penrith|Penrith|PEN|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|en-cleckheaton|Cleckheaton|CLC|#ffffff|#c8102e|#000000|aros
+
+L|en-regional-1-noroeste|Regional 1 Noroeste|Inglaterra|en-nacional-2-norte|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_North_West
+C|en-huddersfield|Huddersfield|HUD|#7a1f35|#f2b705|#f4f4f4|banda
+C|en-anselmians|Anselmians|ANS|#f2b705|#1f4fa3|#1f4fa3|liso
+C|en-stockport|Stockport|STC|#c8102e|#0b6b3a|#f4f4f4|aros
+C|en-burton|Burton|BUR|#ffffff|#111111|#ffffff|banda
+C|en-leek|Leek|LEE|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-blackburn|Blackburn|BLC|#0000cd|#f4f4f4|#0000cd|liso
+C|en-bowdon|Bowdon|BOW|#7a1f35|#f4f4f4|#f4f4f4|aros
+C|en-rochdale|Rochdale|ROH|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|en-manchester-rfc|Manchester RFC|MAN|#ff0000|#f4f4f4|#ffffff|aros
+C|en-wirral|Wirral|WIR|#800000|#f4f4f4|#800000|aros
+C|en-long-eaton|Long Eaton|LEA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-derby|Derby|DER|#ffcc00|#111111|#000000|aros
+
+L|en-regional-1-sur-centro|Regional 1 Sur Centro|Inglaterra|en-nacional-2-este|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_South_Central
+C|en-tunbridge-wells|Tunbridge Wells|TUN|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-old-alleynians|Old Alleynians|OLD|#000000|#14234a|#000000|aros
+C|en-cs-rugby-1863|CS Rugby 1863|CR1|#000066|#f4f4f4|#000066|aros
+C|en-bracknell|Bracknell|BRA|#008800|#111111|#000000|liso
+C|en-farnham|Farnham|FAR|#111111|#f4f4f4|#f4f4f4|liso
+C|en-worthing-raiders|Worthing Raiders|WOR|#000099|#f2b705|#000099|aros
+C|en-wimbledon|Wimbledon|WIM|#af003d|#6cb6e8|#000055|aros
+C|en-maidenhead|Maidenhead|MAD|#7a1f35|#111111|#111111|liso
+C|en-hammersmith-fulham|Hammersmith & Fulham|HAM|#c8102e|#14234a|#14234a|liso
+C|en-camberley|Camberley|CAM|#111111|#f2b705|#111111|aros
+
+L|en-regional-1-sureste|Regional 1 Sureste|Inglaterra|en-nacional-2-este|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_South_East
+C|en-colchester|Colchester|COL|#111111|#f4f4f4|#f4f4f4|liso
+C|en-letchworth|Letchworth|LET|#111111|#f2b705|#111111|liso
+C|en-tring|Tring|TRI|#111111|#f2b705|#111111|liso
+C|en-southend-saxons|Southend Saxons|SOU|#663300|#f4f4f4|#ffffff|aros
+C|en-sudbury|Sudbury|SUD|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-north-walsham|North Walsham|NOR|#000000|#f4f4f4|#000000|liso
+C|en-hertford|Hertford|HER|#0000ff|#111111|#000000|liso
+C|en-old-northamptonians|Old Northamptonians|ONO|#7a1f35|#14234a|#14234a|liso
+C|en-westcliff|Westcliff|WES|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|en-amersham-chiltern|Amersham & Chiltern|AME|#800000|#f4f4f4|#800000|banda
+C|en-medway|Medway|MED|#c8102e|#f4f4f4|#111111|liso
+C|en-shelford|Shelford|SHE|#a42957|#f4f4f4|#000066|aros
+
+L|en-regional-1-suroeste|Regional 1 Suroeste|Inglaterra|en-nacional-2-oeste|45|38|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_1_South_West
+C|en-devonport-services|Devonport Services|DEV|#000099|#c8102e|#000099|liso
+C|en-topsham|Topsham|TOP|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-brixham|Brixham|BRX|#ffffff|#111111|#000000|aros
+C|en-exmouth|Exmouth|EXM|#660099|#f4f4f4|#000000|aros
+C|en-st-austell|St Austell|SAU|#ff0000|#f4f4f4|#000000|aros
+C|en-royal-wootton-bassett|Royal Wootton Bassett|ROY|#111111|#f2b705|#f2b705|liso
+C|en-lydney|Lydney|LYD|#ffffff|#111111|#000000|aros
+C|en-launceston|Launceston|LAU|#111111|#f4f4f4|#111111|liso
+C|en-sidmouth|Sidmouth|SID|#0b6b3a|#111111|#111111|liso
+C|en-chew-valley|Chew Valley|CHE|#0b6b3a|#c8102e|#c8102e|liso
+C|en-marlborough|Marlborough|MAR|#f2b705|#111111|#111111|liso
+C|en-matson|Matson|MAT|#7a1f35|#5b2a86|#14234a|liso
+
+L|en-regional-2-norte|Regional 2 Norte|Inglaterra|en-regional-1-noreste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_North
+C|en-northern|Northern|NOT|#f4f4f4|#14234a|#14234a|liso
+C|en-consett|Consett|CON|#111111|#c8102e|#c8102e|liso
+C|en-percy-park|Percy Park|PER|#111111|#f4f4f4|#f4f4f4|aros
+C|en-keswick|Keswick|KES|#0b6b3a|#f2b705|#f2b705|liso
+C|en-sunderland|Sunderland|SUN|#c8102e|#f2b705|#111111|liso
+C|en-upper-eden|Upper Eden|UPP|#111111|#c8102e|#c8102e|liso
+C|en-west-hartlepool|West Hartlepool|WHA|#008000|#c8102e|#008000|aros
+C|en-morpeth|Morpeth|MOP|#c8102e|#111111|#111111|liso
+C|en-durham-city|Durham City|DUR|#14234a|#f2b705|#14234a|aros
+C|en-guisborough|Guisborough|GUI|#111111|#f4f4f4|#f4f4f4|liso
+C|en-aspatria|Aspatria|ASP|#ff0000|#111111|#000000|aros
+C|en-wigton|Wigton|WIG|#0b6b3a|#f4f4f4|#f4f4f4|liso
+
+L|en-regional-2-noreste|Regional 2 Noreste|Inglaterra|en-regional-1-noreste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_North_East
+C|en-scarborough|Scarborough|SCR|#7a1f35|#14234a|#f4f4f4|liso
+C|en-pocklington|Pocklington|POC|#14234a|#f4f4f4|#f4f4f4|liso
+C|en-old-brodleians|Old Brodleians|OBR|#111111|#f4f4f4|#111111|aros
+C|en-morley|Morley|MOL|#800000|#000000|#000000|liso
+C|en-selby|Selby|SEL|#0b6b3a|#f2b705|#f2b705|liso
+C|en-moortown|Moortown|MOO|#0b6b3a|#7a1f35|#7a1f35|liso
+C|en-malton-norton|Malton & Norton|MNO|#111111|#c8102e|#c8102e|liso
+C|en-bradford-salem|Bradford Salem|BSA|#7a1f35|#f2b705|#6cb6e8|liso
+C|en-pontefract|Pontefract|POT|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-wetherby|Wetherby|WET|#c8102e|#f4f4f4|#f4f4f4|liso
+C|en-old-crossleyans|Old Crossleyans|OCR|#1f4fa3|#f2b705|#f4f4f4|liso
+
+L|en-regional-2-noroeste|Regional 2 Noroeste|Inglaterra|en-regional-1-noroeste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_North_West
+C|en-north-ribblesdale|North Ribblesdale|NRI|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-vale-of-lune|Vale of Lune|VLU|#ffffff|#c8102e|#000066|aros
+C|en-sandbach|Sandbach|SAD|#003300|#c8102e|#003300|liso
+C|en-widnes|Widnes|WID|#c8102e|#111111|#111111|liso
+C|en-douglas|Douglas|DOU|#7a1f35|#f2b705|#6cb6e8|liso
+C|en-burnage|Burnage|BUN|#000000|#f2b705|#000000|liso
+C|en-winnington-park|Winnington Park|WIN|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-birkenhead-park|Birkenhead Park|BIR|#c8102e|#f4f4f4|#14234a|aros
+C|en-waterloo|Waterloo|WAT|#0b6b3a|#c8102e|#f4f4f4|aros
+C|en-northwich|Northwich|NOH|#111111|#f4f4f4|#f4f4f4|liso
+C|en-west-park|West Park|WPA|#006600|#f2b705|#006600|aros
+C|en-altrincham-kersal|Altrincham Kersal|ALT|#111111|#c8102e|#000000|aros
+
+L|en-regional-2-midlands-n|Regional 2 Midlands Norte|Inglaterra|en-regional-1-midlands|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_North_Midlands
+C|en-dronfield|Dronfield|DRO|#c8102e|#111111|#111111|liso
+C|en-west-bridgford|West Bridgford|WBR|#000000|#f4f4f4|#000000|liso
+C|en-walsall|Walsall|WAL|#ff0000|#f4f4f4|#000000|liso
+C|en-melbourne|Melbourne|MEL|#228b22|#f2b705|#228b22|banda
+C|en-stoke-on-trent|Stoke-on-Trent|STR|#66ccff|#14234a|#000d5b|aros
+C|en-sutton-coldfield|Sutton Coldfield|SUT|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|en-ilkeston|Ilkeston|ILE|#0b6b3a|#f4f4f4|#111111|liso
+C|en-matlock|Matlock|MAO|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-paviors|Paviors|PAV|#0b6b3a|#f2b705|#111111|liso
+C|en-old-saltleians|Old Saltleians|OSA|#1f4fa3|#f2b705|#c8102e|liso
+C|en-newark|Newark|NEA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-belgrave|Belgrave|BEG|#111111|#c8102e|#111111|aros
+
+L|en-regional-2-midlands-e|Regional 2 Midlands Este|Inglaterra|en-regional-1-midlands|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_East_Midlands
+C|en-northampton-old-scouts|Northampton Old Scouts|NOS|#c8102e|#0b6b3a|#111111|liso
+C|en-market-harborough|Market Harborough|MHA|#111111|#f4f4f4|#f4f4f4|liso
+C|en-broadstreet|Broadstreet|BRD|#003300|#c8102e|#003300|banda
+C|en-bedford-athletic|Bedford Athletic|BED|#c8102e|#111111|#000000|banda
+C|en-peterborough|Peterborough|PET|#c8102e|#f4f4f4|#f4f4f4|liso
+C|en-stamford|Stamford|STM|#5b2a86|#f4f4f4|#f4f4f4|liso
+C|en-kettering|Kettering|KET|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|en-oadby-wyggestonians|Oadby Wyggestonians|OAD|#111111|#f2b705|#f4f4f4|liso
+C|en-olney|Olney|OLN|#f2b705|#111111|#111111|liso
+C|en-old-coventrians|Old Coventrians|OCO|#111111|#0b6b3a|#f4f4f4|liso
+C|en-daventry|Daventry|DAV|#f2b705|#111111|#111111|liso
+C|en-wellingborough|Wellingborough|WEL|#c8102e|#f4f4f4|#f4f4f4|liso
+
+L|en-regional-2-midlands-o|Regional 2 Midlands Oeste|Inglaterra||38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_West_Midlands
+C|en-stow-on-the-wold|Stow-on-the-Wold|SWO|#111111|#f4f4f4|#f4f4f4|liso
+C|en-hereford|Hereford|HEE|#ff0000|#111111|#000000|banda
+C|en-silhillians|Silhillians|SIL|#7a1f35|#14234a|#f4f4f4|liso
+C|en-edwardians|Edwardians|EDW|#1f4fa3|#f2b705|#14234a|liso
+C|en-ludlow|Ludlow|LUD|#c8102e|#111111|#f4f4f4|liso
+C|en-kenilworth|Kenilworth|KEI|#1f4fa3|#f2b705|#f2b705|liso
+C|en-malvern|Malvern|MAV|#7a1f35|#1f4fa3|#6cb6e8|liso
+C|en-shipston-on-stour|Shipston-on-Stour|SHI|#000000|#f2b705|#000000|liso
+C|en-stratford-upon-avon|Stratford-upon-Avon|SAV|#111111|#f4f4f4|#f4f4f4|liso
+C|en-old-halesonians|Old Halesonians|OHA|#1f4fa3|#6cb6e8|#f4f4f4|liso
+
+L|en-regional-2-severn|Regional 2 Severn|Inglaterra|en-regional-1-suroeste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_Severn
+C|en-trowbridge|Trowbridge|TRO|#1f4fa3|#f4f4f4|#f2b705|liso
+C|en-chippenham|Chippenham|CHI|#ffffff|#111111|#000000|aros
+C|en-cleve|Cleve|CLV|#800000|#f4f4f4|#000000|liso
+C|en-keynsham|Keynsham|KEY|#111111|#f2b705|#111111|liso
+C|en-newbury-blues|Newbury Blues|NBL|#14234a|#6cb6e8|#14234a|liso
+C|en-old-centralians|Old Centralians|OCE|#1f4fa3|#f2b705|#f4f4f4|liso
+C|en-thornbury|Thornbury|THO|#1f4fa3|#f4f4f4|#111111|liso
+C|en-longlevens|Longlevens|LOG|#c8102e|#111111|#f4f4f4|liso
+C|en-witney|Witney|WIT|#111111|#f2b705|#6cb6e8|liso
+C|en-north-dorset|North Dorset|NDO|#008000|#1f4fa3|#000080|liso
+C|en-cheltenham|Cheltenham|CHL|#c8102e|#111111|#f4f4f4|liso
+
+L|en-regional-2-suroeste|Regional 2 Suroeste|Inglaterra|en-regional-1-suroeste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_South_West
+C|en-weston-super-mare-rfc|Weston-super-Mare RFC|WSM|#1f4fa3|#f4f4f4|#c8102e|liso
+C|en-tiverton|Tiverton|TIV|#77b5fe|#14234a|#000066|aros
+C|en-wadebridge-camels|Wadebridge Camels|WAD|#842929|#f2b705|#232020|banda
+C|en-okehampton|Okehampton|OKE|#660000|#f2b705|#660000|aros
+C|en-crediton|Crediton|CRD|#111111|#f2b705|#f4f4f4|liso
+C|en-ivybridge|Ivybridge|IVY|#0b6b3a|#111111|#f4f4f4|liso
+C|en-winscombe|Winscombe|WIS|#000000|#f4f4f4|#000000|liso
+C|en-north-petherton|North Petherton|NPE|#111111|#f4f4f4|#f4f4f4|aros
+C|en-teignmouth|Teignmouth|TEI|#ff0000|#111111|#000000|aros
+C|en-cullompton|Cullompton|CUL|#c8102e|#111111|#f4f4f4|liso
+C|en-wellington|Wellington|WEI|#c8102e|#111111|#111111|aros
+
+L|en-regional-2-sur-centro|Regional 2 Sur Centro|Inglaterra|en-regional-1-sur-centro|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_South_Central
+C|en-bournemouth|Bournemouth|BON|#000000|#f2b705|#000000|liso
+C|en-winchester|Winchester|WIC|#111111|#f2b705|#111111|liso
+C|en-wimborne|Wimborne|WIB|#111111|#f4f4f4|#c8102e|liso
+C|en-old-tiffinians|Old Tiffinians|OTI|#5b2a86|#f4f4f4|#14234a|liso
+C|en-petersfield|Petersfield|PEE|#ff0000|#f4f4f4|#000000|liso
+C|en-tottonians|Tottonians|TOT|#f2b705|#c8102e|#111111|liso
+C|en-twickenham|Twickenham|TWI|#c8102e|#111111|#f4f4f4|liso
+C|en-chobham|Chobham|CHO|#f2b705|#c8102e|#14234a|liso
+C|en-guildford|Guildford|GUL|#0b6b3a|#f2b705|#f4f4f4|liso
+C|en-reeds-weybridge|Reeds Weybridge|REE|#1f4fa3|#6cb6e8|#f4f4f4|liso
+C|en-ellingham-ringwood|Ellingham & Ringwood|ELL|#c8102e|#111111|#f4f4f4|liso
+
+L|en-regional-2-tamesis|Regional 2 Támesis|Inglaterra|en-regional-1-sur-centro|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_Thames
+C|en-brunel|Brunel|BRU|#14234a|#c8102e|#f4f4f4|liso
+C|en-beaconsfield|Beaconsfield|BEC|#008000|#f2b705|#008000|aros
+C|en-old-priorians|Old Priorians|OPR|#111111|#f4f4f4|#c8102e|liso
+C|en-belsize-park|Belsize Park|BPA|#800080|#111111|#000000|aros
+C|en-aylesbury|Aylesbury|AYL|#111111|#f4f4f4|#111111|liso
+C|en-marlow|Marlow|MAW|#111111|#f4f4f4|#111111|liso
+C|en-teddington|Teddington|TED|#111111|#c8102e|#c8102e|liso
+C|en-harpenden|Harpenden|HAP|#f2b705|#111111|#111111|liso
+C|en-grasshoppers|Grasshoppers|GRS|#0b6b3a|#f2b705|#f4f4f4|liso
+C|en-wild-geese|Wild Geese|WIL|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|en-windsor|Windsor|WIO|#0b6b3a|#111111|#f4f4f4|liso
+
+L|en-regional-2-anglia|Regional 2 Anglia|Inglaterra|en-regional-1-sureste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_Anglia
+C|en-eton-manor|Eton Manor|ETO|#14234a|#6cb6e8|#f4f4f4|liso
+C|en-honourable-artillery|Honourable Artillery|HON|#c8102e|#14234a|#f4f4f4|liso
+C|en-brentwood|Brentwood|BRE|#ff0000|#f4f4f4|#000000|aros
+C|en-wymondham|Wymondham|WYM|#c8102e|#111111|#f4f4f4|liso
+C|en-wanstead|Wanstead|WAN|#1f4fa3|#f4f4f4|#111111|liso
+C|en-harlow|Harlow|HAL|#0b6b3a|#f4f4f4|#c8102e|liso
+C|en-rochford-hundred|Rochford Hundred|RHU|#111111|#f4f4f4|#f4f4f4|liso
+C|en-woodford|Woodford|WOO|#5b2a86|#f4f4f4|#14234a|liso
+C|en-chelmsford|Chelmsford|CHM|#ffffff|#14234a|#191970|aros
+C|en-braintree|Braintree|BRN|#111111|#f2b705|#111111|liso
+C|en-holt|Holt|HOL|#111111|#f2b705|#f4f4f4|liso
+C|en-norwich|Norwich|NOW|#0b6b3a|#f2b705|#111111|liso
+
+L|en-regional-2-sureste|Regional 2 Sureste|Inglaterra|en-regional-1-sureste|38|31|club|tabla|2025-26|https://en.wikipedia.org/wiki/Regional_2_South_East
+C|en-sidcup|Sidcup|SIC|#1f4fa3|#7a1f35|#f4f4f4|liso
+C|en-brighton|Brighton|BRG|#1f4fa3|#c8102e|#f4f4f4|liso
+C|en-gravesend|Gravesend|GRV|#111111|#f4f4f4|#111111|liso
+C|en-horsham|Horsham|HOR|#0b6b3a|#f4f4f4|#c8102e|liso
+C|en-old-colfeians|Old Colfeians|OLC|#1f4fa3|#111111|#f4f4f4|liso
+C|en-battersea-ironsides|Battersea Ironsides|BAT|#0b6b3a|#f4f4f4|#111111|liso
+C|en-sutton-epsom|Sutton & Epsom|SEP|#000000|#f4f4f4|#000000|aros
+C|en-beckenham|Beckenham|BEK|#0000cd|#f2b705|#0000cd|aros
+C|en-bromley|Bromley|BRM|#111111|#f2b705|#111111|liso
+C|en-dartfordians|Dartfordians|DAR|#7a1f35|#f2b705|#111111|liso
+C|en-old-reigatian|Old Reigatian|ORE|#1f4fa3|#0b6b3a|#f4f4f4|liso
+
+L|it-serie-b-girone-1|Serie B Grupo 1|Italia|it-serie-a|49|42|club|tabla|2025-26|https://it.wikipedia.org/wiki/Serie_B_2025-2026_(rugby_a_15)
+C|it-cus-genova|CUS Genova|CUS|#f4f4f4|#c8102e|#c8102e|banda
+C|it-monferrato|Monferrato|MOF|#f4f4f4|#c8102e|#c8102e|banda
+C|it-sondrio|Sondrio|SON|#f4f4f4|#1f4fa3|#1f4fa3|liso
+C|it-capoterra|Capoterra|CAP|#c8102e|#f2b705|#14234a|liso
+C|it-cernusco|Cernusco|CER|#c8102e|#f4f4f4|#f4f4f4|banda
+C|it-san-mauro|San Mauro|SAM|#1f4fa3|#f2b705|#f2b705|banda
+C|it-ivrea|Ivrea|IVR|#0b6b3a|#111111|#111111|banda
+C|it-rho|Rho|RHO|#c8102e|#f4f4f4|#f4f4f4|aros
+C|it-varese|Varese|VAR|#c8102e|#f4f4f4|#f4f4f4|banda
+
+L|it-serie-b-girone-2|Serie B Grupo 2|Italia|it-serie-a|49|42|club|tabla|2025-26|https://it.wikipedia.org/wiki/Serie_B_2025-2026_(rugby_a_15)
+C|it-bologna|Bologna|BOL|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|it-brixia|Brixia|BIX|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|it-bergamo|Bergamo|BER|#f2b705|#c8102e|#111111|banda
+C|it-rovato|Rovato|ROV|#1f4fa3|#c8102e|#f4f4f4|liso
+C|it-pieve|Pieve|PIE|#f4f4f4|#14234a|#14234a|banda
+C|it-fiumicello|Fiumicello|FIU|#0b6b3a|#111111|#111111|liso
+C|it-bassa-bresciana|Bassa Bresciana|BAS|#c8102e|#1f4fa3|#f4f4f4|liso
+
+L|it-serie-b-girone-3|Serie B Grupo 3|Italia||49|42|club|tabla|2025-26|https://it.wikipedia.org/wiki/Serie_B_2025-2026_(rugby_a_15)
+C|it-patavium|Patavium|PAT|#0b6b3a|#f4f4f4|#c8102e|aros
+C|it-mirano|Mirano|MIR|#111111|#f4f4f4|#f4f4f4|banda
+C|it-udine|Udine|UDI|#f4f4f4|#111111|#111111|banda
+C|it-villadose|Villadose|VIA|#0b6b3a|#111111|#111111|banda
+C|it-castellana|Castellana|CAL|#f2b705|#1f4fa3|#1f4fa3|liso
+C|it-trento|Trento|TRE|#1f4fa3|#f2b705|#f2b705|banda
+C|it-cus-padova|CUS Padova|CPA|#f2b705|#7a1f35|#7a1f35|liso
+C|it-bassano|Bassano|BAA|#c8102e|#f2b705|#f2b705|liso
+
+L|it-serie-b-girone-4|Serie B Grupo 4|Italia||49|42|club|tabla|2025-26|https://it.wikipedia.org/wiki/Serie_B_2025-2026_(rugby_a_15)
+C|it-lions-alto-lazio|Lions Alto Lazio|LIO|#c8102e|#1f4fa3|#111111|liso
+C|it-cus-perugia|CUS Perugia|CPE|#f4f4f4|#c8102e|#c8102e|banda
+C|it-gubbio|Gubbio|GUB|#1f4fa3|#c8102e|#c8102e|aros
+C|it-olbia|Olbia|OLB|#f2b705|#111111|#111111|aros
+C|it-cus-siena|CUS Siena|CSI|#111111|#f4f4f4|#f4f4f4|banda
+C|it-lions-amaranto|Lions Amaranto|LAM|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|it-colleferro|Colleferro|COE|#c8102e|#111111|#111111|banda
+
+L|it-serie-b-girone-5|Serie B Grupo 5|Italia||49|42|club|tabla|2025-26|https://it.wikipedia.org/wiki/Serie_B_2025-2026_(rugby_a_15)
+C|it-primavera|Primavera|PRI|#14234a|#f2b705|#f2b705|liso
+C|it-cus-catania|CUS Catania|CCA|#1f4fa3|#c8102e|#c8102e|banda
+C|it-syrako|Syrako|SYR|#111111|#f4f4f4|#f4f4f4|aros
+C|it-frascati|Frascati|FRA|#f2b705|#c8102e|#c8102e|liso
+C|it-villa-pamphili|Villa Pamphili|VPA|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|it-nuovo-salario|Nuovo Salario|NUO|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|it-messina|Messina|MES|#111111|#f2b705|#f2b705|liso
+C|it-tigri-bari|Tigri Bari|TIG|#f4f4f4|#c8102e|#c8102e|banda
+
+L|it-serie-c-veneto-1|Serie C Véneto 1|Italia|it-serie-b-girone-3|42|36|club|aprox|2025-26|https://docs.google.com/document/d/10wOvOVN1H6L8jPrc8xy8ftWsscCLUIQA/export?format=pdf
+C|it-belluno|Belluno|BEU|#f2b705|#1f4fa3|#1f4fa3|liso
+C|it-monselice|Monselice|MOS|#c8102e|#111111|#111111|liso
+C|it-montebelluna|Montebelluna|MOE|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|it-alto-vicentino|Alto Vicentino|ALV|#c8102e|#f4f4f4|#f4f4f4|liso
+C|it-west-verona|West Verona|WVE|#111111|#c8102e|#c8102e|liso
+C|it-san-marco|San Marco|SAA|#c8102e|#f2b705|#f2b705|liso
+
+L|it-serie-c-veneto-2|Serie C Véneto 2|Italia|it-serie-b-girone-3|42|36|club|aprox|2025-26|https://docs.google.com/document/d/10wOvOVN1H6L8jPrc8xy8ftWsscCLUIQA/export?format=pdf
+C|it-riviera|Riviera|RIV|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|it-scaligera|Scaligera|SCI|#1f4fa3|#f2b705|#f2b705|liso
+C|it-venezia|Venezia|VEN|#111111|#f07c1e|#f07c1e|liso
+C|it-alpago|Alpago|ALP|#0b6b3a|#f2b705|#f2b705|liso
+C|it-casale|Casale|CSA|#14234a|#f4f4f4|#f4f4f4|liso
+C|it-grifoni|Grifoni|GRI|#c8102e|#1f4fa3|#1f4fa3|liso
+C|it-ruggers-tarvisium|Ruggers Tarvisium|RUG|#c8102e|#f4f4f4|#f4f4f4|aros
+C|it-camposampiero|Camposampiero|CAO|#f4f4f4|#111111|#111111|liso
+
+L|it-serie-c-veneto-3|Serie C Véneto 3|Italia||42|36|club|aprox|2025-26|https://docs.google.com/document/d/10wOvOVN1H6L8jPrc8xy8ftWsscCLUIQA/export?format=pdf
+C|it-conegliano|Conegliano|COG|#f2b705|#1f4fa3|#1f4fa3|liso
+C|it-silea|Silea|SIE|#c8102e|#1f4fa3|#1f4fa3|liso
+C|it-pordenone|Pordenone|POR|#c8102e|#f4f4f4|#f4f4f4|liso
+C|it-pasian-di-prato|Pasian di Prato|PAS|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|it-villorba|Villorba|VIO|#f2b705|#1f4fa3|#1f4fa3|liso
+C|it-venjulia|Venjulia|VEJ|#c8102e|#f4f4f4|#f4f4f4|liso
+C|it-frassinelle|Frassinelle|FRS|#c8102e|#111111|#111111|liso
+
+L|es-madrid-1|1ª Regional Madrid|España|es-pn-sur|37|33|club|aprox|2026-27|https://rugbymadrid.matchready.es/es/public/calendar/67/1/combined/
+C|es-olimpico-de-pozuelo|Olímpico de Pozuelo Pozuelo de Alarcón|OLI|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-san-isidro|San Isidro|SIS|#c8102e|#f4f4f4|#f4f4f4|liso
+C|es-torrelodones|Torrelodones|TOR|#1f4fa3|#f2b705|#f2b705|liso
+C|es-sanse-scrum|Sanse Scrum|SSC|#111111|#c8102e|#c8102e|liso
+C|es-madrid-barbarians|Madrid Barbarians|MBA|#111111|#f4f4f4|#f4f4f4|aros
+C|es-xv-hortaleza|XV Hortaleza|XHO|#111111|#f4f4f4|#f4f4f4|liso
+
+L|es-madrid-2a|2ª Regional Madrid A|España|es-madrid-1|33|29|club|aprox|2026-27|https://rugbymadrid.matchready.es/es/public/calendar/67/2/combined/
+C|es-alcorcon|Alcorcón|ALC|#f2b705|#1f4fa3|#1f4fa3|liso
+C|es-geologicas|Geológicas|GEO|#0b6b3a|#111111|#111111|liso
+C|es-filosofia|Filosofía|FIL|#111111|#c8102e|#c8102e|liso
+C|es-jabatos|Jabatos|JAB|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-car-rivas|CAR Rivas|CAR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-villalba|Villalba|VIB|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-vallecas|Vallecas|VAE|#c8102e|#f4f4f4|#f4f4f4|banda
+C|es-veterinaria|Veterinaria|VET|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-lobos-segovia|Lobos Segovia|LOB|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|es-madrid-2b|2ª Regional Madrid B|España||33|29|club|aprox|2026-27|https://rugbymadrid.matchready.es/es/public/calendar/67/12/combined/
+C|es-aeronauticos|Aeronáuticos|AER|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-rugby-union-norte|Rugby Unión Norte|RUN|#0b6b3a|#111111|#111111|liso
+C|es-tasman|Tasman|TAS|#111111|#f4f4f4|#f4f4f4|liso
+C|es-getafe|Getafe|GET|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-rugby-toledo|Rugby Toledo|RTO|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|es-osos-del-pardo|Osos del Pardo|OSO|#0b6b3a|#111111|#111111|liso
+
+L|es-catalana-1|1ª Catalana|España|es-pn-este|37|33|club|aprox|2024-25|https://rugby.cat/wp-content/uploads/2025/10/Memo24_25.pdf
+C|es-ceu|CEU|CEU|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-cruc|CRUC|CRU|#c8102e|#f2b705|#f2b705|liso
+C|es-inef-lleida|INEF Lleida|INE|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-inef-barcelona|INEF Barcelona|IBA|#c8102e|#111111|#111111|liso
+
+L|es-catalana-2|2ª Catalana|España|es-catalana-1|33|29|club|aprox|2024-25|https://rugby.cat/wp-content/uploads/2025/10/Memo24_25.pdf
+C|es-cornella|Cornellà|COR|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-spartans|Spartans|SPA|#c8102e|#111111|#111111|liso
+C|es-senglars|Senglars|SEN|#0b6b3a|#111111|#111111|liso
+C|es-osona|Osona|OSN|#f2b705|#c8102e|#c8102e|liso
+
+L|es-valenciana-1|1ª Territorial Valenciana|España|es-pn-este|37|33|club|tabla|2026-27|https://rugbycv.matchready.es/es/public/calendar/53/1/combined/
+C|es-inter-cullera|Inter Cullera|INT|#c8102e|#1f4fa3|#1f4fa3|liso
+C|es-san-roque-valencia|San Roque Valencia|SRV|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-ucv|UCV|UCV|#f2b705|#1f4fa3|#1f4fa3|liso
+C|es-marina-alta|Marina Alta|MAA|#111111|#f4f4f4|#f4f4f4|aros
+C|es-elche|Elche|ELC|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-upv|UPV|UPV|#c8102e|#111111|#111111|liso
+
+L|es-valenciana-2|2ª Territorial Valenciana|España|es-valenciana-1|33|30|club|tabla|2026-27|https://rugbycv.matchready.es/es/public/calendar/53/2/combined/
+C|es-alicante-rc|Alicante RC|ALI|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-edetans-moncada|Edetans Moncada|EDE|#0b6b3a|#111111|#111111|liso
+C|es-universitario-murcia|Universitario Murcia|UNI|#c8102e|#111111|#111111|liso
+C|es-las-torres|Las Torres|LAS|#1f4fa3|#f2b705|#f2b705|liso
+C|es-albacete|Albacete|ALA|#f4f4f4|#111111|#111111|liso
+C|es-castello|Castelló|CST|#111111|#f4f4f4|#f4f4f4|liso
+C|es-universitario-cartagena|Universitario Cartagena|UCA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|es-andaluza-1|1ª Territorial Andaluza|España||37|29|club|aprox|2026-27|https://farugby.matchready.es/es/public/calendar/35/85/combined/
+C|es-fuengirola|Fuengirola|FUE|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-mairena|Mairena|MAE|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-almeria|Almería|ALM|#c8102e|#f4f4f4|#f4f4f4|liso
+C|es-cordoba|Córdoba|COD|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-victoriano|Victoriano|VIC|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-escoriones|Escoriones|ESC|#111111|#f2b705|#f2b705|liso
+C|es-san-roque|San Roque|SRO|#c8102e|#111111|#111111|liso
+C|es-san-jeronimo|San Jerónimo|SJE|#c8102e|#f4f4f4|#f4f4f4|liso
+C|es-tartessos|Tartessos|TAR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|es-vasca-1|Liga Vasca|España|es-pn-norte|37|30|club|aprox|2026-27|https://euskadirugby.matchready.es/es/public/calendar/31/1/combined/
+C|es-arrasate|Arrasate|ARR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-menditarrak|Menditarrak|MEN|#c8102e|#111111|#111111|liso
+C|es-eibar|Eibar|EIB|#1f4fa3|#7a1f35|#7a1f35|liso
+C|es-rioja|Rioja|RIJ|#c8102e|#f4f4f4|#f4f4f4|liso
+C|es-atletico-san-sebastian|Atlético San Sebastián|ATL|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-iruna|Iruña|IRU|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-zornotza|Zornotza|ZOR|#c8102e|#f4f4f4|#f4f4f4|liso
+C|es-txingudi|Txingudi|TXI|#f2b705|#111111|#111111|liso
+
+L|es-gallega-1|Liga Gallega|España|es-pn-norte|37|31|club|tabla|2026-27|https://rugbygalicia.matchready.es/es/public/calendar/10/1/combined/
+C|es-mareantes-barbanza|Mareantes Barbanza|MAB|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-ferrol|Ferrol|FER|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|es-pontevedra|Pontevedra|POE|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|es-santiago-zalaeta|Santiago Zalaeta|SZA|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|es-fendetestas|Fendetestas|FEN|#0b6b3a|#111111|#111111|liso
+
+L|ie-leinster-1a|Leinster 1A|Irlanda|ie-2c|38|35|club|aprox|2026-27|https://leinsterrugby.sportlomo.com/league/217296
+C|ie-athy|Athy|ATH|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-boyne|Boyne|BOY|#7a1f35|#111111|#111111|liso
+C|ie-wicklow|Wicklow|WIK|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|ie-tullow|Tullow|TUL|#111111|#f4f4f4|#f07c1e|liso
+C|ie-suttonians|Suttonians|SUO|#1f4fa3|#0b6b3a|#f4f4f4|liso
+C|ie-dundalk|Dundalk|DUN|#111111|#f4f4f4|#1f4fa3|liso
+
+L|ie-leinster-1b|Leinster 1B|Irlanda|ie-leinster-1a|35|32|club|aprox|2026-27|https://leinsterrugby.sportlomo.com/league/217299
+C|ie-de-la-salle-palmerston|De La Salle Palmerston|SAP|#c8102e|#0b6b3a|#f4f4f4|liso
+C|ie-gorey|Gorey|GOR|#c8102e|#111111|#f4f4f4|liso
+C|ie-wexford-wanderers|Wexford Wanderers|WEX|#f2b705|#0b6b3a|#5b2a86|liso
+C|ie-coolmine|Coolmine|COO|#7a1f35|#1f4fa3|#f4f4f4|liso
+C|ie-kilkenny|Kilkenny|KIL|#111111|#f2b705|#111111|liso
+C|ie-ashbourne|Ashbourne|ASH|#0b6b3a|#1f4fa3|#f4f4f4|liso
+C|ie-county-carlow|County Carlow|COU|#111111|#f2b705|#111111|aros
+C|ie-mullingar|Mullingar|MUL|#1f4fa3|#f2b705|#6cb6e8|liso
+
+L|ie-leinster-2a|Leinster 2A|Irlanda|ie-leinster-1b|32|30|club|aprox|2026-27|https://leinsterrugby.sportlomo.com/league/217301
+C|ie-north-kildare|North Kildare|NKI|#0b6b3a|#f4f4f4|#111111|liso
+C|ie-cill-dara|Cill Dara|CIL|#1f4fa3|#7a1f35|#f4f4f4|liso
+C|ie-longford|Longford|LOF|#1f4fa3|#f2b705|#f4f4f4|liso
+C|ie-newbridge|Newbridge|NEB|#c8102e|#1f4fa3|#f4f4f4|liso
+C|ie-portlaoise|Portlaoise|POL|#c8102e|#111111|#f4f4f4|liso
+C|ie-roscrea|Roscrea|ROS|#c8102e|#1f4fa3|#f4f4f4|liso
+C|ie-new-ross|New Ross|NRO|#c8102e|#111111|#f4f4f4|liso
+C|ie-clondalkin|Clondalkin|CLO|#0b6b3a|#111111|#f4f4f4|liso
+
+L|ie-leinster-2b|Leinster 2B|Irlanda|ie-leinster-2a|30|28|club|aprox|2026-27|https://leinsterrugby.sportlomo.com/league/218695
+C|ie-garda|Garda|GAR|#1f4fa3|#f4f4f4|#14234a|liso
+C|ie-portarlington|Portarlington|POA|#111111|#0b6b3a|#f4f4f4|liso
+C|ie-balbriggan|Balbriggan|BAB|#0b6b3a|#f4f4f4|#111111|liso
+C|ie-edenderry|Edenderry|EDN|#111111|#f2b705|#f4f4f4|liso
+C|ie-north-meath|North Meath|NME|#0b6b3a|#f2b705|#f4f4f4|liso
+C|ie-clane|Clane|CLA|#c8102e|#f4f4f4|#111111|liso
+C|ie-arklow|Arklow|ARK|#c8102e|#111111|#f4f4f4|liso
+
+L|ie-munster-1|Munster División 1|Irlanda|ie-2c|38|34|club|tabla|2026-27|https://en.wikipedia.org/wiki/Munster_Junior_League_(rugby_union)
+C|ie-kilfeacle|Kilfeacle|KIF|#6cb6e8|#14234a|#14234a|liso
+C|ie-bandon|Bandon|BAD|#7a1f35|#f4f4f4|#f4f4f4|liso
+C|ie-sundays-well|Sundays Well|SWE|#c8102e|#f4f4f4|#0b6b3a|aros
+C|ie-old-christians|Old Christians|OCH|#111111|#c8102e|#f2b705|liso
+C|ie-skibbereen|Skibbereen|SKI|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ie-st-marys-limerick|St Mary's Limerick|SML|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|ie-kinsale|Kinsale|KIN|#1f4fa3|#f4f4f4|#0b6b3a|liso
+C|ie-crosshaven|Crosshaven|CRO|#111111|#f4f4f4|#1f4fa3|liso
+C|ie-clonakilty|Clonakilty|CLN|#c8102e|#0b6b3a|#0b6b3a|liso
+C|ie-newcastle-west|Newcastle West|NWE|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-mallow|Mallow|MLL|#0b6b3a|#111111|#111111|liso
+C|ie-richmond-limerick|Richmond Limerick|RIC|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|ie-kanturk|Kanturk|KAN|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|ie-clanwilliam|Clanwilliam|CLW|#111111|#f07c1e|#f07c1e|liso
+
+L|ie-munster-2|Munster División 2|Irlanda|ie-munster-1|34|31|club|tabla|2026-27|https://en.wikipedia.org/wiki/Munster_Junior_League_(rugby_union)
+C|ie-ennis|Ennis|ENN|#c8102e|#111111|#111111|liso
+C|ie-muskerry|Muskerry|MUS|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|ie-thurles|Thurles|THR|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-killarney|Killarney|KIA|#c8102e|#111111|#111111|liso
+C|ie-ballincollig|Ballincollig|BAI|#0b6b3a|#f4f4f4|#c8102e|liso
+C|ie-cobh-pirates|Cobh Pirates|COB|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-youghal|Youghal|YOU|#0b6b3a|#f4f4f4|#111111|liso
+C|ie-carrick-on-suir|Carrick-on-Suir|CSU|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|ie-st-senans|St Senan's|SSE|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-tralee|Tralee|TRA|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|ie-waterpark|Waterpark|WAE|#c8102e|#1f4fa3|#f4f4f4|liso
+C|ie-charleville|Charleville|CHV|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ie-fermoy|Fermoy|FEM|#0b6b3a|#f2b705|#f2b705|liso
+C|ie-castleisland|Castleisland|CAI|#c8102e|#1f4fa3|#1f4fa3|liso
+
+L|ie-munster-3|Munster División 3|Irlanda|ie-munster-2|31|28|club|tabla|2026-27|https://en.wikipedia.org/wiki/Munster_Junior_League_(rugby_union)
+C|ie-abbeyfeale|Abbeyfeale|ABB|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-killorglin|Killorglin|KIO|#14234a|#1f4fa3|#1f4fa3|liso
+C|ie-scariff|Scariff|SCF|#111111|#f4f4f4|#f4f4f4|liso
+C|ie-corca-dhuibhne|Corca Dhuibhne|CDH|#c8102e|#f4f4f4|#f4f4f4|liso
+C|ie-fethard|Fethard|FET|#14234a|#f4f4f4|#f4f4f4|liso
+C|ie-waterford-city|Waterford City|WCI|#1f4fa3|#f4f4f4|#c8102e|liso
+C|ie-bantry-bay|Bantry Bay|BBA|#1f4fa3|#111111|#f4f4f4|liso
+C|ie-dungarvan|Dungarvan|DUG|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|ie-galbally-mitchelstown|Galbally-Mitchelstown|GAL|#c8102e|#f4f4f4|#111111|liso
+C|ie-douglas-cork|Douglas Cork|DCO|#0b6b3a|#111111|#111111|liso
+
+L|ie-ulster-1|Ulster Championship 1|Irlanda||38|34|club|tabla|2025-26|https://ulsterrugby.sportlomo.com/league/206373/
+C|ie-enniskillen|Enniskillen|ENI|#111111|#f4f4f4|#111111|aros
+C|ie-dromore|Dromore|DRM|#c8102e|#14234a|#f4f4f4|liso
+C|ie-omagh|Omagh|OMA|#1f4fa3|#111111|#f4f4f4|liso
+C|ie-portadown|Portadown|POD|#1f4fa3|#f4f4f4|#c8102e|liso
+C|ie-lurgan|Lurgan|LUR|#f4f4f4|#111111|#f4f4f4|liso
+C|ie-bangor|Bangor|BAO|#f2b705|#c8102e|#111111|liso
+C|ie-cooke|Cooke|COK|#0b6b3a|#111111|#f4f4f4|liso
+C|ie-ballymoney|Ballymoney|BAY|#111111|#f4f4f4|#c8102e|liso
+C|ie-ciyms|CIYMS|CIY|#5b2a86|#14234a|#f4f4f4|liso
+C|ie-randalstown|Randalstown|RAN|#1f4fa3|#111111|#f4f4f4|liso
+
+L|ie-ulster-2|Ulster Championship 2|Irlanda|ie-ulster-1|34|31|club|tabla|2025-26|https://ulsterrugby.sportlomo.com/league/206375/
+C|ie-limavady|Limavady|LIM|#c8102e|#111111|#f4f4f4|liso
+C|ie-ards|Ards|ARD|#111111|#f4f4f4|#111111|liso
+C|ie-carrickfergus|Carrickfergus|CAC|#14234a|#6cb6e8|#f4f4f4|liso
+C|ie-larne|Larne|LAN|#7a1f35|#0b6b3a|#f4f4f4|liso
+C|ie-academy|Academy|ACA|#c8102e|#f4f4f4|#111111|aros
+C|ie-letterkenny|Letterkenny|LER|#1f4fa3|#7a1f35|#f4f4f4|liso
+C|ie-city-of-derry|City of Derry|CIT|#0b6b3a|#111111|#f4f4f4|liso
+C|ie-lisburn|Lisburn|LIS|#1f4fa3|#f4f4f4|#f2b705|liso
+C|ie-grosvenor|Grosvenor|GRO|#1f4fa3|#f4f4f4|#14234a|liso
+C|ie-monaghan|Monaghan|MOA|#1f4fa3|#f4f4f4|#0b6b3a|liso
+
+L|ie-ulster-3|Ulster Championship 3|Irlanda|ie-ulster-2|31|28|club|tabla|2025-26|https://ulsterrugby.sportlomo.com/league/206376/
+C|ie-strabane|Strabane|STB|#1f4fa3|#f4f4f4|#111111|liso
+C|ie-coleraine|Coleraine|COI|#1f4fa3|#7a1f35|#f4f4f4|liso
+C|ie-belfast-high-school-fp|Belfast High School FP|BHS|#111111|#f4f4f4|#0b6b3a|liso
+C|ie-virginia|Virginia|VIR|#0b6b3a|#f2b705|#111111|liso
+C|ie-donaghadee|Donaghadee|DON|#111111|#f2b705|#1f4fa3|liso
+C|ie-psni|PSNI|PSN|#0b6b3a|#111111|#f4f4f4|liso
+C|ie-county-cavan|County Cavan|COC|#1f4fa3|#f4f4f4|#111111|liso
+C|ie-civil-service|Civil Service|CIV|#14234a|#f2b705|#f4f4f4|liso
+C|ie-newry|Newry|NER|#111111|#f4f4f4|#1f4fa3|liso
+C|ie-holywood|Holywood|HOY|#0b6b3a|#f4f4f4|#f2b705|liso
+
+L|wa-primera-norte|División 1 Norte|Gales||42|36|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-bala|Bala|BALA|#111111|#c8102e|#c8102e|liso
+C|wa-bethesda|Bethesda|BET|#111111|#f2b705|#7a1f35|liso
+C|wa-caernarfon|Caernarfon|CAN|#1f4fa3|#f2b705|#f4f4f4|liso
+C|wa-ruthin|Ruthin|RUT|#1f4fa3|#f4f4f4|#14234a|liso
+C|wa-cobra|COBRA|CBR|#14234a|#f2b705|#f4f4f4|liso
+C|wa-llandudno|Llandudno|LLA|#1f4fa3|#7a1f35|#6cb6e8|liso
+C|wa-llangefni|Llangefni|LLN|#0b6b3a|#f4f4f4|#c8102e|liso
+C|wa-mold|Mold|MOD|#7a1f35|#14234a|#f4f4f4|liso
+C|wa-nant-conwy|Nant Conwy|NCO|#0b6b3a|#111111|#c8102e|liso
+C|wa-newtown|Newtown|NET|#c8102e|#111111|#f4f4f4|liso
+C|wa-pwllheli|Pwllheli|PWL|#1f4fa3|#111111|#f4f4f4|liso
+C|wa-wrexham|Wrexham|WRE|#c8102e|#f4f4f4|#111111|liso
+
+L|wa-segunda-este|División 2 Este|Gales|wa-primera-este|38|32|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-abergavenny|Abergavenny|ABE|#1f4fa3|#f4f4f4|#14234a|liso
+C|wa-caldicot|Caldicot|CAD|#f2b705|#111111|#111111|liso
+C|wa-croesyceiliog|Croesyceiliog|CRS|#1f4fa3|#f2b705|#f4f4f4|liso
+C|wa-gwernyfed|Gwernyfed|GWE|#0b6b3a|#111111|#f4f4f4|liso
+C|wa-nantyglo|Nantyglo|NAT|#1f4fa3|#111111|#f2b705|liso
+C|wa-newport-saracens|Newport Saracens|NSA|#111111|#f4f4f4|#c8102e|liso
+C|wa-pill-harriers|Pill Harriers|PIL|#1f4fa3|#f4f4f4|#c8102e|liso
+C|wa-pontypool-united|Pontypool United|PUN|#1f4fa3|#c8102e|#f4f4f4|liso
+C|wa-usk|Usk|USK|#1f4fa3|#f4f4f4|#f4f4f4|liso
+
+L|wa-segunda-este-central|División 2 Este Central|Gales|wa-primera-este-central|38|32|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-barry|Barry|BAR|#1f4fa3|#c8102e|#f4f4f4|liso
+C|wa-cardiff-quins|Cardiff Quins|CQU|#111111|#f4f4f4|#7a1f35|liso
+C|wa-cowbridge|Cowbridge|COW|#1f4fa3|#111111|#f4f4f4|liso
+C|wa-llandaff|Llandaff|LLD|#1f4fa3|#111111|#f4f4f4|liso
+C|wa-llantrisant|Llantrisant|LLT|#111111|#f4f4f4|#111111|liso
+C|wa-llantwit-fardre|Llantwit Fardre|LFA|#111111|#c8102e|#f4f4f4|liso
+C|wa-pentyrch|Pentyrch|PEY|#1f4fa3|#6cb6e8|#f4f4f4|liso
+C|wa-porth-harlequins|Porth Harlequins|PHA|#111111|#f4f4f4|#1f4fa3|liso
+C|wa-rhydyfelin|Rhydyfelin|RHY|#1f4fa3|#f2b705|#f4f4f4|liso
+C|wa-ynysybwl|Ynysybwl|YNY|#111111|#f4f4f4|#c8102e|liso
+
+L|wa-segunda-oeste-central|División 2 Oeste Central|Gales|wa-primera-oeste-central|38|32|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-brynamman|Brynamman|BRY|#c8102e|#111111|#f4f4f4|liso
+C|wa-bryncoch|Bryncoch|BRC|#c8102e|#0b6b3a|#f4f4f4|liso
+C|wa-cwmavon|Cwmavon|CWM|#c8102e|#111111|#f4f4f4|liso
+C|wa-morriston|Morriston|MOI|#c8102e|#111111|#f4f4f4|liso
+C|wa-mumbles|Mumbles|MUM|#111111|#f4f4f4|#c8102e|liso
+C|wa-pencoed|Pencoed|PEC|#1f4fa3|#111111|#f4f4f4|liso
+C|wa-porthcawl|Porthcawl|POH|#1f4fa3|#f4f4f4|#c8102e|liso
+C|wa-south-gower|South Gower|SGO|#0b6b3a|#f2b705|#111111|liso
+C|wa-vardre|Vardre|VAD|#111111|#f4f4f4|#c8102e|liso
+
+L|wa-segunda-oeste|División 2 Oeste|Gales|wa-primera-oeste|38|32|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-fishguard|Fishguard|FIS|#1f4fa3|#f2b705|#6cb6e8|liso
+C|wa-haverfordwest|Haverfordwest|HAE|#1f4fa3|#f2b705|#f4f4f4|liso
+C|wa-kidwelly|Kidwelly|KID|#111111|#f2b705|#111111|liso
+C|wa-laugharne|Laugharne|LAG|#111111|#f2b705|#111111|liso
+C|wa-loughor|Loughor|LOU|#1f4fa3|#111111|#f4f4f4|liso
+C|wa-nantgaredig|Nantgaredig|NAG|#c8102e|#111111|#f4f4f4|liso
+C|wa-new-dock-stars|New Dock Stars|NDS|#111111|#f4f4f4|#c8102e|liso
+C|wa-penclawdd|Penclawdd|PEL|#7a1f35|#1f4fa3|#f4f4f4|liso
+C|wa-pontarddulais|Pontarddulais|POU|#c8102e|#111111|#f4f4f4|liso
+C|wa-tycroes|Tycroes|TYC|#111111|#f2b705|#111111|liso
+
+L|fi-sm-liga|Campeonato de Finlandia|Finlandia||38|32|club|aprox|2026|https://en.wikipedia.org/wiki/Finnish_Championship_League
+C|fi-warriors-helsinki|Warriors Helsinki|WAR|#111111|#f2b705|#111111|liso
+C|fi-helsinki-rc|Helsinki RC|HEL|#1f4fa3|#f4f4f4|#1f4fa3|liso
+C|fi-eagles-turku|Eagles Turku|EAG|#111111|#f4f4f4|#1f4fa3|liso
+C|fi-old-town-shamrocks|Old Town Shamrocks|OTS|#0b6b3a|#f4f4f4|#0b6b3a|liso
+C|fi-jyvaskyla|Jyväskylä|JYV|#c8102e|#111111|#f4f4f4|liso
+
+L|bg-campeonato|Campeonato de Bulgaria|Bulgaria||40|33|club|tabla|2026|https://www.rugby.bg/%D1%82%D1%83%D1%80%D0%BD%D0%B8%D1%80%D0%B8/%D0%B4%D1%8A%D1%80%D0%B6%D0%B0%D0%B2%D0%BD%D0%BE-%D0%BF%D1%8A%D1%80%D0%B2%D0%B5%D0%BD%D1%81%D1%82%D0%B2%D0%BE-%D1%80%D1%8A%D0%B3%D0%B1%D0%B8-15-%D0%BC%D1%8A%D0%B6%D0%B5-%D0%B5%D1%81%D0%B5%D0%BD-2026
+C|bg-nsa-sofia|NSA Sofia|NSO|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|bg-balkanski-kotki|Balkanski Kotki|BKO|#111111|#f2b705|#111111|liso
+C|bg-yantra-gabrovo|Yantra Gabrovo|YAN|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|bg-lokomotiv-sofia|Lokomotiv Sofia|LOK|#c8102e|#111111|#f4f4f4|liso
+
+# -------------------- latam
+
+L|gt-xv|Liga de Guatemala|Guatemala||36|29|club|aprox|2023|https://cdag.com.gt/se-definen-los-campeones-del-torneo-apertura-del-rugby-nacional/
+C|gt-bufalos|Búfalos|BUF|#f07a1c|#111111|#111111|liso
+C|gt-quetzales|Quetzales|QUE|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|gt-legendarios|Legendarios|LEG|#111111|#f2c200|#111111|liso
+C|gt-santa-rosa|Santa Rosa|SRO|#c8102e|#f4f4f4|#f4f4f4|aros
+
+L|py-pre-intermedia|Pre Intermedia|Paraguay|py-primera|36|28|club|aprox|2023|https://es.wikipedia.org/wiki/Unión_de_Rugby_del_Paraguay
+C|py-old-king|Old King|OLK|#0b2447|#f2c200|#111111|aros
+C|py-area-1|Área 1|AR1|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|py-encarnacion|Encarnación|ENC|#c8102e|#f4f4f4|#f4f4f4|aros
+C|py-jararas|Jararas|JAR|#0f7a3d|#111111|#111111|liso
+C|py-fernando-de-la-mora|Fernando de la Mora|FDM|#1f56b8|#f2c200|#111111|aros
+C|py-monday|Monday|MND|#6fb6e6|#111111|#111111|liso
+C|py-presidente-franco|Presidente Franco|PFR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|py-villarrica|Villarrica|VIL|#1f56b8|#c8102e|#111111|aros
+C|py-ypane|Ypané|YPA|#f07a1c|#111111|#111111|liso
+
+L|mx-regional|Liga Regional|México|mx-liga|40|30|club|aprox|2022|https://mexrugby.com/partidos/liga-mexicana-de-rugby-2022/mayor-varonil/
+C|mx-roosters|Roosters|ROO|#c8102e|#111111|#111111|liso
+C|mx-coaties|Coatíes|COA|#7a1529|#f4f4f4|#f4f4f4|aros
+C|mx-lobos-de-zapopan|Lobos de Zapopan|LOZ|#7d8794|#111111|#111111|liso
+C|mx-borregos-puebla|Borregos Puebla|BPU|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|mx-legio|Legio|LEG|#7a1529|#f2c200|#111111|aros
+C|mx-tlahuica|Tlahuica|TLA|#0f7a3d|#f2c200|#111111|liso
+C|mx-guerreros-leon|Guerreros León|GLE|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|mx-espartanos-de-colima|Espartanos de Colima|ECO|#c8102e|#f2c200|#111111|liso
+
+L|co-antioquia-a|Antioquia Serie A|Colombia|co-liga|41|34|club|tabla|2026|https://bitacorarugby.com/
+C|co-fenix|Fénix|FEN|#f07a1c|#111111|#111111|liso
+C|co-duendes|Duendes|DUE|#0f7a3d|#111111|#111111|aros
+C|co-espartanos|Espartanos|ESP|#c8102e|#f2c200|#111111|liso
+C|co-anaconas|Anaconas|ANC|#0f4d2e|#f2c200|#111111|aros
+C|co-panteras|Panteras|PAN|#111111|#5b2a86|#111111|liso
+
+L|co-antioquia-b|Antioquia Series B y C|Colombia|co-antioquia-a|36|28|club|aprox|2026|https://bitacorarugby.com/
+C|co-renos|Renos|REN|#7a1529|#f4f4f4|#f4f4f4|liso
+C|co-copacabana|Copacabana|COP|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|co-universitarios-de-medellin|Universitarios de Medellín|UNM|#0b2447|#f4f4f4|#f4f4f4|liso
+C|co-gladiadores-de-antioquia|Gladiadores de Antioquia|GAN|#c8102e|#111111|#111111|aros
+C|co-cabras|Cabras|CAB|#f4f4f4|#111111|#111111|liso
+C|co-deportivo-itm|Deportivo ITM|ITM|#0b2447|#6fb6e6|#111111|aros
+C|co-armadillos|Armadillos|ARM|#7d8794|#111111|#111111|aros
+C|co-universidad-de-antioquia|Universidad de Antioquia|UDA|#0f7a3d|#f4f4f4|#f4f4f4|liso
+
+L|co-suroccidente|Suroccidente|Colombia|co-liga|41|34|club|aprox|2026|https://bitacorarugby.com/
+C|co-gladiadores-de-pereira|Gladiadores de Pereira|GLP|#c8102e|#111111|#111111|liso
+C|co-sultanes|Sultanes|SUL|#5b2a86|#f2c200|#111111|aros
+C|co-arrieros|Arrieros|ARR|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|co-rhinos-de-pereira|Rhinos de Pereira|RHP|#7d8794|#111111|#111111|liso
+C|co-juglares|Juglares|JUG|#111111|#c8102e|#111111|aros
+
+L|co-atlantico|Puerta de Oro|Colombia||40|31|club|aprox|2026|https://bitacorarugby.com/
+C|co-rhinox|Rhinox|RHI|#7d8794|#111111|#111111|liso
+C|co-uniatlantico|Uniatlántico|UNI|#1f56b8|#f4f4f4|#f4f4f4|aros
+C|co-kaamash|Kaamash|KAA|#c8102e|#f2c200|#111111|aros
+C|co-mokana|Mokaná|MOK|#0f7a3d|#f2c200|#111111|liso
+C|co-zorros|Zorros|ZOR|#f07a1c|#f4f4f4|#f4f4f4|liso
+C|co-gorilas|Gorilas|GOR|#111111|#f4f4f4|#f4f4f4|aros
+C|co-spartans|Spartans|SPA|#7a1529|#f2c200|#111111|liso
+
+L|co-santander|Liguilla de Santander|Colombia||39|33|club|aprox|2026|https://bitacorarugby.com/
+C|co-escuderos|Escuderos|ESC|#1f56b8|#f4f4f4|#f4f4f4|liso
+C|co-aguilas-de-bucaramanga|Águilas de Bucaramanga|AGB|#f2c200|#111111|#111111|aros
+C|co-uis|UIS|UIS|#0f7a3d|#f4f4f4|#f4f4f4|aros
+C|co-alianza-francesa|Alianza Francesa|AFR|#0b2447|#c8102e|#111111|liso
+C|co-universitario-de-santander|Universitario de Santander|USA|#6fb6e6|#f4f4f4|#f4f4f4|aros
+C|co-gold-black|Gold Black|GBL|#111111|#f2c200|#111111|liso
+
+L|co-cucuta|Metropolitano de Cúcuta|Colombia||39|29|club|tabla|2026|https://bitacorarugby.com/
+C|co-carboneros|Carboneros|CAR|#111111|#f2c200|#111111|liso
+C|co-cerberos-de-los-patios|Cerberos de Los Patios|CLP|#c8102e|#111111|#111111|aros
+C|co-cobras|Cobras|COB|#0f7a3d|#111111|#111111|liso
+C|co-legendarios-de-cucuta|Legendarios de Cúcuta|LGC|#1f56b8|#f4f4f4|#f4f4f4|aros

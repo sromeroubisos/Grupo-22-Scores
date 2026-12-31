@@ -11,11 +11,11 @@
 .cards button[aria-checked='true'] { opacity: 1; transform: none; } .cards button:focus-visible { outline: 3px solid #fff; outline-offset: 5px; border-radius: 12px; }
 @keyframes sube { from { opacity: 0; transform: translateY(40px) scale(.86); } }
 .mid { display: grid; justify-items: center; gap: 8px; } .mid b { font-size: 60px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .list li { display: grid; grid-template-columns: 44px 28px minmax(0, 1fr); align-items: center; gap: 11px; min-height: 54px; padding: 5px 12px 5px 5px; background: var(--card); border-radius: 10px; } .list li[data-me] { box-shadow: inset 0 0 0 2px var(--gold); }
 .list b { display: grid; place-items: center; height: 44px; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; background: #f6eed8; color: #2b2008; border-radius: 7px; }
 .list :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list strong { font-size: 16px; font-weight: 800; line-height: 1.2; } .list small { font-size: 13px; color: var(--dim); }
-@container (max-height: 460px) { .page { gap: 7px; } .page .lead { font-size: 15px; } .page:has(.grupo) .lead { max-width: none; font-size: 14px; } .page:has(.grupo) .side > :is(canvas, img) { height: 22cqh; } .side strong { font-size: 18px; } .side span { font-size: 15px; } .foot button, .foot button + button { min-height: 48px; } .mid b { font-size: 46px; } .mid svg { width: 64px; height: 64px; } }
+@container (max-height: 460px) { .page { gap: 8px; } .page .lead { font-size: 15px; } .page:has(.grupo) .lead { max-width: none; font-size: 14px; } .page:has(.grupo) .side > :is(canvas, img) { height: 22cqh; } .side strong { font-size: 18px; } .side span { font-size: 15px; } .foot button, .foot button + button { min-height: 48px; } .mid b { font-size: 46px; } .mid svg { width: 64px; height: 64px; } }
 @container (min-width: 1000px) and (min-height: 560px) { .page .lead { font-size: 22px; } .cards { --w: min(24cqw, 44cqh, 380px); } .side { gap: 10px; } .side > :is(canvas, img) { height: min(44cqh, 360px); } .side strong { font-size: 32px; } .side span { font-size: 24px; } .face > b { font-size: 48px; } .mid b { font-size: 104px; } .mid svg { width: 150px; height: 150px; } }
 @container (max-width: 560px) { .cards { --w: 28cqw; } .face { gap: 8px; } .mid b { font-size: 34px; } }
 @media (prefers-reduced-motion: reduce) { .cards button { animation: none; transition: none; } }

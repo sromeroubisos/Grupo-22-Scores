@@ -16,7 +16,7 @@ export interface RealLeague {
     /** Lugares en el Torneo del Interior A y B. */ a: number; b: number;
     /** Del más fuerte al más flojo. */ clubs: string[];
     /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup; inter?: SharedCup; /** Cómo se juega, si no es lo de siempre. */ fmt?: Fmt;
-    /** Cuántos juegan un partido de acceso con los de arriba, además de los que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true;
+    /** Cuántos juegan un partido de acceso con los de arriba, además de los que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true; /** El torneo de franquicias del que sale, si es uno a medida. */ fran?: string;
 }
 /** Una copa que juegan juntos los clubes de varias ligas. */
 /** Cómo se juega una copa: los grupos (cero, mata-mata), cuántos pasan de cada uno y las vueltas. */
@@ -36,7 +36,7 @@ export interface Fmt { /** Los puntos que se le descuentan a cada club en la tab
 export type KoForm = 'sorteo' | 'cruce' | 'conf';
 /** Hasta cuántos entran de cada liga en los playoffs cruzados. */
 export const MAX_CRUCE = 4;
-export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; /** Cuántos más se juegan el lugar en un play-out con los de arriba. Si falta, como venía. */ ac?: number; down: string | null; clubs: string[]; cup?: SharedCup; inter?: SharedCup; fmt?: Fmt }
+export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; /** Cuántos más se juegan el lugar en un play-out con los de arriba. Si falta, como venía. */ ac?: number; down: string | null; clubs: string[]; cup?: SharedCup; inter?: SharedCup; fmt?: Fmt; /** El torneo de franquicias del que sale, si es uno a medida. */ fran?: string }
 /** Hasta cuántos clubes entran en una división: con una sola tabla y con grupos. */
 export const MAX_TABLA = 30, MAX_GRUPOS = 40;
 export const caben = (f?: Fmt | null) => (f?.conf ? MAX_GRUPOS : MAX_TABLA);
@@ -65,6 +65,10 @@ const ZONE: Record<string, string> = Object.fromEntries(Object.values(LEAGUES).f
 /** De qué zona es un club, o vacío si no juega ninguna liga del catálogo. */
 export const zoneOf = (id: string) => ZONE[id] ?? '';
 export const OWN_DIVISION = 'mia-';
+/** Los torneos de franquicias que se pueden rehacer a medida. */
+export const DE_FRANQUICIAS: readonly string[] = ['sra', 'super-rugby', 'currie-premier', 'supercopa', 'urc', 'us-mlr'];
+/** De qué torneo sale uno a medida, o el mismo si es del juego. */
+export const torneoDe = (id: string) => leagueById('rugby', id)?.fran ?? id;
 /** Si se armó a mano. Si no, es una liga del juego cambiada: lleva su mismo id y manda sobre ella. */
 export const isOwn = (id: string) => id.startsWith(OWN_DIVISION);
 /** Una liga como viene en el juego. */
@@ -88,7 +92,7 @@ export function applyDivisions(sport: Sport, list: OwnDivision[]) {
     }
     let left = list.filter((d) => isOwn(d.id));
     const add = (d: OwnDivision, up: RealLeague | undefined) => {
-        l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, ...(up && d.ac ? { ac: d.ac } : {}), est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...(d.cup ? { cup: d.cup } : {}), ...(d.inter ? { inter: d.inter } : {}), ...(d.fmt ? { fmt: d.fmt } : {}) });
+        l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, ...(up && d.ac ? { ac: d.ac } : {}), est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...(d.cup ? { cup: d.cup } : {}), ...(d.inter ? { inter: d.inter } : {}), ...(d.fmt ? { fmt: d.fmt } : {}), ...(d.fran ? { fran: d.fran } : {}) });
         const kid = at(d.down); if (up && kid && kid.up === up.id) kid.up = d.id;
     };
     // Primero las que cuelgan de una que ya está. Si se borró la de arriba, queda como una liga aparte.
@@ -125,11 +129,11 @@ export type Part = (typeof PARTS)[number];
 /** Los países de cada región, con las mismas que Mi Club. Lo que no está es de la Argentina. */
 const AREAS: [Region, Part, string[]][] = [
     ['sa', 'Sudamérica', ['Sudamérica', 'Uruguay', 'Chile', 'Brasil', 'Paraguay', 'Colombia', 'Perú', 'Bolivia', 'Ecuador', 'Venezuela']],
-    ['na', 'Norteamérica', ['Norteamérica', 'Estados Unidos', 'Canadá', 'México', 'Costa Rica', 'Trinidad y Tobago']],
-    ['eu', 'Europa', ['Europa', 'Europa y Sudáfrica', 'Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Suiza', 'Suecia', 'Dinamarca', 'Noruega', 'Austria y Hungría', 'Ucrania', 'Croacia', 'Serbia', 'Lituania', 'Israel']],
-    ['oc', 'Oceanía', ['Oceanía', 'Australia', 'Nueva Zelanda', 'Fiyi']],
-    ['af', 'África', ['África', 'Sudáfrica', 'Kenia', 'Uganda', 'Namibia', 'Zambia', 'Madagascar', 'Botsuana']],
-    ['as', 'Asia', ['Asia', 'Japón', 'Corea del Sur', 'Hong Kong', 'Sri Lanka', 'Golfo']],
+    ['na', 'Norteamérica', ['Norteamérica', 'Estados Unidos', 'Canadá', 'México', 'Costa Rica', 'Guatemala', 'Trinidad y Tobago', 'Islas Caimán']],
+    ['eu', 'Europa', ['Europa', 'Europa y Sudáfrica', 'Francia', 'Inglaterra', 'España', 'Portugal', 'Italia', 'Irlanda', 'Gales', 'Escocia', 'Alemania', 'Polonia', 'Georgia', 'Rusia', 'Rumania', 'Bélgica', 'Países Bajos', 'Chequia', 'Suiza', 'Suecia', 'Dinamarca', 'Noruega', 'Austria y Hungría', 'Ucrania', 'Croacia', 'Serbia', 'Lituania', 'Israel', 'Finlandia', 'Bulgaria']],
+    ['oc', 'Oceanía', ['Oceanía', 'Australia', 'Nueva Zelanda', 'Fiyi', 'Samoa', 'Papúa Nueva Guinea']],
+    ['af', 'África', ['África', 'Sudáfrica', 'Kenia', 'Uganda', 'Namibia', 'Zambia', 'Madagascar', 'Botsuana', 'Nigeria']],
+    ['as', 'Asia', ['Asia', 'Japón', 'Corea del Sur', 'Hong Kong', 'Sri Lanka', 'Golfo', 'Mongolia']],
 ];
 const AREA = new Map(AREAS.flatMap(([id, part, l]) => l.flatMap(zonesOf).map((z): [string, { id: Region; part: Part }] => [z, { id, part }])));
 export const partOf = (zone: string): Part => AREA.get(zone)?.part ?? 'Argentina';

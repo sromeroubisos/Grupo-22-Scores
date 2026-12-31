@@ -11,11 +11,11 @@ const info = (id: Region, label: string, lands: string, folk: string, cup = `Cop
 export const REGIONS: Info[] = [
     info('ar', 'Argentina', 'ARG', 'ARG', 'Copa Nacional'),
     info('sa', 'Sudamérica', 'URU CHI BRA PAR COL PER BOL ECU VEN', 'URU CHI BRA PAR COL PER'),
-    info('eu', 'Europa', 'ENG FRA IRL SCO WAL ITA ESP POR GEO ROU GER NED BEL CZE POL RUS SUI SWE DEN NOR AUT HUN UKR CRO SLO SRB LTU ISR', 'FRA ENG ESP IRL ITA SCO WAL'),
-    info('na', 'Norteamérica', 'USA CAN MEX CRC TTO', 'USA MEX CAN'),
-    info('as', 'Asia', 'JPN KOR HKG SRI UAE BRN QAT', 'JPN JPN KOR HKG SRI'),
-    info('oc', 'Oceanía', 'NZL AUS FIJ TGA SAM', 'AUS NZL AUS NZL FIJ SAM'),
-    info('af', 'África', 'RSA KEN UGA NAM ZAM MAD BOT', 'RSA RSA KEN NAM UGA'),
+    info('eu', 'Europa', 'ENG FRA IRL SCO WAL ITA ESP POR GEO ROU GER NED BEL CZE POL RUS SUI SWE DEN NOR AUT HUN UKR CRO SLO SRB LTU ISR FIN BUL', 'FRA ENG ESP IRL ITA SCO WAL'),
+    info('na', 'Norteamérica', 'USA CAN MEX CRC GUA TTO CAY', 'USA MEX CAN'),
+    info('as', 'Asia', 'JPN KOR HKG SRI UAE BRN QAT MGL', 'JPN JPN KOR HKG SRI'),
+    info('oc', 'Oceanía', 'NZL AUS FIJ TGA SAM PNG', 'AUS NZL AUS NZL FIJ SAM'),
+    info('af', 'África', 'RSA KEN UGA NAM ZAM MAD BOT NGR', 'RSA RSA KEN NAM UGA'),
 ];
 export const regionInfo = (id: Region) => REGIONS.find((r) => r.id === id)!;
 const BY_LAND = new Map(REGIONS.flatMap((r) => r.lands.map((q): [string, Region] => [q, r.id])));

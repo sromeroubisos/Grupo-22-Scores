@@ -6,7 +6,10 @@ import { BENCH, clamp, conDibujo, dibujo, CLUBS, clubTactics, defaultTactics, FO
 import { elegido } from '@/features/primera/data/clasicos';
 import { countryOf } from '@/features/primera/data/names';
 import type { League } from '@/features/primera/season/custom';
+import { plantelDe, torneoCon } from '@/features/primera/season/franquicias';
 import { ClasicoBtn, ClasicoSheet } from './Clasico';
+import { TOURS } from './franquicias';
+import LugarSheet, { LugarBtn } from './Lugar';
 import { Confirm, Rail, Sheet, Stepper, type IconName } from './menu';
 import Estadio from './Estadio';
 import { tr } from './idioma/tr';
@@ -50,7 +53,8 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
     const [t, setT] = useState<Club | null>(start ?? null), [was, setWas] = useState<Club | null>(start ?? null), [part, setPart] = useState<Part>(start?.group === 'propio' ? 'datos' : 'camiseta'), [ask, setAsk] = useState<'salir' | 'borrar' | null>(null), [on, setOn] = useState<number | null>(null), [swap, setSwap] = useState<number | null>(null), [place, setPlace] = useState(false), [vs, setVs] = useState(false);
     const ropa = useCamisetas(t?.kit ?? NADA, (kit) => { if (t) setT({ ...t, kit }); });
     const close = () => { setAsk(null); setOn(null); setSwap(null); if (start) onBack(); else setT(null); }, dirty = !!t && JSON.stringify(t) !== JSON.stringify(was), leave = () => (dirty ? setAsk('salir') : close());
-    useBack(t && !ask && on === null && !place && !vs ? leave : null);
+    const [lugar, setLugar] = useState(false);
+    useBack(t && !ask && !lugar && on === null && !place && !vs ? leave : null);
     const begin = (c: Club, at: Part = 'camiseta') => { const q = withSquad(sport, c); setPart(at); setT(q); setWas(q); };
     if (!t) return <section className={s.form}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Mis equipos</h2></header>
@@ -65,7 +69,8 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
     const reach = (v: number) => { let squad = t.squad!; const at = () => teamLevel(sport, squad, t.tactics!.formation); for (let n = 0; n < 8 && Math.abs(v - at()) >= 0.5; n++) { const by = Math.round(v - at()) || Math.sign(v - at()); squad = squad.map((q) => shift(q, by)); } setT({ ...t, squad, level: Math.abs(v - at()) < 1.5 ? v : Math.round(at()) }); };
     const remake = (gender: Gender) => { const f = t.tactics!.formation; set({ gender, clasico: undefined, squad: t.group === 'propio' ? genericSquad(sport, `${t.id}:${gender}:${f}`, t.level, gender, f, t.land) : makeSquad(sport, `${t.id}:${gender}:${f}`, t.level, gender, f, 0, origin(t)) }); };
     /** Otros 30, inventados, con nombres de ese lugar. */
-    const draw = (land = t.land ?? 'ARG') => { setPlace(false); set({ land, squad: genericSquad(sport, `${t.id}:${Math.floor(Math.random() * 2 ** 31).toString(36)}`, t.level, t.gender, t.tactics!.formation, land) }); };
+    const region = (zona: string, land = t.land ?? 'ARG') => set({ zona, land, squad: plantelDe({ seed: `${t.id}:${Math.floor(Math.random() * 2 ** 31).toString(36)}`, zona, torneo: torneoCon(t.id, zona), ocupados: teams.filter((q) => q.id !== t.id).map((q) => q.id) }) });
+    const draw = (land = t.land ?? 'ARG') => { setPlace(false); set({ land, zona: undefined, squad: genericSquad(sport, `${t.id}:${Math.floor(Math.random() * 2 ** 31).toString(36)}`, t.level, t.gender, t.tactics!.formation, land) }); };
     const S = STARTERS[sport], day = S + BENCH[sport], tap = (i: number) => { if (swap === null) { setOn(i); return; } if (swap !== i) { const squad = t.squad!.slice(); [squad[swap], squad[i]] = [squad[i], squad[swap]]; set({ squad }); } setSwap(null); };
     // Con otra formación juega la misma gente, cada uno donde más rinde.
     const redraw = (formation: string) => set({ tactics: { ...t.tactics!, formation }, squad: rearrange(sport, t.squad!, formation) }), mine = t.group === 'propio';
@@ -90,7 +95,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
                 <label>Nombre<input value={t.name} maxLength={28} onChange={(e) => setT({ ...t, name: e.target.value })} /></label>
                 <label>Sigla, para el marcador<input value={t.short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setT({ ...t, short: e.target.value.replace(/[^\p{L}\d]/gu, '') })} /></label>
                 {!used && !start && <Stepper label="Rama (rearma el plantel)" value={t.gender} onChange={(g) => remake(g as Gender)} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />}
-                {mine && <div className={k.revert}><p className={s.note}>Los {t.squad!.length} jugadores son inventados, con nombres de: {landName(sport, t.land ?? 'ARG')}.</p><div className={s.actions}><button type="button" className={s.alt} onClick={() => setPlace(true)}>Cambiar el lugar</button><button type="button" className={s.alt} onClick={() => draw()}>Sortear otros {FULL}</button></div></div>}
+                {mine && t.zona ? <div className={k.revert}><LugarBtn label="Región (rearma el plantel)" land={t.land ?? 'ARG'} zona={t.zona} lands={TOURS[0].lands} onOpen={() => setLugar(true)} /><div className={s.actions}><button type="button" className={s.alt} onClick={() => region(t.zona!)}>Sortear otro plantel</button></div></div> : mine && <div className={k.revert}><p className={s.note}>Los {t.squad!.length} jugadores son inventados, con nombres de: {landName(sport, t.land ?? 'ARG')}.</p><div className={s.actions}><button type="button" className={s.alt} onClick={() => setPlace(true)}>Cambiar el lugar</button><button type="button" className={s.alt} onClick={() => draw()}>Sortear otros {FULL}</button></div></div>}
                 {mine && <ClasicoBtn club={elegido(sport, t)} onOpen={() => setVs(true)} />}
                 {FORMATIONS[sport].length > 1 && <Stepper label="Formación" value={t.tactics!.formation} onChange={redraw} options={FORMATIONS[sport]} />}
                 <Dial label={`Valoración: ${t.level}`} min={15} max={95} step={1} value={t.level} lo="Barrio" hi="Clase mundial" onChange={reach} />
@@ -106,6 +111,7 @@ export default function TeamEditor({ start, real, busy, sport, teams, leagues, o
             {own(p) && !alike(own(p)!, p) && <button type="button" className={s.alt} onClick={() => player(on!, back(p))}>Volver a la {word}: {ovr(own(p)!)}</button>}
             <button type="button" className={s.alt} onClick={() => { setSwap(on); setOn(null); }}>Cambiar de lugar con otro</button>
             <button type="button" className={s.go} onClick={() => setOn(null)}>Listo</button></div></Sheet>}
+        {lugar && <LugarSheet lands={TOURS[0].lands} casa={TOURS[0].casa} onPick={(l, z) => { region(z, l); setLugar(false); }} onClose={() => setLugar(false)} />}
         {place && <Sheet wide title="¿De dónde es el equipo?" onClose={() => setPlace(false)}><p className={s.note}>El lugar decide los nombres y apellidos. Se sortean {FULL} jugadores nuevos.</p><TeamPicker sport={sport} gender={t.gender} own={[]} only="sel" onPick={(c) => draw(countryOf(c.id, 'sel'))} /></Sheet>}
         {vs && <ClasicoSheet sport={sport} gender={t.gender} own={teams} self={t.id} value={elegido(sport, t)?.id} onPick={(clasico) => { setT({ ...t, clasico }); setVs(false); }} onClose={() => setVs(false)} />}
         {ask === 'salir' && <Confirm title="Hay cambios sin guardar" yes={why ?? 'Guardar'} off={!!why} no="Descartar los cambios" onYes={save} onNo={close} onClose={() => setAsk(null)} />}

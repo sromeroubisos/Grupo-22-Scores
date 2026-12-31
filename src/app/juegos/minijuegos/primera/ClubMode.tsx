@@ -25,7 +25,8 @@ import { scorers, works } from '@/features/primera/season/scorers';
 import Ojeados, { OjeoCard } from './Ojeo';
 import Acercan from './Acercan';
 import { draftOver } from '@/features/primera/season/draft';
-import { rivalsIn } from '@/features/primera/season/plantel';
+import { plantelDe } from '@/features/primera/season/franquicias';
+import { rivalsIn, zonasDe } from '@/features/primera/season/plantel';
 import { weekOf } from '@/features/primera/season/weekly';
 import { noaNote, noaZones } from '@/features/primera/season/noa';
 import { firstGroup, GRUPOS, ZONAS } from '@/features/primera/season/grupos';
@@ -36,9 +37,8 @@ import ClubBackup from './ClubBackup';
 import Afiche from './Afiche';
 import { ClasicoBtn, ClasicoSheet } from './Clasico';
 import { elegido } from '@/features/primera/data/clasicos';
-import { leagueById } from '@/features/primera/data/leagues';
+import { leagueById, systemOf, torneoDe as deQueTorneo } from '@/features/primera/data/leagues';
 import type { Around } from '@/features/primera/season/around';
-import { findClub } from '@/features/primera/data/model';
 import { leagueZone, titleZone, type Zone } from '@/features/primera/season/zones';
 import { divisionEmblem, EmblemMark, nextEmblem, torneoDe } from './emblem';
 import ClubContracts, { BidCard, Farewell, RenewAll, WeekCard } from './ClubContracts';
@@ -46,7 +46,7 @@ import { enAlbum, MAX_ALBUM } from '@/features/primera/season/album';
 import ClubHistory, { tenure } from './ClubHistory';
 import { PartyWon, Trophy } from './CupWon';
 import Bracket from './Bracket';
-import DevEditor, { DevStart, Franquicias, NewTeam, newTeam, type Dev } from './Desarrollo';
+import DevEditor, { DevStart, NewTeam, newTeam, type Dev } from './Desarrollo';
 import type { Taller } from './DivisionEditor';
 import IconFin from './IconFin';
 import Regalo from './Regalo';
@@ -82,10 +82,13 @@ import Traspasos from './Traspasos';
 import { useMercado } from './traspasosRed';
 import DraftRoom from './DraftRoom';
 import { people, SIZES } from '@/features/primera/data/ground';
-import { TOURS, tourOf } from './franquicias';
+import { torneos, tourOf } from './franquicias';
+import { enJuego } from './MiLiga';
+import TorneoFranquicias from './TorneoFranquicias';
 import Estadio, { type Part as Built, type Rule } from './Estadio';
 import Mosaico from './Mosaico';
 import { Carta } from './PackOpening';
+import LugarSheet, { LugarBtn } from './Lugar';
 import PickSquad from './PickSquad';
 import { Escala } from './escala';
 import RealStart from './RealStart';
@@ -275,20 +278,16 @@ function ClubScorers({ c, onPlayer }: { c: Career; onPlayer: (team: string, id: 
 }
 
 /* ---------- alta ---------- */
-/** Una franquicia más, con el nivel del torneo y un nombre de los suyos que no esté usado. */
-function otraFranquicia(sport: Sport, tour: string, names: string[], taller: Taller): Club {
-    const l = leagueById(sport, tour)!.clubs, level = Math.round(l.reduce((v, id) => v + (findClub(sport, id)?.level ?? 50), 0) / l.length) - 1, q = newTeam(sport, 'm', 'ar', taller, level), name = names.slice(1).find((x) => !taller.teams.some((t) => t.name === x));
-    return name ? { ...q, name, short: name.replace(/[^\p{L}]/gu, '').slice(0, 3).toUpperCase() } : q;
-}
+const semilla = () => Math.floor(Math.random() * 2 ** 31);
 export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller: Taller; /** El torneo al que entra una franquicia nueva, en el Modo carrera. */ franchise?: string; sport: Sport; onCreate: (c: Career) => void; onBack: () => void }) {
     const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm');
     const [parte, setParte] = useState<'club' | 'ropa'>('club');
     const [name, setName] = useState((tourOf(franchise)?.names ?? NAMES)[0]), [short, setShort] = useState(''), [importing, setImporting] = useState(false), [land, setLand] = useState(tourOf(franchise)?.lands[0].id ?? 'ARG'), [crest, setCrest] = useState(false);
     // Dónde juega el club: cada región tiene su liga. Si esa rama no la tiene, vuelve a la Argentina.
     const [asked, setAsked] = useState<Region>('ar'), regions = franchise ? [] : regionsFor(sport, gender), region = regions.some((q) => q.id === asked) ? asked : 'ar';
-    const [tour, setTour] = useState(franchise ?? 'sra'), [step, setStep] = useState<'club' | 'plan' | 'plantel'>('club'), [plan, setPlan] = useState<Setup | null>(null), own = franchise ? tourOf(tour)! : null, names = own?.names ?? NAMES;
+    const [tour, setTour] = useState(franchise ?? 'sra'), [zonaF, setZonaF] = useState(''), [step, setStep] = useState<'club' | 'plan' | 'plantel'>('club'), [plan, setPlan] = useState<Setup | null>(null), own = franchise ? tourOf(tour)! : null, names = own?.names ?? NAMES;
     // Al cambiar de torneo, el nombre y el país sugeridos acompañan si no los tocaste.
-    const move = (id: string) => { const to = tourOf(id)!; if (names.includes(name)) setName(to.names[0]); if (land === own!.lands[0].id || !to.lands.some((q) => q.id === land)) setLand(to.lands[0].id); setTour(id); };
+    const move = (id: string) => { const to = tourOf(id)!; setZonaF(''); if (names.includes(name)) setName(to.names[0]); if (land === own!.lands[0].id || !to.lands.some((q) => q.id === land)) setLand(to.lands[0].id); setTour(id); };
     const [kit, setKit] = useState<Kit>(franchise ? { a: '#0f4c5c', b: '#f2a541', shorts: '#0b2f3a', pattern: 'banda' } : { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' });
     const tag = (short || name.replace(/[^\p{L}]/gu, '').slice(0, 3)).toUpperCase();
     // El escudo lleva la sigla del club.
@@ -300,21 +299,26 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
     // El plantel se elige por región solo en el Super Rugby Américas. En cualquier otro lado son jugadores inventados.
     // La división de Desarrollo es de Mi Club: se elige al fundarlo y también se puede sumar después. Donde hay grupos regionales no se ofrece: todos entran en la División 6.
     const shape = franchise ? undefined : shapeOf(sport, gender, region), [zona, setZone] = useState('0');
-    const [quiere, setDev] = useState<Dev | null>(null), dev = shape?.grupos ? null : quiere, [desa, setDesa] = useState(false), [mas, setMas] = useState<string[]>([]), [otras, setOtras] = useState(false), [team, setTeam] = useState<Club | null>(null), last = shape ? divisionName(shape.at.length - 1) : '';
-    const picks = !!own?.picks, create = (squad?: Player[], setup = plan) => {
-        const seed = Math.floor(Math.random() * 2 ** 31); void protect();
-        onCreate(newCareer({ sport, gender, seed, club: { id: ME, name: name.trim(), short: tag, kit: full, level: 50, gender, group: 'propio', ...(clasico ? { clasico: clasico.id } : {}), ...(squad ? { squad } : {}) }, ...(franchise ? { league: tour, land, mas: mas.filter((id) => taller.teams.some((q) => q.id === id)), ...setup } : { region, ...(shape?.grupos ? { zona: Number(zona) } : {}), ...(dev ? { dev: { here: dev.here, clubs: devClubs({ sport, gender, region: region === 'ar' ? undefined : region, divs: [] }, taller.teams).map((q) => q.id).filter((id) => dev.clubs.includes(id)) } } : {}) }) }));
+    const [quiere, setDev] = useState<Dev | null>(null), dev = shape?.grupos ? null : quiere, [desa, setDesa] = useState(false), [otras, setOtras] = useState(false), [abajo, setAbajo] = useState(''), [lugar, setLugar] = useState(false), [team, setTeam] = useState<Club | null>(null), last = shape ? divisionName(shape.at.length - 1) : '';
+    // Un torneo a medida puede tener varias divisiones: se arranca en la que se elija.
+    const pisos = franchise ? systemOf('rugby', tour) : [], donde = pisos.some((q) => q.id === abajo) ? abajo : tour, zonas = franchise ? zonasDe(land) : [], region1 = zonas.some((z) => z.id === zonaF) ? zonaF : zonas[0]?.id;
+    const picks = !!own?.picks, create = (elegidos?: Player[], setup = plan) => {
+        const seed = semilla(); void protect();
+        // Donde no se elige de a uno, el plantel sale igual de los clubes de la región.
+        const squad = elegidos ?? (franchise && region1 ? plantelDe({ seed: String(seed), zona: region1, torneo: deQueTorneo(tour), ocupados: rivalsIn(tour, setup?.past) }) : undefined);
+        onCreate(newCareer({ sport, gender, seed, club: { id: ME, name: name.trim(), short: tag, kit: full, level: 50, gender, group: 'propio', ...(clasico ? { clasico: clasico.id } : {}), ...(squad ? { squad } : {}) }, ...(franchise ? { league: donde, land, ...setup } : { region, ...(shape?.grupos ? { zona: Number(zona) } : {}), ...(dev ? { dev: { here: dev.here, clubs: devClubs({ sport, gender, region: region === 'ar' ? undefined : region, divs: [] }, taller.teams).map((q) => q.id).filter((id) => dev.clubs.includes(id)) } } : {}) }) }));
     };
     // Una franquicia se arma en tres pasos: el club, cómo se juega y el plantel.
-    if (step === 'plan') return <StartPlan sport={sport} gender={gender} league={tour} club={{ id: ME, name: name.trim(), kit: full }} extra go={picks ? 'Seguir: el plantel' : 'Empezar la temporada'} onStart={(q) => { if (picks) pasar(() => { setPlan(q); setStep('plantel'); }); else create(undefined, q); }} onBack={() => pasar(() => setStep('club'), true)} />;
-    if (step === 'plantel') return <PickSquad name={name.trim()} kit={full} land={land} rivals={rivalsIn(tour, plan?.past)} go="Empezar la temporada" onDone={create} onBack={() => pasar(() => setStep('plan'), true)} />;
-    if (team) return <NewTeam sport={sport} club={team} taller={taller} onDone={(id) => pasar(() => { if (id && franchise) setMas([...mas, id]); else if (id && dev) setDev({ ...dev, clubs: [...dev.clubs, id] }); setTeam(null); }, true)} />;
-    const rama = franchise ? <><Stepper label="Torneo" value={tour} onChange={move} options={TOURS} /><Stepper label="País" value={land} onChange={setLand} options={own!.lands} /><button type="button" className={s.alt} onClick={() => setOtras(true)}>{mas.length ? `Otras franquicias: ${mas.length}` : 'Sumar otra franquicia'}</button></> : <><Stepper label="Rama" value={gender} onChange={(v) => setGender(v as Gender)} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />{regions.length > 1 && <Stepper label="Región" value={region} onChange={(v) => setAsked(v as Region)} options={regions.map((q) => ({ id: q.id, label: q.label }))} />}{shape?.grupos && <Stepper label="Grupo" value={zona} onChange={setZone} options={GRUPOS.map((q, i) => ({ id: String(i), label: q.label }))} />}{!shape?.grupos && <button type="button" className={s.alt} onClick={() => setDesa(true)}>División de Desarrollo: {dev ? 'sí' : 'no'}</button>}</>;
+    if (step === 'plan') return <StartPlan sport={sport} gender={gender} league={donde} club={{ id: ME, name: name.trim(), kit: full }} extra go={picks ? 'Seguir: el plantel' : 'Empezar la temporada'} onStart={(q) => { if (picks) pasar(() => { setPlan(q); setStep('plantel'); }); else create(undefined, q); }} onBack={() => pasar(() => setStep('club'), true)} />;
+    if (step === 'plantel') return <PickSquad name={name.trim()} kit={full} zone={region1!} rivals={rivalsIn(tour, plan?.past)} go="Empezar la temporada" onDone={create} onBack={() => pasar(() => setStep('plan'), true)} />;
+    if (otras) return <TorneoFranquicias torneo={deQueTorneo(tour)} de={pisos[0]?.fran && !enJuego('rugby', tour, taller) ? tour : undefined} taller={taller} onDone={(id) => pasar(() => { setTour(id); setAbajo(''); setOtras(false); })} onBack={() => pasar(() => setOtras(false), true)} />;
+    if (team) return <NewTeam sport={sport} club={team} taller={taller} onDone={(id) => pasar(() => { if (id && dev) setDev({ ...dev, clubs: [...dev.clubs, id] }); setTeam(null); }, true)} />;
+    const rama = franchise ? <><Stepper label="Torneo" value={tour} onChange={move} options={torneos()} />{pisos.length > 1 && <Stepper label="División" value={donde} onChange={setAbajo} options={pisos.map((q) => ({ id: q.id, label: q.name.split(', ')[1] ?? q.name }))} />}<LugarBtn land={land} zona={region1!} lands={own!.lands} onOpen={() => setLugar(true)} /><button type="button" className={s.alt} onClick={() => pasar(() => setOtras(true))}>{pisos[0]?.fran ? 'Franquicias y divisiones' : 'Más franquicias y divisiones'}</button></> : <><Stepper label="Rama" value={gender} onChange={(v) => setGender(v as Gender)} options={[{ id: 'f', label: 'Femenino' }, { id: 'm', label: 'Masculino' }]} />{regions.length > 1 && <Stepper label="Región" value={region} onChange={(v) => setAsked(v as Region)} options={regions.map((q) => ({ id: q.id, label: q.label }))} />}{shape?.grupos && <Stepper label="Grupo" value={zona} onChange={setZone} options={GRUPOS.map((q, i) => ({ id: String(i), label: q.label }))} />}{!shape?.grupos && <button type="button" className={s.alt} onClick={() => setDesa(true)}>División de Desarrollo: {dev ? 'sí' : 'no'}</button>}</>;
     const go = <button type="button" className={s.go} disabled={!!miss} onClick={() => (franchise ? pasar(() => setStep('plan')) : create())}>{miss ?? (franchise ? 'Seguir: cómo se juega' : 'Empezar la temporada')}</button>, bring = <button type="button" className={s.alt} onClick={() => setImporting(true)}>Traer una copia</button>;
     const sheet = importing && <Sheet title="Traer un club guardado" onClose={() => setImporting(false)}><ClubBackup sport={sport} career={null} onImport={onCreate} /></Sheet>;
     return <section className={k.match}>
         <header><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>{franchise ? 'Tu franquicia' : 'Mi Club'}</h2><div className={k.partes} role="group" aria-label="Qué editar">{([['club', 'El club'], ['ropa', 'La camiseta']] as const).map(([id, t]) => <button key={id} type="button" aria-pressed={parte === id} onClick={() => setParte(id)}>{t}</button>)}</div><div className={k.end}>{!franchise && bring}</div></header>
-        <div className={k.found} data-parte={parte}><span><Shield big name={name} kit={full} size={190} /><ShirtTurn sport={sport} kit={{ ...ropa.shown, badge: full.badge }} female={gender === 'f'} name={name.trim() || 'Club'} size={120} /></span><div><div className={k.parte}>
+        <div className={k.found} data-parte={parte} data-fran={franchise || undefined}><span><Shield big name={name} kit={full} size={190} /><ShirtTurn sport={sport} kit={{ ...ropa.shown, badge: full.badge }} female={gender === 'f'} name={name.trim() || 'Club'} size={120} /></span><div><div className={k.parte}>
             <label>Nombre<input value={name} maxLength={28} onChange={(e) => setName(e.target.value)} /></label>
             <button type="button" className={s.alt} onClick={() => setName(names[(names.indexOf(name) + 1) % names.length])}>Otro nombre</button>
             <label>Sigla<input value={short} maxLength={4} placeholder={tag || 'ABC'} onChange={(e) => setShort(e.target.value.replace(/[^\p{L}\d]/gu, ''))} /></label>
@@ -326,7 +330,7 @@ export function NewClub({ sport, taller, franchise, onCreate, onBack }: { taller
             <button type="button" className={m.crestBtn} onClick={() => setCrest(true)}><Shield name={name} kit={full} size={40} />Cambiar escudo</button>
             <KitColors kit={ropa.shown} onChange={ropa.put} />{ropa.extra}
         </div></div></div>
-        <div className={k.play}>{go}</div>{sheet}{vs && <ClasicoSheet sport={sport} gender={gender} own={taller.teams} value={clasico?.id} among={franchise ? leagueById(sport, tour)?.clubs : undefined} onPick={(id) => { setContra(id); setVs(false); }} onClose={() => setVs(false)} />}{otras && <Sheet wide title="Otras franquicias" onClose={() => setOtras(false)}><Franquicias clubs={taller.teams.filter((q) => q.gender === gender)} value={mas} onChange={setMas} onNew={() => pasar(() => { setOtras(false); setTeam(otraFranquicia(sport, tour, names, taller)); })} /></Sheet>}{desa && <Sheet wide title="División de Desarrollo" onClose={() => setDesa(false)}><DevStart sport={sport} gender={gender} region={region} last={last} taller={taller} value={dev} onChange={setDev} onNew={() => pasar(() => setTeam(newTeam(sport, gender, region, taller)))} /></Sheet>}{crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={name} kit={full} onChange={setKit} /></Sheet>}
+        <div className={k.play}>{go}</div>{sheet}{lugar && <LugarSheet lands={own!.lands} casa={own!.casa} onPick={(l, z) => { setLand(l); setZonaF(z); setLugar(false); }} onClose={() => setLugar(false)} />}{vs && <ClasicoSheet sport={sport} gender={gender} own={taller.teams} value={clasico?.id} among={franchise ? leagueById(sport, tour)?.clubs : undefined} onPick={(id) => { setContra(id); setVs(false); }} onClose={() => setVs(false)} />}{desa && <Sheet wide title="División de Desarrollo" onClose={() => setDesa(false)}><DevStart sport={sport} gender={gender} region={region} last={last} taller={taller} value={dev} onChange={setDev} onNew={() => pasar(() => setTeam(newTeam(sport, gender, region, taller)))} /></Sheet>}{crest && <Sheet wide title="Escudo" onClose={() => setCrest(false)}><BadgeEditor name={name} kit={full} onChange={setKit} /></Sheet>}
     </section>;
 }
 

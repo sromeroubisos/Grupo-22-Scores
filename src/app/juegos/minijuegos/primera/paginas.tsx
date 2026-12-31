@@ -24,7 +24,7 @@ export function usePaginas<T>(l: T[], que: string, min: number, alto: number, ga
 }
 /** Una lista ya dibujada, de a páginas. `head`: lo que va arriba, con las flechas al lado; sin eso, las flechas van abajo. `alta`: ocupa lo que queda de la pantalla. */
 export function Hojas({ items, que, min, alto, head, alta, className = '', label }: { items: ReactNode[]; que: string; min: number; alto: number; head?: ReactNode; alta?: boolean; className?: string; label?: string }) {
-    const [ref, style, ver, pager] = usePaginas(items, que, min, alto, 6), l = <ul ref={ref} className={`${className} ${n.hojas} ${alta ? n.alta : ''}`} style={style} aria-label={label}>{ver}</ul>;
+    const [ref, style, ver, pager] = usePaginas(items, que, min, alto, 8), l = <ul ref={ref} className={`${className} ${n.hojas} ${alta ? n.alta : ''}`} style={style} aria-label={label}>{ver}</ul>;
     return head ? <><div className={n.cabeza}>{head}{pager}</div>{l}</> : <>{l}{pager && <div className={n.pie}>{pager}</div>}</>;
 }
 const Flecha = ({ right }: { right?: boolean }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={right ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'} /></svg>;

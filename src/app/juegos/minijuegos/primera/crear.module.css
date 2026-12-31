@@ -23,7 +23,7 @@
     .tile { transition: transform .16s ease-out; } .tile:hover { transform: translateY(-2px); }
     .mazo > span, .baja { transition: transform .28s cubic-bezier(.2, .8, .2, 1); } .tile:hover .mazo > span { transform: rotate(calc(var(--r) * 1.4)) translateX(calc(var(--x) * 1.2)); } .tile:hover .baja { transform: translateY(6%); }
 }
-@container (max-height: 460px) { .tiles { gap: 7px; } .tile { --x: 12px; --y: 9px; } .tile strong { padding-top: 5px; } }
+@container (max-height: 460px) { .tiles { gap: 8px; } .tile { --x: 12px; --y: 9px; } .tile strong { padding-top: 5px; } }
 @container (max-width: 700px) { .tile[data-alta] strong { font-size: 20px; } .tile > span:last-child { display: none; } .tile[data-alta] > span:last-child { display: block; } }
 @container (max-width: 560px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } .tile[data-alta] { grid-area: 4 / 1 / 5 / 3; } }
 
@@ -39,7 +39,7 @@
 .rotulo { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 @container (max-height: 460px) { .ficha { gap: 18px; } .carta { --w: min(32cqw, calc((100cqh - 84px) / 1.4)); } .campos { gap: 8px 12px; } .campos input, .elige button { min-height: 44px; } }
 /* En un celular chico, el nombre de la habilidad va arriba de sus botones. */
-@container (max-width: 760px) { .ficha { gap: 14px; } .carta { --w: min(28cqw, calc((100cqh - 84px) / 1.4)); } .campos > ul { gap: 4px 14px; } .campos > ul li { grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 0 4px; } .campos > ul li > span { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; } .tonos { gap: 5px; } .tonos button { width: 44px; height: 44px; } .elige button { gap: 7px; padding: 0 9px; font-size: 14px; line-height: 1.1; } .elige button > span { white-space: normal; } .elige button > svg:last-child { width: 14px; } }
+@container (max-width: 760px) { .ficha { gap: 14px; } .carta { --w: min(28cqw, calc((100cqh - 84px) / 1.4)); } .campos > ul { gap: 4px 14px; } .campos > ul li { grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 0 4px; } .campos > ul li > span { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; } .tonos { gap: 5px; } .tonos button { width: 44px; height: 44px; } .elige button { gap: 8px; padding: 0 9px; font-size: 14px; line-height: 1.1; } .elige button > span { white-space: normal; } .elige button > svg:last-child { width: 14px; } }
 @container (max-width: 560px) { .ficha { grid-template-columns: minmax(0, 1fr); height: auto; } .carta { --w: 200px; justify-self: center; } }
 
 /* De pie y en el medio: se gira con las flechas y las opciones van a los dos lados. */
@@ -53,4 +53,4 @@
 @container (max-width: 760px) { .parado { grid-template-columns: 40px auto 40px; } .parado canvas { max-width: 26cqw; } }
 @container (max-width: 560px) { .parado { height: 260px; justify-self: center; } .parado canvas { height: 250px; max-width: none; } }
 /* Los seis colores en un renglón. */
-@container (max-height: 460px) { .ficha[data-parte='cara'] .campos { gap: 7px 12px; } .ficha[data-parte='cara'] .tonos { display: grid; grid-template-columns: repeat(6, minmax(0, 44px)); gap: 6px; } .ficha[data-parte='cara'] .tonos button { width: 100%; height: auto; aspect-ratio: 1; } }
+@container (max-height: 460px) { .ficha[data-parte='cara'] .campos { gap: 8px 12px; } .ficha[data-parte='cara'] .tonos { display: grid; grid-template-columns: repeat(6, minmax(0, 44px)); gap: 8px; } .ficha[data-parte='cara'] .tonos button { width: 100%; height: auto; aspect-ratio: 1; } }

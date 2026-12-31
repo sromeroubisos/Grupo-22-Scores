@@ -11,7 +11,7 @@ const OTRA: Record<string, string> = { a: 'o', e: 'a', i: 'e', o: 'i', u: 'i', y
 const PARTICULA = /^(?:(?:[Dd]e|[Dd]el|[Dd]i|[Dd]a|[Dd]os?|[Dd]as|[Dd]u|[Ll]e|[Ll]as?|[Ll]os|[Vv]an|[Vv]on|[Dd]er|[Dd]en|[Tt]er|[Ss]t\.?|[Ss]an|[Ss]anta|[Yy]|[Ee]l|[Aa]l)\s+|[ODLNodln]['’‘ʻ`]|Mac(?=\p{Lu})|Mc)+/u;
 const VOCAL = /[aeiouáéíóúàèìòùâêîôûãõäëïöüāēīōū]/iu;
 /** Palabras en las que no puede terminar un apellido. */
-const FEA = /^(?:put[aoi]|cul[aoi]|pij|pit[aoe]|verg|pene|pen[ie]s|conch|cag|caca|mierd|tet[ae]|coge|forr[ao]|chot[ao]|troll?[ao]|bolud|dick|dyck|cock|bitch|shit|cunt|fuck|porn|nig|gay|sex|anal|anus|rap[ei]|slut|whor|naz[ie]|fag|twat|pedo|puss|hitl|sids?a|hell$)/;
+const FEA = /^(?:put[aoi]|cabron|cabrona|cul[aoi]|pij|pit[aoe]|verg|pene|pen[ie]s|conch|cag|caca|mierd|tet[ae]|coge|forr[ao]|chot[ao]|troll?[ao]|bolud|dick|dyck|cock|bitch|shit|cunt|fuck|porn|nig|gay|sex|anal|anus|rap[ei]|slut|whor|naz[ie]|fag|twat|pedo|puss|hitl|sids?a|hell$)/;
 const plana = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const palabra = (t: string, i: number) => { const from = Math.max(t.lastIndexOf(' ', i), t.lastIndexOf('-', i)) + 1; return plana(t.slice(from).split(/[ -]/)[0]); };
 /** El apellido con la primera vocal que suena cambiada por otra. */

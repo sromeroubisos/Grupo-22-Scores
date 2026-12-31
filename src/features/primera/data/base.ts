@@ -7,7 +7,7 @@ import type { Apodos } from './apellidos.ts';
 import { FIELDS, SHAPES, SYMBOLS, TONES, TOPS, type Badge } from './badges.ts';
 import type { Ground, Hour } from './ground.ts';
 import type { Conf } from './eras.ts';
-import { MAX_GRUPOS, GROUP_OPTIONS, MAX_CRUCE, PASS_OPTIONS, TOP_OPTIONS, type Fmt, type SharedCup, isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
+import { DE_FRANQUICIAS, MAX_GRUPOS, GROUP_OPTIONS, MAX_CRUCE, PASS_OPTIONS, TOP_OPTIONS, type Fmt, type SharedCup, isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
 import { FORMATIONS, originalClub, ovr, PATTERNS, POSITIONS, SKILL_KEYS, STARTERS, type Club, type Kit, type Player, type Pos, type Skills, type Sport, type Tactics } from './model.ts';
 import { known } from './names.ts';
 import { leerMolde, type Molde } from './molde.ts';
@@ -15,7 +15,7 @@ import { seNombra, type Nombres } from './nombres.ts';
 
 export const FORMATO_BASE = 'g22-primera-base';
 /** Topes: el archivo tiene que entrar en el celular junto con las partidas. */
-export const MAX_BASE = 1.2e6, MAX_CLUBES = 120, MAX_DIVISIONES = 92, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
+export const MAX_BASE = 4e6, MAX_CLUBES = 300, MAX_DIVISIONES = 92, MAX_NOMBRES = 5000, MAX_APODOS = 30000;
 const MAX_PLANTEL = 45, MAX_LIGA = 30;
 /** Lo más que se le descuenta a un club. */
 export const MAX_MENOS = 30;
@@ -72,7 +72,7 @@ function readClub(sport: Sport, v: unknown, own: boolean): Club {
     if (squad && (squad.length < STARTERS[sport] || new Set(squad.map((p) => p.id)).size !== squad.length)) throw new Mal(`plantel ${key}`);
     return {
         id: key, name: text(q.name, 40), short: q.short === '' ? '' : text(q.short, 5), kit: readKit(q.kit), level: num(q.level, 1, 99), gender: was ? was.gender : one(q.gender, ['m', 'f']), group: was ? was.group : 'propio',
-        ...(squad ? { squad } : {}), ...some<Club>(q, { tactics: (t) => readTactics(sport, t), ground: readGround, land: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, clasico: (c) => id(c, /^[\w-]{1,90}$/) }),
+        ...(squad ? { squad } : {}), ...some<Club>(q, { tactics: (t) => readTactics(sport, t), ground: readGround, land: (c) => { if (typeof c !== 'string' || !known(c)) throw new Mal('país'); return c; }, clasico: (c) => id(c, /^[\w-]{1,90}$/), zona: (c) => id(c, /^[a-z0-9-]{2,24}$/) }),
     };
 }
 const uniq = <T extends { id: string }>(l: T[]) => { if (new Set(l.map((q) => q.id)).size !== l.length) throw new Mal('repetido'); return l; };
@@ -122,7 +122,7 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
             const clubs = [...new Set(list(d.clubs, d.fmt && obj(d.fmt).conf ? MAX_GRUPOS : MAX_LIGA).map((c) => { const key = id(c, /^[\w-]{1,90}$/), club = teams.find((x) => x.id === key) ?? originalClub(sport, key); if (!club || club.gender !== gender) throw new Mal(`club ${key} en división`); return key; }))];
             if (clubs.length < LEAST) throw new Mal('división corta'); if (real && real.gender !== gender) throw new Mal('rama');
             // Una liga del juego cambiada sigue en su lugar.
-            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), ...(d.ac === undefined ? {} : { ac: Math.round(num(d.ac, 0, 6)) }), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: readCup(obj(d.cup), league, there) } : {}), ...(d.inter ? { inter: readCup(obj(d.inter), league, there) } : {}), ...(d.fmt ? readFmt(obj(d.fmt), clubs, league, (v) => there(v) && v !== mine[i]) : {}) };
+            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), ...(d.ac === undefined ? {} : { ac: Math.round(num(d.ac, 0, 6)) }), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: readCup(obj(d.cup), league, there) } : {}), ...(d.inter ? { inter: readCup(obj(d.inter), league, there) } : {}), ...(d.fmt ? readFmt(obj(d.fmt), clubs, league, (v) => there(v) && v !== mine[i]) : {}), ...(!real && d.fran !== undefined ? { fran: one(d.fran, DE_FRANQUICIAS) } : {}) };
         }));
         const torneo = q.torneo === undefined ? undefined : leerMolde(sport, obj(q.torneo), (key) => [...teams, ...edits].find((x) => x.id === key) ?? originalClub(sport, key), (t) => text(t, 40)) ?? undefined; if (q.torneo !== undefined && !torneo) throw new Mal('torneo');
         const foco = q.foco === undefined ? undefined : id(q.foco, GENTE); if (foco !== undefined && (edits.length + teams.length !== 1 || !edits.concat(teams)[0].squad?.some((p) => p.id === foco))) throw new Mal('jugador');

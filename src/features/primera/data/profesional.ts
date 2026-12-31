@@ -23,6 +23,7 @@ export function ligaConContrato(sport: Sport, id: string, clubs: readonly string
     if (sport !== 'rugby') return false;
     if (CON_CONTRATO.has(id)) return true;
     if (originalLeague(sport, id)) return false;
+    if (LEAGUES[sport].find((l) => l.id === id)?.fran) return true;
     const pagos = new Set(LEAGUES[sport].filter((l) => CON_CONTRATO.has(l.id)).flatMap((l) => l.clubs));
     return clubs.filter((c) => pagos.has(c)).length * 2 > clubs.length;
 }

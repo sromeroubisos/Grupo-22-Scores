@@ -264,10 +264,10 @@ const WOMEN_AWAY: Record<string, string> = { 'auf-fijian-drua': 'FIJ', 'cef-wolf
 const HOME = new Map([...Object.entries(WOMEN_AWAY), ...Object.entries(PRO).flatMap(([k, l]) => l.split(' ').map((id): [string, string] => [`club-${id}`, k])), ...[...Object.values(PAST), VINTAGE_TEAMS].flatMap((l) => Object.entries(l).map(([id, q]): [string, string] => [id, q.land]))]);
 /** Los clubes de las ligas de afuera lo llevan al principio del id. */
 const NEAR: Record<string, string> = {
-    uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', ec: 'ECU', ve: 'VEN', cr: 'CRC', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
+    uy: 'URU', cl: 'CHI', br: 'BRA', py: 'PAR', co: 'COL', pe: 'PER', bo: 'BOL', ec: 'ECU', ve: 'VEN', cr: 'CRC', gt: 'GUA', mx: 'MEX', es: 'ESP', ef: 'ESP', pt: 'POR', fr: 'FRA', ffr: 'FRA', en: 'ENG', fen: 'ENG', za: 'RSA', it: 'ITA', ie: 'IRL', wa: 'WAL', sc: 'SCO',
     de: 'GER', pl: 'POL', ge: 'GEO', ru: 'RUS', au: 'AUS', cz: 'CZE', ro: 'ROU', be: 'BEL', nl: 'NED',
     us: 'USA', ca: 'CAN', tt: 'TTO', nz: 'NZL', fj: 'FIJ', ch: 'SUI', se: 'SWE', dk: 'DEN', no: 'NOR', at: 'AUT', hu: 'HUN', ua: 'UKR', hr: 'CRO', si: 'SLO', rs: 'SRB', lt: 'LTU', il: 'ISR',
-    jp: 'JPN', hk: 'HKG', lk: 'SRI', kr: 'KOR', ae: 'UAE', bh: 'BRN', qa: 'QAT', ke: 'KEN', ug: 'UGA', na: 'NAM', zm: 'ZAM', mg: 'MAD', bw: 'BOT',
+    jp: 'JPN', hk: 'HKG', lk: 'SRI', kr: 'KOR', ae: 'UAE', bh: 'BRN', qa: 'QAT', ke: 'KEN', ug: 'UGA', na: 'NAM', zm: 'ZAM', mg: 'MAD', bw: 'BOT', ng: 'NGR', ws: 'SAM', pg: 'PNG', mn: 'MGL', ky: 'CAY', fi: 'FIN', bg: 'BUL',
     auf: 'AUS', nzf: 'NZL', usf: 'USA', zaf: 'RSA', itf: 'ITA', ief: 'IRL', brf: 'BRA', clf: 'CHI',
 };
 /** El país de un equipo: las selecciones lo llevan en el id. */

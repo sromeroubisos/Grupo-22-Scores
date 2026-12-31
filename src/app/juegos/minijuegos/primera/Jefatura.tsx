@@ -22,7 +22,7 @@ export const cumple = (c: Career, i: number, pos: number) => { const g = c.goals
 /** Cómo se llama y cuánto le exigen. Se usa al crear la carrera y en los ajustes. */
 export function Datos({ name, modo, pro, onName, onModo }: { /** Si el club es profesional: ahí no esperan a fin de año. */ pro: boolean; name: string; modo: Exigencia; onName: (v: string) => void; onModo: (v: Exigencia) => void }) {
     return <><label className={n.field}>Tu nombre<input value={name} maxLength={LARGO} placeholder={SIN_NOMBRE} autoComplete="off" onChange={(e) => onName(e.target.value)} /></label>
-        <Stepper label="Exigencia de la jefatura" value={modo} onChange={(v) => onModo(v as Exigencia)} options={EXIGENCIAS} /><p className={s.note}>{EXIGENCIAS.find((q) => q.id === modo)!.hint}{modo !== 'libre' && <>{' '}{pro ? 'En un club profesional te van advirtiendo, y te pueden despedir a mitad de temporada.' : 'En un club amateur la revisión es una sola, a fin de año.'}</>}</p></>;
+        <Stepper label="Exigencia" value={modo} onChange={(v) => onModo(v as Exigencia)} options={EXIGENCIAS} /><p className={s.note}>{EXIGENCIAS.find((q) => q.id === modo)!.hint}{modo !== 'libre' && <>{' '}{pro ? 'En un club profesional te van advirtiendo, y te pueden despedir a mitad de temporada.' : 'En un club amateur la revisión es una sola, a fin de año.'}</>}</p></>;
 }
 /** La confianza, como barra. */
 export function Relacion({ c }: { c: Career }) {

@@ -3,12 +3,13 @@
  * que ser de tu región y un cupo, los comodines, puede venir de cualquier lado: cuantos menos clubes tiene la tuya, más
  * grande es el cupo. También arma el plantel solo, variado, y en qué valoración entra cada uno al profesionalismo. Puro.
  */
+import { FINAS, mundo, type Zone } from './zonas.ts';
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { leagueById, systemOf } from '../data/leagues.ts';
 import { clamp, findClub, footOf, makePlayer, ovr, ovrIn, rawTeam, rearrange, SKILL_KEYS, type Player, type Pos } from '../data/model.ts';
 import { clubOfKnown, squadOf } from '../data/squads.ts';
 
-export interface Zone { id: string; label: string; land: string; /** La liga más alta de cada sistema. Sin ligas, salen de las universidades. */ leagues: string[] }
+export type { Zone };
 export const ZONES: Zone[] = [
     { id: 'ar-bsas', label: 'Buenos Aires', land: 'ARG', leagues: ['ar-urba-top14'] },
     { id: 'ar-cordoba', label: 'Córdoba', land: 'ARG', leagues: ['ar-centro-top10'] },
@@ -27,7 +28,9 @@ export const ZONES: Zone[] = [
     { id: 'usa', label: 'Estados Unidos', land: 'USA', leagues: [] },
     { id: 'can', label: 'Canadá', land: 'CAN', leagues: [] },
 ];
-export const zoneById = (id: string) => ZONES.find((z) => z.id === id);
+export const zoneById = (id: string) => ZONES.find((z) => z.id === id) ?? FINAS.find((z) => z.id === id) ?? mundo().find((z) => z.id === id);
+/** Las regiones de un país, con las de adentro atrás de cada una. */
+export const zonasDe = (land: string): Zone[] => { const l = mundo().filter((z) => z.land === land); return l.length ? l : ZONES.filter((z) => z.land === land).flatMap((z) => [z, ...FINAS.filter((q) => q.de === z.id)]); };
 export const zonesIn = (land: string) => ZONES.filter((z) => z.land === land);
 /** De qué región son los equipos del Super Rugby Américas de antes: Ceibos es de Córdoba; Jaguares XV, de Buenos Aires. */
 export const HOME_ZONE: Record<string, string> = { 'club-ceibos': 'ar-cordoba', 'club-jaguares-xv': 'ar-bsas', 'club-olimpia-lions': 'par', 'club-cobras-brasil': 'bra', 'club-corinthians': 'bra', 'club-cafeteros-pro': 'col' };
@@ -42,10 +45,12 @@ const total = (l: [Pos, number][]) => l.reduce((v, [, n]) => v + n, 0);
 export const LEAST = total(NEED), SIZE = total(FULL);
 /** Cuántos más que el mínimo entran en un mismo puesto. */
 const SPARE = 3;
-export const clubsOfZone = (z: Zone) => [...new Set(z.leagues.flatMap((id) => systemOf('rugby', id).flatMap((l) => l.clubs)))];
+export const clubsOfZone = (z: Zone) => z.clubs ?? [...new Set(z.leagues.flatMap((id) => (z.solo ? leagueById('rugby', id)?.clubs ?? [] : systemOf('rugby', id).flatMap((l) => l.clubs))))];
+/** Si hay clubes de los que sacar gente. */
+const conClubes = (z: Zone) => !!z.clubs || z.leagues.length > 0;
 /** Cuántos comodines entran: uno de cada cuatro en las regiones grandes y hasta cuatro de cada diez en las chicas. */
 export function wildcards(zone: string): number {
-    const z = zoneById(zone), n = z?.leagues.length ? clubsOfZone(z).length : 99;
+    const z = zoneById(zone), n = z && conClubes(z) ? clubsOfZone(z).length : 99;
     return Math.round(SIZE * (n >= 40 ? 0.25 : n >= 20 ? 0.3 : n >= 10 ? 0.35 : 0.4));
 }
 /** Con cuánto entra al Super Rugby Américas uno de los clubes, que están en la escala local (`data/scale.ts`): el mejor de Buenos Aires, con 73; uno bueno de Paraguay, con 56. */
@@ -63,7 +68,7 @@ export const turnPro = (p: Player): Player => { const now = proLevel(ovr(p)); re
 export const fullName = (p: Pick<Player, 'first' | 'last'>) => `${p.first} ${p.last}`;
 const byLevel = (a: Cand, b: Cand) => ovr(b.p) - ovr(a.p) || a.p.id.localeCompare(b.p.id);
 
-const pools = new Map<string, Cand[]>();
+const pools = new Map<string, Cand[]>(), pros = new Map<string, Cand[]>();
 /** Todos los que juegan en los clubes de la región y no están en un equipo profesional, del mejor al peor. */
 function everyone(zone: string): Cand[] {
     const was = pools.get(zone); if (was) return was;
@@ -76,7 +81,7 @@ function everyone(zone: string): Cand[] {
         }
     }
     // Donde no hay liga de clubes, la gente sale de las universidades.
-    if (!z.leagues.length) {
+    if (!conClubes(z)) {
         const rng = createRng(hashSeed(`universidades:${zone}`));
         for (const [pos, n] of NEED) for (let i = 0; i < n * 6; i++) { const p = { ...makePlayer(rng, `uni-${zone}-${pos}-${i}`, pos, 62 - i * 0.6, 'm', rng.int(20, 25), z.land), from: z.land }; if (!used.has(fullName(p))) { used.add(fullName(p)); out.push({ p, club: null, zone }); } }
     }
@@ -84,10 +89,12 @@ function everyone(zone: string): Cand[] {
     return out;
 }
 /** Los que se pueden elegir. `rivals`: los otros equipos del torneo; a los suyos no los presta nadie. `pro`: con la valoración que tendrían en una franquicia. */
-export function poolOf(zone: string, rivals: string[] = [], pro = true): Cand[] {
-    const busy = new Set(rivals.flatMap((id) => Object.values(squadOf(id) ?? {}).flat().map(fullName)));
-    return everyone(zone).filter((q) => !busy.has(fullName(q.p))).map((q) => (pro ? { ...q, p: turnPro(q.p) } : q));
+export function poolOf(zone: string, rivals: string[] = [], pro = true, fuera?: ReadonlySet<string>): Cand[] {
+    const busy = new Set(rivals.flatMap((id) => (squadOf(id) ? Object.values(squadOf(id)!).flat() : findClub('rugby', id)?.squad ?? []).map(fullName)));
+    if (pro && !pros.has(zone)) pros.set(zone, everyone(zone).map((q) => ({ ...q, p: turnPro(q.p) })));
+    return (pro ? pros.get(zone)! : everyone(zone)).filter((q) => !busy.has(fullName(q.p)) && !fuera?.has(fullName(q.p)));
 }
+const libres = poolOf;
 export const countIn = (l: Cand[], pos: Pos) => l.filter((q) => q.p.pos === pos).length;
 /** Cuántos faltan para llegar al mínimo de cada puesto. */
 export const lacking = (l: Cand[]) => NEED.reduce((v, [pos, n]) => v + Math.max(0, n - countIn(l, pos)), 0);
@@ -102,9 +109,10 @@ export function pickBlock(l: Cand[], q: Cand, zone: string): string | null {
     return l.some((x) => fullName(x.p) === fullName(q.p)) ? 'Ya hay uno con ese nombre' : null;
 }
 /** Completa el plantel: gente de muchos clubes, con algún comodín donde de verdad hace diferencia. */
-export function complete(seed: number, zone: string, had: Cand[], rivals: string[] = []): Cand[] {
-    const rng = createRng(hashSeed(`plantel:${seed}:${zone}`)), l = had.slice(), home = poolOf(zone, rivals), z = zoneById(zone)!, top = z.leagues.length ? Math.max(2, Math.ceil(SIZE / clubsOfZone(z).length) + 1) : 99;
-    const away = ZONES.filter((q) => q.id !== zone && (q.land === z.land || z.leagues.length > 0) && q.leagues.length > 0).flatMap((q) => poolOf(q.id, rivals).slice(0, 40)).sort(byLevel);
+export function complete(seed: number, zone: string, had: Cand[], rivals: string[] = [], /** Nombres que ya salieron en otro equipo. */ fuera: ReadonlySet<string> = new Set()): Cand[] {
+    const poolOf = (z: string, r: string[]) => libres(z, r, true, fuera);
+    const rng = createRng(hashSeed(`plantel:${seed}:${zone}`)), l = had.slice(), home = poolOf(zone, rivals), z = zoneById(zone)!, top = conClubes(z) ? Math.max(2, Math.ceil(SIZE / clubsOfZone(z).length) + 1) : 99;
+    const away = (ZONES.includes(z) || z.de ? ZONES : mundo().filter((q) => q.land === z.land)).filter((q) => q.id !== zone && (q.land === z.land || conClubes(z)) && conClubes(q)).flatMap((q) => poolOf(q.id, rivals).slice(0, 40)).sort(byLevel);
     const full = (q: Cand) => q.club !== null && l.filter((x) => x.club === q.club).length >= top;
     // Primero lo que hace falta en cada puesto; después, los que completan los cuarenta.
     for (const [pos, n] of [...NEED, ...FULL]) while (countIn(l, pos) < n && l.length < SIZE) {
@@ -131,4 +139,4 @@ export function roundOut(seed: string, squad: Player[], level: number, from: str
 /** Los elegidos en orden de cancha: los mejores quince, el banco y el resto. */
 export const lineUp = (l: Cand[], formation = 'xv'): Player[] => rearrange('rugby', l.map((q) => q.p), formation);
 /** Los que ya están en un equipo del torneo. */
-export const rivalsIn = (league: string, past: string[] = []) => [...(leagueById('rugby', league)?.clubs ?? []), ...past];
+export const rivalsIn = (league: string, past: string[] = []) => { const l = leagueById('rugby', league); return [...(l?.fran ? systemOf('rugby', league).flatMap((q) => q.clubs) : l?.clubs ?? []), ...past]; };

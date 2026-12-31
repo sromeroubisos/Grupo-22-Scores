@@ -1,6 +1,6 @@
 /* «Armá tu liga»: qué ligas se juntan y cómo quedan las divisiones. */
 .ligas button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--gold); }
-.divs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.divs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .divs button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; text-align: left; color: inherit; background: var(--card); border: 0; border-radius: 10px; }
 .divs strong { flex: 1 0 104px; font-size: 16px; line-height: 1.2; text-wrap: balance; } .divs small { flex: none; font-size: 14px; color: var(--dim); }
 .divs span { min-width: 0; height: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; overflow: hidden; }
@@ -8,10 +8,18 @@
 .divs small + small { color: var(--gold); }
 /* El descuento de puntos: a quiénes, y la lista para cambiarlo. */
 .cual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .cual > div > span { display: none; } .cual > p { flex: 1 1 200px; margin: 0; } .tablas { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.solapas { display: flex; gap: 6px; } .solapas button { min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 800; white-space: nowrap; background: var(--card); border: 0; border-radius: 9px; } .solapas button[aria-pressed='true'] { background: var(--turf); color: #fff; }
+.solapas { display: flex; gap: 8px; } .solapas button { min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 800; white-space: nowrap; background: var(--card); border: 0; border-radius: 9px; } .solapas button[aria-pressed='true'] { background: var(--turf); color: #fff; }
 @container (max-width: 760px) { .solapas button { padding: 0 10px; font-size: 14px; } .divs strong { flex-basis: 116px; } }
 .dos { display: grid; } .dos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px 20px; align-items: start; } .dos h3 { display: none; } .dos p { margin: 0; align-self: center; }
 .menos { display: flex; align-items: center; gap: 12px; min-height: 50px; } .menos > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .menos strong { font-size: 15px; } .menos small { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; color: var(--dim); } .menos b { font-weight: 600; } .menos button { flex: none; width: auto; }
 .puntos { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); } .puntos b { width: 34px; text-align: center; font-variant-numeric: tabular-nums; } .puntos li[data-on] b { color: var(--gold); }
 .puntos li > button { flex: none; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; color: inherit; background: transparent; border: 1px solid var(--line, currentColor); border-radius: 8px; } .puntos li > button:disabled { opacity: .35; }
+/* El torneo de franquicias: lo que se elige, en una fila, y las divisiones debajo, de a páginas. */
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; margin-bottom: 12px; } .tres > * { margin: 0; }
+.pisos ul.divs.divs.divs { height: max(54px, calc(100cqh - 280px - max(0px, var(--sb)))); } .pisos .divs button { min-height: 0; }
+@container (max-width: 560px) { .tres { grid-template-columns: 1fr; } }
+ul.lugares.lugares.lugares { flex: none; display: grid; list-style: none; margin-top: 10px; padding: 0; height: max(106px, calc(100cqh - 192px - max(0px, var(--sb)))); } .lugares button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; text-align: left; font-size: 15px; font-weight: 700; background: var(--card); border: 0; border-radius: 10px; } .lugares button > span { flex: 1; min-width: 0; line-height: 1.15; } .lugares small { font-size: 12px; opacity: .7; text-align: right; }
+@container (max-height: 360px) { ul.lugares.lugares.lugares { height: 110px; } }
+@container (max-width: 700px) { .solapas { gap: 6px; } .solapas button { padding: 0 8px; } }
+.pisos > ul + div { margin-top: 8px; }

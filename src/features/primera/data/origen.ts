@@ -54,7 +54,7 @@ export const HOME_ROWS: Record<string, string> = {
     'ar-mendoza-rugby-club': 'B/Cistantini,L/Volle',
     'ar-old-lions-r-c': 'F/Polazzi',
     'ar-pueyrredon': 'L/Ouad',
-    'ar-regatas-de-bella-vista': 'F/Cabrón=F/Cabron,S/Cirdero',
+    'ar-regatas-de-bella-vista': 'F/Cubrón=F/Cubron,S/Cirdero',
     'ar-regatas-de-resistencia': 'I/Dirronsoro',
     'ar-san-albano': 'A/Selva',
     'ar-san-cirano': 'F/Colello',

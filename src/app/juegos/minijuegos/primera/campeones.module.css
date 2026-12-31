@@ -5,7 +5,7 @@
 .groups section > h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 9px !important; font-size: 17px; font-weight: 800; line-height: 1.15; }
 /* País por país, en columnas: uno con muchas ligas no deja huecos al lado. */
 .groups[data-paises] { display: block; columns: 290px; column-gap: 18px; } .groups[data-paises] section { break-inside: avoid; padding-bottom: 18px; } .groups[data-paises] .list { grid-template-columns: minmax(0, 1fr); }
-.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 6px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 8px; }
 .list li > * { width: 100%; min-height: 54px; box-sizing: border-box; display: grid; grid-template-columns: 34px minmax(0, 1fr) 30px; align-items: center; gap: 11px; padding: 6px 12px 6px 10px; font: inherit; color: inherit; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
 .list small { display: block; font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--dim); } .list strong { display: block; font-size: 16px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .list li[data-me] > * { background: #ffe14d; color: #14201b; } .list li[data-me] small { color: inherit; }

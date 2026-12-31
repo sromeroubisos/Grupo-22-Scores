@@ -45,7 +45,7 @@ export default function MiLiga({ sport, gender, taller, de, copia, onDone, onBac
     const why = !name.trim() ? 'Falta el nombre' : guardadas.some((q) => norm(base(q.name)) === norm(name.trim())) || (copia && was.length > 0 && norm(base(was[0].name)) === norm(name.trim())) ? 'Ya hay una liga con ese nombre' : quedan.filter((d) => isOwn(d.id)).length + divs.length > MAX_PROPIAS ? `Entran hasta ${MAX_PROPIAS} divisiones guardadas` : null;
     const guardar = () => {
         // Al cambiar una, las divisiones conservan su lugar y las copas que tuvieran.
-        const viejo = !copia && /^mia-(\w+)-0$/.exec(was[0]?.id ?? '')?.[1], nuevas = comoEstaba(armar({ sport, gender, name: name.trim(), ligas, divs, swap: 2, molde: {}, cada: cortes, code: viejo || code() }), was).map((d, i) => ({ ...d, ...(was[i] && !ligas.length ? { zone: was[i].zone } : {}), ...(!copia && was[i]?.cup ? { cup: was[i].cup } : {}), ...(!copia && was[i]?.inter ? { inter: was[i].inter } : {}) }));
+        const viejo = !copia && /^mia-(\w+)-0$/.exec(was[0]?.id ?? '')?.[1], nuevas = comoEstaba(armar({ sport, gender, name: name.trim(), ligas, divs, swap: 2, molde: {}, cada: cortes, code: viejo || code() }), was).map((d, i) => ({ ...d, ...(was[i] && !ligas.length ? { zone: was[i].zone } : {}), ...(was[0]?.fran ? { fran: was[0].fran } : {}), ...(!copia && was[i]?.cup ? { cup: was[i].cup } : {}), ...(!copia && was[i]?.inter ? { inter: was[i].inter } : {}) }));
         taller.put({ divisions: [...quedan, ...nuevas] }); onDone(nuevas[0].id);
     };
     if (step === 'ligas') return <section className={s.quick}>

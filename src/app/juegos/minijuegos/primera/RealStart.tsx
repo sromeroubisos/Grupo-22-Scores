@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { findClub, type Club, type Gender, type Kit, type Sport } from '@/features/primera/data/model';
-import { fixedForm, LEAGUES, leagueById, partOf, PARTS, systemOf, tops, type RealLeague } from '@/features/primera/data/leagues';
+import { fixedForm, LEAGUES, leagueById, partOf, PARTS, systemOf, tops, torneoDe, type RealLeague } from '@/features/primera/data/leagues';
 import { landZone, zonesOf } from '@/features/primera/data/within';
 import { newCareer, type Career } from '@/features/primera/season/club';
 import { emblemOf } from '@/features/primera/data/emblems';
@@ -15,6 +15,7 @@ import MiLiga, { enJuego } from './MiLiga';
 import { EmblemMark } from './emblem';
 import { NewClub } from './ClubMode';
 import { FRANCHISE, tourOf } from './franquicias';
+import TorneoFranquicias from './TorneoFranquicias';
 import { hasPast, oldOf } from '@/features/primera/data/eras';
 import { Sheet, Stepper } from './menu';
 import { Hojas } from './paginas';
@@ -30,7 +31,7 @@ const OWN: Kit = { a: '#0f4c5c', b: '#f2a541', shorts: '#0b2f3a', pattern: 'band
 const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** Empezar el Modo carrera: rama, zona, liga y club. Las ligas y sus ascensos son los de verdad. */
 export default function RealStart({ sport, taller, onCreate, onBack, onComunidad }: { /** Abre los formatos de la Comunidad. */ onComunidad?: () => void; taller: Taller; sport: Sport; onCreate: (c: Career) => void; onBack: () => void }) {
-    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [league, setLeague] = useState<string | null>(null), [club, setClub] = useState<Club | null>(null), [plan, setPlan] = useState(false), [importing, setImporting] = useState(false), [mine, setMine] = useState<string | null>(null), [making, setMaking] = useState<true | string | null>(null), [liga, setLiga] = useState<{ de?: string; copia?: boolean } | null>(null), [bin, ask] = useBorrar('Se borran la liga y su formato. Los clubes siguen estando. No se puede deshacer.'), old = league && sport === 'rugby' && gender === 'm' && hasPast(league) ? oldOf(league) : undefined, [asked, setAsked] = useState<string>('Argentina'), [land, setLand] = useState<string | null>(null), [mios, setMios] = useState(false);
+    const [gender, setGender] = useState<Gender>(sport === 'hockey' ? 'f' : 'm'), [league, setLeague] = useState<string | null>(null), [club, setClub] = useState<Club | null>(null), [plan, setPlan] = useState(false), [importing, setImporting] = useState(false), [mine, setMine] = useState<string | null>(null), [making, setMaking] = useState<true | string | null>(null), [liga, setLiga] = useState<{ de?: string; copia?: boolean } | null>(null), [bin, ask] = useBorrar('Se borran la liga y su formato. Los clubes siguen estando. No se puede deshacer.'), old = league && sport === 'rugby' && gender === 'm' && hasPast(league) ? oldOf(league) : undefined, [asked, setAsked] = useState<string>('Argentina'), [land, setLand] = useState<string | null>(null), [mios, setMios] = useState(false), [fran, setFran] = useState<{ torneo: string; de?: string } | null>(null);
     const mias = tuyas(LEAGUES[sport], gender), all = tops(sport, gender).filter((q) => !q.own), parts = PARTS.filter((p) => all.some((q) => partOf(q.zone) === p)), part = parts.find((p) => p === asked) ?? parts[0];
     // Afuera se elige primero el país, del más fuerte al más flojo, y si tiene varias ligas, la liga. Las argentinas conservan su orden.
     const force = (q: { clubs: string[] }) => q.clubs.reduce((v, id) => v + (findClub(sport, id)?.level ?? 0), 0) / q.clubs.length, shown = all.filter((q) => partOf(q.zone) === part);
@@ -46,6 +47,7 @@ export default function RealStart({ sport, taller, onCreate, onBack, onComunidad
     if (plan && l && club) return <StartPlan key={club.id} sport={sport} gender={gender} league={l.id} club={club} fixed={old?.[club.id] ? club.id : undefined} go="Empezar la temporada" onStart={create} onBack={() => pasar(() => setPlan(false), true)} />;
     if (making) return <DivisionEditor sport={sport} taller={taller} open={making === true ? undefined : making} onBack={() => pasar(() => { setMaking(null); setClub(null); }, true)} />;
     if (liga) return <MiLiga sport={sport} gender={gender} taller={taller} {...liga} onDone={(id) => pasar(() => { setLiga(null); go(id); })} onBack={() => pasar(() => setLiga(null), true)} />;
+    if (fran) return <TorneoFranquicias taller={taller} {...fran} onDone={(id) => pasar(() => { setFran(null); go(id); })} onBack={() => pasar(() => setFran(null), true)} />;
     if (mine) return <NewClub taller={taller} franchise={mine} sport={sport} onCreate={onCreate} onBack={() => pasar(() => setMine(null), true)} />;
     return <section className={s.quick}>
         <header className={s.bar}><button type="button" className={s.back} onClick={l ? () => go(null) : land ? () => pasar(() => setLand(null), true) : onBack}>Volver</button><h2>Modo carrera</h2><button type="button" className={s.alt} onClick={() => setImporting(true)}>Traer una copia</button></header>
@@ -57,6 +59,7 @@ export default function RealStart({ sport, taller, onCreate, onBack, onComunidad
                 : <>{sys.length > 1 && (sys.length < 5 ? <Radio label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} /> : <Stepper label="División" value={l.id} onChange={go} options={sys.map((q) => ({ id: q.id, label: q.name }))} />)}
                     <p className={s.note}>{l.zone}, {l.clubs.length} clubes.{up && ` Asciende a ${up.name}.`}{l.id.startsWith('ar-noa-') && l.id !== 'ar-noa-andina' && ' El año empieza con el Anual Tucumano, la Liga Norte Grande o el Desarrollo, según el club. De ahí se clasifica al Regional.'}{l.own && ' Está en Mis formatos.'}{l.est && ' Esta liga no publica tablas completas: el orden de fuerza es aproximado.'}</p>
                     {sport === 'rugby' && gender === 'm' && tourOf(l.id) && <button type="button" className={s.alt} onClick={() => pasar(() => setMine(l.id))}>Crear tu franquicia</button>}
+                    {sport === 'rugby' && gender === 'm' && tourOf(l.id) && !jugando && <button type="button" className={s.alt} onClick={() => pasar(() => setFran(mia ? { torneo: torneoDe(mia.id), de: mia.id } : { torneo: l.id }))}>{mia ? 'Franquicias y divisiones' : 'Armar el torneo a tu medida'}</button>}
                     {mia ? <><div className={s.actions}>{!jugando && <button type="button" className={s.alt} onClick={() => pasar(() => setLiga({ de: mia.id }))}>Cambiar la liga</button>}<button type="button" className={s.alt} onClick={() => pasar(() => setLiga({ de: mia.id, copia: true }))}>Hacer otra parecida</button>{!jugando && bin(mia.name, () => { const ids = new Set(sys.map((q) => q.id)); go(null); taller.put({ divisions: taller.divisions.filter((d) => !ids.has(d.id)) }); })}</div>{jugando && <p className={s.note}>{`Se juega en ${jugando}: mientras tanto no se cambia ni se borra.`}</p>}</>
                         : !fixedForm(sport, l.id) && <button type="button" className={s.alt} onClick={() => pasar(() => setMaking(l.id))}>Editar esta liga</button>}
                     {club?.squad && <p className={s.note}>{club.group === 'propio' ? 'Es un club tuyo: arranca con su plantel.' : 'Retocaste este club: arranca con tus cambios.'}</p>}</>}

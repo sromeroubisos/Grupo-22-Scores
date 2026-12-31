@@ -14,14 +14,14 @@
 .sumar .tres li > button { width: 100%; min-height: 44px; margin-top: auto; padding: 0 10px; font-size: 16px; }
 .prom { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.35; }
 .prom li[data-av] { font-weight: 700; color: #ffe14d; }
-.dejan { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dejan { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dejan li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px; background: var(--card); border-radius: 10px; }
 .dejan b { font-size: 22px; font-weight: 900; }
 .dejan button { min-width: 104px; white-space: nowrap; }
 .dejan li[data-si] button { background: #ffe14d; color: #14201b; }
 .dejan strong { display: block; line-height: 1.15; }
 .dejan small { font-size: 13px; color: var(--dim); }
-.cambios { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.cambios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cambios b, .cambios span { display: block; line-height: 1.3; }
 .cambios span { font-size: 15px; }
 @container (min-width: 1000px) and (min-height: 560px) { .sumar > p { font-size: 17px; } .tres { gap: 12px; } .tres li { padding: 16px 18px; gap: 9px; } .tres header b { font-size: 36px; } .tres strong { font-size: 20px; } .tres p { font-size: 16px; } .tres small { font-size: 14px; } }

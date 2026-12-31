@@ -16,6 +16,7 @@ import { EmblemMark } from './emblem';
 import { Cambian, Descuento, Grupos, Torneos } from './Medida';
 import { Confirm, Sheet, Stepper } from './menu';
 import { pasar } from './paso';
+import { zonasDe } from '@/features/primera/season/plantel';
 import PickSquad from './PickSquad';
 import { TeamPicker } from './QuickMatch';
 import Reparto from './Reparto';
@@ -61,7 +62,7 @@ export default function TourEditor({ c, taller, onChange }: { c: Career; taller:
     };
     const tiers = c.real!.tiers.flatMap((_, i) => (c.divs[i].length ? [i] : []));
     if (making) return <div className={n.over}><DivisionEditor sport={c.sport} taller={taller} near={{ zone: c.real!.zone, gender: c.gender, only: tierIds }} onMade={(d) => onChange(planDivision(c, d))} onBack={() => pasar(() => setMaking(false), true)} /></div>;
-    if (picking) return <div className={n.over}><PickSquad name={picking.name} kit={picking.kit} land={picking.land ?? 'ARG'} rivals={[...here, ...q.add]} go="Sumarlo al torneo" onDone={(l) => pasar(() => { setSquads({ ...squads, [picking.id]: l }); add(picking.id); setPicking(null); })} onBack={() => pasar(() => setPicking(null), true)} /></div>;
+    if (picking) return <div className={n.over}><PickSquad name={picking.name} kit={picking.kit} cambia zone={picking.zona ?? zonasDe(picking.land ?? 'ARG')[0]?.id ?? 'ar-bsas'} rivals={[...here, ...q.add]} go="Sumarlo al torneo" onDone={(l) => pasar(() => { setSquads({ ...squads, [picking.id]: l }); add(picking.id); setPicking(null); })} onBack={() => pasar(() => setPicking(null), true)} /></div>;
     return <><div className={s.cols}>
         <div className={s.stack}>
             <div><h3>Formato: {name}</h3>

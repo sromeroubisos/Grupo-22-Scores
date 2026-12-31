@@ -53,7 +53,7 @@ import { congelar, enAlbum, pegar, type Recuerdo, type Titulo } from './album.ts
 import { anotarPuntaje } from './clima.ts';
 import { cinco, conAnios, responder, type Trato } from './trato.ts';
 import { anotar as anotarRecords, pasaron, topes, type Records, type Suyo } from './records.ts';
-import { areaOf, caben, LEAST, leagueById, ONE_ROUND, type Fmt, type OwnDivision, type SharedCup } from '../data/leagues.ts';
+import { areaOf, caben, LEAST, leagueById, ONE_ROUND, torneoDe, type Fmt, type OwnDivision, type SharedCup } from '../data/leagues.ts';
 import { inventClub } from '../data/invent.ts';
 import { plansFor, type Plan } from './caminos.ts';
 import { allowed, cupAfter, FINAL, type Path } from './clubcups.ts';
@@ -527,7 +527,7 @@ export const leagueOf = (c: Career): string[] => (c.div < 0 ? c.cont : isReg(c, 
 const isAny = (c: Career, id: string) => c.cont.includes(id) || c.divs.some((d) => d.includes(id));
 
 /** Cuántas franquicias propias más entran a un torneo, además de la que se dirige. */
-export const MAX_FRANQUICIAS = 5;
+export const MAX_FRANQUICIAS = 20;
 /** `from`: tomar un club real en su división. Sin eso, el club nuevo arranca en la última, en lugar del más débil. */
 export function newCareer(opt: { /** Cómo se llama el manager y cuánto le exigen. */ dt?: { name: string; modo: Exigencia }; /** Si el club es amateur o profesional. Sin eso, como en la realidad. */ pago?: 'am' | 'pro'; /** Con división de Desarrollo en Mi Club: qué clubes armados a mano entran y si el propio arranca ahí. */ dev?: { clubs: string[]; here: boolean }; /** Con draft al final de cada temporada. */ draft?: boolean; sport: Sport; gender: Gender; club: Club; from?: string; /** La liga real en la que juega `from`. Sin `from`, el club nuevo entra a esa liga como uno más. */ league?: string; /** Otras franquicias armadas a mano que entran con el club nuevo a esa liga. */ mas?: string[]; /** De qué país es un club nuevo en una liga real. */ land?: string; /** Dónde juega Mi Club. Sin eso, en la Argentina. */ region?: Region; /** En qué grupo regional entra, donde los hay. */ zona?: number; /** Una rueda en las ligas largas. */ short?: boolean; /** La época de la que se copia el formato (`data/eras.ts`). */ era?: string; /** Equipos de antes que se suman a la liga, y cuántos clasifican. */ past?: string[]; cut?: number; /** Qué copas se juegan. */ path?: Path; /** Mi Club como antes de que las regiones quedaran a la par: para probar las partidas empezadas. */ old?: true; seed: number }): Career {
     const { sport, gender, seed } = opt, rng = createRng(seed), was = opt.from ? findClub(sport, opt.from) : undefined, land = was ? countryOf(was.id, was.group) : opt.land ?? 'ARG';
@@ -2171,13 +2171,13 @@ export function decide(prev: Career, i: number): Career {
 /** Cierra la temporada: ascensos y descensos en todas las divisiones, un año más para todos y suben los juveniles. */
 /* ---------- draft ---------- */
 /** Si en el torneo que se juega se puede hacer un draft. */
-export const canDraft = (c: Career) => c.sport === 'rugby' && c.gender === 'm' && !!c.real && DRAFT_LEAGUES.includes(c.real.tiers[c.div]?.id);
+export const canDraft = (c: Career) => c.sport === 'rugby' && c.gender === 'm' && !!c.real && DRAFT_LEAGUES.includes(torneoDe(c.real.tiers[c.div]?.id));
 export const setDraft = (prev: Career, on: boolean): Career => { const c = copy(prev); c.draft = { ...c.draft, on }; if (!on) delete c.draft.now; return c; };
 const lotOf = (c: Career) => hashSeed(`draft:${openSeed(c)}:${c.season}`);
 function startDraft(c: Career, rng: Rng) {
     if (!c.draft?.on || !canDraft(c)) return;
     const order = finalOrder(c), gone = new Set([...(c.draft.gone ?? []), ...c.squad.map(fullName)]);
-    c.draft.now = runDraft(openDraft(rng.int(1, 2 ** 30), c.real!.tiers[c.div].id, c.season, order, gone), ME, lotOf(c));
+    c.draft.now = runDraft(openDraft(rng.int(1, 2 ** 30), torneoDe(c.real!.tiers[c.div].id), c.season, order, gone), ME, lotOf(c));
     c.news.push('Terminó la temporada: empieza el draft.');
 }
 /** Por qué no podés elegir ahora, o null. */

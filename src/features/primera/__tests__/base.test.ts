@@ -63,7 +63,7 @@ describe('base de datos: lo que viene de afuera', () => {
         const b = raw(q); b.edits[0].group = 'sel'; b.edits[0].extra = 1; b.edits[0].squad[0].extra = 1; b.otra = 1;
         const r = leerBase(JSON.stringify(b)); assert.ok(r.ok); assert.equal(JSON.stringify(r.base).includes('extra'), false); assert.equal(r.base.edits[0].group, originalClub('rugby', b.edits[0].id)!.group);
     });
-    it('tiene un tope de clubes', () => { const teams = Array.from({ length: 121 }, (_, i) => ({ ...own('rugby', `propio-${i}`, `C ${i}`), squad: undefined })); assert.match(bad(raw({ ...empty, teams })), /no reconoce|hasta/); });
+    it('tiene un tope de clubes', () => { const teams = Array.from({ length: 301 }, (_, i) => ({ ...own('rugby', `propio-${i}`, `C ${i}`), squad: undefined })); assert.match(bad(raw({ ...empty, teams })), /no reconoce|hasta/); });
 });
 
 describe('base de datos: poner y sacar', () => {
