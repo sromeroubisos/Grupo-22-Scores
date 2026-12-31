@@ -40,7 +40,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Simular', 'El resultado sale de la diferencia de nivel, el cansancio y la suerte. La táctica no cuenta.'],
     ],
     club: () => [
-        ['Los créditos', `Entran por partido: más si ganás y si sos local. Por debajo de Normal se paga menos y por encima, más: de ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos en Fácil a ${Math.round((DIFFICULTY_PAY.extremo - 1) * 100)}% más en Extremo. Son del juego: no se compran con plata.`],
+        ['La plata', `En el Modo carrera se maneja en dólares; en Mi Club, en créditos. Entra por partido: más si ganás y si sos local. Por debajo de Normal se paga menos y por encima, más: de ${Math.round((1 - DIFFICULTY_PAY.facil) * 100)}% menos en Fácil a ${Math.round((DIFFICULTY_PAY.extremo - 1) * 100)}% más en Extremo. Es del juego: no se compra.`],
         ['Los sueldos', 'Se pagan en cada partido. Un plantel mejor que el de los rivales cuesta más, hasta un tope. El que está en la reserva cobra la cuarta parte.'],
         ['Las obras', 'Lo que cuestan las obras y las instalaciones sube con la división. En Inicio ves cuál es el próximo paso y cuánto te falta.'],
         ['Entrenar', 'Cada partido deja puntos. Tocá dos veces a un jugador y subile lo que quieras, hasta su techo.'],
@@ -50,7 +50,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['Los planteles de abajo', `Cada división tiene treinta jugadores. Desde los ${RISE_AGE} podés subir a cualquiera, hasta ${SUBEN} por año sin ficha. A un suplente lo bajás a la Intermedia desde su ficha, y vuelve cuando quieras. Si activás que suban y bajen solos, sube uno y baja uno por fecha, como mucho. La selección juvenil se lleva a los mejores por dos fechas.`],
         ['El club amateur', 'En una liga amateur nadie se ficha: cada tres partidos se acercan tres y sumás a uno. Suben más juveniles, el que vino a estudiar puede volverse y el que casi no juega deja de venir. En los ajustes elegís si tu club es amateur o profesional.'],
         ['El mercado', `En Modo carrera, hasta ${MAX_SIGN} fichajes por temporada. Los nombres cambian cada tres fechas y son del nivel de tu división. En Mi Club se ficha con sobres y traspasos.`],
-        ['Instalaciones', 'El estadio da créditos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
+        ['Instalaciones', 'El estadio da ingresos. El centro, puntos de entrenamiento. Juveniles, mejores pibes. El cuerpo médico recupera la energía y acorta las lesiones.'],
         ['El estadio', 'En Mi Club, cada división pide que entre cierta cantidad de gente. El primer año es de gracia. Si al siguiente no llegás, jugás de local en una cancha prestada y no entra recaudación. Los tamaños más grandes se habilitan al subir de división.'],
         ['La dirigencia', 'Solo en Modo carrera: en Mi Club el dueño sos vos. Pone objetivos. Si los cumplís, suma presupuesto. Si no, recorta. Si guardás demasiada plata, al cerrar el año usa una parte de lo que sobra.'],
         ['El manager', 'En Modo carrera elegís cuánto te exige la jefatura. Pide según el nivel de tu plantel en la liga: al más flojo, no descender. Si cumplís, te llaman clubes mejores. Un club profesional te advierte durante el año y te puede despedir a mitad de temporada. Uno amateur te evalúa a fin de año. Si te despiden, te llama uno bastante más chico. Con la exigencia tranquila no hay despidos.'],

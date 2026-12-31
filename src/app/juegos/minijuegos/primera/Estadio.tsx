@@ -152,14 +152,14 @@ export default function Estadio({ sport, name, kit, level, ground, fixed, parts,
                 <div><h3>{part.label}</h3><Pips p={part} /></div>
                 <p aria-live="polite">{soon ? `Así queda: ${part.next}` : <>{part.hint}{part.next && !!part.days && ` Sigue: ${part.next.toLowerCase()}, ${part.days} fechas.`}</>}</p>
                 <div>{part.next && !part.busy && <button type="button" aria-pressed={soon} onClick={() => setGlance({ id: part.id, next: !soon })}>{soon ? 'Ver cómo está' : 'Ver cómo queda'}</button>}
-                    <button type="button" data-go disabled={!!part.why} onClick={() => { part.start(); setGlance({ id: part.id, next: false }); }}>{part.why ?? (part.days ? `Empezar por ${part.cost}` : `Mejorar por ${part.cost}`)}</button></div>
+                    <button type="button" data-go disabled={!!part.why} onClick={() => { part.start(); setGlance({ id: part.id, next: false }); }}>{part.why ?? (part.days ? `Empezar por ${part.cost} créditos` : `Mejorar por ${part.cost} créditos`)}</button></div>
             </section>}
         </div>
         {tour && onTop(<Tour sport={sport} name={name} kit={kit} ground={built} parts={parts} from={part?.id ?? 'todo'} onClose={() => setTour(false)} />)}
         <div className={e.side}>
             {rule && <section className={e.rule} data-ok={rule.ok || undefined} aria-label="Capacidad que pide tu división"><h3>{rule.title}</h3><p>{rule.text}</p>{rule.next && <p>{rule.next}</p>}</section>}
             {parts && <div className={e.parts} role="group" aria-label="Elegí qué mejorar"><h3>Elegí qué mejorar</h3>{parts.map((q) => <button key={q.id} type="button" aria-pressed={part?.id === q.id} data-locked={q.locked || undefined} onClick={() => setGlance(part?.id === q.id ? null : { id: q.id, next: false })}><b>{q.label}</b><Pips p={q} />{q.locked && <Lock />}</button>)}</div>}
-            <dl className={e.facts}>{credits !== undefined && <div data-wide><dt>Créditos</dt><dd>{credits}</dd></div>}<div><dt>Capacidad</dt><dd>{people(capacity(big, shown.more))}</dd></div><div><dt>Van por partido</dt><dd>{people(gate(big, shown.more, soon && part!.at === 'luces' ? Math.min(0.97, fill + 0.02) : fill))}</dd></div>{!parts && <><div><dt>La cancha</dt><dd data-word>{TURFS[big - 1]}</dd></div><div><dt>Luces</dt><dd data-word>{LIGHTS[big - 1]}</dd></div></>}</dl>
+            <dl className={e.facts}>{credits !== undefined && <div data-wide><dt>Caja</dt><dd>{`${credits} créditos`}</dd></div>}<div><dt>Capacidad</dt><dd>{people(capacity(big, shown.more))}</dd></div><div><dt>Van por partido</dt><dd>{people(gate(big, shown.more, soon && part!.at === 'luces' ? Math.min(0.97, fill + 0.02) : fill))}</dd></div>{!parts && <><div><dt>La cancha</dt><dd data-word>{TURFS[big - 1]}</dd></div><div><dt>Luces</dt><dd data-word>{LIGHTS[big - 1]}</dd></div></>}</dl>
             <label>Nombre del estadio<input value={ground?.name ?? ''} maxLength={28} placeholder={`Estadio de ${name}`} onChange={(q) => put({ name: q.target.value })} /></label>
             {!fixed && <Stepper label="Tamaño" value={String(size)} onChange={(v) => put({ size: Number(v) })} options={SIZES.map((label, i) => ({ id: String(i + 1), label }))} />}
             <Stepper label="Gente" value={who} onChange={(v) => setWho(v as Crowd)} options={CROWDS} />

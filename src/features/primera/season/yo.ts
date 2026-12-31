@@ -13,7 +13,6 @@ import { isAmateur } from '../data/scale.ts';
 import type { Planilla } from '../match/core.ts';
 import { divisionsOf, lift } from './inferiores.ts';
 import { fixture, quick, table, type Result, type Row } from './league.ts';
-import { piso } from './clima.ts';
 import { HECHOS } from './scorers.ts';
 import { jugarVeco, vaAlVeco, zonasVeco, type Veco } from './veco.ts';
 import { M20, M20_TEAMS, youthLevel, youthSquad } from './m20.ts';
@@ -250,10 +249,14 @@ function entrena(n: Yo, u: Ultimo) {
 /* ---------- después del partido ---------- */
 /** Lo que suma o resta cada cosa que hace. */
 export const VALE = { tackles: 0.15, metros: 0.018, quiebres: 0.28, robos: 0.5, pases: 0.03, errados: -0.16, perdidas: -0.35, penales: -0.35, enseguida: -0.12, try: 0.8, meta: 0.3, asistencias: 0.7, erradas: -0.12 };
+/** Dos tries, o los pases de dos, ya son un buen partido aunque lo demás haya salido flojo: de ahí no baja. Con uno solo no hay piso. */
+const piso = (tantos: number, asistencias = 0, erradas = 0) => (tantos + asistencias >= 2 ? Math.min(9, 5.6 + 0.75 * (tantos + asistencias)) - 0.2 * erradas : 1);
+/** Del 8 para arriba cada décima cuesta más: un 9 es un partidazo. */
+const freno = (v: number) => (v > 8 ? 8 + (v - 8) * 0.6 : v);
 /** El puntaje de lo que hizo. Se mira por lo que jugó: el que entró veinte minutos no tiene que hacer lo mismo que un titular. */
 export function notaDe(q: Planilla, mins: number, tries: number, pts: number, gano: boolean, /** Las veces que lo bajaron donde la recibió, los objetivos que cumplió y lo que dura el partido. */ { enseguida = 0, metas = 0, seg = SEIS }: { enseguida?: number; metas?: number; seg?: number } = {}): number {
     const v = VALE, erradas = (q.tiros ?? 0) - (q.palos ?? 0), suma = Math.min(q.tackles, 11) * v.tackles + q.metros * v.metros + q.quiebres * v.quiebres + q.robos * v.robos + q.pases * v.pases + tries * v.try + Math.max(0, pts - tries * 5) * 0.09 + (q.asistencias ?? 0) * v.asistencias + erradas * v.erradas + q.errados * v.errados + q.perdidas * v.perdidas + q.penales * v.penales + Math.min(enseguida, 6) * v.enseguida;
-    return Math.round(clamp(Math.max(piso(tries, q.asistencias, erradas), 4.5 + suma / (clamp(mins * 1.1, 0.45, 1) * largo(seg))) + metas * v.meta + (gano ? 0.4 : 0), 1, 10) * 10) / 10;
+    return Math.round(clamp(freno(Math.max(piso(tries, q.asistencias, erradas), 4.5 + suma / (clamp(mins * 1.1, 0.45, 1) * largo(seg))) + metas * v.meta + (gano ? 0.4 : 0)), 1, 10) * 10) / 10;
 }
 /** Lo que lleva hecho en el partido que se está jugando. */
 export interface Lleva { q: Planilla; tries: number; pts: number; enseguida: number }

@@ -5,7 +5,7 @@
 import { between, goalOf, type Pace } from './adapt.ts';
 import { createRng, hashSeed, type Rng } from '../../career/engine/random.ts';
 import { anotada, AVISO, espera, type Habito } from './lectura.ts';
-import { puntaje } from '../season/clima.ts';
+import { base, notaEn, type Hizo } from '../season/notas.ts';
 import { nameOf, clamp, juegaDe, ovrAt, slotsOf, type MatchTeam, type Player, type Pos, type Slot, type Sport } from '../data/model.ts';
 
 export const DT = 1 / 60;
@@ -289,11 +289,20 @@ export abstract class Match {
     subsLeft(t: Side) { return this.sport === 'rugby' ? (this.bodies.length < 20 ? 5 : 8) - this.subs[t] : 99; }
     /** El puntaje que lleva en este partido, o null si todavía no jugó lo suficiente para juzgarlo. */
     notaDe(p: Player): number | null {
-        const l = this.scores.filter((q) => q.pid === p.id && !q.kind.startsWith('Try penal'));
-        return this.planilla[p.id] ? puntaje(this.sport, p, this.planilla[p.id], (this.onField.get(p.id) ?? 0) / Math.max(1, this.whole), this.sport === 'hockey' ? l.length : l.filter((q) => q.kind === 'Try').length, l.reduce((v, q) => v + q.points, 0), this.opt.seconds) : null;
+        const l = this.hicieron(), h = l.find((q) => q.id === p.id); return h ? notaEn(this.sport, h, l, this.score, this.opt.seconds) : null;
     }
+    /** El de todos los que jugaron lo suficiente, por id. */
+    notas(): Record<string, number> { const l = this.hicieron(); return Object.fromEntries(l.flatMap((h) => { const v = notaEn(this.sport, h, l, this.score, this.opt.seconds); return v === null ? [] : [[h.id, v] as const]; })); }
+    /** Lo que hizo cada uno de los dos equipos, para compararlos. */
+    private hicieron(): Hizo[] {
+        const n = new Map<string, [number, number]>();
+        for (const q of this.scores) { if (q.kind.startsWith('Try penal')) continue; const v = n.get(q.pid) ?? [0, 0]; if (this.sport === 'hockey' || q.kind === 'Try') v[0]++; else v[1] += q.points; n.set(q.pid, v); }
+        return ([0, 1] as const).flatMap((side) => this.teams[side].players.flatMap((p): Hizo[] => { const s = this.onField.get(p.id) ?? 0, v = n.get(p.id); return s > 0 ? [{ id: p.id, side, pos: p.pos, mins: s / Math.max(1, this.whole), q: this.planilla[p.id], n: v?.[0] ?? 0, pie: v?.[1] ?? 0 }] : []; }));
+    }
+    /** Cuánto mejor o peor que lo que le toca viene jugando, sin contar cómo va el partido. */
+    private viene(p: Player) { const v = this.notaDe(p); if (v === null) return 0; const l = this.hicieron(), side = l.find((h) => h.id === p.id)?.side; return side === undefined ? 0 : v - base(this.sport, l, this.score, side); }
     /** Lo que da ahora en ese puesto: lo que es, menos el cansancio, más o menos cómo viene jugando. Con eso se decide quién sale: el que la está rompiendo se queda aunque esté cansado, y el que viene mal sale aunque no lo esté. */
-    private rinde(p: Player, pos: Pos) { return ovrAt(p, pos) - (1 - this.fuelOf(p)) * 24 + clamp((this.notaDe(p) ?? 6) - 6, -2.5, 3.5) * 3; }
+    private rinde(p: Player, pos: Pos) { return ovrAt(p, pos) - (1 - this.fuelOf(p)) * 24 + clamp(this.viene(p) * 2, -2.5, 3.5) * 3; }
     /** El del banco que más mejora el lugar de `b`, y cuánto. Primero los de su puesto; si no hay, uno que también juegue de eso. */
     private relevoDe(b: Body, bench: (Player | undefined)[], used: Set<number>): { k: number; gana: number } | null {
         const was = this.rinde(b.p, b.pos); let out: { k: number; gana: number } | null = null;
@@ -309,7 +318,7 @@ export abstract class Match {
     /** Los cambios que convienen ahora: sale el que menos está dando, por cansado o porque viene mal, y entra uno de su puesto que da más. En rugby, primero la primera línea. */
     advice(t: Side, max = 3): Change[] {
         const S = this.bodies.length / 2, bench = this.benchOf(t), used = new Set<number>(), out: Change[] = [], front = (b: Body) => Number(S > 11 && (b.pos === 'PI' || b.pos === 'HO'));
-        const l = this.squad(t).filter((b) => b.pos !== 'AR' && (this.fuelOf(b.p) < 0.74 || (this.notaDe(b.p) ?? 6) < 4.5)).map((b) => ({ b, gana: this.relevoDe(b, bench, used)?.gana ?? 0 })).filter((q) => q.gana > 0).sort((a, b) => front(b.b) - front(a.b) || b.gana - a.gana || a.b.i - b.b.i);
+        const l = this.squad(t).filter((b) => b.pos !== 'AR' && (this.fuelOf(b.p) < 0.74 || this.viene(b.p) < -0.8)).map((b) => ({ b, gana: this.relevoDe(b, bench, used)?.gana ?? 0 })).filter((q) => q.gana > 0).sort((a, b) => front(b.b) - front(a.b) || b.gana - a.gana || a.b.i - b.b.i);
         for (const { b } of l) {
             if (out.length >= Math.min(max, this.subsLeft(t))) break;
             const q = this.relevoDe(b, bench, used); if (q) { used.add(q.k); out.push({ slot: b.slot, bench: S + q.k }); }
@@ -337,6 +346,7 @@ export abstract class Match {
         const pl = this.teams[t].players;
         if (this.subs[t] >= max || !pl[bench] || !this.canEnter(pl[bench]) || this.serving(t, slot)) return false;
         if (this.sport === 'rugby') this.gone.add(pl[slot].id);
+        if (this.dio?.de.id === pl[slot].id) this.dio = null;
         // El que entra viste su número de suplente; si ya había jugado, el que tenía.
         for (const [q, n] of [[pl[slot], slot + 1], [pl[bench], bench + 1]] as const) if (!this.dorsales.has(`${t}${q.id}`)) this.dorsales.set(`${t}${q.id}`, n);
         [pl[slot], pl[bench]] = [pl[bench], pl[slot]];

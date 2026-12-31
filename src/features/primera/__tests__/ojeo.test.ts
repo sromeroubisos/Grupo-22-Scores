@@ -52,7 +52,7 @@ test('ojeo: hasta cinco, y solo en el Modo carrera', () => {
     c = unfollow(c, eyeId(club, l[0])); assert.equal(eyeBlock(c, club), null);
     const m = mine(); assert.ok(eyeBlock(m, rivals(m)[0])); assert.equal(follow(m, rivals(m)[0], teamFor(m, rivals(m)[0]).players[0]), m);
 });
-test('ojeo: el precio llega por mail, se regatea una vez y al fichar se va de su club', () => {
+test('ojeo: el precio llega por mail, se regatea en el momento y al fichar se va de su club', () => {
     let priced = 0, no = 0, signed = 0;
     for (let seed = 1; seed <= 8; seed++) {
         let c: Career = { ...real(seed), credits: 1e6 }; const club = rivals(c)[seed % 5], l = teamFor(c, club).players.slice(0, 5);
@@ -61,7 +61,7 @@ test('ojeo: el precio llega por mail, se regatea una vez y al fichar se va de su
         const a = go(c, 1); assert.deepEqual(go(c, 1).eyes, a.eyes);
         for (let i = 0; i < 3; i++) { c = go(c, 1); for (const x of eyesOf(c)) if (x.q.no) no++; else if (x.q.ask) { priced++; assert.ok(x.q.ask >= 5 && x.q.ask % 5 === 0); } }
         const x = eyesOf(c).find((q) => q.q.ask && !q.q.w); if (!x) continue;
-        c = openMail(c, x.q.id); const low = regatear(c, x.q.id), after = eyesOf(go(low, 1)).find((q) => q.q.id === x.q.id)!.q; assert.ok(after.no || after.ask! <= x.q.ask!); assert.equal(regatear(go(low, 1), x.q.id).eyes!.find((q) => q.id === x.q.id)!.w, undefined);
+        c = openMail(c, x.q.id); const low = regatear(c, x.q.id, Math.round(x.q.ask! * 0.85)), after = eyesOf(low).find((q) => q.q.id === x.q.id)!.q; assert.ok(after.no || after.ask! <= x.q.ask!); assert.deepEqual(regatear(c, x.q.id, Math.round(x.q.ask! * 0.85)), low); assert.equal(regatear(c, x.q.id, x.q.ask!), c);
         if (signBlock(c, x.q)) continue;
         const n = c.squad.length, d = fichar(c, x.q.id); signed++;
         assert.equal(d.squad.length, n + 1); assert.equal(d.credits, c.credits - x.q.ask!); assert.equal(d.signed, c.signed + 1); assert.ok(!teamFor(d, club).players.some((p) => p.first === x.p.first && p.last === x.p.last)); assert.ok(d.files[d.squad.at(-1)!.id]); assert.equal(fichar(d, x.q.id), d);

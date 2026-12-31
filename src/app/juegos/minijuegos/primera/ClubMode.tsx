@@ -9,7 +9,7 @@ import type { Side } from '@/features/primera/match/core';
 import { bajar, bajarBlock, deCasa,
     invented, sortearNombres, alinear, advance, commonWith, conContrato, interName, cupName, devClubs, homeName, askText, autoLineup, begin, buy, canChoose, cheer, clubOf, derbyOf, dropZone, expiring, divisionName, FACILITIES, hasMarket, staffIn, FORFEIT, forfeit, levelOf, localName, MAX_LEVEL, MAX_SIGN, ME, moves, hasPlayoffs, titleCut, renamePlayer, HOW_MANY, extraName, newCareer, nextMatch, others, price, rounds, stamina, SPONSOR_DAYS, saleValue, sell, leaveBlock, letGo, founder, sellBlock, squadMax, setTactics,
     setPago, decide, hire, purse, sign, simulateMine, cuenta, estudio, standings, conferences, startWork, swap, teamFor, dayTeam, lent, train, trainStep, upgrade, upgradeBlock, upgradeCost, lentOut, seatsAsked, seatsOf, seatsShort, yearOf, bills, nextStep, packable, salaryOf, takings, workBlock, type Career, type Played, contiName, porMundial, zonasMundial, cuposOf, groundOf, placesOf, WORLD_CUP, amateurs, facing, handicapped, hasPar, onPitch, parBlock, setPar, shownIn, canEven, toEven, closedYear, heard, reopenTurn, seeTurn, titleBracket, turnOf, ascCut, groupZones, isReg, leagueName, setZona, spared, mixOf, mixName, bajanHoy, lados, subeDe, siguenEn, ORDINAL, upByKo, whoEnters, guardarCarta
-, leagueOf } from '@/features/primera/season/club';
+, leagueOf, maxYears, ofrecer, tratoDe } from '@/features/primera/season/club';
 import { chances, DILEMMAS, effectText, fansWord, MAX_STAFF, SCOUTED, sponsorText, STAFF, staffPay, VOICE, wageText, type Role } from '@/features/primera/season/office';
 import { PARTNER } from '@/features/primera/season/continental';
 import { miosOn, mioNow, openMio, propiosDe, sealMios } from '@/features/primera/season/campeonatos';
@@ -109,6 +109,8 @@ import Scorers from './Scorers';
 import Defensa from './Defensa';
 import Jugadas from './Jugadas';
 import Comparar from './Comparar';
+import { enDolares } from './idioma/moneda';
+import Negociar from './Negociar';
 import Mejoras from './Mejoras';
 import { Numeros, Solapas } from './Numeros';
 import Puesto from './Puesto';
@@ -136,7 +138,7 @@ const SUB: Partial<Record<Tab, string>> = { plantel: 'Primera', inferiores: 'Inf
 
 type Props = { /** La sección con la que abre. */ abre?: Tab; /** Entra derecho al regalo de Navidad, si está sin abrir. */ regalo?: boolean; /** Con un club del catálogo en lugar de uno fundado. */ real?: boolean; /** Lo armado a mano: equipos y divisiones. */ taller: Taller; sport: Sport; career: Career | null; prefs: Prefs; onChange: (c: Career | null) => void; onPrefs: (p: Prefs) => void; onBack: () => void };
 /** Mi Club y el Modo carrera. En una liga amateur con handicap, las valoraciones se muestran en la escala mundial. */
-export default function ClubMode(p: Props) { return <Escala local={!!p.career && amateurs(p.career)}><Hub {...p} /></Escala>; }
+export default function ClubMode(p: Props) { enDolares(!!p.career && !p.career.ut); return <Escala local={!!p.career && amateurs(p.career)}><Hub {...p} /></Escala>; }
 function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPrefs, onBack, regalo }: Props) {
     const [tab, setTab] = useState<Tab>(abre ?? 'inicio'), [playing, setPlaying] = useState<'juega' | 'dirige' | null>(null), [setup, setSetup] = useState(false), [said, setSaid] = useState<string | null>(null), [draft, setDraft] = useState(false), [seven, setSeven] = useState(false), [icons, setIcons] = useState(false), [mio, setMioAt] = useState<string | null>(null), [aparte, setAparte] = useState<Aparte | null>(regalo ? 'regalo' : null), [hoy] = useState(today);
     /** Lo que pasó al simular desde el calendario, y cuándo fue: un segundo toque apurado no juega otra fecha. */
@@ -173,7 +175,7 @@ function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPre
             const goals: Record<string, number> = {};
             for (const g of r.scores) if (g.team === side && (sport === 'hockey' || g.kind.startsWith('Try'))) goals[g.pid] = (goals[g.pid] ?? 0) + 1;
             const ids = [...new Set([...starters, ...Object.keys(r.mins ?? {}).filter((id) => c.squad.some((p) => p.id === id)), ...r.players[side].slice(0, STARTERS[sport]).map((p) => p.id)])];
-            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, planilla: r.planilla, seg: prefs.seconds, /* Dirigir paga como un partido normal y no suma al desafío de la semana. */ ...(playing === 'dirige' ? { difficulty: 'normal' as const } : { difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined }), ...(r.cut ? { cut: true } : {}) };
+            const played: Played = { result: toResult(sport, next.h, next.a, r, next.knockout), ids, goals, injured: r.injured, bans: r.bans, mins: r.mins, planilla: r.planilla, notas: r.notas, seg: prefs.seconds, /* Dirigir paga como un partido normal y no suma al desafío de la semana. */ ...(playing === 'dirige' ? { difficulty: 'normal' as const } : { difficulty: prefs.difficulty, week: weekOf(today()) ?? undefined }), ...(r.cut ? { cut: true } : {}) };
             setPlaying(null); setTab('inicio'); after(played, c);
         };
         const { home, away, see } = onPitch(c, next.h, next.a), banco = playing === 'dirige';
@@ -221,7 +223,7 @@ function Hub({ abre, real = false, taller, sport, career, prefs, onChange, onPre
         <header className={k.hubBar}>
             <button type="button" className={s.back} onClick={onBack}>Volver</button>
             <Shield name={c.you.name} kit={c.you.kit} size={42} /><h2>{c.you.name}<small>{leagueName(c)} · Temporada {c.season}</small></h2>
-            <dl className={s.purse}><div><dt>Valoración</dt><dd>{shownIn(c)(levelOf(c, ME))}</dd></div><div><dt>Créditos</dt><dd>{c.credits}</dd></div></dl>
+            <dl className={s.purse}><div><dt>Valoración</dt><dd>{shownIn(c)(levelOf(c, ME))}</dd></div><div><dt>{c.ut ? 'Créditos' : 'Caja'}</dt><dd>{c.ut ? c.credits : `${c.credits} créditos`}</dd></div></dl>
             <button type="button" className={k.gear} aria-label="Ajustes del club" onClick={() => setSetup(true)}><Icon name="ajustes" /></button>
         </header>
         <Rail label="Secciones del club" value={part.id} onChange={(id) => setTab(tabs(PARTS.find((q) => q.id === id)!.tabs)[0])} items={PARTS.map((q) => ({ id: q.id, label: q.id === 'fichajes' && c.am ? 'Sumar' : q.label, icon: q.icon, badge: q.id === 'inicio' ? wait : q.id === 'plantel' ? (c.closed ? expiring(c).length : 0) : q.id === 'fichajes' ? packs : 0 }))} />
@@ -399,7 +401,7 @@ function Home({ hoy, onAparte, onDraft, extras, onTeam, c, said, onSay, onSim, o
         {open === 'jefa' && <Presentacion c={c} onChange={onChange} onClose={close} />}
         {open === 'llaman' && <Ofertas c={c} onChange={(q) => { onSay(null); onChange(q); }} onClose={close} />}
         {open === 'ask' && <Sheet title="Para decidir" onClose={close}><Dilemma c={c} onChange={(q) => { onSay(q.news[0]); onChange(q); close(); }} /></Sheet>}
-        {open === 'bid' && <Sheet title="Una oferta" onClose={close}><BidCard c={c} onChange={(q) => { onChange(q); close(); }} /></Sheet>}
+        {open === 'bid' && <Sheet title="Una oferta" onClose={close}><BidCard c={c} onMesa={onChange} onChange={(q) => { onChange(q); close(); }} /></Sheet>}
         {open === 'sponsor' && <Sheet title="Elegí patrocinador" onClose={close}><ul className={k.offers}>{c.offers.map((o, i) => <li key={o.name}><div><strong>{o.name}</strong><small>{sponsorText(o)}</small></div><button type="button" className={s.alt} aria-label={`Firmar con ${o.name}`} onClick={() => { onChange(sign(c, i)); close(); }}>Firmar</button></li>)}</ul></Sheet>}
         {open === 'bye' && <Sheet title="La despedida" onClose={close}><Farewell c={c} onChange={(q) => { onChange(q); close(); }} /></Sheet>}
         {sure && <Confirm danger title={`Se ${due === 1 ? 'va un jugador' : `van ${due} jugadores`}`} text="No renovaron el contrato. Si empezás la temporada, los perdés gratis." yes={`Dejar ir a ${due} y empezar`} no="Volver a renovar" onClose={() => setSure(false)} onYes={() => { setSure(false); onSay(null); onChange(pasarDeAnio(sealMios(sealNational(c)))); }} />}
@@ -468,7 +470,7 @@ function Dilemma({ c, onChange }: { c: Career; onChange: (c: Career) => void }) 
     const d = DILEMMAS.find((q) => q.id === c.ask?.id), w = purse(c);
     if (!d || c.closed) return null;
     return <article className={k.offer} data-prensa={d.by === 'prensa' || undefined}>{d.by === 'prensa' && <header className={k.sala}><b>{VOICE.prensa}</b>{Array.from({ length: 14 }, (_, i) => <i key={i} aria-hidden="true"><Shield name={c.you.name} kit={c.you.kit} size={24} /></i>)}</header>}{d.by && d.by !== 'prensa' && <small>{VOICE[d.by]}</small>}<h3>{d.title}</h3><p className={s.lead}>{askText(c, d.text)}</p>
-        <div className={s.actions}>{d.options.map((o, i) => <button key={o.label} type="button" className={s.alt} disabled={!canChoose(c, i)} onClick={() => onChange(decide(c, i))}><strong>{askText(c, o.label)}</strong><small>{askText(c, o.hint)}</small>{canChoose(c, i) ? o.out.map((q, k) => <small key={k}><b>{o.out.length > 1 && `${chances(o)[k]}%: `}{effectText(q.fx, w)}</b></small>) : <small><b>No te alcanzan los créditos.</b></small>}</button>)}</div>
+        <div className={s.actions}>{d.options.map((o, i) => <button key={o.label} type="button" className={s.alt} disabled={!canChoose(c, i)} onClick={() => onChange(decide(c, i))}><strong>{askText(c, o.label)}</strong><small>{askText(c, o.hint)}</small>{canChoose(c, i) ? o.out.map((q, k) => <small key={k}><b>{o.out.length > 1 && `${chances(o)[k]}%: `}{effectText(c.ut ? { ...q.fx, trust: undefined } : q.fx, w)}</b></small>) : <small><b>No te alcanza.</b></small>}</button>)}</div>
     </article>;
 }
 /* ---------- plantel ---------- */
@@ -510,9 +512,9 @@ function Squad({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
                 <button type="button" disabled={!t.ok} onClick={() => onChange(train(c, p.id, q))} aria-label={`Entrenar ${skillLabel(c.sport, p.pos, q)}: cuesta ${t.cost}`}>+{up || '½'}<small>{t.cost} pts</small></button></li>; })}</ul>
                 <p className={s.note}>{ovr(p) >= p.pot ? `Está en su techo. Quedan ${c.points} puntos, que solo sirven para lo que menos pesa en su puesto.` : `Tenés ${c.points} puntos de entrenamiento.`}</p></>}</div>
         </div></Sheet>}
-        {p && selling && c.am && <Confirm danger title={`Dar el pase a ${nameOf(p)}`} text="Se va a jugar a otro club. No entran créditos." yes="Dar el pase" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
-        {p && selling && own && !c.am && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text={deCasa(p) ? 'Es de la casa: no se vende. Se va sin dejar créditos y no vuelve.' : 'Está desde que se fundó el club: no se vende. Se va sin dejar créditos y no vuelve.'} yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
-        {p && selling && !own && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id], !!c.ut)} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id], !!c.ut)}`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}
+        {p && selling && c.am && <Confirm danger title={`Dar el pase a ${nameOf(p)}`} text="Se va a jugar a otro club, gratis." yes="Dar el pase" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
+        {p && selling && own && !c.am && <Confirm danger title={`Dejar libre a ${nameOf(p)}`} text={deCasa(p) ? 'Es de la casa: no se vende. Se va gratis y no vuelve.' : 'Está desde que se fundó el club: no se vende. Se va gratis y no vuelve.'} yes="Dejar libre" no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(letGo(c, p.id)); clear(); }} />}
+        {p && selling && !own && <Confirm danger title={`Vender a ${nameOf(p)}`} text={`Entran ${saleValue(p, c.files[p.id], !!c.ut)} créditos y no vuelve.`} yes={`Vender por ${saleValue(p, c.files[p.id], !!c.ut)} créditos`} no="Dejarlo en el club" onClose={() => setSelling(false)} onYes={() => { onChange(sell(c, p.id)); clear(); }} />}
     </>;
 }
 
@@ -535,11 +537,12 @@ function Market({ c, onChange }: { c: Career; onChange: (c: Career) => void }) {
     const see = shownIn(c), best = (q: Player) => Math.max(0, ...c.squad.filter((x) => x.pos === q.pos).map(ovr));
     return <>
         <p className={k.top} role="status">{done || (full ? 'El plantel está completo.' : left <= 0 ? 'Ya usaste todos los fichajes del año.' : `Te ${left === 1 ? 'queda un fichaje' : `quedan ${left} fichajes`}. Hay nombres nuevos ${days === 1 ? 'en la próxima fecha' : `en ${days} fechas`}.`)}</p>
-        <ul className={k.shop}>{c.market.map((q) => { const by = ovr(q) - best(q), more = see(ovr(q)) - see(best(q)), cost = price(q); return <li key={q.id}><button type="button" onClick={() => setOn(q.id)}><b>{see(ovr(q))}</b><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age}</small></span><em data-ok={cost <= c.credits || undefined}>{cost}<small data-up={by > 0 || undefined}>{by <= 0 ? 'no mejora' : more > 0 ? `mejora ${more}` : 'mejora apenas'}</small></em></button></li>; })}</ul>
+        <ul className={k.shop}>{c.market.map((q) => { const by = ovr(q) - best(q), more = see(ovr(q)) - see(best(q)), cost = tratoDe(c, q).pide; return <li key={q.id}><button type="button" onClick={() => setOn(q.id)}><b>{see(ovr(q))}</b><span>{nameOf(q)}<small>{POS_LABEL[q.pos]} · {q.age}</small></span><em data-ok={cost <= c.credits || undefined}>{`${cost} créditos`}<small data-up={by > 0 || undefined}>{by <= 0 ? 'no mejora' : more > 0 ? `mejora ${more}` : 'mejora apenas'}</small></em></button></li>; })}</ul>
         {!c.market.length && <p className={s.empty}>No queda nadie en la lista.</p>}
-        {p && (() => { const cost = price(p), why = full ? 'Plantel completo' : left <= 0 ? 'Sin fichajes este año' : cost > c.credits ? `Faltan ${cost - c.credits} créditos` : null, b = best(p); return <Confirm title={nameOf(p)}
-            text={<>{POS_LABEL[p.pos]}, {p.age} años. Vale {see(ovr(p))} y puede llegar a {see(p.pot)}.{p.from && SCOUTED[c.sport][p.from] && ` ${SCOUTED[c.sport][p.from]}.`} {b ? `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${see(b)}.` : 'No tenés a nadie en ese puesto.'} {wageText(salaryOf(c, p))} <Comparar c={c} p={p} /></>}
-            yes={why ?? `Fichar por ${cost}`} off={!!why} no="Ahora no" onClose={() => setOn(null)} onYes={() => { onChange(buy(c, p.id)); setOn(null); setDone(`Fichaste a ${nameOf(p)} por ${cost}.`); }} />; })()}
+        {p && (() => { const b = best(p); return <Negociar title={nameOf(p)} lado="compra" t={tratoDe(c, p)} anios={maxYears(p)} creditos={c.credits} traba={full ? 'Plantel completo' : left <= 0 ? 'Sin fichajes este año' : null}
+            info={<>{POS_LABEL[p.pos]}, {p.age} años. Vale {see(ovr(p))} y puede llegar a {see(p.pot)}.{p.from && SCOUTED[c.sport][p.from] && ` ${SCOUTED[c.sport][p.from]}.`} {b ? `Tu mejor ${POS_LABEL[p.pos].toLowerCase()} vale ${see(b)}.` : 'No tenés a nadie en ese puesto.'} {wageText(salaryOf(c, p))} <Comparar c={c} p={p} /></>}
+            onProponer={(v) => { const n = ofrecer(c, p.id, v); onChange(n); if (!n.market.some((q) => q.id === p.id)) { setOn(null); setDone(`Cortaron la charla por ${nameOf(p)}.`); } }} onClose={() => setOn(null)}
+            onCerrar={(y) => { const n = buy(c, p.id, y); if (n === c) return; onChange(n); setOn(null); setDone(`Fichaste a ${nameOf(p)} por ${c.credits - n.credits} créditos.`); }} />; })()}
     </>;
 }
 
@@ -560,20 +563,20 @@ function partsOf(c: Career, onChange: (c: Career) => void): Built[] {
 }
 function FacilityCard({ c, f, onChange }: { c: Career; f: (typeof FACILITIES)[number]; onChange: (c: Career) => void }) {
     const lv = c.fac[f.id], cost = upgradeCost(lv, c, f.id), why = upgradeBlock(c, f.id);
-    return <li><strong>{f.label}</strong><Pips n={lv} of={MAX_LEVEL} label="Nivel" /><small>{(c.ut && f.ut) || f.hint}</small><button type="button" className={s.alt} disabled={!!why} onClick={() => onChange(upgrade(c, f.id))}>{why ?? `Mejorar por ${cost}`}</button></li>;
+    return <li><strong>{f.label}</strong><Pips n={lv} of={MAX_LEVEL} label="Nivel" /><small>{(c.ut && f.ut) || f.hint}</small><button type="button" className={s.alt} disabled={!!why} onClick={() => onChange(upgrade(c, f.id))}>{why ?? `Mejorar por ${cost} créditos`}</button></li>;
 }
 function Facilities({ c, part, onChange }: { c: Career; part: 'club' | 'tecnicos'; onChange: (c: Career) => void }) {
     const [out, setOut] = useState<Role | null>(null);
     if (part === 'club') return <>
         <ul className={k.cards} data-short>{FACILITIES.map((f) => <FacilityCard key={f.id} c={c} f={f} onChange={onChange} />)}</ul>
-        <p className={s.note}>{`Hinchada: ${fansWord(c.fans).toLowerCase()}, ${c.fans} de 100.`} {c.sponsor ? `Patrocina ${c.sponsor.name}: ${sponsorText(c.sponsor)}` : 'Sin patrocinador.'} {`Por partido entran unos ${takings(c)} créditos y se van ${bills(c)}.`}</p>
+        <p className={s.note}>{`Hinchada: ${fansWord(c.fans).toLowerCase()}, ${c.fans} de 100.`} {c.sponsor ? `Patrocina ${c.sponsor.name}: ${sponsorText(c.sponsor)}` : 'Sin patrocinador.'} {`Por partido entran unos ${takings(c)} créditos y se van ${bills(c)} créditos.`}</p>
     </>;
     const bye = STAFF.find((q) => q.id === out);
     return <>
         <p className={k.top}>No se compran: cobran por partido.</p>
         <ul className={k.cards}>{staffIn(c).map((q) => {
             const lv = c.staff[q.id], broke = c.credits < 0;
-            return <li key={q.id}><strong>{q.label}</strong><Pips n={lv} of={MAX_STAFF} label="Nivel" /><small>{q.hint}</small><div className={s.actions}><button type="button" className={s.alt} disabled={lv >= MAX_STAFF || broke} onClick={() => onChange(hire(c, q.id, lv + 1))}>{lv >= MAX_STAFF ? 'Es de los mejores' : broke ? 'El club debe créditos' : `${lv ? 'Traer uno mejor' : 'Contratar'}: ${staffPay(lv + 1, purse(c))}`}</button>{lv > 0 && <button type="button" className={s.alt} aria-label={`Despedir: ${q.label}`} onClick={() => setOut(q.id)}>Despedir</button>}</div></li>;
+            return <li key={q.id}><strong>{q.label}</strong><Pips n={lv} of={MAX_STAFF} label="Nivel" /><small>{q.hint}</small><div className={s.actions}><button type="button" className={s.alt} disabled={lv >= MAX_STAFF || broke} onClick={() => onChange(hire(c, q.id, lv + 1))}>{lv >= MAX_STAFF ? 'Es de los mejores' : broke ? 'El club tiene deudas' : `${lv ? 'Traer uno mejor' : 'Contratar'}: ${staffPay(lv + 1, purse(c))} créditos`}</button>{lv > 0 && <button type="button" className={s.alt} aria-label={`Despedir: ${q.label}`} onClick={() => setOut(q.id)}>Despedir</button>}</div></li>;
         })}</ul>
         {bye && <Confirm title="Despedir" text={`${bye.label}: deja de cobrar y se pierde su ayuda.`} yes="Despedir" onClose={() => setOut(null)} onYes={() => { onChange(hire(c, bye.id, 0)); setOut(null); }} />}
     </>;

@@ -26,6 +26,8 @@ const dejar = (l: Iterable<string>) => { for (const n of l) if (!exact.has(n) &&
 /** Los clubes cambiaron de nombre con el juego abierto: los nuevos también quedan como son. */
 export const sumarPropios = (l: Iterable<string>) => { if (sabe === 'es') return; memo.clear(); dejar(l); };
 
+/** Con qué se separan los miles en el idioma de la pantalla. */
+export const milesDe = () => L.miles;
 const up = (t: string) => t[0].toUpperCase() + t.slice(1), low = (t: string) => (L.minuscula ? t[0].toLowerCase() + t.slice(1) : t);
 
 function aprender(dic: Diccionario) {

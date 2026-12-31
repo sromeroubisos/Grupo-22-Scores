@@ -30,7 +30,7 @@ test('las obras y las instalaciones cuestan lo mismo en fechas de ingresos, en c
     }
     for (let lv = 1; lv < MAX_LEVEL; lv++) { assert.ok(upgradeCost(lv, top) > upgradeCost(lv, low)); if (lv > 1) assert.ok(upgradeCost(lv, low) > upgradeCost(lv - 1, low)); }
     const c = { ...low, credits: 5000 }, id = FACILITIES[1].id; assert.equal(upgrade(c, id).credits, 5000 - upgradeCost(c.fac[id], c)); assert.equal(startWork(c, 'cesped').credits, 5000 - workCost('cesped', 0, purse(c)));
-    assert.equal(upgradeBlock({ ...c, credits: upgradeCost(1, c) }, id), null); assert.match(upgradeBlock({ ...c, credits: upgradeCost(1, c) - 1 }, id)!, /^Faltan 1$/); assert.match(workBlock({ ...c, credits: workCost('cesped', 0, purse(c)) - 7 }, 'cesped')!, /^Faltan 7$/);
+    assert.equal(upgradeBlock({ ...c, credits: upgradeCost(1, c) }, id), null); assert.match(upgradeBlock({ ...c, credits: upgradeCost(1, c) - 1 }, id)!, /^Faltan 1 créditos$/); assert.match(workBlock({ ...c, credits: workCost('cesped', 0, purse(c)) - 7 }, 'cesped')!, /^Faltan 7$/);
 });
 test('los sueldos tienen un tope: ni con un plantel de figuras se funde el club', () => {
     for (const sport of both) {

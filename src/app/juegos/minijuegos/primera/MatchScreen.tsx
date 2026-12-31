@@ -65,7 +65,7 @@ import CambiarTeclas from './CambiarTeclas';
 import { alDia, laTecla, mapaDe, misTeclas } from './teclas';
 import s from './match.module.css';
 
-export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Las veces que bajaron a cada uno donde la recibió, por id. */ enseguida?: Record<string, number>; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** Lo que faltaba se simuló. */ cut?: boolean }
+export interface MatchResult { score: [number, number]; scores: Score[]; stats: [Stats, Stats]; winner: Side | -1; players: [MatchTeam['players'], MatchTeam['players']]; /** Las veces que bajaron a cada uno donde la recibió, por id. */ enseguida?: Record<string, number>; /** Los que se lastimaron jugando, por id. */ injured: string[]; /** Fechas de suspensión que dejan las rojas, por id. */ bans: Record<string, number>; /** Qué parte del partido jugó cada uno, por id. */ mins?: Record<string, number>; /** Lo que hizo cada uno, por id. */ planilla?: Record<string, Planilla>; /** El puntaje de cada uno, por id. */ notas?: Record<string, number>; /** Lo que faltaba se simuló. */ cut?: boolean }
 /** Cómo terminó un partido empezado: el marcador, a los cuántos segundos de juego se consiguió por primera vez (-1 si nunca) y cuántos se sostuvo. */
 export interface Late { score: [number, number]; first: number; held: number }
 export interface MatchProps {
@@ -887,7 +887,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const elGesto = GESTOS[sport].find((q) => q.id === gesto);
     const finish = useCallback(() => {
         const m = match.current!; cerrado.current = true; if (donde) void borrar(donde);
-        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, enseguida: m.enseguida, cut: cut.current });
+        onEnd({ score: [...m.score], scores: m.scores, stats: m.stats, winner: m.winner(), players: [m.teams[0].players, m.teams[1].players], injured: [...m.injured], bans: Object.fromEntries(m.bans), mins: m.minutes(), planilla: m.planilla, notas: m.notas(), enseguida: m.enseguida, cut: cut.current });
     }, [onEnd, donde]);
 
     const closeHelp = () => { try { localStorage.setItem(helpKey(sport), '1'); } catch { /* se vuelve a mostrar */ } sound.current?.start(); setMenu(first ? 'none' : 'pause'); setFirst(false); setTable(false); };

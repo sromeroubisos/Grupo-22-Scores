@@ -1,13 +1,13 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2026-12-31-b', KEY = 'g22-primera-novedades';
+const EDICION = '2026-12-31-c', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
     { titulo: 'Objetivos de la semana', texto: 'Tres por semana en Mi Club. Cada uno te deja una mejora.' },
     { titulo: 'Comparar', texto: 'Mirá a dos jugadores lado a lado antes de fichar o cambiar.' },
-    { titulo: 'Puntuaciones', texto: 'Al terminar el partido, mirá cuánto sacó cada uno.' },
-    { titulo: 'Mi Club sin contratos', texto: 'Cada sobre trae una mejora y vos elegís a quién ponérsela.' },
-    { titulo: 'Hasta tres puestos', texto: 'Enseñale a un jugador a jugar de otra cosa.' },
+    { titulo: 'Puntuaciones', texto: 'Más parejas: cuentan el puesto, los compañeros, el rival y el resultado.' },
+    { titulo: 'Negociar', texto: 'En el Modo carrera, pedí más por los tuyos y ofrecé menos por los de otros.' },
+    { titulo: 'Dólares', texto: 'El Modo carrera ahora se maneja con plata, no con créditos.' },
     { titulo: 'Tu jugador', texto: 'Elegí qué entrena y sumá gente que lo ayude.', solo: 'rugby' },
 ];
 export const novedades = (sport: Sport) => LISTA.filter((q) => !q.solo || q.solo === sport);

@@ -1,0 +1,10 @@
+/* La mesa de negociación: entra entera en el celular acostado. */
+.dice { margin: 0 0 6px; font-size: 17px; } .dice b { font-size: 24px; font-weight: 900; }
+.info { margin: 0 0 10px; font-size: 15px; line-height: 1.35; }
+.mesa { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 10px; }
+.mesa > button { min-height: 48px; } .mesa > button:not([class]) { font-size: 26px; font-weight: 900; line-height: 1; color: inherit; background: var(--card); border: 0; border-radius: 10px; } .mesa > button:not([class]):disabled { opacity: .4; }
+.mesa strong { font-size: 22px; font-weight: 900; text-align: center; white-space: nowrap; }
+.anios { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
+.anios button { min-height: 44px; font-size: 15px; font-weight: 700; color: inherit; background: var(--card); border: 0; border-radius: 10px; } .anios button[aria-checked='true'] { background: #ffe14d; color: #14201b; }
+.fin { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; } .fin button { min-height: 52px; }
+.nota { margin: 8px 0 0; font-size: 14px; }

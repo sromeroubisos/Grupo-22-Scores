@@ -19,7 +19,7 @@ export const staffPay = (lv: number, purse: number) => Math.round(purse * [0, 0.
 export const staffCost = (s: Record<Role, number>, purse: number) => STAFF.reduce((v, r) => v + staffPay(s[r.id], purse), 0);
 
 /** El sueldo de un jugador, para verlo antes de ficharlo. */
-export const wageText = (w: { plays: number; rests: number }) => `Cobra ${w.plays} por partido y ${w.rests} en la reserva.`;
+export const wageText = (w: { plays: number; rests: number }) => `Cobra ${w.plays} créditos por partido y ${w.rests} créditos en la reserva.`;
 
 /** De dónde trae gente el ojeador, y cómo se lee. */
 export const SCOUTED: Record<Sport, Record<string, string>> = {

@@ -3032,7 +3032,9 @@ export class RugbyMatch extends Match {
         }
         if (l.t < T + 0.1) return;
         const hook = this.at(l.team, 1), rival = other(l.team);
-        if (this.rng.chance(0.045 + Math.max(0, 0.8 - hook.man) * 0.06 + l.call * 0.012 + (l.fake ? 0.025 : 0))) {
+        // Con saque propio y el salto en el verde nunca sale torcida: lo que se hizo bien no se cobra. A destiempo, sale un poco más.
+        const torcida = 0.045 + Math.max(0, 0.8 - hook.man) * 0.06 + l.call * 0.012 + (l.fake ? 0.025 : 0);
+        if (this.rng.chance(!mine ? torcida : l.timed > 0 ? 0 : l.timed < 0 ? torcida * 1.5 : torcida)) {
             for (const b of this.bodies) if (b.anim === 'ready' || b.anim === 'jump' || b.anim === 'lift') this.pose(b, 'move');
             this.play('whistle'); this.cobra('lado', rival); this.say('Pelota torcida', 'Scrum', this.toneFor(rival));
             this.stop(() => this.setScrum(rival, l.x, l.s * (W - 15)));

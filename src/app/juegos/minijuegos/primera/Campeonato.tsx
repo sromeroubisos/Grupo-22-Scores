@@ -14,6 +14,6 @@ export default function Campeonato({ c, id, onChange, onBack }: { c: Career; id:
     const l = mioNow(c, id)?.l; if (!l) return null;
     const end = l.champion ? fate(l, YO) : null;
     return <LeagueView key={l.id} l={l} own={[]} onBack={onBack} onChange={(q) => onChange(setMio(c, id, q))}
-        about={{ title: 'Cómo se juega', body: <p>Lo armaste vos y se juega todas las temporadas. Es opcional: si no lo jugás, se simula. Suma un título, no da créditos.</p> }}
+        about={{ title: 'Cómo se juega', body: <p>Lo armaste vos y se juega todas las temporadas. Es opcional: si no lo jugás, se simula. Suma un título, no da premio.</p> }}
         end={<>{end && <p className={s.note}>{end === 'Campeón' ? 'Saliste campeón.' : `Terminaste: ${end}.`}</p>}<button type="button" className={s.go} onClick={onBack}>Volver al club</button></>} />;
 }

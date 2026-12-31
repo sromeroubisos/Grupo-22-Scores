@@ -38,6 +38,6 @@ export default function Nacional({ c, onChange, onBack }: { c: Career; onChange:
     const l = nationalNow(c)?.l; if (!l) return null;
     const end = l.champion && l.humans.length ? fate(l, YOU) : null;
     return <LeagueView key={l.id} l={l} own={[]} onBack={onBack} onChange={(q) => onChange(setNational(c, q))}
-        about={{ title: 'Cómo se juega', body: <><p>{l.teams.length} clubes, a un partido. El primero del ranking juega contra el último que entró, el segundo contra el anteúltimo, y así.</p><p>Es opcional: si no lo jugás, se simula. No cambia tu liga del año que viene. Da créditos y un título más.</p></> }}
+        about={{ title: 'Cómo se juega', body: <><p>{l.teams.length} clubes, a un partido. El primero del ranking juega contra el último que entró, el segundo contra el anteúltimo, y así.</p><p>Es opcional: si no lo jugás, se simula. No cambia tu liga del año que viene. Da un premio y un título más.</p></> }}
         end={<>{end && <p className={s.note}>{end === 'Campeón' ? 'Ganaste el nacional' : `Terminaste: ${end}`}. Cobraste {nationalPay(c, l)} créditos.</p>}<button type="button" className={s.go} onClick={onBack}>Volver al club</button></>} />;
 }

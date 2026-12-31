@@ -5,7 +5,7 @@ import { FORMATIONS, juegaDe, slotsOf, STARTERS, type Sport } from '../data/mode
 import type { Planilla } from '../match/core.ts';
 import { congelar, enAlbum, MAX_ALBUM, pegar, soundAlbum, TITULOS, type Recuerdo } from '../season/album.ts';
 import { packCareer, sound, unpackCareer } from '../season/backup.ts';
-import { ANTES, anotarPuntaje, CIELOS, climaDe, GUARDA, puntaje, ULTIMOS } from '../season/clima.ts';
+import { ANTES, anotarPuntaje, CIELOS, climaDe, GUARDA, ULTIMOS } from '../season/clima.ts';
 import { advance, autoLineup, guardarCarta, letGo, ME, newCareer, nextMatch, nextSeason, renewAll, sacarCarta, simulateMine, standings, teamFor, tituloDe, titularCarta, type Career } from '../season/club.ts';
 import { idealDe, JOVEN, premiosDe } from '../season/premios.ts';
 import { anotar, type Records } from '../season/records.ts';
@@ -14,17 +14,9 @@ import { swapIds } from '../season/relocate.ts';
 const kit = { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' as const }, SPORTS: Sport[] = ['rugby', 'hockey'];
 const club = (sport: Sport, seed = 5): Career => newCareer({ sport, gender: sport === 'hockey' ? 'f' : 'm', seed, club: { id: ME, name: 'Prueba', short: 'PRU', kit, level: 50, gender: 'm', group: 'propio' } });
 const hoja = (n = 1): Planilla => ({ tackles: 4 * n, errados: 1, metros: 20 * n, quiebres: 0, pases: 5, robos: 0, perdidas: 1, penales: 0 });
-const day = (c: Career, cancha = false): Career => { if (!nextMatch(c)) return advance(c, null); const q = autoLineup(c), r = simulateMine(q); return advance({ ...q, rng: r.rng }, cancha ? { ...r.played, planilla: Object.fromEntries(r.played.ids.map((id, i) => [id, hoja(1 + (i + c.results.length) % 3)])) } : r.played); };
+const day = (c: Career, cancha = false): Career => { if (!nextMatch(c)) return advance(c, null); const q = autoLineup(c), r = simulateMine(q); return advance({ ...q, rng: r.rng }, cancha ? { ...r.played, planilla: Object.fromEntries(r.played.ids.map((id, i) => [id, hoja(1 + (i + c.results.length) % 3)])), notas: Object.fromEntries(r.played.ids.map((id, i) => [id, 5.5 + ((i + c.results.length) % 3)])) } : r.played); };
 const json = <T,>(q: T): T => JSON.parse(JSON.stringify(q));
 
-test('el puntaje: va de 2 a 10, sube con lo que hace y casi no jugar no puntúa', () => {
-    for (const sport of SPORTS) for (const { pos } of slotsOf(sport, FORMATIONS[sport][0].id)) {
-        const p = { pos }, l = [0, 1, 2, 4, 8].map((n) => puntaje(sport, p, hoja(n))!);
-        l.forEach((v, i) => { assert.ok(v >= 2 && v <= 10, `${pos} ${v}`); if (i) assert.ok(v >= l[i - 1]); }); assert.ok(l[4] > l[0]);
-        assert.equal(puntaje(sport, p, hoja(), 0.1), null); assert.ok(puntaje(sport, p, hoja(), 1, 2, 10)! > puntaje(sport, p, hoja())!);
-    }
-    assert.ok(puntaje('rugby', { pos: 'WI' }, hoja(1))! > puntaje('rugby', { pos: 'SL' }, hoja(1))!, 'se mide contra los de su puesto');
-});
 test('el clima compara los últimos tres con los de antes', () => {
     assert.equal(climaDe(undefined), null); assert.equal(climaDe(Array(ULTIMOS + ANTES - 1).fill(6)), null);
     assert.equal(climaDe([5, 5, 5, 8, 8, 8])!.cielo, 'sol'); assert.equal(climaDe([6, 6, 6.7, 6.7, 6.7])!.cielo, 'claro'); assert.equal(climaDe([6, 6, 6, 6, 6])!.cielo, 'nubes');

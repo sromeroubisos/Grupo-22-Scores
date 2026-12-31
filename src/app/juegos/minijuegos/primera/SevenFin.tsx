@@ -29,7 +29,7 @@ export default function SevenFin({ c, prefs, onChange, onBack }: { c: Career; pr
     }
     return <section className={s.form}>
         <header className={s.bar}><button type="button" className={s.back} onClick={onBack}>Volver</button><h2>Sevens de fin de temporada</h2></header>
-        <p className={s.lead}>Es opcional: elegís uno y lo jugás con tu plantel. No cambia ascensos ni descensos. Da créditos y, si quedás entre los cuatro mejores, vas al Seven de la República.</p>
+        <p className={s.lead}>Es opcional: elegís uno y lo jugás con tu plantel. No cambia ascensos ni descensos. Da un premio y, si quedás entre los cuatro mejores, vas al Seven de la República.</p>
         <ul className={n.spots}>{sevensFor(c).map((t, i) => <li key={t.zone} style={{ '--i': i } as React.CSSProperties}><button type="button" onClick={() => pasar(() => onChange(openSeven(c, t.zone, p)))}><span><strong>{t.name}</strong><small>{t.where}{t.zone === home ? '. El de tu región' : ''}</small></span></button></li>)}</ul>
     </section>;
 }

@@ -19,3 +19,16 @@ test('la pelota del line queda donde llegó, la gane quien la gane', () => {
     }
     assert.ok(stolen > 8 && kept > 60 && away > 0, `${stolen} robados, ${away} con el saltador en otro lado, ${kept} ganados`);
 });
+test('si saltás en el verde con tu saque, nunca te la cobran torcida; a destiempo, a veces', () => {
+    const [a, b] = CLUBS.rugby.filter((c) => c.group === 'sel').slice(0, 2).map((c) => toMatchTeam('rugby', c));
+    const veces = (bien: boolean) => {
+        let torcida = 0, ganada = 0;
+        for (let seed = 1; seed <= 150; seed++) {
+            const m: any = createMatch('rugby', a, b, { seed, seconds: 240, difficulty: 'leyenda', human: 0 }); m.setLine(0, 10, 1); m.line.call = seed % 3; let toco = false;
+            for (let n = 0; n < 60 * 12 && m.phase === 'line'; n++) { const i = emptyInput(), v = m.meter?.v; if (!toco && v !== undefined && (bien ? m.meter.alert : v > 0.2)) { i.a.hit = true; toco = true; } m.step(i); }
+            assert.ok(toco); if (m.phase !== 'base') torcida++; else if (m.poss === 0) ganada++;
+        }
+        return { torcida, ganada };
+    };
+    const bien = veces(true), mal = veces(false); assert.equal(bien.torcida, 0); assert.ok(mal.torcida > 2, `${mal.torcida}`); assert.ok(bien.ganada > mal.ganada + 10, `${bien.ganada} ${mal.ganada}`);
+});

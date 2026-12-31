@@ -12,7 +12,7 @@ export const WORKS: { id: Work; label: string; hint: string; /** Lo que hace en 
     { id: 'lateral', label: 'Tribuna lateral', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 3 }, stages: ['Escalones de cemento', 'Butacas', 'Bandeja alta'] },
     { id: 'cabecera', label: 'Cabecera', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 4 }, stages: ['Escalones de cemento', 'Techo', 'Pantalla gigante'] },
     { id: 'platea', label: 'Platea', hint: 'Más gente de local.', need: { fac: 'estadio', lv: 5 }, stages: ['Butacas', 'Palcos', 'Cabinas y museo'] },
-    { id: 'sede', label: 'Sede social', hint: 'Los socios dejan créditos en todos los partidos.', need: { fac: 'inferiores', lv: 3 }, stages: ['Quincho y vestuarios', 'Gimnasio', 'Edificio propio'] },
+    { id: 'sede', label: 'Sede social', hint: 'Los socios aportan en todos los partidos.', need: { fac: 'inferiores', lv: 3 }, stages: ['Quincho y vestuarios', 'Gimnasio', 'Edificio propio'] },
     { id: 'cancha', label: 'Segunda cancha', hint: 'Más puntos de entrenamiento y piernas más frescas.', ut: 'Piernas más frescas entre partido y partido.', need: { fac: 'entrenamiento', lv: 3 }, stages: ['Terreno y riego', 'Luces', 'Superficie nueva'] },
 ];
 /** Dónde queda cada obra en el estadio. */
