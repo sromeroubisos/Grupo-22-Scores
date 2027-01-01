@@ -82,15 +82,27 @@ function part(t: string): string | null {
     const s = whole(t.slice(0, -1)); return s === null ? null : /[.:,?。：，、？]$/.test(s) ? s : s + (L.cierre[end] ?? end);
 }
 
+/** Los torneos a los que se les cambió el nombre en la carrera abierta. Es presentación, como el idioma: el motor los sigue llamando igual. */
+let apodos: RegExp | null = null, apodo = new Map<string, string>(), puestos = '';
+/** `enteros`: los nombres de todos los torneos, para no tocar uno que tiene adentro el nombre de otro ("Copa del Mundial de Clubes"). */
+export function renombrar(l: Record<string, string> = {}, enteros: () => Iterable<string> = () => []) {
+    const key = JSON.stringify(l); if (key === puestos) return;
+    puestos = key; memo.clear(); apodo = new Map(Object.entries(l)); if (!apodo.size) { apodos = null; return; }
+    const de = [...apodo.keys()], all = [...new Set([...de, ...[...enteros()].filter((t) => de.some((q) => t.includes(q)))])].sort((a, b) => b.length - a.length);
+    apodos = new RegExp(`(?<![\\p{L}\\d])(?:${all.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\d])`, 'gu');
+}
+export const hayApodos = () => !!apodos;
+const llamado = (t: string) => (apodos ? t.replace(apodos, (q) => apodo.get(q) ?? q) : t);
+
 /** Un texto entero del diccionario, o nada. Para lo que llega partido y conviene leer junto. */
-export function junto(text: string): string | null {
-    const t = text.trim(); if (now === 'es' || !WORTH.test(t)) return null;
+export function junto(crudo: string): string | null {
+    const text = llamado(crudo), t = text.trim(); if (now === 'es' || !WORTH.test(t)) return null;
     // Entero, o por oraciones si están todas: "A y B" con un nombre en el medio llega cortado en pedazos.
     const l = t.split(STOP).map(part), r = part(t) ?? (l.length > 1 && l.every((q) => q !== null) ? l.join(L.junta) : null); return r === null ? null : text.replace(t, () => r);
 }
 /** Un texto en el idioma de la pantalla. */
-export function tr(text: string): string {
-    if (now === 'es' || !WORTH.test(text)) return text;
+export function tr(crudo: string): string {
+    const text = llamado(crudo); if (now === 'es' || !WORTH.test(text)) return text;
     const old = memo.get(text); if (old !== undefined) return old;
     const t = text.trim(), r = part(t) ?? pieces(t), out = r === null ? text : text.replace(t, () => r);
     if (memo.size > 6000) memo.clear();

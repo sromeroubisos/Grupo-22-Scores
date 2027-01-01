@@ -50,7 +50,7 @@ import { lugarDe } from './mano';
 import { FALLOS, GESTOS, Practica, VECES, type Gesto, type GestoId } from '@/features/primera/match/gestos';
 import { elFormato, Grabador, type Toma } from './clip';
 import PanelClip, { type Video as Pelicula } from './PanelClip';
-import { alVideo, Cinta, Repe } from './cinta';
+import { alVideo, Cinta, Repe, SOLA } from './cinta';
 import Repeticion from './Repeticion';
 import c5 from './clip.module.css';
 import pz from './pausa.module.css';
@@ -93,7 +93,7 @@ interface Hud {
     /** Ventaja que se está jugando, para que quede a la vista mientras dure. */ adv: { team: Side; what: string } | null; /** Qué se cobró, mientras se decide o se patea. */ asking: string;
     /** Los que cumplen una tarjeta. */ outs: { id: string; team: Side; name: string; card: Card; left: number }[];
     /** Serie de la definición mano a mano de hockey. */ series: { goals: [number, number]; taken: [number, number] } | null;
-    /** Hacia dónde sale cada pase en la pantalla, en grados. Solo en rugby y con la pelota. */ arrows: [number, number] | null; can: [boolean, boolean]; cooling: boolean;
+    /** Hacia dónde sale cada pase en la pantalla, en grados. Solo en rugby y con la pelota. */ arrows: [number, number] | null; can: [boolean, boolean]; cooling: boolean; /** Falta que llegue el medio scrum: solo se suma gente. */ espera: boolean;
     /** La arquera: 'fuera' si ya salió, 'ofrece' si conviene pensarlo. */ goalie: 'fuera' | 'ofrece' | null;
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
@@ -288,7 +288,7 @@ function Pedido({ m, mio, seg }: { m: Match; mio: { id: string; entra?: number; 
     const c = llevaDe(m, mio.id), l = mio.metas ?? [];
     return <p className={s.pedido}><b>Tu puntaje <Nota v={Math.round(notaVivo(c, l, seg, mio.entra) * 10) / 10} /></b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
 }
-type Extra = Match & { mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; kind?: 'conv' | 'pen'; stage: number; t: number; go?: number } | null };
+type Extra = Match & { espera?: boolean; mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; kind?: 'conv' | 'pen'; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -383,7 +383,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     /** El video de una jugada: la última que se repitió, si se está grabando y lo que salió. */
     const toma = useRef<Toma | null>(null), /** La repetición de la pausa, si es eso lo que se graba. */ deRepe = useRef<Toma | null>(null), pide = useRef<'graba' | 'corta' | null>(null), [jugada, setJugada] = useState(false), [peli, setPeli] = useState<Pelicula | 'graba' | null>(null), vuelve = useRef<Menu>('none'), /** Los segundos que faltan grabar. */ [falta, setFalta] = useState(0), [tipoClip] = useState(elFormato);
     /** Lo último que se jugó, para volver a verlo desde la pausa, y lo que se está volviendo a ver. En la práctica y el tutorial no se guarda. */
-    const cinta = useRef<Cinta | null>(null), repe = useRef<Repe | null>(null), [vuelta, setVuelta] = useState<Repe | null>(null);
+    const cinta = useRef<Cinta | null>(null), repe = useRef<Repe | null>(null), /** Se cerró la que arranca sola: lo que queda del festejo no se espera. */ salta = useRef(false), [vuelta, setVuelta] = useState<Repe | null>(null);
     const [, redraw] = useState(0), [tip, setTip] = useState<Ayuda | null>(null);
     const [video, setVideoState] = useState<Video>(loadVideo), vid = useRef(video), [toast, setToast] = useState(0);
     const setVideo = useCallback((p: Partial<Video>) => { const n = { ...vid.current, ...p }; vid.current = n; storeVideo(n); setVideoState(n); }, []);
@@ -616,23 +616,25 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 time += dt; if (g.lista(now)) { if (!gr.t) { scene.cut(); if (!q.repe) snd.play('roar'); } gr.t += dt * vel; } const at = Math.min(n, gr.t), i = Math.floor(at), a = q.l[i], b = q.l[Math.min(n, i + 1)], v = moved(a, b) ? a : tween(a, b, at % 1);
                 setFalta(Math.ceil((n + 9 - gr.t) / vel));
                 if (q.repe) {
-                    // Los treinta segundos de la pausa: con la cámara de la tele, los cortes donde los hubo y el marcador de ese momento.
+                    // La de la pausa o la que arranca sola: con la cámara elegida, los cortes donde los hubo y el marcador de ese momento.
                     if (grabado && moved(grabado, v)) scene.cut(); if (grabado?.n && a.n && a.n[0] + a.n[1] > grabado.n[0] + grabado.n[1]) snd.play('roar'); grabado = a;
-                    scene.hype = 0.5; scene.goza = -1; snd.crowd(0.5); scene.vive = () => {}; scene.draw(v, { mode: 'tv', at: null, shake: 0, id: 'tv', zoom: 1, attack: q.attack, tight: false }, [], time, dt, q.repe.cerca); delete (scene as Partial<Scene>).vive; g.cuadro(cv, a.n);
+                    scene.hype = 0.5; scene.goza = -1; snd.crowd(0.5); scene.vive = () => {}; scene.draw(v, { mode: 'tv', at: null, shake: 0, id: q.repe.vista === 'cerca' ? 'tv' : q.repe.vista, zoom: 1, attack: q.attack, tight: false }, [], time, dt, q.repe.vista === 'cerca'); delete (scene as Partial<Scene>).vive; g.cuadro(cv, a.n);
                 } else { scene.hype = 1; snd.crowd(1); scene.draw(v, { mode: q.mode, at: q.at, hero: v.views.find((z) => z.i === q.hero), shake: 0, id: vid.current.cam, zoom: vid.current.zoom, attack: q.attack, tight: false }, [], time, dt, true); g.cuadro(cv); }
                 if (gr.t > n + 9) { gr = null; stale = true; scene.cut(); whole = 3; void g.termina().then((b) => { audio?.soltar(); if (!dead) setPeli(b && { blob: b, comun: g.comun, url: URL.createObjectURL(b), nombre: `${q.cartel.juego}-${q.cartel.a.short}-${q.cartel.b.short}.${b.type === 'video/mp4' ? 'mp4' : 'webm'}`.toLowerCase().replace(/[^a-z0-9.]+/g, '-') }); }); }
                 return;
             }
             if (repe.current) {
-                // La repetición que se pidió en la pausa. El partido no da ni un paso y quieta no se redibuja.
+                // La repetición: la que arranca sola o la que se pidió en la pausa. El partido no da ni un paso y quieta no se redibuja.
                 const q = repe.current, n = q.fin; if (!q.anda && !q.salto && !stale && now - drawn < 250) return;
                 const t = q.t, i = Math.floor(t), a = q.l[i], b = q.l[Math.min(n, i + 1)], v = moved(a, b) ? a : tween(a, b, t % 1), pasa = q.anda ? dt : 0; time += pasa; stale = false; drawn = now;
                 if (!viendo || q.salto || moved(viendo, v)) { scene.cut(); whole = 3; } viendo = v; q.salto = false;
                 const inView = whole > 0 ? v : { ...v, views: aLaVista(v.views, v.ball, (x, y, z) => scene.project(x, y, z), (z) => z.i === v.ball.holder || !!z.gk) }; whole--;
-                scene.hype = 0.18; scene.goza = -1; snd.crowd(0.18);
+                const grita = q.sola ? 0.55 : 0.18; scene.hype = grita; scene.goza = q.sola ? goza : -1; snd.crowd(grita);
                 // De lejos se dibuja como en vivo, pero el pasto y las camisetas ya se gastaron una vez: acá no se vuelven a ensuciar.
-                scene.vive = () => {}; scene.draw(inView, { mode: 'tv', at: null, shake: 0, id: 'tv', zoom: 1, attack: m.att(mira()), tight: false }, [], time, pasa, q.cerca); delete (scene as Partial<Scene>).vive;
-                q.pasa(dt); return;
+                scene.vive = () => {}; scene.draw(inView, { mode: 'tv', at: null, shake: 0, id: q.vista === 'cerca' ? 'tv' : q.vista, zoom: 1, attack: m.att(q.sola && goza >= 0 ? (goza as Side) : mira()), tight: false }, [], time, pasa, q.cerca); delete (scene as Partial<Scene>).vive;
+                q.pasa(dt); if (q.clave !== undefined && t < q.clave && q.t >= q.clave) snd.play('roar');
+                // Nadie la tocó: al final sigue el partido.
+                if (q.lista) { repe.current = null; salta.current = true; setVuelta(null); setMenu('none'); paused.current = false; } return;
             }
             if (viendo) { viendo = null; scene.cut(); whole = 3; stale = true; }
             if (sim.current && !m.over) {
@@ -665,14 +667,20 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                         if (step % 2 === 0) { const q = cuadro(); if (guarda) q.n = [m.score[0], m.score[1]]; rec.push(q); if (rec.length > 110) rec.shift(); if (m.phase !== 'half' && !m.over) guarda?.mete(q); }
                         // La jugada se guarda apenas termina y se repite después del festejo.
                         if (m.replay !== seen) { seen = m.replay; wait = 3.7; }
+                        if (salta.current) { salta.current = false; clip = null; wait = -1; for (let i = 0; i < 400 && m.phase === 'dead' && m.fiesta; i++) m.step(IDLE); break; }
                         if (wait > 0) {
                             wait -= DT;
                             if (wait <= 2.8 && !clip && rec.length > 60) {
                                 clip = rec.slice(-96); const q = autorDe(m); goza = q?.side ?? -1;
                                 toma.current = { l: clip, mode: m.cam, at: m.camAt && { ...m.camAt }, hero: m.fiesta?.i ?? -1, attack: m.att(mira()), cartel: { ...clubes(m, home, away, kits), quien: q?.name ?? '', que: q ? `${tr(q.kind)} · ${q.min}′` : '' } }; setJugada(true);
                             }
-                            // El que no lo quiere ver lo saltea entero, con la repetición. El primer segundo no: ahí todavía se está apretando el botón del try.
-                            if (skip.current && clip && wait < 2.8) { clip = null; wait = -1; for (let i = 0; i < 400 && m.phase === 'dead' && m.fiesta; i++) m.step(IDLE); break; }
+                            // Apenas pasa el festejo, los últimos quince segundos con los controles a mano. Con un toque arranca antes. El primer segundo y medio no cuenta: ahí todavía se está apretando el botón del try.
+                            if (guarda?.alcanza && clip && ritmo.current <= 1 && !tablero.current && (wait <= 0 || (skip.current && wait < 2.2))) {
+                                const va = Math.round((3.7 - wait) * 30), menos = Math.max(0, va - SOLA.despues), l = guarda.todo(SOLA.antes + SOLA.despues, menos), q = new Repe(l, l.length - 1 - Math.min(va, SOLA.despues));
+                                clip = null; wait = -1; repe.current = q; setVuelta(q); setMenu('repe'); paused.current = true; break;
+                            }
+                            // Sin nada guardado (las prácticas) o mirando la pizarra, el que no lo quiere ver lo saltea entero.
+                            if (skip.current && clip && wait < 2.8 && (!guarda?.alcanza || ritmo.current > 1 || tablero.current)) { clip = null; wait = -1; for (let i = 0; i < 400 && m.phase === 'dead' && m.fiesta; i++) m.step(IDLE); break; }
                             // Apurado o mirando la pizarra, no se frena para repetir.
                             if (wait <= 0 && clip && (ritmo.current > 1 || tablero.current)) clip = null;
                             if (wait <= 0 && clip) { rp = { l: clip, t: 0 }; clip = null; skip.current = false; break; }
@@ -754,10 +762,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
                 const outs = outsOf(m), llamar = dev.current === 'touch' && (m as Extra).pideDibujada ? 'Jugada' : ''; // solo si dibujó una, y solo mientras la puede pedir
                 // React solo se entera cuando cambia algo que se lee.
-                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, llamar, u?.i, m.phase, !!rp, m.over, !!m.fiesta, relator.linea?.id, (m as Extra).asking, arrows, can, (m as Extra).cooling, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), u && m.dorsal(u), JSON.stringify(outs)].join('|');
+                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, llamar, u?.i, m.phase, !!rp, m.over, !!m.fiesta, relator.linea?.id, (m as Extra).asking, arrows, can, (m as Extra).cooling, (m as Extra).espera, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), u && m.dorsal(u), JSON.stringify(outs)].join('|');
                 if (sig !== hudSig) { hudSig = sig;
                 if (m.notice && m.notice.id !== told.current.id) told.current = { id: m.notice.id, why: WHY[sport][m.notice.text] && human >= 0 && !seriesOf(m) && firstTime(sport, m.notice.text) ? reason(sport, m.notice) : '' };
-                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: llamar || ((m as Extra).bump ?? ''), arrows, can, cooling: (m as Extra).cooling, who: u ? { n: String(m.dorsal(u)), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, relato: vid.current.relato && !rp ? relator.linea : null, autor: autorDe(m), over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
+                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: llamar || ((m as Extra).bump ?? ''), arrows, can, cooling: (m as Extra).cooling, espera: !!(m as Extra).espera, who: u ? { n: String(m.dorsal(u)), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, relato: vid.current.relato && !rp ? relator.linea : null, autor: autorDe(m), over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
             }
         };
         raf = requestAnimationFrame(frame);
@@ -832,11 +840,16 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         return () => { removeEventListener('touchend', mira, true); removeEventListener('touchcancel', mira, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
     }, []);
     // Al abrirse el ruck los pases aparecen donde estaba 'Sumar gente': los toques que venían de antes no cuentan.
-    const ruckAt = useRef(0), inRuck = hud?.phase === 'ruck' || hud?.phase === 'maul';
-    useEffect(() => { if (inRuck) return () => { ruckAt.current = performance.now(); }; }, [inRuck]);
+    const ruckAt = useRef(0), /** El último toque de «Sumar gente», y hasta cuándo no se escucha al que sigue tocando. */ sumo = useRef(-9999), mudo = useRef(0), inRuck = hud?.phase === 'ruck' || hud?.phase === 'maul';
+    useEffect(() => { if (inRuck) return () => { const t = performance.now(); ruckAt.current = t; mudo.current = t - sumo.current < 600 ? t + 350 : 0; }; }, [inRuck]);
     const hold = (k: string, el: HTMLElement, e: RPE) => {
         e.preventDefault(); sound.current?.start(); skip.current = true;
-        if (e.pointerType !== 'mouse' && (k === 'pl' || k === 'pr') && performance.now() - ruckAt.current < 220) return;
+        if (inRuck && k === 'a') sumo.current = performance.now();
+        // El que venía sumando gente sigue tocando un ratito: ningún botón de los que acaban de aparecer le hace caso.
+        else if (e.pointerType !== 'mouse' && passing && !inRuck) {
+            const t = performance.now(), va = t - ruckAt.current; if (t < mudo.current) { if (va < 900) mudo.current = Math.max(mudo.current, t + 300); return; }
+            if ((k === 'pl' || k === 'pr') && va < 220) return;
+        }
         // Con un solo botón, el lado queda fijo al apretar: después se puede mover el stick.
         if (k === 'a' && passing && video.pass === 'stick' && Math.abs(stick.current.x) > 0.3) k = stick.current.x < 0 ? 'pl' : 'pr';
         swipe.current = passing && video.pass === 'paleta' && (k === 'pl' || k === 'pr') ? { ...spotOf(e), id: e.pointerId, k, t: performance.now() } : null;
@@ -911,10 +924,10 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
     const goBack = () => { if (menu === 'clip') cierraClip(); else if (menu === 'repe') cierraRepe(); else if (menu === 'lugar' || menu === 'teclas') setMenu('video'); else if (menu === 'help') closeHelp(); else if (menu === 'tip') closeTip(); else if (menu === 'relevos') setMenu('none'); else if (menu === 'subs') trasCambios(); else if (menu === 'none') setMenu('pause'); else setMenu(menu === 'pause' || match.current?.phase === 'half' ? 'none' : 'pause'); };
     const grabar = (from: Menu) => { vuelve.current = from; setPeli('graba'); setMenu('clip'); pide.current = 'graba'; sound.current?.start(); };
     /** La repetición, a video: lo que se está viendo, con la velocidad y la cámara elegidas. */
-    const grabarRepe = () => { const q = repe.current, x = match.current; if (!q || !x) return; const l = q.resto; q.anda = false; deRepe.current = { l, mode: 'tv', at: null, hero: -1, attack: x.att((x.human < 0 ? dirige ?? 0 : x.human) as Side), repe: { lenta: q.lenta, cerca: q.cerca }, cartel: { ...clubes(x, home, away, kits), quien: '', que: `${tr(home.name)} – ${tr(away.name)}` } }; grabar('repe'); };
+    const grabarRepe = () => { const q = repe.current, x = match.current; if (!q || !x) return; const l = q.resto; q.anda = false; deRepe.current = { l, mode: 'tv', at: null, hero: -1, attack: x.att((x.human < 0 ? dirige ?? 0 : x.human) as Side), repe: { lenta: q.lenta, vista: q.vista }, cartel: q.sola && toma.current ? toma.current.cartel : { ...clubes(x, home, away, kits), quien: '', que: `${tr(home.name)} – ${tr(away.name)}` } }; grabar('repe'); };
     const cierraClip = () => { if (peli === 'graba') pide.current = 'corta'; if (repe.current) repe.current.salto = true; setPeli(null); setMenu(vuelve.current); };
     const verRepe = () => { if (!cinta.current?.alcanza) return; const q = new Repe(cinta.current.todo()); repe.current = q; setVuelta(q); setMenu('repe'); };
-    const cierraRepe = () => { repe.current = null; setVuelta(null); setMenu('pause'); };
+    const cierraRepe = () => { const sola = !!repe.current?.sola; salta.current = sola; repe.current = null; setVuelta(null); setMenu(sola ? 'none' : 'pause'); };
     const conClip = jugada && !!tipoClip && !practice;
     /** Las puntuaciones, encima del resultado del entretiempo o del final. */
     const [puntos, setPuntos] = useState(false), verPuntos = puntos && !!hud && (hud.phase === 'half' || !!hud.over) && menu === 'none';
@@ -980,13 +993,15 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {video.radar && !verPizarra && <canvas ref={radar} className={s.radar} width={220} height={132} aria-hidden="true" />}
                 {human >= 0 && !hud.choices && !hud.over && !hud.replay && (hud.arrows || hud.labels.some(Boolean)) && <div ref={btnsEl} className={`${s.btns} ${coarse ? '' : s.keys}`} data-sport={sport} data-grip={coarse ? gripOf(sport, hud) : undefined} data-pass={coarse && passing ? video.pass : undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} style={coarse ? { '--pad': video.pad } as CSSProperties : undefined}>
                     {!coarse && (sport === 'hockey' ? hud.phase === 'play' : hud.phase === 'play' || hud.phase === 'base') && <span><Kbd>{device === 'pad' ? rotulo('RT', marca) : laTecla(sport, 'run')}</Kbd>Correr</span>}
-                    {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[coarse ? lugarDe(k, video.mano.zurdo) : k]} style={mov(k)} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
-                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} style={mov(k)} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
+                    {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[coarse ? lugarDe(k, video.mano.zurdo) : k]} style={mov(k)} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || hud.espera || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
+                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || (hud.espera && hud.labels[i] !== 'Sumar gente') || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} style={mov(k)} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
                     {device === 'pad' && (hud.en === 'ataque' || hud.en === 'armar') && ([['rastron', 'Rastrón'], ['globo', 'Globo']] as const).map(([id, label]) => <span key={id}><Kbd>{boton('b', id)}</Kbd>{label}</span>)}
                     {/* El lugar vacío de la finta. Con Anular no va: ese botón ocupa el mismo sitio y el hueco se quedaba con el toque. */}
                     {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} style={mov('c')} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
+                    {/* Donde estaba «Sumar gente», con la pelota recién afuera: el que sigue tocando ahí no aprieta el botón de al lado. */}
+                    {coarse && passing && hud.phase === 'base' && video.pass !== 'stick' && <button key="suma" type="button" className={s.suma} style={estiloDe(video.mano, 'mio', 'a')} data-k="a" data-ghost="" disabled aria-hidden="true" />}
                     {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} style={mov('x3')} {...press('x3')}><Kbd>{giro('x3')}</Kbd>{hud.bump}</button>}
-                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" className={s.kd} style={mov('x2')} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
+                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" data-off={hud.espera || undefined} className={s.kd} style={mov('x2')} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
                 </div>}
             </div>}
             {hud && <>

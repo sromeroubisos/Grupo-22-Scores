@@ -7,7 +7,7 @@
 
 .divs small + small { color: var(--gold); }
 /* El descuento de puntos: a quiénes, y la lista para cambiarlo. */
-.cual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .cual > div > span { display: none; } .cual > p { flex: 1 1 200px; margin: 0; } .tablas { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.cual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .cual > div > span { display: none; } .cual > p { flex: 1 1 200px; margin: 0; } .cual { margin-bottom: 10px; } .tablas > .cual { margin-bottom: 0; } .tablas { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .solapas { display: flex; gap: 8px; } .solapas button { min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 800; white-space: nowrap; background: var(--card); border: 0; border-radius: 9px; } .solapas button[aria-pressed='true'] { background: var(--turf); color: #fff; }
 @container (max-width: 760px) { .solapas button { padding: 0 10px; font-size: 14px; } .divs strong { flex-basis: 116px; } }
 .dos { display: grid; } .dos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px 20px; align-items: start; } .dos h3 { display: none; } .dos p { margin: 0; align-self: center; }
@@ -24,6 +24,7 @@ ul.lugares.lugares.lugares { flex: none; display: grid; list-style: none; margin
 @container (max-width: 700px) { .solapas button { padding: 0 8px; } }
 .pisos > ul + div { margin-top: 8px; }
 /* El editor de la liga de una carrera: arriba qué se cambia y de qué división; lo demás, de a una parte. */
+.nombre { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; margin-bottom: 12px; }
 .editor { display: grid; gap: 14px; align-content: start; } .barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; } .barra > p { margin: 0; font-weight: 700; } .barra > div:last-child:not(:first-child) { flex: 1 1 280px; max-width: 460px; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .fila h3 { margin: 0; } .fila > div { flex: 1 1 260px; max-width: 420px; }
 .cuando { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; } .cuando > * { flex: 1 1 250px; } .cuando > p { margin: 0; min-height: 44px; display: flex; align-items: center; }

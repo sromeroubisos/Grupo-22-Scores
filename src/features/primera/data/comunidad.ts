@@ -14,7 +14,7 @@ export const AVISOS = 3;
 export const MIME: Record<Tipo, string> = { base: 'application/json', logos: 'application/zip' };
 export const archivoDe = (id: string, tipo: Tipo) => `${id}.${tipo === 'base' ? 'json' : 'zip'}`;
 
-export interface Publicacion { id: string; tipo: Tipo; /** Null: logos de los dos deportes. */ sport: Sport | null; titulo: string; autor: string; cuenta: Cuenta; peso: number; bajadas: number; /** Cuántos la puntuaron. */ votos: number; /** El promedio, de 1 a 5 con un decimal. 0: nadie todavía. */ estrellas: number; /** Las que le puso quien mira. */ mio?: number; /** Las propias. */ estado?: Estado; porque?: string | null }
+export interface Publicacion { id: string; tipo: Tipo; /** Null: logos de los dos deportes. */ sport: Sport | null; titulo: string; autor: string; /** Cuándo se publicó o se actualizó. */ fecha?: string; cuenta: Cuenta; peso: number; bajadas: number; /** Cuántos la puntuaron. */ votos: number; /** El promedio, de 1 a 5 con un decimal. 0: nadie todavía. */ estrellas: number; /** Las que le puso quien mira. */ mio?: number; /** Las propias. */ estado?: Estado; porque?: string | null }
 
 /** El promedio que se muestra, con un decimal. */
 export const promedio = (votos: number, suma: number) => (votos > 0 ? Math.round((suma / votos) * 10) / 10 : 0);

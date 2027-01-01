@@ -54,6 +54,10 @@ const grubFar = (held: number) => GRUB.min + GRUB.more * clamp(held / TAP, 0, 1)
 export const TAP = 0.26;
 const FULL = 1.05;
 /** Cuánto cuenta lo apretado según la patada pedida: el rastrón nunca se levanta y las otras dos, siempre. */
+/** A cuántos metros del ruck se da por llegado el medio scrum. */
+const LLEGA = 1.9;
+/** Después de sumar gente: cuánto dura el no escuchar, cuánto lo estira cada toque de más y hasta dónde, en segundos. */
+const SORDO = { rato: 0.35, otro: 0.3, tope: 0.9, antes: 0.6 };
 const loadOf = (i: Input) => (i.pie === 'rastron' ? Math.min(TAP, (i.b.held * TAP) / FULL) : i.pie ? Math.max(TAP + 0.001, i.b.held) : i.b.held);
 const HIGH = (i: Input) => i.pie === 'globo';
 /**
@@ -677,10 +681,11 @@ export class RugbyMatch extends Match {
         const a = this.adv;
         if (!a || !['play', 'ruck', 'base'].includes(this.phase)) return;
         a.t += DT;
-        const lim = ADV[a.kind], gain = (this.ball.x - a.x) * this.att(a.team);
-        if (this.poss === a.team && (this.ball.holder >= 0 || this.phase !== 'play')) a.had = true;
+        const lim = ADV[a.kind], gain = (this.ball.x - a.x) * this.att(a.team), tiene = this.poss === a.team && (this.ball.holder >= 0 || this.phase !== 'play');
+        if (tiene) a.had = true;
         if (this.kick && !this.kick.bounced) return; // un drop en el aire se deja terminar
-        if (a.had && gain > lim.m) { this.adv = null; this.say('Ventaja ganada', undefined, this.toneFor(a.team)); }
+        // Los metros valen con la pelota en la mano: la que se pateó todavía no es de nadie.
+        if (tiene && gain > lim.m) { this.adv = null; this.say('Ventaja ganada', undefined, this.toneFor(a.team)); }
         else if (!a.had && a.t > 2.4) this.back();
         // Un ruck no la corta: recién con el último que le toca, cuando la pelota ya está para salir. Y nunca es eterna.
         else if ((a.rucks >= lim.rucks && this.phase === 'base') || a.t > 45) this.back();
@@ -880,7 +885,8 @@ export class RugbyMatch extends Match {
         const who = kind === 'restart' ? [] : this.squad(team).filter((q) => (q.x - b.x) * this.att(team) > 0.5).map((q) => q.i);
         this.ahead = who.length ? { team, why: 'patada', who, x: b.x, from: lx } : null;
         this.pass = null; this.keepOff = null; this.burst = 0; this.picks = 0; this.picking = false; this.jug = null;
-        if (kind !== 'drop') this.adv = null; // patear es usar la ventaja; el drop errado vuelve
+        // Patear gasta la ventaja de un scrum. La de un penal sigue: si la recuperan se juega, y si no, se vuelve a la falta. El drop errado también vuelve.
+        if (kind !== 'drop' && !(kind === 'punt' && this.adv?.kind === 'penal' && this.adv.team === team)) this.adv = null;
         this.poss = other(team);
         this.pickCtl();
     }
@@ -1694,7 +1700,7 @@ export class RugbyMatch extends Match {
         const from22 = k.x0 * at < -(L - 22) && !k.back;
         if (!k.bounced && !from22) { this.intoTouch(k.x0, rival, k.back ? 'La entraron ellos: no hay ganancia' : 'Directo al touch'); return; }
         // Desde campo propio, con pique y dentro de las 22 rivales: line propio.
-        if (k.bounced && k.x0 * at < 0 && b.x * at > L - 22) { this.play('roar'); this.intoTouch(b.x, k.team, '50:22'); return; }
+        if (k.bounced && k.x0 * at < 0 && b.x * at > L - 22) { if (this.adv?.team === k.team) this.adv = null; this.play('roar'); this.intoTouch(b.x, k.team, '50:22'); return; }
         this.intoTouch(b.x, rival, 'Al touch');
     }
 
@@ -2054,7 +2060,7 @@ export class RugbyMatch extends Match {
 
     /* ================= ruck ================= */
     private setRuck(c: Body) {
-        this.go('ruck'); this.order = null; this.received = false; this.pocket = -1; this.prep = null;
+        this.go('ruck'); this.order = null; this.vino = false; this.toco = 9; this.sordo = 0; this.received = false; this.pocket = -1; this.prep = null;
         if (this.adv?.team === c.team) this.adv.rucks++;
         if (c.anim === 'fall') c.hug = 1; // en el dibujo la suelta recién cuando cae
         // Al que mete las manos en todos los rucks lo esperan; si deja pasar uno, se olvidan.
@@ -2115,6 +2121,25 @@ export class RugbyMatch extends Match {
     /** Cuánto empujan entre todos: con esto se decide el ruck y con esto se dibuja la barra. */
     private weight(l: Body[]) { return l.reduce((v, b) => v + 0.5 + b.fue * 0.5 + b.def * 0.3, 0); }
     /** Un intento de pesca por ruck: en la ventana se roba, fuera de la ventana es penal. */
+    /** Si ya llegó el medio scrum a este ruck. */ private vino = true;
+    /** Hace cuánto que no se toca nada en el ruck, cuánto falta para volver a escuchar y hasta cuándo se puede estirar. */ private toco = 9; private sordo = 0; private sordoMax = 0;
+    /** La pelota está en el ruck tuyo y todavía no se puede jugar: falta el medio scrum, o venías sumando gente y acaba de salir. */
+    get espera() { return this.human >= 0 && this.poss === this.human && this.base?.kind === 'ruck' && (this.phase === 'ruck' || this.phase === 'base') && (!this.vino || (this.phase === 'base' && this.sordo > 0)); }
+    /** Hasta que llega el medio scrum solo se suma gente. Lo que se apretó antes no queda anotado, tampoco si se suelta después: hace falta un toque nuevo. */
+    private conNueve(inp: Input): Input {
+        const b = this.base!, suelta = this.phase === 'base';
+        if (!this.vino) { const n = this.half9(); this.vino = Math.hypot(n.x - b.x, n.z - b.z) < LLEGA || (suelta && this.pt >= 3); }
+        if (this.vino && suelta && this.sordo > 0) {
+            this.sordo -= DT; this.sordoMax -= DT;
+            if ((inp.a.hit || inp.b.hit) && this.sordoMax > 0) this.sordo = Math.max(this.sordo, SORDO.otro);
+        }
+        if (!this.espera) return inp;
+        const off = { down: false, hit: false, up: false, held: 0 };
+        if (inp.b.down || inp.b.up) this.gastado = true;
+        if ((suelta && (inp.a.down || inp.a.up)) || (!this.vino && inp.side)) this.spent = true;
+        const q = { ...inp, a: suelta ? off : inp.a, b: off, d: off };
+        return this.vino ? q : { ...q, c: off, side: 0, far: false, pass: false };
+    }
     private fishing() {
         const r = this.ruck!, att = this.poss, def = other(att), D = this.inRuck(def), A = this.inRuck(att);
         const d = this.pescador(def);
@@ -2139,7 +2164,7 @@ export class RugbyMatch extends Match {
     /** Se la llevan los que defienden. El aviso dice por qué se perdió. */
     private steal(why: string, by: Body) {
         const r = this.ruck!, att = this.poss, def = other(att);
-        this.stats[att].d++; this.anota(this.bodies[this.lastCarrier].p, 'perdidas'); this.anota(by.p, 'robos');
+        this.stats[att].d++; this.anota(this.bodies[this.lastCarrier].p, 'perdidas'); this.anota(by.p, 'robos'); this.vino = false;
         if (this.adv?.team === att) { this.back(); return; }
         this.play('ooh');
         const lento = this.tarde(att); // al que lo mandaron tarde se lo ve llegar tarde
@@ -2180,6 +2205,7 @@ export class RugbyMatch extends Match {
     }
     private stepRuck(inp: Input) {
         const r = this.ruck!, att = this.poss, def = other(att);
+        this.toco = inp.a.hit || inp.b.hit ? 0 : this.toco + DT; if (att === this.human) inp = this.conNueve(inp);
         this.holdRuck(r);
         if (this.human >= 0) {
             // La máquina cuida su pelota: si le van con tantos o más, manda otro (hasta donde no es penal).
@@ -2193,7 +2219,7 @@ export class RugbyMatch extends Match {
             this.meter = def === this.human
                 ? { kind: 'timing', v: clamp(this.pt / r.T, 0, 1), lo: r.open / r.T, hi: Math.min(1, r.shut / r.T), label: r.fished ? 'Ya probaste: sumá gente' : !mine ? 'Está llegando uno tuyo' : this.pt > r.shut ? 'Se cerró: sumá gente' : 'Esperá el verde para pescar', ...(!r.fished && mine && this.pt >= r.open && this.pt <= r.shut ? { alert: 'Pescá ahora' } : {}), men }
                 // La barra es de los dos: del equipo 0 desde la izquierda, como en el marcador, y se corre para el que empuja menos.
-                : { kind: 'mash', v: clamp(0.5 + (this.human === 0 ? edge : -edge) * 0.13, 0.06, 0.94), label: !mine || edge < -0.15 ? 'Sumá gente o te la roban' : this.order ? 'Ya elegiste: sale apenas la levanten' : this.aroHueco() ? 'Hay un costado libre: entrá por el aro' : r.pace === 'rapida' ? 'Sale rápida: elegí para dónde' : r.pace === 'lenta' ? 'Sale lenta: elegí para dónde' : 'Es tuya: elegí para dónde sale', men };
+                : { kind: 'mash', v: clamp(0.5 + (this.human === 0 ? edge : -edge) * 0.13, 0.06, 0.94), label: !mine || edge < -0.15 ? 'Sumá gente o te la roban' : !this.vino ? 'Está llegando el medio scrum' : this.order ? 'Ya elegiste: sale apenas la levanten' : this.aroHueco() ? 'Hay un costado libre: entrá por el aro' : r.pace === 'rapida' ? 'Sale rápida: elegí para dónde' : r.pace === 'lenta' ? 'Sale lenta: elegí para dónde' : 'Es tuya: elegí para dónde sale', men };
         }
         // Con la pelota tuya se puede pedir de antemano: sale cuando el nueve la levanta.
         if (att === this.human && this.pt > 0.3 && (inp.pass || inp.c.hit)) { this.order = hold(inp); this.pocket = -1; this.jug = null; this.saque = null; this.sale = -1; this.armar(inp); }
@@ -2336,7 +2362,9 @@ export class RugbyMatch extends Match {
         if (kind !== 'ruck') this.solo = 0;
         this.go('base');
         // La pelota ya salió: el que todavía venía de lejos no entra más y vuelve a su línea.
-        const r = this.ruck; if (r) r.joined = r.joined.filter((i) => { const q = this.bodies[i]; return q.anim === 'bind' || Math.hypot(q.x - r.x, q.z - r.z) < 2.4; });
+        const r = this.ruck; if (!r || kind !== 'ruck') this.vino = true;
+        this.sordo = r && kind === 'ruck' && this.toco < SORDO.antes ? SORDO.rato : 0; this.sordoMax = SORDO.tope;
+        if (r) r.joined = r.joined.filter((i) => { const q = this.bodies[i]; return q.anim === 'bind' || Math.hypot(q.x - r.x, q.z - r.z) < 2.4; });
         this.chain = 0;
         this.cam = 'tv'; this.camAt = null; this.clear = false; this.dropAsked = false;
         this.base = { x, z, gap, kind, think: this.rng.float(0.25, 0.9) * (1.35 - this.teams[this.poss].tactics.ritmo * 0.7) };
@@ -2435,6 +2463,7 @@ export class RugbyMatch extends Match {
 
     private stepBase(inp: Input) {
         const b = this.base!, t = this.poss, at = this.att(t);
+        if (t === this.human && b.kind === 'ruck') inp = this.conNueve(inp);
         this.flow = { team: t, s: this.openSide(), z: b.z, set: b.kind !== 'ruck' };
         // Nadie agarrado sigue con el envión que traía: los del ruck van a su lugar y los del maul se plantan.
         if (this.ruck) this.holdRuck(this.ruck); else for (const q of this.bodies) if (q.anim === 'bind' && q.lock <= 0) this.push(q, 0, 0, 8.5);

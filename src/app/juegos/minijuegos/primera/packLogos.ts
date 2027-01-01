@@ -4,14 +4,18 @@
  */
 import { LOGO, vincularLogos } from '@/features/primera/data/badges';
 import { conLogo, type Sport } from '@/features/primera/data/model';
+import type { Publicacion } from '@/features/primera/data/comunidad';
 import type { Pack } from '@/features/primera/data/pack';
 import { CRESTS, TRAER } from '@/features/primera/render/badge';
 import { avisar } from './escudos';
+import type { Lista } from './nombres';
 
 const DB = 'g22-primera-logos', BOX = 'pack', META = 'indice', SIDE = 256;
 /** Cuántos quedan abiertos a la vez: a 256 px, 160 son unos 40 MB, y en un celular 64 son 16. El que sale se vuelve a abrir si hace falta. */
 const tope = () => (matchMedia('(pointer: coarse)').matches ? 64 : 160);
-export interface Instalado { nombre: string; equipos: Record<string, string> }
+/** De qué publicación de la Comunidad salió, para avisar cuando hay una más nueva. */
+export interface Origen { id: string; fecha: string }
+export interface Instalado { nombre: string; equipos: Record<string, string>; de?: Origen }
 let puesto: Instalado | null = null, leido: Promise<void> | null = null;
 const vivos = new Set<string>(), yendo = new Map<string, Promise<void>>();
 
@@ -36,16 +40,26 @@ function traer(id: string): Promise<void> {
     yendo.set(id, p); return p;
 }
 export const packInstalado = () => puesto;
+/** Una publicación de logos que ya está en el dispositivo: si es la de ahora o salió una más nueva. Lo bajado antes de que se anotara la fecha cuenta como viejo. */
+export function comoEsta(x: Publicacion, n: Lista | null): 'viejo' | 'puesto' | null {
+    const q = puesto; if (x.tipo !== 'logos' || !q || !x.fecha || (q.de ? q.de.id !== x.id : !q.nombre || q.nombre !== x.titulo)) return null;
+    return q.de?.fecha === x.fecha && !(n && n.nombre === x.titulo && n.autor === x.autor && n.fecha !== x.fecha) ? 'puesto' : 'viejo';
+}
+/** Espera a saber qué pack hay puesto. */
+export const packLeido = async () => { await leido; return puesto; };
 /** Le pone a cada equipo de este deporte su logo. Se vuelve a llamar si cambian los equipos. */
 export async function cargarLogos(sport: Sport) {
     TRAER.crest = traer;
     leido ??= con<Instalado>('readonly', (o) => o.get(META)).then((q) => { puesto = q ?? null; }).catch(() => { /* Sin acceso (modo privado): se juega con los escudos del juego. */ });
     await leido; vincularLogos(conLogo(sport), puesto?.equipos); if (puesto) avisar();
 }
-/** Guarda el pack en lugar del que haya. Devuelve si pudo. */
-export async function instalarLogos(p: Pack, sport: Sport): Promise<boolean> {
-    const equipos = Object.fromEntries(Object.entries(p.equipos).map(([id, f]) => [id, LOGO + f])), q: Instalado = { nombre: p.nombre, equipos };
-    try { await con('readwrite', (o) => { o.clear(); o.put(q, META); for (const [f, b] of p.logos) o.put(b.buffer, LOGO + f); }); } catch { return false; }
+/** Guarda el pack en lugar del que haya. `suma`: es el mismo, más nuevo, así que los logos puestos a mano se quedan. Devuelve si pudo. */
+export async function instalarLogos(p: Pack, sport: Sport, de?: Origen, suma = false): Promise<boolean> {
+    const equipos = Object.fromEntries(Object.entries(p.equipos).map(([id, f]) => [id, LOGO + f])), q: Instalado = { nombre: p.nombre, equipos, ...(de ? { de } : {}) }, mano = new Map<string, ArrayBuffer>();
+    try {
+        if (suma && puesto) for (const [id, f] of Object.entries(puesto.equipos)) if (f.startsWith(`${LOGO}de-`)) { const b = mano.get(f) ?? await con<ArrayBuffer>('readonly', (o) => o.get(f)); if (b) { mano.set(f, b); equipos[id] = f; } }
+        await con('readwrite', (o) => { o.clear(); o.put(q, META); for (const [f, b] of p.logos) o.put(b.buffer, LOGO + f); for (const [f, b] of mano) o.put(b, f); });
+    } catch { return false; }
     olvidar(); puesto = q; vincularLogos(conLogo(sport), equipos); avisar(); return true;
 }
 export async function quitarLogos(): Promise<boolean> {
@@ -81,7 +95,7 @@ export async function prepararFoto(b: Blob): Promise<Uint8Array<ArrayBuffer> | n
 /** Suma logos a los que ya hay: cada imagen va a todos los clubes de su lista. Devuelve si pudo. */
 export async function sumarLogos(l: readonly { ids: readonly string[]; data: Uint8Array<ArrayBuffer> }[], sport: Sport): Promise<boolean> {
     const equipos = { ...puesto?.equipos }; for (const q of l) for (const id of q.ids) equipos[id] = `${LOGO}de-${q.ids[0]}`;
-    const q: Instalado = { nombre: puesto?.nombre ?? '', equipos };
+    const q: Instalado = { nombre: '', ...puesto, equipos };
     try { await con('readwrite', (o) => { o.put(q, META); for (const x of l) o.put(x.data.buffer, `${LOGO}de-${x.ids[0]}`); }); } catch { return false; }
     olvidar(); puesto = q; vincularLogos(conLogo(sport), equipos); avisar(); return true;
 }

@@ -5,7 +5,7 @@
  */
 import { Fragment, jsx as jsx0, jsxs as jsxs0 } from 'react/jsx-runtime';
 import { conDolares, plata } from './moneda';
-import { idioma, junto, milesDe, tr } from './tr';
+import { hayApodos, idioma, junto, milesDe, tr } from './tr';
 
 const di = (t: string) => plata(tr(t), milesDe()), dicho = (t: string | null) => (t === null ? null : plata(t, milesDe()));
 
@@ -19,7 +19,7 @@ const text = (v: unknown): v is string | number => typeof v === 'string' || type
 function tramos(run: readonly string[]): string {
     const l: string[][] = [[]];
     for (const q of run) q.split(' · ').forEach((w, i) => { if (i) l.push([]); l[l.length - 1].push(w); });
-    return l.map((q) => (q.length > 1 ? dicho(junto(q.join(''))) ?? (conDolares() ? plata(q.map(tr).join(''), milesDe()) : q.map(tr).join('')) : di(q[0]))).join(' · ');
+    return l.map((q) => (q.length > 1 ? dicho(junto(q.join(''))) ?? (conDolares() || hayApodos() ? plata(q.map(tr).join(''), milesDe()) : q.map(tr).join('')) : di(q[0]))).join(' · ');
 }
 /** Los textos seguidos se leen juntos ("Faltan ", 3, " días"). Quedan en el lugar del primero, para no mover a los demás. */
 function kids(list: readonly unknown[]): unknown[] {
@@ -34,7 +34,7 @@ function kids(list: readonly unknown[]): unknown[] {
     return out;
 }
 export function traducir(type: unknown, props: Record<string, unknown>): Record<string, unknown> {
-    if ((idioma() === 'es' && !conDolares()) || (typeof type !== 'string' && type !== Fragment) || props.translate === 'no') return props;
+    if ((idioma() === 'es' && !conDolares() && !hayApodos()) || (typeof type !== 'string' && type !== Fragment) || props.translate === 'no') return props;
     const c = props.children; let out = props;
     if (text(c)) out = { ...out, children: di(String(c)) }; else if (Array.isArray(c) && c.some(text)) out = { ...out, children: kids(c) };
     for (const k of ATTRS) if (typeof props[k] === 'string') { if (out === props) out = { ...props }; out[k] = di(props[k] as string); }

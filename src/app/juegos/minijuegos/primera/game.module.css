@@ -141,7 +141,7 @@
 .table tbody td { color: var(--dim); }
 .table tbody th, .table thead th:nth-child(3) { padding: 0 8px 0 10px; text-align: left; font-weight: 700; }
 /* El puesto va en un aro, del color de lo que se juega ahí. */
-.table tbody { --z: transparent; } .table tbody td:first-child { width: calc(var(--row) + 14px); padding: 0 4px 0 10px; color: var(--ink); } .table td:first-child > i { width: calc(var(--row) * .8); height: calc(var(--row) * .8); box-sizing: border-box; margin: 0 auto; display: grid; place-items: center; font-size: .92em; font-style: normal; font-weight: 800; border: 2px solid var(--z); border-radius: 50%; }
+.table tbody { --z: transparent; } .table tbody td:first-child { width: calc(var(--row) + 14px); padding: 0 4px 0 10px; color: var(--ink); } .table td:first-child > i { width: calc(var(--row) * .88); height: calc(var(--row) * .88); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: min(.86em, calc(var(--row) * .54)); font-style: normal; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: normal; box-shadow: inset 0 0 0 max(1.5px, calc(var(--row) * .07)) var(--z); border-radius: 50%; }
 .menos { margin-left: 8px; font-size: .8em; font-weight: 600; color: #f0913a; }
 .conf { margin-left: 8px; font-size: .8em; font-weight: 600; color: var(--dim); }
 .table .logo { width: calc(var(--row) * 1.3); padding: 0; }
@@ -158,7 +158,12 @@
 .zonas :is([data-zone='playoff'], [data-zone='ascenso']) { --z: #5fd38a; } .zonas [data-zone='playoff2'] { --z: #a6dd7f; } .zonas [data-zone='copa'] { --z: #7db8ff; } .zonas [data-zone='copa2'] { --z: #c3a1ff; } .zonas [data-zone='riesgo'] { --z: #ffa94d; } .zonas [data-zone='baja'] { --z: #ff6f61; }
 .table tbody[data-zone='playoff'], .table tbody[data-zone='ascenso'] { --z: #5fd38a; background: #15301f; } .table tbody[data-zone='playoff2'] { --z: #a6dd7f; background: #1f2d1b; } .table tbody[data-zone='copa'] { --z: #7db8ff; background: #182a40; } .table tbody[data-zone='copa2'] { --z: #c3a1ff; background: #2a2142; } .table tbody[data-zone='riesgo'] { --z: #ffa94d; background: #3a2812; } .table tbody[data-zone='baja'] { --z: #ff6f61; background: #3b1a1a; }
 .table tbody + tbody { border-top: 4px solid var(--bg); }
-.table tr[data-me] > * { background: var(--me); } .table tr[data-me] td:first-child > i { background: var(--gold); border-color: var(--gold); color: #14201b; } .table tr[data-me] th { font-weight: 900; } .table tr[data-me] .pts { color: var(--gold); }
+.table tr[data-me] > * { background: var(--me); } .table tr[data-me] td:first-child > i { background: var(--gold); box-shadow: none; color: #14201b; } .table tr[data-me] th { font-weight: 900; } .table tr[data-me] .pts { color: var(--gold); }
+/* Con altos quebrados el navegador redondea el aro por un lado y el número por otro, y queda corrido hasta un píxel. */
+@supports (height: round(down, 1.5px, 1px)) {
+    .cabe, .table { --row: round(down, clamp(15px, calc((100cqh - var(--z) * 4px) / var(--n)), 52px), 1px); } [role='dialog'] .table { --row: round(down, clamp(26px, calc((100cqh - 100px - var(--z) * 4px) / var(--n)), 52px), 1px); }
+    .table td:first-child > i { --aro: calc(var(--row) - 2 * max(1px, round(nearest, calc(var(--row) * .06), 1px))); display: block; width: var(--aro); height: var(--aro); font-size: round(nearest, min(.86em, calc(var(--row) * .54)), 2px); line-height: var(--aro); text-align: center; }
+}
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Plantel */

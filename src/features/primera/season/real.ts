@@ -35,9 +35,11 @@ export interface Real {
     /** Las copas que comparten varias ligas: cuáles de la pirámide la juegan y qué clubes vienen de afuera. */ cups?: Common[];
     /** Cómo terminó cada división el año pasado, si a alguna copa entran unos pocos de cada una. */ order?: Record<string, string[]>;
     /** Las divisiones armadas a mano que entran o salen el año que viene. */ plan?: { add: OwnDivision[]; out: string[] };
+    /** Los clubes que se sumaron o se sacaron de los otros torneos del mundo, y cómo quedan el año que viene. */ ajenos?: Record<string, Ajeno>; ajenosVa?: Record<string, Ajeno>;
     /** El plantel con el que un equipo propio juega este torneo, si se lo eligió por región. */ squads?: Record<string, Roster>;
 }
 export type { Fmt };
+export interface Ajeno { add: string[]; out: string[] }
 export interface Common extends CupForm { name: string; in: string[]; /** Los de afuera de la pirámide. Donde entran unos pocos de cada liga, solo esos. */ far: string[]; /** Cuántos entran de cada liga, y de una en particular. */ top?: number; por?: Record<string, number>; /** El campeón juega la Libertadores. */ lib?: true; /** De qué división es, y qué lugar ocupa entre las copas del año: la internacional o una de las que se sumaron. */ by?: string; int?: true; k?: 'cup3' | 'cup4'; /** Cómo se llaman las ligas de afuera. */ more?: string[]; /** Se acaba de crear en la carrera: el club propio entra invitado. */ nueva?: true }
 /** Las copas en común que tocan a esa pirámide, según el catálogo de hoy. */
 export function commonCups(sport: Sport, tiers: Tier[], fmt: Record<string, Fmt> = {}): Common[] {

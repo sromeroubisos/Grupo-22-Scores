@@ -2,6 +2,8 @@
 import { MIME, type Publicacion, type Tipo } from '@/features/primera/data/comunidad';
 import type { Clase } from '@/features/primera/data/base';
 import type { Sport } from '@/features/primera/data/model';
+import type { Lista } from './nombres';
+import { comoEsta, packLeido } from './packLogos';
 
 const API = '/api/juegos/comunidad', SIN = 'Estás sin conexión.', MAL = 'La Comunidad no está disponible ahora.';
 export type Vuelta<T> = { ok: true; d: T } | { ok: false; why: string; /** Hay que entrar con la cuenta. */ sin?: boolean };
@@ -15,6 +17,8 @@ async function pedir<T>(q: string | object): Promise<Vuelta<T>> {
     } catch { return { ok: false, why: SIN }; }
 }
 export const listar = (tipo: Tipo, sport: Sport, nuevas: boolean, clase?: Clase) => pedir<{ lista: Publicacion[] }>(`tipo=${tipo}&sport=${sport}${clase ? `&clase=${clase}` : ''}${nuevas ? '&orden=nuevas' : ''}`);
+/** Si el pack de logos que está puesto tiene una versión más nueva. Sin pack no pregunta nada. */
+export const hayVersionNueva = async (sport: Sport, n: Lista | null): Promise<boolean> => { if (!(await packLeido())) return false; const r = await listar('logos', sport, false); return r.ok && r.d.lista.some((x) => comoEsta(x, n) === 'viejo'); };
 export const mias = () => pedir<{ lista: Publicacion[]; apodo: string | null }>('mias=1');
 export const puntuar = (id: string, estrellas: number) => pedir<{ votos: number; estrellas: number }>({ hacer: 'puntuar', id, estrellas });
 export const avisar = (id: string) => pedir<{ ok: true }>({ hacer: 'avisar', id });

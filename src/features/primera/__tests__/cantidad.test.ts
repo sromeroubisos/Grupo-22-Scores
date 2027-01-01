@@ -1,13 +1,15 @@
 /* Cambiar cuántos clubes tiene la liga de una carrera, y que Difícil sea difícil aunque tu plantel sea mejor. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEAGUES } from '../data/leagues.ts';
+import { applyDivisions, LEAGUES, partOf, tops } from '../data/leagues.ts';
 import { defaultTactics, findClub, makeSquad, type MatchTeam } from '../data/model.ts';
 import { seArrima } from '../match/adapt.ts';
 import { DIFFICULTIES, CPU, emptyInput } from '../match/core.ts';
 import { createMatch } from '../match/run.ts';
-import { advance, clubOf, editTour, ME, newCareer, nextSeason, shapeOfTour, standings, under, type Career } from '../season/club.ts';
+import { apodar, llamar, advance, clubOf, editTour, ME, newCareer, nextSeason, shapeOfTour, standings, under, type Career } from '../season/club.ts';
 import type { Edit } from '../season/real.ts';
+import { juntar } from '../season/mi-liga.ts';
+import { sound } from '../season/backup.ts';
 
 const open = (league: string, seed = 4) => { const l = LEAGUES.rugby.find((q) => q.id === league)!, id = l.clubs[1]; return newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', id)!, from: id, league, seed }); };
 const edit = (c: Career, o: Partial<Edit>): Edit => { const q = shapeOfTour(c); return { league: q.league, fmt: { laps: q.laps as 1 | 2, cut: q.cut }, add: [], out: [], ...o }; };
@@ -69,4 +71,31 @@ test('un pase lo corta el que está en el camino y de frente: de espaldas, lejos
     };
     const front = cut('frente'); assert.ok(front > 15 && front < 90, `de frente ${front} de 150`); assert.equal(cut('lejos'), 0);
     for (const q of ['espaldas', 'pasado'] as const) { const v = cut(q); assert.ok(v < front / 3, `${q} ${v}, de frente ${front}`); }
+});
+
+/** Una pirámide de cuatro divisiones, la primera de 30 y con Apertura y Clausura. */
+function grande(club: number) {
+    const P = juntar('rugby', tops('rugby', 'm').filter((q) => partOf(q.zone) === 'Argentina').map((q) => q.id)), N = [30, 16, 14, 14], id = (i: number) => `mia-can-${i}`; let at = 0;
+    applyDivisions('rugby', N.map((n, i) => ({ id: id(i), name: `Liga Uno, ${i + 1}`, zone: 'Argentina', gender: 'm' as const, up: i ? id(i - 1) : null, swap: i ? 2 : 0, down: null, clubs: P.slice(at, (at += n)), ...(i ? {} : { fmt: { laps: 1 as const, cut: 8, dos: true } }) })));
+    return newCareer({ sport: 'rugby', gender: 'm', club: findClub('rugby', P[club])!, from: P[club], league: id(0), seed: 6 });
+}
+test('de 30 a 14: quedan los 14 primeros de la anual, los demás bajan en cadena y nadie se pierde', () => {
+    for (const k of [0, 29]) {
+        const c = go(grande(k), 3), q = editTour(c, edit(c, { size: 14 })); assert.equal(shapeOfTour(q).extra, -16);
+        const end = go(q), table = standings(end).map((r) => r.id), next = nextSeason(end), yo = table.indexOf(ME);
+        assert.deepEqual(next.divs.map((d) => d.length), [14, 16, 14, 30]); assert.deepEqual(whole(next), whole(c)); assert.deepEqual(next.divs[0].slice().sort(), table.slice(0, 14).sort());
+        // Los de la 15 a la 30 quedan en la segunda, que también conserva su tamaño; los de la segunda bajan un escalón.
+        assert.ok(table.slice(14).every((id) => next.divs[1].includes(id))); assert.ok(end.divs[1].every((id) => !next.divs[0].includes(id)));
+        assert.equal(next.div, yo < 14 ? 0 : 1); assert.equal(end.closed!.pasa ?? end.closed!.move, yo < 14 ? 0 : 1); console.log('puesto', yo + 1, 'división', next.div + 1);
+        assert.ok(go(next).closed); assert.deepEqual(nextSeason(go(next)).divs.map((d) => d.length), [14, 16, 14, 30]);
+        // Y de vuelta a 30: suben de abajo, también en cadena.
+        const otra = go(next, 2), mas = nextSeason(go(editTour(otra, { ...edit(otra), league: 'mia-can-0', fmt: { laps: 1, cut: 8 }, size: 30 }))); assert.deepEqual(mas.divs.map((d) => d.length), [30, 16, 14, 14]); assert.deepEqual(whole(mas), whole(c));
+    }
+    applyDivisions('rugby', []);
+});
+test('el nombre de una división cambia enseguida, también en lo ya jugado, y no mueve nada más', () => {
+    const c = nextSeason(go(open('ar-urba-top14'))), t = c.real!.tiers[c.div], q = llamar(c, t.id, ' Liga del Río '); assert.equal(q.real!.tiers[q.div].name, 'Liga del Río');
+    assert.equal(JSON.stringify(q).replaceAll('"Liga del Río"', JSON.stringify(t.name)), JSON.stringify(c)); assert.equal(q.history[0].rec!.liga.t, 'Liga del Río'); assert.ok(sound(q));
+    assert.equal(llamar(c, t.id, ''), c); const other = c.real!.tiers.find((x) => x.id !== t.id)!; assert.equal(llamar(c, t.id, other.name), c); assert.equal(nextSeason(go(q)).real!.tiers[c.div].name, 'Liga del Río');
+    const a = apodar(q, 'Top 14', 'Liga Francesa'); assert.deepEqual(a.nombres, { 'Top 14': 'Liga Francesa' }); assert.ok(sound(a)); assert.equal(apodar(a, 'Top 14', 'Top 14').nombres, undefined); assert.ok(!sound({ ...a, nombres: { x: 3 } as never }));
 });

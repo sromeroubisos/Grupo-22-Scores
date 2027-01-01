@@ -473,7 +473,10 @@ export function rawFor(sport: Sport, club: Club, level = club.level): number {
     const raw = rawLevel(sport, club.id);
     return raw === undefined ? toLocal(level) : raw + (level - shownLocal(raw)) / LOCAL_STEP;
 }
-export const findClub = (sport: Sport, id: string, own: Club[] = []): Club | undefined => own.find((c) => c.id === id) ?? INDEX[sport].get(id);
+/** Los que no están en el catálogo y se arman cuando alguien los pide (`season/uniones-sra.ts`). */
+let extra: ((id: string) => Club | undefined) | null = null;
+export const conExtra = (f: (id: string) => Club | undefined) => { extra = f; };
+export const findClub = (sport: Sport, id: string, own: Club[] = []): Club | undefined => own.find((c) => c.id === id) ?? INDEX[sport].get(id) ?? (sport === 'rugby' ? extra?.(id) : undefined);
 
 /** El nivel de un club en la escala que se pide: la local o la mundial. Los que arma el usuario están en la mundial. */
 export function levelAs(sport: Sport, club: Club, local: boolean): number {

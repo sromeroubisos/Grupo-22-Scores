@@ -4,12 +4,13 @@ import { sinImagen } from '@/features/primera/data/badges';
 import type { Kit } from '@/features/primera/data/model';
 import { drawBadge } from '@/features/primera/render/badge';
 import type { CamAsk, Frame } from '@/features/primera/render/scene';
+import type { Vista } from './cinta';
 import { texto } from './placa';
 
 interface Club { name: string; short: string; kit: Kit; n: number }
 export interface Cartel { /** Primera Rugby o Primera Hockey. */ juego: string; a: Club; b: Club; /** Quién fue y qué hizo. */ quien: string; que: string }
 /** La jugada, tal como quedó, y desde dónde se la mira. */
-export interface Toma { l: Frame[]; mode: CamAsk['mode']; at: CamAsk['at']; hero: number; attack: number; cartel: Cartel; /** La repetición de la pausa: a qué velocidad y si va de cerca. Sin esto es la jugada, con su cámara. */ repe?: { lenta: boolean; cerca: boolean } }
+export interface Toma { l: Frame[]; mode: CamAsk['mode']; at: CamAsk['at']; hero: number; attack: number; cartel: Cartel; /** La repetición de la pausa: a qué velocidad y desde qué cámara. Sin esto es la jugada, con su cámara. */ repe?: { lenta: boolean; vista: Vista } }
 
 function escudo(t: Club, rugby: boolean) { const cv = document.createElement('canvas'); cv.width = cv.height = 96; drawBadge(cv.getContext('2d')!, sinImagen(t.name, t.kit), 96, rugby); return cv; }
 

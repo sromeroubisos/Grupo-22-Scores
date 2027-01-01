@@ -32,14 +32,14 @@ function people() {
     return all;
 }
 /** El club del catálogo con el que nació ese jugador: su id es el del club y su número. */
-const cradle = (id: string | undefined) => { const at = id?.replace(/-x?\d+$/, ''); return at && at !== id && findClub('rugby', at) ? at : undefined; };
+export const cunaDe = (id: string | undefined) => { const at = id?.replace(/-x?\d+$/, ''); return at && at !== id && findClub('rugby', at) ? at : undefined; };
 /**
  * En qué franquicia juega, o null. Del plantel de un club se van solo los que ese club tiene en el Super Rugby Américas; al
  * que llegó de otro lado se lo busca por nombre y puesto.
  */
 export function franchiseOf(p: Pick<Player, 'first' | 'last' | 'pos' | 'aka' | 'leg'> & { id?: string }): string | null {
     if (p.leg) return null;
-    const name = p.aka ? p.aka.join(' ') : `${p.first} ${p.last}`, at = cradle(p.id);
+    const name = p.aka ? p.aka.join(' ') : `${p.first} ${p.last}`, at = cunaDe(p.id);
     if (at) return prosOf(at).find((q) => q.key === name || q.was === name)?.from ?? null;
     const q = people().get(name); return q && q.line === LINE[p.pos] ? q.club : null;
 }

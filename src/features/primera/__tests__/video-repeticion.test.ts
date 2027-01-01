@@ -1,7 +1,7 @@
 /* La repetición a video: desde dónde se graba, y que el escudo cargado en el dispositivo no salga nunca. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alVideo, Repe } from '../../../app/juegos/minijuegos/primera/cinta.ts';
+import { alVideo, Cinta, Repe, SOLA, VISTAS } from '../../../app/juegos/minijuegos/primera/cinta.ts';
 import { nitidez } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
 import { castScale } from '../render/scene.ts';
 import { sinImagen } from '../data/badges.ts';
@@ -11,6 +11,19 @@ const l = Array.from({ length: 900 }, (_, i) => ({ views: [], ball: { x: i, y: 0
 test('va desde donde está la barra, y entera si queda muy poco', () => {
     const q = new Repe(l); assert.equal(q.resto.length, 900); q.lleva(600); assert.equal(q.resto[0], l[600]); assert.equal(q.resto.length, 300);
     q.lleva(899); assert.equal(q.resto.length, 900); q.lleva(850); assert.equal(q.resto.length, 900); assert.ok(alVideo(true) < alVideo(false));
+});
+test('la que arranca sola muestra los últimos quince segundos, va más lenta al anotar y termina sola si nadie la toca', () => {
+    const c = new Cinta(); for (let i = 0; i < 1300; i++) c.mete({ views: [], ball: { ...l[0].ball, x: i } } as Frame);
+    // Se anotó en el cuadro 1200: quince segundos antes y uno y medio después.
+    const t = c.todo(SOLA.antes + SOLA.despues, 1299 - 1200 - SOLA.despues); assert.equal(t.length, 495); assert.equal(t[t.length - 1 - SOLA.despues].ball.x, 1200); assert.ok(SOLA.antes / 30 >= 15);
+    assert.equal(c.todo().length, 900); assert.equal(c.todo(50, 10)[0].ball.x, 1240);
+    const clave = t.length - 1 - SOLA.despues, corre = (q: Repe) => { let s = 0; for (; !q.termino && s < 60; s += 1 / 60) q.pasa(1 / 60); return s; }, q = new Repe(t, clave), s = corre(q);
+    assert.ok(q.lista && s > 17.5 && s < 20, `${s.toFixed(1)} s`);
+    // Con cualquier control queda en manos de quien mira: no se cierra, y se puede volver atrás desde el final.
+    const r = new Repe(t, clave); r.atras(); corre(r); assert.ok(r.termino && !r.lista); r.atras(); assert.ok(r.anda && r.t === r.fin - 90 && r.salto);
+    // La cámara da toda la vuelta y no cuenta como tocarla. La de la pausa no se cierra nunca sola.
+    const v = new Repe(t, clave), vio = VISTAS.map(() => { v.camara(); return v.vista; }); assert.equal(new Set(vio).size, VISTAS.length); assert.ok(VISTAS.length >= 6); assert.equal(v.vista, 'tv'); corre(v); assert.ok(v.lista);
+    const p = new Repe(t); corre(p); assert.ok(p.termino && !p.lista && !p.sola);
 });
 test('el video lleva el escudo del juego, no la imagen cargada', () => {
     const kit = { a: '#112233', b: '#ffffff', shorts: '#112233', pattern: 'liso' as const }, badge = { shape: 'clasico', field: 'liso', symbol: 'sigla', top: 'nada', tone: 'camiseta', img: 'x1' };

@@ -222,7 +222,7 @@ export function effectText(fx: Effect, purse: number): string {
 /** Algo que quedó abierto: aparece en la temporada `at`. */
 export interface Thread { id: string; at: number; /** Desde qué fecha de esa temporada. */ day?: number; pid?: string; club?: string }
 export interface Scene {
-    sport: Sport; season: number; day: number; squad: Player[]; starters: number; /** Los que se fueron. */ ex: { id: string; club: string }[];
+    sport: Sport; season: number; day: number; squad: Player[]; /** Los que están a préstamo: no son del club, así que nadie decide por ellos. */ ajenos?: string[]; starters: number; /** Los que se fueron. */ ex: { id: string; club: string }[];
     /** Las de esta temporada y las últimas que salieron: no se repiten. */ seen: string[]; when: When[]; threads: Thread[]; /** El clásico, si es el próximo rival. */ derby?: string;
 }
 export interface Ask { id: string; pid?: string; club?: string }
@@ -241,7 +241,7 @@ export function alive(t: Thread, s: Pick<Scene, 'squad' | 'ex'>): boolean {
 export function drawDilemma(rng: Rng, s: Scene): Ask | null {
     const due = s.threads.find((t) => ripeNow(t, s) && alive(t, s));
     if (due) return { id: due.id, ...(due.pid ? { pid: due.pid } : {}), ...(due.club ? { club: due.club } : {}) };
-    const cast = (w: Who) => (w === 'ex' ? [] : w === 'lesionado' ? s.squad.filter((p) => hurt(p) && p.inj >= 3) : s.squad.filter((p, i) => !p.inj && (w === 'juvenil' ? p.age <= 21 : w === 'veterano' ? p.age >= 31 : i < s.starters)));
+    const cast = (w: Who) => (w === 'ex' ? [] : w === 'lesionado' ? s.squad.filter((p) => hurt(p) && p.inj >= 3) : s.squad.filter((p, i) => !p.inj && !s.ajenos?.includes(p.id) && (w === 'juvenil' ? p.age <= 21 : w === 'veterano' ? p.age >= 31 : i < s.starters)));
     const ok = DILEMMAS.filter((d) => !d.follow && d.by !== 'prensa' && !s.seen.includes(d.id) && (!d.sport || d.sport === s.sport) && (!d.when || s.when.includes(d.when)) && (!d.who || cast(d.who).length));
     if (!ok.length) return null;
     // Lo que depende del momento pesa más: si no, el clásico casi nunca llega a tiempo.

@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import type { Club, Kit, Sport } from '@/features/primera/data/model';
 import { fechas, antes as etapaAnterior, type Paso } from '@/features/primera/season/calendario';
-import { clubOf, conferences, ME, nextMatch, standings, teamFor, type Career, type Played } from '@/features/primera/season/club';
+import { clubOf, conferences, ME, nextMatch, torneoRows, torneoVer, teamFor, type Career, type Played } from '@/features/primera/season/club';
 import { cupClub, cupGame, cupTables, cupTeam, type Cup } from '@/features/primera/season/cups';
 import { clubIn, leagueTables, leagueTeam, nextGame, type League } from '@/features/primera/season/custom';
 import { type Result, type Row } from '@/features/primera/season/league';
@@ -30,10 +30,10 @@ function movio(was: Row[], now: Row[], id: string): string[] {
 const sigue = (name?: string) => (name ? [`Próximo partido: ${name}`] : []);
 
 /** La tabla que se mira: la de la conferencia propia, si la liga se juega así. */
-const tabla = (c: Career) => { const q = conferences(c), mia = q && q.mode !== 'general' ? q.of.find((z) => z.includes(ME)) : undefined, rows = standings(c); return mia ? rows.filter((r) => mia.includes(r.id)) : rows; };
+const tabla = (c: Career, cual = torneoVer(c)) => { const q = conferences(c), mia = q && q.mode !== 'general' ? q.of.find((z) => z.includes(ME)) : undefined, rows = torneoRows(c, cual); return mia ? rows.filter((r) => mia.includes(r.id)) : rows; };
 export function deClub(was: Career, now: Career, r: Marcador & Partial<Pick<Played['result'], 'w'>>, titulo: string, liga: boolean): Uno {
     const n = now.closed ? null : nextMatch(now), misma = liga && was.season === now.season && was.real?.noa?.stage === now.real?.noa?.stage;
-    return { sport: was.sport, h: lado(r.h, clubOf(was, r.h)), a: lado(r.a, clubOf(was, r.a)), r, gana: r.w, mio: r.h === ME ? 0 : 1, titulo, largo: LARGO[was.sport], foto: fondo(was.sport, teamFor(was, r.h).stadium), datos: [...(misma ? movio(tabla(was), tabla(now), ME) : []), ...(liga && renglonDia(now) ? [renglonDia(now)!] : sigue(n ? clubOf(now, n.rival).name : undefined))] };
+    return { sport: was.sport, h: lado(r.h, clubOf(was, r.h)), a: lado(r.a, clubOf(was, r.a)), r, gana: r.w, mio: r.h === ME ? 0 : 1, titulo, largo: LARGO[was.sport], foto: fondo(was.sport, teamFor(was, r.h).stadium), datos: [...(misma ? movio(tabla(was, torneoVer(now)), tabla(now), ME) : []), ...(liga && renglonDia(now) ? [renglonDia(now)!] : sigue(n ? clubOf(now, n.rival).name : undefined))] };
 }
 /** Los partidos propios que quedaron guardados enteros. */
 const guardados = (c: Career): Result[] => [c.results, c.cup.ko?.flat() ?? c.cup.results, c.conti?.results, c.conti?.ko.flat(), ...TURNOS.flatMap((k) => [c[k]?.grp?.results, c[k]?.ko.flat()]), c.asc?.ko.flat(), c.champs?.grp?.results, c.real?.noa?.re?.results, c.real?.noa?.first?.results, c.real?.noa?.first?.ko.flat()].flatMap((l) => l ?? []).filter((r) => r.h === ME || r.a === ME);

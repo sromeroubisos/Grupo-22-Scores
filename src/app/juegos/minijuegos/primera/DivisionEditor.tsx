@@ -15,7 +15,7 @@ import { LAND_NAME } from '@/features/primera/season/cupos';
 import CopasDe from './Copas';
 import { ConfMode, copaWhy, KoField } from './Formatos';
 import { EmblemMark } from './emblem';
-import { Cambian, Descuento, Grupos, Torneos, Solapas } from './Medida';
+import { Cambian, Bonus, Descuento, Grupos, Torneos, Solapas } from './Medida';
 import { Confirm, Cross, Sheet, Stepper } from './menu';
 import { Hojas } from './paginas';
 import { pasar } from './paso';
@@ -75,6 +75,7 @@ export function Formato({ sport, d, club, solo, ver, onChange }: { /** Qué mita
         {ver === 'tabla' && <>{(size >= 6 || conf) && <Grupos size={size} value={conf?.of.length ?? 0} onChange={(v) => put({ conf: v ? { ...drawConf(sport, d.clubs, v, conf?.cross ?? (v > 4 ? 0 : 1)), ...(!conf ? { mode: 'grupos' as const } : conf.mode ? { mode: conf.mode } : {}) } : undefined })} />}
         {conf && <><ConfMode conf={conf} onChange={(q) => put({ conf: q })} /><Stepper label="Contra cada una de las otras" value={String(Math.min(conf.cross, most))} onChange={(v) => put({ conf: { ...conf, cross: Number(v) } })} options={Array.from({ length: most + 1 }, (_, x) => ({ id: String(x), label: x ? `${x} ${x === 1 ? 'partido' : 'partidos'}` : 'Ninguno' }))} /><p className={s.note}>{confText(conf, f.laps ?? 2)}</p><div className={s.actions}><button type="button" className={s.alt} onClick={() => setZoning(true)}>Repartir los equipos</button></div></>}
         <Stepper label={conf ? 'Dentro de la conferencia' : 'Todos contra todos'} value={String(f.laps ?? '')} onChange={(v) => put({ laps: v ? (Number(v) as 1 | 2) : undefined, mas: undefined, top: undefined })} options={[{ id: '', label: 'Automático' }, { id: '1', label: 'Una vez' }, { id: '2', label: 'Ida y vuelta' }]} />
+        {sport === 'rugby' && <Bonus value={f.bonus ?? 'cuatro'} onChange={(v) => put({ bonus: v === 'tres' ? v : undefined })} />}
         <Descuento ids={d.clubs} club={club} value={f.menos} onChange={(menos) => put({ menos: Object.keys(menos).length ? menos : undefined })} /></>}
         {ver === 'playoffs' && <>{!f.cruce && !from && <><Stepper label="Clasifican a playoffs" value={cut === undefined ? '' : String(cut)} onChange={(v) => put({ cut: v ? Number(v) : undefined })} options={[{ id: '', label: 'Automático' }, ...options.map((x) => ({ id: String(x), label: x ? `${x} de ${size}` : 'Sin playoffs' }))]} />
             <p className={s.note}>{cut === undefined ? (d.up ? 'Sin playoffs: asciende el primero de la tabla.' : 'Los primeros juegan los playoffs por el título.') : d.up && !cut ? 'Sin playoffs: asciende el primero de la tabla.' : cutText(cut)}{d.up && cut && !f.dos ? ' Asciende el que los gana.' : ''}</p>

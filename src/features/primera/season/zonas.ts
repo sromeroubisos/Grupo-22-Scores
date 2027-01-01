@@ -7,7 +7,7 @@ import { countryOf, known } from '../data/names.ts';
 import { nombreDePais } from '../data/paises.ts';
 
 /** `de`: la región más grande que la contiene. `solo`: nada más que esas ligas, sin las que tienen arriba o abajo. `clubs`: los que son, uno por uno. */
-export interface Zone { id: string; label: string; land: string; leagues: string[]; de?: string; solo?: boolean; clubs?: string[] }
+export interface Zone { id: string; label: string; land: string; leagues: string[]; de?: string; solo?: boolean; clubs?: string[]; /** Sin comodines de otras regiones. */ sola?: true }
 
 const fina = (de: string, id: string, label: string, clubs: string): Zone => ({ id: `${de}-${id}`, label, land: 'ARG', leagues: [], de, clubs: clubs.split(' ').map((q) => `ar-${q}`) });
 /** Los lugares de adentro de cada región argentina. */

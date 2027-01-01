@@ -5,7 +5,10 @@ import { applyDivisions, LEAGUES, leagueById, partOf, tops, type OwnDivision } f
 import { applyEdits, findClub, type Club } from '../data/model.ts';
 import { formatos, sueltos, traerTodo } from '../data/partes.ts';
 import { elsewhere } from '../season/around.ts';
-import { advance, aperturaDe, finalOrder, newCareer, nextMatch, nextSeason, others, rounds, siEsAhora, simulateMine, standings, titleBracket, torneoHoy, torneoRows, type Career } from '../season/club.ts';
+import { filas, rondas, soundFoto } from '../season/fotos.ts';
+import { sound } from '../season/backup.ts';
+import { table, winnerOf } from '../season/league.ts';
+import { bonusDe, editTour, torneoVer, advance, aperturaDe, finalOrder, newCareer, nextMatch, nextSeason, others, rounds, siEsAhora, simulateMine, standings, titleBracket, torneoHoy, torneoRows, type Career } from '../season/club.ts';
 import { juntar, repartir } from '../season/mi-liga.ts';
 
 afterEach(() => applyDivisions('rugby', []));
@@ -32,6 +35,30 @@ test('desde otra división, la de arriba también juega sus dos torneos', () => 
     applyDivisions('rugby', PIRAMIDE); let c = nueva(D[30], 'mia-t-1'), ape = false, medio = false;
     for (let i = 0; i < 90 && !c.closed; i++) { c = paso(c); const q = others(c, false, (t) => t.id === 'mia-t-0')[0]; if (q?.ape) ape = true; if (q?.ape && !q.champion) medio = true; }
     assert.ok(c.closed); assert.ok(ape && medio, 'el Apertura no se define antes que el Clausura'); const q = others(c, true, (t) => t.id === 'mia-t-0')[0]; assert.ok(q.champion && q.ape && q.rows.every((r) => r.pj === 30));
+});
+test('el Apertura se puede mirar después de terminado, y cada temporada guarda sus tablas y sus cuadros', () => {
+    applyDivisions('rugby', PIRAMIDE); let c = nueva(D[0], 'mia-t-0'), ape: string[] = [], campeon = ''; const ids = (l: { id: string }[]) => l.map((r) => r.id);
+    assert.equal(torneoVer(c), 'Apertura'); assert.ok(torneoRows(c, 'Clausura').every((r) => !r.pj)); assert.equal(titleBracket(c, 'Clausura')!.on, false);
+    for (let i = 0; i < 140 && !c.closed; i++) {
+        if (!c.ape) ape = ids(torneoRows(c)); c = paso(c);
+        if (c.ape && !campeon) { campeon = c.ape.champion; assert.equal(torneoVer(c), 'Apertura', 'recién terminado, se ve cómo quedó'); }
+        if (c.ape) { assert.deepEqual(ids(torneoRows(c, 'Apertura')), ape); const b = titleBracket(c, 'Apertura')!; assert.ok(b.on && b.stages.length === 4 && b.stages.every((q) => q.games.every((g) => g.r))); assert.equal(winnerOf(b.stages[3].games[0].r!), campeon); }
+    }
+    assert.equal(torneoVer(c), 'Clausura'); const anual = standings(c), cla = torneoRows(c), ko = c.cup.ko!; c = nextSeason(c); const q = c.history[0].foto!;
+    assert.deepEqual(q.p.map((p) => p.n), ['Apertura', 'Clausura', 'Anual']); assert.deepEqual(ids(filas(q, q.p[0])), ape); assert.deepEqual(ids(filas(q, q.p[1])), ids(cla)); assert.deepEqual(filas(q, q.p[2]).map((r) => [r.id, r.pj, r.pts, r.pf]), anual.map((r) => [r.id, r.pj, r.pts, r.pf]));
+    assert.equal(winnerOf(rondas(q, q.p[0])[3].games[0].r!), campeon); assert.equal(winnerOf(rondas(q, q.p[1])[3].games[0].r!), winnerOf(ko[3][0]));
+    assert.ok(JSON.stringify(q).length < 5000, `${JSON.stringify(q).length}`); assert.ok(soundFoto(q)); assert.ok(!soundFoto({ ...q, ids: [] })); assert.ok(sound(c));
+});
+test('el punto bonus se elige: por cuatro tries o por ganar con tres más', () => {
+    const r = (ht: number, at: number, hs: number, as: number) => ({ h: 'a', a: 'b', hs, as, ht, at }), de = (x: ReturnType<typeof r>, tres: boolean) => { const t = table('rugby', ['a', 'b'], [x], false, tres); return ['a', 'b'].map((id) => t.find((q) => q.id === id)!.bonus); };
+    assert.deepEqual(de(r(5, 4, 40, 30), false), [1, 1]); assert.deepEqual(de(r(5, 4, 40, 30), true), [0, 0]); assert.deepEqual(de(r(3, 0, 25, 0), false), [0, 0]); assert.deepEqual(de(r(3, 0, 25, 0), true), [1, 0]);
+    const con = (bonus?: 'tres') => { applyDivisions('rugby', [{ ...PIRAMIDE[0], fmt: { ...PIRAMIDE[0].fmt, ...(bonus ? { bonus } : {}) } }, ...PIRAMIDE.slice(1)]); let c = nueva(D[0], 'mia-t-0'); for (let i = 0; i < 6; i++) c = paso(c); return c; };
+    const a = con(), b = con('tres'); assert.equal(bonusDe(a), 'cuatro'); assert.equal(bonusDe(b), 'tres'); assert.deepEqual(standings(b), table('rugby', b.divs[0], b.results, false, true)); assert.notDeepEqual(standings(a), standings(b));
+    // Cambiarlo con la liga empezada no la reinicia: se cuentan de nuevo los puntos.
+    const e = { league: 'mia-t-0', fmt: { bonus: 'tres' }, add: [], out: [] } as unknown as Parameters<typeof siEsAhora>[1]; assert.equal(siEsAhora(a, e), 'sigue'); const o = editTour(a, e, true); assert.deepEqual(o.results, a.results); assert.equal(bonusDe(o), 'tres');
+    let d = nueva(D[30], 'mia-t-1'); for (let i = 0; i < 6; i++) d = paso(d); const q = others(d, false, (t) => t.id === 'mia-t-0')[0]; assert.deepEqual(q.rows, table('rugby', q.ids, q.results, false, true));
+    const l = formatos([{ ...PIRAMIDE[0], fmt: { ...PIRAMIDE[0].fmt, bonus: 'tres' } }, ...PIRAMIDE.slice(1)]); assert.equal(l.length, 1);
+    const w = leerBase(armarBase('rugby', 'Con bonus', { edits: [], teams: [], divisions: [{ ...PIRAMIDE[0], fmt: { ...PIRAMIDE[0].fmt, bonus: 'tres' } }, ...PIRAMIDE.slice(1)] })); assert.ok(w.ok && w.base.divisions[0].fmt!.bonus === 'tres');
 });
 test('sin Apertura y Clausura, todo sigue como antes, y pasar de uno a dos con la liga empezada la empieza otra vez', () => {
     const l = PIRAMIDE.map((d) => ({ ...d })); l[0] = { ...l[0], clubs: D.slice(0, 14), fmt: { laps: 1, cut: 4 } }; applyDivisions('rugby', l); let c = nueva(D[0], 'mia-t-0'); assert.equal(aperturaDe(c), 0); assert.equal(torneoHoy(c), null); assert.deepEqual(torneoRows(c), standings(c));

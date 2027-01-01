@@ -9,16 +9,17 @@ import type { Gender, Kit, MatchTeam, Sport } from '@/features/primera/data/mode
 import { blankBracket, type Around } from '@/features/primera/season/around';
 import { areasOf, leagueBracket } from '@/features/primera/season/custom';
 import { bracketOf } from '@/features/primera/season/bracket';
+import { jugado } from '@/features/primera/season/fotos';
 import { lugares, type Copa, type Lugar } from '@/features/primera/season/copas';
 import { soloGrupo } from '@/features/primera/season/palmares';
-import { roundName, winnerOf } from '@/features/primera/season/league';
+import { roundName, table, winnerOf } from '@/features/primera/season/league';
 import { deOtros, leagueZone, titleZone, type Places } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
 import { EmblemMark } from './emblem';
 import ConfTable from './ConfTable';
 import Fixture from './Fixture';
 import { Icon, Sheet } from './menu';
-import { CualTabla, TABLAS } from './Medida';
+import { CualTorneo, TABLAS, type Cual } from './Medida';
 import Scorers from './Scorers';
 import { GroupCards } from './Torneos';
 import { Crest, rivalIn, Table, TeamName } from './ui';
@@ -66,17 +67,21 @@ export function AroundList({ sport, gender, season, list, own, at, crest, name, 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n === 4 ? 'Cuartos de final' : roundName(n * 2));
 /** Un torneo por dentro. */
 export function AroundView({ places, sport, t, part, name, kit, onTeam, female, seed, squad, mine = [] }: Teams & { /** El club propio, para marcarlo. */ mine?: string[]; /** Con qué se reparten las copas del año que viene. */ places?: Places; sport: Sport; t: Copa; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
-    const [open, setOpen] = useState<number | null>(null), [anual, setAnual] = useState(false), games = useMemo(() => [...t.results, ...(t.ape?.ko.flat() ?? []), ...t.ko.flat()], [t]);
+    const [open, setOpen] = useState<number | null>(null), [visto, setVisto] = useState<Cual | null>(null), games = useMemo(() => [...t.results, ...(t.ape?.ko.flat() ?? []), ...t.ko.flat()], [t]);
     const b = t.propios && bajanDe(t.rows.map((q) => q.id), t.propios.ids, t.propios.n, t.propios.m), baja = b && new Set([...b.propios, ...b.otros]);
     const grupo = (i: number) => (t.mia ? areasOf(t.mia)[i]?.name : undefined) ?? `Grupo ${'ABCDEFGH'[i]}`;
     if (part === 'goleo') return <Scorers sport={sport} female={female} results={games} squad={squad} seed={seed} name={name} kit={kit} mine={mine} onPlayer={onTeam} />;
     if (part === 'tabla' && t.tables) return <>{t.hint && <p className={s.note}>{t.hint}</p>}<div className={m.contiGroups}><GroupCards tables={t.tables} title={grupo} pass={t.pass ?? 0} me="" name={name} kit={kit} onPick={setOpen} /></div>
         {open !== null && <Sheet wide title={grupo(open)} onClose={() => setOpen(null)}><Table sport={sport} rows={t.tables[open]} name={name} kit={kit} mine={[]} onTeam={(id) => { setOpen(null); onTeam(id); }} zone={(_, i) => (i < (t.pass ?? 0) ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
-    if (part === 'tabla' && t.torneo && !anual) return <div className={TABLAS} data-tablas><CualTabla torneo={t.ape ? 'Clausura' : 'Apertura'} anual={false} onChange={setAnual} /><ConfTable conf={t.conf} sport={sport} rows={t.torneo} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(_, i) => titleZone(t.cut, i)} /></div>;
-    if (part === 'tabla' && !t.knockout) return <div className={TABLAS} data-tablas>{t.torneo && <CualTabla torneo={t.ape ? 'Clausura' : 'Apertura'} anual onChange={setAnual} />} <ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(r, i) => t.zones ? t.zones[i] ?? null : baja?.has(r.id) ? { kind: 'baja', label: 'Descenso' } : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.torneo ? 0 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: baja ? 0 : t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...(t.sube ? { sube: t.sube } : {}), ...deOtros(places ?? {}, t.id) }, i)} /></div>;
+    // Hasta que se juega la primera fecha del Clausura, lo que se ve es cómo terminó el Apertura.
+    const hoy: Cual = t.ape && t.torneo?.some((r) => r.pj) ? 'Clausura' : 'Apertura', cual = visto ?? hoy, deTorneo = cual === 'Apertura' ? t.ape?.rows ?? t.torneo : t.ape ? t.torneo : table(sport, t.ids, []);
+    if (part === 'tabla' && t.torneo && deTorneo && cual !== 'Anual') return <div className={TABLAS} data-tablas><CualTorneo tabla cual={cual} onChange={setVisto} /><ConfTable conf={t.conf} sport={sport} rows={deTorneo} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(cual === 'Clausura') === !!t.ape ? (id) => rivalIn(t.rounds[t.now], id) : undefined} zone={(_, i) => titleZone(t.cut, i)} /></div>;
+    if (part === 'tabla' && !t.knockout) return <div className={TABLAS} data-tablas>{t.torneo && <CualTorneo tabla cual={cual} onChange={setVisto} />}<ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(r, i) => t.zones ? t.zones[i] ?? null : baja?.has(r.id) ? { kind: 'baja', label: 'Descenso' } : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.torneo ? 0 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: baja ? 0 : t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...(t.sube ? { sube: t.sube } : {}), ...deOtros(places ?? {}, t.id) }, i)} /></div>;
     if (part === 'playoffs') {
         const on = t.now === t.rounds.length, first = t.ko[0]?.flatMap((r) => [r.h, r.a]);
-        return <>{t.ape && <p className={s.note}><>Campeón del Apertura:</> <b>{name(t.ape.champion)}</b></p>}{!on && !t.ko.length && <p className={m.bracketNote}>{t.tables ? 'El cuadro se arma cuando terminan los grupos.' : t.now ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket stages={t.mia ? leagueBracket(t.mia) : t.tables ? cuadro(t.cut, first ?? null, t.ko) : t.seeds?.length ? bracketOf(t.seeds, t.ko) : t.now && !t.mix ? bracketOf(t.rows.slice(Number(t.sube === 'espera'), t.cut + Number(t.sube === 'espera')).map((r) => r.id), t.ko) : blankBracket(t.cut, t.conf, t.form, Number(t.sube === 'espera'))} last={t.rounds.length} name={name} kit={kit} onTeam={onTeam} /></>;
+        if (t.torneo) { const fase = cual === 'Anual' ? hoy : cual, ya = fase === 'Apertura' && t.ape, espera = fase === 'Clausura' && !t.ape, medio = Math.ceil(t.rounds.length / 2);
+            return <div className={TABLAS}><CualTorneo cual={fase} onChange={setVisto} />{!ya && !t.ko.length && <p className={m.bracketNote}>{!espera && t.torneo.some((r) => r.pj) ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket key={fase} stages={ya ? jugado(t.ape!.ko) : !espera && t.seeds?.length && t.torneo.some((r) => r.pj) ? bracketOf(t.seeds, t.ko) : blankBracket(t.cut, t.conf, t.form)} last={fase === 'Apertura' ? medio : t.rounds.length} name={name} kit={kit} onTeam={onTeam} /></div>; }
+        return <>{!on && !t.ko.length && <p className={m.bracketNote}>{t.tables ? 'El cuadro se arma cuando terminan los grupos.' : t.now ? 'Si la liga terminara hoy, se cruzarían así.' : 'El cuadro se arma con la tabla.'}</p>}<Bracket stages={t.mia ? leagueBracket(t.mia) : t.tables ? cuadro(t.cut, first ?? null, t.ko) : t.seeds?.length ? bracketOf(t.seeds, t.ko) : t.now && !t.mix ? bracketOf(t.rows.slice(Number(t.sube === 'espera'), t.cut + Number(t.sube === 'espera')).map((r) => r.id), t.ko) : blankBracket(t.cut, t.conf, t.form, Number(t.sube === 'espera'))} last={t.rounds.length} name={name} kit={kit} onTeam={onTeam} /></>;
     }
     const side = (id: string, won: boolean) => <span data-win={won || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>;
     return <div className={s.cols} data-one={!t.knockout || !t.ko.length || undefined}>

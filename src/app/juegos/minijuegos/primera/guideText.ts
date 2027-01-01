@@ -5,6 +5,7 @@ import { CAP_GAMES, DIFFICULTY_PAY, MAX_SIGN } from '@/features/primera/season/c
 import { BETS, RISE_AGE, SUBEN } from '@/features/primera/season/inferiores';
 import { ALBUM_STEP, CARDS } from '@/features/primera/season/packs';
 import { FEE } from '@/features/primera/season/carta';
+import { MAX_PREST } from '@/features/primera/season/prestamos';
 
 export type Card = [title: string, text: string];
 export type Chapter = 'reglas' | 'motor' | 'club' | 'modos';
@@ -18,7 +19,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['El line', 'La pelota sale por el costado. Elegís a quién va y saltás a tiempo. Un amague te muestra a quién marcan. En el del rival, adiviná el lugar y saltá para robarla.'],
         ['El penal', 'Elegís: al touch, scrum o jugarla rápido. Si estás a distancia, también a los palos. El rival tiene que estar a diez metros, o sobre su línea de goal.'],
         ['Tarjetas', 'Amarilla, diez minutos afuera, del reloj del partido. La segunda es roja y no vuelve.'],
-        ['Punto bonus', 'En la tabla suma uno el que hace cuatro tries, y uno el que pierde por siete o menos.'],
+        ['Punto bonus', 'En la tabla suma uno el que hace cuatro tries, y uno el que pierde por siete o menos. En algunas ligas, en lugar de los cuatro tries cuenta ganar con tres más que el rival.'],
     ] : [
         ['Cuándo vale', 'El gol vale solo si tirás desde adentro del área.'],
         ['Córner corto', 'Falta en el área. Sacan desde el fondo y defienden cinco.'],
@@ -70,6 +71,7 @@ export const GUIDE: Record<Chapter, (sport: Sport) => Card[]> = {
         ['El formato', 'En los ajustes del club, en Editar la liga, cambiás cómo se juega el torneo de tu carrera: ruedas, playoffs, ascensos, clubes y divisiones.'],
         ...(sport === 'rugby' ? [['Tu franquicia', 'Podés crearla en el Super Rugby Américas, la MLR, el Super Rugby Pacific, la Currie Cup, la Supercopa Europea y el URC, con el formato del año que quieras. En el Super Rugby Américas armás el plantel con jugadores de los clubes de tu región y algunos comodines. Si querés, al final del año hay draft: elige primero el que salió último.'] as Card] : []),
         ['Después de la liga', sport === 'rugby' ? 'Arriba de todo, los primeros juegan por el título. En el Super Rugby Américas y en la MLR elegís cuántos clasifican. El campeón es el que gana la final, y clasifica primero a las copas del año siguiente. Después entran el otro finalista y el resto, por la tabla. El cuadro está en Liga, en Playoffs.' : 'Arriba de todo, las cuatro primeras juegan semifinal y final. Las mejores van a la Liga Nacional de Clubes del año siguiente.'],
+        ...(sport === 'rugby' ? [['Los préstamos', `En las ligas profesionales, un club te presta por una o dos temporadas a un joven que casi no usa. Pagás un cargo y su sueldo, y podés tener hasta ${MAX_PREST}. Al terminar lo comprás, al precio que tenga ese día, o lo devolvés.`], ['Los otros torneos', 'Entrá a un torneo desde Otros torneos y tocá Cambiar equipos para elegir quiénes lo juegan. Al Super Rugby Américas podés sumarle las uniones argentinas que no tienen equipo: se llevan a jugadores de sus clubes mientras dura. Con el año empezado, el cambio vale para el que viene.']] as Card[] : []),
         ['Selecciones', 'Torneos, clasificación y Mundial, con un ranking que se mueve con los resultados.'],
         ['Crear', 'Equipos nuevos con 30 jugadores inventados, ligas propias, divisiones que se enganchan a una liga real y clubes retocados. Ahí sí se cambian las valoraciones, y siempre se puede volver a las reales.'],
         ['Escudos y estadios', 'A tus equipos les podés subir un escudo, que queda solo en este dispositivo, y cambiarles el estadio. En las carreras, el estadio crece con las obras.'],
@@ -98,7 +100,7 @@ export const WORDS: Record<Sport, Card[]> = {
         ['Touch', 'La línea del costado, y todo lo que queda afuera.'],
         ['Tres cuartos', 'Los de atrás, del 9 al 15. Son los que corren y pasan.'],
         ['Try', 'Apoyar la pelota en el ingoal rival. Suma 5. En los torneos viejos, 4 o 3.'],
-        ['Ventaja', 'Hubo falta, pero el juego sigue porque le conviene al que la recibió.'],
+        ['Ventaja', 'Hubo falta, pero el juego sigue porque le conviene al que la recibió. Con la de un penal se puede patear: el que no recupera la pelota vuelve al penal.'],
     ],
     hockey: [
         ['Área', 'El semicírculo delante del arco. El gol vale solo si se tira desde ahí.'],

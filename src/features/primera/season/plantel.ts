@@ -28,7 +28,10 @@ export const ZONES: Zone[] = [
     { id: 'usa', label: 'Estados Unidos', land: 'USA', leagues: [] },
     { id: 'can', label: 'Canadá', land: 'CAN', leagues: [] },
 ];
-export const zoneById = (id: string) => ZONES.find((z) => z.id === id) ?? FINAS.find((z) => z.id === id) ?? mundo().find((z) => z.id === id);
+let otra: ((id: string) => Zone | undefined) | null = null;
+/** Las regiones que no se ofrecen en la lista: las de las uniones. */
+export const conZona = (f: (id: string) => Zone | undefined) => { otra = f; };
+export const zoneById = (id: string): Zone | undefined => ZONES.find((z) => z.id === id) ?? FINAS.find((z) => z.id === id) ?? mundo().find((z) => z.id === id) ?? otra?.(id);
 /** Las regiones de un país, con las de adentro atrás de cada una. */
 export const zonasDe = (land: string): Zone[] => { const l = mundo().filter((z) => z.land === land); return l.length ? l : ZONES.filter((z) => z.land === land).flatMap((z) => [z, ...FINAS.filter((q) => q.de === z.id)]); };
 export const zonesIn = (land: string) => ZONES.filter((z) => z.land === land);
@@ -112,7 +115,7 @@ export function pickBlock(l: Cand[], q: Cand, zone: string): string | null {
 export function complete(seed: number, zone: string, had: Cand[], rivals: string[] = [], /** Nombres que ya salieron en otro equipo. */ fuera: ReadonlySet<string> = new Set()): Cand[] {
     const poolOf = (z: string, r: string[]) => libres(z, r, true, fuera);
     const rng = createRng(hashSeed(`plantel:${seed}:${zone}`)), l = had.slice(), home = poolOf(zone, rivals), z = zoneById(zone)!, top = conClubes(z) ? Math.max(2, Math.ceil(SIZE / clubsOfZone(z).length) + 1) : 99;
-    const away = (ZONES.includes(z) || z.de ? ZONES : mundo().filter((q) => q.land === z.land)).filter((q) => q.id !== zone && (q.land === z.land || conClubes(z)) && conClubes(q)).flatMap((q) => poolOf(q.id, rivals).slice(0, 40)).sort(byLevel);
+    const away = z.sola ? [] : (ZONES.includes(z) || z.de ? ZONES : mundo().filter((q) => q.land === z.land)).filter((q) => q.id !== zone && (q.land === z.land || conClubes(z)) && conClubes(q)).flatMap((q) => poolOf(q.id, rivals).slice(0, 40)).sort(byLevel);
     const full = (q: Cand) => q.club !== null && l.filter((x) => x.club === q.club).length >= top;
     // Primero lo que hace falta en cada puesto; después, los que completan los cuarenta.
     for (const [pos, n] of [...NEED, ...FULL]) while (countIn(l, pos) < n && l.length < SIZE) {

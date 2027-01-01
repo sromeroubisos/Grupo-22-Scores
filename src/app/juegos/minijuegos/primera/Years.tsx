@@ -4,13 +4,17 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { Kit } from '@/features/primera/data/model';
 import { REPECHAJE } from '@/features/primera/season/mundial';
-import { closedYear, clubOf, contiName, cupName, divisionName, localName, WORLD_CUP, type Career, type Season } from '@/features/primera/season/club';
+import { closedYear, clubOf, ME, contiName, cupName, divisionName, localName, WORLD_CUP, type Career, type Season } from '@/features/primera/season/club';
 import { reached, type CupRec, type Step } from '@/features/primera/season/memory';
 import { palmaresDe, temporadas } from '@/features/primera/season/palmares';
+import { confDe, filas, rondas, type Foto } from '@/features/primera/season/fotos';
+import Bracket from './Bracket';
 import Campeones from './Campeones';
+import ConfTable from './ConfTable';
+import { Solapas } from './Medida';
 import { Trophy } from './CupWon';
 import { Arrow, Sheet } from './menu';
-import { Crest } from './ui';
+import { Crest, Radio } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 
@@ -29,8 +33,20 @@ export function yearLine(c: Career, q: Season): string {
         q.goals !== undefined && `Objetivos: ${q.goals} de 3`, q.top && `Más ${what}: ${q.top.name}, ${q.top.g}`, q.star && `Figura: ${q.star}`, q.aw && `Figura de la liga: ${q.aw.mvp[1]}`].filter(Boolean).join(' · ');
 }
 const Path = ({ l }: { l?: Step[] }) => (l?.length ? <ol className={m.path} aria-label="Tu camino">{l.map((q, i) => <li key={i} data-won={q.ok || undefined}><span>{q.r}</span><b>{q.s}</b><span>{q.vs[1]}</span></li>)}</ol> : null);
-/** Una temporada por dentro: la liga, las copas y los demás campeones. */
+/** La tabla o el cuadro con que terminó ese año. Donde hubo más de uno, se elige. */
+function Quedo({ c, q, cuadro }: { c: Career; q: Foto; cuadro?: boolean }) {
+    const l = q.p.filter((p) => (cuadro ? p.k : p.f)), [at, setAt] = useState('0'), p = l[Number(at)] ?? l[0], club = { name: (id: string) => clubOf(c, id).name, kit: (id: string) => kitOf(c, id) };
+    return <>{l.length > 1 && <Radio label={cuadro ? 'Torneo' : 'Tabla'} value={at} onChange={setAt} options={l.map((x, i) => ({ id: String(i), label: x.n ?? 'Liga' }))} />}
+        {cuadro ? <Bracket key={at} stages={rondas(q, p)} me={ME} {...club} /> : <ConfTable key={at} conf={confDe(q)} sport={c.sport} rows={filas(q, p)} mine={[ME]} zone={() => null} {...club} />}</>;
+}
+/** Una temporada por dentro: cómo terminó, la tabla y los playoffs. */
 export function YearDetail({ c, y }: { c: Career; y: Season }) {
+    const [ver, setVer] = useState('resumen'), q = y.foto; if (!q) return <Resumen c={c} y={y} />;
+    return <div className={s.stack}><Solapas label="Qué ver" value={ver} onChange={setVer} options={[{ id: 'resumen', label: 'Resumen' }, { id: 'tabla', label: 'Tabla' }, ...(q.p.some((p) => p.k) ? [{ id: 'cuadro', label: 'Playoffs' }] : [])]} />
+        {ver === 'resumen' ? <Resumen c={c} y={y} /> : <Quedo key={ver} c={c} q={q} cuadro={ver === 'cuadro'} />}</div>;
+}
+/** La liga, las copas y los demás campeones. */
+function Resumen({ c, y }: { c: Career; y: Season }) {
     const rec = useMemo(() => y.rec ?? (y === c.closed ? closedYear(c) : null), [c, y]), noted = temporadas(palmaresDe(c)).includes(y.n);
     if (!rec) return <div className={s.stack}><p className={s.lead}>{y.pos}º en {divisionName(y.div, c)}. {yearLine(c, y)}.</p><p className={s.note}>Es una temporada vieja: no quedó anotado quién ganó cada torneo.</p></div>;
     return <div className={s.stack}><p className={s.note}>{yearLine(c, y)}.</p><div className={s.cols}>

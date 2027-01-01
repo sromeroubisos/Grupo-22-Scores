@@ -51,6 +51,7 @@ import { detectar, elegir, sumarPropios, tr, usar, type Idioma } from './idioma/
 import { IDIOMAS, LENGUAS } from './idioma/lenguas';
 import Logos from './Logos';
 import { cargarLogos } from './packLogos';
+import { hayVersionNueva } from './comunidadRed';
 import TeamEditor from './TeamEditor';
 import TuJugador, { dondeVa } from './TuJugador';
 import { soundYo } from '@/features/primera/season/yo';
@@ -129,6 +130,9 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     // El logo va por el nombre y la camiseta: si se retoca un club, se vuelve a buscar.
     const edits = save?.edits, equipos = save?.teams;
     useEffect(() => { if (edits) void cargarLogos(sport); }, [sport, edits, equipos]);
+    // El pack de logos puesto tiene una versión nueva: lo dice el inicio. Se mira al entrar y al pasar por la Comunidad.
+    const [packNuevo, setPackNuevo] = useState(false), conSave = !!save, enComunidad = screen === 'comunidad';
+    useEffect(() => { if (!conSave) return; let on = true; void cargarLogos(sport).then(() => hayVersionNueva(sport, nombres)).then((v) => { if (on) setPackNuevo(v); }); return () => { on = false; }; }, [sport, nombres, conSave, enComunidad]);
     // Con el juego ya abierto, el enlace espera a que se vuelva a la portada.
     useEffect(() => { const f = () => setReto(tomarReto(sport)); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, [sport]);
     useEffect(() => { if (reto && screen === 'home') put('reto'); }, [reto, screen]);
@@ -147,7 +151,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         return () => { for (const e of under) e.inert = false; };
     }, []);
     // Lo que se abre desde Crear vuelve a Crear.
-    const home = () => setScreen('home'), made = () => setScreen('crear'), [suelto, setSuelto] = useState(false), /** Se vino a la Comunidad a buscar un formato para una carrera: vuelve ahí. */ [formatos, setFormatos] = useState(false), sinReto = () => { soltarReto(); setReto(null); setScreen(perfil?.nombre && perfil.club[sport] ? 'home' : sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); }, leave = () => (screen === 'reto' ? sinReto() : screen === 'comunidad' && formatos ? (setFormatos(false), setScreen('pro')) : ARMAR.includes(screen) && !(suelto && (screen === 'logos' || screen === 'leagues')) ? made() : home());
+    const home = () => setScreen('home'), made = () => setScreen('crear'), [suelto, setSuelto] = useState(false), /** Se vino a la Comunidad a buscar un formato para una carrera: vuelve ahí. */ [formatos, setFormatos] = useState(false), /** Se vino a actualizar el pack desde el inicio: vuelve ahí. */ [alPack, setAlPack] = useState(false), sinReto = () => { soltarReto(); setReto(null); setScreen(perfil?.nombre && perfil.club[sport] ? 'home' : sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); }, leave = () => (screen === 'reto' ? sinReto() : screen === 'comunidad' && formatos ? (setFormatos(false), setScreen('pro')) : screen === 'comunidad' && alPack ? (setAlPack(false), home()) : ARMAR.includes(screen) && !(suelto && (screen === 'logos' || screen === 'leagues')) ? made() : home());
     useNoPull(page); useBackRoot(); const raro = useJoystick(); useBack(screen === 'home' || screen === 'hola' || (screen === 'perfil' && !perfil?.club[sport]) ? null : leave);
     useEffect(() => vigilar('home', sport), [sport]); useEffect(() => { anotar({ donde: screen, partido: undefined }); }, [screen]);
     const offline = useOffline(sport), [music, toggleMusic] = useMusic();
@@ -225,7 +229,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
                     {R && tile('daily', 'Uno distinto por día', <Trazo d="M14 24h72v62H14zM14 42h72M32 12v20M68 12v20M34 64l11 11 22-22" />)}{R && tile('pateador', 'A los palos', <Trazo d="M22 6v86M78 6v86M22 56h56M42 24c10-9 22-6 18 5s-18 14-22 6c-1-4 1-8 4-11z" />)}{tile('vintage', 'Torneos de antes', <Trazo d="M28 10h44v26c0 16-9 24-22 24s-22-8-22-24zM28 18H10c0 18 8 26 20 26M72 18h18c0 18-8 26-20 26M50 60v18M30 90h40M36 90c0-8 6-12 14-12s14 4 14 12" />)}
                     {!R && tile('leagues', 'Con los clubes que quieras', undefined, undefined, () => setSuelto(true))}
                 </div></section>
-                <div className={k.foot}>{tile('practice', fresh ? 'Empezá por acá' : '', undefined, fresh)}<button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(true); setScreen('logos'); }}><strong>Pack de equipos</strong></button><button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(false); setScreen('crear'); }}><strong>Crear</strong></button></div>
+                <div className={k.foot}>{tile('practice', fresh ? 'Empezá por acá' : '', undefined, fresh)}<button type="button" className={k.tile} disabled={!save} data-nuevo={packNuevo || undefined} onClick={() => { if (packNuevo) { setAlPack(true); setScreen('comunidad'); } else { setSuelto(true); setScreen('logos'); } }}><strong>{packNuevo ? 'Actualizar el pack' : 'Pack de equipos'}</strong></button><button type="button" className={k.tile} disabled={!save} onClick={() => { setSuelto(false); setScreen('crear'); }}><strong>Crear</strong></button></div>
             </div>
         </div>}
         {screen === 'hola' && fase === 'listo' && <Bienvenida onSeguir={() => { marcarSaludo(); setScreen('perfil'); }} />}
@@ -253,7 +257,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {save && screen === 'practice' && <PracticeMode sport={sport} onDebut={() => { if (perfil) saveYou({ ...perfil, debut: { ...perfil.debut, [sport]: 'listo' } }); setScreen('debut'); }} onPlay={() => setScreen('quick')} onBack={home} />}
         {save && screen === 'crear' && <Crear sport={sport} save={save} fav={dirige} nombre={(id) => LABEL[id]!} onOpen={enter} onBack={home} />}
         {save && screen === 'jugador' && <Jugador sport={sport} q={save} fav={dirige} onChange={({ edits, teams }) => armar({ edits, teams })} onBack={made} />}
-        {save && screen === 'comunidad' && <Comunidad inicio={formatos ? 'formato' : undefined} onLogos={() => setScreen('logos')} sport={sport} uid={uid} q={save} base={save.base ?? null} nombres={nombres} onNombres={nombrar} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} leagues={save.leagues} onParte={(n, torneo) => { const q = { edits: n.edits, teams: n.teams, divisions: n.divisions ?? save.divisions }, club = (id: string) => [...q.teams, ...q.edits].find((x) => x.id === id) ?? originalClub(sport, id); return cambiar({ ...q, base: apropiar(save.base, save, q), ...(torneo ? { leagues: [torneoDe(sport, torneo, club, { difficulty: save.prefs.difficulty, seconds: torneo.form.seven ? save.prefs.seven ?? 180 : save.prefs.seconds }, Math.floor(Math.random() * 2 ** 31)), ...save.leagues] } : {}) }); }} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={formatos ? () => { setFormatos(false); setScreen('pro'); } : made} />}
+        {save && screen === 'comunidad' && <Comunidad inicio={formatos ? 'formato' : alPack ? 'logos' : undefined} onLogos={() => setScreen('logos')} sport={sport} uid={uid} q={save} base={save.base ?? null} nombres={nombres} onNombres={nombrar} onBase={(b, autor) => cambiar(ponerBase(save, save.base, b, autor, usa))} leagues={save.leagues} onParte={(n, torneo) => { const q = { edits: n.edits, teams: n.teams, divisions: n.divisions ?? save.divisions }, club = (id: string) => [...q.teams, ...q.edits].find((x) => x.id === id) ?? originalClub(sport, id); return cambiar({ ...q, base: apropiar(save.base, save, q), ...(torneo ? { leagues: [torneoDe(sport, torneo, club, { difficulty: save.prefs.difficulty, seconds: torneo.form.seven ? save.prefs.seven ?? 180 : save.prefs.seconds }, Math.floor(Math.random() * 2 ** 31)), ...save.leagues] } : {}) }); }} onQuitar={() => { cambiar(sacarBase(save, save.base, usa)); }} onBack={formatos ? () => { setFormatos(false); setScreen('pro'); } : alPack ? () => { setAlPack(false); home(); } : made} />}
         {save && screen === 'logos' && <Logos sport={sport} nombres={nombres} onNombres={nombrar} onBack={leave} />}
         {save && screen === 'edits' && <ClubEdits sport={sport} own={save.teams} edits={save.edits} onChange={(edits) => armar({ edits })} onBack={made} />}
         {save && screen === 'leagues' && <LeagueMode sport={sport} leagues={save.leagues} own={save.teams} prefs={save.prefs} onChange={(leagues) => up({ leagues })} onBack={leave} />}

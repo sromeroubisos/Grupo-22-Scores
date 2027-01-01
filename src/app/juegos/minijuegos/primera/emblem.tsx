@@ -14,14 +14,14 @@ import { esTurno } from '@/features/primera/season/comun';
 export const enIdioma = (e: Emblem): Emblem => { const name = tr(e.name); return name === e.name ? e : { ...e, name, lines: split(name), sub: tr(e.sub) }; };
 /** El emblema de una competencia. Siempre va al lado de su nombre, así que no se lee dos veces. */
 export function EmblemMark({ emblem, size }: { emblem: Emblem; size: number }) {
-    const ref = useRef<HTMLCanvasElement>(null), last = useRef(emblem);
+    const ref = useRef<HTMLCanvasElement>(null), last = useRef(emblem), dice = tr(emblem.name);
     useEffect(() => { last.current = emblem; });
     useEffect(() => {
         const cv = ref.current!; let on = true; cv.width = cv.height = Math.round(size * Math.min(3, Math.max(2, devicePixelRatio)));
         const draw = () => { const g = cv.getContext('2d'); if (g && on) drawEmblem(g, enIdioma(last.current), cv.width); };
         draw(); void document.fonts.load('900 40px Outfit').catch(() => {}).then(draw);
         return () => { on = false; };
-    }, [emblem.key, size]);
+    }, [emblem.key, dice, size]);
     return <canvas ref={ref} aria-hidden="true" style={{ width: size, height: size, flex: 'none' }} />;
 }
 /** Liga o copa, para el marcador. La reclasificación y el ascenso son de la liga. */

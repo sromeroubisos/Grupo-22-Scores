@@ -24,7 +24,7 @@ export function RenewAll({ c, onChange }: { c: Career; onChange: Change }) {
 }
 export default function ClubContracts({ c, onChange }: { c: Career; onChange: Change }) {
     const [said, setSaid] = useState(''), [on, setOn] = useState<string | null>(null), due = expiring(c), rest = c.squad.filter((p) => !due.includes(p)).sort((a, b) => c.files[a.id].end - c.files[b.id].end || ovr(b) - ovr(a) || a.id.localeCompare(b.id));
-    const row = (p: Player) => <span>{nameOf(p)}<small>{POS_LABEL[p.pos]} · {p.age}{c.files[p.id].sour ? ' · quiere irse' : ''}{isIdol(c.files[p.id]) ? ' · ídolo' : ''}</small></span>, p = due.find((q) => q.id === on);
+    const row = (p: Player) => <span>{nameOf(p)}<small>{POS_LABEL[p.pos]} · {p.age}{c.files[p.id].pr ? ' · a préstamo' : ''}{c.files[p.id].sour ? ' · quiere irse' : ''}{isIdol(c.files[p.id]) ? ' · ídolo' : ''}</small></span>, p = due.find((q) => q.id === on);
     return <>
         <p className={k.top} role="status">{said || (due.length ? `${due.length === 1 ? 'Vence un contrato' : `Vencen ${due.length} contratos`} este año. El que no renueva se va gratis.` : 'No vence ningún contrato este año.')}</p>
         <RenewAll c={c} onChange={onChange} />

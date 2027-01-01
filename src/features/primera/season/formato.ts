@@ -88,8 +88,8 @@ export function evened(zones: string[][], laps: number, cross: number): number[]
 /** Si después de la primera rueda siguen solo algunos: cuántos. Cero, si siguen todos. */
 export const siguen = (q: { top?: number } | null | undefined, n: number, laps: number) => (q?.top && laps === 1 && q.top < n ? q.top : 0);
 /** Las fechas de una liga con una sola tabla. `mas`: los partidos de más o de menos de cada uno. `top`: los que siguen en otra rueda, que salen de lo que va en `results`. */
-export function fechas(sport: Sport, ids: string[], laps: number, q: { mas?: number; top?: number; menos?: Rule['menos'] } | null = null, results: Result[] = []): Pair[][] {
-    const top = siguen(q, ids.length, laps); if (top) return splitRounds(sport, ids, results, top, false, q?.menos);
+export function fechas(sport: Sport, ids: string[], laps: number, q: { mas?: number; top?: number; menos?: Rule['menos']; bonus?: 'cuatro' | 'tres' } | null = null, results: Result[] = []): Pair[][] {
+    const top = siguen(q, ids.length, laps); if (top) return splitRounds(sport, ids, results, top, q?.bonus === 'tres', q?.menos);
     const one = fixture(ids, false), l = laps > 1 ? fixture(ids, true) : one, all = laps > 2 ? [...l, ...l] : l, mas = clamp(q?.mas ?? 0, laps > 1 ? 0 : -Math.max(0, one.length - 4), ids.length - 1); if (!mas) return all;
     // Con un club de menos por fecha las ruedas no se pueden cortar por la mitad: se reparten de a pares.
     if (ids.length % 2) return mas > 0 ? zoneRounds([ids], laps, 0, mas - (mas % 2)) : all;

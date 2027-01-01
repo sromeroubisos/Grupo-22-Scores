@@ -86,6 +86,7 @@ function readFmt(q: Raw, clubs: string[], league: (v: unknown) => string, there:
         laps: (v) => one(String(v), ['1', '2']) === '2' ? 2 : 1, cut: (v) => one(String(v), ['0', '2', '4', '6', '8', '16']) && Number(v), dos: (v) => v === true,
         conf: (v) => { const c = obj(v), of = list(c.of, 8).map((z) => list(z, MAX_GRUPOS).map((x) => id(x, /^[\w-]{1,90}$/)).filter((x) => clubs.includes(x))), names = list(c.names, 8).map((t) => text(t, 40)), all = of.flat(); if (of.length < 2 || names.length !== of.length || new Set(all).size !== all.length) throw new Mal('conferencias'); return { names, of, cross: Math.round(num(c.cross, 0, MAX_LIGA)), ...some<Pick<Conf, 'mode'>>(c, { mode: (v) => one(v, ['general', 'grupos'] as const) }) }; },
         menos: (v) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => clubs.includes(k)).map(([k, n]) => [k, Math.round(num(n, 1, MAX_MENOS))])),
+        bonus: (v) => one(v, ['cuatro', 'tres'] as const),
         mas: (v) => Math.round(num(v, -10, 20)), top: (v) => Math.round(num(v, 2, MAX_LIGA)), sube: (v) => one(v, ['tabla', 'directo', 'espera'] as const),
         ko: (v) => one(v, ['sorteo', 'cruce', 'conf'] as const),
         cruce: (v) => { const c = obj(v); return { with: league(c.with), n: Math.round(num(c.n, 1, MAX_CRUCE)) }; },

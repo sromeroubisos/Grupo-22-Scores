@@ -39,9 +39,9 @@ const isSport = (v: unknown): v is Sport => v === 'rugby' || v === 'hockey', isT
 
 async function userId(): Promise<string | null> { const supabase = await createClient(); return (await supabase.auth.getUser()).data.user?.id ?? null; }
 
-const COLS = 'id, kind, sport, title, size, summary, downloads, stars_n, stars_sum, signed, autor:game_challenge_players(nick)';
-interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; stars_n: number; stars_sum: number; /** La firma de lo que publica la casa, que no es de ninguna cuenta. */ signed: string | null; autor: { nick: string } | null; state?: Estado; why?: string | null }
-const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.signed ?? r.autor?.nick ?? '', cuenta: r.summary, peso: r.size, bajadas: r.downloads, votos: r.stars_n, estrellas: promedio(r.stars_n, r.stars_sum), ...(r.state ? { estado: r.state, porque: r.why } : {}) });
+const COLS = 'id, kind, sport, title, size, summary, downloads, stars_n, stars_sum, signed, published_at, autor:game_challenge_players(nick)';
+interface Row { id: string; kind: Tipo; sport: Sport | null; title: string; size: number; summary: Cuenta; downloads: number; stars_n: number; stars_sum: number; /** La firma de lo que publica la casa, que no es de ninguna cuenta. */ signed: string | null; published_at: string | null; autor: { nick: string } | null; state?: Estado; why?: string | null }
+const shape = (r: Row): Publicacion => ({ id: r.id, tipo: r.kind, sport: r.sport, titulo: r.title, autor: r.signed ?? r.autor?.nick ?? '', ...(r.published_at ? { fecha: r.published_at } : {}), cuenta: r.summary, peso: r.size, bajadas: r.downloads, votos: r.stars_n, estrellas: promedio(r.stars_n, r.stars_sum), ...(r.state ? { estado: r.state, porque: r.why } : {}) });
 
 export async function GET(request: NextRequest) {
     const q = request.nextUrl.searchParams, db = createAdminClient();
