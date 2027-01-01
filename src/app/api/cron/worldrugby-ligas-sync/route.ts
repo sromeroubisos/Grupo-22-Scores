@@ -15,7 +15,8 @@
 import { authorizeCronRequest } from '@/lib/server/cronAuth';
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { mapExternalMatchToCached, upsertMatchHistory } from '@/lib/services/externalMatchCache';
+import { mapExternalMatchToCached, upsertMatchHistory, upsertMatches } from '@/lib/services/externalMatchCache';
+import { BBC_RUGBY_RESULTS_URL, completarConBbc, parseBbcResults } from '@/lib/services/bbcRugbyResults';
 import { WR_API_URL } from '@/lib/services/worldRugbyEventParser';
 import { escudoDe } from '@/lib/services/officialLeagues/common';
 import { getNationalTeamFlag } from '@/lib/utils/teamLogoOverrides';
@@ -24,6 +25,7 @@ import {
     WR_LEAGUE_LOGO,
     parseWrLeagueSchedule,
     wrLeagueOfEventLabel,
+    wrLeagueTournamentId,
     type WrLeagueMatch,
 } from '@/lib/services/worldRugbyLeagues';
 
@@ -32,6 +34,10 @@ export const maxDuration = 120;
 
 const DIA = 86_400_000;
 const UPSERT_BATCH = 400;
+/** Antes de esto el partido puede seguir jugandose. */
+const ESPERA_FINAL = 2 * 3_600_000;
+/** Hasta donde se busca en la BBC un partido sin cerrar. */
+const ATRASO_MAXIMO = 120 * DIA;
 
 async function wrJson(path: string): Promise<unknown> {
     const controller = new AbortController();
@@ -50,6 +56,71 @@ async function wrJson(path: string): Promise<unknown> {
 }
 
 const isoDia = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+async function bbcDelDia(dia: string) {
+    const res = await fetch(`${BBC_RUGBY_RESULTS_URL}/${dia}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parseBbcResults(await res.text());
+}
+
+/**
+ * Los partidos que World Rugby no cerro y la BBC si. Los que ya estan finales en
+ * la base no se vuelven a buscar (ni se pisa un marcador puesto a mano).
+ */
+async function resultadosDeBbc(
+    partidos: readonly WrLeagueMatch[],
+    ahora: number,
+    admin: ReturnType<typeof createAdminClient>,
+    errors: string[]
+): Promise<WrLeagueMatch[]> {
+    const candidatos = WR_LEAGUES.flatMap((liga) => {
+        if (!liga.bbcTournament) return [];
+        const torneo = liga.bbcTournament;
+        return partidos
+            .filter((m) => {
+                const inicio = Date.parse(m.kickoffIso);
+                return (
+                    m.tournamentId === wrLeagueTournamentId(liga.slug) &&
+                    (m.status === 'scheduled' || m.status === 'live') &&
+                    inicio < ahora - ESPERA_FINAL &&
+                    inicio > ahora - ATRASO_MAXIMO
+                );
+            })
+            .map((partido) => ({ torneo, partido }));
+    });
+    if (candidatos.length === 0) return [];
+
+    const { data, error } = await admin
+        .from('external_match_cache')
+        .select('id')
+        .eq('status', 'final')
+        .in('id', candidatos.map((c) => c.partido.id));
+    if (error) {
+        errors.push(`BBC: ${error.message}`);
+        return [];
+    }
+    const cerrados = new Set((data ?? []).map((f) => f.id as string));
+    const pendientes = candidatos.filter((c) => !cerrados.has(c.partido.id));
+
+    const completados: WrLeagueMatch[] = [];
+    for (const dia of new Set(pendientes.map((c) => c.partido.kickoffIso.slice(0, 10)))) {
+        try {
+            const resultados = await bbcDelDia(dia);
+            for (const { torneo, partido } of pendientes) {
+                if (partido.kickoffIso.slice(0, 10) === dia) {
+                    completados.push(...completarConBbc([partido], torneo, resultados));
+                }
+            }
+        } catch (e) {
+            errors.push(`BBC ${dia}: ${e instanceof Error ? e.message : String(e)}`);
+        }
+    }
+    return completados;
+}
 
 function toCached(m: WrLeagueMatch) {
     // Club: su escudo local. Seleccion (Rugby Africa, Asia Rugby): la bandera,
@@ -142,6 +213,7 @@ export async function GET(request: Request) {
     }
 
     let escritos = 0;
+    let deBbc = 0;
     if (!enSeco && partidos.length > 0) {
         const admin = createAdminClient();
         const filas = partidos.map(toCached);
@@ -159,6 +231,10 @@ export async function GET(request: Request) {
                     break;
                 }
             }
+            // Va despues y sin la guarda: un final de la BBC reemplaza tambien
+            // a una fila que World Rugby dejo "en vivo".
+            const completados = await resultadosDeBbc(partidos, ahora, admin, errors);
+            deBbc = (await upsertMatches(completados.map(toCached), admin)).written;
         } catch (e) {
             errors.push(`escritura: ${e instanceof Error ? e.message : String(e)}`);
         }
@@ -172,6 +248,7 @@ export async function GET(request: Request) {
             eventos: porLiga,
             partidos: partidos.length,
             escritos,
+            deBbc,
             logo: WR_LEAGUE_LOGO,
             errors,
         },

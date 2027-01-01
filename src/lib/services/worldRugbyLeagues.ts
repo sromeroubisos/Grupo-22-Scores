@@ -29,6 +29,8 @@ export const WR_LEAGUE_TOURNAMENT_PREFIX = 'wr-liga-';
 export const WR_LEAGUE_LOGO = '/competiciones/world-rugby.png';
 
 export interface WrLeagueDef {
+    /** El torneo en la BBC, que completa lo que World Rugby deja sin cerrar (`bbcRugbyResults.ts`). */
+    bbcTournament?: string;
     /** Va en `wr-liga-<slug>`, que es la URL del torneo. */
     slug: string;
     name: string;
@@ -241,6 +243,7 @@ export const WR_LEAGUES: readonly WrLeagueDef[] = [
         country: 'Inglaterra',
         logo: '/competiciones/liga-english-championship.png',
         label: /^English Championship \d{4}$/i,
+        bbcTournament: 'the-english-championship',
         seasonStartMonth: 8,
         flashScoreNames: ['england championship rugby', 'england championship'],
     },
