@@ -67,6 +67,7 @@ import { cupRec, KEEP_YEARS, scoreOf, stepOf as cupStep, type CupRec, type Leagu
 import { clearSheets, flip, pairUp, swapIds, swapNames } from './relocate.ts';
 import { EURO_LAND, EURO_NAME, EURO_SIDES, euroDrop, openEuro, rollEuro, type Euro } from './eurocopas.ts';
 import { type Ajeno, type Tier, bajanDe, below, byRun, climbs, commonCups, confOf, crossSeeds, drawCup, drawEuro, drops, extraAfter, extraFor, farIn, fitConf, fmtOf, inLocal, laps, mixes, openReal, ownCut, playoffs, reshuffle, rise, type Common, type Edit, type Extra, type Mix, type Mixed, type Real, type Roster, accesos, alDia as formatoAlDia, comoSube, conDos, cruces, mitad, porSubir, propiosDe, turnoEn } from './real.ts';
+import { acomodar, edicion, hondura, medidas, type Piso } from './rearme.ts';
 import { jugarVeco, vaAlVeco, VECO, zonasVeco } from './veco.ts';
 import { spotFor, type Places, type Zone } from './zones.ts';
 import { llevan, objetivosOf, stepOf, WEEK_PRIZES, weeklyOf, type Streak } from './weekly.ts';
@@ -990,7 +991,7 @@ const directo = (n: number, po = 0) => Math.max(0, n - po);
 export function shapeOfTour(c: Career, i = c.div) {
     const r = c.real!, t = r.tiers[i], e = r.edit?.league === t.id ? r.edit : r.otras?.[t.id], mix = mixes(r, c.divs)[i], po = lados(c, i), kids = below(r.tiers, i), n = c.divs[i].length, many = t.up >= 0 && below(r.tiers, t.up).length > 1;
     const cupHere = (k: ClaveCopa): SharedCup | null => { const q = e?.fmt.cups?.[k] ?? (e?.fmt.cups?.[k] === null ? null : r.fmt?.[t.id]?.cups?.[k]); return q === undefined ? leagueById(c.sport, t.id)?.[k] ?? null : q; }, cupFrom = (k: ClaveCopa) => { const q = commonOf(c, i, turnoDe(k)); return q?.by && q.by !== t.id ? { name: q.name, league: leagueById(c.sport, q.by)?.name ?? '' } : null; };
-    return { league: t.id, n, laps: (e?.fmt.laps ?? laps(r, n, t.id)) > 1 ? 2 : 1, cut: e?.fmt.cut ?? ownCut(r, c.divs, i), dos: e?.fmt.dos ?? !!r.fmt?.[t.id]?.dos, bonus: e?.fmt.bonus ?? r.fmt?.[t.id]?.bonus ?? 'cuatro' as 'cuatro' | 'tres', cruce: (e?.fmt.cruce !== undefined ? e.fmt.cruce && { with: e.fmt.cruce.with, n: e.fmt.cruce.n } : mix && { with: mix.id, n: mix.n }) as { with: string; n: number } | null, conf: (e?.fmt.conf !== undefined ? e.fmt.conf : confOf(r, c.divs[i], i)) as Conf | null, ko: (e?.fmt.ko !== undefined ? e.fmt.ko : r.fmt?.[t.id]?.ko) ?? null, cup: cupHere('cup'), inter: cupHere('inter'), cup3: cupHere('cup3'), cup4: cupHere('cup4'), /** Las copas que juega por lo que dice otra liga: se cambian desde esa. */ from: { cup: cupFrom('cup'), inter: cupFrom('inter'), cup3: cupFrom('cup3'), cup4: cupFrom('cup4') }, up: t.up < 0 ? null : many ? null : e?.up ?? directo(climbs(r.tiers, c.divs, i), po?.sube), down: kids.length ? e?.down ?? directo(drops(r.tiers, c.divs, i), po?.baja) : null, /** Los que lo juegan en un play-out. Null, si no se puede: solo donde asciende una única división. */ acUp: t.up < 0 || many ? null : e?.acUp ?? po?.sube ?? 0, acDown: kids.length === 1 ? e?.acDown ?? po?.baja ?? 0 : null, menos: (e ? e.fmt.menos : r.fmt?.[t.id]?.menos) ?? {}, add: e?.add ?? [], out: e?.out ?? [], /** Cuántos suben de más de la división de abajo o, en negativo, cuántos bajan de más. */ extra: e?.size === undefined ? 0 : e.size - (n - e.out.length + e.add.length) };
+    return { league: t.id, n, laps: (e?.fmt.laps ?? laps(r, n, t.id)) > 1 ? 2 : 1, cut: e?.fmt.cut ?? ownCut(r, c.divs, i), dos: e?.fmt.dos ?? !!r.fmt?.[t.id]?.dos, bonus: e?.fmt.bonus ?? r.fmt?.[t.id]?.bonus ?? 'cuatro' as 'cuatro' | 'tres', cruce: (e?.fmt.cruce !== undefined ? e.fmt.cruce && { with: e.fmt.cruce.with, n: e.fmt.cruce.n } : mix && { with: mix.id, n: mix.n }) as { with: string; n: number } | null, conf: (e?.fmt.conf !== undefined ? e.fmt.conf : confOf(r, c.divs[i], i)) as Conf | null, /** Cómo se sube donde hay playoffs. Null, el que los gana. */ sube: (t.up < 0 ? null : e?.fmt.sube !== undefined ? e.fmt.sube : r.fmt?.[t.id]?.sube) ?? null, ko: (e?.fmt.ko !== undefined ? e.fmt.ko : r.fmt?.[t.id]?.ko) ?? null, cup: cupHere('cup'), inter: cupHere('inter'), cup3: cupHere('cup3'), cup4: cupHere('cup4'), /** Las copas que juega por lo que dice otra liga: se cambian desde esa. */ from: { cup: cupFrom('cup'), inter: cupFrom('inter'), cup3: cupFrom('cup3'), cup4: cupFrom('cup4') }, up: t.up < 0 ? null : many ? null : e?.up ?? directo(climbs(r.tiers, c.divs, i), po?.sube), down: kids.length ? e?.down ?? directo(drops(r.tiers, c.divs, i), po?.baja) : null, /** Los que lo juegan en un play-out. Null, si no se puede: solo donde asciende una única división. */ acUp: t.up < 0 || many ? null : e?.acUp ?? po?.sube ?? 0, acDown: kids.length === 1 ? e?.acDown ?? po?.baja ?? 0 : null, menos: (e ? e.fmt.menos : r.fmt?.[t.id]?.menos) ?? {}, add: e?.add ?? [], out: e?.out ?? [], /** Cuántos suben de más de la división de abajo o, en negativo, cuántos bajan de más. */ extra: e?.size === undefined ? 0 : e.size - (n - e.out.length + e.add.length) };
 }
 /** Las divisiones que se juegan, de arriba para abajo, con cuántos clubes tiene cada una. */
 export function escalera(c: Career): { id: string; i: number; name: string; n: number }[] {
@@ -1114,6 +1115,7 @@ function aplicar(c: Career, e: Edit) {
     // Con otra cantidad de ruedas, los partidos de más y la segunda rueda corta no van.
     if (e.fmt.laps !== undefined && r.fmt?.[e.league] && e.fmt.laps !== laps(r, c.divs[i].length, e.league)) { delete r.fmt[e.league].mas; delete r.fmt[e.league].top; }
     const x = e.fmt.cruce, far = x && !r.tiers.some((t) => t.id === x.with) ? farIn(c.sport, x.with) ?? r.fmt?.[e.league]?.cruce?.far : undefined;
+    if (e.nuevo && r.fmt?.[e.league]) { const { cups, menos } = r.fmt[e.league]; r.fmt[e.league] = { ...(cups ? { cups } : {}), ...(menos ? { menos } : {}) }; }
     r.fmt = { ...r.fmt, [e.league]: { ...r.fmt?.[e.league], ...e.fmt, ...(e.fmt.cups ? { cups: { ...r.fmt?.[e.league]?.cups, ...e.fmt.cups } } : {}), ...(x ? { cruce: { with: x.with, n: x.n, ...(far ? { far } : {}) } } : {}) } };
     if (e.fmt.menos && !Object.keys(e.fmt.menos).length) delete r.fmt[e.league].menos;
     if (x && r.fmt[x.with]?.cruce) delete r.fmt[x.with].cruce;
@@ -1135,6 +1137,58 @@ function aplicar(c: Career, e: Edit) {
     c.divs.forEach((d, j) => { if (j !== c.div && d.length && d.length < LEAST) { for (const t of r.tiers) if (t.up === j) t.up = r.tiers[j].up; r.tiers[j].up = -1; c.divs[j] = []; } });
     // El que se fue vuelve a ser el de siempre.
     if (r.squads) for (const id of Object.keys(r.squads).sort()) if (!c.divs.some((d) => d.includes(id))) delete r.squads[id];
+}
+/* ---------- dónde juega cada uno el año que viene ---------- */
+/** Si hay algo guardado que mueve clubes, además de lo que diga la tabla. */
+export const mueveClubes = (c: Career): boolean => !!c.real && !c.real.noa && (!!c.real.destinos || !!c.real.plan || pendientes(c.real).some((e) => e.size !== undefined || e.add.length > 0 || e.out.length > 0));
+/** Los clubes que se mandaron a una división a mano. */
+function aDestino(c: Career, era: string[][], orders: string[][]) {
+    const r = c.real!, q = r.destinos; delete r.destinos; if (!q) return;
+    const o = acomodar({ tiers: r.tiers, era, divs: c.divs, orders, destinos: q }); c.divs = o.divs; r.home = { ...r.home, ...o.casa }; c.div = c.divs.findIndex((d) => d.includes(ME));
+}
+/** Cómo quedarían las divisiones si la temporada terminara hoy. Sale de las mismas cuentas que el cambio de año. */
+export interface Rumbo { tiers: Tier[]; divs: string[][]; /** Cómo está hoy cada división, del primero al último. */ orders: string[][] }
+export function rumbo(prev: Career): Rumbo | null {
+    if (!prev.real || prev.real.noa || isNoa(prev.real) || prev.div < 0) return null;
+    const c: Career = { ...prev, real: structuredClone(prev.real), divs: prev.divs.map((d) => d.slice()) }, r = c.real!, { orders, mixed } = endOrders(prev, others(prev, !!prev.closed, (t) => t.group === 'tuya'));
+    c.divs = reshuffle(r, c.divs, orders, ME, (id) => levelOf(prev, id), mixed, prev.closed ? pasan(prev, orders) : []); formatoAlDia(c.sport, r);
+    applyPlan(c); if (pendientes(r).length) applyEdit(c, orders); aDestino(c, prev.divs, orders);
+    return { tiers: r.tiers, divs: c.divs, orders };
+}
+/** A qué división va un club, y si baja (1 o más), sube o se queda. Null, si deja el torneo. */
+export function vaA(q: Rumbo, i: number, id: string): { to: number; baja: number } | null { const to = q.divs.findIndex((d) => d.includes(id)); return to < 0 ? null : { to, baja: to === i ? 0 : hondura(q.tiers, to) - hondura(q.tiers, i) }; }
+/** Lo que marca la tabla de la división `i` con los cambios que esperan. `base` es lo que diría sin ellos. */
+export function zonaCon(q: Rumbo, i: number, id: string, base: Zone | null, elegido = false): Zone | null {
+    const v = vaA(q, i, id); if (!v) return { kind: 'baja', label: 'Deja el torneo' };
+    if (v.baja > 0) return { kind: 'baja', label: `Descenso a ${q.tiers[v.to].name}` };
+    if (v.baja < 0) return base?.kind === 'playoff' && !elegido ? base : { kind: 'ascenso', label: `Ascenso a ${q.tiers[v.to].name}` };
+    return base?.kind === 'ascenso' || (base?.kind === 'baja' && (elegido || base.label === 'Descenso')) ? null : base;
+}
+/** ¿Se puede elegir a qué división va cada club? También con la temporada terminada, antes de empezar la otra. */
+export const canDestino = (c: Career) => !!c.real && !c.real.noa && !isNoa(c.real) && c.div >= 0 && !c.dt?.fuera && escalera(c).length > 1;
+/** Manda un club a una división el año que viene, termine donde termine. Con null, vuelve a decidir la tabla. Sin club, se olvidan todos. */
+export function destinar(prev: Career, id: string | null, tier: string | null = null): Career {
+    if (!canDestino(prev) || (id && !prev.divs.some((d) => d.includes(id))) || (tier && !hasTier(prev, tier))) return prev;
+    const c = copy(prev), q = { ...c.real!.destinos }; if (id) { if (tier) q[id] = tier; else delete q[id]; }
+    if (id && Object.keys(q).length) c.real!.destinos = q; else delete c.real!.destinos;
+    if (c.closed) { delete c.closed.pasa; if (mueveClubes(c)) conPasa(c, c.closed.move); } return c;
+}
+/** Con la temporada cerrada: si los cambios llevan al club a otro lado que lo que decía la tabla, queda anotado. */
+function conPasa(c: Career, move: number) { const T = c.real!.tiers, next = nextSeason({ ...c, ...(c.dt ? { dt: { ...c.dt, fuera: undefined } } : {}) }), to = Math.sign(hondura(next.real!.tiers, next.div) - hondura(T, c.div)); if (to !== move) c.closed!.pasa = to; }
+/** Las divisiones de la carrera, de la más alta a la última, sin las ramas. */
+export function cadena(c: Career): number[] { const l = escalera(c), out: number[] = []; let at = l.find((q) => c.real!.tiers[q.i].up < 0)?.i; while (at !== undefined) { out.push(at); at = abajo(c, at)[0]; } return out; }
+/** Usa un formato hecho en toda la liga, o solo en la división `solo`. `clubes`: también toma cuántos juegan en cada una. */
+export function usarFormato(prev: Career, pisos: Piso[], q: { solo?: number; clubes: boolean }): Career {
+    if (!canEdit(prev) || !pisos.length) return prev;
+    const l = cadena(prev), r = prev.real!, hoy = l.map((i) => prev.divs[i].length), size = q.clubes && q.solo === undefined ? medidas(hoy, pisos) : hoy, una = (i: number) => below(r.tiers, i).filter((k) => prev.divs[k].length).length === 1, mapa = new Map(pisos.map((p, k) => [p.id, r.tiers[l[k]]?.id]));
+    const copas = (p: Piso): Fmt['cups'] => { const d = leagueById(prev.sport, p.id); if (!d?.own) return undefined; const m = (id: string) => (mapa.has(id) ? mapa.get(id) : id), o = Object.fromEntries(COPAS.flatMap((k) => { const x = d[k]; if (!x) return []; const por = Object.entries(x.por ?? {}).flatMap(([id, v]): [string, number][] => { const to = m(id); return to ? [[to, v]] : []; }); return [[k, { ...x, with: x.with.flatMap((id) => m(id) ?? []), ...(x.por ? { por: Object.fromEntries(por) } : {}) }]]; })); return Object.keys(o).length ? o : undefined; };
+    let c = prev;
+    l.forEach((i, k) => {
+        if (q.solo !== undefined ? i !== q.solo : k >= pisos.length) return;
+        const piso = pisos[Math.min(k, pisos.length - 1)], up = r.tiers[i].up, toda = q.solo === undefined, abajoK = l[k + 1];
+        c = editTour(c, edicion({ sport: prev.sport, league: r.tiers[i].id, ids: prev.divs[i], size: size[k], antes: c.divs[i].length, piso, ...(toda && k && una(up) ? { arriba: size[k - 1] } : {}), ...(toda && abajoK !== undefined && pisos[k + 1] && una(i) ? { abajo: { n: size[k + 1], piso: pisos[k + 1] } } : {}), ...(toda ? { cups: copas(piso) } : {}) }));
+    });
+    return c;
 }
 /** ¿Se pueden pasar clubes de una división a otra? Solo antes de la primera fecha. */
 export const canMove = (c: Career) => canEdit(c) && !c.day && !c.results.length && !c.live && c.real!.tiers.filter((_, i) => c.divs[i].length).length > 1;
@@ -2263,7 +2317,7 @@ function close(c: Career, rng: Rng) {
     startDraft(c, rng); if (c.am) { c.market = []; c.am.who = {}; }
     if (c.credits < 0) { c.news.push(c.ut ? `El club saldó una deuda de ${-c.credits} créditos.` : `La dirigencia cubrió una deuda de ${-c.credits} créditos. No le gustó.`); c.credits = 0; c.trust = clamp(c.trust - 12, 0, 100); }
     // Si cambia la cantidad de clubes, el año que viene puede tocar otra división que la que decía la tabla.
-    if (c.real && pendientes(c.real).some((e) => e.size !== undefined)) { const hondo = (i: number): number => (i < 0 ? 0 : 1 + hondo(c.real!.tiers[i].up)), to = Math.sign(hondo(nextSeason({ ...c, ...(c.dt ? { dt: { ...c.dt, fuera: undefined } } : {}) }).div) - hondo(c.div)); if (to !== move) c.closed.pasa = to; }
+    if (c.real && mueveClubes(c)) conPasa(c, move);
     if (c.dt) { c.dt.ult = c.trust - nota; if (!c.dt.fuera && despide(c.dt, c.trust, cumplio)) { c.dt.fuera = 1; c.dt.fama = clamp(c.dt.fama - 8, 0, 100); c.news.push(`La jefatura despidió a ${c.dt.name}.`); } }
 }
 
@@ -2547,9 +2601,10 @@ export function nextSeason(prev: Career): Career {
     if (!c.ut) c.points += 5;
     if (c.devIn) { const was = c.dev; applyDev(c); news.push(was === undefined ? 'Se sumó la División de Desarrollo, debajo de la última.' : 'Entraron clubes nuevos a la División de Desarrollo.'); }
     turnAjenos(c);
-    if (c.real?.plan) { applyPlan(c); news.push('Cambiaron las divisiones de tu liga.'); }
+    const era = prev.divs; if (c.real?.plan) { applyPlan(c); news.push('Cambiaron las divisiones de tu liga.'); }
     for (const q of c.real?.cups ?? []) delete q.nueva;
     if (c.real && pendientes(c.real).length) { applyEdit(c, ended); news.push('El torneo cambió como lo pediste.'); }
+    if (c.real?.destinos) { aDestino(c, era, ended ?? []); news.push('Los clubes que elegiste juegan donde los pusiste.'); }
     if (c.real && !c.real.noa) { const nueva = (c.real.cups ?? []).filter((q) => q.nueva).map((q) => `${q.by}:${turnoEn(q)}`), cups = commonCups(c.sport, c.real.tiers, c.real.fmt).map((q) => (nueva.includes(`${q.by}:${turnoEn(q)}`) ? { ...q, nueva: true as const } : q)); if (cups.length) c.real.cups = cups; else delete c.real.cups; }
     inspect(prev, c, news);
     const held = shieldOf(prev)?.now; if (held) c.shield = held;

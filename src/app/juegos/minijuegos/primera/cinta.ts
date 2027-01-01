@@ -32,6 +32,7 @@ const mismo = (a: View['look'], b: View['look']) => a.skin === b.skin && a.hair 
  * la basura, y ahí se trababa. Se vuelven a armar recién cuando alguien pide verlos.
  */
 export class Cinta {
+    /** Cuántos cuadros entraron desde que empezó. */ van = 0;
     private l: Poco[] = []; private i = 0; private fijos: Fijo[] = []; private de = new Map<number, number>(); private gestos: View['anim'][] = [];
     /** El lugar de sus datos fijos. Un cambio usa el mismo cuerpo con otro nombre: ahí va uno nuevo. */
     private fijo(v: View): number {
@@ -46,18 +47,21 @@ export class Cinta {
             const o = k * ANCHO; let g = this.gestos.indexOf(v.anim); if (g < 0) g = this.gestos.push(v.anim) - 1;
             q[o] = this.fijo(v); q[o + 1] = g; for (let j = 0; j < NUMS.length; j++) q[o + 2 + j] = v[NUMS[j]];
         });
-        const p: Poco = { q, ball: f.ball, n: f.n, juez: f.juez };
+        const p: Poco = { q, ball: f.ball, n: f.n, juez: f.juez }; this.van++;
         if (lleno) { this.l[this.i] = p; this.i = (this.i + 1) % TOPE; } else this.l.push(p);
     }
     borra() { this.l = []; this.i = 0; this.fijos = []; this.de.clear(); }
     get alcanza() { return this.l.length >= MINIMO; }
-    private arma({ q, ball, n, juez }: Poco): Frame {
+    private arma({ q, ball, n, juez }: Poco, fijos = this.fijos): Frame {
         const views: View[] = [];
-        for (let o = 0; o < q.length; o += ANCHO) { const v = { ...this.fijos[q[o]], anim: this.gestos[q[o + 1]] } as View; for (let j = 0; j < NUMS.length; j++) v[NUMS[j]] = q[o + 2 + j]; views.push(v); }
+        for (let o = 0; o < q.length; o += ANCHO) { const v = { ...fijos[q[o]], anim: this.gestos[q[o + 1]] } as View; for (let j = 0; j < NUMS.length; j++) v[NUMS[j]] = q[o + 2 + j]; views.push(v); }
         return { views, ball, ...(n && { n }), ...(juez && { juez }) };
     }
     /** En orden, del más viejo al último. Con `largo`, solo esos, y sin los últimos `menos`. */
-    todo(largo = TOPE, menos = 0): Frame[] { const l = [...this.l.slice(this.i), ...this.l.slice(0, this.i)], fin = l.length - menos; return l.slice(Math.max(0, fin - largo), fin).map((p) => this.arma(p)); }
+    todo(largo = TOPE, menos = 0): Frame[] { return this.tramo(largo, menos).map((p) => this.arma(p)); }
+    private tramo(largo: number, menos: number): Poco[] { const l = [...this.l.slice(this.i), ...this.l.slice(0, this.i)], fin = l.length - menos; return l.slice(Math.max(0, fin - largo), fin); }
+    /** Lo mismo que `todo`, guardado aparte: el partido sigue y esto no se pisa. Queda apretado y se arma recién al pedirlo. */
+    copia(largo: number, menos = 0): () => Frame[] { const l = this.tramo(largo, menos).map((p) => ({ ...p, q: p.q.slice() })), fijos = this.fijos; return () => l.map((p) => this.arma(p, fijos)); }
 }
 
 /** Lo que se está volviendo a ver: lo mueven los controles y lo dibuja la pantalla del partido. */
@@ -92,5 +96,9 @@ export class Repe {
 }
 /** Cuánto avanza el video de una repetición, en cuadros por segundo. */
 export const alVideo = (lenta: boolean) => POR_SEG * (lenta ? 0.4 : 1);
+/** El video de la jugada: los mismos quince segundos que la repetición. */
+export const DEL_VIDEO = SOLA.antes + SOLA.despues;
+/** Hasta cuántos cuadros después del try la última jugada sigue siendo ese try. */
+export const FRESCA = POR_SEG * 10;
 /** Un cuadro, en segundos. */
 export const segundos = (cuadro: number) => cuadro / POR_SEG;

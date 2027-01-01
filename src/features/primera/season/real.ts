@@ -31,7 +31,7 @@ export interface Real {
     /** Qué copas se eligió jugar, y con qué elección arrancó este año (ver `Path`). */ path?: Path; on?: Path;
     /** Los lugares de cada liga en las copas abiertas de Europa, si se eligieron. Usan `copas` igual que las de América. */ euro?: Euro;
     /** Ya tiene los formatos de verdad (`data/formatos.ts`). */ al?: 1;
-    /** El formato de cada división, si no es el de siempre. */ fmt?: Record<string, Fmt>; /** Lo que cambia el año que viene en la división propia, y en las otras. */ edit?: Edit; otras?: Record<string, Edit>; /** Cuántos lugares da la liga en las copas de América, si se eligió. */ fijos?: { lib: number; sud: number };
+    /** El formato de cada división, si no es el de siempre. */ fmt?: Record<string, Fmt>; /** Lo que cambia el año que viene en la división propia, y en las otras. */ edit?: Edit; otras?: Record<string, Edit>; /** A qué división va cada club el año que viene, si se eligió, termine donde termine. */ destinos?: Record<string, string>; /** Cuántos lugares da la liga en las copas de América, si se eligió. */ fijos?: { lib: number; sud: number };
     /** Las copas que comparten varias ligas: cuáles de la pirámide la juegan y qué clubes vienen de afuera. */ cups?: Common[];
     /** Cómo terminó cada división el año pasado, si a alguna copa entran unos pocos de cada una. */ order?: Record<string, string[]>;
     /** Las divisiones armadas a mano que entran o salen el año que viene. */ plan?: { add: OwnDivision[]; out: string[] };
@@ -59,7 +59,7 @@ export function commonCups(sport: Sport, tiers: Tier[], fmt: Record<string, Fmt>
 export const turnoEn = (q: Common): Turno => (q.int ? 'inter' : q.k ?? 'local');
 export interface Roster { l: Player[]; /** Su valoración, ya calculada. */ lv: number }
 /** Un cambio de torneo para el año que viene: el formato de una división, los que suben y bajan, y los clubes que entran y salen de la del club propio. */
-export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; /** Cuántos suben y bajan directo, y cuántos más lo juegan en un play-out. */ up?: number; down?: number; acUp?: number; acDown?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
+export interface Edit { league: string; /** Cómo se llama desde ahora: el nombre de la época que se copió. */ title?: string; fmt: Fmt; /** Es un formato entero: no queda nada del de antes, salvo las copas y los descuentos. */ nuevo?: true; /** Cuántos suben y bajan directo, y cuántos más lo juegan en un play-out. */ up?: number; down?: number; acUp?: number; acDown?: number; add: string[]; out: string[]; /** Con cuántos clubes tiene que quedar: los que faltan ascienden de la división de abajo y los que sobran bajan. */ size?: number; squads?: Record<string, Roster> }
 /** Si una liga se juega en la escala local (`data/scale.ts`): las de los clubes amateurs de América. En una armada a mano, si tiene alguno. */
 export const inLocal = (sport: Sport, leagues: string[], clubs: string[]) => sport === 'rugby' && (leagues.some((id) => isAmateur(sport, id)) || (leagues.every((id) => id.startsWith(OWN_DIVISION)) && clubs.some((id) => isAmateur(sport, id))));
 /** Los partidos de acceso que tiene esa liga en el catálogo. */
@@ -205,7 +205,7 @@ export const laps = (real: Real, n: number, id?: string) => (id && real.fmt?.[id
 /** Si esa división juega Apertura y Clausura. No va con playoffs cruzados ni donde después de la primera rueda siguen algunos. */
 export const conDos = (real: Real, divs: string[][], i: number): boolean => { const f = real.fmt?.[real.tiers[i]?.id]; return !!f?.dos && !real.noa && !f.top && !mixes(real, divs)[i] && ownCut(real, divs, i) > 1; };
 /** Cómo se sube de esa división. Con dos campeones por año, por la tabla anual. */
-export const comoSube = (real: Real, divs: string[][], i: number): Fmt['sube'] => (conDos(real, divs, i) ? 'tabla' : real.fmt?.[real.tiers[i]?.id]?.sube);
+export const comoSube = (real: Real, divs: string[][], i: number): Fmt['sube'] => { const q = real.fmt?.[real.tiers[i]?.id]?.sube ?? undefined; /* Si entran todos a los playoffs, el primero no puede esperar afuera. */ return conDos(real, divs, i) ? 'tabla' : q === 'espera' && ownCut(real, divs, i) >= divs[i].length ? 'directo' : q; };
 /** La última fecha del Apertura, de `n`. */
 export const mitad = (n: number) => Math.ceil(n / 2);
 

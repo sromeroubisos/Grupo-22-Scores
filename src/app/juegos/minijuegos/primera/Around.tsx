@@ -13,7 +13,7 @@ import { jugado } from '@/features/primera/season/fotos';
 import { lugares, type Copa, type Lugar } from '@/features/primera/season/copas';
 import { soloGrupo } from '@/features/primera/season/palmares';
 import { roundName, table, winnerOf } from '@/features/primera/season/league';
-import { deOtros, leagueZone, titleZone, type Places } from '@/features/primera/season/zones';
+import { deOtros, leagueZone, titleZone, type Places, type Zone } from '@/features/primera/season/zones';
 import Bracket from './Bracket';
 import { EmblemMark } from './emblem';
 import ConfTable from './ConfTable';
@@ -66,7 +66,7 @@ export function AroundList({ sport, gender, season, list, own, at, crest, name, 
 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n === 4 ? 'Cuartos de final' : roundName(n * 2));
 /** Un torneo por dentro. */
-export function AroundView({ places, sport, t, part, name, kit, onTeam, female, seed, squad, mine = [] }: Teams & { /** El club propio, para marcarlo. */ mine?: string[]; /** Con qué se reparten las copas del año que viene. */ places?: Places; sport: Sport; t: Copa; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
+export function AroundView({ places, sport, t, part, name, kit, onTeam, female, seed, squad, mine = [], ajusta }: Teams & { /** Lo que marca cada puesto con los cambios guardados para el año que viene. */ ajusta?: (id: string, base: Zone | null) => Zone | null; /** El club propio, para marcarlo. */ mine?: string[]; /** Con qué se reparten las copas del año que viene. */ places?: Places; sport: Sport; t: Copa; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
     const [open, setOpen] = useState<number | null>(null), [visto, setVisto] = useState<Cual | null>(null), games = useMemo(() => [...t.results, ...(t.ape?.ko.flat() ?? []), ...t.ko.flat()], [t]);
     const b = t.propios && bajanDe(t.rows.map((q) => q.id), t.propios.ids, t.propios.n, t.propios.m), baja = b && new Set([...b.propios, ...b.otros]);
     const grupo = (i: number) => (t.mia ? areasOf(t.mia)[i]?.name : undefined) ?? `Grupo ${'ABCDEFGH'[i]}`;
@@ -76,7 +76,7 @@ export function AroundView({ places, sport, t, part, name, kit, onTeam, female, 
     // Hasta que se juega la primera fecha del Clausura, lo que se ve es cómo terminó el Apertura.
     const hoy: Cual = t.ape && t.torneo?.some((r) => r.pj) ? 'Clausura' : 'Apertura', cual = visto ?? hoy, deTorneo = cual === 'Apertura' ? t.ape?.rows ?? t.torneo : t.ape ? t.torneo : table(sport, t.ids, []);
     if (part === 'tabla' && t.torneo && deTorneo && cual !== 'Anual') return <div className={TABLAS} data-tablas><CualTorneo tabla cual={cual} onChange={setVisto} /><ConfTable conf={t.conf} sport={sport} rows={deTorneo} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(cual === 'Clausura') === !!t.ape ? (id) => rivalIn(t.rounds[t.now], id) : undefined} zone={(_, i) => titleZone(t.cut, i)} /></div>;
-    if (part === 'tabla' && !t.knockout) return <div className={TABLAS} data-tablas>{t.torneo && <CualTorneo tabla cual={cual} onChange={setVisto} />}<ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(r, i) => t.zones ? t.zones[i] ?? null : baja?.has(r.id) ? { kind: 'baja', label: 'Descenso' } : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.torneo ? 0 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: baja ? 0 : t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...(t.sube ? { sube: t.sube } : {}), ...deOtros(places ?? {}, t.id) }, i)} /></div>;
+    if (part === 'tabla' && !t.knockout) return <div className={TABLAS} data-tablas>{t.torneo && <CualTorneo tabla cual={cual} onChange={setVisto} />}<ConfTable conf={t.conf} sport={sport} rows={t.rows} name={name} kit={kit} mine={mine} onTeam={onTeam} next={(id) => rivalIn(t.rounds[t.now], id)} zone={(r, i) => t.zones ? t.zones[i] ?? null : (ajusta ?? ((_: string, z: Zone | null) => z))(r.id, baja?.has(r.id) ? { kind: 'baja', label: 'Descenso' } : leagueZone({ sport, league: t.id, n: t.rows.length, cut: t.mix ? t.cut / 2 : t.torneo ? 0 : t.cut, ...(t.mix ? { mix: true } : {}), up: t.up, down: baja ? 0 : t.down, to: t.to, ...(t.po ? { po: t.po } : {}), ...(t.sube ? { sube: t.sube } : {}), ...deOtros(places ?? {}, t.id) }, i))} /></div>;
     if (part === 'playoffs') {
         const on = t.now === t.rounds.length, first = t.ko[0]?.flatMap((r) => [r.h, r.a]);
         if (t.torneo) { const fase = cual === 'Anual' ? hoy : cual, ya = fase === 'Apertura' && t.ape, espera = fase === 'Clausura' && !t.ape, medio = Math.ceil(t.rounds.length / 2);
