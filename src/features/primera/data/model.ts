@@ -82,7 +82,7 @@ export const POSITIONS: Record<Sport, Pos[]> = {
 export const skillWeight = (pos: Pos, k: SkillKey) => W[pos][k];
 
 export interface Look { skin: string; hair: string; style: 0 | 1 | 2 | 3; /** El número de la cara (faces.ts). */ f?: number }
-export type Esp = 'navidad' | 'figura' | 'mejor' | 'semana' | 'tots';
+export type Esp = 'navidad' | 'anio' | 'figura' | 'mejor' | 'semana' | 'tots';
 export interface Player {
     id: string;
     first: string;
@@ -109,7 +109,7 @@ export interface Player {
     from?: string;
     /** Una leyenda del rugby (`legends.ts`): tiene su carta y no se vende en el mercado de traspasos. */
     leg?: 1;
-    /** Carta especial: el regalo de Navidad, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres, salvo la del equipo de la temporada (`tots.ts`), que se vende. */ esp?: Esp;
+    /** Carta especial: el regalo de Navidad, el de Año Nuevo, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres, salvo la del equipo de la temporada (`tots.ts`), que se vende. */ esp?: Esp;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
     /** El nombre lo escribió alguien: se muestra con la inicial. */ ini?: 1;
     /** Temporada en curso. */

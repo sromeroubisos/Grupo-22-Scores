@@ -9,8 +9,8 @@ import { COMODIN, sinMejoras } from './mejoras.ts';
 import { clamp, CLUBS, makePlayer, ovr, POSITIONS, type Club, type Gender, type Player, type Sport, claveOf } from '../data/model.ts';
 
 /** Un sobre por nivel. Se llaman igual que el color de la carta. */
-export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'tots';
-export type Pack = Exclude<Tier, 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad'>;
+export type Tier = 'basico' | 'bronce' | 'plata' | 'oro' | 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'anio' | 'tots';
+export type Pack = Exclude<Tier, 'leyenda' | 'figura' | 'mejor' | 'semana' | 'navidad' | 'anio'>;
 export interface TierInfo {
     id: Tier; label: string; /** Como se lo nombra en una frase. */ name: string; from: number; to: number; /** Hasta dónde es lo habitual en su sobre. Más arriba sale casi nunca y paga distinto. */ comun?: number;
     /** Desde dónde sale en un sobre. */ low: number; /** Cuánto más raro es cada punto de más. */ fade: number;
@@ -47,6 +47,7 @@ export const FIGURE: TierInfo = { id: 'figura', label: 'Figura', name: 'de figur
 /** El del equipo de la semana y el regalo de Navidad: llevan su color, valgan lo que valgan. */
 export const WEEKLY: TierInfo = { id: 'semana', label: 'Equipo de la semana', name: 'del equipo de la semana', from: 0, to: 99, low: 0, fade: 1 };
 export const XMAS: TierInfo = { id: 'navidad', label: 'Navidad', name: 'de Navidad', from: 0, to: 99, low: 0, fade: 1 };
+export const NEWYEAR: TierInfo = { id: 'anio', label: 'Año Nuevo', name: 'de Año Nuevo', from: 0, to: 99, low: 0, fade: 1 };
 export const BEST: TierInfo = { id: 'mejor', label: 'Lo mejor de 2026', name: 'de lo mejor de 2026', from: 87, to: 97, low: 87, fade: 1 };
 export const SEASON: TierInfo = { id: 'tots', label: 'Equipo de la temporada', name: 'TOTS', from: 0, to: 99, low: 80, fade: 0.75, bands: [[80, 82, 7600], [83, 85, 2200], [86, 97, 200]] };
 /** El sobre TOTS: caro. Trae siempre a uno de los equipos de la temporada, de 85 o más, y los otros cuatro de 80 para arriba. */
@@ -59,7 +60,7 @@ export const TOTS_RATE: Partial<Record<Tier, number>> = { tots: 81, oro: 5, plat
 /** Y cuando sale una, de qué valoración. */
 const TOTS_BANDS: [from: number, w: number][] = [[91, 75], [76, 279], [0, 646]];
 /** El color de la carta de un jugador. `v`: su valoración, de las que se ven. */
-export const cardTier = (p: Pick<Player, 'leg' | 'esp'>, v: number, sport: Sport): TierInfo => (p.leg ? LEGEND : p.esp === 'figura' ? FIGURE : p.esp === 'mejor' ? BEST : p.esp === 'semana' ? WEEKLY : p.esp === 'navidad' ? XMAS : p.esp === 'tots' ? SEASON : tierOf(v, sport));
+export const cardTier = (p: Pick<Player, 'leg' | 'esp'>, v: number, sport: Sport): TierInfo => (p.leg ? LEGEND : p.esp === 'figura' ? FIGURE : p.esp === 'mejor' ? BEST : p.esp === 'semana' ? WEEKLY : p.esp === 'navidad' ? XMAS : p.esp === 'anio' ? NEWYEAR : p.esp === 'tots' ? SEASON : tierOf(v, sport));
 /** De cada diez mil cartas de un sobre de oro, cuántas son de una leyenda o de uno de lo mejor de 2026: comparten la misma suerte. Queda una cada 150 sobres. */
 export const LEGEND_RATE = 13;
 /** Y cuántas son la versión especial de uno que se destacó en el año. Va aparte: no le quita lugar a las leyendas. */

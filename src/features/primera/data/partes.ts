@@ -6,7 +6,7 @@ import { createRng, hashSeed } from '../../career/engine/random.ts';
 import type { League } from '../season/custom.ts';
 import { esFormato, type Armado, type Base, type Clase, type Pieza } from './base.ts';
 import { abrir, creados, esCreado, guardar, paisDe, plantel, ponerJugador } from './creado.ts';
-import { OWN_DIVISION, type OwnDivision } from './leagues.ts';
+import { copaCon, OWN_DIVISION, susCopas, type OwnDivision } from './leagues.ts';
 import { moldeDe } from './molde.ts';
 import { seNombra, type Nombres } from './nombres.ts';
 import { findClub, originalClub, STARTERS, type Club, type Player, type Sport } from './model.ts';
@@ -58,8 +58,8 @@ export function sueltos(sport: Sport, mio: Armado, leagues: League[], q: Armado 
         ...mine.map((c): Suelto => ({ clase: 'club', id: c.id, nombre: c.name, de: c, pieza: { ...nada, ...con([c.id]) } })),
         ...creados(mio).map(({ club: c, p }): Suelto => ({ clase: 'jugador', id: p.id, nombre: `${p.first} ${p.last}`.trim(), de: c, pieza: { ...con([c.id]), foco: p.id } })),
         // Si colgaba de otra división armada acá, del otro lado queda como una liga aparte.
-        ...piramides.map((l): Suelto => ({ clase: 'formato', id: l[0].id, nombre: l[0].name.split(', ')[0], de: club(l[0].clubs[0])!, pieza: { /* Los cambios hechos a los clubes del juego no viajan: del otro lado siguen como los tiene cada uno. */ ...con(l.flatMap((d) => d.clubs)), edits: [], divisions: l.map((d) => ({ ...d, down: null, ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter((id) => real(id) || l.some((x) => x.id === id)) } } : {}) })) } })),
-        ...mio.divisions.filter((d) => !dentro.has(d.id)).map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...(d.cup ? { cup: { ...d.cup, with: d.cup.with.filter(real) } } : {}), ...(d.inter ? { inter: { ...d.inter, with: d.inter.with.filter(real) } } : {}), ...(d.fmt?.cruce && !real(d.fmt.cruce.with) ? { fmt: { ...d.fmt, cruce: undefined } } : {}) }] } })),
+        ...piramides.map((l): Suelto => ({ clase: 'formato', id: l[0].id, nombre: l[0].name.split(', ')[0], de: club(l[0].clubs[0])!, pieza: { /* Los cambios hechos a los clubes del juego no viajan: del otro lado siguen como los tiene cada uno. */ ...con(l.flatMap((d) => d.clubs)), edits: [], divisions: l.map((d) => ({ ...d, down: null, ...susCopas(d, (q) => copaCon(q, (id) => !!real(id) || l.some((x) => x.id === id))) })) } })),
+        ...mio.divisions.filter((d) => !dentro.has(d.id)).map((d): Suelto => ({ clase: 'division', id: d.id, nombre: d.name, de: club(d.clubs[0])!, pieza: { ...con(d.clubs), divisions: [{ ...d, up: real(d.up), down: real(d.down), ...susCopas(d, (q) => copaCon(q, (id) => !!real(id) || id === d.id)), ...(d.fmt?.cruce && !real(d.fmt.cruce.with) ? { fmt: { ...d.fmt, cruce: undefined } } : {}) }] } })),
         ...leagues.flatMap((l): Suelto[] => { const torneo = l.sport === sport ? moldeDe(l, club) : null; return torneo ? [{ clase: 'torneo', id: l.id, nombre: l.name, de: torneo.teams[0], pieza: { ...con(l.teams), torneo } }] : []; }),
         ...(uno ? [{ clase: 'nombres', id: 'nombres', nombre: '', de: club(uno)!, pieza: { ...nada, nombres } } satisfies Suelto] : []),
     ].filter((x) => x.de);

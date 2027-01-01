@@ -10,13 +10,13 @@ import { ponerApodos } from '@/features/primera/data/apellidos';
 import { puestos, type Nombres } from '@/features/primera/data/nombres';
 import { torneoDe } from '@/features/primera/data/molde';
 import type { League } from '@/features/primera/season/custom';
-import { clubOf, divisionName, nextMatch, packable, type Career } from '@/features/primera/season/club';
+import { sumarCopas, clubOf, divisionName, nextMatch, packable, type Career } from '@/features/primera/season/club';
 import { applyCampeonatos } from '@/features/primera/season/campeonatos';
 import { applyDivisions, LEAGUES } from '@/features/primera/data/leagues';
 import { introVista } from './ayudas';
 import Bienvenida from './Bienvenida';
 import { marcarNovedad, novedades, novedadVista } from './novedades';
-import { equiposEnPie, guiaVista, marcarGuia, marcarTots, totsVisto, marcarSaludo, saludado, marcarNavidad, navidadVista } from './cartel';
+import { equiposEnPie, guiaVista, marcarGuia, marcarTots, totsVisto, marcarSaludo, saludado, marcarNavidad, navidadVista, anioVisto, marcarAnio } from './cartel';
 import { juegoListo } from './entrada';
 import { Intro, PartidoTutorial, Pasos, PerfilForm, Recorrido } from './Debut';
 import { MODOS, type ModoId } from './modos';
@@ -44,6 +44,7 @@ import ProMode from './ProMode';
 import PracticeMode from './PracticeMode';
 import QuickMatch from './QuickMatch';
 import { conNombres, emptySave, load, store, today, type Save } from './storage';
+import { anioOf, anioReady } from '@/features/primera/season/anio';
 import { giftReady, xmasOf } from '@/features/primera/season/navidad';
 import { guardarNombres, leerNombres, type Lista } from './nombres';
 import { detectar, elegir, sumarPropios, tr, usar, type Idioma } from './idioma/tr';
@@ -62,6 +63,9 @@ import { Shield } from './Shield';
 import { anotar, vigilar } from './cierre';
 import s from './game.module.css';
 import k from './menu.module.css';
+
+/** Una carrera de antes con una liga armada a mano toma sus lugares en las copas de América. La que no se pueda poner al día se abre como está. */
+const conCopas = (c: Career): Career => { try { return sumarCopas(c); } catch { return c; } };
 
 type Screen = 'hola' | 'tots' | 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'yo' | 'nations' | 'vintage' | 'leagues' | 'teams' | 'edits' | 'divisions' | 'daily' | 'reto' | 'pateador' | 'intro' | 'perfil' | 'debut' | 'recorrido' | 'crear' | Armar;
 /** Lo único que se puede abrir sin haber jugado el partido tutorial. */
@@ -119,7 +123,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     }, [uid, nombre, de]);
     const saveYou = (p: Perfil) => { guardarPerfil(p); setPerfil(p); };
     const [nombres, setNombres] = useState<Lista | null>(null);
-    useEffect(() => { const lista = leerNombres(sport); ponerNombres(sport, lista?.nombres); ponerApodos(lista?.jugadores); setNombres(lista); const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits, v.teams); applyDivisions(sport, v.divisions); applyCampeonatos(sport, v.leagues); setSave(v); const p = leerPerfil(); setPerfil(p); const r = tomarReto(sport); setReto(r); if (r) put('reto'); else if (!p.nombre || !p.club[sport]) put(sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
+    useEffect(() => { const lista = leerNombres(sport); ponerNombres(sport, lista?.nombres); ponerApodos(lista?.jugadores); setNombres(lista); const l = load(sport); if (l.kind === 'outdated') setOld(true); const v = l.kind === 'ok' ? l.save : emptySave(sport); applyEdits(sport, v.edits, v.teams); applyDivisions(sport, v.divisions); applyCampeonatos(sport, v.leagues); setSave({ ...v, pros: v.pros.map(conCopas) }); const p = leerPerfil(); setPerfil(p); const r = tomarReto(sport); setReto(r); if (r) put('reto'); else if (!p.nombre || !p.club[sport]) put(sport === 'rugby' && !saludado() ? 'hola' : 'perfil'); else if (nuevo(v) && !p.debut[sport] && !introVista(sport)) put('intro'); }, [sport]);
     const up = useCallback((patch: Partial<Save>) => { if (patch.leagues) applyCampeonatos(sport, patch.leagues); setSave((p) => { const n = { ...p!, ...patch }; setLost(!store(n)); return n; }); }, [sport]);
     const setPro = useCallback((i: number, c: Career | null) => setSave((p) => { const pros = p!.pros.slice(); if (c) pros[Math.min(i, pros.length)] = c; else pros.splice(i, 1); const n = { ...p!, pros }; setLost(!store(n)); return n; }), []), setCups = useCallback((cups: Save['cups']) => up({ cups }), [up]);
     // El logo va por el nombre y la camiseta: si se retoca un club, se vuelve a buscar.
@@ -155,13 +159,13 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
     const fresh = !!save && !!perfil && nuevo(save) && perfil.debut[sport] !== 'listo', fav = perfil?.club[sport] ? findClub(sport, perfil.club[sport]!) : undefined;
     // Una sola vez, al entrar: qué se puede cambiar. Al que recién llega no se le suma otra ventana, lo ve la próxima.
     const [aviso, setAviso] = useState(false), toca = !fresh && !!fav, visto = useRef(false);
-    // El regalo de Navidad es para todos, también para el que recién llega: mientras no lo abra, lo dice Mi Club; y una vez por Navidad, una ventana.
-    const [hoy] = useState(today), navidad = xmasOf(hoy), regalo = !!save && navidad !== null && (!c || giftReady(c, hoy)), [contado, setContado] = useState(false), [directo, setDirecto] = useState(false), cuenta = ready && regalo && !contado && !!fav && navidadVista(sport) < navidad!;
+    // Los regalos de las fiestas son para todos, también para el que recién llega: mientras no los abra, lo dice Mi Club; y una vez por año, una ventana. Primero el de Año Nuevo.
+    const [hoy] = useState(today), navidad = xmasOf(hoy), anio = anioOf(hoy), regalo = !save ? undefined : anio !== null && (!c || anioReady(c, hoy)) ? 'anio' as const : navidad !== null && (!c || giftReady(c, hoy)) ? 'regalo' as const : undefined, nuevoAnio = regalo === 'anio', [contado, setContado] = useState(false), [directo, setDirecto] = useState<typeof regalo>(undefined), cuenta = ready && !!regalo && !contado && !!fav && (nuevoAnio ? anioVisto(sport) < anio! : navidadVista(sport) < navidad!);
     // El anuncio de los equipos de la temporada: una ventana, una vez. Al que recién llega, la próxima.
     const enPie = R && equiposEnPie(hoy), [anuncio, setAnuncio] = useState(false), [nuevas, setNuevas] = useState(false), [abre, setAbre] = useState<'sobres' | undefined>(undefined);
     // Una sola ventana por entrada: si toca el regalo, lo demás espera a la próxima.
     useEffect(() => { if (!ready || visto.current) return; visto.current = true; /* Para el que recién llega, todo es nuevo. */ if (!toca) { marcarNovedad(sport); return; } if (cuenta) return; if (enPie && !totsVisto()) { marcarTots('aviso'); setAnuncio(true); } else if (!novedadVista(sport)) { marcarNovedad(sport); setNuevas(true); } else if (!guiaVista()) setAviso(true); }, [ready, toca, cuenta, enPie, sport]);
-    const contar = () => { marcarNavidad(sport, navidad!); setContado(true); };
+    const contar = () => { if (anio !== null) marcarAnio(sport, anio); if (navidad !== null) marcarNavidad(sport, navidad); setContado(true); }, queRegalo = nuevoAnio ? 'Tenés un regalo de Año Nuevo' : 'Tenés un regalo de Navidad', hastaCuando = nuevoAnio ? 'Hasta el 10 de enero' : 'Hasta el 7 de enero';
     const avisado = () => { marcarGuia('aviso'); setAviso(false); };
     // Con quién arranca el partido rápido: el club que dirigís en el Modo carrera; si no dirigís ninguno, tu favorito. Enfrente, su clásico.
     const dirige = save?.pros.length ? findClub(sport, (save.pros.find((q) => q.you.id === fav?.id) ?? save.pros[0]).you.id) ?? fav : fav, clasico = dirige && rivalDe(sport, dirige);
@@ -206,9 +210,9 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
             <div className={k.tiles} data-parte={parte}>
                 <div className={k.partes} role="radiogroup" aria-label="Modos de juego">{([['carrera', 'Carrera'], ['partidos', 'Partidos']] as const).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={parte === id} onClick={() => setParte(id)}>{label}</button>)}</div>
                 <section className={k.grupo} data-g="carrera"><h2>Carrera</h2>
-                <button type="button" className={`${k.tile} ${k.foto}`} style={save ? fondo(sport, c ? c.fac.estadio : 3) : undefined} data-big disabled={!save} onClick={() => { setAbre(undefined); setDirecto(regalo); enter('club'); }}>{regalo ? <span className={k.regalo}>Tenés un regalo de Navidad</span> : enPie && <span className={k.regalo} data-tots>Equipos de la temporada</span>}
+                <button type="button" className={`${k.tile} ${k.foto}`} style={save ? fondo(sport, c ? c.fac.estadio : 3) : undefined} data-big disabled={!save} onClick={() => { setAbre(undefined); setDirecto(regalo); enter('club'); }}>{regalo ? <span className={k.regalo} data-de={regalo}>{queRegalo}</span> : enPie && <span className={k.regalo} data-tots>Equipos de la temporada</span>}
                     <span className={k.fixture} aria-hidden="true">{c && live ? [live.h, live.a].map((id, i) => <Fragment key={id}>{i === 1 && <b>vs</b>}<span><BigCrest id={id} name={clubOf(c, id).name} kit={clubOf(c, id).kit} /><em>{clubOf(c, id).name}</em></span></Fragment>) : <><i /><Shield big name={c?.you.name ?? 'Los Zorzales'} kit={c?.you.kit ?? { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' }} size={190} /><i /></>}</span>
-                    <strong>Mi Club</strong><span>{!c ? (regalo ? 'Fundalo y abrí tu regalo. Hasta el 7 de enero' : 'Fundalo y llevalo a Primera') : live ? `${live.label} · ${divisionName(c.div, c)}, temporada ${c.season}` : at(c)}</span></button>
+                    <strong>Mi Club</strong><span>{!c ? (regalo ? `Fundalo y abrí tu regalo. ${hastaCuando}` : 'Fundalo y llevalo a Primera') : live ? `${live.label} · ${divisionName(c.div, c)}, temporada ${c.season}` : at(c)}</span></button>
                 <div className={k.modos}>
                     {tile('pro', save?.pros.length === 1 ? at(save.pros[0]) : count(save?.pros.length, 'carrera guardada', 'carreras guardadas') ?? (R ? 'Dirigís un club' : 'Un club real en su liga'), <BigCrest {...(save?.pros[0]?.you ?? CLUBS[sport].filter((q) => q.group === 'club').sort((a, b) => b.level - a.level)[0])} />)}
                     {R && tile('yo', uno ? `${nameOf(uno.p)} · ${dondeVa(uno)}` : 'Manejás a uno solo', uno ? <BigCrest {...(findClub(sport, uno.club) ?? clubs[0])} /> : <Dorsal />)}
@@ -230,7 +234,7 @@ function Juego({ sport, fase, idioma, lista }: { sport: Sport; fase: 'antes' | '
         {save && reto && screen === 'reto' && fase === 'listo' && <RetoMode reto={reto} nombre={nombre ?? ''} onBack={sinReto} />}
         {save && screen === 'daily' && <DesafioMode onBack={home} />}
         {save && R && screen === 'pateador' && <PateadorMode club={fav} nombre={nombre || 'Pateador'} avance={save.pateador ?? {}} onAvance={(pateador) => up({ pateador })} onBack={home} />}
-        {cuenta && !ask && !taken && screen === 'home' && <Sheet title="Tenés un regalo de Navidad" onClose={contar}><p>{c ? 'Es un jugador de 85 para tu club. Podés abrirlo hasta el 7 de enero.' : 'Es un jugador de 85 para tu club. Fundalo en Mi Club y abrilo. Tenés hasta el 7 de enero.'}</p><div className={k.enter}><button type="button" className={s.alt} onClick={contar}>Después</button><button type="button" className={s.go} onClick={() => { contar(); setDirecto(true); if (fresh) enter('club'); else setScreen('club'); }}>{c ? 'Abrir el regalo' : 'Ir a Mi Club'}</button></div></Sheet>}
+        {cuenta && !ask && !taken && screen === 'home' && <Sheet title={queRegalo} onClose={contar}><p>{nuevoAnio ? (c ? 'Elegí a un jugador de tu club favorito: si es de oro, sale mejorado; si no, sale de oro. Podés abrirlo hasta el 10 de enero.' : 'Elegí a un jugador de tu club favorito: si es de oro, sale mejorado; si no, sale de oro. Fundá tu club en Mi Club y abrilo. Tenés hasta el 10 de enero.') : c ? 'Es un jugador de 85 para tu club. Podés abrirlo hasta el 7 de enero.' : 'Es un jugador de 85 para tu club. Fundalo en Mi Club y abrilo. Tenés hasta el 7 de enero.'}</p><div className={k.enter}><button type="button" className={s.alt} onClick={contar}>Después</button><button type="button" className={s.go} onClick={() => { contar(); setDirecto(regalo); if (fresh) enter('club'); else setScreen('club'); }}>{c ? 'Abrir el regalo' : 'Ir a Mi Club'}</button></div></Sheet>}
         {anuncio && !cuenta && !ask && !taken && screen === 'home' && <Sheet title="Salieron los equipos de la temporada" onClose={() => setAnuncio(false)}><p>Los quince mejores de cada uno de los ocho torneos, con su carta especial. Son muy difíciles de conseguir. Y podés votar al jugador de la temporada en los Awards de Salida de 22.</p><div className={k.enter}><a className={s.alt} style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={votar()} target="_blank" rel="noopener"><span>Votar</span></a><button type="button" className={s.go} onClick={() => { setAnuncio(false); setScreen('tots'); }}>Ver los equipos</button></div></Sheet>}
         {nuevas && !cuenta && !ask && !taken && screen === 'home' && <Sheet title="Qué hay de nuevo" onClose={() => setNuevas(false)}><ul className={k.nuevas}>{novedades(sport).map((q) => <li key={q.titulo}><strong>{q.titulo}</strong> <span>{q.texto}</span></li>)}</ul><div className={k.enter}><button type="button" className={s.go} onClick={() => setNuevas(false)}>Entendido</button></div></Sheet>}
         {screen === 'tots' && <EquiposTemporada c={c ?? { sport, gender: 'm', you: { kit: fav?.kit ?? { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' } } }} onSobre={c && packable(c) ? () => { setAbre('sobres'); setScreen('club'); } : undefined} onBack={home} />}

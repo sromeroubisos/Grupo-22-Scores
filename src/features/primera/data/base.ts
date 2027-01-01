@@ -7,7 +7,7 @@ import type { Apodos } from './apellidos.ts';
 import { FIELDS, SHAPES, SYMBOLS, TONES, TOPS, type Badge } from './badges.ts';
 import type { Ground, Hour } from './ground.ts';
 import type { Conf } from './eras.ts';
-import { DE_FRANQUICIAS, MAX_GRUPOS, GROUP_OPTIONS, MAX_CRUCE, PASS_OPTIONS, TOP_OPTIONS, type Fmt, type SharedCup, isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
+import { COPAS, DE_FRANQUICIAS, MAX_GRUPOS, GROUP_OPTIONS, MAX_CRUCE, PASS_OPTIONS, TOP_OPTIONS, type Fmt, type SharedCup, isOwn, LEAST, originalLeague, OWN_DIVISION, type OwnDivision } from './leagues.ts';
 import { FORMATIONS, originalClub, ovr, PATTERNS, POSITIONS, SKILL_KEYS, STARTERS, type Club, type Kit, type Player, type Pos, type Skills, type Sport, type Tactics } from './model.ts';
 import { known } from './names.ts';
 import { leerMolde, type Molde } from './molde.ts';
@@ -79,7 +79,7 @@ const uniq = <T extends { id: string }>(l: T[]) => { if (new Set(l.map((q) => q.
 
 /** Cómo se juega una liga. Cada club va en una sola conferencia, y el cruce es con una liga que existe. */
 /** Una copa entre ligas, con su formato. */
-const readCup = (q: Raw, league: (v: unknown) => string, there: (v: string) => boolean): SharedCup => ({ name: text(q.name, 40), with: list(q.with, 30).map(league).filter(there), ...some<Omit<SharedCup, 'name' | 'with'>>(q, { groups: (v) => pick(v, GROUP_OPTIONS), pass: (v) => pick(v, PASS_OPTIONS), top: (v) => pick(v, TOP_OPTIONS), laps: (v) => (pick(v, [1, 2]) === 2 ? 2 : 1) }) });
+const readCup = (q: Raw, league: (v: unknown) => string, there: (v: string) => boolean): SharedCup => ({ name: text(q.name, 40), with: list(q.with, 30).map(league).filter(there), ...some<Omit<SharedCup, 'name' | 'with'>>(q, { groups: (v) => pick(v, GROUP_OPTIONS), pass: (v) => pick(v, PASS_OPTIONS), top: (v) => pick(v, TOP_OPTIONS), laps: (v) => (pick(v, [1, 2]) === 2 ? 2 : 1), lib: (v) => v === true || undefined, por: (v) => Object.fromEntries(Object.entries(obj(v)).slice(0, 31).map(([k, x]): [string, number] => [league(k), Math.round(num(x, 0, MAX_GRUPOS))]).filter(([k]) => there(k))) }) });
 const pick = (v: unknown, l: number[]) => Number(one(String(v), l.map(String)));
 function readFmt(q: Raw, clubs: string[], league: (v: unknown) => string, there: (v: string) => boolean): { fmt?: Fmt } {
     const f: Fmt = some<Fmt>(q, {
@@ -122,7 +122,7 @@ export function leerBase(t: string): { ok: true; base: Base } | { ok: false; why
             const clubs = [...new Set(list(d.clubs, d.fmt && obj(d.fmt).conf ? MAX_GRUPOS : MAX_LIGA).map((c) => { const key = id(c, /^[\w-]{1,90}$/), club = teams.find((x) => x.id === key) ?? originalClub(sport, key); if (!club || club.gender !== gender) throw new Mal(`club ${key} en división`); return key; }))];
             if (clubs.length < LEAST) throw new Mal('división corta'); if (real && real.gender !== gender) throw new Mal('rama');
             // Una liga del juego cambiada sigue en su lugar.
-            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), ...(d.ac === undefined ? {} : { ac: Math.round(num(d.ac, 0, 6)) }), down: real ? null : at(d.down), clubs, ...(d.cup ? { cup: readCup(obj(d.cup), league, there) } : {}), ...(d.inter ? { inter: readCup(obj(d.inter), league, there) } : {}), ...(d.fmt ? readFmt(obj(d.fmt), clubs, league, (v) => there(v) && v !== mine[i]) : {}), ...(!real && d.fran !== undefined ? { fran: one(d.fran, DE_FRANQUICIAS) } : {}) };
+            return { id: mine[i], name: text(d.name, 40), zone: real?.zone ?? text(d.zone, 40), gender, up: real ? real.up : at(d.up), swap: Math.round(num(d.swap, 0, 6)), ...(d.ac === undefined ? {} : { ac: Math.round(num(d.ac, 0, 6)) }), down: real ? null : at(d.down), clubs, ...Object.fromEntries(COPAS.flatMap((k) => (d[k] ? [[k, readCup(obj(d[k]), league, there)]] : []))), ...(d.fmt ? readFmt(obj(d.fmt), clubs, league, (v) => there(v) && v !== mine[i]) : {}), ...(!real && d.fran !== undefined ? { fran: one(d.fran, DE_FRANQUICIAS) } : {}) };
         }));
         const torneo = q.torneo === undefined ? undefined : leerMolde(sport, obj(q.torneo), (key) => [...teams, ...edits].find((x) => x.id === key) ?? originalClub(sport, key), (t) => text(t, 40)) ?? undefined; if (q.torneo !== undefined && !torneo) throw new Mal('torneo');
         const foco = q.foco === undefined ? undefined : id(q.foco, GENTE); if (foco !== undefined && (edits.length + teams.length !== 1 || !edits.concat(teams)[0].squad?.some((p) => p.id === foco))) throw new Mal('jugador');

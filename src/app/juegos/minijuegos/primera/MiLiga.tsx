@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { emblemOf } from '@/features/primera/data/emblems';
-import { caben, isOwn, LEAGUES, LEAST, partOf, PARTS, systemOf, tops, type OwnDivision } from '@/features/primera/data/leagues';
+import { caben, isOwn, LEAGUES, LEAST, partOf, PARTS, susCopas, systemOf, tops, type OwnDivision } from '@/features/primera/data/leagues';
 import { findClub, type Gender, type Sport } from '@/features/primera/data/model';
 import { aMedida, armar, calzar, cambian, comoEstaba, conMolde, convienen, DIVISIONES, hastaCuantos, juntar, MAX_PROPIAS, moldeDe, nombreDe, parteDe, poner, POR_DIVISION, repartir, tuyas, type Corte } from '@/features/primera/season/mi-liga';
 import { Formato, type Taller } from './DivisionEditor';
@@ -45,7 +45,7 @@ export default function MiLiga({ sport, gender, taller, de, copia, onDone, onBac
     const why = !name.trim() ? 'Falta el nombre' : guardadas.some((q) => norm(base(q.name)) === norm(name.trim())) || (copia && was.length > 0 && norm(base(was[0].name)) === norm(name.trim())) ? 'Ya hay una liga con ese nombre' : quedan.filter((d) => isOwn(d.id)).length + divs.length > MAX_PROPIAS ? `Entran hasta ${MAX_PROPIAS} divisiones guardadas` : null;
     const guardar = () => {
         // Al cambiar una, las divisiones conservan su lugar y las copas que tuvieran.
-        const viejo = !copia && /^mia-(\w+)-0$/.exec(was[0]?.id ?? '')?.[1], nuevas = comoEstaba(armar({ sport, gender, name: name.trim(), ligas, divs, swap: 2, molde: {}, cada: cortes, code: viejo || code() }), was).map((d, i) => ({ ...d, ...(was[i] && !ligas.length ? { zone: was[i].zone } : {}), ...(was[0]?.fran ? { fran: was[0].fran } : {}), ...(!copia && was[i]?.cup ? { cup: was[i].cup } : {}), ...(!copia && was[i]?.inter ? { inter: was[i].inter } : {}) }));
+        const viejo = !copia && /^mia-(\w+)-0$/.exec(was[0]?.id ?? '')?.[1], nuevas = comoEstaba(armar({ sport, gender, name: name.trim(), ligas, divs, swap: 2, molde: {}, cada: cortes, code: viejo || code() }), was).map((d, i) => ({ ...d, ...(was[i] && !ligas.length ? { zone: was[i].zone } : {}), ...(was[0]?.fran ? { fran: was[0].fran } : {}), ...(!copia && was[i] ? susCopas(was[i]) : {}) }));
         taller.put({ divisions: [...quedan, ...nuevas] }); onDone(nuevas[0].id);
     };
     if (step === 'ligas') return <section className={s.quick}>

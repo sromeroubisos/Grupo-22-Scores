@@ -2,10 +2,10 @@
  * Las maneras de jugar la carrera en cada liga: la primera es siempre la de la realidad y las demás suman copas. La
  * pantalla de alta las explica y la carrera las usa para saber qué torneos se juegan. Puro.
  */
-import { systemOf } from '../data/leagues.ts';
+import { isOwn, leagueById, systemOf } from '../data/leagues.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import { AUSTRALIA, circuitOf, EURO_F, jointOf, CUPS_EUROPE, EURO, FINAL, type Path } from './clubcups.ts';
-import { copaLand, SIDE_NAME } from './cupos.ts';
+import { copaLand, LAND_NAME, paisDe, SIDE_NAME } from './cupos.ts';
 import { EURO_NAME, EURO_SIDES } from './eurocopas.ts';
 
 export interface Plan { path?: Path; title: string; /** Es como en la realidad. */ real: boolean; text: string; /** Las copas que se pueden jugar además de la liga. */ cups: string[] }
@@ -13,8 +13,8 @@ const AMERICA = [SIDE_NAME.lib, SIDE_NAME.sud], EUROPE = EURO_SIDES.map((q) => E
 const OPEN: Plan = { path: 'europa', title: 'Copas abiertas de Europa', real: false, cups: EUROPE, text: 'Clubes de 18 ligas, desde Francia hasta los Países Bajos. Los países mejor ubicados van directo a los grupos; el resto juega una fase previa, y si la perdés seguís en la copa de abajo. Cada año, los países ganan y pierden lugares según cómo les va.' };
 const alone = (text: string, cups: string[] = [], real = true): Plan[] => [{ title: 'Como es hoy', real, text, cups }];
 
-/** Cómo se puede jugar la carrera que empieza en esa liga. */
-export function plansFor(sport: Sport, gender: Gender, league: string): Plan[] {
+/** Cómo se puede jugar la carrera que empieza en esa liga. `pais`: el que representa una armada a mano, si ya se sabe. */
+export function plansFor(sport: Sport, gender: Gender, league: string, pais?: string): Plan[] {
     const sys = systemOf(sport, league), top = sys[0]?.id ?? league;
     if (sport === 'hockey') return alone('Los dos primeros de tu liga juegan la Liga Nacional de Clubes al año siguiente.', ['Liga Nacional de Clubes']);
     if (gender === 'f') return top.startsWith('af-') ? alone('Los dos primeros de tu liga juegan el Nacional de Clubes al año siguiente.', ['Nacional de Clubes']) : !EURO_F.test(top) ? alone('La liga y sus playoffs. El título es lo máximo: no hay Mundial de Clubes ni otra copa.') : [
@@ -31,6 +31,11 @@ export function plansFor(sport: Sport, gender: Gender, league: string): Plan[] {
     if (land) return [
         { path: 'liga', title: 'Solo la liga', real: true, cups: [], text: 'Tu liga y sus playoffs, sin salir del país.' },
         { title: 'Con copas de América', real: false, cups: AMERICA, text: 'Dos copas inventadas con clubes de doce países. Tu país tiene lugares en la Libertadores y en la Sudamericana, y los gana o los pierde según cómo le va a sus clubes.' }];
+    // Una liga armada a mano da los lugares de su país, en vez de las del juego.
+    const propio = isOwn(top) ? pais ?? paisDe(leagueById(sport, top)?.clubs ?? []) : null;
+    if (propio) return [
+        { title: 'Con copas de América', real: false, cups: AMERICA, text: `Los primeros de tu liga juegan al año siguiente la Libertadores o la Sudamericana, con clubes de doce países. Tu liga tiene los lugares de ${LAND_NAME[propio]}, y los gana o los pierde según cómo le va a sus clubes.` },
+        { path: 'liga', title: 'Solo la liga', real: false, cups: [], text: 'Tu liga, sus playoffs y las copas que le pongas.' }];
     if (top === 'sra' || top === 'us-mlr') return [
         { title: 'Como es hoy', real: true, cups: [], text: 'Fase regular y playoffs. El título es lo máximo: no hay Mundial de Clubes ni otra copa.' },
         { path: 'final', title: 'Con Campeón de Campeones', real: false, cups: [FINAL], text: 'Lo anterior y una final inventada: el campeón del Super Rugby Américas contra el de la MLR, a un partido. Si ganás tu liga, la jugás al año siguiente.' }];

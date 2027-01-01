@@ -41,6 +41,7 @@ export function titlePrizes(cut: number, at: (place: number) => string | null): 
 }
 /** Lo que se eligió jugar vale para el club propio. Al mirar la liga de otros se muestra a qué clasifica de verdad: en la Argentina, siempre el Interior. */
 export function deOtros(q: Places, league: string): Places {
+    if (q.cupos?.own) return q;
     const path = league.startsWith('ar-') ? (q.path && q.path !== 'america' ? 'pais' : undefined) : q.path === 'final' || (q.path === 'europa' && q.euro && euroPlace(q.euro, league, 1, true)) ? q.path : undefined;
     return { ...q, path };
 }

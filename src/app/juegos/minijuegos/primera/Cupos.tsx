@@ -25,11 +25,11 @@ function Lugares({ cols, rows, que, label }: { cols: { id: string; label: string
 /** Cómo se reparten los lugares de las copas de América. */
 export default function CuposTable({ q, land, year }: { q: Cupos; /** Tu país. */ land?: string | null; year?: number }) {
     const total = (l: string) => q.now.lib[l] * 100 + q.now.sud[l], list = LANDS.slice().sort((a, b) => total(b) - total(a));
-    return <Lugares que="País" label={`Lugares de cada país${year ? ` en ${year}` : ''}`} cols={SIDES.map((k) => ({ id: k, label: SIDE_NAME[k] }))} rows={list.map((l) => ({ id: l, name: LAND_NAME[l], flag: flagOf(l), me: l === land, n: SIDES.map((k) => { const v = q.now[k][l]; return { v, d: q.was ? v - q.was[k][l] : 0, top: v === topOf(l) }; }) }))} />;
+    return <Lugares que="País" label={`Lugares de cada país${year ? ` en ${year}` : ''}`} cols={SIDES.map((k) => ({ id: k, label: SIDE_NAME[k] }))} rows={list.map((l) => ({ id: l, name: LAND_NAME[l], flag: flagOf(l), me: l === land, n: SIDES.map((k) => { const v = q.now[k][l]; return { v, d: q.was ? v - q.was[k][l] : 0, top: v === topOf(l, q) }; }) }))} />;
 }
 /** Cómo se mueven los lugares, en pocas líneas. */
 export const CUPOS_HOW = ['Cada partido entre países se compara con lo que se esperaba. Que un chileno le gane a un argentino suma mucho; al revés, casi nada.', 'Cuentan los últimos cuatro años. El que más rinde suma un lugar y el que menos rinde lo pierde.', 'El máximo es 7 por copa. Argentina llega a 14 porque son dos regiones: Buenos Aires y el Interior.'];
-export function CuposHelp() { return <ul className={m.cuposHow}>{CUPOS_HOW.map((t) => <li key={t}>{t}</li>)}</ul>; }
+export function CuposHelp({ una }: { /** Argentina juega con una sola liga, la del usuario. */ una?: boolean }) { return <ul className={m.cuposHow}>{[...CUPOS_HOW.slice(0, 2), una ? 'El máximo es 7 por copa.' : CUPOS_HOW[2]].map((t) => <li key={t}>{t}</li>)}</ul>; }
 /** Los lugares de las ligas de Europa, de la mejor a la peor del ranking. */
 export function EuroTable({ q, league }: { q: Euro; /** Tu liga. */ league?: string }) {
     return <Lugares que="Liga" label="Lugares de cada liga" cols={EURO_SIDES.map((k) => ({ id: k, label: EURO_NAME[k] }))} rows={euroRank(q).map((l) => { const code = EURO_CODE[l]; return { id: l, name: EURO_LAND[l], flag: code && flagOf(code), me: l === league, n: EURO_SIDES.map((k) => { const v = q.now[k][l]; return { v, d: q.was ? v - q.was[k][l] : 0, top: v === EURO_TOP[k] }; }) }; })} />;

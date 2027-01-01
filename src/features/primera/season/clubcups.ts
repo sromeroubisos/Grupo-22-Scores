@@ -125,7 +125,7 @@ export function cupRivals(sport: Sport, gender: Gender, league: string, name: st
     const joint = jointOf(league);
     if (joint?.name === name) return { ids: LEAGUES.rugby.filter((l) => !l.up && l.id !== league && l.gender === 'm' && joint.zones.includes(l.zone)).flatMap((l) => l.clubs.slice(0, 3)), n: 3 };
     const side = (['lib', 'sud'] as Side[]).find((q) => SIDE_NAME[q] === name);
-    if (side && cupos) return { ids: field(cupos, side).filter((id) => !mine.has(id)), n: 3 };
+    if (side && cupos) return { ids: field(cupos, side).filter((id) => !mine.has(id) && !cupos.own?.ids.includes(id)), n: 3 };
     const ids = (CLUB_CUPS.find((q) => q.sport === sport && q.gender === gender && q.name === name)?.teams ?? []).filter((id) => !mine.has(id));
     // El Nacional masculino es la final: el campeón de Buenos Aires contra el del Interior.
     if (name === 'Nacional de Clubes' && gender === 'm') return { ids: league === 'ar-urba-top14' ? ids : top('ar-urba-top14', 4), n: 1 };

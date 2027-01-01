@@ -33,7 +33,7 @@ export function Plans({ sport, plans, value, onChange }: { sport: Sport; plans: 
         e.preventDefault(); const i = (plans.findIndex((q) => q.path === value) + by + plans.length) % plans.length; onChange(plans[i].path); e.currentTarget.querySelectorAll('button')[i]?.focus();
     };
     return <ul className={n.plans} role="radiogroup" aria-label="Cómo se juega" onKeyDown={press}>{plans.map((q, i) => <li key={q.title} role="none" style={at(i)}><button type="button" role="radio" aria-checked={q.path === value} tabIndex={q.path === value ? 0 : -1} onClick={() => onChange(q.path)}>
-        <strong>{q.title}<em data-real={q.real || undefined}>{q.real ? 'Como en la realidad' : 'Con copas inventadas'}</em></strong><p>{q.text}</p>
+        <strong>{q.title}{(q.real || q.cups.length > 0) && <em data-real={q.real || undefined}>{q.real ? 'Como en la realidad' : 'Con copas inventadas'}</em>}</strong><p>{q.text}</p>
         {q.cups.length > 0 && <span className={n.cups}>{q.cups.map((t) => <span key={t}><EmblemMark emblem={emblemOf({ sport, name: t })} size={28} />{t}</span>)}</span>}
     </button></li>)}</ul>;
 }

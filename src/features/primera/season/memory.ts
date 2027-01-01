@@ -19,7 +19,7 @@ export const KEEP_YEARS = 20;
 export const scoreOf = (r: Result, id: string) => { const [a, b] = r.h === id ? [r.hs, r.as] : [r.as, r.hs]; return `${a}-${b}${a === b ? ' y desempate' : ''}`; };
 const foe = (r: Result, id: string) => (r.h === id ? r.a : r.h);
 /** Las rondas jugadas, con su nombre. `first`: cómo se llama la primera cuando no la juegan todos. */
-export const roundsOf = (ko: Result[][], first?: string) => ko.map((day, i) => ({ name: !i && first ? first : roundName(day.length * 2), day }));
+export const roundsOf = (ko: Result[][], first?: string) => ko.map((day, i) => ({ name: !i && first ? first : i && day.length === 16 ? 'Ronda de 32' : roundName(day.length * 2), day }));
 export const stepOf = (r: Result, me: string, round: string, who: (id: string) => Who): Step => ({ r: round, vs: who(foe(r, me)), s: scoreOf(r, me), ok: winnerOf(r) === me ? 1 : 0 });
 /** Una copa a eliminación. Null si todavía no se jugó la final. */
 export function cupRec(t: string, ko: Result[][], me: string, who: (id: string) => Who, first?: string): CupRec | null {

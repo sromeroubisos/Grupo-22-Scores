@@ -15,17 +15,39 @@ export interface RealLeague {
     /** El orden de fuerza de los clubes es aproximado: esa liga no publica tablas completas. */ est: boolean;
     /** Lugares en el Torneo del Interior A y B. */ a: number; b: number;
     /** Del más fuerte al más flojo. */ clubs: string[];
-    /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup; inter?: SharedCup; /** Cómo se juega, si no es lo de siempre. */ fmt?: Fmt;
+    /** Armada a mano, y con quiénes comparte una copa. */ own?: true; cup?: SharedCup; inter?: SharedCup; cup3?: SharedCup; cup4?: SharedCup; /** Cómo se juega, si no es lo de siempre. */ fmt?: Fmt;
     /** Cuántos juegan un partido de acceso con los de arriba, además de los que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true; /** El torneo de franquicias del que sale, si es uno a medida. */ fran?: string;
 }
 /** Una copa que juegan juntos los clubes de varias ligas. */
 /** Cómo se juega una copa: los grupos (cero, mata-mata), cuántos pasan de cada uno y las vueltas. */
 export interface CupForm { groups?: number; pass?: number; laps?: 1 | 2 }
-export interface SharedCup extends CupForm { name: string; /** Las otras ligas. */ with: string[]; /** Cuántos entran de cada liga. Si falta, todos. */ top?: number }
+export interface SharedCup extends CupForm { name: string; /** Las otras ligas. */ with: string[]; /** Cuántos entran de cada liga. Si falta, todos. */ top?: number; /** Y cuántos de una en particular, si no es lo de todas. Cero, todos. */ por?: Record<string, number>; /** El campeón juega la Libertadores. */ lib?: true }
 /** Las opciones de cada cosa. Cero: sin grupos, o todos los de cada liga. */
-export const GROUP_OPTIONS = [0, 2, 4, 8], PASS_OPTIONS = [1, 2, 4], TOP_OPTIONS = [0, 1, 2, 3, 4, 6, 8];
+export const GROUP_OPTIONS = [0, 2, 4, 8], PASS_OPTIONS = [1, 2, 4], TOP_OPTIONS = [0, 1, 2, 3, 4, 6, 8, 10, 12, 16];
+/** Las copas que puede tener una división: hasta cuatro. */
+export const COPAS = ['cup', 'inter', 'cup3', 'cup4'] as const;
+export type ClaveCopa = (typeof COPAS)[number];
+/** Las copas que trae una liga, para pasarlas a otra parte. */
+export const susCopas = (q: Partial<Record<ClaveCopa, SharedCup>>, con: (c: SharedCup) => SharedCup = (c) => c): Partial<Record<ClaveCopa, SharedCup>> => Object.fromEntries(COPAS.flatMap((k) => (q[k] ? [[k, con(q[k]!)]] : [])));
+/** Una copa vista desde otras ligas: las que no están se sacan. */
+export const copaCon = (q: SharedCup, esta: (id: string) => boolean): SharedCup => ({ ...q, with: q.with.filter(esta), ...(q.por ? { por: Object.fromEntries(Object.entries(q.por).filter(([id]) => esta(id))) } : {}) });
+/** Cuántos entran de una liga. Cero, todos. */
+export const entran = (q: Pick<SharedCup, 'top' | 'por'>, league: string) => q.por?.[league] ?? q.top ?? 0;
+/**
+ * Una copa de todo el país: entra entera la primera de la lista y, de las demás, los mejores hasta completar 16, 32 o 64.
+ * Cada una manda la mitad de los lugares que dejó la anterior. La división que la organiza tiene cuatro lugares asegurados.
+ */
+export function copaDeTodos(name: string, duena: string, ligas: { id: string; n: number }[]): SharedCup {
+    const [a, ...l] = ligas, fijo = (q: { id: string; n: number }) => (q.id === duena ? Math.min(4, q.n) : 0), R = l.reduce((v, q) => v + fijo(q), 0), total = ligas.reduce((v, q) => v + q.n, 0), size = [64, 32, 16, 8].find((v) => v <= total && v > a.n + R), por: Record<string, number> = { [a.id]: 0 };
+    let left = size ? size - a.n - R : Infinity;
+    for (const [i, q] of l.entries()) {
+        const cap = q.n - fijo(q), resto = l.slice(i + 1).reduce((v, x) => v + x.n - fijo(x), 0), va = left === Infinity ? cap : Math.min(cap, left, Math.max(left - resto, Math.ceil(left / 2))), n = va + fijo(q);
+        if (n > 0) { por[q.id] = n === q.n ? 0 : n; left -= va; }
+    }
+    return { name, with: Object.keys(por).filter((id) => id !== duena), por };
+}
 /** Las copas que se le dan a una división: la que comparte con otras de cerca y la internacional. */
-export interface Copas { cup?: SharedCup | null; inter?: SharedCup | null }
+export type Copas = Partial<Record<ClaveCopa, SharedCup | null>>;
 /** Una división armada a mano. Se cuelga de una liga del catálogo o arranca sola; `down`: la que antes subía a `up` y ahora sube a esta. */
 /** Una liga de afuera de la pirámide con la que se cruzan los playoffs, como estaba al empezar la carrera. */
 export interface Far { name: string; zone: string; clubs: string[]; laps?: 1 | 2; mas?: number; conf?: Conf | null }
@@ -36,7 +58,7 @@ export interface Fmt { /** Los puntos que se le descuentan a cada club en la tab
 export type KoForm = 'sorteo' | 'cruce' | 'conf';
 /** Hasta cuántos entran de cada liga en los playoffs cruzados. */
 export const MAX_CRUCE = 4;
-export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; /** Cuántos más se juegan el lugar en un play-out con los de arriba. Si falta, como venía. */ ac?: number; down: string | null; clubs: string[]; cup?: SharedCup; inter?: SharedCup; fmt?: Fmt; /** El torneo de franquicias del que sale, si es uno a medida. */ fran?: string }
+export interface OwnDivision { id: string; name: string; zone: string; gender: Gender; up: string | null; swap: number; /** Cuántos más se juegan el lugar en un play-out con los de arriba. Si falta, como venía. */ ac?: number; down: string | null; clubs: string[]; cup?: SharedCup; inter?: SharedCup; cup3?: SharedCup; cup4?: SharedCup; fmt?: Fmt; /** El torneo de franquicias del que sale, si es uno a medida. */ fran?: string }
 /** Hasta cuántos clubes entran en una división: con una sola tabla y con grupos. */
 export const MAX_TABLA = 30, MAX_GRUPOS = 40;
 export const caben = (f?: Fmt | null) => (f?.conf ? MAX_GRUPOS : MAX_TABLA);
@@ -76,7 +98,7 @@ export const originalLeague = (sport: Sport, id: string) => BASE[sport].find((l)
 /** Cuántos suben directo y cuántos por play-out. En las de `PLAYOUT`, el único que sube lo juega. */
 const directos = (l: RealLeague) => (l.ac === undefined && l.swap === 1 && PLAYOUT.includes(l.id) ? { swap: 0, ac: 1 } : { swap: l.swap, ac: l.ac ?? 0 });
 /** Una liga del juego, lista para cambiarla. El lugar en la pirámide no se toca. */
-export const editOf = (l: RealLeague): OwnDivision => ({ id: l.id, name: l.name, zone: l.zone, gender: l.gender, up: l.up, ...(l.up ? directos(l) : { swap: l.swap }), down: null, clubs: l.clubs.slice(), ...(l.cup ? { cup: l.cup } : {}), ...(l.inter ? { inter: l.inter } : {}), ...(l.fmt ? { fmt: l.fmt } : {}) });
+export const editOf = (l: RealLeague): OwnDivision => ({ id: l.id, name: l.name, zone: l.zone, gender: l.gender, up: l.up, ...(l.up ? directos(l) : { swap: l.swap }), down: null, clubs: l.clubs.slice(), ...susCopas(l), ...(l.fmt ? { fmt: l.fmt } : {}) });
 /** Las menos clubes con los que se puede jugar una división. */
 export const LEAST = 4;
 /** El catálogo con las ligas cambiadas y las divisiones armadas a mano. Lo que no está en la lista vuelve a ser como era. */
@@ -87,12 +109,12 @@ export function applyDivisions(sport: Sport, list: OwnDivision[]) {
         const q = isOwn(d.id) ? undefined : at(d.id); if (!q || q.gender !== d.gender) continue;
         // El club que llega deja la que tenía en esa pirámide, salvo que la deje sin torneo.
         const rest = pyramid(l, d.id).filter((x) => x !== q).map((x) => ({ x, clubs: x.clubs.filter((id) => !d.clubs.includes(id)) })), stay = new Set(rest.filter((r) => r.clubs.length < LEAST).flatMap((r) => r.x.clubs)), clubs = d.clubs.filter((id) => !stay.has(id));
-        q.name = d.name; if (q.up && d.ac !== undefined) { q.swap = d.swap; q.ac = d.ac; } else if (q.up && q.swap !== d.swap) { q.swap = d.swap; delete q.ac; } if (d.cup) q.cup = d.cup; else delete q.cup; if (d.inter) q.inter = d.inter; else delete q.inter; if (d.fmt) q.fmt = d.fmt;
+        q.name = d.name; if (q.up && d.ac !== undefined) { q.swap = d.swap; q.ac = d.ac; } else if (q.up && q.swap !== d.swap) { q.swap = d.swap; delete q.ac; } for (const k of COPAS) { if (d[k]) q[k] = d[k]; else delete q[k]; } if (d.fmt) q.fmt = d.fmt;
         if (clubs.length >= LEAST) { q.clubs = clubs; for (const r of rest) if (r.clubs.length >= LEAST) r.x.clubs = r.clubs; }
     }
     let left = list.filter((d) => isOwn(d.id));
     const add = (d: OwnDivision, up: RealLeague | undefined) => {
-        l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, ...(up && d.ac ? { ac: d.ac } : {}), est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...(d.cup ? { cup: d.cup } : {}), ...(d.inter ? { inter: d.inter } : {}), ...(d.fmt ? { fmt: d.fmt } : {}), ...(d.fran ? { fran: d.fran } : {}) });
+        l.push({ id: d.id, name: d.name, zone: up?.zone ?? d.zone, gender: d.gender, up: up?.id ?? null, swap: up ? d.swap : 0, ...(up && d.ac ? { ac: d.ac } : {}), est: false, a: 0, b: 0, clubs: d.clubs.slice(), own: true, ...susCopas(d), ...(d.fmt ? { fmt: d.fmt } : {}), ...(d.fran ? { fran: d.fran } : {}) });
         const kid = at(d.down); if (up && kid && kid.up === up.id) kid.up = d.id;
     };
     // Primero las que cuelgan de una que ya está. Si se borró la de arriba, queda como una liga aparte.

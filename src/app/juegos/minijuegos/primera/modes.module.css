@@ -196,7 +196,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 .bracket li { padding: 3px 10px; background: var(--card); border-radius: 9px; } .bracket li[data-mine] { background: var(--me); box-shadow: inset 4px 0 0 var(--gold); }
 .bracket li > span { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 6px 0; font-size: 15px; font-weight: 600; line-height: 1.15; } .bracket li > span + span { border-top: 1px solid var(--line); }
 .bracket li > span > em { grid-column: 1 / 3; font-style: normal; font-weight: 500; } .bracket li b { font-size: 17px; font-variant-numeric: tabular-nums; } .bracket [data-win] { font-weight: 900; } .bracket [data-out] b { font-weight: 500; } .bracket li small { display: block; padding: 2px 0 4px; font-size: 12.5px; }
-.llave { display: grid; gap: 10px; } .rondas { display: flex; flex-wrap: wrap; gap: 6px; } .rondas button { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.llave { display: grid; gap: 10px; } .rondas { display: flex; flex-wrap: wrap; gap: 8px; } .rondas button { min-height: 40px; padding: 6px 12px; font-size: 14px; }
 .bracket section > p { margin: 8px 0 0; padding: 8px 12px; background: #ffe14d; color: #14201b; border-radius: 8px; }
 .bracketNote, .yearEnd p, .fresh p { color: inherit; } .bracketNote { margin: 0 0 10px; font-size: 15px; line-height: 1.35; } .fresh h3 { margin: 0 0 8px; font-size: 17px; font-weight: 800; } .arranque { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 14px 18px; align-items: start; } .fresh > button:last-child { position: sticky; bottom: 0; z-index: 1; min-height: 48px; } .arranque > p { grid-column: 1 / -1; margin: 0; } .arranque ul { gap: 6px; } .arranque li { min-height: 44px; }
 .cross { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important; } .cross > :last-child { text-align: right; }
@@ -224,7 +224,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 @container (max-height: 460px) { .cupos table { font-size: 14px; } .cupos :is(tbody th, td) { padding-block: 3px; } }
 /* Las copas: a la izquierda cuáles hay y cómo venís; a la derecha, la elegida. */
 .cupBox { display: grid; grid-template-columns: minmax(210px, 290px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.cupBox > :first-child { position: sticky; top: 0; display: grid; gap: 8px; } .cupBox > div > ul:not([class]) { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cupBox > :first-child { position: sticky; top: 0; display: grid; gap: 8px; } .cupBox > div > ul:not([class]) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cupBox > :first-child li button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 10px; text-align: left; background: var(--card); border: 2px solid transparent; border-radius: 9px; }
 .cupBox > :first-child li button[aria-pressed='true'] { border-color: var(--gold); } .cupBox > :first-child strong { display: block; font-size: 15px; font-weight: 800; line-height: 1.12; } .cupBox > :first-child small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.2; opacity: .85; } .cupBox small[data-on] { color: var(--ok); opacity: 1; }
 .cupIn { min-width: 0; display: grid; gap: 14px; align-content: start; } .cupIn > :is(h3, p) { margin: 0; } .cupIn > h3 { font-size: 20px; }
@@ -232,7 +232,7 @@ canvas.mug { width: 66px; height: 66px; flex: none; background: var(--up); borde
 @media (prefers-reduced-motion: no-preference) { .cupIn { animation: entraCopa .3s cubic-bezier(.22, .8, .3, 1); } .cupBox > :first-child li button { transition: border-color .16s ease-out; } }
 @keyframes entraCopa { from { opacity: 0; transform: translateX(26px); } }
 /* En un teléfono, la lista o la copa elegida: juntas, los nombres del cuadro no entran. */
-.aLista { display: none; } .cupIn > h3:has(.aLista) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.aLista { display: none; } .cupIn > h3:has(.aLista) { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .cupIn > h3 > .aLista:first-of-type { margin-left: auto; }
 @container (max-width: 900px) { .cupBox { grid-template-columns: minmax(0, 1fr); } .cupBox > :first-child { position: static; display: none; } .cupBox[data-lista] > :first-child { display: grid; } .cupBox[data-lista] > .cupIn { display: none; } .cupBox > div > ul:not([class]) { grid-template-columns: 1fr 1fr; } .aLista { display: block; min-height: 40px; padding: 4px 14px; font-size: 14px; } .cupIn { gap: 8px; } .llave .bracket li > span { grid-template-columns: 22px minmax(0, 1fr) auto; font-size: 13.5px; } }
 /* Con un escudo subido o una nota, el renglón ocupa las dos columnas. */
 .badge > div:last-child > :is(p, h3) { grid-column: 1 / -1; margin: 0; } .badge > .badgeOwn { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; }

@@ -21,5 +21,15 @@
 @container (max-width: 560px) { .tres { grid-template-columns: 1fr; } }
 ul.lugares.lugares.lugares { flex: none; display: grid; list-style: none; margin-top: 10px; padding: 0; height: max(106px, calc(100cqh - 192px - max(0px, var(--sb)))); } .lugares button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 6px 14px; text-align: left; font-size: 15px; font-weight: 700; background: var(--card); border: 0; border-radius: 10px; } .lugares button > span { flex: 1; min-width: 0; line-height: 1.15; } .lugares small { font-size: 12px; opacity: .7; text-align: right; }
 @container (max-height: 360px) { ul.lugares.lugares.lugares { height: 110px; } }
-@container (max-width: 700px) { .solapas { gap: 6px; } .solapas button { padding: 0 8px; } }
+@container (max-width: 700px) { .solapas button { padding: 0 8px; } }
 .pisos > ul + div { margin-top: 8px; }
+/* El editor de la liga de una carrera: arriba qué se cambia y de qué división; lo demás, de a una parte. */
+.editor { display: grid; gap: 14px; align-content: start; } .barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; } .barra > p { margin: 0; font-weight: 700; } .barra > div:last-child:not(:first-child) { flex: 1 1 280px; max-width: 460px; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .fila h3 { margin: 0; } .fila > div { flex: 1 1 260px; max-width: 420px; }
+.cuando { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; } .cuando > * { flex: 1 1 250px; } .cuando > p { margin: 0; min-height: 44px; display: flex; align-items: center; }
+/* Una copa, en su ventana: las partes, con aire entre una y otra. */
+.copa { display: grid; gap: 12px; align-content: start; } .copa .barra > div:first-child { flex: 1 1 260px; max-width: 420px; }
+/* Una copa: los datos de a pares y cuántos entran de cada liga, de a seis. */
+.pares, .cuantos { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 10px 14px; align-items: end; } .pares > p { grid-column: 1 / -1; margin: 0; }
+.cuantos { margin: 0; padding: 0; list-style: none; } .cuantos[data-alto] { height: 218px; gap: 10px; align-items: start; overflow: hidden; } .cuantos > li { min-width: 0; }
+.fila > [role='group'] { flex: none; margin-left: auto; }

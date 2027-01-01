@@ -9,6 +9,7 @@ import { type Result, type Row } from '@/features/primera/season/league';
 import { fondo } from './fondo';
 import { renglonDia } from './Jornada';
 import type { Marcador } from './tantos';
+import { TURNOS } from '@/features/primera/season/comun';
 
 export interface Lado { id: string; name: string; kit: Kit }
 /** Un partido: corre el reloj y van cayendo los tantos. */
@@ -35,7 +36,7 @@ export function deClub(was: Career, now: Career, r: Marcador & Partial<Pick<Play
     return { sport: was.sport, h: lado(r.h, clubOf(was, r.h)), a: lado(r.a, clubOf(was, r.a)), r, gana: r.w, mio: r.h === ME ? 0 : 1, titulo, largo: LARGO[was.sport], foto: fondo(was.sport, teamFor(was, r.h).stadium), datos: [...(misma ? movio(tabla(was), tabla(now), ME) : []), ...(liga && renglonDia(now) ? [renglonDia(now)!] : sigue(n ? clubOf(now, n.rival).name : undefined))] };
 }
 /** Los partidos propios que quedaron guardados enteros. */
-const guardados = (c: Career): Result[] => [c.results, c.cup.ko?.flat() ?? c.cup.results, c.conti?.results, c.conti?.ko.flat(), ...[c.local, c.inter].flatMap((q) => [q?.grp?.results, q?.ko.flat()]), c.asc?.ko.flat(), c.champs?.grp?.results, c.real?.noa?.re?.results, c.real?.noa?.first?.results, c.real?.noa?.first?.ko.flat()].flatMap((l) => l ?? []).filter((r) => r.h === ME || r.a === ME);
+const guardados = (c: Career): Result[] => [c.results, c.cup.ko?.flat() ?? c.cup.results, c.conti?.results, c.conti?.ko.flat(), ...TURNOS.flatMap((k) => [c[k]?.grp?.results, c[k]?.ko.flat()]), c.asc?.ko.flat(), c.champs?.grp?.results, c.real?.noa?.re?.results, c.real?.noa?.first?.results, c.real?.noa?.first?.ko.flat()].flatMap((l) => l ?? []).filter((r) => r.h === ME || r.a === ME);
 /** El tiempo que pasó desde el calendario. Nada, si no hubo partidos. `dicho`: cómo fue, en una línea. */
 export function dePaso(was: Career, p: Paso, dicho: string): Simulado | null {
     if (!p.n) return null;

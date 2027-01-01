@@ -7,7 +7,8 @@ import type { Torneo } from '@/features/primera/data/marcador';
 import { tr } from './idioma/tr';
 import { leagueById } from '@/features/primera/data/leagues';
 import { drawEmblem } from '@/features/primera/render/emblem';
-import { contiName, cupName, divisionName, extraName, interName, localName, type Career, type Next } from '@/features/primera/season/club';
+import { contiName, cupName, divisionName, extraName, type Career, type Next, sharedName } from '@/features/primera/season/club';
+import { esTurno } from '@/features/primera/season/comun';
 
 /** El mismo dibujo con el nombre en el idioma de la pantalla. */
 export const enIdioma = (e: Emblem): Emblem => { const name = tr(e.name); return name === e.name ? e : { ...e, name, lines: split(name), sub: tr(e.sub) }; };
@@ -30,4 +31,4 @@ export function divisionEmblem(c: Career, i: number): Emblem {
     const l = c.real?.tiers[i] ? leagueById(c.sport, c.real.tiers[i].id) : undefined;
     return emblemOf({ sport: c.sport, name: divisionName(i, c), zone: l?.zone ?? (c.real?.noa && i > 3 ? c.real.zone : undefined), tier: Math.max(0, i > 3 && c.real?.noa ? i - 4 : i) });
 }
-export const nextEmblem = (c: Career, n: Next): Emblem => (n.kind === 'campeones' ? emblemOf({ sport: c.sport, name: extraName(c) }) : n.kind === 'conti' ? emblemOf({ sport: c.sport, name: contiName(c) }) : n.kind === 'inter' ? emblemOf({ sport: c.sport, name: interName(c) }) : n.kind === 'local' ? emblemOf({ sport: c.sport, name: localName(c, c.div) }) : n.kind === 'copa' && !c.real ? emblemOf({ sport: c.sport, name: cupName(c) }) : divisionEmblem(c, c.div));
+export const nextEmblem = (c: Career, n: Next): Emblem => (n.kind === 'campeones' ? emblemOf({ sport: c.sport, name: extraName(c) }) : n.kind === 'conti' ? emblemOf({ sport: c.sport, name: contiName(c) }) : esTurno(n.kind) ? emblemOf({ sport: c.sport, name: sharedName(c, n.kind) }) : n.kind === 'copa' && !c.real ? emblemOf({ sport: c.sport, name: cupName(c) }) : divisionEmblem(c, c.div));

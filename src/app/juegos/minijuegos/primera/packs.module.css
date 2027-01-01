@@ -3,6 +3,7 @@
 .art[data-p='plata'], .full [data-p='plata'] { --c: #cbd4da; --c2: #b7c2c9; --k: #1a262e; }
 .art[data-p='oro'], .full [data-p='oro'] { --c: #ffce35; --c2: #f3b91a; --k: #2c2000; }
 .art[data-p='navidad'] { --c: #c4202e; --c2: #a81824; --k: #fff; }
+.art[data-p='anio'] { --c: #ff6f12; --c2: #ec5a00; --k: #2a0e00; }
 .art[data-p='basico'], .full [data-p='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; }
 :is(.front, .halo)[data-tier='basico'] { --c: #8d9a92; --c2: #7d8a82; --k: #141c17; --e: #c4cec8; --t: #dbe3de; }
 :is(.front, .halo)[data-tier='bronce'] { --c: #cd8147; --c2: #bb6d36; --k: #351a08; --e: #ffc08d; --t: #ffd9ba; }
@@ -16,6 +17,8 @@
 :is(.front, .halo)[data-tier='figura'] { --c: #38a8e8; --c2: #2496d8; --k: #06142e; --e: #ffe14d; --t: #ffe14d; --pie: #0a2a55; }
 /* El regalo de Navidad: rojo, con copos y nieve sobre el pie. El equipo de la semana: negro y dorado. */
 :is(.front, .halo)[data-tier='navidad'] { --c: #c4202e; --c2: #a81824; --k: #fff; --e: #fff; --t: #ffd9dc; --pie: #7d0f1a; }
+/* El de Año Nuevo: naranja, con fuegos artificiales y una línea dorada sobre el pie. */
+:is(.front, .halo)[data-tier='anio'] { --c: #ff6f12; --c2: #ec5a00; --k: #2a0e00; --e: #ffe14d; --t: #ffd2a8; --pie: #3a1400; --linea: #ffe14d; }
 :is(.front, .halo)[data-tier='tots'] { --c: #06382f; --c2: #0c5445; --k: #8dffd4; --e: #35e6a8; --t: #8dffd4; --pie: #03201b; } .halo[data-tier='tots'] { --c: #35e6a8; }
 .art[data-p='tots'], .full [data-p='tots'] { --c: #06382f; --c2: #0c5445; --k: #8dffd4; }
 :is(.front, .halo)[data-tier='semana'] { --c: #0b0b0d; --c2: #3a2c0c; --k: #e9bd4b; --e: #d9a62e; --t: #f0cd72; --pie: #000; } .halo[data-tier='semana'] { --c: #d9a62e; }

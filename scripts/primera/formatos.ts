@@ -5,7 +5,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { armarBase, claseDe, leerBase } from '../../src/features/primera/data/base.ts';
-import { LEAGUES, type Fmt, type OwnDivision } from '../../src/features/primera/data/leagues.ts';
+import { copaDeTodos, LEAGUES, type Fmt, type OwnDivision, type SharedCup } from '../../src/features/primera/data/leagues.ts';
 import { findClub, originalClub, type Club } from '../../src/features/primera/data/model.ts';
 import { vintageById } from '../../src/features/primera/data/vintage.ts';
 
@@ -16,13 +16,13 @@ const mejor = (a: string, b: string) => { const x = orden(a), y = orden(b); retu
 const REGION = new Map<string, string>(); for (const [n, re] of REGIONES) for (const l of LEAGUES.rugby) if (l.gender === 'm' && !l.own && re.test(l.id)) for (const id of l.clubs) if (!REGION.has(id)) REGION.set(id, n);
 const TODOS = [...REGION.keys()].sort(mejor), de = (n: string, l = TODOS) => l.filter((id) => REGION.get(id) === n);
 
-interface Div { n: string; up: number | null; clubs: string[]; swap?: number; ac?: number; fmt?: Fmt; /** Los grupos: cuántos, o quiénes. */ g?: number | string[][] }
+interface Div { n: string; up: number | null; clubs: string[]; swap?: number; ac?: number; fmt?: Fmt; /** Los grupos: cuántos, o quiénes. */ g?: number | string[][]; /** La copa que juega con otras divisiones, por su número. */ copa?: { name: string; con: number[]; lib?: true } }
 /** En tantos grupos parejos: el primero de la lista al primero, el segundo al segundo y así, ida y vuelta. */
 const grupos = (l: string[], k: number) => { const out = Array.from({ length: k }, (): string[] => []); l.forEach((id, i) => { const r = i % (k * 2); out[r < k ? r : k * 2 - 1 - r].push(id); }); return out; };
 export function formato(name: string, code: string, zone: string, divs: Div[], teams: Club[] = []) {
     for (const d of divs) if (d.clubs.length > (d.g ? 40 : 30) || d.clubs.length < 4) throw new Error(`${name}, ${d.n}: ${d.clubs.length} clubes`);
-    const id = (i: number) => `mia-${code}-${i}`;
-    const l = divs.map((d, i): OwnDivision => { const of = d.g ? (typeof d.g === 'number' ? grupos(d.clubs, d.g) : d.g) : null, fmt: Fmt = { ...d.fmt, ...(of ? { conf: { names: of.map((_, k) => `Zona ${'ABCDEFGH'[k]}`), of, cross: 0, mode: 'grupos' as const } } : {}) }; return { id: id(i), name: `${name}, ${d.n}`, zone, gender: 'm', up: d.up === null ? null : id(d.up), down: null, swap: d.up === null ? 0 : d.swap ?? 2, ...(d.ac ? { ac: d.ac } : {}), clubs: d.clubs, ...(Object.keys(fmt).length ? { fmt } : {}) }; });
+    const id = (i: number) => `mia-${code}-${i}`, copa = (q: NonNullable<Div['copa']>, i: number): SharedCup => ({ ...copaDeTodos(q.name, id(i), [i, ...q.con].map((k) => ({ id: id(k), n: divs[k].clubs.length }))), ...(q.lib ? { lib: true as const } : {}) });
+    const l = divs.map((d, i): OwnDivision => { const of = d.g ? (typeof d.g === 'number' ? grupos(d.clubs, d.g) : d.g) : null, fmt: Fmt = { ...d.fmt, ...(of ? { conf: { names: of.map((_, k) => `Zona ${'ABCDEFGH'[k]}`), of, cross: 0, mode: 'grupos' as const } } : {}) }; return { id: id(i), name: `${name}, ${d.n}`, zone, gender: 'm', up: d.up === null ? null : id(d.up), down: null, swap: d.up === null ? 0 : d.swap ?? 2, ...(d.ac ? { ac: d.ac } : {}), clubs: d.clubs, ...(d.copa ? { cup: copa(d.copa, i) } : {}), ...(Object.keys(fmt).length ? { fmt } : {}) }; });
     const dos = l.flatMap((d) => d.clubs); if (new Set(dos).size !== dos.length) throw new Error(`${name}: un club está dos veces`);
     const text = armarBase('rugby', name, { edits: [], teams, divisions: l }), r = leerBase(text); if (r.ok === false) throw new Error(`${name}: ${r.why}`);
     if (claseDe(r.base) !== 'formato' || JSON.stringify(r.base.divisions) !== JSON.stringify(leerBase(armarBase('rugby', name, r.base)).ok && r.base.divisions)) throw new Error(`${name}: no se lee igual`);
@@ -39,7 +39,7 @@ const corta = (l: string[], ...sizes: number[]) => { let at = 0; const out = siz
 /* ---------- el estilo de la Liga Argentina de fútbol ---------- */
 function lpf() {
     const [a, b, resto] = corta(TODOS, 30, 36), ba = de('Buenos Aires', resto), inter = resto.filter((id) => REGION.get(id) !== 'Buenos Aires'), [metro, c, d, pro] = corta(ba, 22, 24, 24), [fed, tai, abajo] = corta(inter, 36, 64), NORTE = ['NEA', 'NOA', 'Córdoba', 'Litoral', 'Cuyo', 'Pampeana', 'Patagonia'], [n, sur] = corta(tai.slice().sort((x, y) => NORTE.indexOf(REGION.get(x)!) - NORTE.indexOf(REGION.get(y)!) || mejor(x, y)), 32).map((l) => l.sort(mejor));
-    const divs: Div[] = [{ n: 'Primera', up: null, clubs: a, fmt: { laps: 1, mas: 1, cut: 16, dos: true } }, { n: 'Primera Nacional', up: 0, clubs: b, g: 2, swap: 2, fmt: { laps: 2, cut: 8 } },
+    const divs: Div[] = [{ n: 'Primera', up: null, clubs: a, /* Con el ascenso y el Federal A, como la de fútbol. El que la gana va a la Libertadores. */ copa: { name: 'Copa Argentina', con: [1, 2, 5, 3, 4], lib: true }, fmt: { laps: 1, mas: 1, cut: 16, dos: true } }, { n: 'Primera Nacional', up: 0, clubs: b, g: 2, swap: 2, fmt: { laps: 2, cut: 8 } },
         { n: 'B Metropolitana', up: 1, clubs: metro, swap: 2, fmt: { laps: 2, cut: 8 } }, { n: 'Primera C', up: 2, clubs: c, swap: 2, fmt: { laps: 1, cut: 8 } }, { n: 'Primera D', up: 3, clubs: d, swap: 2, g: 2, fmt: { laps: 2, cut: 8 } },
         { n: 'Federal A', up: 1, clubs: fed, g: 4, swap: 2, fmt: { laps: 2, cut: 8 } }, { n: 'Interior Norte', up: 5, clubs: n, g: 4, swap: 3, fmt: { laps: 2, cut: 8 } }, { n: 'Interior Sur', up: 5, clubs: sur, g: 4, swap: 3, fmt: { laps: 2, cut: 8 } }, ...(pro.length >= 4 ? [{ n: 'Promocional', up: 4, clubs: pro, swap: 2, ...(pro.length > 16 ? { g: 2 } : {}), fmt: { cut: 8 } }] : [])];
     const N = regionales(abajo, 6, divs.length, ['Córdoba', 'Litoral', 'NOA', 'NEA']); divs.push(...N); divs.push(...regionales(abajo, 7, divs.length, ['Cuyo', 'Pampeana', 'Patagonia'])); return formato('Estilo LPF', 'lpf', 'Argentina', divs);

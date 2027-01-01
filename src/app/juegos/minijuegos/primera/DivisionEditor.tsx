@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { inventClub } from '@/features/primera/data/invent';
-import { caben, crosses, editOf, fixedForm as isFixed, isOwn, leagueById, LEAGUES, LEAST, originalLeague, OWN_DIVISION, partOf, PARTS, spotsIn, systemOf, tops, zoneOf, type Fmt, type OwnDivision, type RealLeague } from '@/features/primera/data/leagues';
+import { caben, COPAS, crosses, editOf, fixedForm as isFixed, isOwn, leagueById, LEAGUES, LEAST, originalLeague, OWN_DIVISION, partOf, PARTS, spotsIn, susCopas, systemOf, tops, zoneOf, type Fmt, type OwnDivision, type RealLeague } from '@/features/primera/data/leagues';
 import { emblemOf } from '@/features/primera/data/emblems';
 import { clamp, findClub, type Club, type Gender, type Sport } from '@/features/primera/data/model';
 import { countryOf } from '@/features/primera/data/names';
@@ -11,7 +11,9 @@ import { cuts } from '@/features/primera/data/past';
 import { calzar, MAX_PROPIAS } from '@/features/primera/season/mi-liga';
 import { drawConf, fitConf } from '@/features/primera/season/real';
 import CruceField from './Cruce';
-import { ConfMode, CopaField, copaWhy, KoField } from './Formatos';
+import { LAND_NAME } from '@/features/primera/season/cupos';
+import CopasDe from './Copas';
+import { ConfMode, copaWhy, KoField } from './Formatos';
 import { EmblemMark } from './emblem';
 import { Cambian, Descuento, Grupos, Torneos, Solapas } from './Medida';
 import { Confirm, Cross, Sheet, Stepper } from './menu';
@@ -37,6 +39,8 @@ const mean = (sport: Sport, id: string | null) => { const l = (id && leagueById(
 /** El nivel de los clubes inventados: algo menos que los de la liga de arriba, o en el medio de las dos. */
 function levelAt(sport: Sport, d: OwnDivision): number { const up = mean(sport, d.up), down = mean(sport, d.down); return Math.round(clamp(up !== null && down !== null ? (up + down) / 2 : up !== null ? up - 5 : sport === 'rugby' ? 40 : 50, sport === 'rugby' ? 12 : 32, 90)); }
 /** De qué país es la gente de esa zona. */
+/** Las divisiones de su liga, de arriba para abajo. */
+const deArriba = (sport: Sport, d: OwnDivision) => { const l = systemOf(sport, d.up ?? d.id).map((q) => ({ id: q.id, n: q.id === d.id ? d.clubs.length : q.clubs.length })); return l.some((q) => q.id === d.id) ? l : [...l, { id: d.id, n: d.clubs.length }]; };
 function landAt(sport: Sport, zone: string): string { const l = LEAGUES[sport].find((q) => q.zone === zone && !q.own), id = l?.clubs[0]; return id ? countryOf(id, findClub(sport, id)?.group ?? 'club') : 'ARG'; }
 
 /** Dónde va: primero la zona y después el lugar en la pirámide. */
@@ -90,12 +94,12 @@ function Form({ sport, start, taller, onSave, onReset, onBack }: { sport: Sport;
     const flip = (id: string) => setD((q) => ({ ...q, clubs: q.clubs.includes(id) ? q.clubs.filter((x) => x !== id) : q.clubs.length < caben(q.fmt) ? [...q.clubs, id] : q.clubs }));
     const fresh = (taken: Club[]) => inventClub(sport, d.gender, landAt(sport, d.zone), levelAt(sport, d) + Math.round(Math.random() * 6 - 3), code(), [...taller.teams, ...taken].map((q) => q.name));
     const fill = () => { const made: Club[] = []; while (d.clubs.length + made.length < 8) made.push(fresh(made)); taller.put({ teams: [...taller.teams, ...made] }); put({ clubs: [...d.clubs, ...made.map((q) => q.id)] }); };
-    const near = up ?? down, playing = taller.busy(d.id), corta = real && systemOf(sport, d.id).find((q) => q.id !== d.id && q.clubs.some((id) => d.clubs.includes(id)) && q.clubs.filter((id) => !d.clubs.includes(id)).length < LEAST), why = !d.name.trim() ? 'Falta el nombre' : LEAGUES[sport].some((l) => l.id !== d.id && l.zone === d.zone && norm(l.name) === norm(d.name.trim())) ? 'Ya hay una liga con ese nombre' : d.clubs.length < LEAST ? `Hacen falta ${LEAST} clubes` : d.clubs.length > caben(d.fmt) ? `Sin grupos entran hasta ${caben()} clubes` : corta ? `${corta.name} se queda con menos de ${LEAST} clubes` : copaWhy(d.cup) ?? copaWhy(d.inter);
-    const save = () => onSave({ ...d, name: d.name.trim(), ...(real ? { clubs: ordered(real.clubs, d.clubs, (id) => find(id)?.level ?? 0) } : {}), ...(d.cup ? { cup: { ...d.cup, name: d.cup.name.trim() } } : {}), ...(d.inter ? { inter: { ...d.inter, name: d.inter.name.trim() } } : {}), fmt: calzar(d.fmt, d.clubs) });
+    const playing = taller.busy(d.id), corta = real && systemOf(sport, d.id).find((q) => q.id !== d.id && q.clubs.some((id) => d.clubs.includes(id)) && q.clubs.filter((id) => !d.clubs.includes(id)).length < LEAST), why = !d.name.trim() ? 'Falta el nombre' : LEAGUES[sport].some((l) => l.id !== d.id && l.zone === d.zone && norm(l.name) === norm(d.name.trim())) ? 'Ya hay una liga con ese nombre' : d.clubs.length < LEAST ? `Hacen falta ${LEAST} clubes` : d.clubs.length > caben(d.fmt) ? `Sin grupos entran hasta ${caben()} clubes` : corta ? `${corta.name} se queda con menos de ${LEAST} clubes` : COPAS.reduce<string | null>((w, k) => w ?? copaWhy(d[k]), null);
+    const save = () => onSave({ ...d, name: d.name.trim(), ...(real ? { clubs: ordered(real.clubs, d.clubs, (id) => find(id)?.level ?? 0) } : {}), ...susCopas(d, (q) => ({ ...q, name: q.name.trim() })), fmt: calzar(d.fmt, d.clubs) });
     if (moving) return <Where sport={sport} gender={d.gender} zone={null} onBack={() => pasar(() => setMoving(false), true)} onPick={(q) => pasar(() => { put(q); setMoving(false); })} />;
     if (club) return <TeamEditor sport={sport} start={club} teams={taller.teams} leagues={FREE} onChange={(teams) => { taller.put({ teams }); if (!d.clubs.includes(club.id)) flip(club.id); }} onBack={() => pasar(() => setClub(null), true)} />;
     return <section className={`${s.form} ${n.wide}`}>
-        <header className={s.bar}><button type="button" className={s.back} onClick={leave}>Volver</button>{mark(sport, { name: d.name || 'Liga', zone: d.zone }, 40)}<h2>{d.name.trim() || (real ? real.name : 'División nueva')}</h2><Solapas label="Qué ver" value={hoja} onChange={setHoja} options={[{ id: 'clubes', label: 'Clubes' }, { id: 'forma', label: 'La liga' }, { id: 'tabla', label: 'Tabla' }, { id: 'playoffs', label: 'Playoffs' }]} /><button type="button" className={`${s.go} ${n.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
+        <header className={s.bar}><button type="button" className={s.back} onClick={leave}>Volver</button>{mark(sport, { name: d.name || 'Liga', zone: d.zone }, 40)}<h2>{d.name.trim() || (real ? real.name : 'División nueva')}</h2><Solapas label="Qué ver" value={hoja} onChange={setHoja} options={[{ id: 'clubes', label: 'Clubes' }, { id: 'forma', label: 'La liga' }, { id: 'tabla', label: 'Tabla' }, { id: 'playoffs', label: 'Playoffs' }, { id: 'copas', label: 'Copas' }]} /><button type="button" className={`${s.go} ${n.save}`} disabled={!!why} onClick={save}>{why ?? 'Guardar'}</button></header>
         {hoja === 'forma' ? <div className={s.cols}>
                 <div className={n.form}><label className={n.field}>{real ? 'Nombre de la liga' : 'Nombre de la división'}<input value={d.name} maxLength={32} onChange={(e) => put({ name: e.target.value })} /></label>
                 {playing && <p className={s.note}>Se juega en {playing}. Los clubes que cambies acá valen para las carreras nuevas. En esa se cambian desde Editar.</p>}
@@ -104,9 +108,9 @@ function Form({ sport, start, taller, onSave, onReset, onBack }: { sport: Sport;
                     <p className={s.note}>{d.zone}. {up ? `Asciende a ${up.name}.` : 'Es una liga aparte: no sube ni baja nadie.'}{down ? ` ${down.name} asciende a esta.` : ''}{kids.length > 0 && ` Ascienden a esta: ${kids.map((q) => q.name).join(', ')}.`}</p>
                     {up && (hermanas ? <p className={s.note}>{`Varias ligas ascienden a ${up.name}: de cada una sube el campeón.`}</p> : <Cambian label="Suben y bajan" swap={d.swap} ac={d.ac ?? 0} onChange={put} />)}
                     {!real && <div className={s.actions}><button type="button" className={s.alt} onClick={() => pasar(() => setMoving(true))}>Cambiar el lugar</button></div>}</div></div>
+            : hoja === 'copas' ? <CopasDe sport={sport} league={{ id: d.id, zone: d.zone, gender: d.gender, clubs: d.clubs }} name={d.name.trim() || undefined} tiers={deArriba(sport, d)} pais={LAND_NAME[landAt(sport, d.zone)] ?? 'Nacional'} premio={!d.up && sport === 'rugby' && d.gender === 'm'} value={d} onChange={(k, q) => setD((x) => { const y = { ...x }; if (q) y[k] = q; else delete y[k]; return y; })} />
             : hoja === 'tabla' || hoja === 'playoffs' ? <div className={e.dos}>
                 <Formato ver={hoja} sport={sport} d={d} club={(id) => find(id) ?? undefined} onChange={(fmt) => setD((q) => { const { fmt: _f, ...rest } = q; void _f; return fmt ? { ...rest, fmt } : rest; })} />
-                {hoja === 'playoffs' && (['cup', 'inter'] as const).map((k) => <CopaField key={k} kind={k} sport={sport} league={{ id: d.id, zone: d.zone, gender: d.gender, clubs: d.clubs }} near={near?.id} value={d[k] ?? null} onChange={(q) => setD((x) => { const y = { ...x }; if (q) y[k] = q; else delete y[k]; return y; })} />)}
             </div>
             : <Hojas alta que="clubes" min={290} alto={50} className={`${n.teams} ${n.pairs}`} label="Clubes" head={<><h3>Clubes: {d.clubs.length}</h3><button type="button" className={s.alt} disabled={lleno} onClick={() => pasar(() => setClub(withSquad(sport, fresh([]))))}>Crear un club</button><button type="button" className={s.alt} disabled={lleno} onClick={() => setSheet('clubes')}>Elegir clubes</button>{d.clubs.length < 8 && <button type="button" className={s.alt} onClick={fill}>Completar con inventados</button>}</>}
                 items={d.clubs.length > 0 ? d.clubs.map((id, i) => { const t = find(id), own = t?.group === 'propio'; return <li key={id} style={at(i)}><button type="button" disabled={!own} onClick={() => pasar(() => setClub(withSquad(sport, t!)))}>{t && <Crest id={id} name={t.name} kit={t.kit} size={32} />}<span>{t?.name ?? 'Equipo borrado'}<small>{own ? 'Tuyo: tocalo para editarlo' : zoneOf(id)}</small></span><b>{t?.level}</b></button><button type="button" aria-label={`Sacar a ${t?.name ?? 'equipo borrado'}`} onClick={() => flip(id)}><Cross /></button></li>; })

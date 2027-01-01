@@ -24,23 +24,25 @@ import s from './game.module.css';
 import g from './packs.module.css';
 
 /** El sobre cerrado: envoltorio liso, con los bordes en zigzag. */
-export function PackArt({ pack, sport }: { pack: Pack | 'navidad'; sport: string }) {
+export function PackArt({ pack, sport }: { pack: Pack | 'navidad' | 'anio'; sport: string }) {
     const zig = (y: number, up: number) => Array.from({ length: 20 }, (_, i) => `L${(up > 0 ? 200 - i * 10 - 5 : i * 10 + 5)} ${y - 7} L${up > 0 ? 200 - i * 10 - 10 : i * 10 + 10} ${y}`).join('');
     return <svg viewBox="0 0 200 290" className={g.art} data-p={pack} aria-hidden="true">
         <path d={`M0 10 ${zig(10, -1)} V283 ${zig(283, 1)} Z`} fill="var(--c)" />
         {[52, 102, 152, 202].map((y) => <path key={y} d={`M0 ${y} 100 ${y + 46} 200 ${y} V${y + 22} L100 ${y + 68} 0 ${y + 22}Z`} fill="var(--c2)" />)}
         <path d="M0 10h200v30H0zM0 253h200v30H0z" fill="var(--k)" opacity=".16" />{[17, 24, 31, 260, 267, 274].map((y) => <path key={y} d={`M0 ${y}h200`} stroke="var(--k)" strokeOpacity=".28" />)}
         {pack === 'navidad' && <path d={COPOS_SOBRE} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" />}
+        {pack === 'anio' && <Fuegos l={FUEGOS_SOBRE} w={3.4} />}
         <path d="M40 74h120v84c0 26-34 34-60 50-26-16-60-24-60-50Z" fill="var(--k)" />
         <text x="100" y="132" textAnchor="middle" fontSize="44" fontWeight="900" fill="var(--c)">G22</text><text x="100" y="155" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--c)">{sport === 'rugby' ? 'RUGBY' : 'HOCKEY'}</text>
         {pack === 'navidad' ? <><text x="100" y="225" textAnchor="middle" fontSize="20" fontWeight="900" fill="var(--k)">REGALO DE</text><text x="100" y="248" textAnchor="middle" fontSize="27" fontWeight="900" fill="var(--k)">NAVIDAD</text></>
+            : pack === 'anio' ? <><text x="100" y="221" textAnchor="middle" fontSize="15" fontWeight="900" fill="var(--k)">REGALO DE</text><text x="100" y="248" textAnchor="middle" fontSize="26" fontWeight="900" fill="var(--k)">AÑO NUEVO</text></>
             : <text x="100" y="242" textAnchor="middle" fontSize="25" fontWeight="900" fill="var(--k)">{pack === 'basico' ? 'BÁSICO' : pack.toUpperCase()}</text>}
     </svg>;
 }
 
 const SHAPE = 'M0 26C18 26 26 16 28 4H172C174 16 182 26 200 26V234C200 250 150 252 100 277 50 252 0 250 0 234Z';
 /** Lo que dice el pie de una carta especial, al lado del puesto: el color solo no alcanza. */
-const PIE: Record<Esp, string> = { navidad: ' · Navidad', figura: ' · Figura', mejor: ' · 2026', semana: ' · TOTW', tots: ' · TOTS' };
+const PIE: Record<Esp, string> = { navidad: ' · Navidad', anio: ' · Año Nuevo', figura: ' · Figura', mejor: ' · 2026', semana: ' · TOTW', tots: ' · TOTS' };
 /** El país de una leyenda: en su carta va la camiseta de su selección. */
 export const landTeam = (p: Pick<Player, 'from'>) => findClub('rugby', `nat-${(p.from ?? 'ARG').toLowerCase()}`);
 /** De quién es la carta: sirve la partida entera. */
@@ -50,10 +52,16 @@ const copo = (x: number, y: number, r: number) => [0, 60, 120, 180, 240, 300].ma
 const COPOS = [[166, 36, 15], [181, 74, 10], [148, 62, 9], [50, 26, 10], [18, 134, 11], [187, 112, 9], [16, 166, 9]].map(([x, y, r]) => copo(x, y, r)).join('');
 const COPOS_SOBRE = [[22, 66, 13], [178, 60, 15], [20, 118, 11], [181, 112, 12], [24, 172, 13], [177, 166, 11]].map(([x, y, r]) => copo(x, y, r)).join('');
 const COPOS_CHICA = [[158, 48, 26], [32, 150, 22], [184, 112, 17]].map(([x, y, r]) => copo(x, y, r)).join('');
+/** Un fuego artificial: rayos que se abren desde el centro, uno largo y uno corto, y una chispa en la punta de los largos. */
+const fuego = (x: number, y: number, r: number) => Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, at = (d: number) => `${(x + d * r * Math.cos(a)).toFixed(1)} ${(y + d * r * Math.sin(a)).toFixed(1)}`; return i % 2 ? `M${at(0.34)}L${at(0.66)}` : `M${at(0.34)}L${at(0.8)}M${at(1)}L${at(1.02)}`; }).join('');
+/** Van de a dos colores: los pares, blancos; los impares, dorados. */
+const fuegos = (l: number[][]) => [0, 1].map((k) => l.filter((_, i) => i % 2 === k).map(([x, y, r]) => fuego(x, y, r)).join(''));
+const FUEGOS = fuegos([[160, 48, 32], [48, 34, 17], [22, 128, 20], [186, 108, 18], [100, 22, 12], [178, 158, 15]]), FUEGOS_SOBRE = fuegos([[28, 62, 19], [172, 60, 22], [16, 118, 13], [184, 116, 13], [24, 176, 17], [176, 172, 19]]), FUEGOS_CHICA = fuegos([[152, 52, 44], [30, 150, 32], [188, 130, 24]]);
+const Fuegos = ({ l, w }: { l: string[]; w: number }) => <>{l.map((d, i) => <path key={i} d={d} fill="none" stroke={i ? '#ffe14d' : '#fff'} strokeWidth={w} strokeLinecap="round" />)}</>;
 /** La nieve que se junta sobre el pie. */
 const NIEVE = 'M0 188Q14 180 30 187T62 186T98 188T132 185T168 188T200 185V197Q184 203 170 197T138 198T104 197T70 200T36 197T0 199Z';
 /** El dibujo del fondo, uno por cada diseño. Es el mismo en la carta grande y en la chica, donde los copos van menos y más gruesos para que se distingan. */
-const Fondo = ({ de, chica }: { de: string; chica?: boolean }) => <>{de === 'navidad' ? <path d={chica ? COPOS_CHICA : COPOS} fill="none" stroke="#fff" strokeWidth={chica ? 6 : 2.2} strokeLinecap="round" /> : de === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : de === 'tots' ? [96, 74, 52, 30].map((r, i) => <path key={r} d={`M100 ${96 - r}L${100 + r} 96 100 ${96 + r} ${100 - r} 96Z`} fill={i % 2 ? 'var(--c)' : 'var(--c2)'} />) : de === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : de === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />) : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</>;
+const Fondo = ({ de, chica }: { de: string; chica?: boolean }) => <>{de === 'navidad' ? <path d={chica ? COPOS_CHICA : COPOS} fill="none" stroke="#fff" strokeWidth={chica ? 6 : 2.2} strokeLinecap="round" /> : de === 'anio' ? <><path d="M0 196 200 76v44L0 240Z" fill="var(--c2)" /><Fuegos l={chica ? FUEGOS_CHICA : FUEGOS} w={chica ? 7 : 3} /></> : de === 'semana' ? [-120, -60, 0, 60, 120, 180].map((x) => <path key={x} d={`M${x} 200 L${x + 110} 0h16L${x + 16} 200Z`} fill="var(--c2)" />) : de === 'tots' ? [96, 74, 52, 30].map((r, i) => <path key={r} d={`M100 ${96 - r}L${100 + r} 96 100 ${96 + r} ${100 - r} 96Z`} fill={i % 2 ? 'var(--c)' : 'var(--c2)'} />) : de === 'mejor' ? <path d="M0 196V96L200 -34V66Z" fill="var(--c2)" /> : de === 'figura' ? [18, 58, 98, 138, 178].map((x) => <path key={x} d={`M${x} 0h20v280h-20z`} fill="var(--c2)" />) : [-40, 14, 68, 122, 176].map((y) => <path key={y} d={`M0 ${y + 40} 100 ${y} 200 ${y + 40} V${y + 64} L100 ${y + 24} 0 ${y + 64}Z`} fill="var(--c2)" />)}</>;
 /** El color del pie y su borde: la nieve en Navidad, una línea en las otras. */
 const Pie = ({ de }: { de: string }) => <><path d="M0 192h200v90H0z" fill="var(--pie, var(--k))" />{de === 'navidad' ? <path d={NIEVE} fill="#fff" /> : <path d="M0 192h200v5H0z" fill="var(--linea, var(--e))" />}</>;
 /** La carta de un jugador: el color sale de su valoración y la cabeza asoma por arriba. La de una leyenda y las especiales tienen el suyo. */

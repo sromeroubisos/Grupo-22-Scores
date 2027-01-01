@@ -41,6 +41,10 @@ const NAVIDAD = 'g22-primera-navidad';
 /** Para qué Navidad ya se avisó que hay un regalo, en este juego. */
 export const navidadVista = (sport: string): number => { try { return Number(localStorage.getItem(`${NAVIDAD}-${sport}`)) || 0; } catch { return 0; } };
 export function marcarNavidad(sport: string, year: number) { try { localStorage.setItem(`${NAVIDAD}-${sport}`, String(year)); } catch { /* se vuelve a mostrar */ } }
+const ANIO = 'g22-primera-anio';
+/** Para qué año ya se avisó del regalo de Año Nuevo, en este juego. */
+export const anioVisto = (sport: string): number => { try { return Number(localStorage.getItem(`${ANIO}-${sport}`)) || 0; } catch { return 0; } };
+export function marcarAnio(sport: string, year: number) { try { localStorage.setItem(`${ANIO}-${sport}`, String(year)); } catch { /* se vuelve a mostrar */ } }
 export function marcarGuia(v: 'aviso' | 'listo') { try { localStorage.setItem(GUIA, v); } catch { /* se vuelve a mostrar */ } }
 const EQUIPOS = 'g22-primera-tots';
 /** El anuncio de los equipos de la temporada va hasta fin de enero. Las cartas y el sobre quedan. `hoy`: AAAA-MM-DD. */

@@ -3,10 +3,16 @@
  * y después el cuadro. La usan la copa en común y la internacional, la juegue o no el club propio. Puro.
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
-import type { CupForm } from '../data/leagues.ts';
+import type { ClaveCopa, CupForm } from '../data/leagues.ts';
 import type { Sport } from '../data/model.ts';
 import { koDays, openKo, stepKo, type Around, type Ko, type Tour } from './around.ts';
 import { fixture, quick, table, type Result, type Row } from './league.ts';
+
+/** Las copas a medida que juega un club en el año, con la clave que tienen en la carrera. La primera se llama `local` desde antes de que hubiera más. */
+export type Turno = 'local' | Exclude<ClaveCopa, 'cup'>;
+export const TURNOS: readonly Turno[] = ['local', 'inter', 'cup3', 'cup4'];
+export const esTurno = (k: string | undefined): k is Turno => (TURNOS as readonly (string | undefined)[]).includes(k);
+export const turnoDe = (k: ClaveCopa): Turno => (k === 'cup' ? 'local' : k);
 
 export interface Grupos { of: string[][]; pass: number; laps: 1 | 2; results: Result[] }
 /** Una copa en marcha. `out`: hasta dónde llegó el club propio, cuando ya terminó para él. */
