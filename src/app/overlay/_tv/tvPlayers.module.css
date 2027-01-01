@@ -46,8 +46,9 @@ header.pitchHead b { flex: 1; font-family: var(--ov-head); font-weight: var(--ov
 .one[data-side='away'] .badge { right: auto; left: -14px; }
 .one > b { font-family: var(--ov-head); font-weight: var(--ov-head-weight); font-size: calc(56px * var(--fit, 1) * var(--ov-head-size, 1)); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
 .one > small { margin-top: 8px; font-size: calc(26px * var(--fit, 1)); font-weight: 600; color: var(--dim); white-space: nowrap; }
-.radar { position: absolute; left: 50%; top: 10px; width: 500px; height: 392px; margin-left: -250px; animation: pop 620ms var(--out) 260ms both; }
+.radar { overflow: visible; position: absolute; left: 50%; top: 10px; width: 500px; height: 392px; margin-left: -250px; animation: pop 620ms var(--out) 260ms both; }
 .radar text { fill: var(--ink); font-size: 21px; font-weight: 700; }
+.radar text[data-long] { font-size: 16px; }
 .duo[data-radar] { min-height: 350px; }
 .ring { fill: none; stroke: var(--dim); stroke-width: 1.5; opacity: 0.55; }
 .shape { fill: var(--team); fill-opacity: 0.5; stroke: var(--team-lit); stroke-width: 4; stroke-linejoin: round; animation: bloom 760ms var(--out) 620ms both; }

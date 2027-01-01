@@ -123,7 +123,7 @@ export function Compare({ data }: { data: SceneData }) {
             {axes.map((row, index) => {
               const [x, y] = radarPoint(index, axes.length, RADAR);
               const [lx, ly] = radarPoint(index, axes.length, RADAR + 24);
-              return <g key={row.label}><line className={styles.ring} x1="0" y1="0" x2={x} y2={y} /><text x={lx} y={ly + 7} textAnchor={Math.abs(lx) < 30 ? 'middle' : lx > 0 ? 'start' : 'end'}>{t(row.label)}</text></g>;
+              return <g key={row.label}><line className={styles.ring} x1="0" y1="0" x2={x} y2={y} /><text data-long={t(row.label).length > 9 ? '' : undefined} x={lx} y={ly + 7} textAnchor={Math.abs(lx) < 30 ? 'middle' : lx > 0 ? 'start' : 'end'}>{t(row.label)}</text></g>;
             })}
             {pair.map(({ side, color }) => <polygon key={side} className={styles.shape} data-side={side} style={teamVars(color)} points={shape(side)} />)}
           </svg>
