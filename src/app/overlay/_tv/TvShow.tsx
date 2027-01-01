@@ -13,6 +13,7 @@ import {
 } from '@/lib/overlay/tvShow';
 import { burstsFor, stingerFor } from '@/lib/overlay/tvMotion';
 import { eventFacts, noticeSeconds } from '@/lib/overlay/tvNotice';
+import { pitchSpots } from '@/lib/overlay/tvPlayers';
 import { sequenceScene } from '@/lib/overlay/tvSequence';
 import { tvWord } from '@/lib/overlay/tvWords';
 import type { OverlayConfig } from '../_lib/config';
@@ -21,6 +22,7 @@ import { SetupHint } from '../_components/G22Card';
 import TvBoard, { type BoardFx } from './TvBoard';
 import { Backdrop, Burst, Stinger } from './TvMotion';
 import { Notice, NoticeAnchor } from './TvNotice';
+import players from './tvPlayers.module.css';
 import { LiveResult, Lower, SceneView, isZero, standingOf, type SceneData } from './TvScenes';
 import { Crest, TvLangContext, teamVars, type TvTeam } from './parts';
 import { demoLeaders, demoRound, demoScene, demoTable, demoTvState, playReel } from './tvDemo';
@@ -129,9 +131,9 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const wants = (...ids: TvSceneId[]) => ids.some((id) => order?.id === id || order?.steps?.some((step) => step.id === id));
   const tournamentId = tv.tournament?.id ?? extras?.tournament?.id ?? null;
   const resting = moment === 'juego' ? config.backdrop !== null : tv.auto[moment];
-  const liveTable = useTournamentFeed('tabla', tournamentId, resting || wants('tabla', 'datosLocal', 'datosVisita', 'duelo'), 60_000);
+  const liveTable = useTournamentFeed('tabla', tournamentId, resting || wants('tabla', 'torreTabla', 'datosLocal', 'datosVisita', 'duelo'), 60_000);
   const liveLeaders = useTournamentFeed('goleadores', tournamentId, resting || wants('goleadores', 'datosLocal', 'datosVisita'), 300_000);
-  const liveRound = useTournamentFeed('fecha', tournamentId, resting || wants('fecha') || (tv.auto.otros && moment === 'juego'), 20_000);
+  const liveRound = useTournamentFeed('fecha', tournamentId, resting || wants('fecha', 'torreFecha') || (tv.auto.otros && moment === 'juego'), 20_000);
   const [demoBonus, setDemoBonus] = useState(0);
   useEffect(() => {
     if (!demo || demoSceneId) return undefined;
@@ -181,6 +183,11 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   /* ─── qué escena va ─── */
   const available: Partial<Record<TvSceneId, boolean>> = {
     presentacion: true, entretiempo: true, final: true, cuenta: true, tmo: true, cambio: true, jugador: true, rotulo: true, cortina: true, placa: true, festejo: true, aviso: true,
+    comparar: true, titulares: true, ficha: true, marco: true, etiqueta: true,
+    canchaLocal: pitchSpots(sport, lineups.home.filter((player) => player.starter)).length > 0,
+    canchaVisita: pitchSpots(sport, lineups.away.filter((player) => player.starter)).length > 0,
+    torreTabla: Boolean(table?.table?.rows.length),
+    torreFecha: Boolean(round?.matches?.length),
     local: lineups.home.length > 0,
     visita: lineups.away.length > 0,
     estadisticas: stats.some((row) => !isZero(row.home) || !isZero(row.away)),
@@ -228,7 +235,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const [burst, setBurst] = useState<{ key: string; side: OverlaySide; word: string } | null>(null);
   const queue = useRef<Plate[]>([]);
   const seen = useRef<{ game: string | null; ids: Set<string>; score: [number | null, number | null] } | null>(null);
-  const busyBoard = full || layout === 'zocalo' || layout === 'colgado';
+  const busyBoard = full || layout === 'zocalo' || layout === 'fila' || layout === 'colgado';
   const hung = config.notices === 'marcador';
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -307,7 +314,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     const timer = window.setTimeout(() => setOther(null), OTHER_MS);
     return () => window.clearTimeout(timer);
   }, [other]);
-  const otherPiece = usePresence(other && !full && visible && !(position.endsWith('der') && (layout === 'colgado' || (hung && plate))) ? other.key : null, other, EXIT_MS);
+  const otherPiece = usePresence(other && !full && visible && layout !== 'costado' && !(position.endsWith('der') && (layout === 'colgado' || (hung && plate))) ? other.key : null, other, EXIT_MS);
 
   /* ─── el marcador se esconde detrás de una escena plena ─── */
   const boardPiece = usePresence(visible && !full && askedKey !== null && sceneDef(asked!).layout === 'plena' ? null : visible && !full ? 'board' : null, true, EXIT_MS);
@@ -399,7 +406,8 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
       ) : onAir ? (
         <div
           key={`escena-${onAir.key}`}
-          className={layout === 'zocalo' ? styles.lowerAnchor : layout === 'cortina' ? styles.wipeAnchor : styles.fullAnchor}
+          className={layout === 'fila' ? players.rowAnchor : layout === 'costado' ? players.towerAnchor : layout === 'zocalo' ? styles.lowerAnchor : layout === 'cortina' ? styles.wipeAnchor : styles.fullAnchor}
+          data-side={layout === 'costado' ? (position.endsWith('izq') ? 'der' : 'izq') : undefined}
           data-leaving={onAir.leaving ? '' : undefined}
         >
           <SceneView id={onAir.value.id} data={onAir.value.data} />

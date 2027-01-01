@@ -37,9 +37,9 @@ export const noticeSeconds = (facts: number): number => Math.ceil((OPEN_MS + Mat
 
 const clip = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
 
-export function readFacts(raw: unknown): NoticeFact[] {
+export function readFacts(raw: unknown, max = MAX_FACTS): NoticeFact[] {
   if (!Array.isArray(raw)) return [];
-  return raw.slice(0, MAX_FACTS).flatMap((item) => {
+  return raw.slice(0, max).flatMap((item) => {
     const source = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
     const title = clip(source.title, 40);
     if (!title) return [];

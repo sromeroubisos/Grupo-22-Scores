@@ -13,7 +13,8 @@
  */
 import type { OverlayEvent, OverlaySide } from './matchOverlayModel.ts';
 import { safeImageUrl } from './safeImage.ts';
-import { noticeSeconds, readFacts, type NoticeFact } from './tvNotice.ts';
+import { MAX_FACTS, noticeSeconds, readFacts, type NoticeFact } from './tvNotice.ts';
+import { MAX_CARD_FACTS, MAX_ROW_PLAYERS, readCompareRows, readPlayers, type TvCompareRow, type TvPlayer } from './tvPlayers.ts';
 import { readSteps, stepsSeconds, type TvStep } from './tvSequence.ts';
 import { isGoalKickAttemptEvent, isGoalKickMade } from '../matchEventStats.ts';
 
@@ -68,15 +69,19 @@ export type TvSceneId =
   | 'presentacion' | 'local' | 'visita' | 'cuenta'
   | 'tmo' | 'cambio' | 'jugador' | 'rotulo' | 'cortina'
   | 'estadisticas' | 'tabla' | 'goleadores' | 'fecha' | 'entretiempo' | 'final'
-  | 'datosLocal' | 'datosVisita' | 'duelo' | 'placa' | 'festejo' | 'secuencia' | 'aviso';
+  | 'datosLocal' | 'datosVisita' | 'duelo' | 'placa' | 'festejo' | 'secuencia' | 'aviso'
+  | 'canchaLocal' | 'canchaVisita' | 'comparar' | 'titulares' | 'ficha' | 'torreTabla' | 'torreFecha' | 'marco' | 'etiqueta';
 
 export interface TvSceneDef {
   id: TvSceneId;
   label: string;
   /** Segundos al aire si no se elige otra cosa (0 = queda hasta que la saquen). */
   seconds: number;
-  /** `plena` tapa la jugada y esconde el marcador; `zocalo` va abajo y `colgado` sale del marcador: conviven con él. */
-  layout: 'plena' | 'zocalo' | 'cortina' | 'colgado';
+  /**
+   * `plena` tapa la jugada y esconde el marcador. El resto convive con él: `zocalo` y `fila` van
+   * abajo, `colgado` sale del marcador y `costado` ocupa el lado que el marcador deja libre.
+   */
+  layout: 'plena' | 'zocalo' | 'fila' | 'cortina' | 'colgado' | 'costado';
   needs?: 'torneo' | 'local' | 'visita';
 }
 
@@ -103,6 +108,15 @@ export const TV_SCENES: readonly TvSceneDef[] = [
   { id: 'festejo', label: 'Tanto', seconds: 3, layout: 'cortina' },
   { id: 'secuencia', label: 'Secuencia', seconds: 0, layout: 'plena' },
   { id: 'aviso', label: 'Aviso', seconds: 7, layout: 'colgado' },
+  { id: 'canchaLocal', label: 'Local en la cancha', seconds: 15, layout: 'plena', needs: 'local' },
+  { id: 'canchaVisita', label: 'Visitante en la cancha', seconds: 15, layout: 'plena', needs: 'visita' },
+  { id: 'comparar', label: 'Comparar jugadores', seconds: 14, layout: 'plena' },
+  { id: 'titulares', label: 'Jugadores en fila', seconds: 12, layout: 'fila' },
+  { id: 'ficha', label: 'Ficha del jugador', seconds: 10, layout: 'plena' },
+  { id: 'torreTabla', label: 'Tabla al costado', seconds: 20, layout: 'costado', needs: 'torneo' },
+  { id: 'torreFecha', label: 'Partidos al costado', seconds: 20, layout: 'costado', needs: 'torneo' },
+  { id: 'marco', label: 'Marco', seconds: 0, layout: 'plena' },
+  { id: 'etiqueta', label: 'Etiqueta', seconds: 6, layout: 'colgado' },
 ];
 
 const SCENE_BY_ID = new Map(TV_SCENES.map((scene) => [scene.id, scene]));
@@ -125,9 +139,13 @@ export interface TvScene {
   tone: TvTone;
   /** Solo en `secuencia`: las pantallas que van una atrás de la otra. */
   steps?: TvStep[];
-  /** Solo en `aviso`: la foto del jugador y los datos que van pasando. */
+  /** En `aviso` y `ficha`: la foto del jugador y sus datos. */
   photo?: string | null;
   facts?: NoticeFact[];
+  /** En `comparar` (dos, uno de cada lado) y `titulares`. */
+  players?: TvPlayer[];
+  /** Solo en `comparar`. */
+  rows?: TvCompareRow[];
 }
 
 export interface TvAuto {
@@ -170,8 +188,14 @@ function readScene(raw: unknown, at: string | null): TvScene | null {
   const def = SCENE_BY_ID.get(source.id as TvSceneId);
   const stamp = at ?? (typeof source.at === 'string' && Number.isFinite(Date.parse(source.at)) ? source.at : null);
   if (!def || !stamp) return null;
-  const facts = def.id === 'aviso' ? readFacts(source.facts) : null;
-  const seconds = readSeconds(source.seconds, facts ? noticeSeconds(facts.length) : def.seconds);
+  const facts = def.id === 'aviso' || def.id === 'ficha' ? readFacts(source.facts, def.id === 'ficha' ? MAX_CARD_FACTS : MAX_FACTS) : null;
+  const players = def.id === 'comparar' || def.id === 'titulares' ? readPlayers(source.players, def.id === 'comparar' ? 2 : MAX_ROW_PLAYERS) : null;
+  const rows = def.id === 'comparar' ? readCompareRows(source.rows) : null;
+  // Sin lo mínimo saldría una gráfica vacía.
+  if (players && players.length < (def.id === 'comparar' ? 2 : 1)) return null;
+  if (rows && !rows.length) return null;
+  if ((def.id === 'ficha' || def.id === 'etiqueta') && !clip(source.title, 60)) return null;
+  const seconds = readSeconds(source.seconds, facts && def.id === 'aviso' ? noticeSeconds(facts.length) : def.seconds);
   const steps = def.id === 'secuencia' ? readSteps(source.steps) : [];
   if (def.id === 'secuencia' && !steps.length) return null;
   return {
@@ -186,6 +210,8 @@ function readScene(raw: unknown, at: string | null): TvScene | null {
     tone: source.tone === 'si' || source.tone === 'no' ? source.tone : 'espera',
     ...(steps.length ? { steps } : null),
     ...(facts ? { facts, photo: safeImageUrl(source.photo) } : null),
+    ...(players ? { players } : null),
+    ...(rows ? { rows } : null),
   };
 }
 

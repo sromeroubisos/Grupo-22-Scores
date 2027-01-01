@@ -8,8 +8,10 @@ import { announcedTitle } from '@/lib/overlay/matchOverlayModel';
 import { MAX_STEPS, STEP_SCENES, TV_CARDS, TV_SEQUENCES, readSteps, stepsSeconds, type TvStep } from '@/lib/overlay/tvSequence';
 import { countdownView, liveScene, sceneDef, type TvAuto, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
 import { MAX_FACTS, NOTICE_ICONS, noticeSeconds, type NoticeFact, type NoticeIcon } from '@/lib/overlay/tvNotice';
+import { pitchSpots } from '@/lib/overlay/tvPlayers';
 import { ClubPicker, TournamentPicker } from '../../_builder/Pickers';
-import { shrinkIfHuge } from './SponsorsPanel';
+import { CompareDesk, FrameDesk, HeroDesk, RowDesk, TagDesk } from './PlayerDesks';
+import { PhotoField, SideSegment, type Air, type AirFields, type Side, type UploadImage } from './deskParts';
 import base from './control.module.css';
 import styles from './tvPanel.module.css';
 
@@ -18,13 +20,11 @@ import styles from './tvPanel.module.css';
  * Un toque la manda; las que duran se sacan solas y «Sacar» corta cualquiera.
  */
 
-type Side = 'home' | 'away' | null;
-type AirFields = Partial<Omit<TvScene, 'id' | 'at'>>;
-
 const GROUPS: Array<{ label: string; scenes: TvSceneId[] }> = [
-  { label: 'Previa', scenes: ['presentacion', 'local', 'visita'] },
+  { label: 'Previa', scenes: ['presentacion', 'local', 'visita', 'canchaLocal', 'canchaVisita'] },
   { label: 'Los equipos', scenes: ['datosLocal', 'datosVisita', 'duelo'] },
   { label: 'Datos', scenes: ['estadisticas', 'tabla', 'goleadores', 'fecha'] },
+  { label: 'Al costado, sin tapar el juego', scenes: ['torreTabla', 'torreFecha'] },
   { label: 'Cierre', scenes: ['cortina', 'entretiempo', 'final'] },
 ];
 
@@ -39,7 +39,7 @@ const AUTO: Array<{ key: keyof TvAuto; label: string; hint: string }> = [
 export default function TvPanel({ state, serverNow, uploadImage, onAir, onAuto, onTournament }: {
   state: ManualScoreState;
   serverNow: number;
-  uploadImage: (file: Blob, name: string) => Promise<{ url: string }>;
+  uploadImage: UploadImage;
   onAir: (action: 'stop' | { air: AirFields & { id: TvSceneId } }) => void;
   onAuto: (auto: Partial<TvAuto>) => void;
   onTournament: (tournament: { id: string; name: string } | null) => void;
@@ -57,8 +57,11 @@ export default function TvPanel({ state, serverNow, uploadImage, onAir, onAuto, 
     if (needs === 'torneo' && !hasTournament) return 'Elegí el torneo más abajo';
     if (needs === 'local' && !state.home.players.length) return 'Falta el plantel local';
     if (needs === 'visita' && !state.away.players.length) return 'Falta el plantel visitante';
+    if ((id === 'canchaLocal' || id === 'canchaVisita') && !pitchSpots(state.sport, [{ number: null }]).length) return 'No hay cancha para este deporte';
     return null;
   };
+
+  const desk = { state, live, air, stop: () => onAir('stop') };
 
   return (
     <section className={`${base.card} ${styles.desk}`}>
@@ -91,6 +94,11 @@ export default function TvPanel({ state, serverNow, uploadImage, onAir, onAuto, 
       <TmoDesk state={state} live={live?.id === 'tmo' ? live : null} air={air} />
       <PlayerDesk state={state} air={air} />
       <NoticeDesk state={state} live={live?.id === 'aviso' ? live : null} air={air} stop={() => onAir('stop')} uploadImage={uploadImage} />
+      <HeroDesk {...desk} uploadImage={uploadImage} />
+      <CompareDesk {...desk} uploadImage={uploadImage} />
+      <RowDesk {...desk} uploadImage={uploadImage} />
+      <TagDesk {...desk} />
+      <FrameDesk {...desk} />
       <TextDesk air={air} />
 
       <div className={styles.group}>
@@ -118,21 +126,6 @@ export default function TvPanel({ state, serverNow, uploadImage, onAir, onAuto, 
         )}
       </div>
     </section>
-  );
-}
-
-type Air = (id: TvSceneId, fields?: AirFields) => void;
-
-function SideSegment({ state, value, onChange, optional = false }: { state: ManualScoreState; value: Side; onChange: (side: Side) => void; optional?: boolean }) {
-  const options: Side[] = optional ? [null, 'home', 'away'] : ['home', 'away'];
-  return (
-    <div className={base.segment} role="radiogroup" aria-label="Club">
-      {options.map((side) => (
-        <button key={side ?? 'nadie'} type="button" role="radio" aria-checked={value === side} onClick={() => onChange(side)}>
-          {side ? state[side].short || state[side].name || (side === 'home' ? 'Local' : 'Visitante') : 'Ninguno'}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -204,7 +197,7 @@ const EMPTY_FACT: NoticeFact = { icon: 'estrella', logo: null, value: '', title:
 const NOTICE_HEADERS = ['Debut', 'Partido 100', 'Nuevo récord', 'Vuelve a jugar', 'Lesión', 'Último partido', 'Nuevo club', 'Se va del club'];
 
 /** El aviso que se despliega desde el marcador: foto, nombre y hasta tres datos que van pasando. */
-function NoticeDesk({ state, live, air, stop, uploadImage }: { state: ManualScoreState; live: TvScene | null; air: Air; stop: () => void; uploadImage: (file: Blob, name: string) => Promise<{ url: string }> }) {
+function NoticeDesk({ state, live, air, stop, uploadImage }: { state: ManualScoreState; live: TvScene | null; air: Air; stop: () => void; uploadImage: UploadImage }) {
   const list = useId();
   const headers = useId();
   const [side, setSide] = useState<Side>('home');
@@ -214,22 +207,9 @@ function NoticeDesk({ state, live, air, stop, uploadImage }: { state: ManualScor
   const [facts, setFacts] = useState<NoticeFact[]>([EMPTY_FACT]);
   const [stay, setStay] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const filled = facts.filter((fact) => fact.title.trim());
   const missing = !header.trim() ? 'Escribí el título para mandarlo' : !player.trim() ? 'Escribí el jugador para mandarlo' : busy ? 'Subiendo la foto' : null;
   const change = (index: number, patch: Partial<NoticeFact>) => setFacts((all) => all.map((fact, at) => (at === index ? { ...fact, ...patch } : fact)));
-  const upload = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true);
-    setProblem(null);
-    try {
-      setPhoto((await uploadImage(await shrinkIfHuge(file), file.name)).url);
-    } catch (error: unknown) {
-      setProblem(error instanceof Error ? error.message : 'No se pudo subir la foto.');
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div className={styles.group}>
       <h3>Aviso desde el marcador</h3>
@@ -241,18 +221,7 @@ function NoticeDesk({ state, live, air, stop, uploadImage }: { state: ManualScor
         <label className={base.field}><span>Título</span><input list={headers} value={header} maxLength={40} placeholder="Ej. Partido 100" onChange={(event) => setHeader(event.target.value)} /></label>
         <label className={base.field}><span>Jugador</span><input list={list} value={player} maxLength={60} placeholder="10 Simón Herrera" onChange={(event) => setPlayer(event.target.value)} /></label>
       </div>
-      {photo ? (
-        <div className={styles.photo}>
-          <img src={photo} alt="Foto del jugador" loading="lazy" />
-          <button type="button" onClick={() => setPhoto(null)}>Quitar foto</button>
-        </div>
-      ) : (
-        <label className={base.field}>
-          <span>Foto (opcional; mejor sin fondo). Sin foto sale el número</span>
-          <input className={styles.file} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => void upload(event.target.files?.[0])} />
-        </label>
-      )}
-      {problem ? <p className={base.muted} role="alert">{problem}</p> : null}
+      <PhotoField photo={photo} uploadImage={uploadImage} onChange={setPhoto} onBusy={setBusy} />
       {facts.map((fact, index) => (
         <fieldset key={index} className={styles.fact}>
           <legend>Dato {index + 1}</legend>

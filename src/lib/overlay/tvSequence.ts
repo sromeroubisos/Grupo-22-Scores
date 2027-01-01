@@ -41,7 +41,7 @@ export interface TvStep {
 }
 
 /** Lo que puede ir adentro de una secuencia: pantallas completas que no piden escribir nada. */
-export const STEP_SCENES = ['placa', 'presentacion', 'datosLocal', 'datosVisita', 'duelo', 'local', 'visita', 'estadisticas', 'tabla', 'goleadores', 'fecha', 'entretiempo', 'final'] as const satisfies readonly TvSceneId[];
+export const STEP_SCENES = ['placa', 'presentacion', 'datosLocal', 'datosVisita', 'duelo', 'local', 'visita', 'canchaLocal', 'canchaVisita', 'estadisticas', 'tabla', 'goleadores', 'fecha', 'entretiempo', 'final'] as const satisfies readonly TvSceneId[];
 export const MAX_STEPS = 12;
 
 const step = (id: TvSceneId, seconds: number, title = ''): TvStep => ({ id, seconds, title });

@@ -27,6 +27,10 @@ const EN: Record<string, string> = {
   Cambio: 'Substitution', 'Figura del partido': 'Player of the match',
   // avisos desde el marcador
   'Así va el partido': 'Current score', 'En el partido': 'In this match', 'En el torneo': 'This tournament', 'Del equipo en el partido': 'Team total this match', Drops: 'Drop goals', Aviso: 'News',
+  // jugadores y etiquetas
+  'Comparación': 'Player comparison', Titulares: 'Starting line-up', 'Ficha del jugador': 'Player profile', Partidos: 'Matches', Edad: 'Age', Altura: 'Height', Peso: 'Weight', Puesto: 'Position',
+  Metros: 'Metres', Quiebres: 'Line breaks', Pases: 'Passes', Asistencias: 'Assists', Rebotes: 'Rebounds', Remates: 'Shots', Recuperaciones: 'Steals',
+  Penal: 'Penalty', Ventaja: 'Advantage', Line: 'Line-out', 'Hidratación': 'Water break', 'Jugador lesionado': 'Injury', 'Tiempo cumplido': 'Time is up',
   // estadísticas y anotadores
   Goles: 'Goals', Conversiones: 'Conversions', Penales: 'Penalties', Amarillas: 'Yellow cards', Rojas: 'Red cards', Dobles: '2-pointers', Triples: '3-pointers',
   Libres: 'Free throws', 'Posesión': 'Possession', Territorio: 'Territory',

@@ -12,6 +12,15 @@ function crest(base: string, accent: string, letter: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
+/** El lugar de la foto en la muestra: una figura dibujada, sin cara, con la camiseta del club. */
+export function bust(base: string, accent: string, look: number): string {
+  const skin = ['#d9a47c', '#8a5a3c', '#e6b998', '#b57a52', '#c98f66'][look % 5];
+  const hair = ['#2a1b12', '#14100e', '#6b4423', '#1e1512', '#3a2617'][look % 5];
+  const top = ['M116 104c-6-58 24-84 64-84s72 24 64 84c-8-26-16-36-28-40-26 8-52 8-76-2-14 8-20 20-24 42z', 'M118 98c-4-50 24-74 62-74s66 24 62 74c-10-24-30-34-62-34s-52 10-62 34z', 'M112 128c-14-76 22-112 70-112 46 0 78 32 68 108-6-26-14-44-34-56-30 14-60 12-80 2-16 14-20 34-24 58z'][look % 3];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 400"><defs><linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient><clipPath id="b"><path d="M134 222c-70 16-112 42-122 178h336c-10-136-52-162-122-178-26 26-66 26-92 0z"/></clipPath></defs><path d="M146 176h68v56c-20 24-48 24-68 0z" fill="${skin}"/><path d="M146 196c20 22 48 22 68 0v22c-20 20-48 20-68 0z" fill="#000" opacity=".2"/><ellipse cx="116" cy="124" rx="11" ry="19" fill="${skin}"/><ellipse cx="244" cy="124" rx="11" ry="19" fill="${skin}"/><path d="M118 92c0-44 26-64 62-64s62 20 62 64c0 62-28 108-62 108s-62-46-62-108z" fill="${skin}"/><path d="${top}" fill="${hair}"/><g clip-path="url(#b)"><path d="M0 200h360v200H0z" fill="${base}"/><path d="M0 300h360v34H0zM0 356h360v12H0z" fill="${accent}"/></g><path d="M134 222c26 30 66 30 92 0l14 6c-32 44-88 44-120 0z" fill="${accent}"/><path d="M118 92c0-44 26-64 62-64s62 20 62 64c0 62-28 108-62 108s-62-46-62-108zM134 222c-70 16-112 42-122 178h336c-10-136-52-162-122-178-26 26-66 26-92 0z" fill="url(#s)"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const CLUBS = [
   { name: 'Aurora Rugby', short: 'AUR', color: '#c8102e', logo: crest('#c8102e', '#ffffff', 'AR') },
   { name: 'Deportivo Cumbre', short: 'CUM', color: '#12356b', logo: crest('#12356b', '#ffd23f', 'DC') },
@@ -94,6 +103,19 @@ const DEMO_TEXT: Partial<Record<TvSceneId, Partial<TvScene>>> = {
   cuenta: { seconds: 300 },
   placa: { title: 'Ahora se viene' },
   festejo: { team: 'home', title: 'TRY' },
+  etiqueta: { title: 'Ventaja', team: 'home' },
+  comparar: {
+    players: [{ team: 'home', name: '10 Simón Herrera', photo: bust('#c8102e', '#ffffff', 0), detail: 'Apertura' }, { team: 'away', name: '10 Valentín Cabrera', photo: bust('#12356b', '#ffd23f', 1), detail: 'Apertura' }],
+    rows: [{ label: 'Puntos', home: '78', away: '71' }, { label: 'Tries', home: '4', away: '6' }, { label: 'Tackles', home: '52', away: '38' }, { label: 'Metros', home: '410', away: '465' }, { label: 'Quiebres', home: '9', away: '7' }],
+  },
+  titulares: {
+    team: 'home',
+    players: [['14 Emilio Molina', '6 tries'], ['10 Simón Herrera', '78 puntos'], ['7 Nicolás Acosta', '61 tackles'], ['15 Ignacio Castro', '5 tries'], ['8 Bruno Benítez', '54 tackles']].map(([name, detail], look) => ({ team: 'home', name, photo: bust('#c8102e', '#ffffff', [4, 0, 3, 2, 1][look]), detail })),
+  },
+  ficha: {
+    team: 'home', title: '10 Simón Herrera', subtitle: 'Apertura · Aurora Rugby', photo: bust('#c8102e', '#ffffff', 0),
+    facts: ([['24', 'Edad'], ['100', 'Partidos'], ['78', 'Puntos'], ['4', 'Tries']] as const).map(([value, title]) => ({ icon: 'estrella', logo: null, value, title, detail: '' })),
+  },
   aviso: {
     team: 'home', kicker: 'Partido 100', title: '10 Simón Herrera',
     facts: [

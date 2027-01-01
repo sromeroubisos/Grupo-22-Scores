@@ -4,12 +4,14 @@ import type { CSSProperties } from 'react';
 import { kickoffParts, overlayClock, toOverlayMatch, type OverlayEvent } from '@/lib/overlay/matchOverlayModel';
 import type { OverlayFeed } from '@/lib/overlay/overlayFeedTypes';
 import { statShare, type LineupPlayer, type ManualStatRow } from '@/lib/overlay/matchStats';
+import { rowsAround } from '@/lib/overlay/tvPlayers';
 import { countdownView, sameClub, scorerLines, splitPlayer, type TvFamily, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
 import { Brand, Crest, Panel, fit, teamVars, useWord, type TvTeam } from './parts';
 import type { TvStinger } from '@/lib/overlay/tvMotion';
 import { cardLook } from '@/lib/overlay/tvSequence';
 import { Backdrop, Burst, Stinger } from './TvMotion';
 import { Notice } from './TvNotice';
+import { Compare, Frame, PitchLineup, PlayerHero, PlayerRow, RoundTower, TableTower, Tag } from './TvPlayers';
 import styles from './tv.module.css';
 
 /** Todo lo que puede necesitar una escena. */
@@ -62,6 +64,15 @@ export function SceneView({ id, data }: { id: TvSceneId; data: SceneData }) {
     // La secuencia se resuelve antes: acá siempre llega la pantalla que toca.
     case 'secuencia': return null;
     case 'aviso': return <ManualNotice data={data} />;
+    case 'canchaLocal': return <PitchLineup data={data} side="home" />;
+    case 'canchaVisita': return <PitchLineup data={data} side="away" />;
+    case 'comparar': return <Compare data={data} />;
+    case 'titulares': return <PlayerRow data={data} />;
+    case 'ficha': return <PlayerHero data={data} />;
+    case 'torreTabla': return <TableTower data={data} />;
+    case 'torreFecha': return <RoundTower data={data} />;
+    case 'marco': return <Frame data={data} />;
+    case 'etiqueta': return <Tag data={data} />;
   }
 }
 
@@ -323,12 +334,11 @@ function Table({ data }: { data: SceneData }) {
   const zone = all.find((row) => playing(row.name))?.group ?? all[0]?.group ?? null;
   const rows = all.filter((row) => row.group === zone);
   // Se ven los primeros; si el que juega está más abajo, la ventana baja hasta él.
-  const last = rows.reduce((max, row, index) => (playing(row.name) ? index : max), 0);
-  const start = Math.max(0, Math.min(rows.length - TABLE_ROWS, last - TABLE_ROWS + 1));
+  const shown = rowsAround(rows, (row) => Boolean(playing(row.name)), TABLE_ROWS);
   return (
     <Panel title={t('Posiciones')} subtitle={[data.table?.title, zone].filter(Boolean).join(' · ')} logo={data.logo}>
       <ol className={styles.rows}>
-        {rows.slice(start, start + TABLE_ROWS).map((row, index) => {
+        {shown.map((row, index) => {
           const team = playing(row.name);
           return (
             <li key={`${row.position}-${row.name}`} data-hot={team ? '' : undefined} style={{ ...order(index), ...(team ? teamVars(team.color) : null) }}>
