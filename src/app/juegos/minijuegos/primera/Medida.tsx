@@ -24,6 +24,11 @@ export function Cambian({ label, swap, ac, max = 3, onChange }: { label: string;
             {k > 0 && <p className={s.note}>{k === 1 ? 'Uno de arriba juega un partido contra uno de abajo: el que gana se queda con el lugar.' : 'Dos de arriba juegan contra dos de abajo: los que ganan se quedan con el lugar.'}</p>}</>}</>;
 }
 
+/** Cómo se sube donde hay playoffs. Null, el que los gana. `cut`: cuántos los juegan, de `size`. */
+export type Sube = 'tabla' | 'directo' | 'espera' | null;
+export const ComoSube = ({ value, cut, size, onChange }: { value: Sube; cut: number; size: number; onChange: (v: Sube) => void }) => <><Stepper label="Cómo se asciende" value={value ?? ''} onChange={(v) => onChange((v || null) as Sube)} options={[{ id: '', label: 'Por los playoffs' }, ...(cut < size ? [{ id: 'espera', label: 'Campeón directo y playoff' }] : []), { id: 'directo', label: 'El primero y el playoff' }, { id: 'tabla', label: 'Por la tabla' }]} />
+    <p className={s.note}>{value === 'espera' ? `El primero es campeón y sube directo. Del segundo al ${cut + 1}.º juegan un playoff por el otro ascenso.` : value === 'directo' ? 'El primero sube directo y también juega los playoffs. El otro ascenso es para el mejor de los demás.' : value === 'tabla' ? 'Suben los mejores de la tabla. Los playoffs son solo por el título.' : 'Asciende el que gana los playoffs.'}</p></>;
+
 /** Las partes de una pantalla larga: se ve una por vez. */
 export const Solapas = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { id: string; label: string }[] }) => <div className={e.solapas} role="group" aria-label={label}>{options.map((o) => <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>)}</div>;
 /** La tabla con su selector arriba, bien juntos. */

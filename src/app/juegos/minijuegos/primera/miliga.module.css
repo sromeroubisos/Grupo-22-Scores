@@ -25,7 +25,7 @@ ul.lugares.lugares.lugares { flex: none; display: grid; list-style: none; margin
 .pisos > ul + div { margin-top: 8px; }
 /* El editor de la liga de una carrera: arriba qué se cambia y de qué división; lo demás, de a una parte. */
 .nombre { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; margin-bottom: 12px; }
-.editor { display: grid; gap: 14px; align-content: start; } .barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; } .barra > p { margin: 0; font-weight: 700; } .barra > div:last-child:not(:first-child) { flex: 1 1 280px; max-width: 460px; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; } .editor .solapas { flex-wrap: wrap; } .barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 16px; } .barra > p { margin: 0; font-weight: 700; } .barra > div:last-child:not(:first-child) { flex: 1 1 280px; max-width: 460px; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .fila h3 { margin: 0; } .fila > div { flex: 1 1 260px; max-width: 420px; }
 .cuando { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; } .cuando > * { flex: 1 1 250px; } .cuando > p { margin: 0; min-height: 44px; display: flex; align-items: center; }
 /* Una copa, en su ventana: las partes, con aire entre una y otra. */
@@ -34,3 +34,12 @@ ul.lugares.lugares.lugares { flex: none; display: grid; list-style: none; margin
 .pares, .cuantos { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 10px 14px; align-items: end; } .pares > p { grid-column: 1 / -1; margin: 0; }
 .cuantos { margin: 0; padding: 0; list-style: none; } .cuantos[data-alto] { height: 218px; gap: 10px; align-items: start; overflow: hidden; } .cuantos > li { min-width: 0; }
 .fila > [role='group'] { flex: none; margin-left: auto; }
+
+/* Dónde juega cada uno el año que viene: el puesto, el club y a dónde va. */
+.rumbo { display: grid; list-style: none; margin: 0; padding: 0; } .rumbo button { width: 100%; height: 100%; min-height: 46px; display: grid; grid-template-columns: 24px 28px 1fr; gap: 10px; align-items: center; padding: 4px 12px; border: 1px solid rgb(255 255 255 / .12); border-radius: 10px; background: rgb(255 255 255 / .05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rumbo b { text-align: right; font-variant-numeric: tabular-nums; opacity: .7; } .rumbo span { min-width: 0; display: grid; } .rumbo strong, .rumbo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rumbo small { opacity: .8; }
+.rumbo [data-va='baja'] { box-shadow: inset 4px 0 #e5484d; } .rumbo [data-va='sube'] { box-shadow: inset 4px 0 #2fbf71; } .rumbo button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.hechos { display: grid; gap: 12px; align-content: start; } .hechos p { margin: 0; } .hechos ul[class] { flex: none; height: clamp(178px, calc(100cqh - 240px), 480px); }
+.hechos li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hechos li span { min-width: 0; }
+.usar { position: sticky; bottom: -12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: -12px; padding: 8px 0 12px; background: var(--bg); } .usar p { flex: 1 1 220px; } .usar > div { flex: 1 1 300px; }
+ul.rumbo[class] { height: max(170px, calc(100cqh - 250px)); } .donde { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); margin-top: 12px; }

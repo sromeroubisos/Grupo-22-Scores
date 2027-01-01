@@ -1,8 +1,12 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-b', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-01-c', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Elegí quién se queda y quién baja', texto: 'En Liga, tocá Editar y después Suben y bajan. Podés mandar un club a cualquier división.' },
+    { titulo: 'La tabla marca los descensos que vienen', texto: 'Si guardaste un cambio para el año que viene, ya se ve quiénes suben y bajan.' },
+    { titulo: 'Usá un formato hecho en tu carrera', texto: 'Los tuyos, los de la Comunidad o los de otra liga. Antes de guardar ves cómo queda cada división.' },
+    { titulo: 'El campeón sube directo y los demás juegan playoff', texto: 'Está en el formato de cada división, en Cómo se asciende.' },
     { titulo: 'Cambiá el nombre de cualquier torneo', texto: 'El logo cambia con él, también en una carrera empezada. En Liga, tocá Editar y después Nombre y logo.' },
     { titulo: 'Achicá o agrandá tu liga', texto: 'Elegí cuántos clubes la juegan el año que viene: los descensos se recalculan en todas las divisiones.' },
     { titulo: 'Préstamos', texto: 'Pedile un joven a otro club, entrenalo y al final elegí: lo comprás o lo devolvés. En Modo carrera, en Fichajes.', solo: 'rugby' },

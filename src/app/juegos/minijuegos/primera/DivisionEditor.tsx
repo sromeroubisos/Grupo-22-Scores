@@ -15,7 +15,7 @@ import { LAND_NAME } from '@/features/primera/season/cupos';
 import CopasDe from './Copas';
 import { ConfMode, copaWhy, KoField } from './Formatos';
 import { EmblemMark } from './emblem';
-import { Cambian, Bonus, Descuento, Grupos, Torneos, Solapas } from './Medida';
+import { Cambian, Bonus, ComoSube, Descuento, Grupos, Torneos, Solapas } from './Medida';
 import { Confirm, Cross, Sheet, Stepper } from './menu';
 import { Hojas } from './paginas';
 import { pasar } from './paso';
@@ -79,6 +79,7 @@ export function Formato({ sport, d, club, solo, ver, onChange }: { /** Qué mita
         <Descuento ids={d.clubs} club={club} value={f.menos} onChange={(menos) => put({ menos: Object.keys(menos).length ? menos : undefined })} /></>}
         {ver === 'playoffs' && <>{!f.cruce && !from && <><Stepper label="Clasifican a playoffs" value={cut === undefined ? '' : String(cut)} onChange={(v) => put({ cut: v ? Number(v) : undefined })} options={[{ id: '', label: 'Automático' }, ...options.map((x) => ({ id: String(x), label: x ? `${x} de ${size}` : 'Sin playoffs' }))]} />
             <p className={s.note}>{cut === undefined ? (d.up ? 'Sin playoffs: asciende el primero de la tabla.' : 'Los primeros juegan los playoffs por el título.') : d.up && !cut ? 'Sin playoffs: asciende el primero de la tabla.' : cutText(cut)}{d.up && cut && !f.dos ? ' Asciende el que los gana.' : ''}</p>
+            {d.up && !!cut && cut > 1 && !f.dos && <ComoSube value={f.sube ?? null} cut={cut} size={size} onChange={(v) => put({ sube: v ?? undefined })} />}
             {(cut ?? (d.up || size < 6 ? 0 : 4)) > 1 && !f.top && <Torneos value={!!f.dos} onChange={(v) => put({ dos: v || undefined, ...(v ? { sube: undefined } : {}) })} />}
             <KoField cut={cut ?? (d.up || size < 6 ? 0 : 4)} conf={conf} value={f.ko} onChange={(ko) => put({ ko })} /></>}
         {from ? <p className={s.note}>{`Cruza los playoffs con ${from.name}. Se cambia desde esa liga.`}</p> : !solo && !isFixed(sport, d.id) && size >= 2 && <CruceField sport={sport} league={d.id} zone={d.zone} gender={d.gender} up={d.up} size={size} value={f.cruce ?? null} onChange={(q) => put({ cruce: q })} />}</>}

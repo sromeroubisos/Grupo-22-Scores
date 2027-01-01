@@ -15,12 +15,12 @@ const ORDEN = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'S�
 /** Cómo se llama la división `i`. */
 export const nombreDe = (i: number) => ORDEN[i] ?? `División ${i + 1}`;
 /** El formato sin los clubes: es lo que se vuelve a usar en otra liga. `conf` son cuántas conferencias, y `cross`, cuántos partidos contra cada una de las otras. */
-export interface Molde { laps?: 1 | 2; cut?: number; dos?: boolean; ko?: Fmt['ko']; conf?: number; cross?: number; mode?: 'grupos' | 'general' }
-export const moldeDe = (f: Fmt | undefined): Molde => (f ? { ...(f.laps ? { laps: f.laps } : {}), ...(f.cut === undefined ? {} : { cut: f.cut }), ...(f.dos ? { dos: true } : {}), ...(f.ko ? { ko: f.ko } : {}), ...(f.conf ? { conf: f.conf.of.length, cross: f.conf.cross, ...(f.conf.mode ? { mode: f.conf.mode as 'grupos' | 'general' } : {}) } : {}) } : {});
+export interface Molde { laps?: 1 | 2; cut?: number; dos?: boolean; ko?: Fmt['ko']; conf?: number; cross?: number; mode?: 'grupos' | 'general'; /** Cómo se sube, el punto bonus y las fechas de más. */ sube?: Fmt['sube']; bonus?: Fmt['bonus']; mas?: number; top?: number }
+export const moldeDe = (f: Fmt | undefined): Molde => (f ? { ...(f.laps ? { laps: f.laps } : {}), ...(f.cut === undefined ? {} : { cut: f.cut }), ...(f.dos ? { dos: true } : {}), ...(f.ko ? { ko: f.ko } : {}), ...(f.sube ? { sube: f.sube } : {}), ...(f.bonus ? { bonus: f.bonus } : {}), ...(f.mas ? { mas: f.mas } : {}), ...(f.top ? { top: f.top } : {}), ...(f.conf ? { conf: f.conf.of.length, cross: f.conf.cross, ...(f.conf.mode ? { mode: f.conf.mode as 'grupos' | 'general' } : {}) } : {}) } : {});
 /** Ese formato puesto en estos clubes: lo que no entra por la cantidad, se achica. */
-export function conMolde(sport: Sport, q: Molde, clubs: string[]): Fmt | undefined {
-    const n = q.conf && q.conf > 1 && q.conf * 3 <= clubs.length ? q.conf : 0, c = n ? drawConf(sport, clubs, n, Math.min(q.cross ?? 1, Math.floor(clubs.length / n))) : null;
-    const f: Fmt = { ...(q.laps ? { laps: q.laps } : {}), ...(q.cut === undefined ? {} : { cut: CORTES.find((x) => x <= q.cut! && x <= clubs.length && (!x || !n || q.mode === 'general' || x >= n)) ?? 0 }), ...(q.dos ? { dos: true } : {}), ...(q.ko && (q.ko === 'sorteo' || n) ? { ko: q.ko } : {}), ...(c ? { conf: { ...c, ...(q.mode ? { mode: q.mode } : {}) } } : {}) };
+export function conMolde(sport: Sport, q: Molde, clubs: string[], /** Con cuántos se va a jugar, si no son esos. */ size = clubs.length): Fmt | undefined {
+    const n = q.conf && q.conf > 1 && q.conf * 3 <= size ? q.conf : 0, c = n ? drawConf(sport, clubs, n, Math.min(q.cross ?? 1, Math.floor(size / n))) : null;
+    const f: Fmt = { ...(q.laps ? { laps: q.laps } : {}), ...(q.cut === undefined ? {} : { cut: CORTES.find((x) => x <= q.cut! && x <= size && (!x || !n || q.mode === 'general' || x >= n)) ?? 0 }), ...(q.dos ? { dos: true } : {}), ...(q.ko && (q.ko === 'sorteo' || n) ? { ko: q.ko } : {}), ...(q.sube && !q.dos ? { sube: q.sube } : {}), ...(q.bonus ? { bonus: q.bonus } : {}), ...(q.mas && !n ? { mas: q.mas } : {}), ...(q.top && q.top < size && !n ? { top: q.top } : {}), ...(c ? { conf: { ...c, ...(q.mode ? { mode: q.mode } : {}) } } : {}) };
     return Object.keys(f).length ? f : undefined;
 }
 /** Todos los clubes de esas ligas, con las divisiones que cuelgan de cada una, del más fuerte al más flojo. `mas` son otros que ya estaban. */
