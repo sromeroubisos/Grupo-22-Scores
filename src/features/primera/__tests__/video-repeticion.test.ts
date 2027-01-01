@@ -1,7 +1,7 @@
 /* La repetición a video: desde dónde se graba, y que el escudo cargado en el dispositivo no salga nunca. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { alVideo, Cinta, Repe, SOLA, VISTAS } from '../../../app/juegos/minijuegos/primera/cinta.ts';
+import { alVideo, Cinta, DEL_VIDEO, Repe, SOLA, VISTAS } from '../../../app/juegos/minijuegos/primera/cinta.ts';
 import { nitidez } from '../../../app/juegos/minijuegos/primera/ajuste.ts';
 import { castScale } from '../render/scene.ts';
 import { sinImagen } from '../data/badges.ts';
@@ -36,4 +36,9 @@ test('lo que se vuelve a ver no baja de nitidez, y el video llega a 1280 por 720
     }
     // La sombra, en un celular con la calidad media: antes iba a un tercio.
     assert.ok(castScale(1, 1000, 480) < 1.3); assert.equal(castScale(2, 2400, 1200), 2); assert.equal(castScale(1, 3000, 1500), 3); assert.equal(castScale(1, 400, 200), 1);
+});
+test('el video de la jugada dura quince segundos y no cambia aunque el partido siga', () => {
+    const c = new Cinta(), v = (x: number) => ({ i: 1, name: 'A', x, anim: 'run', look: {} }) as never; for (let i = 0; i < 1300; i++) c.mete({ views: [v(i)], ball: { ...l[0].ball, x: i } } as Frame);
+    const copia = c.copia(DEL_VIDEO), antes = copia(); assert.ok(antes.length / alVideo(false) >= 15); assert.equal(antes.at(-1)!.views[0].x, 1299);
+    for (let i = 0; i < 1000; i++) c.mete({ views: [v(-5)], ball: l[0].ball } as Frame); assert.deepEqual(copia(), antes); c.borra(); assert.deepEqual(copia(), antes); assert.equal(c.van, 2300);
 });
