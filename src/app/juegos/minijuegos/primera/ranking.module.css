@@ -8,6 +8,7 @@
 .marco tr[data-me] > * { background: var(--me); } .marco tr[data-me] th { font-weight: 900; } .marco b { font-size: 16px; font-weight: 900; } .marco [data-va='sube'] { color: #5fd38a; } .marco [data-va='baja'] { color: #ff8d86; }
 .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .filtros select { min-height: 40px; max-width: 100%; padding: 0 10px; font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 8px; }
 .marco th > button { display: block; max-width: 100%; min-height: 24px; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.marco td.gano { max-width: 190px; overflow: hidden; text-overflow: ellipsis; } @container (max-width: 560px) { .marco td.gano { max-width: 130px; } }
 .corte > * { color: var(--dim); text-align: center !important; }
 .marco th > button + small { margin-top: 1px; }
 @container (max-width: 560px) { .marco [data-col='salen'] { display: none; } .marco :is(td, thead th) { padding: 0 6px; } }

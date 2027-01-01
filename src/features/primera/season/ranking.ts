@@ -3,12 +3,14 @@
  * nivel, por la liga en la que juega y por lo que ganó en los últimos tres años. Un jugador, por su valoración, su liga
  * y su club. Todo en la escala mundial. Sale de la carrera: no guarda nada, salvo los puestos del año anterior. Puro.
  */
-import { clamp, nameOf, ovr, slotsOf, STARTERS, type Player, type Pos } from '../data/model.ts';
-import { LEAGUES, leagueById } from '../data/leagues.ts';
+import { clamp, findClub, nameOf, ovr, slotsOf, STARTERS, type Player, type Pos } from '../data/model.ts';
+import { isOwn, LEAGUES, leagueById } from '../data/leagues.ts';
+import { ligaConContrato } from '../data/profesional.ts';
+import { mediaDe, redondo } from '../data/sueldos.ts';
 import { toWorld } from '../data/scale.ts';
 import { price } from './carta.ts';
-import { amateurs, clubOf, esLibre, tratoDe, hasMarket, leagueOf, levelOf, ligaMia, ME, rivalLevel, teamFor, type Career } from './club.ts';
-import { ligaDe, puntos } from './ligas.ts';
+import { amateurs, clubOf, conContrato, divisionName, esLibre, tratoDe, hasMarket, leagueOf, levelOf, ligaMia, ME, rankingDe, rivalLevel, teamFor, type Career } from './club.ts';
+import { ligaDe, puntos, type Puesto } from './ligas.ts';
 import { eyeId, REACH } from './ojeo.ts';
 import { cinco } from './trato.ts';
 
@@ -27,6 +29,38 @@ const clubes = new WeakMap<Career, ClubRk[]>(), jugadores = new WeakMap<Career, 
 function deVecinos(c: Career) {
     const n = new Map<string, number>(); for (const id of leagueOf(c)) { const q = id === ME ? null : ligaDe(c.sport, c.gender, id); if (q) n.set(q, (n.get(q) ?? 0) + 1); }
     const top = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]; return top ? leagueById(c.sport, top[0]) : null;
+}
+/** La división más alta de la pirámide propia, si la armó el usuario: su lugar en la carrera. Si no, -1. */
+function armada(c: Career): number {
+    if (!c.real) return -1; let i = c.div; for (let n = 0; n < 12 && c.real.tiers[i]?.up >= 0; n++) i = c.real.tiers[i].up;
+    return c.real.tiers[i] && isOwn(c.real.tiers[i].id) ? i : -1;
+}
+/** Con qué nombre se muestra la liga de un club: en una pirámide armada a mano, el de su división. */
+export function nombreLiga(c: Career, id: string, liga: string): string {
+    const i = armada(c) < 0 ? -1 : c.divs.findIndex((l) => l.includes(id)); return i < 0 ? leagueById(c.sport, liga)?.name ?? '' : divisionName(i, c);
+}
+/** Lo que vale una liga que no está en el catálogo: el nivel promedio de sus clubes. */
+const promedio = (c: Career, ids: readonly string[]) => { const l = ids.flatMap((id) => findClub(c.sport, id)?.level ?? []); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : 50; };
+/**
+ * El ranking de ligas como se ve en esta carrera: las del catálogo y las armadas a mano. La propia entra con su nombre y deja
+ * afuera a la original de la que salió, así los mismos clubes no cuentan dos veces. `mia`: en la que juega el club.
+ */
+export function rankingLigas(c: Career): (Puesto & { mia?: true })[] {
+    const base = rankingDe(c); if (!base.length || !c.real) return base;
+    const suma = (id: string, name: string, zone: string, ids: readonly string[], pro: boolean, o?: Puesto): Puesto => { const v = o?.pts ?? promedio(c, ids); return { id, name, zone, pts: v, pos: 0, sube: o?.sube ?? 0, pro, sueldo: o?.sueldo ?? 0, mes: pro ? o?.mes || redondo(mediaDe(o?.id ?? id, v) / 12) : 0, salen: o?.salen ?? 0 }; };
+    const tiers = c.real.tiers, k = armada(c), suyos = new Set(c.divs.flat()), nombres = new Map(tiers.map((t) => [t.id, t.name]));
+    let l = base.map((q) => ({ ...q, name: nombres.get(q.id) ?? q.name }));
+    if (k >= 0) {
+        const ids = (c.divs[k] ?? []).filter((id) => id !== ME), de = new Map<string, number>(); for (const id of ids) { const q = ligaDe(c.sport, c.gender, id); if (q) de.set(q, (de.get(q) ?? 0) + 1); }
+        const top = [...de].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0], o = top && top[1] * 2 > ids.length ? base.find((q) => q.id === top[0]) : undefined;
+        l = l.filter((q) => { if (nombres.has(q.id)) return true; const cl = leagueById(c.sport, q.id)?.clubs ?? []; return cl.filter((id) => suyos.has(id)).length * 2 <= cl.length; });
+        l.push(suma(tiers[k].id, tiers[k].name, c.real.zone, ids, k === c.div ? conContrato(c) : ligaConContrato(c.sport, tiers[k].id, ids), o));
+    }
+    // Las otras armadas a mano, salvo las que repiten clubes que ya juegan en otra: esas son otro formato de la misma.
+    const reales = new Set([...suyos, ...LEAGUES[c.sport].filter((q) => !q.own).flatMap((q) => q.clubs)]);
+    for (const q of LEAGUES[c.sport]) if (q.own && !q.up && q.gender === c.gender && !nombres.has(q.id) && q.clubs.length > 3 && !q.clubs.some((id) => reales.has(id))) l.push(suma(q.id, q.name, q.zone, q.clubs, ligaConContrato(c.sport, q.id, q.clubs)));
+    const esta = new Set(l.map((q) => q.id)); let i = c.div; for (let n = 0; n < 12 && tiers[i] && !esta.has(tiers[i].id) && tiers[i].up >= 0; n++) i = tiers[i].up;
+    return l.sort((a, b) => b.pts - a.pts || a.id.localeCompare(b.id)).map((q, n) => ({ ...q, pos: n + 1, ...(q.id === tiers[i]?.id ? { mia: true as const } : {}) }));
 }
 /** La liga del club y lo que vale hoy. */
 function ligaDeClub(c: Career, id: string): { id: string; pts: number } {

@@ -743,7 +743,7 @@ function realSquad(sport: Sport, club: Club, level: number, formation: string, r
 /** La copa que esa división comparte con otras, si la hay. */
 const commonOf = (c: Pick<Career, 'real'>, div: number, turno: Turno = 'local') => c.real?.cups?.find((q) => turnoEn(q) === turno && q.in.includes(c.real!.tiers[div]?.id));
 /** Los clubes de una copa entre ligas. Donde entran unos pocos de cada una, los que mejor terminaron el año pasado; el primer año, los más fuertes y el club propio, invitado. */
-function idsIn(c: Career, q: Common): string[] {
+export function idsIn(c: Career, q: Common): string[] {
     const here = c.divs.flat(), r = c.real!, pick = (ids: string[], id: string) => {
         const n = entran(q, id); if (!n) return ids;
         const was = r.order?.[id], at = (x: string) => (x === ME && (q.nueva || !was) ? 0 : was ? was.indexOf(x) + 1 || 99 : 1);
