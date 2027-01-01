@@ -7,15 +7,17 @@ import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { CLUBS, nameOf, ovr, STARTERS, type Player } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { price } from './carta.ts';
-import { charla, clubOf, copy, hasMarket, leagueOf, levelOf, MAX_SIGN, maxYears, ME, rivalLevel, squadMax, teamFor, type Career } from './club.ts';
+import { charla, clubOf, copy, hasMarket, leagueOf, levelOf, MAX_SIGN, maxYears, ME, rivalLevel, shownIn, squadMax, teamFor, type Career } from './club.ts';
+import { acepta, pactado, type Terminos } from './firma.ts';
 import { fresh } from './packs.ts';
 import { cinco, conAnios, responder, type Trato } from './trato.ts';
+import { conocido, descubrir, tarda } from './velo.ts';
 
 /** `w`: fechas que faltan para la respuesta. `ask`: lo que piden, y `till`, cuántas fechas vale. `no`: por qué no viene. `cut`: hay una oferta en camino, de las partidas de antes. `t`: lo que se va negociando. */
-export interface Ojeado { id: string; club: string; f: string; l: string; w?: number; ask?: number; till?: number; no?: string; cut?: true; t?: Trato; /** El mail no se abrió. */ mail?: true }
+export interface Ojeado { id: string; club: string; f: string; l: string; w?: number; ask?: number; till?: number; no?: string; cut?: true; t?: Trato; /** El mail no se abrió. */ mail?: true; /** Fechas que faltan para tener el informe: cuánto vale y hasta dónde llega. */ d?: number }
 export const EYES = 5, ASK_DAYS = 4;
 /** Cuánto por encima de tu nivel acepta venir uno. */
-const REACH = 6;
+export const REACH = 6;
 export const eyeId = (club: string, p: Pick<Player, 'first' | 'last'>) => `${club}|${p.first}|${p.last}`;
 const who = (c: Career, q: Ojeado): { p: Player; at: number } | null => { const l = teamFor(c, q.club).players, at = l.findIndex((p) => p.first === q.f && p.last === q.l); return at < 0 ? null : { p: l[at], at }; };
 export interface Seguido { q: Ojeado; p: Player; /** Es titular en su club. */ first: boolean }
@@ -28,7 +30,7 @@ export function eyeBlock(c: Career, club: string): string | null {
 }
 export function follow(prev: Career, club: string, p: Pick<Player, 'first' | 'last'>): Career {
     const id = eyeId(club, p); if (eyeBlock(prev, club) || prev.eyes?.some((q) => q.id === id)) return prev;
-    const c = copy(prev); c.eyes = [...eyesOf(prev).map((x) => x.q), { id, club, f: p.first, l: p.last }]; return c;
+    const c = copy(prev), x = who(prev, { id, club, f: p.first, l: p.last }); c.eyes = [...eyesOf(prev).map((e) => e.q), { id, club, f: p.first, l: p.last, ...(x && !conocido(prev, club, x.p) ? { d: tarda(prev) } : {}) }]; return c;
 }
 export function unfollow(prev: Career, id: string): Career { if (!prev.eyes?.some((q) => q.id === id)) return prev; const c = copy(prev); c.eyes = c.eyes!.filter((q) => q.id !== id); return c; }
 const edit = (prev: Career, id: string, f: (q: Ojeado, c: Career) => void): Career => { if (!prev.eyes?.some((q) => q.id === id)) return prev; const c = copy(prev); f(c.eyes!.find((q) => q.id === id)!, c); return c; };
@@ -49,6 +51,8 @@ export function stepEyes(c: Career): void {
     if (!c.eyes?.length || c.am) return; // en un club amateur no se ficha: la lista queda guardada
     c.eyes = eyesOf(c).map(({ q: was, p, first }) => {
         const q = { ...was }, name = nameOf(p), club = clubOf(c, q.club).name;
+        // Las partidas de antes ya seguían a algunos: esos también tienen su informe.
+        if (q.d || !conocido(c, q.club, p)) { q.d = (q.d ?? 1) - 1; if (q.d <= 0) { delete q.d; descubrir(c, q.id); const see = shownIn(c); c.news.push(`Llegó el informe de ${name}: vale ${see(ovr(p))} y puede llegar a ${see(p.pot)}.`); } }
         if (q.w) {
             if (--q.w > 0) return q;
             delete q.w; q.mail = true; const rng = lot(c, q, q.ask ? 'regateo' : 'precio');
@@ -62,18 +66,18 @@ export function stepEyes(c: Career): void {
     });
 }
 /** Año nuevo: se sigue a los mismos, sin respuestas viejas. */
-export const newEyes = (l: Ojeado[] | undefined) => l?.map(({ id, club, f, l: last }) => ({ id, club, f, l: last }));
+export const newEyes = (l: Ojeado[] | undefined) => l?.map(({ id, club, f, l: last, d }) => ({ id, club, f, l: last, ...(d ? { d } : {}) }));
 export const mails = (c: Career) => (c.am ? [] : eyesOf(c)).filter((x) => x.q.mail);
 export const openMail = (prev: Career, id: string): Career => (prev.eyes?.find((q) => q.id === id)?.mail ? edit(prev, id, (q) => { delete q.mail; }) : prev);
 /** Por qué no se puede firmar, o null. */
 export const signBlock = (c: Career, q: Ojeado, anios = 1): string | null => (c.am ? 'En un club amateur no se ficha' : !q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : conAnios(q.ask, anios) > c.credits ? `Faltan ${conAnios(q.ask, anios) - c.credits} créditos` : null);
-export function fichar(prev: Career, id: string, anios = 1): Career {
-    const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || anios < 1 || anios > maxYears(x.p) || signBlock(prev, x.q, anios)) return prev;
+export function fichar(prev: Career, id: string, anios = 1, t?: Terminos): Career {
+    const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || anios < 1 || anios > maxYears(x.p) || signBlock(prev, x.q, anios) || (t && !acepta(prev, x.p, x.q.club, t).ok)) return prev;
     const c = copy(prev), { q, p: was } = x, p = fresh(was, `yo-${c.nextId++}`), from = was.from ?? countryOf(q.club, CLUBS[c.sport].find((k) => k.id === q.club)?.group ?? 'club');
     if (from !== 'ARG') p.from = from;
-    c.credits -= conAnios(q.ask!, anios); c.signed++; c.squad.push(p); c.files[p.id] = { since: c.season, yrs: 0, pj: 0, g: 0, end: c.season + anios };
+    c.credits -= conAnios(q.ask!, anios); c.signed++; c.squad.push(p); c.files[p.id] = { since: c.season, yrs: 0, pj: 0, g: 0, end: c.season + anios, ...(t ? pactado(prev, x.p, t) : {}) };
     c.gone = { ...c.gone, [q.club]: [...(c.gone?.[q.club] ?? []), `${was.first} ${was.last}`] }; c.eyes = c.eyes!.filter((e) => e.id !== id);
     return c;
 }
 /** Si viene bien en una copia de seguridad. */
-export const soundEyes = (l: unknown) => l === undefined || (Array.isArray(l) && l.length <= EYES && l.every((q: Ojeado) => q && [q.id, q.club, q.f, q.l].every((v) => typeof v === 'string' && v.length < 200) && [q.w, q.ask, q.till].every((v) => v === undefined || (Number.isFinite(v) && v! >= 0)) && (q.no === undefined || typeof q.no === 'string')));
+export const soundEyes = (l: unknown) => l === undefined || (Array.isArray(l) && l.length <= EYES && l.every((q: Ojeado) => q && [q.id, q.club, q.f, q.l].every((v) => typeof v === 'string' && v.length < 200) && [q.w, q.ask, q.till, q.d].every((v) => v === undefined || (Number.isFinite(v) && v! >= 0)) && (q.no === undefined || typeof q.no === 'string')));

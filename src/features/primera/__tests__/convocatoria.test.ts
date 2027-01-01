@@ -8,7 +8,7 @@ import { bestCall, callBlock, callSize, fit, MATCH_DAY, poolOf } from '../season
 import { advanceCup, callClosed, callPool, callSquad, canCall, cupGame, cupTeam, migrateCup, nations, newCup, playCup, replaceCall, setCall, type Cup } from '../season/cups.ts';
 import { advance, ME, newCareer, nextMatch, simulateMine, type Career } from '../season/club.ts';
 import { sound } from '../season/backup.ts';
-import { windowsOf } from '../season/windows.ts';
+import { MAX_AWAY, PLANTEL, windowsOf } from '../season/windows.ts';
 
 const nat = (id: string) => findClub('rugby', id)!, base = { sport: 'rugby' as const, gender: 'm' as const, difficulty: 'normal' as const, seconds: 240 };
 const cup = (id: string, comp: string, seed = 7) => newCup({ ...base, mode: 'torneo', me: nat(id), comp, seed });
@@ -77,7 +77,7 @@ test('en el Top 14 los clubes ceden gente en las ventanas y juegan con el resto'
         let c: Career = newCareer({ sport: 'rugby', gender: 'm', club: { ...nat(id) }, from: id, league, seed: 5 }), gone = 0, back = 0; assert.ok(sound(c));
         for (let n = 0; !c.closed && n < 60; n++) {
             const m = nextMatch(c), s = m && (m.h === ME || m.a === ME) ? simulateMine(c) : null; c = advance(s ? { ...c, rng: s.rng } : c, s?.played ?? null);
-            const away = c.squad.filter((p) => p.sel); if (away.length) { gone = Math.max(gone, away.length); assert.ok(away.length <= 5 && away.every((p) => p.inj > 0)); assert.ok(c.squad.slice(0, 15).every((p) => !p.inj), 'titulares disponibles'); }
+            const away = c.squad.filter((p) => p.sel); if (away.length) { gone = Math.max(gone, away.length); assert.ok(away.length <= MAX_AWAY && c.squad.length >= PLANTEL && away.every((p) => p.inj > 0)); assert.ok(c.squad.slice(0, 15).every((p) => !p.inj), 'titulares disponibles'); }
             if (c.news.some((t) => t.includes('volvió de su selección'))) back++;
         }
         assert.ok(gone >= 2, `${id} cedió ${gone}`); assert.ok(back >= 1); assert.ok(sound(c)); assert.ok(c.squad.every((p) => !p.sel || p.inj > 0));

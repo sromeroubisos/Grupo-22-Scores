@@ -26,7 +26,7 @@ test('las copas terminan con campeón, son siempre iguales y nadie juega contra 
 });
 test('a mitad de año la copa va por la mitad y lo jugado no cambia después', () => {
     const half = copasDe(year('rugby', 'm', 1, 0.5)), end = copasDe(year('rugby', 'm', 1));
-    for (const t of half) { const e = end.find((q) => q.id === t.id)!; assert.equal(t.champion, null, t.name); assert.deepEqual(e.results.slice(0, t.results.length), t.results, t.name); assert.deepEqual(e.ko.slice(0, t.ko.length), t.ko, t.name); }
+    for (const t of half) { const e = end.find((q) => q.id === t.id)!; if (t.siete && t.champion) assert.equal(t.champion, e.champion, t.name); else assert.equal(t.champion, null, t.name); assert.deepEqual(e.results.slice(0, t.results.length), t.results, t.name); assert.deepEqual(e.ko.slice(0, t.ko.length), t.ko, t.name); }
 });
 test('el Mundial de selecciones se juega cada cuatro años', () => {
     for (const [s, g] of [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'f']] as const) { const on = Array.from({ length: 12 }, (_, i) => copasDe(year(s, g, i + 1)).some((t) => t.name === 'Mundial de selecciones')); assert.equal(on.filter(Boolean).length, 3); on.forEach((v, i) => assert.equal(v, !mundialIn(s, g, i + 1))); }

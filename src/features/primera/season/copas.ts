@@ -16,12 +16,13 @@ import { SIDE_NAME, yearCups, type Cupos, type Played } from './cupos.ts';
 import { EURO_NAME, EURO_SIDES, euroYear, type Euro } from './eurocopas.ts';
 import { levelInYouth } from './m20.ts';
 import type { League } from './custom.ts';
-import { fixture, quick, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+import { fixture, quick, quick7, seeded, table, winnerOf, type Result, type Row } from './league.ts';
+import { sietesDe } from './mundo-siete.ts';
 import { codeOf, CYCLE } from './world.ts';
 
 /** Una copa con grupos. `tables`: cómo van; `pass`: cuántos pasan de cada uno. */
-export interface Copa extends Around { sel?: boolean; /** De juveniles. */ juv?: boolean; /** Uno que armó el usuario, con su cuadro. */ mia?: League; hint?: string; groups?: string[][]; tables?: Row[][]; pass?: number }
-interface Forma { id: string; name: string; zone: string; hint: string; teams: string[]; groups: number; legs?: 1 | 2; advance: number; thirds?: number; cross?: boolean; sel?: boolean; juv?: boolean }
+export interface Copa extends Around { sel?: boolean; /** De juveniles. */ juv?: boolean; /** Uno que armó el usuario, con su cuadro. */ mia?: League; hint?: string; groups?: string[][]; tables?: Row[][]; pass?: number; /** Los nombres de las etapas, en un circuito. */ etapas?: string[]; /** Espera a que terminen las ligas. */ espera?: true }
+interface Forma { siete?: true; id: string; name: string; zone: string; hint: string; teams: string[]; groups: number; legs?: 1 | 2; advance: number; thirds?: number; cross?: boolean; sel?: boolean; juv?: boolean }
 /** Qué es y qué se necesita del año en marcha. */
 export interface Ano { sport: Sport; gender: Gender; /** El número de temporada. */ season: number; seed: number; /** Cuánto pasó del año, de 0 a 1. */ done: number; level: (id: string) => number; /** El club real que dirige el usuario: ya está jugando con él. */ off?: string; /** Las copas que reparten lugares, que se juegan una sola vez para todo, y su semilla. */ cupos?: Cupos; euro?: Euro; key?: string }
 
@@ -34,13 +35,13 @@ function roundsOf(g: string[][], q: Forma): [string, string][][] {
 }
 export function playCopa(q: Forma, y: Ano): Copa {
     const lv = new Map(q.teams.map((id) => [id, q.juv ? levelInYouth(q.id, y.sport, id, y.level(id)) : y.level(id)])), ids = q.teams.slice().sort((a, b) => lv.get(b)! - lv.get(a)! || a.localeCompare(b)), of = (id: string) => lv.get(id)!;
-    const base: Tour = { id: `copa-${q.id}`, name: q.name, zone: q.zone, group: 'copa', tier: -1, ids, rounds: [], cut: 0, up: 0, down: 0 }, more = { hint: q.hint, ...(q.sel ? { sel: true } : {}), ...(q.juv ? { juv: true } : {}) };
+    const base: Tour = { id: `copa-${q.id}`, name: q.name, zone: q.zone, group: 'copa', tier: -1, ids, rounds: [], cut: 0, up: 0, down: 0 }, more = { hint: q.hint, ...(q.sel ? { sel: true } : {}), ...(q.juv ? { juv: true } : {}), ...(q.siete ? { siete: true as const } : {}) };
     if (!q.groups) return { ...playTour(y.sport, { ...base, knockout: true }, y.seed, of, y.done), ...more };
     const g = split(ids, q.groups), rounds = roundsOf(g, q);
     // Con un solo grupo, o cuando gana el que más suma entre todos, alcanza con una tabla.
     if (q.groups === 1 || !q.advance) return { ...playTour(y.sport, { ...base, rounds, cut: q.advance }, y.seed, of, y.done), ...more };
     const size = q.advance * q.groups + (q.thirds ?? 0), all = rounds.length + koDays(size), at = y.done >= 1 ? all : Math.min(all - 1, Math.round(all * y.done)), now = Math.min(rounds.length, at);
-    const game = (key: string, h: string, a: string, ko = false) => quick(y.sport, h, a, of(h), of(a), createRng(hashSeed(`${y.seed}:${base.id}:${key}:${h}:${a}`)), ko);
+    const game = (key: string, h: string, a: string, ko = false) => { const r = createRng(hashSeed(`${y.seed}:${base.id}:${key}:${h}:${a}`)); return q.siete ? quick7(h, a, of(h), of(a), r, ko) : quick(y.sport, h, a, of(h), of(a), r, ko); };
     const results = rounds.slice(0, now).flatMap((l, r) => l.map(([h, a]) => game(String(r), h, a))), tables = g.map((x) => table(y.sport, x, results)), ko: Result[][] = []; let champion: string | null = null;
     if (now === rounds.length) {
         const best = (n: number) => tables.flatMap((t) => t[n] ?? []).sort((a, b) => b.pts - a.pts || b.pf - b.pc - (a.pf - a.pc) || a.id.localeCompare(b.id)).map((r) => r.id);
@@ -57,6 +58,8 @@ function verCopa(q: Forma, y: Ano, p: Played): Copa {
     const games = new Map(p.results.slice(0, p.results.length - p.ko.flat().length).map((r) => [`${r.h}|${r.a}`, r])), results = rounds.slice(0, now).flatMap((l) => l.map(([h, a]) => games.get(`${h}|${a}`)!));
     return { id: `copa-${q.id}`, name: q.name, zone: q.zone, group: 'copa', tier: -1, up: 0, down: 0, hint: q.hint, ids: p.groups.flat(), rounds, cut: p.ko[0].length * 2, now, results, rows: [], ko: p.ko.slice(0, at - now), champion: at === all ? p.champion : null, groups: p.groups, tables: p.groups.map((g) => table(y.sport, g, results)), pass: q.advance };
 }
+/** El Mundial de selecciones y el de Clubes. */
+const aparte = (q: Forma) => (q.sel ? q.id.endsWith('mundial') && !q.juv : q.name === WORLD);
 /** En cuántas temporadas vuelve el Mundial de selecciones: cero si es este año. La primera temporada es la de 2027. */
 export function mundialIn(sport: Sport, gender: Gender, season: number): number { let n = 0; while ((2026 + season + n) % 4 !== CYCLE[sport][gender].mod) n++; return n; }
 /** Los torneos de selecciones y las copas de clubes de este año. `skip`: las que juega tu club, que ya se ven en Copas. */
@@ -67,7 +70,10 @@ export function copasDe(y: Ano, skip: (name: string) => boolean = () => false): 
     const clubes = clubCups(y.sport, y.gender).filter((q) => !leagues.has(q.name) && !skip(q.name)).map((q): Forma => ({ ...q, zone: q.zone ?? '', teams: [...new Set(q.teams)].filter((id) => has.has(id) && id !== y.off) }));
     const lib = y.cupos && yearCups(y.cupos, y.season, y.key ?? '', y.off), eu = y.euro && euroYear(y.euro, y.season, y.key ?? '', y.off).cups;
     const hecha = new Map<string, Played>([...(lib ? (['lib', 'sud'] as const).map((k): [string, Played] => [SIDE_NAME[k], lib[k]]) : []), ...(eu ? EURO_SIDES.map((k): [string, Played] => [EURO_NAME[k], eu[k]]) : [])]);
-    return [...paises, ...clubes].filter((q) => q.teams.length >= Math.max(q.sel ? 3 : 4, q.groups * 2)).map((q) => { const p = q.sel ? undefined : hecha.get(q.name); return p ? verCopa(q, y, p) : playCopa(q, y); });
+    return [...paises, ...clubes].filter((q) => q.teams.length >= Math.max(q.sel ? 3 : 4, q.groups * 2)).map((q) => { const p = q.sel ? undefined : hecha.get(q.name); if (!aparte(q)) return p ? verCopa(q, y, p) : playCopa(q, y);
+        // Los dos Mundiales van aparte: no empiezan hasta que terminan las ligas.
+        const fin = y.done >= 1, t = playCopa(q, { ...y, done: fin ? 1 : 0 }); return fin ? t : { ...t, espera: true as const, hint: 'Se juega en seis semanas, cuando terminan las ligas.' };
+    }).concat(sietesDe(y));
 }
 
 /** Un lugar donde buscar: adentro, los torneos por grupo. `code`: el del país, para la bandera. */
@@ -85,6 +91,8 @@ export function lugares(sport: Sport, gender: Gender, season: number, list: Copa
     if (mias.length) out.push({ id: 'propios', name: 'Tus campeonatos', kind: 'propios', parts: parts(['', mias]) });
     out.push({ id: 'mundial-sel', name: 'Mundial de selecciones', kind: 'mundial', parts: parts(['', sel]), ...(sel.length ? {} : { off: wait === 1 ? 'Se juega la temporada que viene' : `Se juega en ${wait} temporadas` }) });
     if (clubs.length) out.push({ id: 'mundial-clubes', name: WORLD, kind: 'mundial', parts: parts(['', clubs]) });
+    const siete = take((t) => !!t.siete), deA = (f: (t: Copa) => boolean) => siete.filter(f), PRO7 = /siete-(india|ultimate|eeuu)$/;
+    if (siete.length) out.push({ id: 'seven', name: 'Seven', kind: 'mundo', parts: parts(['Selecciones', deA((t) => !PRO7.test(t.id))], ['Ligas profesionales', deA((t) => PRO7.test(t.id))]) });
     const juveniles = take((t) => !!t.juv), paises = take((t) => !!t.sel), ligas = take((t) => ENTRE.includes(t.id)).sort((a, b) => ENTRE.indexOf(a.id) - ENTRE.indexOf(b.id)), entre = take((t) => t.id.startsWith('copa-') && t.zone !== 'De un país');
     if (juveniles.length + paises.length + ligas.length + entre.length) out.push({ id: 'internacional', name: 'Internacional', kind: 'mundo', parts: parts(['Ligas de varios países', ligas], ['Copas de clubes', entre], ['Selecciones', paises], ['Juveniles', juveniles]) });
     const lands = new Map<string, Copa[]>(), names = new Map(nations(sport, gender).concat(CLUBS[sport].filter((c) => c.group === 'sel')).map((c) => [countryOf(c.id, 'sel'), c.name]));

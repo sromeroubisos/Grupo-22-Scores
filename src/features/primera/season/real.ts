@@ -3,6 +3,7 @@
  * en `divs`, igual que en Mi Club. Acá están las cuentas de ascensos y descensos y los torneos que se juegan
  * además de la liga. No sabe de la carrera: recibe lo que necesita. Puro.
  */
+import type { Reglas } from '../data/reglas.ts';
 import type { Rng } from '../../career/engine/random.ts';
 import { COPAS, crosses, entran, farOf, HOME_LEAGUE, leagueById, originalLeague, LEAGUES, LEAST, MAX_CRUCE, OWN_DIVISION, PLAYOUT, PROPIOS, systemOf, type CupForm, type Far, type Fmt, type OwnDivision } from '../data/leagues.ts';
 import { eraOf, oldOf, type Conf } from '../data/eras.ts';
@@ -20,6 +21,7 @@ import { FORMAT, isNoa, openNoa, type Noa } from './noa.ts';
 
 export interface Tier { id: string; name: string; /** Posición de la de arriba, o -1. */ up: number; swap: number; /** Desde 1, de a medio: cuánta plata mueve. */ rank: number; /** Su campeón no sube directo: juega un partido con el último de la de arriba. Es lo mismo que `ac: 1` sin nadie que suba directo. */ po?: true; /** Cuántos juegan un partido de acceso, además de los `swap` que suben directo, y si es en la cancha del de abajo. */ ac?: number; abajo?: true; /** Tiene `swap` lugares propios en la de arriba: suben esos y vuelven los suyos peor ubicados. */ propio?: true }
 export interface Real {
+    /** Las reglas de convocatoria que cambiaron en esta carrera. */ reglas?: Reglas;
     zone: string; tiers: Tier[];
     /** Una sola rueda en las ligas largas. */ short: boolean;
     /** De qué país es la gente del club. */ land: string;

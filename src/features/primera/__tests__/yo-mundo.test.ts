@@ -16,7 +16,7 @@ function gana(y: Y.Yo, hasta = (q: Y.Yo) => Y.termino(q)) {
 test('se ve lo que se juega: sus divisiones, las otras ligas y las copas, y es siempre lo mismo', () => {
     const y = gana(nace(3), (q) => q.k >= 6), l = M.mundo(y); assert.deepEqual(M.mundo(y), l); assert.ok(l.length > 30);
     assert.equal(new Set(l.map((t) => t.id)).size, l.length, 'hay torneos repetidos'); assert.ok(!l.some((t) => t.id === M.claveDiv(y.div)) && l.filter((t) => t.id.startsWith('division-')).length === 3);
-    for (const t of l) { assert.ok(!t.champion, `${t.name} ya tiene campeón a mitad de año`); for (const id of t.ids) assert.ok(findClub('rugby', id), `${t.name}: ${id}`); }
+    for (const t of l) { assert.ok(t.siete || !t.champion, `${t.name} ya tiene campeón a mitad de año`); for (const id of t.ids) assert.ok(findClub('rugby', id), `${t.name}: ${id}`); }
     const fin = M.mundo(gana(y)); assert.ok(fin.every((t) => t.champion), 'al terminar el año falta un campeón');
 });
 test('su liga por dentro da lo mismo que su tabla, y lo que hizo él es lo que dice su carrera', () => {

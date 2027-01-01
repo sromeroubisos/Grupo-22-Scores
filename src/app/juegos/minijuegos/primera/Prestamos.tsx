@@ -4,9 +4,11 @@
 import { useMemo, useState } from 'react';
 import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
 import { price } from '@/features/primera/season/carta';
-import { clubOf, maxYears, salaryOf, shownIn, type Career } from '@/features/primera/season/club';
-import { cargo, compra, comprar, cupoBlock, devolver, MAX_PREST, ofrecidos, pedir, prestados, prestBlock, vencen } from '@/features/primera/season/prestamos';
+import { clubOf, cobra, maxYears, shownIn, type Career } from '@/features/primera/season/club';
+import { hayFirma, type Terminos } from '@/features/primera/season/firma';
+import { cargo, cargoCon, compra, comprar, cupoBlock, devolver, MAX_PREST, ofrecidos, pedir, prestados, prestBlock, vencen } from '@/features/primera/season/prestamos';
 import Comparar from './Comparar';
+import Firma from './Firma';
 import { Sheet } from './menu';
 import { Crest } from './ui';
 import s from './game.module.css';
@@ -16,11 +18,12 @@ import m from './modes.module.css';
 type Change = (c: Career) => void;
 /** Cuántas temporadas se pide. */
 function Pedir({ c, club, p, onChange, onClose }: { c: Career; club: string; p: Player; onChange: Change; onClose: () => void }) {
-    const see = shownIn(c), q = clubOf(c, club), no = prestBlock(c, club, p);
+    const see = shownIn(c), q = clubOf(c, club), no = prestBlock(c, club, p), [firma, setFirma] = useState(0), pide = (y: number, t?: Terminos) => { const n = pedir(c, club, p, y, t); if (n !== c) { onChange(n); onClose(); } };
+    if (firma) return <Firma c={c} p={p} de={club} prestamo costo={(t) => cargoCon(p, firma, t)} onClose={() => setFirma(0)} onFirmar={(t) => pide(firma, t)} />;
     return <Sheet title={`Préstamo de ${nameOf(p)}`} onClose={onClose}><div className={s.stack}>
         <p className={s.lead}>{q.name} lo presta porque casi no juega. Vale {see(ovr(p))} y puede llegar a {see(p.pot)}.</p>
-        <p className={s.note}>{`Cobra ${salaryOf(c, p).plays} créditos por fecha si juega.`} Al terminar lo devolvés o lo comprás, al precio que tenga ese día. <Comparar c={c} p={p} /></p>
-        <div className={k.years}>{[1, 2].map((y) => { const v = cargo(p, y), falta = v - c.credits; return <button key={y} type="button" className={s.go} disabled={!!no || falta > 0} onClick={() => { const n = pedir(c, club, p, y); if (n !== c) { onChange(n); onClose(); } }}>{y} {y === 1 ? 'temporada' : 'temporadas'}<small>{falta > 0 ? `Faltan ${falta} créditos` : `${v} créditos`}</small></button>; })}</div>
+        <p className={s.note}>{cobra(c, p)} Al terminar lo devolvés o lo comprás, al precio que tenga ese día. <Comparar c={c} p={p} /></p>
+        <div className={k.years}>{[1, 2].map((y) => { const v = cargo(p, y), falta = v - c.credits; return <button key={y} type="button" className={s.go} disabled={!!no || falta > 0} onClick={() => (hayFirma(c) ? setFirma(y) : pide(y))}>{y} {y === 1 ? 'temporada' : 'temporadas'}<small>{falta > 0 ? `Faltan ${falta} créditos` : `${v} créditos`}</small></button>; })}</div>
         {no && <p className={s.note}>{no}</p>}</div></Sheet>;
 }
 /** En la ficha de un jugador de otro club. */

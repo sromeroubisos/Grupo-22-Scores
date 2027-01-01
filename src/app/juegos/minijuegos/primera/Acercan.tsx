@@ -40,6 +40,6 @@ export function DejanSheet({ c, onChange, onClose }: { c: Career; onChange: (c: 
 /** Lo que cambió en el plantel al empezar un año nuevo. */
 export function Cambios({ c }: { c: Career }) {
     const q = c.cierre; if (!q) return null;
-    const l = ([['Suben de juveniles', q.suben], ['Se recibieron y se quedan', q.quedan], ['Se recibieron y vuelven a su ciudad', q.vuelven], ['Dejaron de venir', q.dejan], ['Se fueron porque no jugaron lo prometido', q.promesa], ['Se fueron, como habían avisado', q.vida]] as [string, string[]][]).filter(([, v]) => v.length);
+    const l = ([['Suben de juveniles', q.suben], ['Se recibieron y se quedan', q.quedan], ['Se recibieron y vuelven a su ciudad', q.vuelven], ['Dejaron de venir', q.dejan], ['Se fueron porque no jugaron lo prometido', q.promesa], ['Se fueron, como habían avisado', q.vida], ['Pasaron al profesionalismo', q.pro ?? []]] as [string, string[]][]).filter(([, v]) => v.length);
     return l.length ? <div><h3>El plantel</h3><ul className={n.cambios}>{l.map(([t, v]) => <li key={t}><b>{t}</b><span>{v.join(', ')}</span></li>)}</ul></div> : null;
 }

@@ -70,6 +70,11 @@ function poisson(rng: Rng, mean: number): number {
 /** Tries que el ritmo del partido le suma a cada lado, en rugby: parejos, unos 19 puntos y entre dos y tres tries por equipo, como en la cancha. */
 const PACE = 0.85;
 /** Resultado por diferencia de nivel, calibrado con los partidos simulados de verdad (scripts/primera/medir.ts). `worth`: cuánto vale el try. */
+/** Un partido de seven: más tries, sin patadas a los palos y con poco tiempo para dar vuelta una diferencia. */
+export function quick7(h: string, a: string, lh: number, la: number, rng: Rng, knockout = false, worth = 5): Result {
+    const d = clamp(lh - la + 0.5, -30, 30), side = (s: number) => { const t = poisson(rng, 2.7 * Math.exp(s * 0.05)); let v = t * worth; for (let i = 0; i < t; i++) if (rng.chance(0.58)) v += 2; return { v, t }; }, x = side(d), y = side(-d);
+    return { h, a, hs: x.v, as: y.v, ht: x.t, at: y.t, ...(knockout ? { w: (x.v > y.v ? 0 : x.v < y.v ? 1 : rng.chance(0.5 + d * 0.01) ? 0 : 1) as 0 | 1 } : {}) };
+}
 export function quick(sport: Sport, h: string, a: string, lh: number, la: number, rng: Rng, knockout = false, worth = 5): Result {
     const d = clamp(lh - la + 1.5, -30, 30);
     const side = (s: number) => {

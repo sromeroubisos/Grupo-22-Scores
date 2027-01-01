@@ -31,15 +31,16 @@ import p from './paises.module.css';
 export const inPlayoffs = (t: Around) => !t.knockout && t.cut > 1 && !t.champion && t.now === t.rounds.length;
 export type View = 'tabla' | 'partidos' | 'goleo' | 'playoffs' | 'campeones';
 /** Qué hay para ver adentro de un torneo. */
-export const viewsOf = (t: Around): View[] => [...(t.knockout ? ['partidos' as const, 'goleo' as const] : ['tabla' as const, ...(t.cut > 1 ? ['playoffs' as const] : []), 'partidos' as const, 'goleo' as const]), ...(soloGrupo(t) ? [] : ['campeones' as const])];
+export const viewsOf = (t: Around): View[] => (t.siete ? todas(t).filter((v) => v !== 'goleo') : todas(t));
+const todas = (t: Around): View[] => [...(t.knockout ? ['partidos' as const, 'goleo' as const] : ['tabla' as const, ...(t.cut > 1 ? ['playoffs' as const] : []), 'partidos' as const, 'goleo' as const]), ...(soloGrupo(t) ? [] : ['campeones' as const])];
 export const VIEW_NAME: Record<View, string> = { tabla: 'Tabla', playoffs: 'Playoffs', partidos: 'Partidos', goleo: 'Estadísticas', campeones: 'Campeones' };
 interface Teams { name: (id: string) => string; kit: (id: string) => Kit; onTeam: (id: string, pid?: string) => void }
 
 /** La parte que se estaba mirando: al volver de un torneo se sigue ahí. */
 let mirando = '';
-const state = (t: Copa, name: (id: string) => string) => (t.champion ? t.sub && !t.cut && !t.knockout ? <>Ganó el grupo: <b>{name(t.champion)}</b></> : <>Campeón: <b>{name(t.champion)}</b></> : inPlayoffs(t) ? (t.sube === 'espera' ? `Siguen ${t.cut - t.ko.flat().length} por el ascenso` : `Siguen ${t.cut - t.ko.flat().length} por el título`) : t.knockout ? (t.ko.length ? `Quedan ${t.ids.length - t.ko.flat().length}` : 'Todavía no empezó') : !t.now ? 'Todavía no empezó' : t.tables ? 'Fase de grupos' : <>Primero: <b>{name(t.rows[0].id)}</b>, {t.rows[0].pts} pts</>);
+const state = (t: Copa, name: (id: string) => string) => (t.espera ? 'Empieza cuando terminan las ligas' : t.champion ? t.sub && !t.cut && !t.knockout ? <>Ganó el grupo: <b>{name(t.champion)}</b></> : <>Campeón: <b>{name(t.champion)}</b></> : inPlayoffs(t) ? (t.sube === 'espera' ? `Siguen ${t.cut - t.ko.flat().length} por el ascenso` : `Siguen ${t.cut - t.ko.flat().length} por el título`) : t.knockout ? (t.ko.length ? `Quedan ${t.ids.length - t.ko.flat().length}` : 'Todavía no empezó') : !t.now ? 'Todavía no empezó' : t.tables ? 'Fase de grupos' : <>Primero: <b>{name(t.rows[0].id)}</b>, {t.rows[0].pts} pts</>);
 /** Todos los torneos del año, en cartas: los tuyos, los mundiales, los internacionales y después país por país. `own`: lo que juega tu club, que se ve en su lugar. */
-export function AroundList({ sport, gender, season, list, own, at, crest, name, onAt, onPick, onPast }: { sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void; /** Abre los campeones de los años anteriores, si hay. */ onPast?: () => void }) {
+export function AroundList({ sport, gender, season, list, own, at, crest, name, onAt, onPick, onPast, onRank }: { sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void; /** Abre los campeones de los años anteriores, si hay. */ onPast?: () => void; /** Abre el ranking de ligas. */ onRank?: () => void }) {
     const all = useMemo(() => lugares(sport, gender, season, list), [sport, gender, season, list]), here = all.find((q) => q.id === at), [parte, setParte] = useState(mirando), back = useRef<HTMLButtonElement>(null), was = useRef(at);
     useLayoutEffect(() => { if (at && was.current !== at) back.current?.focus({ preventScroll: true }); was.current = at; }, [at]);
     // eslint-disable-next-line @next/next/no-img-element -- SVG local estático
@@ -47,7 +48,7 @@ export function AroundList({ sport, gender, season, list, own, at, crest, name, 
     const mark = (t: Copa, size: number) => <EmblemMark emblem={emblemOf({ sport, name: t.name.replace(' · ', ' '), zone: t.zone || undefined, tier: Math.max(0, t.tier) })} size={size} />;
     const art = (q: Lugar, h: number) => (q.kind === 'tuya' ? <Crest {...crest} size={h} /> : q.kind === 'propios' ? <Icon name="ranking" size={h} /> : q.kind === 'mundo' ? <Icon name="mundo" size={h} /> : q.kind === 'mundial' ? <EmblemMark emblem={emblemOf({ sport, name: q.name })} size={h + 6} /> : flag(q, h));
     if (here) {
-        const row = (t: Copa) => <li key={t.id}><button type="button" onClick={() => onPick(t.id)}>{mark(t, 44)}<span><strong>{t.name}</strong><small>{state(t, name)}</small></span><em>{t.champion ? 'Terminó' : t.knockout ? 'Mata-mata' : inPlayoffs(t) ? 'Playoffs' : `Fecha ${t.now} de ${t.rounds.length}`}</em></button></li>;
+        const row = (t: Copa) => <li key={t.id}><button type="button" onClick={() => onPick(t.id)}>{mark(t, 44)}<span><strong>{t.name}</strong><small>{state(t, name)}</small></span><em>{t.espera ? 'Después' : t.champion ? 'Terminó' : t.knockout ? 'Mata-mata' : inPlayoffs(t) ? 'Playoffs' : t.etapas ? `Etapa ${t.now} de ${t.etapas.length}` : `Fecha ${t.now} de ${t.rounds.length}`}</em></button></li>;
         // Con muchos torneos, una parte por vez en lugar de una lista larga.
         const ps = here.parts, solo = here.kind !== 'tuya' && ps.length > 1 && ps.reduce((v, q) => v + q.l.length, 0) > 6 ? ps.find((q) => q.title === parte) ?? ps[0] : null;
         if (solo) return <>
@@ -61,7 +62,7 @@ export function AroundList({ sport, gender, season, list, own, at, crest, name, 
             {here.parts.map(({ title, l }) => <div key={title}>{title && <h3>{title}</h3>}<ul className={m.tours}>{l.map(row)}</ul></div>)}
         </>;
     }
-    return <div className={p.box} style={{ height: 'auto' }}>{onPast && <button type="button" className={`${s.alt} ${p.past}`} onClick={onPast}>Campeones de cada temporada</button>}<ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{all.map((q) => { const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : 0); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
+    return <div className={p.box} style={{ height: 'auto' }}>{(onPast || onRank) && <div className={s.actions}>{onRank && <button type="button" className={`${s.alt} ${p.past}`} onClick={onRank}>Rankings del mundo</button>}{onPast && <button type="button" className={`${s.alt} ${p.past}`} onClick={onPast}>Campeones de cada temporada</button>}</div>}<ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{all.map((q) => { const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : 0); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
 }
 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n === 4 ? 'Cuartos de final' : roundName(n * 2));
@@ -86,7 +87,7 @@ export function AroundView({ places, sport, t, part, name, kit, onTeam, female, 
     const side = (id: string, won: boolean) => <span data-win={won || undefined}><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span>;
     return <div className={s.cols} data-one={!t.knockout || !t.ko.length || undefined}>
         {t.knockout && t.ko.length > 0 && <div className={s.stack}>{t.ko.slice().reverse().map((day, i) => <div key={i}><h3>{t.ids.length > 8 && i === t.ko.length - 1 ? 'Primera ronda' : ROUND(day.length)}</h3><ul className={s.results}>{day.map((r) => <li key={r.h}>{side(r.h, winnerOf(r) === r.h)}<b>{r.hs}-{r.as}</b>{side(r.a, winnerOf(r) === r.a)}</li>)}</ul></div>)}</div>}
-        {t.knockout ? !t.ko.length && <p className={s.lead}>Todavía no empezó. La juegan {t.ids.length} clubes.</p> : <Fixture key={t.now} rounds={t.rounds} results={t.results} now={Math.max(0, t.now - 1)} mine={mine[0]} name={name} kit={kit} onTeam={onTeam} />}
+        {t.knockout ? !t.ko.length && <p className={s.lead}>Todavía no empezó. La juegan {t.ids.length} clubes.</p> : <Fixture key={t.now} etapas={(t as Copa).etapas} rounds={t.rounds} results={t.results} now={Math.max(0, t.now - 1)} mine={mine[0]} name={name} kit={kit} onTeam={onTeam} />}
     </div>;
 }
 /** El cuadro de una copa con grupos: lo jugado y, en blanco, lo que falta. */

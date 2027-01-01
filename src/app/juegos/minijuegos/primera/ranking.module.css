@@ -1,0 +1,12 @@
+.caja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; } .caja p { margin: 0; }
+.marco { max-height: max(190px, calc(100cqh - 172px)); overflow: hidden auto; overscroll-behavior: contain; border-radius: 12px; background: var(--card); }
+.marco table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.15; font-variant-numeric: tabular-nums; } .marco :is(td, thead th) { padding: 0 8px; text-align: right; white-space: nowrap; }
+.marco tr > * { height: 48px; box-sizing: border-box; box-shadow: inset 0 1px 0 var(--line); } .marco thead th { position: sticky; top: 0; z-index: 1; height: 30px; font-weight: 600; color: var(--dim); background: var(--card); box-shadow: 0 1px 0 var(--line); }
+.marco tr > :is(:first-child, :nth-child(2)) { text-align: center; } .marco td:first-child { width: 44px; font-weight: 800; } .marco tr > :nth-child(2) { width: 44px; padding: 0; } .marco td:nth-child(2) > * { display: block; margin: 0 auto; }
+.marco tr > :nth-child(3) { width: 100%; max-width: 0; text-align: left; } .marco tbody th { padding: 0 8px 0 14px; font-weight: 700; } .marco thead th:nth-child(3) { padding-left: 14px; } .marco tbody th > * { display: block; overflow: hidden; text-overflow: ellipsis; } .marco small { margin-top: 5px; font-size: 12px; font-weight: 500; color: var(--dim); }
+.marco tr[data-me] > * { background: var(--me); } .marco tr[data-me] th { font-weight: 900; } .marco b { font-size: 16px; font-weight: 900; } .marco [data-va='sube'] { color: #5fd38a; } .marco [data-va='baja'] { color: #ff8d86; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .filtros select { min-height: 40px; max-width: 100%; padding: 0 10px; font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 8px; }
+.marco th > button { display: block; max-width: 100%; min-height: 24px; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+.corte > * { color: var(--dim); text-align: center !important; }
+.marco th > button + small { margin-top: 1px; }
+@container (max-width: 560px) { .marco [data-col='salen'] { display: none; } .marco :is(td, thead th) { padding: 0 6px; } }

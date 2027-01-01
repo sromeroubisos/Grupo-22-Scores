@@ -8,6 +8,7 @@ import { CLUBS, nameOf, ovr, STARTERS, type Player } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { price } from './carta.ts';
 import { clubOf, conContrato, copy, drop, hasMarket, isAny, leagueOf, levelOf, maxYears, ME, rivalLevel, squadMax, teamFor, type Career } from './club.ts';
+import { acepta, pactado, type Terminos } from './firma.ts';
 import { fresh } from './packs.ts';
 import { cinco, conAnios } from './trato.ts';
 
@@ -41,11 +42,13 @@ export function ofrecidos(c: Career): Cedido[] {
 }
 /** Lo que se paga por tenerlo. El sueldo va aparte, como el de cualquiera. */
 export const cargo = (p: Player, anios: number) => cinco(price(p) * 0.1 * anios);
-export function pedir(prev: Career, club: string, p: Player, anios: number): Career {
-    if (![1, 2].includes(anios) || prestBlock(prev, club, p) || cargo(p, anios) > prev.credits) return prev;
+/** Con lo que se agrega para ganarle a otro club. */
+export const cargoCon = (p: Player, anios: number, t?: Terminos) => cinco(cargo(p, anios) * (t?.x ?? 1));
+export function pedir(prev: Career, club: string, p: Player, anios: number, t?: Terminos): Career {
+    if (![1, 2].includes(anios) || prestBlock(prev, club, p) || cargoCon(p, anios, t) > prev.credits || (t && !acepta(prev, p, club, t, true).ok)) return prev;
     const c = copy(prev), l = teamFor(prev, club).players, was = l[lugar(l, p)], q = fresh(was, `yo-${c.nextId++}`), from = was.from ?? countryOf(club, CLUBS[c.sport].find((k) => k.id === club)?.group ?? 'club'), n = `${was.first} ${was.last}`, hasta = c.season + anios - 1;
     if (from !== 'ARG') q.from = from;
-    c.credits -= cargo(was, anios); c.squad.push(q); c.files[q.id] = { since: c.season, yrs: 0, pj: 0, g: 0, end: hasta, was: ovr(q), pr: { club, n, hasta, de: ovr(q) } };
+    c.credits -= cargoCon(was, anios, t); c.squad.push(q); c.files[q.id] = { since: c.season, yrs: 0, pj: 0, g: 0, end: hasta, was: ovr(q), pr: { club, n, hasta, de: ovr(q) }, ...(t ? pactado(prev, p, t, true, cargoCon(p, anios, t)) : {}) };
     c.gone = { ...c.gone, [club]: [...(c.gone?.[club] ?? []), n] };
     // Si ya había pasado por acá, allá jugaba como había quedado: sale de esa lista.
     c.ex = c.ex.filter((x) => !(x.club === club && x.p.first === was.first && x.p.last === was.last));

@@ -12,7 +12,7 @@ import { CLASICO_PLUS, esClasico } from '../data/clasicos.ts';
 import { duel } from '../data/scale.ts';
 import type { Difficulty } from '../match/core.ts';
 import { autoKeys, cupStage, golden, holder, keysFit, keysOf, lastPhase, loserOf, nextZones, onwards, pairsOf, ranked, ruleOf, shapeProblem, sizeOf, stageName, stagesOf, titleZones, zoneRounds, zoneTables, type Area, type Keys, type Ko, type Pair, type Shape } from './formato.ts';
-import { quick, table, winnerOf, type Result, type Row } from './league.ts';
+import { quick, quick7, table, winnerOf, type Result, type Row } from './league.ts';
 
 export type Laps = 0 | 1 | 2 | 3;
 export type Cut = 0 | 2 | 4 | 6 | 8 | 16;
@@ -199,7 +199,8 @@ function step(l: League, own: Club[], g: Game, result?: Result) {
     const rng = rngFromState(l.rng);
     // En un clásico, el que juega contra el usuario llega con algo más.
     const mine = (id: string) => l.humans.includes(id), plus = (id: string, vs: string) => (!mine(id) && mine(vs) && esClasico(l.sport, id, vs) ? CLASICO_PLUS : 0);
-    const r = result ?? quick(l.sport, g.h, g.a, ...duel(l.sport, g.h, g.a, lvl(l, g.h, own) + plus(g.h, g.a), lvl(l, g.a, own) + plus(g.a, g.h)), rng, g.knockout, l.shape?.tryPts);
+    const lados = duel(l.sport, g.h, g.a, lvl(l, g.h, own) + plus(g.h, g.a), lvl(l, g.a, own) + plus(g.a, g.h));
+    const r = result ?? (l.shape?.seven ? quick7(g.h, g.a, ...lados, rng, g.knockout, l.shape.tryPts) : quick(l.sport, g.h, g.a, ...lados, rng, g.knockout, l.shape?.tryPts));
     l.rng = rng.state;
     if (g.knockout) { closeGame(l, live(l)!, r); return; }
     l.results.push(r);

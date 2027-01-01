@@ -2,6 +2,8 @@
  * La memoria del club: lo que hizo cada jugador, los que ya no están, los títulos y a quién se le festeja.
  * No sabe de la carrera: recibe lo que necesita. Puro y determinista.
  */
+import type { EnSiete } from './siete.ts';
+import type { Clausula } from './firma.ts';
 import type { Rng } from '../../career/engine/random.ts';
 import { folkOf, moreLasts } from '../data/names.ts';
 import type { Gender, Player, Pos } from '../data/model.ts';
@@ -10,7 +12,7 @@ import { REPECHAJE } from './mundial.ts';
 
 /** Lo que el club sabe de un jugador del plantel. Los números son de temporadas cerradas. */
 import type { Prestado } from './prestamos.ts';
-export interface Bio { since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Está a préstamo: de qué club es y hasta cuándo se queda. */ pr?: Prestado; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number; /** Lo que hizo en la cancha este año, y desde que está en el club con este año adentro. Faltan en las partidas de antes y hasta que juega uno. */ yr?: Cuenta; st?: Cuenta; /** Sus últimos puntajes, del más viejo al más nuevo (`clima.ts`). */ ul?: number[]; /** En un club amateur (`acercan.ts`): los partidos prometidos y los que lleva, el año en que se recibe y de dónde vino, los partidos que no pudo jugar este año, y si se va al cerrarlo. */ prom?: { n: number; v: number; av?: boolean }; est?: number; de?: string; fuera?: number; fin?: boolean }
+export interface Bio { /** Está en el seven (`siete.ts`), y la temporada en que cambió. */ s7?: EnSiete; s7n?: number; since: number; yrs: number; pj: number; g: number; /** Última temporada de contrato. */ end: number; /** Está a préstamo: de qué club es y hasta cuándo se queda. */ pr?: Prestado; /** Lo que se pactó al firmar (`firma.ts`): cuánto más que el sueldo de siempre, el contrato del Super Rugby Américas y la cláusula de minutos. */ x?: number; mes?: number; cl?: Clausula; /** Quiere irse. */ sour?: boolean; /** Cuánto valía al cerrar la temporada anterior. */ was?: number; /** Salió de un sobre: lo que pagan por él hasta que juega. */ cap?: number; /** Cuántos partidos dura eso. Sin el dato, cinco: así eran los de antes. */ hold?: number; /** Lo que hizo en la cancha este año, y desde que está en el club con este año adentro. Faltan en las partidas de antes y hasta que juega uno. */ yr?: Cuenta; st?: Cuenta; /** Sus últimos puntajes, del más viejo al más nuevo (`clima.ts`). */ ul?: number[]; /** En un club amateur (`acercan.ts`): los partidos prometidos y los que lleva, el año en que se recibe y de dónde vino, los partidos que no pudo jugar este año, y si se va al cerrarlo. */ prom?: { n: number; v: number; av?: boolean }; est?: number; de?: string; fuera?: number; fin?: boolean }
 /** El que ya no está. */
 export interface Legend { id: string; name: string; pos: Pos; age: number; from: number; to: number; yrs: number; pj: number; g: number; titles: number; why: 'retiro' | 'venta' | 'libre'; idol: boolean }
 /** Uno que se fue a otro club y puede volver a cruzarse. */

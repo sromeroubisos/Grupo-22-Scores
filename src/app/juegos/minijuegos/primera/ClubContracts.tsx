@@ -3,7 +3,8 @@
 
 import { useState } from 'react';
 import { nameOf, ovr, POS_LABEL, type Player } from '@/features/primera/data/model';
-import { answer, clubOf, conContrato, expiring, farewell, matchCost, pedirMas, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, weekPrize, type Career } from '@/features/primera/season/club';
+import { tienta } from '@/features/primera/season/firma';
+import { answer, clubOf, conContrato, expiring, farewell, matchCost, pedirMas, maxYears, renew, renewAll, renewAllCost, renewCost, shownIn, SOUR, sueldoMes, weekPrize, type Career } from '@/features/primera/season/club';
 import { isIdol } from '@/features/primera/season/legacy';
 import { llevan, objetivosOf, WEEK_PRIZES, weeklyOf, weekOf } from '@/features/primera/season/weekly';
 import Negociar from './Negociar';
@@ -40,13 +41,14 @@ export function BidCard({ c, onChange, onMesa }: { c: Career; onChange: Change; 
     const p = c.squad.find((q) => q.id === c.bid?.pid);
     if (fin && !c.bid) return <p className={s.lead} role="status">{fin}</p>;
     if (!c.bid || !p || c.closed) return null;
-    const firma = conContrato(c), cost = matchCost(c, p), club = clubOf(c, c.bid.club).name;
+    const firma = conContrato(c), cost = matchCost(c, p), club = clubOf(c, c.bid.club).name, va = tienta(c, p, c.bid.club), enojo = va?.enojo ?? SOUR;
     return <article className={s.ask}><h3>{club} quiere a {nameOf(p)}</h3><p className={s.lead}>Ofrece {c.bid.pay} créditos por {nameOf(p)}: {POS_LABEL[p.pos].toLowerCase()}, {shownIn(c)(ovr(p))} de valoración, {p.age} años.</p>
+        {va && <p className={s.lead}>{`Jugaría en ${va.liga} y cobraría ${va.usd} dólares por mes.`} {`Con vos cobra ${sueldoMes(c, p)} dólares.`}</p>}
         <div className={s.actions}>
             <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'vender'))}><strong>Vender</strong><small>+{c.bid.pay} créditos y −4 de hinchada. Lo vas a tener enfrente.</small></button>
             {!c.bid.t?.fin && <button type="button" className={s.alt} onClick={() => setMesa(true)}><strong>Negociar</strong><small>Pedir más. Si te pasás, se levantan de la mesa.</small></button>}
             <button type="button" className={s.alt} disabled={cost > c.credits} onClick={() => onChange(answer(c, 'igualar'))}><strong>{firma ? 'Mejorarle el contrato' : 'Convencerlo de quedarse'}</strong><small>{cost > c.credits ? `Faltan ${cost - c.credits} créditos.` : firma ? `−${cost} créditos. Firma dos temporadas más.` : `−${cost} créditos. Sigue en el club.`}</small></button>
-            <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'rechazar'))}><strong>Decir que no</strong><small>Gratis. {SOUR}%: queda con ganas de irse. {100 - SOUR}%: no pasa nada.</small></button>
+            <button type="button" className={s.alt} onClick={() => onChange(answer(c, 'rechazar'))}><strong>Decir que no</strong><small>Gratis. {enojo}%: queda con ganas de irse. {100 - enojo}%: no pasa nada.</small></button>
         </div><p className={s.note}>Si jugás sin contestar, cuenta como un no.</p>
         {mesa && <Negociar title={nameOf(p)} info={club} lado="venta" t={c.bid.t ?? { n: 0, pide: c.bid.pay, base: c.bid.pay }} creditos={c.credits} onProponer={(v) => { const n = pedirMas(c, v); if (!n.bid) { setMesa(false); setFin(n.news[0] ?? ''); } onMesa(n); }} onCerrar={() => { setMesa(false); onChange(answer(c, 'vender')); }} onClose={() => setMesa(false)} />}</article>;
 }

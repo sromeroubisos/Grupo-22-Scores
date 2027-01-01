@@ -21,5 +21,5 @@
 }
 .past { justify-self: start; margin-bottom: 10px; }
 /* Las partes de un lugar con muchos torneos, y sus torneos apretados para que entren. */
-.head:has(.partes) { margin-bottom: 8px; } .head .partes { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; } .partes button { min-height: 44px; padding: 0 7.5px; font-size: 14px; font-weight: 800; background: var(--card); border: 0; border-radius: 9px; } .partes button[aria-pressed='true'] { background: var(--turf); color: #fff; }
+.head { margin-bottom: 8px; } .head .partes { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; } .partes button { min-height: 44px; padding: 0 7.5px; font-size: 14px; font-weight: 800; background: var(--card); border: 0; border-radius: 9px; } .partes button[aria-pressed='true'] { background: var(--turf); color: #fff; }
 @container (max-width: 860px) { .juntos.juntos { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 5px; margin: 0; } .juntos button { min-height: 52px; gap: 8px; padding: 3px 10px 3px 6px; } .juntos strong { grid-column: 2 / -1; align-self: end; font-size: 14.5px; } .juntos button > :first-child { grid-row: 1 / 3; } .juntos button > span:not(:first-child) { display: contents; } .juntos small, .juntos em { align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .juntos button { row-gap: 0; } }

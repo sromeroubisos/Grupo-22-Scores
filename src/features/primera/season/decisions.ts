@@ -12,6 +12,7 @@ export interface Effect {
     money?: number; points?: number; fans?: number; energy?: number; /** Confianza de la dirigencia. */ trust?: number;
     /** Al jugador del que habla. `years`: se le extiende el contrato. `sour`: queda con ganas de irse. `leave`: se va a otro club. `chau`: deja el club sin ir a otro, y recomienda a un amigo. `fin`: se va al cerrar el año. */
     own?: { energy?: number; skills?: number; pot?: number; inj?: number; /** Lo que lo deja afuera es una sanción. */ ban?: boolean; /** Fechas que se le descuentan a la lesión. */ heal?: number; years?: number; sour?: boolean; leave?: boolean; chau?: boolean; fin?: boolean };
+    /** Se va al seven. */ siete?: 'circuito' | 'juegos' | 'club' | 'mio';
     /** Vuelve al plantel el que se había ido. */ back?: boolean; /** Prometió ganar el próximo: se cobra cuando se juega. */ promesa?: boolean;
     /** Lo que esta decisión deja abierto: qué aparece y dentro de cuántas temporadas. Con `days`, además tienen que pasar esas fechas. */ later?: { id: string; in: number; days?: number };
 }
@@ -24,6 +25,19 @@ export interface Dilemma { id: string; title: string; text: string; /** Quién t
 
 const one = (fx: Effect, text: string): Option['out'] => [{ w: 1, fx, text }];
 export const DILEMMAS: Dilemma[] = [
+    /* ---------- el seven: las abre `siete.ts` ---------- */
+    { id: 'siete-circuito', title: 'Lo llaman del seven', sport: 'rugby', who: 'titular', follow: true, text: 'A {j} lo citaron para el circuito mundial de seven. Son cuatro fechas afuera.', options: [
+        { label: 'Dejarlo ir', hint: 'Vuelve más rápido. Te falta cuatro fechas. Su unión paga.', out: one({ money: 0.8, siete: 'circuito' }, '{j} armó el bolso para el circuito.') },
+        { label: 'Que se quede', hint: 'Seguís contando con él. Puede caerle mal.', out: [{ w: 65, fx: {}, text: '{j} lo entendió y sigue en el quince.' }, { w: 35, fx: { own: { sour: true } }, text: '{j} no lo tomó bien: quiere irse.' }] } ] },
+    { id: 'siete-juegos', title: 'Los Juegos Olímpicos', sport: 'rugby', who: 'titular', follow: true, text: 'A {j} lo quieren para los Juegos Olímpicos, en seven. Son tres fechas afuera.', options: [
+        { label: 'Dejarlo ir', hint: 'La gente lo festeja. Te falta tres fechas.', out: one({ fans: 6, siete: 'juegos' }, '{j} va a los Juegos.') },
+        { label: 'Que se quede', hint: 'Seguís contando con él. Casi seguro le cae mal.', out: [{ w: 30, fx: {}, text: '{j} se quedó, sin decir mucho.' }, { w: 70, fx: { fans: -4, own: { sour: true } }, text: '{j} no te lo perdona: quiere irse.' }] } ] },
+    { id: 'siete-club', title: 'Quiere probar el seven', sport: 'rugby', who: 'titular', follow: true, text: 'Un equipo profesional de seven quiere a {j} hasta fin de año.', options: [
+        { label: 'Cederlo', hint: 'Pagan bien y vuelve más rápido. No lo tenés hasta la temporada que viene.', out: one({ money: 3, siete: 'club' }, '{j} se fue al seven hasta fin de año.') },
+        { label: 'Que siga en el quince', hint: 'No lo perdés. Puede caerle mal.', out: [{ w: 65, fx: {}, text: '{j} sigue en el quince.' }, { w: 35, fx: { own: { sour: true } }, text: '{j} se quedó con las ganas: quiere irse.' }] } ] },
+    { id: 'siete-mio', title: 'Prefiere el seven', sport: 'rugby', who: 'titular', follow: true, text: '{j} quiere jugar en tu seven y dejar el quince.', options: [
+        { label: 'Pasarlo al seven', hint: 'Tu seven mejora. No lo tenés para el quince.', out: one({ siete: 'mio' }, '{j} pasó al plantel de seven.') },
+        { label: 'Que siga en el quince', hint: 'No lo perdés. Puede caerle mal.', out: [{ w: 65, fx: {}, text: '{j} sigue en el quince.' }, { w: 35, fx: { own: { sour: true } }, text: '{j} se quedó con las ganas: quiere irse.' }] } ] },
     { id: 'rifa', title: 'La rifa del club', text: 'La subcomisión propone una peña con rifa. Hay que poner al plantel a vender números.', options: [
         { label: 'Hacer la peña', hint: 'Entra plata, el plantel duerme poco.', out: one({ money: 1.1, energy: -8, fans: 3 }, 'Se llenó el quincho.') },
         { label: 'Dejarla para fin de año', hint: 'El plantel descansa. No entra nada.', out: one({ energy: 6 }, 'El plantel se fue a dormir temprano.') } ] },
@@ -202,6 +216,7 @@ export const costOf = (o: Option, purse: number) => Math.max(0, ...o.out.map((q)
 export function effectText(fx: Effect, purse: number): string {
     const l: string[] = [], n = (v: number | undefined, what: string) => { if (v) l.push(`${v > 0 ? '+' : '−'}${Math.abs(v)} ${what}`); }, o = fx.own;
     n(cashOf(fx, purse), 'créditos'); n(fx.points, 'de entrenamiento'); n(fx.energy, 'de energía al plantel'); n(fx.fans, 'de hinchada'); n(fx.trust, 'de confianza');
+    if (fx.siete) l.push('se va al seven');
     if (o) {
         n(o.skills, 'en todo'); n(o.pot, 'de techo'); n(o.energy, 'de su energía');
         if (o.inj) l.push(`${o.inj} ${o.inj === 1 ? 'fecha' : 'fechas'} ${o.ban ? 'de suspensión' : 'afuera'}`);

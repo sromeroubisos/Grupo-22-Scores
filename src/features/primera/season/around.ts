@@ -10,7 +10,7 @@ import { isInner, landZone } from '../data/within.ts';
 import type { Gender, Sport } from '../data/model.ts';
 import type { Region } from '../data/regions.ts';
 import type { Zone } from './zones.ts';
-import { fixture, quick, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
+import { fixture, quick, quick7, seeded, splitRounds, table, winnerOf, type Result, type Row } from './league.ts';
 
 /** La tabla de una liga con conferencias: los primeros de cada una van arriba y después el resto, por puntos. */
 export function leadersUp(rows: Row[], of: string[][]): Row[] { const lead = new Set(of.map((z) => rows.find((r) => z.includes(r.id))?.id)); return [...rows.filter((r) => lead.has(r.id)), ...rows.filter((r) => !lead.has(r.id))]; }
@@ -55,7 +55,7 @@ export interface Tour {
     /** Cuántos juegan los playoffs, suben y bajan, y a dónde. */ cut: number; up: number; down: number; to?: string; /** Cuántos de los que suben y de los que bajan juegan antes un partido de acceso. */ po?: Lados; /** Cómo se sube, donde hay playoffs. */ sube?: Fmt['sube']; /** Una liga de abajo tiene `n` lugares propios acá: quiénes son los suyos. */ propios?: { ids: string[]; n: number; m: number };
     /** Los que juegan otra rueda después de la primera. */ top?: number; /** El bonus ofensivo es por tres tries de diferencia. */ gap?: boolean; /** Los puntos descontados. */ menos?: Record<string, number>; /** Qué da cada puesto, si no sale de la liga. */ zones?: (Zone | null)[];
     /** De qué región es, en Mi Club. */ region?: Region; /** La división a la que pertenece, si es uno de sus grupos. */ sub?: string; /** Se jugó antes que el torneo propio, en la primera etapa del año. */ past?: boolean;
-    /** Las conferencias, y cómo se llaman. */ conf?: Omit<Conf, 'cross'>; /** Cómo se arma el cuadro. */ form?: KoForm; /** El formato de una copa entre varias ligas. */ cup?: CupForm; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string; /** Juega Apertura y Clausura. */ dos?: boolean;
+    /** Las conferencias, y cómo se llaman. */ conf?: Omit<Conf, 'cross'>; /** Cómo se arma el cuadro. */ form?: KoForm; /** El formato de una copa entre varias ligas. */ cup?: CupForm; /** Con qué liga cruza los playoffs. `cut` cuenta a los de las dos. */ mix?: string; /** Juega Apertura y Clausura. */ dos?: boolean; /** Es de seven. */ siete?: true;
 }
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
@@ -94,7 +94,7 @@ export function playKo(seeds: string[], days: number, game: (key: string, h: str
 /** Una liga jugada hasta donde va el año. `done`: de 0 a 1. Los playoffs también llevan su tiempo: nadie es campeón antes de que `done` llegue a 1. */
 export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string) => number, done: number): Around {
     const all = t.rounds.length + (t.knockout || t.mix ? 0 : cutDays(t.cut)), at = done >= 1 ? all : Math.min(all - 1, Math.round(all * done)), now = Math.min(t.rounds.length, at), lv = new Map(t.ids.map((id) => [id, level(id)]));
-    const game = (key: string, h: string, a: string, knockout = false) => quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout);
+    const game = (key: string, h: string, a: string, knockout = false) => (t.siete ? quick7(h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout) : quick(sport, h, a, lv.get(h)!, lv.get(a)!, createRng(hashSeed(`${seed}:${t.id}:${key}:${h}:${a}`)), knockout));
     const play = (rs: [string, string][][], from: number) => rs.slice(from, now).flatMap((l, r) => l.map(([h, a]) => game(String(from + r), h, a)));
     if (t.dos && t.cut > 1) {
         // Primero el Apertura con sus playoffs y después el Clausura. La tabla de siempre es la anual.

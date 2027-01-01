@@ -129,7 +129,7 @@ export const nameOf = (p: Nombrado) => { const [i, last] = leido(p); return i ? 
 /** Lo único del nombre de pila que se muestra. */
 export const initialOf = (p: Pick<Player, 'first'>) => ([...p.first.trim()][0] ?? '').toUpperCase();
 /** Por qué no puede jugar, en una palabra. */
-export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel === 'SRA' ? 'Super Rugby' : p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
+export const awayWord = (p: Pick<Player, 'ban' | 'sel'>) => (p.sel === 'SRA' ? 'Super Rugby' : p.sel === '7S' ? 'Seven' : p.sel ? 'Selección' : p.ban ? 'Suspensión' : 'Lesión');
 /** Para la pizarra, donde no entra un apellido doble: queda el primero, con su partícula (De Vértiz, Di Capua). */
 export const boardName = (p: Nombrado) => { const [i, all] = leido(p), last = /^(?:(?:de|del|di|da|la|las|los|van|von|der|den|du|le|mac|san|santa|st\.?)\s+)*\S+/i.exec(all)?.[0] ?? all; return i ? `${i}. ${last}` : last; };
 

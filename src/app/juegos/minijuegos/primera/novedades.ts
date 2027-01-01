@@ -1,8 +1,21 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-c', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-01-f', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'El seven se juega a la par', texto: 'Circuito mundial, Juegos Olímpicos y ligas profesionales. Están en Torneos, en Seven.', solo: 'rugby' },
+    { titulo: 'Tu propio seven', texto: 'Creá una liga de seven que figure en el Modo carrera: se juega antes de cada fecha y deja algo de plata.', solo: 'rugby' },
+    { titulo: 'Del quince al seven', texto: 'Cada tanto, un jugador se va al circuito, a los Juegos o a un club de seven. Después puede volver.', solo: 'rugby' },
+    { titulo: 'Los Mundiales van aparte', texto: 'El de selecciones y el de clubes se juegan cuando no hay otros torneos.', solo: 'rugby' },
+    { titulo: 'A quién cita cada selección', texto: 'Algunas uniones no citan a los que juegan afuera. Podés cambiar la regla en los ajustes del club.', solo: 'rugby' },
+    { titulo: 'Sueldos como los de verdad', texto: 'En el Modo carrera, cada liga paga lo suyo. También cambian los patrocinadores, los precios y las obras.', solo: 'rugby' },
+    { titulo: 'Convencé al jugador', texto: 'Otros clubes pueden querer al mismo. Compara el sueldo, la liga y cuánto va a jugar.', solo: 'rugby' },
+    { titulo: 'Lo que prometés se cumple', texto: 'Si le prometés minutos y no juega, a fin de año pagás una multa. También en los préstamos.', solo: 'rugby' },
+    { titulo: 'Rankings del mundo', texto: 'El nivel de cada liga del mundo cambia con los años. Mueve los sueldos, los precios y los juveniles.', solo: 'rugby' },
+    { titulo: 'Clubes y jugadores en el ranking', texto: 'Mirá en qué puesto del mundo está tu club y quiénes son los mejores.', solo: 'rugby' },
+    { titulo: 'Fichajes recomendados', texto: 'En el Modo carrera, una lista de jugadores que le sirven a tu plantel. Al que tiene club lo negociás con su club, y el agente libre firma directo.', solo: 'rugby' },
+    { titulo: 'Descubrí jugadores', texto: 'En el Modo carrera, de los menos conocidos solo hay una estimación. Ojealos para saber cuánto valen.', solo: 'rugby' },
+    { titulo: 'De tu club al profesionalismo', texto: 'En un club amateur, una liga profesional puede venir a buscar a tu figura. El club cobra por haberlo formado.', solo: 'rugby' },
     { titulo: 'Elegí quién se queda y quién baja', texto: 'En Liga, tocá Editar y después Suben y bajan. Podés mandar un club a cualquier división.' },
     { titulo: 'La tabla marca los descensos que vienen', texto: 'Si guardaste un cambio para el año que viene, ya se ve quiénes suben y bajan.' },
     { titulo: 'Usá un formato hecho en tu carrera', texto: 'Los tuyos, los de la Comunidad o los de otra liga. Antes de guardar ves cómo queda cada división.' },

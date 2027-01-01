@@ -53,13 +53,13 @@ export const WIDE: Record<Sport, number[]> = { rugby: [15, 15, 16, 16, 16, 17, 1
 export const lift = (p: Player, by: number) => { for (const k of SKILL_KEYS) p.sk[k] = Math.round(clamp(p.sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), 12, 99)); };
 
 export const ovrGrow = (p: Player) => lift(p, 1);
-export interface Nursery { sport: Sport; gender: Gender; /** El nivel de las instalaciones de juveniles. */ fac: number; /** De qué país es cada uno que entra. */ born: (rng: Rng) => string | undefined; }
+export interface Nursery { sport: Sport; gender: Gender; /** El nivel de las instalaciones de juveniles. */ fac: number; /** De qué país es cada uno que entra. */ born: (rng: Rng) => string | undefined; /** Lo que les suma al techo que la liga haya mejorado. */ mas?: number; }
 function newKid(o: Nursery, rng: Rng, n: number, pos: Pos, age: number, base: number, lasts: Set<string>, fulls: Set<string>): Kid {
     const at = o.born(rng), p = makePlayer(rng, `inf-${n}`, pos, wantAt(base, o.fac, age), o.gender, age, at), now = ovr(p);
     if (at && at !== 'ARG') p.from = at;
     // Cara de pibe: sin barba ni pelada.
     for (let i = 0; i < 40; i++) { const q = faceOf(p.look, o.gender === 'f'); if (!q.beard && q.hair !== 4) break; p.look.f = hashSeed(`cara:${p.id}:${n}:${i}`); }
-    p.pot = Math.round(clamp(wantAt(base, o.fac, 19) + rng.normal(5, 5, -4, 16) + (o.fac - 1) * 0.5, now + 2, 98)); // la mayoría queda para el plantel; un titular sale cada tanto y una figura, casi nunca
+    p.pot = Math.round(clamp(wantAt(base, o.fac, 19) + rng.normal(5, 5, -4, 16) + (o.fac - 1) * 0.5 + (o.mas ?? 0), now + 2, 98)); // la mayoría queda para el plantel; un titular sale cada tanto y una figura, casi nunca
     return { ...rename(rng, p, o.gender, lasts, fulls), was: now };
 }
 /** Los puestos que más faltan, para que no salgan todos de lo mismo. */

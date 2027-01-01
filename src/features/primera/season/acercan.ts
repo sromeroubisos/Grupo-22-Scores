@@ -25,7 +25,7 @@ export interface Am {
     /** Lo último que pasó en el club. */ aviso?: string; /** La tanda ya se miró. */ vista?: true;
 }
 /** Lo que cambió al cerrar un año amateur, para contarlo al empezar el otro. */
-export interface Cierre { suben: string[]; quedan: string[]; vuelven: string[]; dejan: string[]; promesa: string[]; vida: string[] }
+export interface Cierre { suben: string[]; quedan: string[]; vuelven: string[]; dejan: string[]; promesa: string[]; vida: string[]; /** Los que pasaron a una liga profesional. */ pro?: string[] }
 
 export const CADA = 3, ALTAS = 3, PROMESAS = 2, SALVAR = 2, SUBIR = SUBEN;
 /** Hasta cuántos se suma gente, hasta cuántos cae uno solo y cuántos quedan al cerrar el año. */
@@ -190,7 +190,7 @@ const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v), txt = (
 export function soundAm(c: Career): boolean {
     const a = c.am, q = c.cierre;
     if (![c.pago, c.modo].every((v) => v === undefined || v === 'am' || v === 'pro')) return false;
-    if (q !== undefined && !(q && [q.suben, q.quedan, q.vuelven, q.dejan, q.promesa, q.vida].every(textos))) return false;
+    if (q !== undefined && !(q && [q.suben, q.quedan, q.vuelven, q.dejan, q.promesa, q.vida, q.pro ?? []].every(textos))) return false;
     if (!Object.values(c.files).every((b) => [b.est, b.fuera].every((v) => opt(v, num)) && opt(b.de, txt) && (!b.prom || (num(b.prom.n) && num(b.prom.v))))) return false;
     return a === undefined || !!(a && c.real && [a.pj, a.t, a.got, a.up, a.mano].every(num) && [a.cae, a.vida].every((v) => opt(v, num)) && [a.rec, a.aviso].every((v) => opt(v, txt)) && textos(a.siguen) && a.who && Object.entries(a.who).every(([id, v]) => c.market.some((p) => p.id === id) && ['juega', 'amigo', 'pibe'].includes(v?.k) && txt(v.why) && [v.n, v.est].every((x) => opt(x, num)) && opt(v.de, txt)));
 }
