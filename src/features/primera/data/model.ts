@@ -17,6 +17,7 @@ import { REAL_KITS } from './kits.ts';
 import { SRA_KITS } from './sra2027.ts';
 import { anotar, anotarPuestos, puesto, type Nombres } from './nombres.ts';
 import { apodo } from './apellidos.ts';
+import { ajuste } from './nivel-mundial.ts';
 import { BASE_YEAR, levelFrom, squadOf, type Known, type RealSquad } from './squads.ts';
 import { worldRows } from './world.ts';
 
@@ -428,8 +429,9 @@ const tricolor = (id: string, k: Kit): Kit => (!DOS.test(id) && k.pattern === 'a
 const whiteAway = (a: string, b: string) => lum(a) < 0.5 && lum(b) < 0.85;
 /** Puestos a mano, en la escala de los datos: mandan sobre lo que sale de los planteles. Tala va a la par de Newman: son los dos mejores del país. */
 const FIXED: Record<string, number> = { 'ar-tala-rugby-club': 89 };
-/** El nivel como está en los datos. */
-const rawIn = (sport: Sport, r: string) => { const id = r.slice(0, r.indexOf('|')); return (sport === 'rugby' ? FIXED[id] ?? levelFrom(id) : undefined) ?? Number(r.split('|')[7]); };
+/** El nivel como está cargado, antes de poner a los países a la par (`nivel-mundial.ts`). */
+const cargado = (sport: Sport, r: string) => { const id = r.slice(0, r.indexOf('|')); return (sport === 'rugby' ? FIXED[id] ?? levelFrom(id) : undefined) ?? Number(r.split('|')[7]); };
+const rawIn = (sport: Sport, r: string) => { const v = cargado(sport, r); return sport === 'rugby' ? v + ajuste(r.slice(0, r.indexOf('|')), v) : v; };
 const parse = (sport: Sport, rows: string[]): Club[] => rows.map((r) => {
     const [id, name, short, a, b, shorts, pattern, , gender, group] = r.split('|'), raw = rawIn(sport, r), otro = group === 'sel' ? undefined : puesto(sport, id);
     return { id, name: otro?.[0] ?? name, short: otro?.[1] ?? short, kit: SRA_KITS[id] ?? REAL_KITS[id] ?? { ...(group === 'sel' ? { a, b, shorts, pattern: (pattern || 'liso') as Pattern } : tricolor(id, { a, b, shorts, pattern: (pattern || 'liso') as Pattern })), ...(group === 'sel' && whiteAway(a, b) ? { alt: { a: '#f4f4f4', b: a, shorts: a, pattern: 'liso' as Pattern } } : {}) }, level: isAmateur(sport, id) ? shownLocal(raw) : raw, gender: gender as Gender, group: group as Club['group'] };
@@ -467,7 +469,10 @@ const rawOf = (sport: Sport): [string, number][] => ROWS[sport].map((r) => [r.sl
 const RAW: Record<Sport, Map<string, number>> = { rugby: new Map(rawOf('rugby')), hockey: new Map(rawOf('hockey')) };
 /** El nivel de un club como está en los datos, aunque esté retocado: el de los amateurs de América, en la escala local. Es el que usan las carreras. */
 export const rawLevel = (sport: Sport, id: string): number | undefined => RAW[sport].get(id);
-/** Lo mismo, para un nivel cualquiera de ese club: un retocado, o el de un año que viene mejor. */
+const CARGADO: Record<Sport, Map<string, number>> = { rugby: new Map(ROWS.rugby.map((r) => [r.slice(0, r.indexOf('|')), cargado('rugby', r)])), hockey: RAW.hockey };
+/** El nivel con el que se ordenan los clubes en Mi Club, donde cada región vale lo mismo. */
+export const levelCargado = (sport: Sport, id: string): number | undefined => CARGADO[sport].get(id);
+/** Lo mismo que `rawLevel`, para un nivel cualquiera de ese club: un retocado, o el de un año que viene mejor. */
 export function rawFor(sport: Sport, club: Club, level = club.level): number {
     if (!isAmateur(sport, club.id)) return level;
     const raw = rawLevel(sport, club.id);
@@ -492,7 +497,7 @@ export function clubTactics(sport: Sport, club: Club): Tactics {
     return { formation: rng.pick(FORMATIONS[sport]).id, ancho: rng.pick(STYLES), ritmo: rng.pick(STYLES), presion: rng.pick(STYLES), pie: rng.pick(STYLES) };
 }
 /** El mismo plantel, `by` puntos más arriba o más abajo. */
-const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), Math.min(12, sk[k]), top)); return { ...p, sk }; }));
+export const moved = (l: Player[], by: number, top = 99): Player[] => (Math.abs(by) < 0.5 ? l : l.map((p) => { const sk = { ...p.sk }; for (const k of SKILL_KEYS) sk[k] = Math.round(clamp(sk[k] + by * (k === 'pie' ? footOf(p.pos) : 1), Math.min(12, sk[k]), top)); return { ...p, sk }; }));
 /** El mismo equipo con todo el plantel `by` puntos más arriba. */
 export const reforzado = (t: MatchTeam, by: number): MatchTeam => ({ ...t, players: moved(t.players, by) });
 /** Un jugador de la escala local, en la mundial: con la valoración justa que se ve en una carrera. */

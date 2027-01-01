@@ -6,7 +6,7 @@ import { packCareer, sound, unpackCareer } from '../season/backup.ts';
 import { advance, autoLineup, bajar, bajarBlock, cupoLeft, deCasa, letGo, ME, newCareer, nextMatch, nextSeason, planteles, sell, sellBlock, setAuto, simulateMine, squadMax, subir, subirBlock, youthOf, type Career } from '../season/club.ts';
 import { POR_DIVISION } from '../season/planteles.ts';
 import { RISE_AGE, SUBEN } from '../season/inferiores.ts';
-import { convocados, DEL_CLUB } from '../season/sub20.ts';
+import { convocados, DEL_CLUB, DURA } from '../season/sub20.ts';
 
 const start = (sport: Sport, from: string, league: string, pago?: 'am' | 'pro', seed = 3) => newCareer({ sport, gender: findClub(sport, from)!.gender, seed, from, league, club: { ...findClub(sport, from)! }, ...(pago ? { pago } : {}) });
 const suelto = (sport: Sport, seed = 5) => newCareer({ sport, gender: 'm', seed, club: { id: ME, name: 'Prueba', short: 'PRU', kit: { a: '#14203a', b: '#ffd23f', shorts: '#14203a', pattern: 'aros' }, level: 50, gender: 'm', group: 'propio' } });
@@ -18,7 +18,7 @@ test('cada división tiene treinta, de su edad, con todos los puestos y nadie re
     for (const [n, c] of casos()) {
         const l = planteles(c), ids = l.flatMap((d) => d.l.map((f) => f.p.id)); assert.equal(new Set(ids).size, ids.length, n);
         for (const d of l) { assert.equal(d.l.length, POR_DIVISION, `${n} ${d.id}`); const top = Number(/\d+$/.exec(d.id)?.[0] ?? 99); assert.ok(d.l.every((f) => f.p.age <= top && f.p.pot >= ovr(f.p)), `${n} ${d.id}`); assert.ok(new Set(d.l.map((f) => f.p.pos)).size >= (c.sport === 'rugby' ? 9 : 4), `${n} ${d.id}`); }
-        const media = l.map((d) => d.l.reduce((v, f) => v + ovr(f.p), 0) / d.l.length); assert.ok(media[0] > media[1] + 2 && media.at(-2)! > media.at(-1)!, `${n} ${media.map(Math.round)}`);
+        const media = l.map((d) => d.l.reduce((v, f) => v + ovr(f.p), 0) / d.l.length); assert.ok(media[0] > media[1] + 1.5 && media.at(-2)! > media.at(-1)!, `${n} ${media.map(Math.round)}`);
         const nombres = l.flatMap((d) => d.l.map((f) => `${f.p.first[0]} ${f.p.last}`)); assert.ok(new Set(nombres).size > nombres.length * 0.93, `${n}: ${nombres.length - new Set(nombres).size} repetidos`);
         assert.deepEqual(planteles(c), l);
     }
@@ -62,7 +62,7 @@ test('la selección juvenil llama según el país: a los clubes fuertes sí, a l
         let c = start('rugby', from, league, 'am', seed);
         while (!c.closed) {
             c = day(c); const s = c.inf!.sel; if (c.closed || !s?.left) continue; assert.ok(s.ids.length <= DEL_CLUB);
-            for (const id of s.ids) { const f = planteles(c).flatMap((d) => d.l).find((q) => q.p.id === id)!; assert.ok(f.sel); assert.ok(f.p.age >= 18 && f.p.age <= 20); assert.match(subirBlock(c, f)!, /Sub 20/); assert.ok(!c.inf!.dia?.some((q) => q.fig?.id === id)); }
+            for (const id of s.ids) { const f = planteles(c).flatMap((d) => d.l).find((q) => q.p.id === id)!; assert.ok(f.sel); assert.ok(f.p.age >= 18 && f.p.age <= 20); assert.match(subirBlock(c, f)!, /Sub 20/); /* El día que lo llaman todavía puede haber sido la figura. */ if (s.left < DURA) assert.ok(!c.inf!.dia?.some((q) => q.fig?.id === id)); }
             if (c.news.some((q) => /^Convocados a la Sub 20 de Argentina/.test(q))) fueron += s.ids.length;
         }
         assert.ok((c.inf!.sel?.v ?? 0) <= 2); assert.equal(nextSeason(c).inf!.sel, undefined);

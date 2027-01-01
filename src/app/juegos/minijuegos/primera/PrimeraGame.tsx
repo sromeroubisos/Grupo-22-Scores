@@ -10,7 +10,7 @@ import { ponerApodos } from '@/features/primera/data/apellidos';
 import { puestos, type Nombres } from '@/features/primera/data/nombres';
 import { torneoDe } from '@/features/primera/data/molde';
 import type { League } from '@/features/primera/season/custom';
-import { sumarCopas, clubOf, divisionName, nextMatch, packable, type Career } from '@/features/primera/season/club';
+import { aLaPar, agruparCopa, sumarCopas, clubOf, divisionName, nextMatch, packable, type Career } from '@/features/primera/season/club';
 import { applyCampeonatos } from '@/features/primera/season/campeonatos';
 import { applyDivisions, LEAGUES } from '@/features/primera/data/leagues';
 import { introVista } from './ayudas';
@@ -66,7 +66,7 @@ import s from './game.module.css';
 import k from './menu.module.css';
 
 /** Una carrera de antes con una liga armada a mano toma sus lugares en las copas de América. La que no se pueda poner al día se abre como está. */
-const conCopas = (c: Career): Career => { try { return sumarCopas(c); } catch { return c; } };
+const conCopas = (c: Career): Career => { try { return agruparCopa(sumarCopas(aLaPar(c))); } catch { return c; } };
 
 type Screen = 'hola' | 'tots' | 'home' | 'quick' | 'seven' | 'tour' | 'cup' | 'practice' | 'club' | 'pro' | 'yo' | 'nations' | 'vintage' | 'leagues' | 'teams' | 'edits' | 'divisions' | 'daily' | 'reto' | 'pateador' | 'intro' | 'perfil' | 'debut' | 'recorrido' | 'crear' | Armar;
 /** Lo único que se puede abrir sin haber jugado el partido tutorial. */

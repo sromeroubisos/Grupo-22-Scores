@@ -104,7 +104,8 @@ export function junto(crudo: string): string | null {
 export function tr(crudo: string): string {
     const text = llamado(crudo); if (now === 'es' || !WORTH.test(text)) return text;
     const old = memo.get(text); if (old !== undefined) return old;
-    const t = text.trim(), r = part(t) ?? pieces(t), out = r === null ? text : text.replace(t, () => r);
+    // Lo que sigue a un nombre suelto llega con el punto adelante (" · Segunda línea · 21 años"): no es parte del texto, salvo que el diccionario lo tenga así.
+    const e = text.trim(), t = e.startsWith('· ') && !exact.has(e) && !forms.some((f) => f.re.source.startsWith('^· ') && f.re.test(e)) ? e.slice(2) : e, r = part(t) ?? pieces(t), out = r === null ? text : text.replace(t, () => r);
     if (memo.size > 6000) memo.clear();
     memo.set(text, out); return out;
 }

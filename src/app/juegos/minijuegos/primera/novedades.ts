@@ -1,8 +1,10 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-f', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-01-g', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Grupos en las copas de América', texto: 'La Libertadores y la Sudamericana tienen grupos de ida y vuelta antes de los cruces.', solo: 'rugby' },
+    { titulo: 'Los clubes argentinos, a la par del mundo', texto: 'Subieron sus valoraciones frente a las de otros países. También en tu carrera empezada.', solo: 'rugby' },
     { titulo: 'El seven se juega a la par', texto: 'Circuito mundial, Juegos Olímpicos y ligas profesionales. Están en Torneos, en Seven.', solo: 'rugby' },
     { titulo: 'Tu propio seven', texto: 'Creá una liga de seven que figure en el Modo carrera: se juega antes de cada fecha y deja algo de plata.', solo: 'rugby' },
     { titulo: 'Del quince al seven', texto: 'Cada tanto, un jugador se va al circuito, a los Juegos o a un club de seven. Después puede volver.', solo: 'rugby' },

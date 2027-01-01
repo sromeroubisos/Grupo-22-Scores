@@ -54,7 +54,7 @@ test('cada partido del año aparece en su día, antes con el rival y después co
     const casos: [Sport, string, number, number][] = [['rugby', 'ar-urba-top14', 0, 2], ['rugby', 'ar-noa-a', 2, 2], ['rugby', 'ar-noa-b', 5, 1], ['rugby', 'sra', 1, 2], ['rugby', 'urc', 0, 2], ['rugby', 'top14', 0, 2], ['rugby', 'pe-liga', 3, 1], ['rugby', 'usf-d1-oeste', 1, 1], ['rugby', 'es-dh', 0, 1], ['rugby', 'ar-noa-desarrollo', 0, 1], ['hockey', 'met-d', 2, 1]].filter(([q, id]) => LEAGUES[q as Sport].some((l) => l.id === id)) as [Sport, string, number, number][];
     for (const [sport, league, at, anios] of casos) van(real(sport, league, at), league, anios);
     { let c = real('rugby', 'ar-noa-a', 0); for (let k = 0; k < 3; k++) { const o = mirar({ ...c, squad: fuerte(c) }, `NOA con copas ${c.season}`, true); for (const [q, n] of Object.entries(o.de)) total[q] = (total[q] ?? 0) + n; c = nextSeason({ ...o.c, party: [] }); } }
-    { let c = real('rugby', 'ar-noa-desarrollo', 0); c = { ...c, squad: fuerte(c) }; for (const [q, n] of Object.entries(mirar(c, 'reclasificación').de)) total[q] = (total[q] ?? 0) + n; }
+    for (const liga of ['ar-noa-desarrollo', 'ar-noa-b']) { let c = real('rugby', liga, 0); if (liga !== 'ar-noa-b') c = { ...c, squad: fuerte(c) }; for (const [q, n] of Object.entries(mirar(c, 'reclasificación').de)) total[q] = (total[q] ?? 0) + n; }
     // De la última división a la copa de su región y la del mundo.
     { let c = propio('hockey', 1); for (let k = 0; k < 9; k++) { const o = mirar({ ...c, squad: fuerte(c) }, `Mi Club ${c.season}`); for (const [q, n] of Object.entries(o.de)) total[q] = (total[q] ?? 0) + n; c = nextSeason({ ...o.c, party: [] }); } }
     for (const q of ['liga', 'copa', 'local', 'conti', 'campeones', 'ascenso', 'reclas']) assert.ok(total[q] > 1, `${q}: ${JSON.stringify(total)}`);
@@ -102,7 +102,7 @@ test('con algo sin decidir el tiempo no pasa, y un título frena', () => {
 test('dirigir: la táctica se cambia en pleno partido y los cambios los hace el usuario', () => {
     for (const sport of ['rugby', 'hockey'] as const) {
         const [x, y] = CLUBS[sport], jugar = (coach?: 0 | 1, ancho = 0.5) => {
-            const m = createMatch(sport, toMatchTeam(sport, x, 3), toMatchTeam(sport, y, 4), { seed: 8, seconds: 120, difficulty: 'normal', human: -1, coach });
+            const m = createMatch(sport, toMatchTeam(sport, x, 3), toMatchTeam(sport, y, 4), { seed: 10, seconds: 120, difficulty: 'normal', human: -1, coach });
             for (let n = 0; n < 60 / DT * 12 && !m.over; n++) { if (m.phase === 'half') m.resume(); if (n === 900) m.teams[0].tactics = { ...m.teams[0].tactics, ancho }; m.step(emptyInput()); }
             assert.ok(m.over); return m;
         };

@@ -32,6 +32,9 @@ const SABADOS = 43;
 export function dias(c: Pick<Career, 'cal' | 'season' | 'real'>): Dia[] {
     const y = 2026 + c.season, aparte = (k: Fecha['k']) => ENTRE_SEMANA.includes(k), doble = c.cal.filter((x) => !aparte(x.k)).length > SABADOS;
     let q: Dia = c.real?.noa?.stage === 2 ? { y, m: 6, d: 13 } : { y, m: 2, d: 28 };
+    // Con una copa larga, la primera etapa puede pasarse de junio: la segunda espera a que termine.
+    const noa = c.real?.noa, primera = noa?.stage === 2 ? (noa.first as typeof noa.first & { cal?: Career['cal'] })?.cal : undefined;
+    if (primera?.length) { const fin = dias({ cal: primera, season: c.season, real: { ...c.real!, noa: { ...noa!, stage: 1 } } }).at(-1)!; if (fin.m * 100 + fin.d > q.m * 100 + q.d) q = fin; }
     // En una liga larguísima se juega también entre semana, una fecha sí y otra no: el año termina antes de que empiece el otro.
     return c.cal.map((x) => (q = proximo(q, aparte(x.k) || (doble && x.k === 'liga' && x.n % 2 === 1) ? MIERCOLES : SABADO)));
 }
@@ -58,8 +61,8 @@ const salio = (r: Result): Salio => { const local = r.h === ME, my = local ? r.h
 /** Los partidos propios de las copas internacionales del año, en orden. No guardan el partido entero: salen del recorrido anotado. */
 function porElMundo(c: Career): Salio[] {
     const q = c.champs, antes = (c.done ?? []).filter((r) => r.me && !('top' in r)), l = [...antes, ...(q?.log && !q.out ? [{ t: extraName(c), me: q.log }] : [])];
-    return l.flatMap(({ t, me }, at) => me!.map((p, n): Salio => {
-        const [my, his] = p.s.split(' ')[0].split('-').map(Number), grupo = p.r === 'Fase de grupos', g = grupo && at === l.length - 1 ? q?.grp?.results.find((r) => [r.h, r.a].includes(ME) && [r.h, r.a].includes(p.vs[0])) : undefined;
+    return l.flatMap(({ t, me }, at) => me!.map((p, n, todos): Salio => {
+        const [my, his] = p.s.split(' ')[0].split('-').map(Number), grupo = p.r === 'Fase de grupos', g = grupo && at === l.length - 1 ? q?.grp?.results.filter((r) => [r.h, r.a].includes(ME))[todos.slice(0, n).filter((x) => x.r === p.r).length] : undefined;
         return { torneo: t, ronda: p.r, rival: p.vs[0], ...(g ? { local: g.h === ME } : grupo ? {} : { local: n === 0 }), my, his, como: my > his ? 'G' : my < his ? 'P' : grupo ? 'E' : p.ok ? 'G' : 'P' };
     }));
 }

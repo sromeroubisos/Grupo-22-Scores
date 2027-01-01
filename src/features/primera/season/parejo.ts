@@ -3,7 +3,7 @@
  * que el mejor de esa división en Europa, el segundo que el segundo, y así. Empezar en Uruguay o en Inglaterra es el mismo
  * camino. Es solo de Mi Club: el catálogo no se toca, y cada club conserva su puesto entre los de su región. Puro.
  */
-import { clamp, findClub, rawLevel, type Gender, type Sport } from '../data/model.ts';
+import { clamp, findClub, levelCargado, type Gender, type Sport } from '../data/model.ts';
 import { clubsOf, isApart, regionOf, shapeOf, type Region } from '../data/regions.ts';
 import { groupsOf, LEVELS, openGrupos } from './grupos.ts';
 
@@ -28,7 +28,7 @@ const bar: Partial<Record<Vara, number[][]>> = {};
 function europe(vara: Vara): number[][] {
     const was = bar[vara]; if (was) return was;
     const l = clubsOf('rugby', 'm', 'eu'), { size, at } = shapeOf('rugby', 'm', 'eu')!;
-    return (bar[vara] = at.map((i) => l.slice(i, i + size).map((q) => bajo(rawLevel('rugby', q.id)!, vara)).sort((a, b) => b - a)));
+    return (bar[vara] = at.map((i) => l.slice(i, i + size).map((q) => bajo(levelCargado('rugby', q.id)!, vara)).sort((a, b) => b - a)));
 }
 /** El valor de un puesto, de 0 el mejor a 1 el último, aunque las divisiones tengan distinto largo. */
 function spot(l: number[], f: number): number { const x = clamp(f, 0, 1) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(x)); return l[i] + (l[i + 1] - l[i]) * (x - i); }
@@ -53,7 +53,7 @@ function tableOf(gender: Gender, region: Region, vara: Vara): Map<string, number
 export function evenLevel(sport: Sport, gender: Gender, region: Region, id: string, vara: Vara = 2): number | null {
     const q = sport === 'rugby' ? findClub(sport, id) : undefined;
     if (!q || q.gender !== gender || regionOf(id) !== region || !shapeOf(sport, gender, region)) return null;
-    if (isApart(q, region)) return bajo(APART.at + ((rawLevel(sport, id) ?? APART.from) - APART.from) * APART.step, vara);
+    if (isApart(q, region)) return bajo(APART.at + ((levelCargado(sport, id) ?? APART.from) - APART.from) * APART.step, vara);
     return tableOf(gender, region, vara).get(id) ?? null;
 }
 /** Lo que vale cada puesto de una división de `n` clubes, del mejor al último. Una de más, abajo de la última, es la de Desarrollo. */

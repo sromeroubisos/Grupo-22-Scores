@@ -263,7 +263,7 @@ export function reshuffle(real: Real, divs: string[][], orders: string[][], me: 
 /* ---------- después de la liga ---------- */
 export interface Extra {
     name: string; /** Un rival por partido, en orden. */ rivals: string[]; /** La copa que se juega después de esta, pase lo que pase. */ then?: string;
-    /** Arranca con una fase previa: el que la pierde sigue en la copa de abajo. */ previa?: boolean; /** Los cuatro del grupo, donde lo hay, con el club propio primero. */ grp?: string[];
+    /** Arranca con una fase previa: el que la pierde sigue en la copa de abajo. */ previa?: boolean; /** Los cuatro del grupo, donde lo hay, con el club propio primero. */ grp?: string[]; /** El grupo es de ida y vuelta. */ laps?: 2;
 }
 /** Una de las copas abiertas de Europa: la previa, si toca, tres partidos de grupo y desde octavos. */
 export function drawEuro(league: string, name: string, previa: boolean, me: string, rng: Rng, euro: Euro): Extra | null {
@@ -271,16 +271,23 @@ export function drawEuro(league: string, name: string, previa: boolean, me: stri
     const first = previa ? q.previa.filter((id) => id !== me).sort() : [], was = first.length ? [rng.pick(first)] : [], pool = q.ids.filter((id) => id !== me && !was.includes(id)).sort(), out: string[] = [];
     while (out.length < 7 && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
     if (out.length < 7) return null;
-    // Al grupo van uno flojo, uno parejo y uno fuerte; después, cada ronda es más difícil.
-    const s = sort(out), grp = [me, s[0], s[2], s[4]], own = fixture(grp, false).map((r) => r.find((p) => p.includes(me))!).map(([h, a]) => (h === me ? a : h));
-    return { name, rivals: [...was, ...own, s[1], s[3], s[5], s[6]], grp, ...(was.length ? { previa: true } : {}) };
+    const { rivals, grp } = conGrupo(me, sort(out), false);
+    return { name, rivals: [...was, ...rivals], grp, ...(was.length ? { previa: true } : {}) };
+}
+/** El grupo y el cuadro de un club. Al grupo van uno flojo, uno parejo y uno fuerte; después, cada ronda es más difícil. `s`: siete, del más flojo al más fuerte. */
+function conGrupo(me: string, s: string[], vuelta: boolean) {
+    const grp = [me, s[0], s[2], s[4]], own = fixture(grp, vuelta).map((r) => r.find((p) => p.includes(me))!).map(([h, a]) => (h === me ? a : h)); return { rivals: [...own, s[1], s[3], s[5], s[6]], grp };
 }
 /** La copa con sus rivales, uno por ronda y cada uno más fuerte. Null si no hay con quién jugarla. */
 export function drawCup(sport: Sport, gender: Gender, league: string, name: string | null, me: string, rng: Rng, cupos: Cupos = openCupos()): Extra | null {
     if (!name) return null;
     const { ids, n } = cupRivals(sport, gender, league, name, cupos), pool = ids.filter((id) => id !== me && findClub(sport, id)).sort(), out: string[] = [];
-    while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
-    return out.length === n ? { name, rivals: out.sort((a, b) => rawFor(sport, findClub(sport, a)!) - rawFor(sport, findClub(sport, b)!) || a.localeCompare(b)) } : null;
+    // La Libertadores y la Sudamericana tienen grupos de cuatro, de ida y vuelta, y después desde octavos.
+    const grupos = sport === 'rugby' && Object.values(SIDE_NAME).includes(name) && pool.length >= 7, total = grupos ? 7 : n;
+    while (out.length < total && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
+    if (out.length < total) return null;
+    out.sort((a, b) => rawFor(sport, findClub(sport, a)!) - rawFor(sport, findClub(sport, b)!) || a.localeCompare(b));
+    return grupos ? { name, ...conGrupo(me, out, true), laps: 2 } : { name, rivals: out };
 }
 /**
  * Lo que se ganó con la temporada anterior: en qué liga, en qué puesto, si fue el campeón y qué copa ganó. Puede dar dos

@@ -77,7 +77,7 @@ test('en la carrera, el puesto da un lugar según los cupos', () => {
 test('el campeón de Córdoba juega el Interior y también la Libertadores, aunque pierda el primero', () => {
     const c = nextSeason(season(start('ar-centro-top10'), () => true)); assert.equal(c.champs!.name, 'Torneo del Interior A'); assert.equal(c.champs!.then, 'Libertadores');
     const a = season(c, (k, name) => k !== 'campeones' || name === 'Libertadores');
-    assert.equal(a.closed!.extra, 'Libertadores'); assert.equal(a.closed!.champs, 'Campeón'); assert.ok(trophies(a).some((t) => t.label === 'Libertadores')); assert.deepEqual(a.real!.copas, { won: 3, lost: 0 });
+    assert.equal(a.closed!.extra, 'Libertadores'); assert.equal(a.closed!.champs, 'Campeón'); assert.ok(trophies(a).some((t) => t.label === 'Libertadores')); assert.deepEqual(a.real!.copas, { won: 7, lost: 0 });
     const n = nextSeason(a); assert.equal(n.real!.copas, undefined); assert.equal(sum(cuposOf(n)!.now.lib), 32); assert.notDeepEqual(cuposOf(n)!.perf, cuposOf(c)!.perf);
     const back = unpackCareer(packCareer(n)); assert.ok(back && typeof back === 'object');
     for (const l of ['top14', 'es-dh']) assert.equal(cuposOf(start(l)), undefined);
@@ -85,7 +85,7 @@ test('el campeón de Córdoba juega el Interior y también la Libertadores, aunq
     const old = JSON.parse(JSON.stringify(c)) as Career; delete old.real!.cupos; assert.deepEqual(cuposOf(old)!.now, openCupos().now); season(old, () => true);
 });
 test('los rivales de afuera se sienten más flojos en las primeras rondas', () => {
-    const c = nextSeason(season(start('uy-primera'), () => true)); assert.equal(c.champs!.name, 'Libertadores'); assert.equal(c.champs!.rivals.length, 3); assert.ok(c.champs!.rivals.every((id) => landOf(id) !== 'URU'));
+    const c = nextSeason(season(start('uy-primera'), () => true)); assert.equal(c.champs!.name, 'Libertadores'); assert.equal(new Set(c.champs!.rivals).size, 7); assert.ok(c.champs!.rivals.every((id) => landOf(id) !== 'URU'));
     assert.ok(c.champs!.rivals.every((id) => Number.isFinite(levelOf(c, id))));
 });
 test('se elige qué copas jugar: las del país, las de América o las dos', () => {

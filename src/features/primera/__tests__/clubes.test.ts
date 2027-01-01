@@ -55,7 +55,7 @@ test('cada liga sabe a qué copa lleva y siempre hay rivales', () => {
 });
 test('de campeón de Perú a la Sudamericana y la Libertadores, con todo en la vitrina', () => {
     let c = nextSeason(season(start('pe-liga', 1), () => true));
-    assert.equal(c.champs!.name, 'Sudamericana'); assert.equal(c.champs!.rivals.length, 3);
+    assert.equal(c.champs!.name, 'Sudamericana'); assert.equal(new Set(c.champs!.rivals).size, 7);
     // Los rivales quedan a tiro: ni un paseo ni una pared.
     for (const id of c.champs!.rivals) assert.ok(Math.abs(levelOf(c, id) - levelOf({ ...c, champs: null }, id)) < 8, id);
     c = season(c, () => true); assert.equal(c.closed!.extra, 'Sudamericana'); assert.equal(c.closed!.champs, 'Campeón');
@@ -68,7 +68,7 @@ test('de campeón de Perú a la Sudamericana y la Libertadores, con todo en la v
 test('el Interior sube los tres escalones y el que pierde la primera no sigue', () => {
     const c = nextSeason(season(start('ar-centro-top10'), () => true)), all = season(c, () => true), cut = season(c, (k, name) => k !== 'campeones' || name === 'Torneo del Interior A');
     assert.deepEqual([...all.closed!.cups!, all.closed!.extra], ['Torneo del Interior A', 'Nacional de Clubes', 'Libertadores']);
-    assert.deepEqual(cut.closed!.cups, ['Torneo del Interior A']); assert.equal(cut.closed!.extra, 'Libertadores'); assert.equal(cut.closed!.champs, 'Cuartos de final');
+    assert.deepEqual(cut.closed!.cups, ['Torneo del Interior A']); assert.equal(cut.closed!.extra, 'Libertadores'); assert.equal(cut.closed!.champs, 'Fase de grupos');
 });
 test('la partida guardada a mitad de una copa sigue igual, y una de antes también', () => {
     let c = nextSeason(season(start('ar-centro-top10'), () => true)); assert.equal(c.champs!.name, 'Torneo del Interior A');

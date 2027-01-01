@@ -6,7 +6,7 @@
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { findClub } from '../data/model.ts';
 import type { Cross, Stage } from './bracket.ts';
-import { clubOf, cuposOf, cupStages, euroOf, extraName, levelOf, ME, type Career } from './club.ts';
+import { clubOf, cuposOf, cupStages, grupoDias, euroOf, extraName, levelOf, ME, type Career } from './club.ts';
 import { cupRivals } from './clubcups.ts';
 import { euroRivals, euroSide } from './eurocopas.ts';
 import { quick, roundName, winnerOf, type Result } from './league.ts';
@@ -15,7 +15,7 @@ type Champs = NonNullable<Career['champs']>;
 /** Los partidos de cada parte del cuadro, por ronda: la parte `i` es la del rival de la ronda `i`. Sin rival, null: pasó directo. */
 export type Ramas = (Result | null)[][][];
 /** Desde qué partido de la copa se juega a eliminación. */
-const desde = (q: Champs) => (q.grp ? Number(!!q.previa) + 3 : 0);
+const desde = (q: Champs) => (q.grp ? Number(!!q.previa) + grupoDias(q) : 0);
 
 /** Los clubes que pueden estar en la copa, sin los que ya se sabe dónde están. */
 function resto(c: Career, league: string | undefined, afuera: string[]): string[] {

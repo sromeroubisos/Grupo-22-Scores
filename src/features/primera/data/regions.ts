@@ -2,7 +2,7 @@
  * Las regiones de Mi Club: cada una tiene su pirámide, su copa y su gente, y no comparte clubes con las demás.
  * Solo están las que tienen clubes para armar al menos dos divisiones y dejar cuatro para la liga internacional.
  */
-import { CLUBS, rawFor, rawLevel, type Club, type Gender, type Sport } from './model.ts';
+import { CLUBS, rawFor, levelCargado, type Club, type Gender, type Sport } from './model.ts';
 import { countryOf } from './names.ts';
 
 export type Region = 'ar' | 'sa' | 'eu' | 'na' | 'as' | 'oc' | 'af';
@@ -31,7 +31,7 @@ export const isApart = (c: Club, region: Region) => c.group === 'pro' && APART.i
 const COLLEGE = /^[a-z]{2}f?-u-/;
 /** Los clubes de una región, del más fuerte al más flojo. */
 export function clubsOf(sport: Sport, gender: Gender, region: Region): Club[] {
-    const at = (c: Club) => rawLevel(sport, c.id) ?? c.level;
+    const at = (c: Club) => levelCargado(sport, c.id) ?? c.level;
     return CLUBS[sport].filter((c) => (c.group === 'club' || (c.group === 'pro' && !isApart(c, region))) && c.gender === gender && !COLLEGE.test(c.id) && regionOf(c.id) === region && !/ "?[B-D]"?$/.test(c.name)).sort((a, b) => at(b) - at(a) || a.id.localeCompare(b.id));
 }
 

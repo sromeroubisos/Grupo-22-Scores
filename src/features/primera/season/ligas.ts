@@ -81,7 +81,7 @@ export function otroAnio(sport: Sport, gender: Gender, prev: Rk | undefined, see
         const was = cambio(prev, l.id), pro = ligaConContrato(sport, l.id, l.clubs), copas = campeones.filter((id) => l.clubs.includes(id)).length;
         // Las amateurs tienen más para mejorar. Las que pierden gente crecen un poco menos, y las que la reciben, un poco más.
         const by = (pro ? 0.1 : 0.45) - was * 0.06 + rng.normal(0, 0.5) + copas * 0.8 + (mia?.id === l.id ? clamp(mia.by, -1, 1) : 0) - Math.min(0.2, (o.s[l.id] ?? 0) * 0.03) + Math.min(0.2, (llegan[l.id] ?? 0) * 0.02);
-        o.d[l.id] = Math.round(clamp(was + by, CAE, MEJORA) * 100) / 100;
+        o.d[l.id] = Math.round(clamp(was + by, CAE, MEJORA) * 100) / 100 || 0;
     }
     o.l = saltos.sort((x, y) => y.s.v - x.s.v || x.s.de.localeCompare(y.s.de)).slice(0, SALTOS).map(({ s, from }, i) => ({ ...s, n: nameOf(makePlayer(rng, `salto-${i}`, s.pos, 50, gender, s.age, landOf(from.clubs[i % from.clubs.length]))) }));
     return o;

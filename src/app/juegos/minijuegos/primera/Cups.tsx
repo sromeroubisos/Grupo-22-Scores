@@ -8,7 +8,7 @@ import { CONTI_DAYS, contiBracket, contiGames, contiTables, inConti } from '@/fe
 import { LAND_NAME } from '@/features/primera/season/cupos';
 import { EURO_LAND, euroSide } from '@/features/primera/season/eurocopas';
 import { LIGA_MUNDIAL, REPECHAJE } from '@/features/primera/season/mundial';
-import { torneoVer, canEdit, paisCopas, subeDe, ascRound, firstSube, porMundial, canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, euroOf, homeName, divisionName, extraBracket, extraDays, extraName, localRound, sharedNext, firstName, IN_GROUPS, ME, rounds, shieldOf, standings, titleBracket, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career, sharedName } from '@/features/primera/season/club';
+import { torneoVer, canEdit, paisCopas, subeDe, ascRound, firstSube, porMundial, canPath, clubOf, isReg, commonWith, contiName, contiStage, copaFor, cupName, cuposOf, cupRound, cupStages, grupoDias, euroOf, homeName, divisionName, extraBracket, extraDays, extraName, localRound, sharedNext, firstName, IN_GROUPS, ME, rounds, shieldOf, standings, titleBracket, titleCut, mixOf, upByKo, whoEnters, WORLD_CUP, type Career, sharedName } from '@/features/primera/season/club';
 import { marcha, type Stage } from '@/features/primera/season/bracket';
 import { caida } from '@/features/primera/season/llave';
 import { groupTables, type Comun, TURNOS } from '@/features/primera/season/comun';
@@ -86,7 +86,7 @@ function Extra({ c, name, kit, onTeam }: Teams) {
     const list = q.rivals.slice(0, pre).map((id, i) => ({ id, i }));
     return <>{(q.before ?? []).map((t) => <p key={t} className={m.cupState} data-on>{t}: campeón</p>)}{q.then && <p className={s.note}>Después jugás la {q.then}.</p>}
         {rows.length > 0 && <div className={m.contiGroups}><GroupCards tables={[rows]} title={() => 'Tu grupo'} pass={2} me={ME} name={name} kit={kit} onPick={() => setOpen(true)} /></div>}
-        {(!q.grp || q.grp.results.length > 5) && <Llave stages={extraBracket(c)} name={name} kit={kit} onTeam={onTeam} />}
+        {(!q.grp || q.grp.results.length >= grupoDias(q) * 2) && <Llave stages={extraBracket(c)} name={name} kit={kit} onTeam={onTeam} />}
         {list.length > 0 && <ul className={s.results}>{list.map(({ id, i }) => <li key={i}><span>{R[i]}</span><b>{i === lost ? 'Perdido' : i < done ? 'Ganado' : 'vs'}</b><span><Crest id={id} name={name(id)} kit={kit(id)} size={22} /> <TeamName onClick={() => onTeam(id)}>{name(id)}</TeamName></span></li>)}</ul>}
         {open && <Sheet wide title="Tu grupo" onClose={() => setOpen(false)}><Table sport={c.sport} rows={rows} name={name} kit={kit} mine={[ME]} zone={(_: Row, i) => (i < 2 ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
 }

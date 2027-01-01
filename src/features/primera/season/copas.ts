@@ -54,7 +54,7 @@ export function playCopa(q: Forma, y: Ano): Copa {
 
 /** Una copa que ya se jugó entera, mostrada hasta donde va el año. */
 function verCopa(q: Forma, y: Ano, p: Played): Copa {
-    const by = p.groups.map((g) => fixture(g, false)), rounds = Array.from({ length: Math.max(...by.map((r) => r.length)) }, (_, r) => by.flatMap((x) => x[r] ?? [])), all = rounds.length + p.ko.length, at = y.done >= 1 ? all : Math.min(all - 1, Math.round(all * y.done)), now = Math.min(rounds.length, at);
+    const ko = p.ko.flat().length, n = p.groups.reduce((a, g) => a + (g.length * (g.length - 1)) / 2, 0), by = p.groups.map((g) => fixture(g, p.results.length - ko > n)), rounds = Array.from({ length: Math.max(...by.map((r) => r.length)) }, (_, r) => by.flatMap((x) => x[r] ?? [])), all = rounds.length + p.ko.length, at = y.done >= 1 ? all : Math.min(all - 1, Math.round(all * y.done)), now = Math.min(rounds.length, at);
     const games = new Map(p.results.slice(0, p.results.length - p.ko.flat().length).map((r) => [`${r.h}|${r.a}`, r])), results = rounds.slice(0, now).flatMap((l) => l.map(([h, a]) => games.get(`${h}|${a}`)!));
     return { id: `copa-${q.id}`, name: q.name, zone: q.zone, group: 'copa', tier: -1, up: 0, down: 0, hint: q.hint, ids: p.groups.flat(), rounds, cut: p.ko[0].length * 2, now, results, rows: [], ko: p.ko.slice(0, at - now), champion: at === all ? p.champion : null, groups: p.groups, tables: p.groups.map((g) => table(y.sport, g, results)), pass: q.advance };
 }
