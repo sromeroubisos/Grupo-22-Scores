@@ -8,8 +8,9 @@ import { elsewhere } from '../season/around.ts';
 import { filas, rondas, soundFoto } from '../season/fotos.ts';
 import { sound } from '../season/backup.ts';
 import { table, winnerOf } from '../season/league.ts';
-import { bonusDe, editTour, torneoVer, advance, aperturaDe, finalOrder, newCareer, nextMatch, nextSeason, others, rounds, siEsAhora, simulateMine, standings, titleBracket, torneoHoy, torneoRows, type Career } from '../season/club.ts';
+import { bonusDe, editTour, torneoVer, advance, aperturaDe, finalOrder, hayRanking, ligaMia, newCareer, nextMatch, nextSeason, others, partidosLiga, rankingDe, rounds, siEsAhora, simulateMine, standings, titleBracket, torneoHoy, torneoRows, type Career } from '../season/club.ts';
 import { juntar, repartir } from '../season/mi-liga.ts';
+import { rankingClubes } from '../season/ranking.ts';
 
 afterEach(() => applyDivisions('rugby', []));
 const POOL = juntar('rugby', tops('rugby', 'm').filter((q) => partOf(q.zone) === 'Argentina').map((q) => q.id)), D = repartir(POOL.slice(0, 66), 3).flat();
@@ -31,10 +32,31 @@ test('treinta clubes juegan Apertura y Clausura, con dos campeones y una tabla a
     const champs = [c.ape!.champion]; assert.ok(finalOrder(c).slice(0, 2).includes(champs[0])); const abajo = standings(c).slice(-2).map((r) => r.id);
     c = nextSeason(c); assert.equal(c.ape, undefined); assert.ok(abajo.every((id) => c.divs[1].includes(id)), 'no bajan los últimos de la anual'); assert.deepEqual(c.divs.map((d) => d.length), [30, 18, 9, 9]);
 });
+test('en las estadísticas los playoffs van con su torneo, y solo se separan el Apertura y el Clausura', () => {
+    applyDivisions('rugby', PIRAMIDE); let c = nueva(D[0], 'mia-t-0'); const n = (q?: 'Apertura' | 'Clausura') => partidosLiga(c, q).length; let enApertura = false;
+    for (let i = 0; i < 140 && !c.closed; i++) {
+        c = paso(c); assert.equal(n(), n('Apertura') + n('Clausura'), 'se pierde o se repite un partido');
+        if (!c.ape && c.cup.ko?.length) { enApertura = true; assert.equal(n('Clausura'), 0); assert.equal(n('Apertura'), c.results.length + c.cup.ko.flat().length); }
+    }
+    // Quince fechas de quince partidos y un cuadro de dieciséis, dos veces.
+    assert.ok(enApertura); assert.equal(n('Apertura'), 15 * 15 + 15); assert.equal(n('Clausura'), 15 * 15 + 15);
+    const final = c.ape!.ko.at(-1)![0]; assert.ok(partidosLiga(c, 'Apertura').includes(final)); assert.ok(!partidosLiga(c, 'Clausura').includes(final));
+});
+test('en el Top 14 la fase regular y los playoffs son un solo torneo', () => {
+    applyDivisions('rugby', []); let c = nueva(leagueById('rugby', 'top14')!.clubs[0], 'top14'); assert.equal(aperturaDe(c), 0);
+    for (let i = 0; i < 90 && !c.closed; i++) c = paso(c);
+    const ko = c.cup.ko!.flat(), l = partidosLiga(c); assert.ok(ko.length >= 5 && ko.every((r) => l.includes(r)), 'faltan los playoffs'); assert.ok(c.results.every((r) => l.includes(r))); assert.equal(new Set(l).size, l.length);
+});
+test('con una liga armada a mano también hay rankings, y el mundo se sigue moviendo', () => {
+    applyDivisions('rugby', PIRAMIDE); let c = nueva(D[0], 'mia-t-0'); assert.ok(hayRanking(c) && !ligaMia(c)); const antes = rankingDe(c); assert.ok(antes.length > 20 && !antes.some((q) => q.id.startsWith('mia-')));
+    // El club propio se mide con la misma vara que sus rivales: queda entre ellos, no al fondo del mundo.
+    const l = rankingClubes(c), yo = l.find((q) => q.id === 'yo')!, rivales = l.filter((q) => c.divs[0].includes(q.id) && q.id !== 'yo'); assert.ok(yo.liga); assert.ok(rivales.some((q) => q.pos > yo.pos) || yo.pos - Math.max(...rivales.map((q) => q.pos)) < 200, `quedó ${yo.pos}`);
+    for (let i = 0; i < 140 && !c.closed; i++) c = paso(c); c = nextSeason(c); assert.ok(rankingDe(c).some((q) => q.pts !== antes.find((x) => x.id === q.id)!.pts), 'el ranking quedó congelado'); assert.ok(!c.news.some((q) => /^Tu liga (subió|bajó)/.test(q)));
+});
 test('desde otra división, la de arriba también juega sus dos torneos', () => {
     applyDivisions('rugby', PIRAMIDE); let c = nueva(D[30], 'mia-t-1'), ape = false, medio = false;
     for (let i = 0; i < 90 && !c.closed; i++) { c = paso(c); const q = others(c, false, (t) => t.id === 'mia-t-0')[0]; if (q?.ape) ape = true; if (q?.ape && !q.champion) medio = true; }
-    assert.ok(c.closed); assert.ok(ape && medio, 'el Apertura no se define antes que el Clausura'); const q = others(c, true, (t) => t.id === 'mia-t-0')[0]; assert.ok(q.champion && q.ape && q.rows.every((r) => r.pj === 30));
+    assert.ok(c.closed); assert.ok(ape && medio, 'el Apertura no se define antes que el Clausura'); const q = others(c, true, (t) => t.id === 'mia-t-0')[0]; assert.ok(q.champion && q.ape && q.rows.every((r) => r.pj === 30)); assert.equal(q.corte, 15 * 15, 'los del Apertura no se pueden separar');
 });
 test('el Apertura se puede mirar después de terminado, y cada temporada guarda sus tablas y sus cuadros', () => {
     applyDivisions('rugby', PIRAMIDE); let c = nueva(D[0], 'mia-t-0'), ape: string[] = [], campeon = ''; const ids = (l: { id: string }[]) => l.map((r) => r.id);

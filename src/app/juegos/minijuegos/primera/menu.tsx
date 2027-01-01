@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type KeyboardEvent as Press, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent as Press, type ReactNode } from 'react';
 import { useGlide } from './glide';
 import { usePartes, useSecciones } from './paso';
 import { useBack } from './ui';
@@ -33,6 +33,25 @@ export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
 export function Rail<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { id: T; label: string; icon: IconName; /** Cuántas cosas esperan respuesta. */ badge?: number }[] }) {
     const nav = useRef<HTMLElement>(null); useSecciones(nav, items.findIndex((q) => q.id === value), items.length);
     return <nav ref={nav} className={k.rail} aria-label={label}>{items.map((q) => <button key={q.id} type="button" aria-current={value === q.id ? 'page' : undefined} onClick={() => onChange(q.id)}><Icon name={q.icon} /><span>{q.label}</span>{!!q.badge && <i>{q.badge}<span className={s.sr}> sin resolver</span></i>}</button>)}</nav>;
+}
+
+/** Una solapa que se abre: el botón dice qué se está mirando y abajo sale la lista. Se cierra al elegir, al tocar afuera y con Atrás. */
+export function Desplegable({ label, value, items, onPick }: { label: string; /** Lo que se mira. Si no es de esta lista, el botón va apagado. */ value: string; items: { id: string; label: string }[]; onPick: (id: string) => void }) {
+    const [open, setOpen] = useState(false), caja = useRef<HTMLDivElement>(null), at = items.find((q) => q.id === value); useBack(open ? () => setOpen(false) : null);
+    useEffect(() => {
+        if (!open) return;
+        const out = (ev: PointerEvent) => { if (!caja.current?.contains(ev.target as Node)) setOpen(false); };
+        document.addEventListener('pointerdown', out, true); return () => document.removeEventListener('pointerdown', out, true);
+    }, [open]);
+    const press = (e: Press) => {
+        const by = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!by || !open) return;
+        const l = [...caja.current!.querySelectorAll('button')]; e.preventDefault(); l[(l.indexOf(document.activeElement as HTMLButtonElement) + by + l.length) % l.length].focus();
+    };
+    if (items.length < 2) return items[0] ? <button type="button" aria-current={at ? 'page' : undefined} onClick={() => onPick(items[0].id)}><span>{items[0].label}</span></button> : null;
+    return <div ref={caja} className={k.cae} data-open={open || undefined} onKeyDown={press}>
+        <button type="button" aria-expanded={open} aria-current={at ? 'page' : undefined} onClick={() => setOpen(!open)}><span>{label}</span>{at && <small>{at.label}</small>}<Arrow /></button>
+        {open && <><i aria-hidden="true" onClick={() => setOpen(false)} /><ul aria-label={label}>{items.map((q) => <li key={q.id}><button type="button" aria-current={q.id === value ? 'page' : undefined} onClick={() => { setOpen(false); onPick(q.id); }}>{q.label}</button></li>)}</ul></>}
+    </div>;
 }
 
 /** Elegir con flechas. Da la vuelta al llegar al final. */

@@ -85,6 +85,11 @@
 /* Las solapas van todas a la vista: si en algún idioma no entran en una fila, siguen en la de abajo. */
 .sub { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } .sub button { white-space: nowrap; min-height: 44px; padding: 0 18px; font-weight: 700; color: var(--dim); background: none; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 22px; }
 .sub button[aria-current] { color: #fff; background: var(--turf); box-shadow: none; }
+/* La solapa que se abre. La lista va encima de la pantalla y un velo invisible se queda con el toque de afuera. */
+.cae { position: relative; } .cae[data-open] { z-index: 30; } .cae > button { display: flex; align-items: center; gap: 8px; } .cae > button small { font-size: .88em; font-weight: 500; } .cae > button svg { width: 16px; height: 16px; rotate: 90deg; transition: rotate .18s ease-out; } .cae[data-open] > button svg { rotate: -90deg; }
+.cae > i { position: fixed; inset: 0; } .cae ul { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1; min-width: max(100%, 210px); display: grid; gap: 2px; list-style: none; margin: 0; padding: 6px; background: #14281f; border-radius: 14px; box-shadow: 0 0 0 1.5px var(--line), 0 14px 36px rgba(0, 0, 0, .55); }
+.sub .cae li button { width: 100%; min-height: 42px; padding: 0 14px; text-align: left; font-size: 16px; color: #fff; border-radius: 9px; box-shadow: none; } .sub .cae li button[aria-current] { background: var(--turf); }
+@media (hover: hover) { .sub .cae li button:not([aria-current]):hover { background: rgba(255, 255, 255, .08); } }
 /* Los equipos de la semana y de la temporada, arriba a la derecha de Fichajes: no son una solapa, llevan los colores de su carta. */
 .ver { display: flex; gap: 8px; margin-left: auto; } .sub .ver button { border-radius: 6px; } .sub .ver [data-de='totw'] { color: #f0cd72; background: #0b0b0d; box-shadow: inset 0 0 0 1.5px #d9a62e; } .sub .ver [data-de='tots'] { color: #03201b; background: #35e6a8; box-shadow: none; }
 .start { height: 100%; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 14px; }
@@ -193,7 +198,8 @@
 @container (max-height: 460px) and (min-width: 561px) { header > .partes { display: flex; } header > .partes button { padding: 0 14px; font-size: 15px; box-shadow: none; white-space: nowrap; } .found { gap: 16px; overflow: visible; } .found > div { gap: 8px 8px; } .found[data-parte='club'] .parte:last-child, .found[data-parte='ropa'] .parte:first-child, .found[data-parte='club'] > span > :last-child, .found[data-parte='ropa'] > span > :first-child { display: none; } .found > span { height: min(100%, 210px); grid-template-rows: minmax(0, 1fr); } .found .parte:last-child > :nth-child(4) { grid-column: span 2; } .match:has(.found) { gap: 8px; } .match:has(.found) .play button { min-height: 46px; padding-block: 4px; } }
 
 /* Barra de arriba: ajustes y guardar. */
-.gear { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: var(--card); border: 0; border-radius: 9px; }
+.gear { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: var(--card); border: 0; border-radius: 9px; } .gear[data-texto] { width: auto; grid-auto-flow: column; gap: 8px; padding: 0 14px; font-size: 15px; font-weight: 700; }
+@container (max-height: 460px) and (max-width: 720px) { .gear[data-texto] { grid-auto-flow: row; align-content: center; gap: 1px; padding: 0 8px; font-size: 12px; line-height: 1.1; } }
 .hubBar .save { margin-left: auto; min-height: 44px; padding: 0 24px; font-size: 17px; }
 
 /* Una lista corta que se lee de un vistazo: fichajes y contratos. */

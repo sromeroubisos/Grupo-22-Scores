@@ -1,6 +1,6 @@
 /* La entrada al juego: la tarjeta crece hasta llenar la pantalla y se abre en dos hojas, con el menú detrás. Vive afuera de React porque pasa de una página a la otra. */
 /** El celular parado con el juego acostado: los toques llegan en el sistema del vidrio. */
-export const SIDEWAYS = '(hover: none) and (pointer: coarse) and (orientation: portrait)';
+export const SIDEWAYS = '(pointer: coarse) and (orientation: portrait)';
 const LISTA = 'primera:lista';
 /** El juego avisa que ya dibujó el menú. */
 export const juegoListo = () => requestAnimationFrame(() => requestAnimationFrame(() => dispatchEvent(new Event(LISTA))));

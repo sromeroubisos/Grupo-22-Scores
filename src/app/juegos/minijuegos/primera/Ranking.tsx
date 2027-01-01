@@ -15,13 +15,15 @@ import { Crest } from './ui';
 import s from './game.module.css';
 import r from './ranking.module.css';
 
-type Ver = 'ligas' | 'clubes' | 'jugadores' | 'pases';
+export type Ver = 'ligas' | 'clubes' | 'jugadores' | 'pases';
+/** Los que se abren derecho desde el menú. */
+export const RANKINGS: { id: Ver; label: string }[] = [{ id: 'ligas', label: 'Ranking de ligas' }, { id: 'clubes', label: 'Ranking de clubes' }, { id: 'jugadores', label: 'Ranking de jugadores' }];
 const Mueve = ({ n }: { n: number }) => (n ? <i data-va={n > 0 ? 'sube' : 'baja'} style={{ fontStyle: 'normal', marginRight: 8 }}>{n > 0 ? `▲${n}` : `▼${-n}`}</i> : null);
 const Elegir = ({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: ReactNode }) => <label><span className={s.sr}>{label}</span><select value={value} onChange={(e) => onChange(e.target.value)}>{children}</select></label>;
 
 /** Cuánto vale hoy cada liga, cada club y cada jugador del mundo, y quiénes pasaron a una liga mejor. */
-export default function Ranking({ c, onClose, onTeam, onFichajes }: { c: Career; onClose: () => void; onTeam: (id: string, pid?: string) => void; /** Abre los recomendados, si se puede fichar. */ onFichajes?: () => void }) {
-    const [ver, setVer] = useState<Ver>('ligas'), [clase, setClase] = useState('todas'), [donde, setDonde] = useState('mundo'), [pos, setPos] = useState('todos');
+export default function Ranking({ c, inicio = 'ligas', onClose, onTeam, onFichajes }: { c: Career; /** Por dónde se abre. */ inicio?: Ver; onClose: () => void; onTeam: (id: string, pid?: string) => void; /** Abre los recomendados, si se puede fichar. */ onFichajes?: () => void }) {
+    const [ver, setVer] = useState<Ver>(inicio), [clase, setClase] = useState('todas'), [donde, setDonde] = useState('mundo'), [pos, setPos] = useState('todos');
     const liga = (id: string) => leagueById(c.sport, id), logo = (id: string) => { const q = liga(id); return q ? <EmblemMark emblem={emblemOf({ sport: c.sport, name: q.name, zone: q.zone })} size={28} /> : null; };
     const mia = ligaMia(c)?.id, cerca = new Set([ME, ...leagueOf(c)]), club = (id: string) => { const q = clubOf(c, id); return <Crest id={id} name={q.name} kit={q.kit} size={26} />; };
     const tabla = (cabeza: ReactNode, filas: ReactNode) => <div className={r.marco} key={`${ver}-${clase}-${donde}-${pos}`}><table><thead>{cabeza}</thead><tbody>{filas}</tbody></table></div>;
@@ -43,6 +45,6 @@ export default function Ranking({ c, onClose, onTeam, onFichajes }: { c: Career;
             {(ver === 'clubes' || ver === 'jugadores') && <Elegir label="De dónde" value={donde} onChange={setDonde}><option value="mundo">El mundo</option><option value="liga">Tu liga</option></Elegir>}
             {ver === 'jugadores' && <Elegir label="Puesto" value={pos} onChange={setPos}><option value="todos">Todos</option>{POSITIONS[c.sport].map((q) => <option key={q} value={q}>{POS_LABEL[q]}</option>)}</Elegir>}</div>
         {ver === 'ligas' ? ligas() : ver === 'clubes' ? clubes() : ver === 'jugadores' ? jugadores() : saltos()}
-        <div className={r.pie}><p className={s.note}>{ver === 'ligas' ? 'El sueldo es el promedio por mes. El nivel cambia cada temporada.' : ver === 'clubes' ? 'Cuentan el nivel del plantel, la liga y los títulos de los últimos tres años.' : ver === 'jugadores' ? (hayVelo(c) ? 'De los menos conocidos hay una estimación. Ojealos para descubrirlos.' : 'Cuentan la valoración, la liga y el club.') : 'El techo es hasta dónde puede llegar cada uno.'}</p>{ver === 'jugadores' && onFichajes && <button type="button" className={s.alt} onClick={onFichajes}>Recomendados para vos</button>}</div>
+        <div className={r.pie}><p className={s.note}>{ver === 'ligas' ? (mia ? 'El sueldo es el promedio por mes. El nivel cambia cada temporada.' : 'Tu liga la armaste vos: no entra en esta lista.') : ver === 'clubes' ? 'Cuentan el nivel del plantel, la liga y los títulos de los últimos tres años.' : ver === 'jugadores' ? (hayVelo(c) ? 'De los menos conocidos hay una estimación. Ojealos para descubrirlos.' : 'Cuentan la valoración, la liga y el club.') : 'El techo es hasta dónde puede llegar cada uno.'}</p>{ver === 'jugadores' && onFichajes && <button type="button" className={s.alt} onClick={onFichajes}>Recomendados para vos</button>}</div>
     </div></Sheet>;
 }

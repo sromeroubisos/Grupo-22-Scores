@@ -34,8 +34,10 @@ export const Solapas = ({ label, value, onChange, options }: { label: string; va
 /** La tabla con su selector arriba, bien juntos. */
 export const TABLAS = e.tablas;
 export type Cual = 'Apertura' | 'Clausura' | 'Anual';
+/** Con «Torneo» adelante: «Apertura» a secas también es un puesto, y en los otros idiomas se traducía como el puesto. */
+export const NOMBRE_CUAL: Record<Cual, string> = { Apertura: 'Torneo Apertura', Clausura: 'Torneo Clausura', Anual: 'Anual' };
 /** Qué torneo se mira donde hay Apertura y Clausura: cualquiera de los dos, aunque ya haya terminado, y en las tablas también la anual. */
-export const CualTorneo = ({ cual, tabla, onChange }: { cual: Cual; /** Se eligen tablas, no cuadros. */ tabla?: boolean; onChange: (v: Cual) => void }) => <div className={e.cual}><Radio label={tabla ? 'Tabla' : 'Torneo'} value={cual} onChange={(v) => onChange(v as Cual)} options={(['Apertura', 'Clausura', ...(tabla ? ['Anual' as const] : [])] as Cual[]).map((q) => ({ id: q, label: q }))} />{cual === 'Anual' && <p className={s.note}>Suma los dos torneos. Decide quién sube y quién baja.</p>}</div>;
+export const CualTorneo = ({ cual, tabla, onChange }: { cual: Cual; /** Se eligen tablas, no cuadros. */ tabla?: boolean; onChange: (v: Cual) => void }) => <div className={e.cual}><Radio label={tabla ? 'Tabla' : 'Torneo'} value={cual} onChange={(v) => onChange(v as Cual)} options={(['Apertura', 'Clausura', ...(tabla ? ['Anual' as const] : [])] as Cual[]).map((q) => ({ id: q, label: NOMBRE_CUAL[q] }))} />{cual === 'Anual' && <p className={s.note}>Suma los dos torneos. Decide quién sube y quién baja.</p>}</div>;
 /** Cómo se gana el punto bonus ofensivo. */
 export const Bonus = ({ value, onChange }: { value: 'cuatro' | 'tres'; onChange: (v: 'cuatro' | 'tres') => void }) => <><Stepper label="Punto bonus" value={value} onChange={(v) => onChange(v as 'cuatro' | 'tres')} options={[{ id: 'cuatro', label: 'Por cuatro tries' }, { id: 'tres', label: 'Por tres tries más' }]} /><p className={s.note}>{value === 'tres' ? 'Suma uno solo el que gana, si hace tres tries más que el rival.' : 'Suma uno el que hace cuatro tries o más, gane o pierda.'} El que pierde por siete o menos también suma uno.</p></>;
 /** Un torneo por año o dos. */

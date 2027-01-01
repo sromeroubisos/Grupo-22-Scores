@@ -60,7 +60,7 @@ export interface Tour {
 export interface Around extends Tour {
     /** Fechas jugadas. */ now: number; results: Result[]; rows: Row[];
     /** Los cruces por el título, de la primera ronda a la final. */ ko: Result[][];
-    /** Recién cuando termina. */ champion: string | null; /** Los clasificados, del primero al último, si no salen solo de esta tabla. */ seeds?: string[]; /** El Apertura, si ya tiene campeón, y la tabla del torneo que se juega ahora. */ ape?: { ko: Result[][]; champion: string; rows: Row[] }; torneo?: Row[]; /** Los grupos, donde los hay, y cuántos pasan. */ tables?: Row[][]; pass?: number;
+    /** Recién cuando termina. */ champion: string | null; /** Los clasificados, del primero al último, si no salen solo de esta tabla. */ seeds?: string[]; /** El Apertura, si ya tiene campeón, y la tabla del torneo que se juega ahora. */ ape?: { ko: Result[][]; champion: string; rows: Row[] }; torneo?: Row[]; /** Cuántos de los partidos son del Apertura. */ corte?: number; /** Los grupos, donde los hay, y cuántos pasan. */ tables?: Row[][]; pass?: number;
 }
 /** Un cuadro en marcha: los cruces que siguen y los que esperan en la ronda de después. */
 export interface Ko { pairs: [string, string][]; byes: string[] }
@@ -102,7 +102,7 @@ export function playTour(sport: Sport, t: Tour, seed: number, level: (id: string
         const halves = [[0, a], [h, h + b]].map(([from, to]) => t.rounds.slice(from, to).flatMap((l, r) => l.map(([x, y]) => game(String(from + r), x, y)))), order = (l: Result[], q: { menos?: Record<string, number> } = {}) => { const o = table(sport, t.ids, l, false, t.gap, q); return t.conf ? sortConf(o, t.conf) : o; };
         const cup = (l: Result[], days: number, key: string) => { const s = koSeeds(order(l).slice(0, t.cut).map((r) => r.id), t.form, t.conf, hashSeed(`${seed}:${t.id}:${key}`)); return { s, ...playKo(s, days, (k, x, y) => game(`${key}:${k}`, x, y, true)) }; };
         const one = cup(halves[0], k1, 'ape'), ya = k1 === K, two = ya ? cup(halves[1], k2, 'cla') : null, all = halves.flat();
-        return { ...t, now: a + b, results: all, rows: order(all, { menos: t.menos }), torneo: order(ya ? halves[1] : halves[0]), ko: two ? two.ko : one.ko, seeds: ya && !b ? [] : (two ?? one).s, champion: two && k2 === K ? two.left[0] : null, ...(ya ? { ape: { ko: one.ko, champion: one.left[0], rows: order(halves[0]) } } : {}) };
+        return { ...t, now: a + b, results: all, corte: halves[0].length, rows: order(all, { menos: t.menos }), torneo: order(ya ? halves[1] : halves[0]), ko: two ? two.ko : one.ko, seeds: ya && !b ? [] : (two ?? one).s, champion: two && k2 === K ? two.left[0] : null, ...(ya ? { ape: { ko: one.ko, champion: one.left[0], rows: order(halves[0]) } } : {}) };
     }
     let results = play(t.rounds, 0);
     if (t.top) { t = { ...t, rounds: splitRounds(sport, t.ids, results, t.top, t.gap, t.menos) }; results = [...results, ...play(t.rounds, fixture(t.ids, false).length)]; }

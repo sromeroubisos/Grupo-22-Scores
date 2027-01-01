@@ -14,7 +14,7 @@
 @media (prefers-reduced-motion: reduce) { .page { transition: none; } }
 /* En el celular se juega siempre acostado: si está parado, el juego entero se dibuja girado. Es la misma
    condición que SIDEWAYS en MatchScreen, que da vuelta los toques de la palanca. */
-@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+@media (pointer: coarse) and (orientation: portrait) {
     .page {
         inset: 0 auto auto 100vw; width: 100vh; width: 100dvh; height: 100vw; transform: rotate(90deg); transform-origin: top left;
         --st: env(safe-area-inset-right); --sr: env(safe-area-inset-bottom); --sb: env(safe-area-inset-left); --sl: env(safe-area-inset-top);

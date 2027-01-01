@@ -23,9 +23,14 @@ const CAROS = 3, LEJOS = 3, LIBRES = 3, POCOS = 6;
 
 const mundial = (c: Career, v: number) => (amateurs(c) ? toWorld(v) : v);
 const clubes = new WeakMap<Career, ClubRk[]>(), jugadores = new WeakMap<Career, JugadorRk[]>();
+/** Con una liga armada a mano, la que comparten más rivales: el club propio se mide con la misma vara que ellos. */
+function deVecinos(c: Career) {
+    const n = new Map<string, number>(); for (const id of leagueOf(c)) { const q = id === ME ? null : ligaDe(c.sport, c.gender, id); if (q) n.set(q, (n.get(q) ?? 0) + 1); }
+    const top = [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]; return top ? leagueById(c.sport, top[0]) : null;
+}
 /** La liga del club y lo que vale hoy. */
 function ligaDeClub(c: Career, id: string): { id: string; pts: number } {
-    const l = id === ME ? ligaMia(c) : leagueById(c.sport, ligaDe(c.sport, c.gender, id) ?? ''); return l ? { id: l.id, pts: puntos(c.sport, c.rk, l) } : { id: '', pts: 50 };
+    const l = id === ME ? ligaMia(c) ?? deVecinos(c) : leagueById(c.sport, ligaDe(c.sport, c.gender, id) ?? ''); return l ? { id: l.id, pts: puntos(c.sport, c.rk, l) } : { id: '', pts: 50 };
 }
 /** Lo que ganó cada club en los últimos tres años. Lo más nuevo pesa más. */
 function ganados(c: Career, ids: readonly string[]): Map<string, { n: number; v: number }> {

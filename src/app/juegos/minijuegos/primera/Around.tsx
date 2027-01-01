@@ -19,10 +19,10 @@ import { EmblemMark } from './emblem';
 import ConfTable from './ConfTable';
 import Fixture from './Fixture';
 import { Icon, Sheet } from './menu';
-import { CualTorneo, TABLAS, type Cual } from './Medida';
+import { CualTorneo, NOMBRE_CUAL, TABLAS, type Cual } from './Medida';
 import Scorers from './Scorers';
 import { GroupCards } from './Torneos';
-import { Crest, rivalIn, Table, TeamName } from './ui';
+import { Crest, Radio, rivalIn, Table, TeamName } from './ui';
 import s from './game.module.css';
 import m from './modes.module.css';
 import p from './paises.module.css';
@@ -40,7 +40,7 @@ interface Teams { name: (id: string) => string; kit: (id: string) => Kit; onTeam
 let mirando = '';
 const state = (t: Copa, name: (id: string) => string) => (t.espera ? 'Empieza cuando terminan las ligas' : t.champion ? t.sub && !t.cut && !t.knockout ? <>Ganó el grupo: <b>{name(t.champion)}</b></> : <>Campeón: <b>{name(t.champion)}</b></> : inPlayoffs(t) ? (t.sube === 'espera' ? `Siguen ${t.cut - t.ko.flat().length} por el ascenso` : `Siguen ${t.cut - t.ko.flat().length} por el título`) : t.knockout ? (t.ko.length ? `Quedan ${t.ids.length - t.ko.flat().length}` : 'Todavía no empezó') : !t.now ? 'Todavía no empezó' : t.tables ? 'Fase de grupos' : <>Primero: <b>{name(t.rows[0].id)}</b>, {t.rows[0].pts} pts</>);
 /** Todos los torneos del año, en cartas: los tuyos, los mundiales, los internacionales y después país por país. `own`: lo que juega tu club, que se ve en su lugar. */
-export function AroundList({ sport, gender, season, list, own, at, crest, name, onAt, onPick, onPast, onRank }: { sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void; /** Abre los campeones de los años anteriores, si hay. */ onPast?: () => void; /** Abre el ranking de ligas. */ onRank?: () => void }) {
+export function AroundList({ sport, gender, season, list, own, at, crest, name, onAt, onPick }: { sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void }) {
     const all = useMemo(() => lugares(sport, gender, season, list), [sport, gender, season, list]), here = all.find((q) => q.id === at), [parte, setParte] = useState(mirando), back = useRef<HTMLButtonElement>(null), was = useRef(at);
     useLayoutEffect(() => { if (at && was.current !== at) back.current?.focus({ preventScroll: true }); was.current = at; }, [at]);
     // eslint-disable-next-line @next/next/no-img-element -- SVG local estático
@@ -62,16 +62,18 @@ export function AroundList({ sport, gender, season, list, own, at, crest, name, 
             {here.parts.map(({ title, l }) => <div key={title}>{title && <h3>{title}</h3>}<ul className={m.tours}>{l.map(row)}</ul></div>)}
         </>;
     }
-    return <div className={p.box} style={{ height: 'auto' }}>{(onPast || onRank) && <div className={s.actions}>{onRank && <button type="button" className={`${s.alt} ${p.past}`} onClick={onRank}>Rankings del mundo</button>}{onPast && <button type="button" className={`${s.alt} ${p.past}`} onClick={onPast}>Campeones de cada temporada</button>}</div>}<ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{all.map((q) => { const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : 0); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
+    return <div className={p.box} style={{ height: 'auto' }}><ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{all.map((q) => { const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : 0); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
 }
 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n === 4 ? 'Cuartos de final' : roundName(n * 2));
+/** Los partidos del Apertura o los del Clausura, cada uno con sus playoffs. */
+const deFase = (t: Copa, q: 'Apertura' | 'Clausura') => (q === 'Apertura' ? [...t.results.slice(0, t.corte), ...(t.ape?.ko ?? t.ko).flat()] : [...t.results.slice(t.corte), ...(t.ape ? t.ko.flat() : [])]);
 /** Un torneo por dentro. */
 export function AroundView({ places, sport, t, part, name, kit, onTeam, female, seed, squad, mine = [], ajusta }: Teams & { /** Lo que marca cada puesto con los cambios guardados para el año que viene. */ ajusta?: (id: string, base: Zone | null) => Zone | null; /** El club propio, para marcarlo. */ mine?: string[]; /** Con qué se reparten las copas del año que viene. */ places?: Places; sport: Sport; t: Copa; part: View; female: boolean; seed: number; squad: (id: string) => MatchTeam }) {
-    const [open, setOpen] = useState<number | null>(null), [visto, setVisto] = useState<Cual | null>(null), games = useMemo(() => [...t.results, ...(t.ape?.ko.flat() ?? []), ...t.ko.flat()], [t]);
+    const [open, setOpen] = useState<number | null>(null), [visto, setVisto] = useState<Cual | null>(null), [fase, setFase] = useState<Cual>('Anual'), games = useMemo(() => [...t.results, ...(t.ape?.ko.flat() ?? []), ...t.ko.flat()], [t]);
     const b = t.propios && bajanDe(t.rows.map((q) => q.id), t.propios.ids, t.propios.n, t.propios.m), baja = b && new Set([...b.propios, ...b.otros]);
     const grupo = (i: number) => (t.mia ? areasOf(t.mia)[i]?.name : undefined) ?? `Grupo ${'ABCDEFGH'[i]}`;
-    if (part === 'goleo') return <Scorers sport={sport} female={female} results={games} squad={squad} seed={seed} name={name} kit={kit} mine={mine} onPlayer={onTeam} />;
+    if (part === 'goleo') return <Scorers key={fase} sport={sport} female={female} results={fase === 'Anual' ? games : deFase(t, fase)} squad={squad} seed={seed} name={name} kit={kit} mine={mine} onPlayer={onTeam}>{t.corte !== undefined && <Radio label="Torneo" value={fase} onChange={(q) => setFase(q as Cual)} options={(['Anual', 'Apertura', 'Clausura'] as const).map((id) => ({ id, label: NOMBRE_CUAL[id] }))} />}</Scorers>;
     if (part === 'tabla' && t.tables) return <>{t.hint && <p className={s.note}>{t.hint}</p>}<div className={m.contiGroups}><GroupCards tables={t.tables} title={grupo} pass={t.pass ?? 0} me="" name={name} kit={kit} onPick={setOpen} /></div>
         {open !== null && <Sheet wide title={grupo(open)} onClose={() => setOpen(null)}><Table sport={sport} rows={t.tables[open]} name={name} kit={kit} mine={[]} onTeam={(id) => { setOpen(null); onTeam(id); }} zone={(_, i) => (i < (t.pass ?? 0) ? { kind: 'playoff', label: 'Pasan de ronda' } : null)} /></Sheet>}</>;
     // Hasta que se juega la primera fecha del Clausura, lo que se ve es cómo terminó el Apertura.

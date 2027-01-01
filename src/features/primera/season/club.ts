@@ -1271,6 +1271,14 @@ export function torneoRows(c: Career, /** Cuál de los dos. Sin el dato, el de a
     const n = rounds(c).slice(0, ap).reduce((v, d) => v + d.length, 0), rows = table(c.sport, leagueOf(c), cual === 'Clausura' ? c.results.slice(n) : c.results.slice(0, n), false, bonusDe(c) === 'tres'), q = conferences(c);
     return q ? sortConf(rows, q) : rows;
 }
+/** Los partidos de la liga propia, con sus playoffs adentro: para las estadísticas es un solo torneo. Donde hay Apertura y Clausura, los de uno, los del otro o los del año. */
+export function partidosLiga(c: Career, fase: 'Anual' | 'Apertura' | 'Clausura' = 'Anual'): Result[] {
+    const ap = aperturaDe(c), n = ap ? rounds(c).slice(0, ap).reduce((v, d) => v + d.length, 0) : 0, mia = new Set(leagueOf(c)), suya = (r: Result) => mia.has(r.h) || mia.has(r.a);
+    // En Mi Club la copa es otra cosa. En el Modo carrera son los playoffs de la liga, y con dos torneos, los del que se juega.
+    const ko = (c.real ? c.cup.ko?.flat() ?? c.cup.results : []).filter(suya), sube = (c.asc && !porMundial(c) ? c.asc.ko.flat() : []).filter(suya), ape = c.ape?.ko.flat() ?? [];
+    if (!ap || fase === 'Anual') return [...c.results, ...ape, ...ko, ...sube];
+    return fase === 'Apertura' ? [...c.results.slice(0, n), ...(c.ape ? ape : ko)] : [...c.results.slice(n), ...(c.ape ? ko : []), ...sube];
+}
 /** Qué torneo se muestra de entrada: hasta la primera fecha del Clausura, cómo terminó el Apertura. */
 export const torneoVer = (c: Career) => (torneoHoy(c) === 'Clausura' && torneoRows(c).every((r) => !r.pj) ? 'Apertura' : torneoHoy(c));
 /** Cómo se gana el punto bonus ofensivo en la liga propia. */
@@ -1741,8 +1749,10 @@ export const purse = (c: Career) => Math.round((80 + rung(c) * 40) * mueve(c));
 export const ligaMia = (c: Career) => (c.sport === 'rugby' && c.real && !c.ut ? raizDe(c.sport, c.real.tiers[c.div]?.id ?? '') : null);
 /** La plata de la división, según cómo viene su liga en el ranking. */
 function mueve(c: Career): number { const l = ligaMia(c); return l ? plataDe(puntos(c.sport, c.rk, l), conContrato(c) && enSerio(c), cambio(c.rk, l.id)) : 1; }
+/** Los rankings se pueden mirar en todo el Modo carrera de rugby, también con una liga armada a mano. */
+export const hayRanking = (c: Career) => c.sport === 'rugby' && !!c.real && !c.ut;
 /** El ranking de ligas de esta carrera. */
-export const rankingDe = (c: Career): Puesto[] => (c.sport === 'rugby' && c.real && !c.ut ? ranking(c.sport, c.gender, c.rk, STARTERS[c.sport] + BENCH[c.sport]) : []);
+export const rankingDe = (c: Career): Puesto[] => (hayRanking(c) ? ranking(c.sport, c.gender, c.rk, STARTERS[c.sport] + BENCH[c.sport]) : []);
 /** Qué tan alta es la división, de 1 a 6. */
 /** Las regionales dejan algo menos que la División 5, y las de arriba lo mismo que siempre. */
 const rung = (c: Career) => (c.real ? c.real.tiers[c.div].rank : isReg(c, c.div) ? 1 - 0.2 * (c.div - c.reg! + 1) : Math.max(0.5, (c.reg ?? c.dev ?? c.divs.length) - c.div));
@@ -2702,13 +2712,14 @@ function pasaElAnio(prev: Career): Career {
 }
 /** Un año más en el ranking de ligas: la propia cuenta por cómo están sus clubes, y las que ganaron una copa entre países suman. */
 function girarLigas(prev: Career, c: Career, news: string[]): void {
-    const l = ligaMia(prev); if (!l) return;
-    const i = c.real!.tiers.findIndex((t) => t.id === l.id), ids = i < 0 ? [] : c.divs[i], by = ids.length ? ids.reduce((v, id) => v + (id === ME ? levelOf(c, ME) - rivalLevel(prev) : c.adj[id] ?? 0), 0) / ids.length : 0, fue = prev.closed?.rec;
+    // Con una liga armada a mano la propia no cuenta, pero el resto del mundo sigue moviéndose.
+    if (!hayRanking(prev)) return;
+    const l = ligaMia(prev), i = l ? c.real!.tiers.findIndex((t) => t.id === l.id) : -1, ids = i < 0 ? [] : c.divs[i], by = ids.length ? ids.reduce((v, id) => v + (id === ME ? levelOf(c, ME) - rivalLevel(prev) : c.adj[id] ?? 0), 0) / ids.length : 0, fue = prev.closed?.rec;
     // Una copa cuenta si jugaron clubes de más de una liga: ganar la de acá no dice nada de las demás.
-    const suya = (id: string) => (id === ME ? l.id : ligaDe(c.sport, c.gender, id)), ganan = (fue?.copas ?? []).filter((q) => new Set([q.w, ...(q.r ? [q.r] : []), ...(q.me ?? []).map((x) => x.vs)].map(([id]) => suya(id)).filter((x) => !!x)).size > 1).map((q) => (q.w[0] === ME ? l.clubs[0] : q.w[0])), was = rankingDe(prev).find((q) => q.id === l.id)?.pos;
-    c.rk = otroAnio(c.sport, c.gender, prev.rk, `${openSeed(prev)}:${prev.season}`, { id: l.id, by: by * 0.08 }, ganan, STARTERS[c.sport] + BENCH[c.sport]);
+    const suya = (id: string) => (id === ME ? l?.id : ligaDe(c.sport, c.gender, id)), ganan = (fue?.copas ?? []).filter((q) => new Set([q.w, ...(q.r ? [q.r] : []), ...(q.me ?? []).map((x) => x.vs)].map(([id]) => suya(id)).filter((x) => !!x)).size > 1).flatMap((q) => (q.w[0] !== ME ? [q.w[0]] : l ? [l.clubs[0]] : [])), was = l && rankingDe(prev).find((q) => q.id === l.id)?.pos;
+    c.rk = otroAnio(c.sport, c.gender, prev.rk, `${openSeed(prev)}:${prev.season}`, l && { id: l.id, by: by * 0.08 }, ganan, STARTERS[c.sport] + BENCH[c.sport]);
     c.rkc = puestosDeHoy(prev);
-    const now = rankingDe(c).find((q) => q.id === l.id)?.pos;
+    const now = l && rankingDe(c).find((q) => q.id === l.id)?.pos;
     if (was && now && now !== was) news.push(now < was ? `Tu liga subió al puesto ${now} del ranking mundial.` : `Tu liga bajó al puesto ${now} del ranking mundial.`);
 }
 /** En un club amateur no se vende a nadie: al que la rompe lo viene a buscar una liga profesional, y el club cobra por haberlo formado. Uno por año, y no todos los años. */
@@ -3191,7 +3202,7 @@ export function careerOf(c: Career, p: Player): { yrs: number; pj: number; g: nu
 /** Todos los que pasaron por el club, con lo que hicieron ahí. */
 export const suyos = (c: Career): Suyo[] => [...c.squad.map((p) => { const t = careerOf(c, p); return { id: p.id, name: nameOf(p), pj: t.pj, g: t.g }; }), ...c.legends.map((l) => ({ id: l.id, name: l.name, pj: l.pj, g: l.g }))];
 /** Los premios de la liga del año. Null en los grupos por región sin partidos o antes de empezar. */
-export const awardsOf = (c: Career): Premios | null => (c.closed?.aw ?? premiosDe(c.sport, c.results, (id) => teamFor(c, id), c.open?.seed ?? 0, standings(c).map((r) => r.id)));
+export const awardsOf = (c: Career): Premios | null => (c.closed?.aw ?? premiosDe(c.sport, partidosLiga(c), (id) => teamFor(c, id), c.open?.seed ?? 0, standings(c).map((r) => r.id)));
 export function legendOf(c: Career, p: Player, why: Legend['why']): Legend {
     const t = careerOf(c, p), from = c.files[p.id]?.since ?? c.season, to = c.closed?.n ?? c.season;
     return { id: p.id, name: nameOf(p), pos: p.pos, age: p.age, from, to, ...t, titles: trophies(c).filter((q) => q.n >= from && q.n <= to).length, why, idol: isIdol(t) };

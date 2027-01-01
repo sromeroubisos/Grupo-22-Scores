@@ -12,7 +12,7 @@ const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
     { titulo: 'Convencé al jugador', texto: 'Otros clubes pueden querer al mismo. Compara el sueldo, la liga y cuánto va a jugar.', solo: 'rugby' },
     { titulo: 'Lo que prometés se cumple', texto: 'Si le prometés minutos y no juega, a fin de año pagás una multa. También en los préstamos.', solo: 'rugby' },
     { titulo: 'Rankings del mundo', texto: 'El nivel de cada liga del mundo cambia con los años. Mueve los sueldos, los precios y los juveniles.', solo: 'rugby' },
-    { titulo: 'Clubes y jugadores en el ranking', texto: 'Mirá en qué puesto del mundo está tu club y quiénes son los mejores.', solo: 'rugby' },
+    { titulo: 'Clubes y jugadores en el ranking', texto: 'Tocá «Ranking», arriba en Inicio, para ver el puesto de tu club y quiénes son los mejores.', solo: 'rugby' },
     { titulo: 'Fichajes recomendados', texto: 'En el Modo carrera, una lista de jugadores que le sirven a tu plantel. Al que tiene club lo negociás con su club, y el agente libre firma directo.', solo: 'rugby' },
     { titulo: 'Descubrí jugadores', texto: 'En el Modo carrera, de los menos conocidos solo hay una estimación. Ojealos para saber cuánto valen.', solo: 'rugby' },
     { titulo: 'De tu club al profesionalismo', texto: 'En un club amateur, una liga profesional puede venir a buscar a tu figura. El club cobra por haberlo formado.', solo: 'rugby' },
