@@ -32,7 +32,7 @@ const TIER_HINT: Record<SponsorTier, string> = {
 };
 
 /** Un PNG enorme se achica en el navegador antes de subir (Vercel corta en 4,5 MB). */
-async function shrinkIfHuge(file: File): Promise<Blob> {
+export async function shrinkIfHuge(file: File): Promise<Blob> {
   if (file.size <= 3.5 * 1024 * 1024) return file;
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));

@@ -94,6 +94,14 @@ const DEMO_TEXT: Partial<Record<TvSceneId, Partial<TvScene>>> = {
   cuenta: { seconds: 300 },
   placa: { title: 'Ahora se viene' },
   festejo: { team: 'home', title: 'TRY' },
+  aviso: {
+    team: 'home', kicker: 'Partido 100', title: '10 Simón Herrera',
+    facts: [
+      { icon: 'camiseta', logo: null, value: '100', title: 'Partidos', detail: 'Con la camiseta del club' },
+      { icon: 'trofeo', logo: null, value: '78', title: 'Puntos', detail: 'En el torneo' },
+      { icon: 'estrella', logo: null, value: '', title: 'Debutó en 2021', detail: 'Ante Club del Faro' },
+    ],
+  },
 };
 
 export function demoScene(id: TvSceneId, nowMs: number, extra: Partial<TvScene> = {}): TvScene {
@@ -112,8 +120,10 @@ const REEL: Array<[number, (state: ManualScoreState, now: number) => ManualScore
   [46, (state, now) => ({ ...state, tv: { ...state.tv, scene: demoScene('cortina', now, { seconds: 2 }) } })],
   [48.5, (state, now) => ({ ...state, tv: { ...state.tv, scene: demoScene('presentacion', now) } })],
   [56, (state) => ({ ...state, tv: { ...state.tv, scene: null } })],
+  [58, (state, now) => ({ ...state, tv: { ...state.tv, scene: demoScene('aviso', now) } })],
+  [70, (state) => ({ ...state, tv: { ...state.tv, scene: null } })],
 ];
-export const REEL_SECONDS = 58;
+export const REEL_SECONDS = 72;
 
 /** Programa el compilado; devuelve cómo cortarlo. */
 export function playReel(apply: (update: (state: ManualScoreState) => ManualScoreState) => void, reset: () => void): () => void {

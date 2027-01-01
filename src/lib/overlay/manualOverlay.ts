@@ -26,6 +26,7 @@ import {
   type ShotClock,
 } from './shotClock.ts';
 
+import { safeImageUrl } from './safeImage.ts';
 import { applyTvAction, defaultTvState, mergeTvState, parseTvAction, type TvState } from './tvShow.ts';
 
 export type { ManualSponsorsState } from './sponsorsOverlay.ts';
@@ -254,17 +255,7 @@ function int(value: unknown, min: number, max: number, fallback: number): number
 }
 
 /** Solo imágenes por https o rutas del propio sitio: nada de `javascript:` ni base64. */
-export function safeImageUrl(value: unknown): string | null {
-  const raw = text(value, 500);
-  if (!raw) return null;
-  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
-  try {
-    const url = new URL(raw);
-    return url.protocol === 'https:' ? url.href : null;
-  } catch {
-    return null;
-  }
-}
+export { safeImageUrl };
 
 function readPlayers(raw: unknown, fallback: string[]): string[] {
   if (raw === undefined) return fallback;

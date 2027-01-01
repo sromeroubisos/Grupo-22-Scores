@@ -12,6 +12,8 @@
  * el overlay.
  */
 import type { OverlayEvent, OverlaySide } from './matchOverlayModel.ts';
+import { safeImageUrl } from './safeImage.ts';
+import { noticeSeconds, readFacts, type NoticeFact } from './tvNotice.ts';
 import { readSteps, stepsSeconds, type TvStep } from './tvSequence.ts';
 import { isGoalKickAttemptEvent, isGoalKickMade } from '../matchEventStats.ts';
 
@@ -66,15 +68,15 @@ export type TvSceneId =
   | 'presentacion' | 'local' | 'visita' | 'cuenta'
   | 'tmo' | 'cambio' | 'jugador' | 'rotulo' | 'cortina'
   | 'estadisticas' | 'tabla' | 'goleadores' | 'fecha' | 'entretiempo' | 'final'
-  | 'datosLocal' | 'datosVisita' | 'duelo' | 'placa' | 'festejo' | 'secuencia';
+  | 'datosLocal' | 'datosVisita' | 'duelo' | 'placa' | 'festejo' | 'secuencia' | 'aviso';
 
 export interface TvSceneDef {
   id: TvSceneId;
   label: string;
   /** Segundos al aire si no se elige otra cosa (0 = queda hasta que la saquen). */
   seconds: number;
-  /** `plena` tapa la jugada y esconde el marcador; `zocalo` va abajo y convive con él. */
-  layout: 'plena' | 'zocalo' | 'cortina';
+  /** `plena` tapa la jugada y esconde el marcador; `zocalo` va abajo y `colgado` sale del marcador: conviven con él. */
+  layout: 'plena' | 'zocalo' | 'cortina' | 'colgado';
   needs?: 'torneo' | 'local' | 'visita';
 }
 
@@ -100,6 +102,7 @@ export const TV_SCENES: readonly TvSceneDef[] = [
   { id: 'placa', label: 'Placa', seconds: 6, layout: 'plena' },
   { id: 'festejo', label: 'Tanto', seconds: 3, layout: 'cortina' },
   { id: 'secuencia', label: 'Secuencia', seconds: 0, layout: 'plena' },
+  { id: 'aviso', label: 'Aviso', seconds: 7, layout: 'colgado' },
 ];
 
 const SCENE_BY_ID = new Map(TV_SCENES.map((scene) => [scene.id, scene]));
@@ -122,6 +125,9 @@ export interface TvScene {
   tone: TvTone;
   /** Solo en `secuencia`: las pantallas que van una atrás de la otra. */
   steps?: TvStep[];
+  /** Solo en `aviso`: la foto del jugador y los datos que van pasando. */
+  photo?: string | null;
+  facts?: NoticeFact[];
 }
 
 export interface TvAuto {
@@ -164,7 +170,8 @@ function readScene(raw: unknown, at: string | null): TvScene | null {
   const def = SCENE_BY_ID.get(source.id as TvSceneId);
   const stamp = at ?? (typeof source.at === 'string' && Number.isFinite(Date.parse(source.at)) ? source.at : null);
   if (!def || !stamp) return null;
-  const seconds = readSeconds(source.seconds, def.seconds);
+  const facts = def.id === 'aviso' ? readFacts(source.facts) : null;
+  const seconds = readSeconds(source.seconds, facts ? noticeSeconds(facts.length) : def.seconds);
   const steps = def.id === 'secuencia' ? readSteps(source.steps) : [];
   if (def.id === 'secuencia' && !steps.length) return null;
   return {
@@ -178,6 +185,7 @@ function readScene(raw: unknown, at: string | null): TvScene | null {
     subtitle: clip(source.subtitle, 80),
     tone: source.tone === 'si' || source.tone === 'no' ? source.tone : 'espera',
     ...(steps.length ? { steps } : null),
+    ...(facts ? { facts, photo: safeImageUrl(source.photo) } : null),
   };
 }
 

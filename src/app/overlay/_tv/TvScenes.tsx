@@ -9,6 +9,7 @@ import { Brand, Crest, Panel, fit, teamVars, useWord, type TvTeam } from './part
 import type { TvStinger } from '@/lib/overlay/tvMotion';
 import { cardLook } from '@/lib/overlay/tvSequence';
 import { Backdrop, Burst, Stinger } from './TvMotion';
+import { Notice } from './TvNotice';
 import styles from './tv.module.css';
 
 /** Todo lo que puede necesitar una escena. */
@@ -60,6 +61,7 @@ export function SceneView({ id, data }: { id: TvSceneId; data: SceneData }) {
     case 'festejo': return <ManualBurst data={data} />;
     // La secuencia se resuelve antes: acá siempre llega la pantalla que toca.
     case 'secuencia': return null;
+    case 'aviso': return <ManualNotice data={data} />;
   }
 }
 
@@ -208,6 +210,13 @@ function ManualBurst({ data }: { data: SceneData }) {
   const t = useWord();
   const { scene } = data;
   return scene?.title ? <Burst word={t(scene.title)} team={data[scene.team ?? 'home']} sport={data.sport} /> : null;
+}
+
+function ManualNotice({ data }: { data: SceneData }) {
+  const { scene } = data;
+  if (!scene) return null;
+  const player = splitPlayer(scene.title);
+  return <Notice header={scene.kicker} team={scene.team ? data[scene.team] : null} number={player.number} name={player.name} detail={scene.subtitle} photo={scene.photo} facts={scene.facts ?? []} loop={scene.seconds === 0} logo={data.logo} sport={data.sport} />;
 }
 
 /** La fila de la tabla de un club, si el torneo la tiene. */

@@ -1,4 +1,4 @@
-// Un logo para el overlay de sponsors: POST multipart { file } con el header
+// Un logo para el overlay de sponsors, o la foto de un aviso: POST multipart { file } con el header
 // `x-overlay-key: <clave del panel>`.
 //
 // El procesamiento (recorte, WebP, hash) es el mismo que el del logo del
@@ -32,7 +32,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!(await canWriteManual(key, { id: String(row.id), edit_key_hash: String(row.edit_key_hash), created_by: (row.created_by as string | null) ?? null }))) {
     return fail(key ? 'La clave del panel no es válida.' : 'Entrá con tu cuenta de G22 o abrí el link del panel con su clave.', 403);
   }
-  if (row.kind !== 'sponsors') return fail('Este overlay no lleva logos.', 400);
+  // Los sponsors, y la foto del aviso de la transmisión completa.
+  if (row.kind !== 'sponsors' && row.kind !== 'marcador') return fail('Este overlay no lleva imágenes.', 400);
 
   let form: FormData;
   try {

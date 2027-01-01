@@ -17,6 +17,7 @@ import ControlPanel from './control/[id]/ControlPanel';
 import { TV_FAMILIES, TV_FAMILY_LABELS, readFamily, type TvFamily } from '@/lib/overlay/tvShow';
 import { TV_LANGS, readTvLang, type TvLang } from '@/lib/overlay/tvWords';
 import { TV_BACKDROPS, TV_BURSTS, TV_TRANSITIONS, readBackdrop, readBursts, readTransition, type TvBursts, type TvTransition } from '@/lib/overlay/tvMotion';
+import { TV_NOTICES, readNotices, type TvNotices } from '@/lib/overlay/tvNotice';
 import { LiveLink, MyOverlays, useSavedLinks, type SavedLinks } from './_builder/MyOverlays';
 import { manualKind, reader, savedTarget } from './_builder/fromPath';
 import { linkAirPath, normalizeLinkPath, type SavedLink } from '@/lib/overlay/overlayLinks';
@@ -564,6 +565,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
   const [lang, setLang] = useState<TvLang>(readTvLang(r.get('idioma')));
   const [transition, setTransition] = useState<TvTransition>(readTransition(r.get('transicion')));
   const [bursts, setBursts] = useState<TvBursts>(readBursts(r.get('tantos')));
+  const [notices, setNotices] = useState<TvNotices>(readNotices(r.get('avisos')));
 
   // Manual
   const [manualStyle, setManualStyle] = useState<Kind>(() => {
@@ -767,6 +769,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
       if (lang !== 'es') params.set('idioma', lang);
       if (transition !== 'auto') params.set('transicion', transition);
       if (bursts !== 'grandes') params.set('tantos', bursts);
+      if (notices !== 'zocalo') params.set('avisos', notices);
     }
     if (isScoreboardStyle(kind) || kind === 'tv') {
       if (homeColor) params.set('local', hexParam(homeColor));
@@ -812,7 +815,7 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
     const query = params.toString();
     return `${path}${query ? `?${query}` : ''}`;
   }, [kind, match, matches, tournamentId, round, phase, group, stat, limit, day, dayTournaments, sport, liveOnly,
-    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, family, lang, transition, bursts, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
+    playerLink, newsLink, bracketView, side, formView, manual, manualStyle, family, lang, transition, bursts, notices, plates, subs, conversion, celebration, showTries, showPeriod, nameMode, homeFull, awayFull, homeColor, awayColor,
     homeName, awayName, clockMode, showCards, header, position, defaultPosition, scale, cycle, showFor, hideFor, rows, rotate,
     background, title, fonts, roleDefaults, customKind, customValue, customScale, options, brand, logo, rules.tournamentLogo]);
 
@@ -1047,6 +1050,11 @@ function Editor({ kind, origin, onBack, onStyle, onCreate, store, saved, onSaved
                 <select value={readBackdrop(background) ?? ''} onChange={(e) => setBackground(e.target.value)}>
                   <option value="">El video de tu cámara</option>
                   {TV_BACKDROPS.map(([id, label]) => <option key={id} value={id}>Fondo vivo: {label}</option>)}
+                </select>
+              </Field>
+              <Field label="Avisos de tantos y tarjetas">
+                <select value={notices} onChange={(e) => setNotices(readNotices(e.target.value))}>
+                  {TV_NOTICES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
               </Field>
               <Field label="Tantos a pantalla completa">

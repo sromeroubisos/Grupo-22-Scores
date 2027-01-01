@@ -12,6 +12,7 @@ import {
   type OtherScore, type TvFamily, type TvMoment, type TvSceneId, type TvState,
 } from '@/lib/overlay/tvShow';
 import { burstsFor, stingerFor } from '@/lib/overlay/tvMotion';
+import { eventFacts, noticeSeconds } from '@/lib/overlay/tvNotice';
 import { sequenceScene } from '@/lib/overlay/tvSequence';
 import { tvWord } from '@/lib/overlay/tvWords';
 import type { OverlayConfig } from '../_lib/config';
@@ -19,6 +20,7 @@ import { fontVars } from '../_lib/fonts';
 import { SetupHint } from '../_components/G22Card';
 import TvBoard, { type BoardFx } from './TvBoard';
 import { Backdrop, Burst, Stinger } from './TvMotion';
+import { Notice, NoticeAnchor } from './TvNotice';
 import { LiveResult, Lower, SceneView, isZero, standingOf, type SceneData } from './TvScenes';
 import { Crest, TvLangContext, teamVars, type TvTeam } from './parts';
 import { demoLeaders, demoRound, demoScene, demoTable, demoTvState, playReel } from './tvDemo';
@@ -37,7 +39,7 @@ const BURST_MS = 2_600;
 /** Las posiciones de la URL que no dicen sus dos ejes, escritas completas para el CSS. */
 const BOARD_PLACE: Record<string, string> = { arriba: 'arriba-centro', abajo: 'abajo-centro', izq: 'medio-izq', der: 'medio-der' };
 
-type Plate = { key: string; event: OverlayEvent };
+type Plate = { key: string; event: OverlayEvent; /** No sale antes: espera a que pase el tanto a pantalla completa. */ from: number };
 type Other = { key: string; id: string; side: OverlaySide; points: number };
 
 /**
@@ -144,6 +146,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const round = useMemo(() => (roundRaw ? { ...roundRaw, matches: roundRaw.matches?.filter((item) => String(item.id) !== g22Id) } : null), [roundRaw, g22Id]);
 
   /* ─── equipos, planteles y estadísticas ─── */
+  const position = config.positionSet ? BOARD_PLACE[config.position] ?? config.position : 'arriba-izq';
   const chroma = config.background === '#00b140';
   const teams = useMemo(() => {
     if (!match) return null;
@@ -177,7 +180,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
 
   /* ─── qué escena va ─── */
   const available: Partial<Record<TvSceneId, boolean>> = {
-    presentacion: true, entretiempo: true, final: true, cuenta: true, tmo: true, cambio: true, jugador: true, rotulo: true, cortina: true, placa: true, festejo: true,
+    presentacion: true, entretiempo: true, final: true, cuenta: true, tmo: true, cambio: true, jugador: true, rotulo: true, cortina: true, placa: true, festejo: true, aviso: true,
     local: lineups.home.length > 0,
     visita: lineups.away.length > 0,
     estadisticas: stats.some((row) => !isZero(row.home) || !isZero(row.away)),
@@ -225,7 +228,9 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   const [burst, setBurst] = useState<{ key: string; side: OverlaySide; word: string } | null>(null);
   const queue = useRef<Plate[]>([]);
   const seen = useRef<{ game: string | null; ids: Set<string>; score: [number | null, number | null] } | null>(null);
-  const busyBoard = full || layout === 'zocalo';
+  const busyBoard = full || layout === 'zocalo' || layout === 'colgado';
+  const hung = config.notices === 'marcador';
+  const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!match) return;
@@ -242,7 +247,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     const fresh = match.events.filter((event) => !before.ids.has(event.id)).sort((a, b) => a.order - b.order);
     if (!usesPanel && fresh.length && config.conversion > 0) setLocalShot((shot) => shotFromFreshEvents(shot, fresh, Date.now(), config.conversion));
     if (!tv.auto.anuncios) return;
-    const plates = fresh.filter((event) => plateFor(event, { substitutions: config.substitutions })).map((event) => ({ key: event.id, event }));
+    const plates = fresh.filter((event) => plateFor(event, { substitutions: config.substitutions })).map((event) => ({ key: event.id, event, from: hung && !full && burstsFor(config.bursts, event.type) ? Date.now() + BURST_MS - 300 : 0 }));
     // Una cola larga al aire es peor que perder un anuncio.
     if (plates.length) queue.current = [...queue.current, ...plates].slice(-3);
     const gained = (['home', 'away'] as const).map((side, index) => ({ side, points: (score[index] ?? 0) - (before.score[index] ?? 0) })).find((item) => item.points > 0);
@@ -254,7 +259,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
       if (scored && !full && burstsFor(config.bursts, scored.event.type)) setBurst({ key: scored.key, side: gained.side, word: plateFor(scored.event, { substitutions: false })?.title ?? '' });
       setFx({ key: `${Date.now()}`, side: gained.side, points: gained.points, title: scored ? plateFor(scored.event, { substitutions: false })?.title ?? 'PUNTOS' : 'PUNTOS' });
     }
-  }, [match, gameId, moment, usesPanel, tv.auto.anuncios, config.conversion, config.substitutions, config.bursts, full]);
+  }, [match, gameId, moment, usesPanel, tv.auto.anuncios, config.conversion, config.substitutions, config.bursts, full, hung]);
 
   useEffect(() => {
     if (!burst) return undefined;
@@ -271,15 +276,17 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
   // Una por vez, y nunca encima de otra escena: espera a que se libere la pantalla.
   useEffect(() => {
     if (plate || busyBoard || !visible) return;
-    const next = queue.current.shift();
-    if (next) setPlate(next);
+    if (!queue.current.length || queue.current[0].from > Date.now()) return;
+    setPlate(queue.current.shift()!);
   }, [plate, busyBoard, visible, now]);
+  const factsOf = (event: OverlayEvent) => (teams ? eventFacts({ event, events: match?.events ?? [], teams, leaders, t: (text) => tvWord(config.lang, text) }) : []);
+  const plateFacts = hung && plate ? factsOf(plate.event).length : 0;
   const clearPlate = useCallback(() => setPlate(null), []);
   useEffect(() => {
     if (!plate) return undefined;
-    const timer = window.setTimeout(clearPlate, PLATE_MS);
+    const timer = window.setTimeout(clearPlate, plateFacts ? noticeSeconds(plateFacts) * 1000 : PLATE_MS);
     return () => window.clearTimeout(timer);
-  }, [plate, clearPlate]);
+  }, [plate, clearPlate, plateFacts]);
   const platePiece = usePresence(plate && !busyBoard && visible ? plate.key : null, plate, EXIT_MS);
 
   /* ─── otros partidos: cuando uno suma ─── */
@@ -300,7 +307,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     const timer = window.setTimeout(() => setOther(null), OTHER_MS);
     return () => window.clearTimeout(timer);
   }, [other]);
-  const otherPiece = usePresence(other && !full && visible ? other.key : null, other, EXIT_MS);
+  const otherPiece = usePresence(other && !full && visible && !(position.endsWith('der') && (layout === 'colgado' || (hung && plate))) ? other.key : null, other, EXIT_MS);
 
   /* ─── el marcador se esconde detrás de una escena plena ─── */
   const boardPiece = usePresence(visible && !full && askedKey !== null && sceneDef(asked!).layout === 'plena' ? null : visible && !full ? 'board' : null, true, EXIT_MS);
@@ -311,7 +318,6 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
     return null;
   }
 
-  const position = config.positionSet ? BOARD_PLACE[config.position] ?? config.position : 'arriba-izq';
   const stage = {
     '--home': teams.home.color,
     '--away': teams.away.color,
@@ -335,7 +341,7 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
           <LiveResult data={data} label={half ? 'ENTRETIEMPO' : clock.label} time={half || !config.showClock ? null : clockText(clock, config.clockMode)} />
         </div>
       ) : boardPiece ? (
-        <div className={styles.boardAnchor} data-pos={position} data-leaving={boardPiece.leaving ? '' : undefined}>
+        <div ref={boardRef} className={styles.boardAnchor} data-pos={position} data-leaving={boardPiece.leaving ? '' : undefined}>
           <TvBoard
             family={family}
             home={teams.home}
@@ -353,7 +359,20 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
         </div>
       ) : null}
 
-      {platePiece && spec && plateEvent ? (
+      {platePiece && spec && plateEvent && hung ? (
+        <NoticeAnchor key={`aviso-${platePiece.key}`} board={boardRef} position={position} leaving={platePiece.leaving}>
+          <Notice
+            header={tvWord(config.lang, spec.title)}
+            team={plateTeam}
+            number={player?.number}
+            name={player?.name ?? plateTeam?.name ?? ''}
+            facts={factsOf(plateEvent)}
+            tone={spec.tone === 'yellow' ? 'amarilla' : spec.tone === 'red' ? 'roja' : undefined}
+            logo={logo}
+            sport={sport}
+          />
+        </NoticeAnchor>
+      ) : platePiece && spec && plateEvent ? (
         // Claves con prefijo: la placa y el festejo del mismo tanto son hermanos; con la misma clave quedaban placas pegadas.
         <div className={styles.lowerAnchor} key={`placa-${platePiece.key}`} data-leaving={platePiece.leaving ? '' : undefined}>
           <Lower
@@ -373,7 +392,11 @@ export default function TvShow({ id, config, family, manual, demoSceneId = null 
         </div>
       ) : null}
 
-      {onAir ? (
+      {onAir && layout === 'colgado' ? (
+        <NoticeAnchor key={`escena-${onAir.key}`} board={boardRef} position={position} leaving={onAir.leaving}>
+          <SceneView id={onAir.value.id} data={onAir.value.data} />
+        </NoticeAnchor>
+      ) : onAir ? (
         <div
           key={`escena-${onAir.key}`}
           className={layout === 'zocalo' ? styles.lowerAnchor : layout === 'cortina' ? styles.wipeAnchor : styles.fullAnchor}

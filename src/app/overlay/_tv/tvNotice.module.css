@@ -1,0 +1,94 @@
+/*
+ * El aviso que se despliega desde el marcador. Colores, letras y redondeo salen
+ * de la familia (tv.module.css). Solo se anima transform, opacity y clip-path, y
+ * nada que no entienda Chromium 86.
+ */
+.anchor { position: absolute; z-index: 3; width: 600px; transform: scale(var(--board-scale)); transform-origin: top left; }
+.anchor[data-align='centro'] { transform: translateX(-50%) scale(var(--board-scale)); transform-origin: top center; }
+.anchor[data-align='der'] { transform-origin: top right; }
+.anchor[data-up] { transform-origin: bottom left; }
+.anchor[data-up][data-align='centro'] { transform-origin: bottom center; }
+.anchor[data-up][data-align='der'] { transform-origin: bottom right; }
+
+.notice {
+  --strip: #f4f7f5;
+  --strip-ink: #0b1411;
+  --strip-dim: #48554f;
+  --from: polygon(0 0, 100% 0, 100% 0, 0 0);
+  --to: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  overflow: hidden;
+  border-radius: calc(var(--round) * 0.5);
+}
+.anchor[data-up] .notice { --from: polygon(0 100%, 100% 100%, 100% 100%, 0 100%); }
+/* Sobre papel o blanco, la franja clara no se separaría: va en el color del club. */
+[data-family='claro'] .notice, [data-family='retro'] .notice { --strip: var(--team); --strip-ink: var(--team-ink); --strip-dim: var(--team-ink); }
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 52px;
+  padding: 0 18px 0 24px;
+  background: var(--team);
+  color: var(--team-ink);
+  animation: unfold 360ms var(--out) both;
+}
+.head b { font-family: var(--ov-head); font-weight: var(--ov-head-weight); font-size: calc(36px * var(--fit, 1) * var(--ov-head-size, 1)); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; animation: reveal 460ms var(--out) 140ms both; }
+.head img { flex: none; max-width: 110px; height: 30px; object-fit: contain; animation: appear 300ms linear 320ms both; }
+.notice[data-tone='amarilla'] .head { background: var(--yellow); color: #14120a; }
+.notice[data-tone='roja'] .head { background: var(--red); color: #fff; }
+
+.main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 136px;
+  overflow: hidden;
+  background: linear-gradient(100deg, var(--panel-2), transparent 70%), var(--panel);
+  color: var(--ink);
+  animation: unfold 460ms var(--out) 160ms both;
+}
+.ghost { position: absolute; right: -24px; top: -42px; width: 220px; height: 220px; object-fit: contain; opacity: 0.1; }
+.face { position: relative; flex: none; align-self: flex-end; display: flex; align-items: center; justify-content: center; width: 148px; height: 136px; animation: lift 560ms var(--out) 420ms both; }
+.face b { font-family: var(--ov-score); font-weight: var(--ov-score-weight); font-size: calc(96px * var(--ov-score-size, 1)); }
+.face img { width: 104px; height: 104px; object-fit: contain; }
+.face[data-photo] { align-items: flex-end; }
+.face[data-photo] img { width: 136px; height: 130px; object-fit: cover; object-position: 50% 0; }
+.who { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-right: 22px; animation: slide 480ms var(--out) 500ms both; }
+.who b { font-family: var(--ov-head); font-weight: var(--ov-head-weight); font-size: calc(50px * var(--fit, 1) * var(--ov-head-size, 1)); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
+.who > span { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.who em { font-size: calc(27px * var(--fit, 1)); color: var(--dim); white-space: nowrap; }
+.mini { flex: none; width: 32px; height: 32px; object-fit: contain; font-size: 24px !important; }
+
+.strip { position: relative; height: 92px; overflow: hidden; background: var(--strip); color: var(--strip-ink); animation: unfold 400ms var(--out) 620ms both; }
+.fact { position: absolute; top: 0; left: 0; display: flex; align-items: center; width: 100%; height: 100%; }
+.lead { flex: none; display: flex; align-items: center; justify-content: center; width: 148px; animation: drop 460ms var(--out) 820ms both; }
+.lead b { font-family: var(--ov-score); font-weight: var(--ov-score-weight); font-size: calc(74px * var(--fit, 1) * var(--ov-score-size, 1)); }
+.lead img { width: 74px; height: 74px; object-fit: contain; }
+.lead svg { width: 62px; height: 62px; }
+.card { width: 38px; height: 54px; border-radius: 4px; background: var(--yellow); transform: rotate(8deg); }
+.card[data-tone='roja'] { background: var(--red); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 20px; animation: slide 460ms var(--out) 900ms both; }
+.text b { font-family: var(--ov-head); font-weight: var(--ov-head-weight); font-size: calc(42px * var(--fit, 1) * var(--ov-head-size, 1)); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
+.text span { font-size: calc(24px * var(--fit, 1)); color: var(--strip-dim); white-space: nowrap; }
+
+/* Los datos que siguen entran sin esperar el despliegue. */
+.fact[data-state='sigue'] .lead { animation-delay: 120ms; }
+.fact[data-state='sigue'] .text { animation-delay: 190ms; }
+.fact[data-state='sale'] .lead, .fact[data-state='sale'] .text { animation: sink 240ms var(--in) both; }
+
+/* Se pliega en el orden contrario. */
+.anchor[data-leaving] .strip { animation: fold 200ms var(--in) both; }
+.anchor[data-leaving] .main { animation: fold 200ms var(--in) 120ms both; }
+.anchor[data-leaving] .head { animation: fold 160ms var(--in) 270ms both; }
+
+@keyframes unfold { from { clip-path: var(--from); } to { clip-path: var(--to); } }
+@keyframes fold { from { clip-path: var(--to); } to { clip-path: var(--from); } }
+@keyframes reveal { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lift { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes drop { from { transform: translateY(-110%); } to { transform: none; } }
+@keyframes sink { from { transform: none; opacity: 1; } to { transform: translateY(70%); opacity: 0; } }
+@keyframes slide { from { transform: translateX(-34px); opacity: 0; } to { transform: none; opacity: 1; } }

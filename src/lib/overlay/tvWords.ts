@@ -25,6 +25,8 @@ const EN: Record<string, string> = {
   // zócalos
   'Decisión': 'Decision', 'Árbitro de video': 'Video referee', 'Try convalidado': 'Try awarded', 'No hay try': 'No try', 'Revisando la jugada': 'Checking the play',
   Cambio: 'Substitution', 'Figura del partido': 'Player of the match',
+  // avisos desde el marcador
+  'Así va el partido': 'Current score', 'En el partido': 'In this match', 'En el torneo': 'This tournament', 'Del equipo en el partido': 'Team total this match', Drops: 'Drop goals', Aviso: 'News',
   // estadísticas y anotadores
   Goles: 'Goals', Conversiones: 'Conversions', Penales: 'Penalties', Amarillas: 'Yellow cards', Rojas: 'Red cards', Dobles: '2-pointers', Triples: '3-pointers',
   Libres: 'Free throws', 'Posesión': 'Possession', Territorio: 'Territory',

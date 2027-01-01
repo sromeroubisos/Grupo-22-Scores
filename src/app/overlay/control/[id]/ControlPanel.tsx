@@ -383,7 +383,7 @@ export default function ControlPanel({ id, embedded = false, initialKey = '', tv
         ? <HeadlinePanel state={state as ManualHeadlineState} offset={offset} patchNow={patchNow} />
         : kind === 'sponsors'
           ? <SponsorsPanel state={state as ManualSponsorsState} patchNow={patchNow} uploadLogo={uploadLogo} />
-          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} send={send} tv={showsTv} />}
+          : <ScorePanel state={state as ManualScoreState} offset={offset} patchNow={patchNow} send={send} uploadLogo={uploadLogo} tv={showsTv} />}
     </main>
   );
 }
@@ -397,8 +397,10 @@ function ScorePanel({
   offset,
   patchNow,
   send,
+  uploadLogo,
   tv,
 }: {
+  uploadLogo: (file: Blob, name: string) => Promise<UploadedLogo>;
   tv: boolean;
   state: ManualScoreState;
   offset: number;
@@ -471,6 +473,7 @@ function ScorePanel({
         <TvPanel
           state={state}
           serverNow={now + offset}
+          uploadImage={uploadLogo}
           onAir={(action) => void send({ tv: action })}
           onAuto={(auto) => patchNow({ tv: { auto } })}
           onTournament={(tournament) => patchNow({ tv: { tournament } })}

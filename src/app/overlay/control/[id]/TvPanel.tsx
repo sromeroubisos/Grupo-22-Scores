@@ -1,11 +1,15 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- la foto y el escudo de un aviso, recién subidos. */
+
 import { useEffect, useId, useState } from 'react';
 import { SCORING, type ManualScoreState } from '@/lib/overlay/manualOverlay';
 import { announcedTitle } from '@/lib/overlay/matchOverlayModel';
 import { MAX_STEPS, STEP_SCENES, TV_CARDS, TV_SEQUENCES, readSteps, stepsSeconds, type TvStep } from '@/lib/overlay/tvSequence';
 import { countdownView, liveScene, sceneDef, type TvAuto, type TvScene, type TvSceneId } from '@/lib/overlay/tvShow';
-import { TournamentPicker } from '../../_builder/Pickers';
+import { MAX_FACTS, NOTICE_ICONS, noticeSeconds, type NoticeFact, type NoticeIcon } from '@/lib/overlay/tvNotice';
+import { ClubPicker, TournamentPicker } from '../../_builder/Pickers';
+import { shrinkIfHuge } from './SponsorsPanel';
 import base from './control.module.css';
 import styles from './tvPanel.module.css';
 
@@ -32,9 +36,10 @@ const AUTO: Array<{ key: keyof TvAuto; label: string; hint: string }> = [
   { key: 'otros', label: 'Otros partidos', hint: 'Avisa cuando suma alguien en otro partido de la fecha.' },
 ];
 
-export default function TvPanel({ state, serverNow, onAir, onAuto, onTournament }: {
+export default function TvPanel({ state, serverNow, uploadImage, onAir, onAuto, onTournament }: {
   state: ManualScoreState;
   serverNow: number;
+  uploadImage: (file: Blob, name: string) => Promise<{ url: string }>;
   onAir: (action: 'stop' | { air: AirFields & { id: TvSceneId } }) => void;
   onAuto: (auto: Partial<TvAuto>) => void;
   onTournament: (tournament: { id: string; name: string } | null) => void;
@@ -85,6 +90,7 @@ export default function TvPanel({ state, serverNow, onAir, onAuto, onTournament 
       <BurstDesk state={state} air={air} />
       <TmoDesk state={state} live={live?.id === 'tmo' ? live : null} air={air} />
       <PlayerDesk state={state} air={air} />
+      <NoticeDesk state={state} live={live?.id === 'aviso' ? live : null} air={air} stop={() => onAir('stop')} uploadImage={uploadImage} />
       <TextDesk air={air} />
 
       <div className={styles.group}>
@@ -190,6 +196,102 @@ function PlayerDesk({ state, air }: { state: ManualScoreState; air: Air }) {
         <button type="button" disabled={!ready} title={why} onClick={() => send('jugador')}><b>Mandar figura</b></button>
       </div>
       {ready ? null : <p className={base.muted}>Escribí el jugador para mandarlo.</p>}
+    </div>
+  );
+}
+
+const EMPTY_FACT: NoticeFact = { icon: 'estrella', logo: null, value: '', title: '', detail: '' };
+const NOTICE_HEADERS = ['Debut', 'Partido 100', 'Nuevo récord', 'Vuelve a jugar', 'Lesión', 'Último partido', 'Nuevo club', 'Se va del club'];
+
+/** El aviso que se despliega desde el marcador: foto, nombre y hasta tres datos que van pasando. */
+function NoticeDesk({ state, live, air, stop, uploadImage }: { state: ManualScoreState; live: TvScene | null; air: Air; stop: () => void; uploadImage: (file: Blob, name: string) => Promise<{ url: string }> }) {
+  const list = useId();
+  const headers = useId();
+  const [side, setSide] = useState<Side>('home');
+  const [header, setHeader] = useState('');
+  const [player, setPlayer] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [facts, setFacts] = useState<NoticeFact[]>([EMPTY_FACT]);
+  const [stay, setStay] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const filled = facts.filter((fact) => fact.title.trim());
+  const missing = !header.trim() ? 'Escribí el título para mandarlo' : !player.trim() ? 'Escribí el jugador para mandarlo' : busy ? 'Subiendo la foto' : null;
+  const change = (index: number, patch: Partial<NoticeFact>) => setFacts((all) => all.map((fact, at) => (at === index ? { ...fact, ...patch } : fact)));
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      setPhoto((await uploadImage(await shrinkIfHuge(file), file.name)).url);
+    } catch (error: unknown) {
+      setProblem(error instanceof Error ? error.message : 'No se pudo subir la foto.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={styles.group}>
+      <h3>Aviso desde el marcador</h3>
+      <p className={base.muted}>Se despliega pegado al marcador y los datos van pasando solos.</p>
+      <SideSegment state={state} value={side} onChange={setSide} optional />
+      <datalist id={list}>{(side ? state[side].players : []).map((name) => <option key={name} value={name} />)}</datalist>
+      <datalist id={headers}>{NOTICE_HEADERS.map((name) => <option key={name} value={name} />)}</datalist>
+      <div className={base.pair}>
+        <label className={base.field}><span>Título</span><input list={headers} value={header} maxLength={40} placeholder="Ej. Partido 100" onChange={(event) => setHeader(event.target.value)} /></label>
+        <label className={base.field}><span>Jugador</span><input list={list} value={player} maxLength={60} placeholder="10 Simón Herrera" onChange={(event) => setPlayer(event.target.value)} /></label>
+      </div>
+      {photo ? (
+        <div className={styles.photo}>
+          <img src={photo} alt="Foto del jugador" loading="lazy" />
+          <button type="button" onClick={() => setPhoto(null)}>Quitar foto</button>
+        </div>
+      ) : (
+        <label className={base.field}>
+          <span>Foto (opcional; mejor sin fondo). Sin foto sale el número</span>
+          <input className={styles.file} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => void upload(event.target.files?.[0])} />
+        </label>
+      )}
+      {problem ? <p className={base.muted} role="alert">{problem}</p> : null}
+      {facts.map((fact, index) => (
+        <fieldset key={index} className={styles.fact}>
+          <legend>Dato {index + 1}</legend>
+          <div className={base.pair}>
+            <label className={base.field}><span>Texto</span><input value={fact.title} maxLength={40} placeholder="Ej. Partidos" onChange={(event) => change(index, { title: event.target.value })} /></label>
+            <label className={base.field}><span>Debajo</span><input value={fact.detail} maxLength={50} placeholder="Ej. En el club" onChange={(event) => change(index, { detail: event.target.value })} /></label>
+          </div>
+          {fact.logo ? (
+            <div className={styles.photo}>
+              <img src={fact.logo} alt="Escudo elegido" loading="lazy" />
+              <button type="button" onClick={() => change(index, { logo: null })}>Quitar escudo</button>
+            </div>
+          ) : (
+            <>
+              <div className={base.pair}>
+                <label className={base.field}><span>Número grande</span><input value={fact.value} maxLength={5} placeholder="100" onChange={(event) => change(index, { value: event.target.value })} /></label>
+                <label className={base.field}>
+                  <span>O un ícono</span>
+                  <select value={fact.icon} disabled={Boolean(fact.value.trim())} title={fact.value.trim() ? 'Con un número, el ícono no sale.' : undefined} onChange={(event) => change(index, { icon: event.target.value as NoticeIcon })}>
+                    {NOTICE_ICONS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className={base.muted}>O el escudo de un club:</p>
+              <ClubPicker label="O el escudo de un club de G22" onPick={(club) => change(index, { logo: club.logo, title: fact.title || club.name })} />
+            </>
+          )}
+          {facts.length > 1 ? <button type="button" onClick={() => setFacts((all) => all.filter((_, at) => at !== index))}>Quitar dato {index + 1}</button> : null}
+        </fieldset>
+      ))}
+      <button type="button" disabled={facts.length >= MAX_FACTS} onClick={() => setFacts((all) => [...all, EMPTY_FACT])}>{facts.length >= MAX_FACTS ? `Hasta ${MAX_FACTS} datos` : 'Sumar otro dato'}</button>
+      <label className={styles.auto}>
+        <input type="checkbox" checked={stay} onChange={(event) => setStay(event.target.checked)} />
+        <span><b>Dejarlo hasta que lo saque</b><small>Si no, se va solo a los {noticeSeconds(filled.length)} segundos.</small></span>
+      </label>
+      <div className={styles.scenes}>
+        <button type="button" disabled={Boolean(missing)} onClick={() => air('aviso', { team: side, kicker: header.trim(), title: player.trim(), photo, facts: filled, ...(stay ? { seconds: 0 } : null) })}><b>{missing ?? 'Mandar aviso'}</b></button>
+        {live ? <button type="button" onClick={stop}><b>Sacar aviso</b></button> : null}
+      </div>
     </div>
   );
 }
