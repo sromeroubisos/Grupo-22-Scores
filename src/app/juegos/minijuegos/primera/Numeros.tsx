@@ -18,7 +18,7 @@ export const Solapas = ({ value, onChange, gestion }: { /** Con la parte de lo q
 /** Lo que hizo uno del plantel en la cancha: este año y desde que está en el club. Lo que nunca hizo no ocupa un renglón. */
 export function Numeros({ c, id }: { c: Career; id: string }) {
     const b = c.files[id], year = leer(b?.yr), all = leer(b?.st), L = ROTULO[c.sport];
-    if (!all) return <p className={s.note}>Todavía no tiene números. Se suman en los partidos que jugás: los simulados no cuentan.</p>;
+    if (!all) return <><Puntajes l={b?.ul} /><p className={s.note}>Todavía no tiene números. Se suman en los partidos que jugás: los simulados no cuentan.</p></>;
     // En su primer año los dos números dirían lo mismo.
     const hoy = year ?? all, dos = !!year && year.n !== all.n, casillas: [string, string, string][] = [['Partidos', miles(hoy.n), miles(all.n)], ...(all.tiros > 0 ? [['A los palos', punteria(hoy) || '–', punteria(all) || '–'] as [string, string, string]] : []), ...DATOS.filter((k) => all[k] > 0 && k !== 'palos' && k !== 'tiros').map((k): [string, string, string] => [L[k], miles(hoy[k]), miles(all[k])])];
     return <><Puntajes l={b?.ul} /><h4 className={n.cuando}>{year ? 'Este año' : 'En el club'}<small>Los partidos simulados no suman.</small></h4>

@@ -263,6 +263,24 @@ Universidade de Vigo>Vigo; Os Ingleses>Ferrol; Bera Bera>San Sebastián; Uribeal
 Universitario Sevilla>Sevilla; Turia>Valencia; Olímpico de Pozuelo>Pozuelo; Pozuelo>Pozuelo=
 
 [fr ffr fr]
+Aulnay-sous-Bois>Aulnay-sous-Bois; Paris XO>París; Lille Iris>Lille; Cergy-Pontoise>Cergy-Pontoise; Boulogne-Billancourt>Boulogne-Billancourt; Arras>Arras; Dunkerque>Dunkerque; Yvetot>Yvetot
+Bernay>Bernay; Gretz Tournan Ozoir>Gretz-Armainvilliers; Metz>Metz; Pontault-Combault>Pontault-Combault; Sucy-en-Brie>Sucy-en-Brie; Haguenau>Haguenau; Nancy>Nancy; Épernay>Épernay
+Melun>Melun; Pont-à-Mousson>Pont-à-Mousson; Dole>Dole; Beaune>Beaune; Pontarlier>Pontarlier; Bellegarde-sur-Valserine>Bellegarde-sur-Valserine; Montceau-les-Mines>Montceau-les-Mines; Viriat>Viriat
+Louhans>Louhans; Montchanin>Montchanin; Ampuis>Ampuis; Beaurepaire>Beaurepaire; Aix-les-Bains>Aix-les-Bains; Saint-Marcel-Bel-Accueil>Saint-Marcel-Bel-Accueil; Belleville-en-Beaujolais>Belleville-en-Beaujolais; Tarare>Tarare
+Le Puy-en-Velay>Le Puy-en-Velay; La Motte-Servolex>La Motte-Servolex; Châteauneuf-sur-Isère>Châteauneuf-sur-Isère; Véore>Portes-lès-Valence; Guilherand-Granges>Guilherand-Granges; Tournon Tain>Tournon-sur-Rhône; Le Teil>Le Teil; Seyssins>Seyssins
+Vaulnaveys Vizille>Vizille; Tullins>Tullins; Renage Rives>Rives; Valréas>Valréas; Draguignan>Draguignan; Saint-Saturnin-lès-Avignon>Saint-Saturnin-lès-Avignon; Jacou>Jacou; Marseille RM>Marsella
+Salon>Salon-de-Provence; Bédarieux>Bédarieux; Vallée du Gapeau>Solliès-Pont; Digne-les-Bains>Digne-les-Bains; Lucciana>Lucciana; Vendres Lespignan>Lespignan; Pechbonnieu>Pechbonnieu; Argelès-sur-Mer>Argelès-sur-Mer
+Rivesaltes>Rivesaltes; Elne>Elne; Sète>Sète; Saint-Juéry>Saint-Juéry; Olonzac>Olonzac; Pouyastruc>Pouyastruc; Magnoac>Castelnau-Magnoac; La Salvetat-Saint-Gilles>La Salvetat-Saint-Gilles
+Tournefeuille>Tournefeuille; Tarascon>Tarascon-sur-Ariège; Astarac Bigorre>Trie-sur-Baïse; Vic-en-Bigorre>Vic-en-Bigorre; L'Isle-en-Dodon>L'Isle-en-Dodon; Cazères>Cazères; Bizanos>Bizanos; Hendaye>Hendaye
+Barcus Menditte>Barcus; Laruns>Laruns; Saint-Palais>Saint-Palais; Bayonne AS>Bayona; Arudy>Arudy; Josbaig>Géronce; Saint-Paul-lès-Dax>Saint-Paul-lès-Dax; Aire-sur-l'Adour>Aire-sur-l'Adour
+Léon>Léon; Capbreton Hossegor>Capbreton; Hagetmau>Hagetmau; Nogaro>Nogaro; Saint-Sever>Saint-Sever; Mimizan>Mimizan; Vic-Fezensac>Vic-Fezensac; Montech>Montech
+Nérac>Nérac; Pont-du-Casse>Pont-du-Casse; Léognan>Léognan; Moissac>Moissac; Gradignan>Gradignan; Bon-Encontre>Bon-Encontre; Pessac>Pessac; Fumel>Fumel
+Saint-Céré>Saint-Céré; Argentat>Argentat; Saint-Cernin>Saint-Cernin; Bretenoux Biars Vayrac>Biars-sur-Cère; Juillac Objat>Objat; Le Bugue>Le Bugue; Saint-Flour>Saint-Flour; Saint-Astier>Saint-Astier
+Lalinde>Lalinde; Mussidan>Mussidan; Commentry>Commentry; Isle>Isle; Issoudun>Issoudun; Guéret>Guéret; CUC Aubière>Aubière; Orléans-La Source>Orleans
+Montluçon>Montluçon; Sancerre>Sancerre; Les Ancizes-Comps>Les Ancizes-Comps; Pithiviers>Pithiviers; Niort>Niort; Rochefort>Rochefort; Poitiers>Poitiers; Puilboreau>Puilboreau
+Blaye>Blaye; Saintes>Saintes; Parthenay>Parthenay; Chinon>Chinon; Sainte-Foy-la-Grande>Sainte-Foy-la-Grande; Auray>Auray; Quimper>Quimper; Saint-Nazaire>Saint-Nazaire
+Plouzané>Plouzané; La Chapelle-sur-Erdre>La Chapelle-sur-Erdre; Saint-Sébastien-sur-Loire>Saint-Sébastien-sur-Loire; Lorient>Lorient; Trignac>Trignac; Clisson>Clisson; Concarneau>Concarneau; Angers>Angers
+Clamart>Clamart; Massif Central>París; Brétigny>Brétigny-sur-Orge; Gif-sur-Yvette>Gif-sur-Yvette; Le Mans>Le Mans; Vendôme>Vendôme
 Paris UC>París; Auxerre>Auxerre; Bourges>Bourges; Nantua>Nantua; Riom>Riom; Ris-Orangis>Ris-Orangis; Antony>Antony; Clermont Cournon>Cournon-d'Auvergne
 Chalon>Chalon-sur-Saône; Vincennes>Vincennes; Le Creusot>Le Creusot; Bagneux>Bagneux; Bièvre Saint-Geoirs>Saint-Étienne-de-Saint-Geoirs; Voiron>Voiron; Saint-Jean-de-Bournay>Saint-Jean-de-Bournay; Saint-Priest>Saint-Priest
 Lons>Lons-le-Saunier; Saint-Claude>Saint-Claude; Andrézieux-Bouthéon>Andrézieux-Bouthéon; Rillieux>Rillieux-la-Pape; Villefranche-sur-Saône>Villefranche-sur-Saône; La Dombes>Villars-les-Dombes; Saint-Savin>Saint-Savin; Vallons de la Tour>La Tour-du-Pin
@@ -426,6 +444,17 @@ Hillhead Jordanhill>Jordanhill; Cartha Queens Park>Pollok; Ardrossan Academicals
 Grangemouth Stags>Grangemouth; Mackie>Stonehaven; Howe Crusaders>Cupar; Panmure>Broughty Ferry; Boroughmuir>Meggetland; Edinburgh Northern>Edinburgh; Hawick>Hawick=
 
 [wa en solo]
+Caerleon>Caerleon; Chepstow>Chepstow; Deri>Deri; Fleur de Lys>Fleur-de-lis; Garndiffaith>Garndiffaith; Machen>Machen; New Panteg>Griffithstown; RTB (Ebbw Vale)>Ebbw Vale
+Whiteheads>Newport; Cilfynydd>Cilfynydd; Dinas Powys>Dinas Powys; Fairwater>Cardiff; Ferndale>Ferndale; Llantwit Major>Llantwit Major; Penygraig>Penygraig; Pontyclun>Pontyclun
+Rhiwbina>Cardiff; Taffs Well>Taffs Well; Tylorstown>Tylorstown; Birchgrove>Birchgrove; Bryncethin>Bryncethin; Maesteg>Maesteg Red=; Maesteg Celtic>Maesteg; Resolven>Resolven
+Rhigos>Hirwaun; Seven Sisters>Seven Sisters; Tonmawr>Tonmawr; Tonna>Tonna; Amman United>Betws; Cardigan>Cardigan; Llandeilo>Llandeilo; Llangadog>Llangadog
+Milford Haven>Milford Haven; Neyland>Neyland; Pontyberem>Pontyberem; Trimsaran>Trimsaran; Tumble>Tumble; Bedwellty>Bedwellty; Blackwood Stars>Blackwood; Crickhowell>Crickhowell
+Crumlin>Crumlin; Llanhilleth>Llanhilleth; Oakdale>Oakdale; Pontllanfraith>Pontllanfraith; Risca>Risca; Tredegar Ironsides>Tredegar; Canton>Cardiff; Gilfach Goch>Gilfach Goch
+Ogmore Vale>Ogmore Vale; Old Illtydians>Cardiff; Pontycymer>Pontycymer; Tonyrefail>Tonyrefail; Treharris>Treharris; Ynysowen>Aberfan; Baglan>Baglan; Banwen>Banwen
+Briton Ferry>Briton Ferry; Cefn Cribbwr>Cefn Cribbwr; Crynant>Crynant; Cwmgors>Cwmgors; Cwmgwrach>Cwmgwrach; Nantymoel>Nantymoel; Penlan>Swansea; Pontardawe>Pontardawe
+Llangwm>Llangwm; Llanybydder>Llanybydder; Pembroke Dock Harlequins>Pembroke Dock; Pembroke>Pembroke; St David’s>St David’s; Betws>Betws; Bynea>Bynea; Cefneithin>Cefneithin
+Fall Bay>Rhossili; Furnace United>Llanelli; Llandybie>Llandybie; Pantyffynon>Pantyffynon; Penybanc>Penybanc; Pontyates>Pontyates; Tregaron>Tregaron; Abergele>Abergele
+Bangor>Bangor Green=; Bro Ffestiniog>Blaenau Ffestiniog; Colwyn Bay>Colwyn Bay; Dolgellau>Dolgellau; Machynlleth>Machynlleth; Rhyl>Rhyl; Welshpool>Welshpool
 Bala>Bala; Bethesda>Bethesda; Caernarfon>Caernarfon; Ruthin>Ruthin; COBRA>Meifod; Llandudno>Llandudno; Llangefni>Llangefni; Mold>Mold
 Nant Conwy>Trefriw; Newtown>Newtown; Pwllheli>Pwllheli; Wrexham>Wrexham; Abergavenny>Abergavenny; Caldicot>Caldicot; Croesyceiliog>Croesyceiliog; Gwernyfed>Talgarth
 Nantyglo>Nantyglo; Newport Saracens>Newport; Pill Harriers>Pillgwenlly; Pontypool United>Pontypool; Usk>Usk; Barry>Barry; Cardiff Quins>Cardiff; Cowbridge>Cowbridge

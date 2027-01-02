@@ -10,11 +10,12 @@ import { ligaConContrato } from '../data/profesional.ts';
 import { mediaDe, redondo } from '../data/sueldos.ts';
 import { landOf } from '../data/regions.ts';
 import { isAmateur } from '../data/scale.ts';
+import { soundSal, sueldoEn, topeAnual, type Sal } from './salarios.ts';
 
 /** Uno que pasó a una liga mejor. `v`: hasta dónde puede llegar. */
 export interface Salto { n: string; pos: Pos; age: number; v: number; de: string; a: string }
-export interface Rk { /** Cuánto cambió cada liga desde el principio. */ d: Record<string, number>; /** En qué puesto estaba el año anterior. */ p: Record<string, number>; /** Cuántos se fueron de cada una en el último año. */ s: Record<string, number>; /** Los más destacados de esos. */ l: Salto[] }
-export interface Puesto { id: string; name: string; zone: string; pts: number; pos: number; /** Puestos que subió. */ sube: number; pro: boolean; /** Lo que cobra un titular por partido, en créditos. */ sueldo: number; /** Lo que cobra por mes en promedio, en dólares. */ mes: number; /** Cuántos jugadores se le fueron. */ salen: number }
+export interface Rk { /** Cuánto cambió cada liga desde el principio. */ d: Record<string, number>; /** En qué puesto estaba el año anterior. */ p: Record<string, number>; /** Cuántos se fueron de cada una en el último año. */ s: Record<string, number>; /** Los más destacados de esos. */ l: Salto[]; /** Cómo vienen los sueldos, los patrocinadores y el tope de cada una. */ sal?: Sal }
+export interface Puesto { id: string; name: string; zone: string; pts: number; pos: number; /** Puestos que subió. */ sube: number; pro: boolean; /** Lo que cobra un titular por partido, en créditos. */ sueldo: number; /** Lo que cobra por mes en promedio, en dólares. */ mes: number; /** Lo que puede gastar un club por año, en dólares. */ tope?: number; /** Cuántos jugadores se le fueron. */ salen: number }
 
 /** Las que pesan más de lo que dice el nivel de sus clubes: por los contratos que pagan y los seleccionados que tienen. */
 const PESO: Record<string, number> = { top14: 92, prem: 88.2, prod2: 88, urc: 87.8, 'super-rugby': 87.6, 'jpn-d1': 85, 'nz-npc': 79, 'en-challenger-union': 77, 'currie-premier': 76, sra: 75, 'us-mlr': 72 };
@@ -58,7 +59,7 @@ export const cantera = (d: number) => clamp(Math.round(d / 2), -2, 5);
 export function ranking(sport: Sport, gender: Gender, rk: Rk | undefined, titulares: number): Puesto[] {
     return enRanking(sport, gender).map((l) => {
         const pts = puntos(sport, rk, l), pro = ligaConContrato(sport, l.id, l.clubs), abajo = l.up ? 1 : 0;
-        return { id: l.id, name: l.name, zone: l.zone, pts, pro, pos: 0, sube: 0, salen: rk?.s[l.id] ?? 0, mes: pro ? redondo((mediaDe(l.id, baseDe(sport, l)) * plataDe(pts, true)) / plataDe(baseDe(sport, l), true) / 12) : 0, sueldo: pro ? Math.round(((80 + (6 - abajo) * 40) * 4.5 * plataDe(pts, true)) / titulares) / 10 : 0 };
+        return { id: l.id, name: l.name, zone: l.zone, pts, pro, pos: 0, sube: 0, salen: rk?.s[l.id] ?? 0, mes: pro ? redondo((mediaDe(l.id, baseDe(sport, l)) * plataDe(pts, true) * sueldoEn(rk, l.id)) / plataDe(baseDe(sport, l), true) / 12) : 0, ...(pro ? { tope: topeAnual(mediaDe(l.id, baseDe(sport, l)), titulares, rk, l.id) } : {}), sueldo: pro ? Math.round(((80 + (6 - abajo) * 40) * 4.5 * plataDe(pts, true)) / titulares) / 10 : 0 };
     }).sort((a, b) => b.pts - a.pts || a.id.localeCompare(b.id)).map((q, i) => ({ ...q, pos: i + 1, sube: rk?.p[q.id] ? rk.p[q.id] - (i + 1) : 0 }));
 }
 /** A qué liga pasa uno que sale de `de`: a una profesional mejor, y casi nunca a una que le queda lejísimos. */
@@ -105,5 +106,5 @@ export const esLocal = (sport: Sport, l: League) => l.clubs.some((id) => isAmate
 
 const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi, txt = (v: unknown) => typeof v === 'string' && v.length < 80, obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 /** Si viene bien en una copia de seguridad. */
-export const soundRk = (r: unknown): boolean => r === undefined || (obj(r) && obj(r.d) && obj(r.p) && obj(r.s) && [[r.d, CAE, MEJORA], [r.p, 1, 999], [r.s, 0, 99]].every(([q, lo, hi]) => { const v = Object.values(q as Record<string, unknown>); return v.length < 900 && v.every((x) => num(x, lo as number, hi as number)); })
+export const soundRk = (r: unknown): boolean => r === undefined || (obj(r) && soundSal(r.sal) && obj(r.d) && obj(r.p) && obj(r.s) && [[r.d, CAE, MEJORA], [r.p, 1, 999], [r.s, 0, 99]].every(([q, lo, hi]) => { const v = Object.values(q as Record<string, unknown>); return v.length < 900 && v.every((x) => num(x, lo as number, hi as number)); })
     && Array.isArray(r.l) && r.l.length <= SALTOS && r.l.every((s) => obj(s) && [s.n, s.pos, s.de, s.a].every(txt) && num(s.age, 15, 45) && num(s.v, 1, 99)));

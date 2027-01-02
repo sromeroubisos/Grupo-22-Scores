@@ -1,7 +1,6 @@
 /*
  * El clima de cada jugador: cómo viene en los últimos tres partidos comparado con cómo venía antes. De cada partido queda
- * un puntaje (ver `notas.ts`). Cuenta solo lo que se juega: de un partido simulado se sabe
- * el resultado y nada más, y un puntaje inventado ensuciaría el de verdad. Informa: no cambia lo que rinde nadie. Puro.
+ * un puntaje (ver `notas.ts`), jugado o simulado (`simuladas.ts`). Informa: no cambia lo que rinde nadie. Puro.
  */
 /** Cuántos puntajes se guardan, cuántos son «los últimos» y cuántos hacen falta antes para comparar. */
 export const GUARDA = 10, ULTIMOS = 3, ANTES = 2;

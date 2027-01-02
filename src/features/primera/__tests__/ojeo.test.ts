@@ -31,10 +31,10 @@ test('a mitad de año la copa va por la mitad y lo jugado no cambia después', (
 test('el Mundial de selecciones se juega cada cuatro años', () => {
     for (const [s, g] of [['rugby', 'm'], ['rugby', 'f'], ['hockey', 'f']] as const) { const on = Array.from({ length: 12 }, (_, i) => copasDe(year(s, g, i + 1)).some((t) => t.name === 'Mundial de selecciones')); assert.equal(on.filter(Boolean).length, 3); on.forEach((v, i) => assert.equal(v, !mundialIn(s, g, i + 1))); }
 });
-test('cada torneo aparece en un solo lugar y no se pierde ninguno', () => {
+test('cada torneo aparece en un solo lugar, salvo los de tu pirámide, que también están en su país', () => {
     for (const c of [go(real(), 5), go(mine(), 5), go(mine('hockey', 'f'), 5)]) {
         const l = [...others(c), ...copasDe(yearOf(c))], q = lugares(c.sport, c.gender, c.season, l), got = q.flatMap((x) => x.parts.flatMap((p) => p.l.map((t) => t.id)));
-        assert.deepEqual(got.slice().sort(), l.map((t) => t.id).sort()); assert.equal(q[0].id, 'tuya'); assert.equal(new Set(q.map((x) => x.id)).size, q.length);
+        assert.deepEqual([...new Set(got)].sort(), l.map((t) => t.id).sort()); const dos = got.filter((id, i) => got.indexOf(id) !== i); assert.ok(dos.every((id) => l.some((t) => t.id === id && t.group === 'tuya'))); assert.equal(dos.length > 0, !!c.real); assert.equal(q[0].id, 'tuya'); assert.equal(new Set(q.map((x) => x.id)).size, q.length);
         for (const x of q) assert.ok(x.off || x.kind === 'tuya' || x.parts.length, x.name);
         assert.ok(!q.find((x) => x.id === 'internacional')?.parts.some((p) => p.l.some((t) => /^Mundial/.test(t.name) && !t.juv)));
     }

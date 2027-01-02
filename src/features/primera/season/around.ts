@@ -3,7 +3,7 @@
  * de la semilla de la temporada, partido por partido, así que la misma fecha da siempre lo mismo. Puro.
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
-import { LEAGUES, type CupForm, type Fmt, type KoForm } from '../data/leagues.ts';
+import { LEAGUES, type CupForm, type Fmt, type KoForm, type RealLeague } from '../data/leagues.ts';
 import type { Conf } from '../data/eras.ts';
 import { emptyBracket, type Stage } from './bracket.ts';
 import { isInner, landZone } from '../data/within.ts';
@@ -129,6 +129,13 @@ export function elsewhere(sport: Sport, gender: Gender, mine: string[]) {
     // Una liga armada con clubes que ya juegan en otra es otro formato: no se suma al mundo de las demás carreras.
     const real = new Set(LEAGUES[sport].filter((l) => !l.own).flatMap((l) => l.clubs)), home = new Set(LEAGUES[sport].filter((l) => mine.includes(l.id)).map((l) => landZone(l.zone)));
     return LEAGUES[sport].filter((l) => !l.up && l.gender === gender && !mine.includes(l.id) && !(l.own && l.clubs.some((id) => real.has(id))) && (!isInner(l.zone) || home.has(landZone(l.zone))));
+}
+/** Las divisiones de abajo de esas ligas, cada una después de la que tiene arriba. */
+export function debajo(sport: Sport, arriba: readonly { id: string }[]) {
+    const kids = new Map<string, RealLeague[]>(); for (const l of LEAGUES[sport]) if (l.up && !l.own) kids.set(l.up, [...(kids.get(l.up) ?? []), l]);
+    const out: RealLeague[] = [], van = new Set(arriba.map((l) => l.id)); let fila = arriba.map((l) => l.id);
+    for (let n = 0; n < 12 && fila.length; n++) { const sigue = fila.flatMap((id) => kids.get(id) ?? []).filter((l) => !van.has(l.id)).sort((a, b) => a.zone.localeCompare(b.zone, 'es') || a.name.localeCompare(b.name, 'es', { numeric: true }) || a.id.localeCompare(b.id)); sigue.forEach((l) => van.add(l.id)); out.push(...sigue); fila = sigue.map((l) => l.id); }
+    return out;
 }
 /** Cuántos bajan de una liga que no es de la pirámide propia. */
 export const relegated = (sport: Sport, id: string, n: number) => Math.min(Math.max(1, Math.floor(n / 4)), LEAGUES[sport].filter((l) => l.up === id).reduce((v, l) => v + l.swap + (l.ac ?? 0), 0));

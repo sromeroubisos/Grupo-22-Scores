@@ -3498,3 +3498,286 @@ C|co-carboneros|Carboneros|CAR|#111111|#f2c200|#111111|liso
 C|co-cerberos-de-los-patios|Cerberos de Los Patios|CLP|#c8102e|#111111|#111111|aros
 C|co-cobras|Cobras|COB|#0f7a3d|#111111|#111111|liso
 C|co-legendarios-de-cucuta|Legendarios de Cúcuta|LGC|#1f56b8|#f4f4f4|#f4f4f4|aros
+
+# -------------------- inferiores de Francia y Gales
+
+L|fr-federal-3-1|Fédérale 3 Zona 1|Francia|fr-federal-2-8|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-aulnay-sous-bois|Aulnay-sous-Bois|AUL|#14234a|#c8102e|#14234a|aros
+C|fr-paris-xo|Paris XO|PAR|#6cb6e8|#14234a|#14234a|liso
+C|fr-lille-iris|Lille Iris|LIL|#6cb6e8|#14234a|#14234a|liso
+C|fr-cergy-pontoise|Cergy-Pontoise|CER|#0b6b3a|#111111|#111111|aros
+C|fr-boulogne-billancourt|Boulogne-Billancourt|BOU|#0b6b3a|#111111|#111111|aros
+C|fr-arras|Arras|ARR|#111111|#f4f4f4|#111111|banda
+C|fr-dunkerque|Dunkerque|DUN|#c8102e|#111111|#111111|banda
+C|fr-yvetot|Yvetot|YVE|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-bernay|Bernay|BER|#c8102e|#f4f4f4|#f4f4f4|liso
+
+L|fr-federal-3-2|Fédérale 3 Zona 2|Francia|fr-federal-2-1|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-gretz-tournan-ozoir|Gretz Tournan Ozoir|GRE|#0b6b3a|#111111|#111111|aros
+C|fr-metz|Metz|MET|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-pontault-combault|Pontault-Combault|PON|#14234a|#c8102e|#14234a|liso
+C|fr-sucy-en-brie|Sucy-en-Brie|SUC|#0b6b3a|#111111|#111111|aros
+C|fr-haguenau|Haguenau|HAG|#c8102e|#111111|#111111|liso
+C|fr-nancy|Nancy|NAN|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-epernay|Épernay|EPE|#c8102e|#111111|#111111|liso
+C|fr-melun|Melun|MEL|#ffcc00|#14234a|#14234a|liso
+C|fr-pont-a-mousson|Pont-à-Mousson|PON|#7a1f35|#f4f4f4|#14234a|liso
+
+L|fr-federal-3-3|Fédérale 3 Zona 3|Francia|fr-federal-2-1|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-dole|Dole|DOL|#0b6b3a|#111111|#111111|liso
+C|fr-beaune|Beaune|BEA|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-pontarlier|Pontarlier|PON|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-bellegarde-sur-valserine|Bellegarde-sur-Valserine|BEL|#7a1f35|#f4f4f4|#14234a|liso
+C|fr-montceau-les-mines|Montceau-les-Mines|MON|#111111|#f4f4f4|#111111|liso
+C|fr-viriat|Viriat|VIR|#6cb6e8|#14234a|#14234a|liso
+C|fr-louhans|Louhans|LOU|#ffcc00|#14234a|#14234a|aros
+C|fr-montchanin|Montchanin|MON|#c8102e|#111111|#111111|banda
+
+L|fr-federal-3-4|Fédérale 3 Zona 4|Francia|fr-federal-2-2|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-ampuis|Ampuis|AMP|#7a1f35|#f4f4f4|#14234a|banda
+C|fr-beaurepaire|Beaurepaire|BEA|#14234a|#c8102e|#14234a|banda
+C|fr-aix-les-bains|Aix-les-Bains|AIX|#14234a|#c8102e|#14234a|liso
+C|fr-saint-marcel-bel-accueil|Saint-Marcel-Bel-Accueil|SAI|#6cb6e8|#14234a|#14234a|aros
+C|fr-belleville-en-beaujolais|Belleville-en-Beaujolais|BEL|#c8102e|#111111|#111111|liso
+C|fr-tarare|Tarare|TAR|#ffcc00|#14234a|#14234a|aros
+C|fr-le-puy-en-velay|Le Puy-en-Velay|LEP|#ffcc00|#14234a|#14234a|liso
+C|fr-la-motte-servolex|La Motte-Servolex|LAM|#14234a|#c8102e|#14234a|liso
+
+L|fr-federal-3-5|Fédérale 3 Zona 5|Francia|fr-federal-2-2|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-chateauneuf-sur-isere|Châteauneuf-sur-Isère|CHA|#ffcc00|#14234a|#14234a|liso
+C|fr-veore|Véore|VEO|#c8102e|#111111|#111111|aros
+C|fr-guilherand-granges|Guilherand-Granges|GUI|#6cb6e8|#14234a|#14234a|aros
+C|fr-tournon-tain|Tournon Tain|TOU|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|fr-le-teil|Le Teil|LET|#7a1f35|#f4f4f4|#14234a|liso
+C|fr-seyssins|Seyssins|SEY|#111111|#f4f4f4|#111111|liso
+C|fr-vaulnaveys-vizille|Vaulnaveys Vizille|VAU|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-tullins|Tullins|TUL|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-renage-rives|Renage Rives|REN|#0b6b3a|#111111|#111111|liso
+
+L|fr-federal-3-6|Fédérale 3 Zona 6|Francia|fr-federal-2-3|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-valreas|Valréas|VAL|#7a1f35|#f4f4f4|#14234a|liso
+C|fr-draguignan|Draguignan|DRA|#c8102e|#111111|#111111|banda
+C|fr-saint-saturnin-les-avignon|Saint-Saturnin-lès-Avignon|SAI|#ffcc00|#14234a|#14234a|banda
+C|fr-jacou|Jacou|JAC|#c8102e|#111111|#111111|liso
+C|fr-marseille-rm|Marseille RM|MAR|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-salon|Salon|SAL|#7a1f35|#f4f4f4|#14234a|banda
+C|fr-bedarieux|Bédarieux|BED|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-vallee-du-gapeau|Vallée du Gapeau|VAL|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|fr-digne-les-bains|Digne-les-Bains|DIG|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-lucciana|Lucciana|LUC|#0b6b3a|#f4f4f4|#f4f4f4|liso
+
+L|fr-federal-3-7|Fédérale 3 Zona 7|Francia|fr-federal-2-4|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-vendres-lespignan|Vendres Lespignan|VEN|#111111|#f4f4f4|#111111|liso
+C|fr-pechbonnieu|Pechbonnieu|PEC|#7a1f35|#f4f4f4|#14234a|aros
+C|fr-argeles-sur-mer|Argelès-sur-Mer|ARG|#0b6b3a|#111111|#111111|banda
+C|fr-rivesaltes|Rivesaltes|RIV|#14234a|#c8102e|#14234a|aros
+C|fr-elne|Elne|ELN|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|fr-sete|Sète|SET|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-saint-juery|Saint-Juéry|SAI|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-olonzac|Olonzac|OLO|#c8102e|#111111|#111111|liso
+
+L|fr-federal-3-8|Fédérale 3 Zona 8|Francia|fr-federal-2-4|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-pouyastruc|Pouyastruc|POU|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-magnoac|Magnoac|MAG|#7a1f35|#f4f4f4|#14234a|aros
+C|fr-la-salvetat-saint-gilles|La Salvetat-Saint-Gilles|LAS|#111111|#f4f4f4|#111111|liso
+C|fr-tournefeuille|Tournefeuille|TOU|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-tarascon|Tarascon|TAR|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-astarac-bigorre|Astarac Bigorre|AST|#c8102e|#f4f4f4|#f4f4f4|aros
+C|fr-vic-en-bigorre|Vic-en-Bigorre|VIC|#7a1f35|#f4f4f4|#14234a|aros
+C|fr-l-isle-en-dodon|L'Isle-en-Dodon|LIS|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-cazeres|Cazères|CAZ|#6cb6e8|#14234a|#14234a|liso
+
+L|fr-federal-3-9|Fédérale 3 Zona 9|Francia|fr-federal-2-5|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-bizanos|Bizanos|BIZ|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-hendaye|Hendaye|HEN|#0b6b3a|#111111|#111111|banda
+C|fr-barcus-menditte|Barcus Menditte|BAR|#14234a|#c8102e|#14234a|liso
+C|fr-laruns|Laruns|LAR|#ffcc00|#14234a|#14234a|liso
+C|fr-saint-palais|Saint-Palais|SAI|#ffcc00|#14234a|#14234a|liso
+C|fr-bayonne-as|Bayonne AS|BAY|#c8102e|#111111|#111111|liso
+C|fr-arudy|Arudy|ARU|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-josbaig|Josbaig|JOS|#6cb6e8|#14234a|#14234a|aros
+
+L|fr-federal-3-10|Fédérale 3 Zona 10|Francia|fr-federal-2-5|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-saint-paul-les-dax|Saint-Paul-lès-Dax|SAI|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|fr-aire-sur-l-adour|Aire-sur-l'Adour|AIR|#ffcc00|#14234a|#14234a|banda
+C|fr-leon|Léon|LEO|#14234a|#c8102e|#14234a|liso
+C|fr-capbreton-hossegor|Capbreton Hossegor|CAP|#ffcc00|#14234a|#14234a|aros
+C|fr-hagetmau|Hagetmau|HAG|#ffcc00|#14234a|#14234a|liso
+C|fr-nogaro|Nogaro|NOG|#ffcc00|#14234a|#14234a|banda
+C|fr-saint-sever|Saint-Sever|SAI|#0b6b3a|#111111|#111111|banda
+C|fr-mimizan|Mimizan|MIM|#14234a|#c8102e|#14234a|banda
+C|fr-vic-fezensac|Vic-Fezensac|VIC|#6cb6e8|#14234a|#14234a|liso
+
+L|fr-federal-3-11|Fédérale 3 Zona 11|Francia|fr-federal-2-7|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-montech|Montech|MON|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-nerac|Nérac|NER|#111111|#f4f4f4|#111111|aros
+C|fr-pont-du-casse|Pont-du-Casse|PON|#ffcc00|#14234a|#14234a|aros
+C|fr-leognan|Léognan|LEO|#0b6b3a|#111111|#111111|liso
+C|fr-moissac|Moissac|MOI|#6cb6e8|#14234a|#14234a|liso
+C|fr-gradignan|Gradignan|GRA|#c8102e|#111111|#111111|liso
+C|fr-bon-encontre|Bon-Encontre|BON|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-pessac|Pessac|PES|#ffcc00|#14234a|#14234a|liso
+C|fr-fumel|Fumel|FUM|#7a1f35|#f4f4f4|#14234a|liso
+
+L|fr-federal-3-12|Fédérale 3 Zona 12|Francia|fr-federal-2-6|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-saint-cere|Saint-Céré|SAI|#14234a|#c8102e|#14234a|liso
+C|fr-argentat|Argentat|ARG|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|fr-saint-cernin|Saint-Cernin|SAI|#6cb6e8|#14234a|#14234a|banda
+C|fr-bretenoux-biars-vayrac|Bretenoux Biars Vayrac|BRE|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|fr-juillac-objat|Juillac Objat|JUI|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-le-bugue|Le Bugue|LEB|#ffcc00|#14234a|#14234a|liso
+C|fr-saint-flour|Saint-Flour|SAI|#c8102e|#111111|#111111|aros
+C|fr-saint-astier|Saint-Astier|SAI|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-lalinde|Lalinde|LAL|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-mussidan|Mussidan|MUS|#6cb6e8|#14234a|#14234a|liso
+
+L|fr-federal-3-13|Fédérale 3 Zona 13|Francia|fr-federal-2-6|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-commentry|Commentry|COM|#7a1f35|#f4f4f4|#14234a|liso
+C|fr-isle|Isle|ISL|#111111|#f4f4f4|#111111|aros
+C|fr-issoudun|Issoudun|ISS|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-gueret|Guéret|GUE|#ffcc00|#14234a|#14234a|liso
+C|fr-cuc-aubiere|CUC Aubière|CUC|#6cb6e8|#14234a|#14234a|banda
+C|fr-orleans-la-source|Orléans-La Source|ORL|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|fr-montlucon|Montluçon|MON|#ffcc00|#14234a|#14234a|aros
+C|fr-sancerre|Sancerre|SAN|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-les-ancizes-comps|Les Ancizes-Comps|LES|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-pithiviers|Pithiviers|PIT|#7a1f35|#f4f4f4|#14234a|liso
+
+L|fr-federal-3-14|Fédérale 3 Zona 14|Francia|fr-federal-2-7|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-niort|Niort|NIO|#7a1f35|#f4f4f4|#14234a|aros
+C|fr-rochefort|Rochefort|ROC|#14234a|#c8102e|#14234a|liso
+C|fr-poitiers|Poitiers|POI|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-puilboreau|Puilboreau|PUI|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|fr-blaye|Blaye|BLA|#c8102e|#111111|#111111|liso
+C|fr-saintes|Saintes|SAI|#6cb6e8|#14234a|#14234a|liso
+C|fr-parthenay|Parthenay|PAR|#6cb6e8|#14234a|#14234a|liso
+C|fr-chinon|Chinon|CHI|#111111|#f4f4f4|#111111|aros
+C|fr-sainte-foy-la-grande|Sainte-Foy-la-Grande|SAI|#1f4fa3|#f4f4f4|#f4f4f4|banda
+
+L|fr-federal-3-15|Fédérale 3 Zona 15|Francia|fr-federal-2-8|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-auray|Auray|AUR|#111111|#f4f4f4|#111111|banda
+C|fr-quimper|Quimper|QUI|#c8102e|#f4f4f4|#f4f4f4|liso
+C|fr-saint-nazaire|Saint-Nazaire|SAI|#6cb6e8|#14234a|#14234a|aros
+C|fr-plouzane|Plouzané|PLO|#0b6b3a|#111111|#111111|banda
+C|fr-la-chapelle-sur-erdre|La Chapelle-sur-Erdre|LAC|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|fr-saint-sebastien-sur-loire|Saint-Sébastien-sur-Loire|SAI|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|fr-lorient|Lorient|LOR|#c8102e|#111111|#111111|aros
+C|fr-trignac|Trignac|TRI|#ffcc00|#14234a|#14234a|banda
+C|fr-clisson|Clisson|CLI|#0b6b3a|#111111|#111111|aros
+C|fr-concarneau|Concarneau|CON|#14234a|#c8102e|#14234a|liso
+
+L|fr-federal-3-16|Fédérale 3 Zona 16|Francia|fr-federal-2-1|35|29|club|tabla|2026-27|https://fr.wikipedia.org/wiki/Championnat_de_France_de_rugby_%C3%A0_XV_de_3e_division_f%C3%A9d%C3%A9rale_2026-2027
+C|fr-angers|Angers|ANG|#7a1f35|#f4f4f4|#14234a|banda
+C|fr-clamart|Clamart|CLA|#ffcc00|#14234a|#14234a|liso
+C|fr-massif-central|Massif Central|MAS|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|fr-bretigny|Brétigny|BRE|#0b6b3a|#111111|#111111|banda
+C|fr-gif-sur-yvette|Gif-sur-Yvette|GIF|#6cb6e8|#14234a|#14234a|liso
+C|fr-le-mans|Le Mans|LEM|#14234a|#c8102e|#14234a|liso
+C|fr-vendome|Vendôme|VEN|#0b6b3a|#111111|#111111|liso
+
+L|wa-tercera-este|División 3 Este|Gales|wa-segunda-este|33|29|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-caerleon|Caerleon|CAE|#111111|#f4f4f4|#111111|aros
+C|wa-chepstow|Chepstow|CHE|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|wa-deri|Deri|DER|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|wa-fleur-de-lys|Fleur de Lys|FLE|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-garndiffaith|Garndiffaith|GAR|#1f4fa3|#f4f4f4|#f4f4f4|liso
+C|wa-machen|Machen|MAC|#0b6b3a|#f4f4f4|#f4f4f4|liso
+C|wa-new-panteg|New Panteg|NEW|#c8102e|#111111|#111111|liso
+C|wa-rtb-ebbw-vale|RTB (Ebbw Vale)|RTB|#111111|#f4f4f4|#111111|banda
+C|wa-whiteheads|Whiteheads|WHI|#c8102e|#111111|#111111|liso
+
+L|wa-tercera-este-central|División 3 Este Central|Gales|wa-segunda-este-central|33|29|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-cilfynydd|Cilfynydd|CIL|#c8102e|#f4f4f4|#f4f4f4|aros
+C|wa-dinas-powys|Dinas Powys|DIN|#6cb6e8|#14234a|#14234a|liso
+C|wa-fairwater|Fairwater|FAI|#14234a|#c8102e|#14234a|aros
+C|wa-ferndale|Ferndale|FER|#111111|#f4f4f4|#111111|banda
+C|wa-llantwit-major|Llantwit Major|LLA|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|wa-penygraig|Penygraig|PEN|#1f4fa3|#f4f4f4|#f4f4f4|banda
+C|wa-pontyclun|Pontyclun|PON|#14234a|#c8102e|#14234a|aros
+C|wa-rhiwbina|Rhiwbina|RHI|#c8102e|#111111|#111111|liso
+C|wa-taffs-well|Taffs Well|TAF|#1f4fa3|#f4f4f4|#f4f4f4|banda
+C|wa-tylorstown|Tylorstown|TYL|#14234a|#c8102e|#14234a|aros
+
+L|wa-tercera-oeste-central|División 3 Oeste Central|Gales|wa-segunda-oeste-central|33|29|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-birchgrove|Birchgrove|BIR|#7a1f35|#f4f4f4|#14234a|liso
+C|wa-bryncethin|Bryncethin|BRY|#c8102e|#111111|#111111|liso
+C|wa-maesteg|Maesteg|MAE|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-maesteg-celtic|Maesteg Celtic|MAE|#111111|#f4f4f4|#111111|liso
+C|wa-resolven|Resolven|RES|#c8102e|#111111|#111111|banda
+C|wa-rhigos|Rhigos|RHI|#1f4fa3|#f4f4f4|#f4f4f4|aros
+C|wa-seven-sisters|Seven Sisters|SEV|#7a1f35|#f4f4f4|#14234a|liso
+C|wa-tonmawr|Tonmawr|TON|#c8102e|#111111|#111111|aros
+C|wa-tonna|Tonna|TON|#7a1f35|#f4f4f4|#14234a|liso
+
+L|wa-tercera-oeste|División 3 Oeste|Gales|wa-segunda-oeste|33|29|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-amman-united|Amman United|AMM|#111111|#f4f4f4|#111111|aros
+C|wa-cardigan|Cardigan|CAR|#c8102e|#f4f4f4|#f4f4f4|aros
+C|wa-llandeilo|Llandeilo|LLA|#c8102e|#111111|#111111|liso
+C|wa-llangadog|Llangadog|LLA|#111111|#f4f4f4|#111111|banda
+C|wa-milford-haven|Milford Haven|MIL|#c8102e|#111111|#111111|liso
+C|wa-neyland|Neyland|NEY|#0b6b3a|#111111|#111111|banda
+C|wa-pontyberem|Pontyberem|PON|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-trimsaran|Trimsaran|TRI|#7a1f35|#f4f4f4|#14234a|aros
+C|wa-tumble|Tumble|TUM|#c8102e|#111111|#111111|liso
+
+L|wa-cuarta-este|División 4 Este|Gales|wa-tercera-este|30|28|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-bedwellty|Bedwellty|BED|#0b6b3a|#111111|#111111|aros
+C|wa-blackwood-stars|Blackwood Stars|BLA|#111111|#f4f4f4|#111111|banda
+C|wa-crickhowell|Crickhowell|CRI|#6cb6e8|#14234a|#14234a|banda
+C|wa-crumlin|Crumlin|CRU|#14234a|#c8102e|#14234a|liso
+C|wa-llanhilleth|Llanhilleth|LLA|#111111|#f4f4f4|#111111|liso
+C|wa-oakdale|Oakdale|OAK|#14234a|#c8102e|#14234a|liso
+C|wa-pontllanfraith|Pontllanfraith|PON|#ffcc00|#14234a|#14234a|liso
+C|wa-risca|Risca|RIS|#c8102e|#111111|#111111|liso
+C|wa-tredegar-ironsides|Tredegar Ironsides|TRE|#0b6b3a|#111111|#111111|liso
+
+L|wa-cuarta-este-central|División 4 Este Central|Gales|wa-tercera-este-central|30|28|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-canton|Canton|CAN|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-gilfach-goch|Gilfach Goch|GIL|#1f4fa3|#f4f4f4|#f4f4f4|banda
+C|wa-ogmore-vale|Ogmore Vale|OGM|#14234a|#c8102e|#14234a|banda
+C|wa-old-illtydians|Old Illtydians|OLD|#c8102e|#111111|#111111|liso
+C|wa-pontycymer|Pontycymer|PON|#ffcc00|#14234a|#14234a|banda
+C|wa-tonyrefail|Tonyrefail|TON|#c8102e|#111111|#111111|banda
+C|wa-treharris|Treharris|TRE|#6cb6e8|#14234a|#14234a|banda
+C|wa-ynysowen|Ynysowen|YNY|#7a1f35|#f4f4f4|#14234a|liso
+
+L|wa-cuarta-oeste-central|División 4 Oeste Central|Gales|wa-tercera-oeste-central|30|28|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-baglan|Baglan|BAG|#ffcc00|#14234a|#14234a|aros
+C|wa-banwen|Banwen|BAN|#c8102e|#111111|#111111|liso
+C|wa-briton-ferry|Briton Ferry|BRI|#ffcc00|#14234a|#14234a|liso
+C|wa-cefn-cribbwr|Cefn Cribbwr|CEF|#7a1f35|#f4f4f4|#14234a|banda
+C|wa-crynant|Crynant|CRY|#6cb6e8|#14234a|#14234a|banda
+C|wa-cwmgors|Cwmgors|CWM|#7a1f35|#f4f4f4|#14234a|liso
+C|wa-cwmgwrach|Cwmgwrach|CWM|#6cb6e8|#14234a|#14234a|liso
+C|wa-nantymoel|Nantymoel|NAN|#7a1f35|#f4f4f4|#14234a|liso
+C|wa-penlan|Penlan|PEN|#0b6b3a|#111111|#111111|aros
+C|wa-pontardawe|Pontardawe|PON|#c8102e|#111111|#111111|liso
+
+L|wa-cuarta-oeste-a|División 4 Oeste A|Gales|wa-tercera-oeste|30|28|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-llangwm|Llangwm|LLA|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-llanybydder|Llanybydder|LLA|#6cb6e8|#14234a|#14234a|banda
+C|wa-pembroke-dock-harlequins|Pembroke Dock Harlequins|PEM|#0b6b3a|#111111|#111111|banda
+C|wa-pembroke|Pembroke|PEM|#7a1f35|#f4f4f4|#14234a|liso
+C|wa-st-davids|St David’s|STD|#0b6b3a|#f4f4f4|#f4f4f4|aros
+
+L|wa-cuarta-oeste-b|División 4 Oeste B|Gales|wa-tercera-oeste|30|28|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-betws|Betws|BET|#6cb6e8|#14234a|#14234a|aros
+C|wa-bynea|Bynea|BYN|#6cb6e8|#14234a|#14234a|aros
+C|wa-cefneithin|Cefneithin|CEF|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|wa-fall-bay|Fall Bay|FAL|#0b6b3a|#111111|#111111|liso
+C|wa-furnace-united|Furnace United|FUR|#0b6b3a|#f4f4f4|#f4f4f4|aros
+C|wa-llandybie|Llandybie|LLA|#0b6b3a|#111111|#111111|liso
+C|wa-pantyffynon|Pantyffynon|PAN|#111111|#f4f4f4|#111111|aros
+C|wa-penybanc|Penybanc|PEN|#0b6b3a|#111111|#111111|liso
+C|wa-pontyates|Pontyates|PON|#1f4fa3|#f4f4f4|#f4f4f4|banda
+C|wa-tregaron|Tregaron|TRE|#c8102e|#111111|#111111|banda
+
+L|wa-segunda-norte|División 2 Norte|Gales|wa-primera-norte|35|29|club|aprox|2026-27|https://www.wru.wales/2026/06/community-fixtures-announced-for-2026-27-welsh-season/
+C|wa-abergele|Abergele|ABE|#111111|#f4f4f4|#111111|aros
+C|wa-bangor|Bangor|BAN|#0b6b3a|#111111|#111111|banda
+C|wa-bro-ffestiniog|Bro Ffestiniog|BRO|#c8102e|#111111|#111111|aros
+C|wa-colwyn-bay|Colwyn Bay|COL|#c8102e|#111111|#111111|liso
+C|wa-dolgellau|Dolgellau|DOL|#0b6b3a|#f4f4f4|#f4f4f4|banda
+C|wa-machynlleth|Machynlleth|MAC|#1f4fa3|#f4f4f4|#f4f4f4|banda
+C|wa-rhyl|Rhyl|RHY|#c8102e|#f4f4f4|#f4f4f4|liso
+C|wa-welshpool|Welshpool|WEL|#0b6b3a|#f4f4f4|#f4f4f4|aros

@@ -1,6 +1,6 @@
 /*
  * Las puntuaciones de un partido, una por una: qué sacó cada jugador de los dos equipos y con qué lo hizo. Sale de lo que
- * contó el motor, así que vale para lo que se jugó; de un partido simulado entero no hay nada que mostrar. Puro.
+ * contó el motor; las de un partido simulado se arman en `simuladas.ts`. Puro.
  */
 import { nameOf, type Player, type Pos, type Sport } from '../data/model.ts';
 import type { Match, Planilla, Side } from '../match/core.ts';

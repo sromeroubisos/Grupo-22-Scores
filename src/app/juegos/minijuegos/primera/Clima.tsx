@@ -27,7 +27,7 @@ const signo = (v: number) => (v > 0 ? `+${conComa(v)}` : v < 0 ? `−${conComa(-
 export function ClimaPlantel({ c, onOpen }: { c: Career; onOpen: (p: Player) => void }) {
     const l = c.squad.flatMap((p) => { const d = climaEn(c, p); return d ? [{ p, d }] : []; }).sort((a, b) => b.d.dif - a.d.dif || a.p.id.localeCompare(b.p.id)), falta = c.squad.length - l.length;
     const lado = (title: string, r: typeof l, nada: string) => <div><h3>{title}</h3>{r.length ? <ul className={q.lista}>{r.map(({ p, d }) => <li key={p.id}><button type="button" onClick={() => onOpen(p)}><Cielo de={d.cielo} size={34} /><span><b translate="no">{nameOf(p)}</b><small>{POS_LABEL[p.pos]} · {CIELOS[d.cielo]}</small></span><em data-up={d.dif > 0 || undefined} data-down={d.dif < 0 || undefined}>{signo(d.dif)}</em></button></li>)}</ul> : <p className={s.note}>{nada}</p>}</div>;
-    if (!l.length) return <p className={s.lead}>Todavía no hay clima. Aparece cuando un jugador suma {ULTIMOS + ANTES} partidos en la cancha: los simulados no cuentan.</p>;
+    if (!l.length) return <p className={s.lead}>Todavía no hay clima. Aparece cuando un jugador suma {ULTIMOS + ANTES} partidos, jugados o simulados.</p>;
     return <><div className={q.arriba}><p className={s.note}>Sus últimos {ULTIMOS} partidos contra cómo venía antes. No cambia lo que rinde.</p></div>
         <div className={s.cols}>{lado('En alza', l.filter((x) => x.d.dif > 0), 'Nadie por ahora.')}{lado('En baja', l.filter((x) => x.d.dif <= 0).reverse(), 'Nadie por ahora.')}</div>
         {falta > 0 && <p className={s.note}>A {falta} {falta === 1 ? 'jugador le faltan' : 'jugadores les faltan'} partidos para compararlos.</p>}</>;

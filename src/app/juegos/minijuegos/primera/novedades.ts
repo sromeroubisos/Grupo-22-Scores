@@ -1,8 +1,15 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-02-a', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-02-b', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'El penal al touch, más claro', texto: 'El círculo marca por dónde se va la pelota y no salta al tocar «Patear». Cerca del ingoal podés apuntar de costado o para atrás.', solo: 'rugby' },
+    { titulo: 'Salidas que se van afuera', texto: 'Si sacás y la pelota se va por el costado, ahora siempre es del rival, aunque uno de ellos la toque en la raya.', solo: 'rugby' },
+    { titulo: 'Tackles que caen en el lugar', texto: 'El que lleva la pelota cae donde lo agarraron, y el que tacklea queda pegado a él.', solo: 'rugby' },
+    { titulo: 'Ofrecé el sueldo que quieras', texto: 'Al fichar, elegí el monto con la barra. Si pagás de más, los demás jugadores empiezan a pedir más y suben los sueldos de las ligas.', solo: 'rugby' },
+    { titulo: 'Puntajes también al simular', texto: 'Cuando simulás un partido, tocá «Puntuaciones» para ver cómo le fue a cada uno. También suma a cómo viene cada jugador.' },
+    { titulo: 'Cada liga, con su tope salarial', texto: 'Se revisa cada tres temporadas y sube según lo que crecieron los sueldos. Los patrocinadores crecen más lento y ponen el límite.', solo: 'rugby' },
+    { titulo: 'Todas las divisiones de cada país', texto: 'En Torneos ahora seguís también las de abajo: de Francia, del Top 14 a la Fédérale 3.', solo: 'rugby' },
     { titulo: 'Tu copa, también en Torneos', texto: 'La copa internacional que juega tu club está en Torneos, en Internacional, con cómo venís. Tocala y se abre.', solo: 'rugby' },
     { titulo: 'Ves llegar al medio scrum', texto: '«Sumar gente» volvió a su lugar. Cuando llega el nueve hay un instante para verlo, y recién ahí aparece «Patear».', solo: 'rugby' },
     { titulo: 'Jugadores con inicial', texto: 'Los que inventa el juego se leen con la inicial y el apellido.' },

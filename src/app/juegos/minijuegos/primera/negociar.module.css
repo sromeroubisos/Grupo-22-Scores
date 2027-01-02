@@ -17,3 +17,6 @@
 .otros span, .otros em { display: grid; gap: 4px; min-width: 0; font-style: normal; } .otros em { text-align: right; white-space: nowrap; }
 .otros b { font-size: 15px; } .otros small { font-size: 13px; opacity: .85; }
 .fin { margin-top: 12px; }
+.sueldo { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; margin: 12px 0 8px; }
+.sueldo > button { min-height: 48px; font-size: 26px; font-weight: 900; line-height: 1; color: inherit; background: var(--card); border: 0; border-radius: 10px; } .sueldo > button:disabled { opacity: .4; }
+.sueldo strong { display: block; font-size: 20px; font-weight: 900; text-align: center; white-space: nowrap; } .sueldo label > :is(span, small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .sueldo input { height: 32px; margin: 0; }

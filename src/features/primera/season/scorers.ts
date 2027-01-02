@@ -58,13 +58,15 @@ export function tallySide(hojas: Hojas, s: 0 | 1, ids?: string[]): Tally {
 }
 export const tallyOf = (hojas: Hojas, r: Pick<Result, 'h'>, me: string): Tally => tallySide(hojas, r.h === me ? 0 : 1);
 /** Lo que hace cada puesto en un partido, medido en partidos jugados por el motor, en el orden de `HECHOS`. */
-const DOES: Record<string, number[]> = {
+export const DOES: Record<string, number[]> = {
     PI: [1.2, 12, 0.8, 0.06, 0.5, 0.6, 0.15, 0.08], HO: [1.8, 18, 0.8, 0.07, 0.6, 0.6, 0.05, 0.07], SL: [1.6, 22, 1.4, 0.17, 0.7, 0.8, 0.2, 0.14], TL: [2.3, 26, 1.3, 0.21, 0.7, 0.9, 0.17, 0.17],
     MS: [1.2, 5, 0.25, 0.02, 11.4, 1.2, 0.07, 0.02], AP: [1.2, 12, 0.6, 0.02, 3.3, 0.7, 0.06, 0.1], CE: [1.1, 20, 0.6, 0.03, 0.7, 0.4, 0.04, 0.04], WI: [0.6, 30, 0.8, 0.02, 0.5, 0.4, 0.07, 0.06], FB: [0.9, 24, 0.5, 0.02, 1.8, 0.8, 0.1, 0.04],
     AR: [0, 0, 0, 0.5, 2.5, 0, 0.7, 0.1], DF: [0.8, 14, 0.3, 1.8, 2.7, 0, 0.7, 0.3], VO: [0.7, 28, 0.5, 1.6, 6.8, 0, 1.8, 0.2], DL: [0.3, 22, 0.5, 0.6, 6.7, 0, 1.7, 0.2],
 };
-/** De cada diez tries o goles, cuántos salen de un pase; y quién suele darlo. */
-const DAN = { rugby: 0.62, hockey: 0.55 }, PASA: Record<string, number> = { AP: 5, MS: 4, CE: 3, FB: 2.5, WI: 1.5, TL: 1.2, HO: 0.6, SL: 0.5, PI: 0.4, VO: 4, DL: 3, DF: 1.2, AR: 0 };
+/** De cada diez tries o goles, cuántos salen de un pase. */
+const DAN = { rugby: 0.62, hockey: 0.55 };
+/** Quién suele dar el pase del try o del gol. */
+export const PASA: Record<string, number> = { AP: 5, MS: 4, CE: 3, FB: 2.5, WI: 1.5, TL: 1.2, HO: 0.6, SL: 0.5, PI: 0.4, VO: 4, DL: 3, DF: 1.2, AR: 0 };
 /** Lo que pateó un equipo que hizo `t` tries y `pts` puntos con el pie: todas las conversiones que entran en esa cuenta y el resto, penales. Lo que erró sale de lo bien que patea. */
 function pateo(rng: Rng, t: number, pts: number, pie: number): [number, number] {
     let c = Math.min(t, Math.floor(pts / 2)); while (c > 0 && (pts - c * 2) % 3) c--;

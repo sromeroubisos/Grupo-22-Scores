@@ -5,7 +5,7 @@
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { leagueById, systemOf, type RealLeague } from '../data/leagues.ts';
 import { findClub, toMatchTeam, type MatchTeam, type Sport } from '../data/model.ts';
-import { elsewhere, playTour, type Around, type Tour } from './around.ts';
+import { debajo, elsewhere, playTour, type Around, type Tour } from './around.ts';
 import { copasDe, type Copa } from './copas.ts';
 import { confRounds } from './club.ts';
 import { cuts } from '../data/past.ts';
@@ -57,7 +57,8 @@ const semilla = (y: Yo, year: number) => hashSeed(`yo:${y.seed}:${year}:mundo`),
 /** Las otras ligas: las que rodean a la suya y las más altas de cada zona. */
 function ligas(y: Yo): { l: RealLeague; cerca: boolean }[] {
     const mia = ligaDe(y.club)!, g = clubDe(y).gender, sys = systemOf('rugby', mia.id), jugo = new Set(y.hist.filter((h) => h.year === y.year).map((h) => ligaDe(h.club)?.id));
-    return [...sys.filter((l) => l.id !== mia.id).map((l) => ({ l, cerca: true })), ...elsewhere('rugby', g, sys.map((l) => l.id)).map((l) => ({ l, cerca: false }))].filter((q) => q.l.gender === g && !jugo.has(q.l.id));
+    const lejos = elsewhere('rugby', g, sys.map((l) => l.id)), cerca = new Set(sys.map((l) => l.id));
+    return [...sys.filter((l) => l.id !== mia.id).map((l) => ({ l, cerca: true })), ...[...lejos, ...debajo('rugby', lejos)].filter((l) => !cerca.has(l.id)).map((l) => ({ l, cerca: false }))].filter((q) => q.l.gender === g && !jugo.has(q.l.id));
 }
 /** Una liga del catálogo, lista para jugarse. */
 export function torneo(l: RealLeague, cerca: boolean, sport: Sport = 'rugby'): Tour {

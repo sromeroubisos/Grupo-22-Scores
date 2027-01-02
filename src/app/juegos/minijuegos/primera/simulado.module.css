@@ -27,7 +27,11 @@
 .final[data-como='E'], .filas li[data-como='E'] b { color: var(--mid); }
 .datos { min-height: 2.5em; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 26px; font-size: clamp(15px, 4.6cqh, 22px); font-weight: 600; line-height: 1.25; text-align: center; }
 .datos p { animation: sube .42s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 90ms + 160ms) both; }
-.page > .go { width: min(300px, 60cqw); min-height: 50px; }
+.pie { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.pie > .go { width: min(300px, 44cqw); min-height: 50px; margin: 0; } .pie svg { margin-right: 8px; vertical-align: middle; }
+/* Las puntuaciones del partido simulado: la misma hoja que al terminar uno jugado. */
+.puntos { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; overflow: auto; padding: max(8px, var(--st, 0px)) max(12px, var(--sr, 0px)) max(8px, var(--sb, 0px)) max(12px, var(--sl, 0px)); color: #fff; background: #0e1418; }
+.hoja { width: min(760px, 100%); }
 /* Varias fechas: de a dos por renglón, la última abajo a la derecha. */
 .filas { width: 100%; max-width: 1040px; min-height: 0; align-self: center; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(6px, 2.6cqh, 26px) clamp(24px, 6cqw, 80px); font-size: clamp(16px, 4.8cqh, 24px); }
 .filas[data-pocas] { max-width: 520px; grid-template-columns: 1fr; } .filas[data-pocas][data-dos] { max-width: 760px; }

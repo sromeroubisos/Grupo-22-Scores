@@ -89,8 +89,15 @@ export function lugarDe(sport: Sport, gender: Gender, name: string): string | nu
     const q = clubCups(sport, gender).find((k) => k.name === name); if (!q) return null;
     const lands = new Set(q.teams.map(landOf)); return q.zone === 'De un país' || lands.size === 1 ? landIn({ ids: q.teams }) : 'internacional';
 }
+/** Dónde se busca la liga que juega tu club: en su país, o en lo internacional si es de varios. */
+export const lugarDeLiga = (id: string, ids: string[]) => (ENTRE.includes(id) ? 'internacional' : landIn({ ids }));
 /** En qué parte de ese lugar va. */
 export const parteDe = (lugar: string) => (lugar === 'internacional' ? 'Copas de clubes' : 'Copas');
+/** Las ligas de un país. Si son muchas y de varias regiones, de a una región, con las nacionales primero. */
+function porZona(l: Copa[]): [string, Copa[]][] {
+    const z = [...new Set(l.map((t) => t.zone))]; if (l.length < 15 || z.length < 2 || z.length > 9) return [['Ligas', z.flatMap((k) => l.filter((t) => t.zone === k))]];
+    return z.map((k) => [k, l.filter((t) => t.zone === k)]);
+}
 /** Todo ordenado: tu pirámide, los mundiales, lo internacional y después país por país, con la Argentina primero. */
 export function lugares(sport: Sport, gender: Gender, season: number, list: Copa[]): Lugar[] {
     const parts = (...l: [string, Copa[]][]) => l.filter(([, q]) => q.length).map(([title, q]) => ({ title, l: q })), out: Lugar[] = [], used = new Set<Copa>(), take = (f: (t: Copa) => boolean) => { const l = list.filter((t) => !used.has(t) && f(t)); l.forEach((t) => used.add(t)); return l; };
@@ -108,10 +115,13 @@ export function lugares(sport: Sport, gender: Gender, season: number, list: Copa
     const lands = new Map<string, Copa[]>(), names = new Map(nations(sport, gender).concat(CLUBS[sport].filter((c) => c.group === 'sel')).map((c) => [countryOf(c.id, 'sel'), c.name]));
     // En Mi Club las ligas del mundo son de una región, que puede juntar varios países.
     for (const t of take(() => true)) { const k = t.region ? `r:${t.zone}` : landIn(t); lands.set(k, [...(lands.get(k) ?? []), t]); }
+    // Las divisiones de tu pirámide van también en su país, primeras: si no, ahí parece que faltan.
+    const delPais = new Map<string, Copa[]>(); for (const t of tuya) { const k = landIn(t); if (!t.region && LEAGUES[sport].some((l) => l.id === t.id && !l.own)) delPais.set(k, [...(delPais.get(k) ?? []), t]); }
+    for (const [k, l] of delPais) lands.set(k, [...l.sort((x, y) => x.tier - y.tier), ...(lands.get(k) ?? [])]);
     const force = new Map(CLUBS[sport].filter((c) => c.group === 'sel' && c.gender === gender).map((c) => [countryOf(c.id, 'sel'), c.level])), rank = (k: string) => (k === 'ARG' ? Infinity : force.get(k.startsWith('r:') ? landIn(lands.get(k)![0]) : k) ?? 0);
     for (const k of [...lands.keys()].sort((a, b) => rank(b) - rank(a) || a.localeCompare(b))) {
         const l = lands.get(k)!, region = k.startsWith('r:'), code = region ? landIn(l[0]) : k, cup = (t: Copa) => t.id.startsWith('copa-');
-        out.push({ id: k, name: region ? l[0].zone : names.get(k) ?? l[0].zone, kind: 'pais', code, parts: parts(['Ligas', l.filter((t) => !cup(t))], ['Copas', l.filter(cup)]) });
+        out.push({ id: k, name: region ? l[0].zone : names.get(k) ?? l[0].zone, kind: 'pais', code, parts: parts(...porZona(l.filter((t) => !cup(t))), ['Copas', l.filter(cup)]) });
     }
     return out;
 }

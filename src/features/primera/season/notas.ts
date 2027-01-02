@@ -34,6 +34,8 @@ const TOCA: Record<Pos, readonly number[]> = {
 };
 /** Cuánto se separa del resto uno de cada puesto en un partido entero, ya mezclado con lo de todos. */
 const VARIA: Record<Pos, number> = { SL: 4, TL: 3.9, MS: 3.5, AP: 3.5, WI: 3.4, CE: 3.4, FB: 3.4, PI: 4.1, HO: 3.9, AR: 1.8, DF: 2.8, VO: 2.7, DL: 3.1 };
+/** Lo que le toca a cada puesto y cuánto varía. Lo simulado tiene la suya: ahí lo que hace cada uno se reparte con otros números. */
+export interface Medida { toca: Record<Pos, readonly number[]>; varia: Record<Pos, number> }
 const BASE = 6.5, SUBE = 2.7, BAJA = 1.8, PIE = 0.22;
 /** Con menos que esto en la cancha no hay con qué juzgarlo. */
 export const MINIMO = 0.25;
@@ -49,20 +51,20 @@ export function delClub(sport: Sport, l: readonly Hizo[], score: readonly [numbe
     return Math.sign(dif) * 0.2 + 0.4 * Math.tanh(dif / (sport === 'rugby' ? 16 : 2.5)) + 0.3 * Math.tanh(juego * 2);
 }
 /** Cuánto hizo de más o de menos para lo que le tocaba, en desvíos: cero es lo justo. */
-export function deSobra(sport: Sport, h: Hizo, l: readonly Hizo[], seg = 360): number {
+export function deSobra(sport: Sport, h: Hizo, l: readonly Hizo[], seg = 360, { toca, varia }: Medida = { toca: TOCA, varia: VARIA }): number {
     const mios = l.filter((x) => x.side === h.side), w = VALE[sport]; let v = h.pie * PIE - ((h.q?.tiros ?? 0) - (h.q?.palos ?? 0)) * 0.6;
     COSAS.forEach((k, i) => {
         const total = suma(mios, k); if (!total) return;
-        const pesa = mios.reduce((a, x) => a + TOCA[x.pos][i] * x.mins, 0);
-        v += w[k] * (de(h, k) - (pesa > 0 ? (total * TOCA[h.pos][i] * h.mins) / pesa : total / mios.length));
+        const pesa = mios.reduce((a, x) => a + toca[x.pos][i] * x.mins, 0);
+        v += w[k] * (de(h, k) - (pesa > 0 ? (total * toca[h.pos][i] * h.mins) / pesa : total / mios.length));
     });
-    return v / (VARIA[h.pos] * Math.sqrt(Math.min(1, h.mins) * largo(seg)));
+    return v / (varia[h.pos] * Math.sqrt(Math.min(1, h.mins) * largo(seg)));
 }
 /** De dónde parte uno de ese club con lo que va del partido: lo que tendría si hiciera justo lo que le toca. */
 export const base = (sport: Sport, l: readonly Hizo[], score: readonly [number, number], side: Side) => BASE + delClub(sport, l, score, side);
 /** El puntaje, con un decimal, o null si casi no jugó. */
-export function notaEn(sport: Sport, h: Hizo, l: readonly Hizo[], score: readonly [number, number], seg = 360): number | null {
+export function notaEn(sport: Sport, h: Hizo, l: readonly Hizo[], score: readonly [number, number], seg = 360, medida?: Medida): number | null {
     if (!(h.mins >= MINIMO)) return null;
-    const z = deSobra(sport, h, l, seg), club = delClub(sport, l, score, h.side) * (0.5 + 0.5 * Math.min(1, h.mins));
+    const z = deSobra(sport, h, l, seg, medida), club = delClub(sport, l, score, h.side) * (0.5 + 0.5 * Math.min(1, h.mins));
     return Math.round(Math.max(3, Math.min(10, BASE + club + (z > 0 ? SUBE * Math.tanh(z / 3) : BAJA * Math.tanh(z / 2.2)))) * 10) / 10;
 }

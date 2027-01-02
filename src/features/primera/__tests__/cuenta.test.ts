@@ -60,7 +60,7 @@ for (const sport of SPORTS) {
     });
     test(`${sport}: simular todo no deja números, y sumarlos no le cambia nada al resto de la temporada`, () => {
         const a = season(club(sport, 3), () => false), b = season(club(sport, 3), () => true);
-        assert.ok(Object.values(a.files).every((q) => !q.yr && !q.st)); assert.ok(Object.values(b.files).some((q) => q.st)); assert.deepEqual(sinPremios(antes(b)), sinPremios(a));
+        assert.ok(Object.values(a.files).every((q) => !q.yr && !q.st)); assert.ok(Object.values(b.files).some((q) => q.st)); assert.deepEqual(sinPremios(antes(b)), sinPremios(antes(a)));
         // Si el motor no dejó ninguna planilla, no se anotan partidos en cero.
         const c = day(club(sport, 3), true, () => ({})); assert.ok(Object.values(c.files).every((q) => !q.yr && !q.st));
         // El que jugó y no hizo nada sí suma su partido.

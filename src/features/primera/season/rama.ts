@@ -6,7 +6,7 @@ import { enModalidad, modalidadDe } from '../data/modalidad.ts';
 import { hashSeed } from '../../career/engine/random.ts';
 import { LEAGUES, leagueById, type RealLeague } from '../data/leagues.ts';
 import { findClub, toMatchTeam, type Gender, type MatchTeam, type Sport } from '../data/model.ts';
-import { elsewhere, playTour } from './around.ts';
+import { debajo, elsewhere, playTour } from './around.ts';
 import { copasDe, seleccionesDe, type Copa } from './copas.ts';
 import { M20, youthLevel, youthSquad } from './m20.ts';
 import { torneo } from './yo-mundo.ts';
@@ -15,11 +15,10 @@ export interface Rama { sport: Sport; gender: Gender; /** La temporada en curso,
 
 export const otroGenero = (g: Gender): Gender => (g === 'm' ? 'f' : 'm');
 const semilla = (r: Rama, season: number) => hashSeed(`rama:${r.key}:${r.gender}:${season}`), nivel = (sport: Sport) => (id: string) => findClub(sport, id)?.level ?? 50;
-/** Qué ligas se siguen. Las femeninas de rugby van todas, también los circuitos de una sola ciudad: no hay tantas como para dejar alguna afuera. */
+/** Qué ligas se siguen: todas, con las divisiones de abajo. Las femeninas de rugby van todas, también los circuitos de una sola ciudad: no hay tantas como para dejar alguna afuera. */
 function ligas(r: Rama): RealLeague[] {
-    const arriba = elsewhere(r.sport, r.gender, r.casa); if (r.gender === 'm') return arriba;
-    const van = new Set(arriba.map((l) => l.id)); for (let n = 0; n < 6; n++) for (const l of LEAGUES[r.sport]) if (l.up && !l.own && van.has(l.up)) van.add(l.id);
-    if (r.sport === 'rugby') for (const l of LEAGUES.rugby) if (l.gender === 'f' && !l.own && !l.id.startsWith('af-')) van.add(l.id);
+    const arriba = elsewhere(r.sport, r.gender, r.casa), van = new Set([...arriba, ...debajo(r.sport, arriba)].map((l) => l.id));
+    if (r.sport === 'rugby' && r.gender === 'f') for (const l of LEAGUES.rugby) if (l.gender === 'f' && !l.own && !l.id.startsWith('af-')) van.add(l.id);
     return LEAGUES[r.sport].filter((l) => van.has(l.id));
 }
 /** Dos ligas de seven tienen planteles de un solo género: se ven nada más que en su rama. */

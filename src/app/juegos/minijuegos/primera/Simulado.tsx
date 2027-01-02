@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pasar } from './paso';
+import { Pelota, Planteles } from './Puntuaciones';
 import type { Fila, Lado, Simulado as Datos, Uno, Varios } from './simulados';
 import { tantos, type Tanto } from './tantos';
 import { BigCrest, Crest, useBack } from './ui';
@@ -16,7 +17,7 @@ const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** El resultado de lo que se simuló. Un toque la completa y otro sigue. La partida ya está guardada: cerrarla antes no pierde nada. */
 export default function Simulado({ q, onClose }: { q: Datos; onClose: () => void }) { return 'filas' in q ? <Resumen q={q} onClose={onClose} /> : <Partido q={q} onClose={onClose} />; }
 
-function Marco({ foto, fin, onFin, onClose, children, dicho }: { foto: CSSProperties; /** Ya se ve todo. */ fin: boolean; onFin: () => void; onClose: () => void; /** El resultado, para el lector de pantalla. */ dicho: string; children: ReactNode }) {
+function Marco({ foto, fin, onFin, onClose, children, dicho, otro }: { foto: CSSProperties; /** Ya se ve todo. */ fin: boolean; onFin: () => void; onClose: () => void; /** El resultado, para el lector de pantalla. */ dicho: string; /** Otro botón, cuando ya se ve todo. */ otro?: ReactNode; children: ReactNode }) {
     const go = useRef<HTMLButtonElement>(null), desde = useRef(Infinity), cerrar = () => pasar(onClose, true);
     useBack(cerrar);
     // Lo que acaba de aparecer no se pasa con un toque que venía de antes: ni el de «Simular» ni el que la completó.
@@ -27,11 +28,12 @@ function Marco({ foto, fin, onFin, onClose, children, dicho }: { foto: CSSProper
         <div className={m.foto} style={foto} aria-hidden="true" />
         {children}
         <p className={s.sr} role="status">{fin && dicho}</p>
-        <button ref={go} type="button" className={`${fin ? s.go : s.alt} ${m.go}`}>{fin ? 'Seguir' : 'Saltear'}</button>
+        <div className={m.pie}><button ref={go} type="button" className={`${fin ? s.go : s.alt} ${m.go}`}>{fin ? 'Seguir' : 'Saltear'}</button>{fin && otro}</div>
     </section>;
 }
 
 function Partido({ q, onClose }: { q: Uno; onClose: () => void }) {
+    const [puntos, setPuntos] = useState<ReturnType<NonNullable<Uno['puntos']>> | null>(null);
     const [plan] = useState(() => armar(q)), [fin, setFin] = useState(false), [n, setN] = useState(0), ya = fin || plan.quieto, reloj = useRef<HTMLElement>(null), caras = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)] as const, { l, cuando, total } = plan;
     useEffect(() => {
         if (fin) return;
@@ -56,7 +58,8 @@ function Partido({ q, onClose }: { q: Uno; onClose: () => void }) {
         <div ref={caras[k]} className={m.cara}><BigCrest id={e.id} name={e.name} kit={e.kit} /></div><strong>{e.name}</strong>
         {ya ? <p className={m.linea} data-final>{autores(q, k).map((t) => <span key={t}>{t}</span>)}</p> : ultimo?.side === k && <p key={n} className={m.linea}><b>{ultimo.kind}</b>{ultimo.who && <span translate="no">{ultimo.who}</span>}</p>}
     </div>;
-    return <Marco foto={q.foto} fin={ya} onFin={() => setFin(true)} onClose={onClose} dicho={fin ? (q.mio === undefined ? `${final}. ${q.r.hs}-${q.r.as}.` : `${final} ${my}-${his} con ${[q.a, q.h][q.mio].name}.`) : ''}>
+    if (puntos) return <div className={m.puntos}><div className={m.hoja} role="dialog" aria-label="Puntuaciones"><Planteles sport={q.sport} todas={puntos} gano={gana ?? -1} home={q.h} away={q.a} propio={q.mio ?? -1} onBack={() => setPuntos(null)} /></div></div>;
+    return <Marco otro={q.puntos && <button type="button" className={`${s.alt} ${m.go}`} onClick={(e) => { e.stopPropagation(); setFin(true); setPuntos(q.puntos!()); }}><Pelota sport={q.sport} />Puntuaciones</button>} foto={q.foto} fin={ya} onFin={() => setFin(true)} onClose={onClose} dicho={fin ? (q.mio === undefined ? `${final}. ${q.r.hs}-${q.r.as}.` : `${final} ${my}-${his} con ${[q.a, q.h][q.mio].name}.`) : ''}>
         <p className={m.titulo}>{q.titulo}</p>
         <div className={m.cancha}>
             {equipo(0, q.h)}

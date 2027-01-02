@@ -14,3 +14,4 @@
 @container (max-width: 560px) { .marco [data-col='salen'] { display: none; } .marco :is(td, thead th) { padding: 0 6px; } }
 /* En el celular chico, las seis solapas y el selector van en un renglón. */
 @container (max-width: 700px) { .filtros { gap: 8px; } .filtros > div > button { padding-inline: 5px; } .filtros select { padding: 0 4px; } }
+.marco td > small { display: block; margin-top: 2px; }

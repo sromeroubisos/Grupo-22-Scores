@@ -27,6 +27,10 @@ const KG = [112, 106, 114, 111, 110, 102, 100, 106, 79, 84, 86, 95, 93, 86, 86];
 export const kilos = (num: number, fue: number) => (KG[num] ?? 95) * (0.86 + 0.22 * clamp(fue, 0, 1));
 /** Segundos que siguen de largo, juntos, hasta terminar en el piso. */
 const TRIP = 0.44;
+/** Lo más que corren desde el golpe hasta quedar quietos, en metros. */
+export const LEJOS = 1.5;
+/** A cuánto queda del otro el que tacklea cuando terminan de caer, de centro a centro. */
+export const PEGADO = 1.05;
 /** Cuánto empuja cada uno con las piernas mientras dura el golpe, en m/s. */
 const LEGS = { carry: 1.6, hit: 0.85 };
 
@@ -49,7 +53,9 @@ export function crash(c: Hitter, d: Hitter, o: { at: number; pals?: number; spen
     const on = vx * ux + vz * uz, won = clamp((1.6 - on) / 3.2, -1, 1);
     const kind: Kind = ankle ? 'tobillos' : from > 118 ? 'cintura' : from > 52 ? 'costado' : on < -0.1 ? 'atras' : on < 1.7 ? 'frena' : 'adelante';
     const [offload, spill] = ({ atras: [0.35, 1.7], frena: [0.8, 1.2], adelante: [1.35, 0.75], costado: [1.2, 0.95], cintura: [1.25, 0.7], tobillos: [1.6, 0.6] } as const)[kind], two = o.pals ? 0.7 : 1;
-    return { kind, mx: vx * TRIP, mz: vz * TRIP, won, from, offload: offload * two, spill: spill * (o.pals ? 1.15 : 1) };
+    // Caen donde los agarran: un golpe flojo corre lo suyo y uno fuerte se frena contra el pasto, nunca más de `LEJOS`.
+    const run0 = Math.hypot(vx, vz) * TRIP, para = (1 + (run0 / LEJOS) ** 6) ** (-1 / 6);
+    return { kind, mx: vx * TRIP * para, mz: vz * TRIP * para, won, from, offload: offload * two, spill: spill * (o.pals ? 1.15 : 1) };
 }
 
 /** Cómo se le escapa: se zafa (ni lo toca), lo sacude y sigue más lento, o le agarra un pie y trastabilla. `side` es la finta que hizo (0 si fue a chocar). */

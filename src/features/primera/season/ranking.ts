@@ -4,10 +4,11 @@
  * y su club. Todo en la escala mundial. Sale de la carrera: no guarda nada, salvo los puestos del año anterior. Puro.
  */
 import { createRng, hashSeed } from '../../career/engine/random.ts';
-import { clamp, findClub, nameOf, ovr, slotsOf, STARTERS, type Player, type Pos } from '../data/model.ts';
+import { clamp, findClub, nameOf, ovr, slotsOf, BENCH, STARTERS, type Player, type Pos } from '../data/model.ts';
 import { isOwn, LEAGUES, leagueById } from '../data/leagues.ts';
 import { ligaConContrato } from '../data/profesional.ts';
 import { mediaDe, redondo } from '../data/sueldos.ts';
+import { sueldoEn, topeAnual } from './salarios.ts';
 import { toWorld } from '../data/scale.ts';
 import { price } from './carta.ts';
 import { amateurs, clubOf, conContrato, divisionName, esLibre, tratoDe, hasMarket, leagueOf, levelOf, ligaMia, ME, rankingDe, rivalLevel, teamFor, type Career } from './club.ts';
@@ -59,7 +60,7 @@ export function rankingLigas(c: Career): (Puesto & { mia?: true })[] {
     const base = rankingDe(c); if (!base.length || !c.real) return base;
     // Lo que crecieron sus clubes, y si juegan otros, cuánto más o menos valen que los de la original.
     const valor = (id: string, ids: readonly string[], o?: Puesto) => { const d = c.rk?.d[id], l = o && leagueById(c.sport, o.id); return clamp(l ? (d === undefined ? o.pts : baseDe(c.sport, l) + d) + mezcla(c, ids, l.clubs) : promedio(c, ids) + (d ?? 0), 10, TOPE); };
-    const suma = (id: string, name: string, zone: string, ids: readonly string[], pro: boolean, o?: Puesto): Puesto => { const v = valor(id, ids, o); return { id, name, zone, pts: v, pos: 0, sube: o?.sube ?? 0, pro, sueldo: o?.sueldo ?? 0, mes: pro ? o?.mes ? redondo((o.mes * plataDe(v, true)) / plataDe(o.pts, true)) : redondo(mediaDe(o?.id ?? id, v) / 12) : 0, salen: o?.salen ?? 0 }; };
+    const suma = (id: string, name: string, zone: string, ids: readonly string[], pro: boolean, o?: Puesto): Puesto => { const v = valor(id, ids, o); return { id, name, zone, pts: v, pos: 0, sube: o?.sube ?? 0, pro, sueldo: o?.sueldo ?? 0, mes: pro ? o?.mes ? redondo((o.mes * plataDe(v, true)) / plataDe(o.pts, true)) : redondo((mediaDe(o?.id ?? id, v) * sueldoEn(c.rk, id)) / 12) : 0, ...(pro ? { tope: o?.tope && ids.length ? o.tope : topeAnual(mediaDe(o?.id ?? id, v), STARTERS[c.sport] + BENCH[c.sport], c.rk, id) } : {}), salen: o?.salen ?? 0 }; };
     const tiers = c.real.tiers, k = armada(c), suyos = new Set(c.divs.flat()), nombres = new Map(tiers.map((t) => [t.id, t.name]));
     let l = base.map((q) => ({ ...q, name: nombres.get(q.id) ?? q.name }));
     if (k >= 0) {

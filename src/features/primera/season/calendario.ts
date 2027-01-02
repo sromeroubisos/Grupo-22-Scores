@@ -5,7 +5,7 @@
 import { contiGames, GROUP_DAYS } from './continental.ts';
 import { comunGames, groupDays, type Comun, esTurno, TURNOS } from './comun.ts';
 import { REPECHAJE } from './mundial.ts';
-import { leido, advance, aperturaDe, fechaDe, torneoHoy, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, porMundial, rounds, sharedName, simulateMine, type Career } from './club.ts';
+import { leido, advance, aperturaDe, fechaDe, torneoHoy, autoLineup, contiName, contiStage, cupName, extraName, leagueName, ME, nextMatch, porMundial, rounds, sharedName, simulateMine, type Career, type Played } from './club.ts';
 import { DILEMMAS } from './decisions.ts';
 import { fixture, winnerOf, type Result } from './league.ts';
 import { mails } from './ojeo.ts';
@@ -101,7 +101,7 @@ export function antes(c: Career): Fecha[] {
 export const pendiente = (c: Career): boolean => !c.closed && ((!!c.ask && DILEMMAS.some((q) => q.id === c.ask!.id)) || (!!c.bid && c.squad.some((p) => p.id === c.bid!.pid)) || c.offers.length > 0);
 /** Por qué se frenó antes: algo para decidir, un mail de los ojeados, un título, un titular que no se puede reemplazar, otra etapa del año o el fin. */
 export type Freno = 'decision' | 'mail' | 'titulo' | 'plantel' | 'etapa' | 'fin' | null | 'promesa' | 'jefatura';
-export interface Paso { c: Career; pg: number; pe: number; pp: number; n: number; freno: Freno; news: string[] }
+export interface Paso { c: Career; pg: number; pe: number; pp: number; n: number; freno: Freno; news: string[]; /** El último partido: la carrera con la que se jugó y lo que dejó. */ ult?: { c: Career; played: Played } }
 /**
  * Simula hasta la fecha `hasta`, con esa incluida, igual que si se tocara «Simular» una por una: después de cada partido
  * pasan solas las fechas en las que el club no juega. Antes arma el mejor equipo si hay un titular lesionado, o cansado
@@ -121,7 +121,7 @@ export function pasarHasta(prev: Career, hasta: number, titulares: number): Paso
             const t = cansados(c); if (roto(c) || t) { const best = autoLineup(c); if (roto(c) || cansados(best) < t) c = best; }
             if (roto(c)) { o.freno = 'plantel'; c = was; break; }
             const s = simulateMine(c), r = s.played.result, my = n.h === ME ? r.hs : r.as, his = n.h === ME ? r.as : r.hs, gano = my > his || (n.knockout && winnerOf(r) === ME);
-            o.n++; if (gano) o.pg++; else if (my === his && !n.knockout) o.pe++; else o.pp++;
+            o.n++; o.ult = { c, played: s.played }; if (gano) o.pg++; else if (my === his && !n.knockout) o.pe++; else o.pp++;
             c = advance({ ...c, rng: s.rng }, s.played); o.news.push(...c.news);
             while (!c.closed && !nextMatch(c) && !c.party.length && !c.ask && !c.bid && !c.offers.length) { const q = advance(c, null); if (q === c) break; o.news.push(...q.news); c = { ...q, news: [...c.news, ...q.news] }; }
         } else { c = advance(c, null); if (c === was) break; o.news.push(...c.news); }

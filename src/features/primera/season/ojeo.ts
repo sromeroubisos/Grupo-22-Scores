@@ -8,7 +8,7 @@ import { CLUBS, nameOf, ovr, STARTERS, type Player } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
 import { price } from './carta.ts';
 import { charla, clubOf, copy, hasMarket, leagueOf, levelOf, MAX_SIGN, maxYears, ME, rivalLevel, shownIn, squadMax, teamFor, type Career } from './club.ts';
-import { acepta, pactado, type Terminos } from './firma.ts';
+import { acepta, pactado, pasaTope, type Terminos } from './firma.ts';
 import { fresh } from './packs.ts';
 import { cinco, conAnios, responder, type Trato } from './trato.ts';
 import { conocido, descubrir, tarda } from './velo.ts';
@@ -72,7 +72,7 @@ export const openMail = (prev: Career, id: string): Career => (prev.eyes?.find((
 /** Por qué no se puede firmar, o null. */
 export const signBlock = (c: Career, q: Ojeado, anios = 1): string | null => (c.am ? 'En un club amateur no se ficha' : !q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : conAnios(q.ask, anios) > c.credits ? `Faltan ${conAnios(q.ask, anios) - c.credits} créditos` : null);
 export function fichar(prev: Career, id: string, anios = 1, t?: Terminos): Career {
-    const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || anios < 1 || anios > maxYears(x.p) || signBlock(prev, x.q, anios) || (t && !acepta(prev, x.p, x.q.club, t).ok)) return prev;
+    const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || anios < 1 || anios > maxYears(x.p) || signBlock(prev, x.q, anios) || (t && (pasaTope(prev, x.p, t) || !acepta(prev, x.p, x.q.club, t).ok))) return prev;
     const c = copy(prev), { q, p: was } = x, p = fresh(was, `yo-${c.nextId++}`), from = was.from ?? countryOf(q.club, CLUBS[c.sport].find((k) => k.id === q.club)?.group ?? 'club');
     if (from !== 'ARG') p.from = from;
     c.credits -= conAnios(q.ask!, anios); c.signed++; c.squad.push(p); c.files[p.id] = { since: c.season, yrs: 0, pj: 0, g: 0, end: c.season + anios, ...(t ? pactado(prev, x.p, t) : {}) };

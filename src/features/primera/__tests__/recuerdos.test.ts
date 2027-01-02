@@ -23,9 +23,9 @@ test('el clima compara los últimos tres con los de antes', () => {
     assert.equal(climaDe([7, 7, 6.2, 6.2, 6.2])!.cielo, 'lluvia'); assert.equal(climaDe([8, 8, 5, 5, 5])!.cielo, 'tormenta'); assert.equal(Object.keys(CIELOS).length, 5);
     let l: number[] | undefined; for (let i = 0; i < 25; i++) l = anotarPuntaje(l, i); assert.equal(l!.length, GUARDA); assert.equal(l!.at(-1), 24);
 });
-for (const sport of SPORTS) test(`${sport}: solo lo jugado deja puntaje, y la copia de seguridad lo revisa`, () => {
+for (const sport of SPORTS) test(`${sport}: lo simulado también deja puntaje, el récord sale solo de lo jugado, y la copia de seguridad lo revisa`, () => {
     let sim = club(sport), can = club(sport); for (let i = 0; i < 8; i++) { sim = day(sim); can = day(can, true); }
-    assert.ok(Object.values(sim.files).every((b) => !b.ul)); assert.equal(sim.rec?.mejor, undefined);
+    assert.ok(Object.values(sim.files).filter((b) => b.ul).length >= STARTERS[sport]); assert.equal(sim.rec?.mejor, undefined);
     const con = Object.values(can.files).filter((b) => b.ul); assert.ok(con.length >= STARTERS[sport]); assert.ok(can.rec!.mejor!.n >= Math.max(...con.flatMap((b) => b.ul!)) - 1e-9);
     assert.ok(can.squad.some((p) => climaDe(can.files[p.id].ul))); assert.ok(sound(can)); assert.deepEqual(json(can), can);
     const bad = json(can); Object.values(bad.files)[0].ul = [NaN]; assert.ok(!sound(bad));

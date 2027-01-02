@@ -7,7 +7,7 @@
  */
 import { LEE } from './lectura.ts';
 import { nameOf, clamp, ovrAt, type MatchTeam } from '../data/model.ts';
-import { AFTER, crash as clash, missed, shape } from './choque.ts';
+import { AFTER, crash as clash, missed, shape, PEGADO } from './choque.ts';
 import { costado, empujar, grupo, hombro, JUNTO, leida, libre, listos, lugar, MAUL, mostrada, OCHO, PAR, PIQUE, type Jugada, type Preparada, type Vistas } from './jugadas-forwards.ts';
 import { dice, lasDe, TIRO, type Id } from './pizarra.ts';
 import { clave, engano as truco, orden, propiasDe, type IdPropia, type Plan } from './dibujadas.ts';
@@ -76,6 +76,10 @@ const FONDO = { full: 0.78, punta: 0.56, abre: 6, quieta: 0.36, cruza: 0.3, nuev
 const WIDE = 1.2;
 /** Cuánto gira la mira por segundo, como mucho: a cuarenta metros, medio grado de más ya es un metro. */
 const TURN = 1.7;
+/** Agarrar una patada a menos de `cerca` metros de la raya y salir antes de `t` segundos es que se fue afuera. */
+const RAYA = { cerca: 3.5, t: 1.15 };
+/** En un penal al touch, hasta dónde gira: de costado y bastante para atrás. */
+const ATRAS = 2.5;
 /** Al line: cuántos segundos la puede tener arriba el que saltó. */
 const HANG = 2.4;
 
@@ -177,8 +181,8 @@ const MEJOR = { tackle: 0.95, reach: 2.2, trick: 2.2, max: 0.3 };
  * `brazo`, cuánto le pesa al que llega estirado; `giro`, los segundos que quedan clavados los de al lado cuando pasa a uno. Fácil queda como antes y de ahí sube de a un escalón hasta Extremo.
  */
 const ATAQUE = {
-    firme: { facil: 0, aficionado: 0.028, casual: 0.043, normal: 0.062, dificil: 0.086, leyenda: 0.105, extremo: 0.138 }, finta: { facil: 1, aficionado: 0.878, casual: 0.805, normal: 0.745, dificil: 0.68, leyenda: 0.622, extremo: 0.528 },
-    brazo: { facil: 1, aficionado: 0.832, casual: 0.72, normal: 0.625, dificil: 0.522, leyenda: 0.438, extremo: 0.31 }, giro: { facil: 0.5, aficionado: 0.416, casual: 0.35, normal: 0.305, dificil: 0.272, leyenda: 0.236, extremo: 0.176 },
+    firme: { facil: -0.042, aficionado: -0.014, casual: 0.001, normal: 0.02, dificil: 0.044, leyenda: 0.063, extremo: 0.096 }, finta: { facil: 1, aficionado: 0.92, casual: 0.85, normal: 0.79, dificil: 0.725, leyenda: 0.667, extremo: 0.573 },
+    brazo: { facil: 1, aficionado: 0.887, casual: 0.775, normal: 0.68, dificil: 0.577, leyenda: 0.493, extremo: 0.365 }, giro: { facil: 0.5, aficionado: 0.416, casual: 0.35, normal: 0.305, dificil: 0.272, leyenda: 0.236, extremo: 0.176 },
 };
 /** Lo que pierde la defensa por cada ruck en que la vienen llevando para atrás: tackle, y paciencia para no adelantarse. */
 const RETREAT = { tackle: 0.1, offside: 2.5 };
@@ -939,6 +943,7 @@ export class RugbyMatch extends Match {
     private give(b: Body) {
         if (this.adv && this.adv.team !== b.team) { this.back(); return; }
         this.received = this.kick?.kind === 'restart';
+        this.baja = this.kick && !this.kick.fumble && this.kick.team !== b.team && Math.abs(b.z) > W - RAYA.cerca ? { i: b.i, k: this.kick, t: RAYA.t } : null;
         if (b.team !== this.poss) { this.evadeCd = 0; this.picks = 0; this.solo = 0; this.moved = false; }
         this.alone = 0; this.evade = 0; this.boot = null; this.jug = null; this.calco = 0;
         this.picking = false; this.burst = 0;
@@ -997,7 +1002,12 @@ export class RugbyMatch extends Match {
             this.annul(c);
             return;
         }
-        if (Math.abs(c.z) > W) { if (Math.abs(c.x) > L) this.goneDead(); else this.intoTouch(c.x, other(c.team), 'Al touch'); return; }
+        if (this.baja && (this.baja.i !== c.i || (this.baja.t -= DT) <= 0)) this.baja = null;
+        if (Math.abs(c.z) > W) {
+            // La que iba afuera y la agarra en la raya cuando ya se iba con el envión: la mandó afuera el que pateó.
+            const k = this.baja?.k; this.baja = null; if (k && Math.abs(c.x) <= L) { this.kick = k; this.kickOut(k); return; }
+            if (Math.abs(c.x) > L) this.goneDead(); else this.intoTouch(c.x, other(c.team), 'Al touch'); return;
+        }
         this.tackles(c, inp);
     }
 
@@ -1691,6 +1701,8 @@ export class RugbyMatch extends Match {
         this.say('Pelota muerta', 'Salida de 22', this.toneFor(def));
         this.stop(() => this.setRestart(def, -this.att(def) * (L - 22), true));
     }
+    /** El que recién agarró una patada del rival pegado a la raya, y cuánto tiene para quedarse adentro. */
+    private baja: { i: number; k: Kick; t: number } | null = null;
     /** La patada se fue por la banda: dónde y de quién es el line. */
     private kickOut(k: Kick) {
         const at = this.att(k.team), b = this.ball, rival = other(k.team);
@@ -1703,8 +1715,8 @@ export class RugbyMatch extends Match {
         }
         const from22 = k.x0 * at < -(L - 22) && !k.back;
         if (!k.bounced && !from22) { this.intoTouch(k.x0, rival, k.back ? 'La entraron ellos: no hay ganancia' : 'Directo al touch'); return; }
-        // Desde campo propio, con pique y dentro de las 22 rivales: line propio.
-        if (k.bounced && k.x0 * at < 0 && b.x * at > L - 22) { if (this.adv?.team === k.team) this.adv = null; this.play('roar'); this.intoTouch(b.x, k.team, '50:22'); return; }
+        // Desde campo propio, con pique y dentro de las 22 rivales: line propio. Una salida no cuenta.
+        if (k.kind !== 'restart' && k.bounced && k.x0 * at < 0 && b.x * at > L - 22) { if (this.adv?.team === k.team) this.adv = null; this.play('roar'); this.intoTouch(b.x, k.team, '50:22'); return; }
         this.intoTouch(b.x, rival, 'Al touch');
     }
 
@@ -2014,6 +2026,8 @@ export class RugbyMatch extends Match {
         const face = Math.cos(d.hug - c.dir);
         d.how = c.how = face < -0.55 ? 1 : face > 0.6 ? 2 : 0; if (feet) d.how = 3;
     }
+    /** El que lo agarró estirándose llega hasta el cuerpo mientras caen: si no, uno terminaba a dos metros del otro. */
+    private junta(d: Body, c: Body) { const dx = c.x - d.x, dz = c.z - d.z, gap = Math.hypot(dx, dz), k = Math.max(0, gap - PEGADO) / (gap || 1) / SLIDE.run; d.vx += dx * k; d.vz += dz * k; }
     /** El que se saca de encima un tackle también lo muestra: la mano si lo tiene de frente, el paso si le vino de costado. */
     private beat(c: Body, d: Body) {
         if (c.anim !== 'move' && c.anim !== 'grab') return;
@@ -2035,11 +2049,11 @@ export class RugbyMatch extends Match {
         const hit = empujar(clash(c, d, { at, pals: pal ? 1 : 0, spent: again, crash }), at, this.juntos(c), again), v = SLIDE.run;
         // Trabados de pie, con los forwards encima: no cae nadie.
         if (line > 5 && (hit.kind === 'frena' || hit.kind === 'atras') && this.canMaul(c) && this.rng.chance(STAND)) { const { solo, picks } = this; this.openMaul(c); if ((this.phase as string) === 'maul') { this.solo = solo; this.picks = picks; return; } }
-        this.fell = [hit.mx, hit.mz]; c.vx = d.vx = hit.mx / v; c.vz = d.vz = hit.mz / v;
+        this.fell = [hit.mx, hit.mz]; c.vx = d.vx = hit.mx / v; c.vz = d.vz = hit.mz / v; this.junta(d, c);
         if (hit.won > 0.5 && power > 0.55 && this.rng.chance(0.6)) this.play('ooh');
         this.pose(d, 'dive', 1.3); this.pose(c, 'fall', 1.6); this.wrap(c, d, hit.kind === 'tobillos');
         // Uno abajo y el otro arriba, a la pelota.
-        if (pal) { this.pose(pal, 'dive', 1.1); pal.vx = c.vx; pal.vz = c.vz; pal.tie = c.i; pal.hug = Math.atan2(z - pal.z, x - pal.x); pal.how = 4; }
+        if (pal) { this.pose(pal, 'dive', 1.1); pal.vx = c.vx; pal.vz = c.vz; this.junta(pal, c); pal.tie = c.i; pal.hug = Math.atan2(z - pal.z, x - pal.x); pal.how = 4; }
         // Adentro del ingoal todavía se la pueden sostener: hace falta que lleguen dos.
         if (line < 0 && this.squad(d.team).some((b) => b !== d && b.lock <= 0 && Math.hypot(b.x - x, b.z - z) < 1.8) && this.rng.chance(clamp(0.4 + (d.fue - c.fue) * 0.8, 0.1, 0.7))) {
             if (this.adv?.team === c.team) { this.back(); return; }
@@ -2953,7 +2967,8 @@ export class RugbyMatch extends Match {
         if (p.team === this.human) {
             // El tuyo lo pateás vos: elegís hacia dónde y cuánto arriesgás.
             this.go('touch'); k.x = p.x - at * 1.2; k.z = p.z; k.dir = at > 0 ? 0 : Math.PI; k.vx = k.vz = 0; this.pose(k, 'move');
-            this.ctl = k.i; this.aim = (p.z >= 0 ? 1 : -1) * 0.75; this.lastCarrier = k.i;
+            // Arranca apuntando adentro de la cancha: a lo sumo, al line de cinco metros.
+            const s = p.z >= 0 ? 1 : -1; this.ctl = k.i; this.aim = s * Math.max(0.75, Math.atan2(W - s * k.z, L - 6 - k.x * at)); this.lastCarrier = k.i;
             return;
         }
         this.pose(k, 'kick', 0.5); this.play('kick');
@@ -2965,9 +2980,15 @@ export class RugbyMatch extends Match {
         const p = this.pen!, k = this.bodies[this.lastCarrier], at = this.att(p.team);
         for (const b of this.bodies) if (b.out <= 0) { b.vx *= 0.85; b.vz *= 0.85; }
         this.ball.x = k.x + at * 0.4; this.ball.z = k.z; this.ball.y = 1;
-        this.steer(inp, at, 1.35);
-        const pw = Math.min(1, inp.b.held / FULL), D = 14 + (inp.b.down || inp.b.up ? pw : 0.5) * metros(FAR.touch, k.leg), x = k.x + Math.cos(this.aim) * at * D, z = k.z + Math.sin(this.aim) * D;
-        this.mark = { x: clamp(x, -DEAD, DEAD), z: clamp(z, -W - 4, W + 4), r: 1.7 };
+        // Gira hasta para atrás: cerca del ingoal se la manda derecho afuera, o un poco atrás, para tener el line a cinco metros.
+        const to = inp.az !== undefined ? clamp(inp.az, -1, 1) * ATRAS : Math.hypot(inp.mx, inp.mz) < 0.3 ? null : clamp(Math.atan2(inp.mz, inp.mx * at), -ATRAS, ATRAS);
+        if (to !== null) this.aim += clamp((to - this.aim) * 7 * DT, -TURN * DT, TURN * DT);
+        const ux = Math.cos(this.aim) * at, uz = Math.sin(this.aim), pw = Math.min(1, inp.b.held / FULL), far = metros(FAR.touch, k.leg), sale = Math.abs(uz) > 0.02 ? (W + 1.5 - Math.sign(uz) * k.z) / Math.abs(uz) : 999;
+        // Lo que se ve antes de tocar es lo que sale con un toque: lo justo para irse afuera, si llega. Mantener solo suma desde ahí.
+        const D0 = clamp(sale, 14, 14 + far * 0.5), D = D0 + (inp.b.down || inp.b.up ? pw : 0) * (14 + far - D0), x = k.x + ux * D, z = k.z + uz * D, ve = Math.min(D, sale);
+        k.dir = Math.atan2(uz, ux); this.ball.x = k.x + ux * 0.4; this.ball.z = k.z + uz * 0.4;
+        // El círculo va donde cruza la línea: ahí se juega el line.
+        this.mark = { x: clamp(k.x + ux * ve, -DEAD, DEAD), z: k.z + uz * ve, r: 1.7 };
         this.meter = { kind: 'power', v: inp.b.down ? pw : 0, label: 'Mantené Patear, apuntá y soltá' };
         if (!(inp.b.up && this.pt > 0.3) && this.pt < 16) return;
         this.enterPlay(); this.pose(k, 'kick', 0.5); this.play('kick');
