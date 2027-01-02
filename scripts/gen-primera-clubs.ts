@@ -272,7 +272,7 @@ const ABROAD: [string, string, string, string | null, number, number, string[]?,
     ['ef-iberdrola', 'División de Honor', 'España', null, 64, 56], ['ef-dhb', 'División de Honor B', 'España', 'ef-iberdrola', 54, 46],
 ];
 /** Las que se armaron con lo que publica cada unión. Pisan a las de arriba que tengan el mismo id. */
-const world = readFileSync('scripts/primera/fuente/ligas-mundo.txt', 'utf8').split(/\r?\n/).reduce<{ id: string; name: string; zone: string; up: string; top: number; low: number; group: string; table: boolean; clubs: string[][] }[]>((l, line) => {
+const world = ['ligas-mundo', 'ligas-femeninas'].map((f) => readFileSync(`scripts/primera/fuente/${f}.txt`, 'utf8')).join('\n').split(/\r?\n/).reduce<{ id: string; name: string; zone: string; up: string; top: number; low: number; group: string; table: boolean; clubs: string[][] }[]>((l, line) => {
     const q = line.split('|');
     if (q[0] === 'L') l.push({ id: q[1], name: q[2], zone: q[3], up: q[4], top: Number(q[5]), low: Number(q[6]), group: q[7], table: q[8] === 'tabla', clubs: [] });
     else if (q[0] === 'C') l[l.length - 1].clubs.push(q.slice(1));
@@ -408,6 +408,8 @@ const PRO_ZONE: Record<string, [string, string?]> = { top14: ['Francia'], prod2:
 rugbyLeagues.push(...CLUB_LEAGUES.map((l): Lg => ({ id: l.id, name: l.name, zone: PRO_ZONE[l.id][0], g: 'm', up: PRO_ZONE[l.id][1] ?? null, swap: 1, clubs: l.teams.slice().sort(by).map((t) => t.id) })));
 for (const id of GONE) rugbyLeagues.splice(rugbyLeagues.findIndex((l) => l.id === id), 1);
 for (const l of rugbyLeagues) l.clubs = l.clubs.filter((id) => !ABOARD.includes(id));
+/** La Premiership femenina se juega de a nueve hasta que entre el décimo, recién en 2028: Bath sigue en el catálogo por las carreras ya empezadas. */
+for (const l of rugbyLeagues) if (l.id === 'fen-premier-union') l.clubs = l.clubs.filter((id) => id !== 'fen-bath');
 for (const w of world) if (!w.id.startsWith('-')) {
     const l: Lg = { id: w.id, name: w.name, zone: w.zone, g: sexOf(w.id), up: w.up || null, swap: 1, est: !w.table, clubs: w.clubs.map(([id]) => id) }, i = rugbyLeagues.findIndex((q) => q.id === w.id);
     if (i < 0) rugbyLeagues.push(l); else rugbyLeagues[i] = l;

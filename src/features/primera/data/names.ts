@@ -268,7 +268,7 @@ const NEAR: Record<string, string> = {
     de: 'GER', pl: 'POL', ge: 'GEO', ru: 'RUS', au: 'AUS', cz: 'CZE', ro: 'ROU', be: 'BEL', nl: 'NED',
     us: 'USA', ca: 'CAN', tt: 'TTO', nz: 'NZL', fj: 'FIJ', ch: 'SUI', se: 'SWE', dk: 'DEN', no: 'NOR', at: 'AUT', hu: 'HUN', ua: 'UKR', hr: 'CRO', si: 'SLO', rs: 'SRB', lt: 'LTU', il: 'ISR',
     jp: 'JPN', hk: 'HKG', lk: 'SRI', kr: 'KOR', ae: 'UAE', bh: 'BRN', qa: 'QAT', ke: 'KEN', ug: 'UGA', na: 'NAM', zm: 'ZAM', mg: 'MAD', bw: 'BOT', ng: 'NGR', ws: 'SAM', pg: 'PNG', mn: 'MGL', ky: 'CAY', fi: 'FIN', bg: 'BUL',
-    auf: 'AUS', nzf: 'NZL', usf: 'USA', zaf: 'RSA', itf: 'ITA', ief: 'IRL', brf: 'BRA', clf: 'CHI',
+    auf: 'AUS', nzf: 'NZL', scf: 'SCO', waf: 'WAL', nlf: 'NED', bef: 'BEL', def: 'GER', sef: 'SWE', chf: 'SUI', ptf: 'POR', plf: 'POL', czf: 'CZE', dkf: 'DEN', nof: 'NOR', ruf: 'RUS', jpf: 'JPN', hkf: 'HKG', aef: 'UAE', caf: 'CAN', ugf: 'UGA', mgf: 'MAD', usf: 'USA', zaf: 'RSA', itf: 'ITA', ief: 'IRL', brf: 'BRA', clf: 'CHI',
 };
 /** El país de un equipo: las selecciones lo llevan en el id. */
 export function countryOf(id: string, group: string): string {

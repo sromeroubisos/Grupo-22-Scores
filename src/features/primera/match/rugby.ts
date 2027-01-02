@@ -33,7 +33,7 @@ export const RELOJ = {
 const G = 9.8;
 /** Cuánto vuela una patada a los palos que caería a R metros: sale como una de verdad, y de cerca igual pasa por arriba del travesaño. */
 const hang = (R: number) => Math.max(1.75, 1.15 + R / 48);
-const HALF = 2400, HALF7 = 420; // cuarenta minutos, y siete en el seven
+const HALF = 2400, HALF7 = 420, HALF10 = 600, HALF12 = 1500; // cuarenta minutos, y siete en el seven
 
 /** Lo que vale para fintear: manos y velocidad. */
 export const stepOf = (b: Body) => b.man * 0.55 + b.vel * 0.45;
@@ -433,13 +433,15 @@ export class RugbyMatch extends Match {
 
     /** Siete contra siete: mismas leyes de juego, otra cancha para correr y otro reloj. */
     get seven() { return this.bodies.length < 20; }
-    private get half() { return this.seven ? HALF7 : HALF; }
+    /** De diez o de doce: las leyes del quince con menos gente. */
+    private get corto() { return this.bodies.length < 30; }
+    private get half() { return this.seven ? HALF7 : this.bodies.length === 20 ? HALF10 : this.corto ? HALF12 : HALF; }
     /** Qué parte del partido ya se jugó: 0 a 1. */
     private get done() { return this.clock / (this.half * 2); }
     /** El que cumple un puesto. En el seven faltan varios: contesta el más parecido. */
     protected override get kind() { return this.seven ? 'seven' as const : 'rugby' as const; }
     at(t: Side, num: number): Body {
-        if (!this.seven) return super.at(t, num);
+        if (!this.corto) return super.at(t, num);
         const l = this.squad(t);
         return l.slice().sort((a, b) => Math.abs(a.num - num) - Math.abs(b.num - num) || a.i - b.i)[0];
     }
@@ -1009,7 +1011,7 @@ export class RugbyMatch extends Match {
     private roomTo(s: number) { const z = this.base?.z ?? 0; return s > 0 ? W - z : z + W; }
     private backsFree(t: Side) { const nine = this.half9(); return this.squad(t).filter((q) => q !== nine && q.num > 8 && q.lock <= 0 && q.anim !== 'bind' && !this.ruck?.joined.includes(q.i)); }
     /** Con la pelota propia en un ruck o saliendo de un scrum. En el seven no hay backs que alcancen. */
-    private canJug() { const b = this.base; return !!b && !this.jug && this.pocket < 0 && this.poss === this.human && !this.seven && (this.phase === 'ruck' || (this.phase === 'base' && this.pt < 4.4)) && b.kind !== 'lineout' && this.backsFree(this.poss).length > 2; }
+    private canJug() { const b = this.base; return !!b && !this.jug && this.pocket < 0 && this.poss === this.human && !this.corto && (this.phase === 'ruck' || (this.phase === 'base' && this.pt < 4.4)) && b.kind !== 'lineout' && this.backsFree(this.poss).length > 2; }
     /** Las tres que elegiste en Táctica para este lugar, con lo que la defensa ya vio. */
     private mias() { return lasDe(this.teams[this.poss].tactics, this.base?.kind === 'scrum' ? 'scrum' : 'ruck'); }
     private menuDe() { return opciones(this.memoria[this.poss], this.mias(), (id) => { if (id === 'ocho' || id === 'grupo') return this.sabe(id); const d = this.dibujada(id); return d ? this.memoria[this.poss][clave(d)] ?? 0 : 0; }, (id) => dice(this.teams[this.poss].tactics, id)); }

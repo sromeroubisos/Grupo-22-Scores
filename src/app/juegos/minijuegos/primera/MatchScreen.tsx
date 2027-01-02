@@ -5,7 +5,7 @@ import { conComa } from '@/features/primera/season/clima';
 import { jugadas, lleva as llevaQ, llevaDe, loSacan, notaVivo, type Jugada, type Lleva, type Meta } from '@/features/primera/season/yo';
 import { pideMeta } from './metas';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPE, type ReactNode, type RefObject } from 'react';
-import { enOrden, nameOf, awayKit, type Kit, lum, ovr, POS_LABEL, reforzado, STARTERS, type MatchTeam, type Sport } from '@/features/primera/data/model';
+import { enOrden, nameOf, awayKit, type Kit, lum, ovr, POS_LABEL, reforzado, slotsOf, type MatchTeam, type Sport } from '@/features/primera/data/model';
 import { CLASICO_PLUS, esClasico } from '@/features/primera/data/clasicos';
 import { DT, emptyInput, feed, type MatchOptions, type Card, type Difficulty, type LateStart, type Match, type Notice, type Planilla, type Practice, type Score, type Serie, type Side, type Stats } from '@/features/primera/match/core';
 import { seArrima } from '@/features/primera/match/adapt';
@@ -405,7 +405,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         const auto = () => { const top = guess(touchy); return new Ajuste(top, arranque(top, touchy, cv.clientWidth * cv.clientHeight, loadRitmo()), touchy); };
         const primero = vid.current.quality === 'auto' ? auto() : new Ajuste(vid.current.quality, null, touchy), start: Quality = primero.quality;
         const A: MatchTeam = { ...home, players: home.players.slice(), kit: kits[0] }, B: MatchTeam = { ...away, players: away.players.slice(), kit: kits[1] };
-        const vale = (t: MatchTeam) => { const l = t.players.slice(0, t.tactics.formation === 'seven' ? 7 : STARTERS[sport]); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
+        const vale = (t: MatchTeam) => { const l = t.players.slice(0, slotsOf(sport, t.tactics.formation).length); return l.reduce((v, p) => v + ovr(p), 0) / l.length; };
         const sube = plus + (props.carrera && human >= 0 ? seArrima(difficulty, vale(human ? B : A), vale(human ? A : B)) : 0);
         const antes = props.desde.copia, lados: [MatchTeam, MatchTeam] = vuelve0 && antes ? antes.equipos : [sube && human === 1 ? reforzado(A, sube) : A, sube && human === 0 ? reforzado(B, sube) : B], opt: MatchOptions = vuelve0 && antes ? antes.opt : { seed, seconds, difficulty, human, ...(props.mio && human >= 0 ? { mio: { team: human as Side, id: props.mio.id } } : {}), coach: dirige, knockout, tryPts, bonus: props.bonus, practice: drill, serie: props.serie, start: late, weather: props.weather, adapt: tuned && vid.current.adapt ? leanOf(sport, difficulty) : undefined };
         // En desarrollo se arma dos veces: cada armado sale de la copia, que no se mueve.
@@ -1072,7 +1072,7 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 <div className={s.row}>{first && canFull && !full ? <><button type="button" className={s.main} data-first onClick={() => begin(true)}>Jugar en pantalla completa</button><button type="button" onClick={() => begin(false)}>Jugar sin agrandar</button></> : <button type="button" className={s.main} data-first onClick={closeHelp}>{first ? 'A la cancha' : 'Listo'}</button>}
                     <button type="button" onClick={() => setTable(true)}>Ver todos los controles</button></div></Panel>}
             {menu === 'help' && table && <Panel label="Controles"><h2>Controles</h2><p>{GOAL[sport]}</p>
-                <table className={s.help}>{!coarse && <thead><tr><td /><th scope="col">Teclado</th><th scope="col">Joystick</th></tr></thead>}<tbody>{HELP[sport].filter((q) => !coarse || q[3]).map(([what, k, g, t]) => <tr key={`control-${what}`}><th scope="row">{what}</th>{coarse ? <td>{t}</td> : <><td>{alDia(k, sport) || '-'}</td><td>{rotulo(g, marca)}</td></>}</tr>)}</tbody></table>
+                <table className={s.help}>{!coarse && <thead><tr><td /><th scope="col">Teclado</th><th scope="col">Joystick</th></tr></thead>}<tbody>{HELP[sport].filter((q) => !coarse || q[3]).map(([what, k, g, t]) => <tr key={`control-${what}`}><th scope="row">{what}</th>{coarse ? <td>{t}</td> : <><td>{alDia(k, sport) || '-'}</td><td>{rotulo(g, marca)}</td></>}</tr>)}</tbody></table>{sport === 'rugby' && <p className={s.credito}>Patadas adaptadas de <a href="https://github.com/marcohildebrandmh-ops/booca-all-sports" target="_blank" rel="noopener noreferrer" translate="no">Booca All Sports (Booca, Inc.)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" translate="no">CC BY 4.0</a>.</p>}
                 <div className={s.row}><button type="button" className={s.main} data-first onClick={closeHelp}>{first ? 'A la cancha' : 'Listo'}</button>{!coarse && !first && <button type="button" onClick={() => { setTable(false); setMenu('teclas'); }}>Cambiar las teclas</button>}</div></Panel>}
             {menu === 'subs' && m && propio >= 0 && <EnCancha m={m} side={propio as Side} sport={sport} female={female} kit={kits[propio as Side]} onDone={trasCambios} onChange={() => redraw((v) => v + 1)} />}
         </div>

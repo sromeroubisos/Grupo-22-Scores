@@ -1,7 +1,7 @@
 /** @jsxImportSource @/app/juegos/minijuegos/primera/idioma */
 'use client';
 
-import { ovr, slotsOf, STARTERS, type Kit, type MatchTeam, type Pos, type Sport } from '@/features/primera/data/model';
+import { ovr, slotsOf, type Kit, type MatchTeam, type Pos, type Sport } from '@/features/primera/data/model';
 import { contrast } from '@/features/primera/render/figure';
 import { useEscala } from './escala';
 import q from './figuras.module.css';
@@ -9,7 +9,7 @@ import q from './figuras.module.css';
 const LINEAS: Record<Sport, [string, Pos[]][]> = { rugby: [['Forwards', ['PI', 'HO', 'SL', 'TL']], ['Medios', ['MS', 'AP']], ['Tres cuartos', ['CE', 'WI', 'FB']]], hockey: [['Ataque', ['DL']], ['Medio', ['VO']], ['Defensa', ['DF', 'AR']]] };
 /** La previa en compu: los dos parados en la cancha y cómo se comparan, línea por línea. El de la izquierda va primero. */
 export default function Previa({ sport, teams, kits }: { sport: Sport; teams: [MatchTeam, MatchTeam]; kits: [Kit, Kit] }) {
-    const see = useEscala(), S = STARTERS[sport], media = (l: number[]) => (l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0);
+    const see = useEscala(), S = slotsOf(sport, teams[0].tactics.formation).length, media = (l: number[]) => (l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 0);
     // Cada titular cuenta en la línea del lugar que ocupa.
     const vale = (t: MatchTeam, pos: Pos[]) => { const lugar = slotsOf(sport, t.tactics.formation); return see(media(t.players.slice(0, S).filter((_, i) => pos.includes(lugar[i]?.pos)).map(ovr))); };
     const rows: [string, number, number][] = [...LINEAS[sport].map(([t, pos]): [string, number, number] => [t, vale(teams[0], pos), vale(teams[1], pos)]), ['Banco', ...(teams.map((t) => see(media(t.players.slice(S).map(ovr)))) as [number, number])]];

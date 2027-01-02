@@ -208,7 +208,16 @@ export const FORMATIONS: Record<Sport, { id: string; label: string; hint: string
         { id: '334', label: '3-3-4', hint: 'Todo arriba: se sufre atrás.', slots: hockeyShape(['DF', 0.2, 3, 0.56], ['VO', 0.48, 3, 0.52], ['DL', 0.77, 4, 0.76]) },
     ],
 };
-export const slotsOf = (sport: Sport, formation: string): Slot[] => (formation === SEVEN ? SEVEN_SLOTS : (FORMATIONS[sport].find((f) => f.id === formation) ?? FORMATIONS[sport][0]).slots);
+/** El ten: cinco forwards y cinco backs. Y el doce: se suman dos terceras. Cada uno con el número que lleva en el quince. */
+export const TEN = 'ten', DOCE = 'doce';
+const conNum = (...l: [number, string][]): Slot[] => l.map(([num, label]) => ({ ...RUGBY_SLOTS[num], label, num }));
+const TEN_SLOTS = conNum([0, '1'], [1, '2'], [2, '3'], [3, '4'], [4, '5'], [8, '6'], [9, '7'], [11, '8'], [13, '9'], [14, '10']);
+const DOCE_SLOTS = conNum([0, '1'], [1, '2'], [2, '3'], [3, '4'], [4, '5'], [7, '6'], [8, '7'], [9, '8'], [10, '9'], [11, '10'], [13, '11'], [14, '12']);
+const CORTAS: Record<string, Slot[]> = { [SEVEN]: SEVEN_SLOTS, [TEN]: TEN_SLOTS, [DOCE]: DOCE_SLOTS };
+/** Con cuántos se juega. Es la formación del club: de ahí salen los titulares, la pizarra y el partido. */
+export const MODALIDADES: { id: string; label: string; n: number }[] = [{ id: SEVEN, label: 'De 7', n: 7 }, { id: TEN, label: 'De 10', n: 10 }, { id: DOCE, label: 'De 12', n: 12 }, { id: 'xv', label: 'De 15', n: 15 }];
+export const esCorta = (formation: string) => Object.hasOwn(CORTAS, formation);
+export const slotsOf = (sport: Sport, formation: string): Slot[] => (esCorta(formation) ? CORTAS[formation] : (FORMATIONS[sport].find((f) => f.id === formation) ?? FORMATIONS[sport][0]).slots);
 export const STARTERS: Record<Sport, number> = { rugby: 15, hockey: 11 };
 export const BENCH: Record<Sport, number> = { rugby: 8, hockey: 5 };
 const BENCH_POS: Record<Sport, Pos[]> = {

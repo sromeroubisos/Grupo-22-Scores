@@ -27,7 +27,7 @@ const clean = (c: Career) => { assert.deepEqual(mixed(c), []); assert.equal(new 
 
 test('cada región se ofrece donde le alcanzan los clubes', () => {
     const ids = (s: Sport, g: Gender) => regionsFor(s, g).map((r) => r.id).join(' ');
-    assert.equal(ids('rugby', 'm'), 'ar sa eu na as oc af'); assert.equal(ids('rugby', 'f'), 'ar eu oc'); assert.equal(ids('hockey', 'm'), 'ar'); assert.equal(ids('hockey', 'f'), 'ar');
+    assert.equal(ids('rugby', 'm'), 'ar sa eu na as oc af'); assert.equal(ids('rugby', 'f'), 'ar eu na as oc af'); assert.equal(ids('hockey', 'm'), 'ar'); assert.equal(ids('hockey', 'f'), 'ar');
     for (const { sport, gender, region } of EACH) { const l = pyramid(sport, gender, region); const nac = shapeOf(sport, gender, region)!.at.length; assert.ok(nac >= 2 && l.every((d, i) => d.length === (i < nac ? l[0].length : 100) && d.length >= 8)); assert.equal(l.length, nac + (sport === 'rugby' && gender === 'm' && region === 'ar' ? 2 : 0)); assert.ok(clubsOf(sport, gender, region).length >= l.flat().length - 1 + 4, `${sport} ${gender} ${region}`); }
     // Las que no se ofrecen no llegan a dos divisiones con suplentes.
     for (const { sport, gender } of ALL) for (const r of REGIONS) if (!regionsFor(sport, gender).includes(r)) assert.ok(clubsOf(sport, gender, r.id).length < 19, `${sport} ${gender} ${r.id}`);

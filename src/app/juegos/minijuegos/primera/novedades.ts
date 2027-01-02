@@ -1,8 +1,17 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-g', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-01-j', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Mi Club, también femenino', texto: 'En Mi Club, tocá «Femenino» y fundá tu club de 15 mujeres. Los dos quedan guardados, cada uno con sus sobres y su plantel.', solo: 'rugby' },
+    { titulo: 'Ligas femeninas de todo el mundo', texto: 'Francia, Inglaterra, Italia, Irlanda, Gales, Escocia, Estados Unidos y más, con sus divisiones en orden. Podés dirigir en cualquiera.', solo: 'rugby' },
+    { titulo: 'Cada selección, en su ranking', texto: 'En Ranking, tocá «Selecciones» y elegí masculino o femenino. Los puestos cambian con cada partido.', solo: 'rugby' },
+    { titulo: 'Patadas más reales', texto: 'A los palos, de aire y de sobrepique: la pierna llega a la pelota y termina arriba.', solo: 'rugby' },
+    { titulo: 'Seguí también las ligas femeninas', texto: 'En Torneos, tocá «Femenino» para ver tablas, partidos, estadísticas y campeones. Si dirigís un club femenino, podés seguir las masculinas.' },
+    { titulo: 'El rugby femenino, como se juega', texto: 'Los torneos argentinos arrancan de 12, de 10 o de 7. Lo cambiás a 15 al empezar la carrera o en los ajustes del club.', solo: 'rugby' },
+    { titulo: 'Más planteles femeninos', texto: 'Clubes de Argentina y de todo el mundo tienen ahora su propio plantel.', solo: 'rugby' },
+    { titulo: 'Corridas más reales', texto: 'Al quebrar bajan la cadera y se vuelcan hacia adentro, al salir van metidos para adelante y al frenar se enderezan.', solo: 'rugby' },
+    { titulo: 'Tu liga armada también evoluciona', texto: 'En el ranking, una liga creada a mano sube o baja cada año según cómo les va a sus clubes.', solo: 'rugby' },
     { titulo: 'Grupos en las copas de América', texto: 'La Libertadores y la Sudamericana tienen grupos de ida y vuelta antes de los cruces.', solo: 'rugby' },
     { titulo: 'Los clubes argentinos, a la par del mundo', texto: 'Subieron sus valoraciones frente a las de otros países. También en tu carrera empezada.', solo: 'rugby' },
     { titulo: 'El seven se juega a la par', texto: 'Circuito mundial, Juegos Olímpicos y ligas profesionales. Están en Torneos, en Seven.', solo: 'rugby' },

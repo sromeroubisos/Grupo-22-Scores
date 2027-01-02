@@ -9,7 +9,7 @@ import { rgb } from '../data/model.ts';
 import { faceOf } from '../data/faces.ts';
 import { Heap, Man, PTS, target, POSADA } from './caida.ts';
 import { GAITS } from './gaits.ts';
-import { GOLPE, patada } from './patada.ts';
+import { GOLPE, patada, type Pie } from './patada.ts';
 import { demora, pase } from './gesto.ts';
 import { beam, ease, mix, poseOf, type Batches, type Dress, type M4, type RGB, type View } from './figure.ts';
 
@@ -137,7 +137,7 @@ class Memo {
     /** Los pies en la cancha: dónde está clavado cada uno (x, z y para dónde apunta), cuánto le falta para llegar ahí y, parado, por dónde va el pasito con que se acomoda. */
     pin = new Float32Array(6); slip = new Float32Array(6); down = [false, false]; hop = [-1, -1]; beat = [0, 0];
     anim: View['anim'] = 'move'; mode = -1; at = 0; phase = 0; x = 0; z = 0; dir = 0; time = 0; frame = -9; team = 0;
-    /** Cuánto se quedó la pelota en las manos en este pase. */ late = 0; /** Cuánto sube la patada y para dónde se abre. */ loft = NaN; veer = 0; cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
+    /** Cuánto se quedó la pelota en las manos en este pase. */ late = 0; /** Cuánto sube la patada y para dónde se abre. */ loft = NaN; veer = 0; /** Cómo le pega: del piso, de las manos o de drop. */ pie: Pie = 'mano'; /** El tronco echado para el lado de la pierna que pisa. */ ladeo = 0; cycle = 0; /** Por dónde va el paso corto del que empuja trabado. */ tread = 0; /** Venía de un scrum. */ how = 0; /** Cuánto gira la cabeza hacia la pelota. */ gaze = 0; low = -1; /** Para dónde salió su último pase, en la cancha. */ aim = NaN; ready = 0; /** Cuánto mandaba la pose en las piernas. */ legs = 0; legs0 = 0; hot = false; whole = false;
     /** La velocidad que traía antes de cambiar de gesto: con eso arranca una caída. */ ux = 0; uz = 0; /** Recién aparece: lo último dibujado no vale. */ fresh = true; /** Al levantarse: si estaba de espaldas, para dónde quedó tirado y cuánto tarda. */ back = false; yaw = 0; rise = UP.dive;
     t = 1; span = 0; turn = 0; dt = 0; lift = 0; sp = 0; vx = 0; vz = 0; /** Cómo viene cambiando de velocidad, visto desde él: adelante y al costado. */ ax = 0; az = 0; side = 1; /** Hacia dónde va, visto desde él. */ sx = 1; sz = 0;
 }
@@ -423,12 +423,12 @@ export class Crew {
         if (throws) { p.lean = throws.lean + 0.06; p.twist = -throws.turn; }
         // La patada es la de una persona: carga, pisa, descarga la pierna y sigue de largo. En el drop entra cuando la pelota ya va cayendo.
         if (!hk && (an === 'kick' || an === 'drop')) {
-            if (v.at < 0.12 || Number.isNaN(m.loft)) { const go = bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3; m.loft = an === 'drop' ? 0.6 : go ? Math.max(0, Math.min(1, (bl.vy - 2) / 6)) : 0.7; m.veer = go && an === 'kick' ? Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(Math.atan2(bl.vz, bl.vx) - v.dir), Math.cos(Math.atan2(bl.vz, bl.vx) - v.dir)))) : 0; }
-            const t = v.at - (an === 'kick' ? GOLPE : DROP), g = patada(t, m.loft), w = an === 'kick' ? 1 : ease((t + 0.24) / 0.1), to = (a: number[], b: number[]) => a.forEach((x, j) => { a[j] = mix(x, b[j], w); });
-            p.lean = mix(p.lean, g.lean, w); p.twist = mix(p.twist, g.twist, w); p.head = mix(p.head, g.head, w); to(p.legR, g.legR); to(p.legL, g.legL); to(p.armR, g.armR); to(p.armL, g.armL);
+            if (v.at < 0.12 || Number.isNaN(m.loft)) { const go = bl && bl.holder < 0 && Math.hypot(bl.vx, bl.vz) > 3; m.loft = an === 'drop' ? 0.6 : go ? Math.max(0, Math.min(1, (bl.vy - 2) / 6)) : 0.7; m.pie = an === 'drop' ? 'drop' : m.pie === 'palos' && v.at > 0.03 ? 'palos' : bl && v.at < 0.06 && bl.y < 0.5 ? 'palos' : 'mano'; m.veer = go && an === 'kick' ? Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(Math.atan2(bl.vz, bl.vx) - v.dir), Math.cos(Math.atan2(bl.vz, bl.vx) - v.dir)))) : 0; }
+            const t = v.at - (an === 'kick' ? GOLPE : DROP), g = patada(t, m.loft, m.pie), w = an === 'kick' ? 1 : ease((t + 0.24) / 0.1), to = (a: number[], b: number[]) => a.forEach((x, j) => { a[j] = mix(x, b[j], w); });
+            p.lean = mix(p.lean, g.lean, w); p.twist = mix(p.twist, g.twist, w); m.ladeo = g.side * w; p.head = mix(p.head, g.head, w); to(p.legR, g.legR); to(p.legL, g.legL); to(p.armR, g.armR); to(p.armL, g.armL);
             // Patea para donde sale la pelota: el cuerpo gira con ella y después vuelve a la carrera.
             if (m.veer) v = { ...v, dir: v.dir + m.veer * ease(v.at / 0.1) * (1 - ease((v.at - 0.4) / 0.3)) };
-        } else m.loft = NaN;
+        } else { m.loft = NaN; m.ladeo = 0; }
         if (an === 'up') getUp(p, rise, m.back); else if (!hk && an === 'step' && v.how === 3) { const k = Math.sin(Math.PI * Math.min(1, v.at / 0.44)); p.pitch += 0.22 * k; p.lean += 0.5 * k; p.head -= 0.35 * k; p.armR = p.armL = [mix(p.armR[0], 1, k), mix(0.16, 0.75, k), 0.5]; }
         // Cada quite tiene su cuerpo: acostada sobre el palo, estirada, girada para el revés o corriendo al lado.
         if (quits) { const k = quitK(v.at); p.lean = mix(0.55, [0, 0.95, 0.8, 0.9, 0.62][quits], k); p.twist = [0, 0.1, 0.55, 0.5, -0.25][quits] * k; p.head = -0.25 * k; if (quits === 2) p.armR = [-0.35 * k + 0.3, 0.75 * k, 0.5]; }
@@ -446,10 +446,14 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
             [SP1, SP2, SP3].forEach((j, i) => this.tilt(j, k + 0.14 * (i + 1) * low)); this.tilt(NECK, 0.46 * low); this.tilt(HEAD, 0.2 * low);
         } else if (!act && holder && !hk && !tuck) { this.tilt(SP2, 0.05); this.tilt(SP3, 0.06); }
         if (!(legs && kIn === 1) && m.sx < 0.97) { this.fk(); this.strafe(m.sx, m.sz); }
-        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 7) * 0.38 + (hk ? 0 : Math.min(1, low) * 0.95));
+        // Cuánto frena, quiebra o arranca. Las medidas salen de movimientos libres (licencia MIT, Ajian Motion): al frenar endereza el tronco y baja la cadera, al quebrar se sienta sobre la pierna de afuera y al salir va volcado desde el segundo paso.
+        const free = !act && !hk && !legs && !low, stop = free ? ease((-m.ax - 1.5) / 6) : 0, cut = free ? ease((Math.abs(m.az) - 1.5) / 6) * Math.min(1, sp / 3) : 0, off = free ? ease((m.ax - 1) / 5) * Math.max(0, 1 - sp / 8) : 0, sit = Math.max(stop * 0.7, cut);
+        if (sit > 0.02) this.squat(sit, 0.15);
+        if (!act) this.upright(hk ? (holder ? 0.62 : 0.42) : 0.1 + Math.min(1, sp / 7) * 0.38 * (1 - 0.75 * stop) + (hk ? 0 : Math.min(1, low) * 0.95));
+        if (off > 0.02) { for (const [j, k] of [[SP1, 0.1], [SP2, 0.2], [SP3, 0.3], [NECK, 0.12], [HEAD, 0.04]]) this.tilt(j, off * k); for (const h of [0, 1]) this.tilt(CLAV[h], off * 0.3); this.fk(); }
         // El peso del cuerpo: se tira hacia adentro en la curva, para atrás al frenar y para adelante al salir.
         if (!legs && (Math.abs(m.ax) > 0.4 || Math.abs(m.az) > 0.4)) {
-            const R = qmul([Math.sin(m.az * 0.0085), 0, 0, Math.cos(m.az * 0.0085)], Rz(-m.ax * (m.ax < 0 ? 0.021 : 0.012)));
+            const side = free ? 0.15 * Math.tanh(m.az * 0.12) : m.az * 0.0085, R = qmul([Math.sin(side), 0, 0, Math.cos(side)], Rz(-m.ax * (m.ax < 0 ? 0.021 : 0.012)));
             for (let j = 0; j < HBONES; j++) Q[j] = qmul(R, Q[j]);
             const r = turn(R, [this.root[0], this.root[1] - M.suelo, this.root[2]]); this.root = [r[0], r[1] + M.suelo, r[2]];
         }
@@ -461,7 +465,7 @@ this.squat(low, 1 - Math.min(1, sp / 6) * 0.6);
                 for (const h of [0, 1]) { const l = h ? p.legL : p.legR, t = THIGH[h], o = Rx(h ? 0.07 + p.open[1] : -0.07 - p.open[0]), a = l[0], b = l[0] - l[1], f: Q4 = flat ? [0, 0, 0, 1] : qmul(pel, Rz(b + Math.max(-0.7, Math.min(0.35, -b > 0.3 ? -0.45 : -b)))); put(t, qmul(qmul(pel, qmul(o, Rz(a))), this.down[t])); put(t + 1, qmul(qmul(pel, qmul(o, Rz(b))), this.down[t + 1])); put(t + 2, f); put(t + 3, f); }
             }
             if (torso) {
-                const T = qmul(qmul(throws ? qmul(Rx(throws.side), base) : base, Rz(-p.lean)), Ry(p.twist)), H = qmul(T, Rz(p.lean * 0.6 - p.head + p.pitch * 0.4));
+                const T = qmul(qmul(throws ? qmul(Rx(throws.side), base) : m.ladeo ? qmul(Rx(m.ladeo), base) : base, Rz(-p.lean)), Ry(p.twist)), H = qmul(T, Rz(p.lean * 0.6 - p.head + p.pitch * 0.4));
                 put(SP1, lerp(base, T, 0.35)); put(SP2, lerp(base, T, 0.7)); put(SP3, T); put(NECK, lerp(T, H, 0.5)); put(HEAD, H);
             }
             const T = Q[SP3];

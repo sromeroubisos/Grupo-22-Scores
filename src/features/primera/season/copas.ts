@@ -62,18 +62,20 @@ function verCopa(q: Forma, y: Ano, p: Played): Copa {
 const aparte = (q: Forma) => (q.sel ? q.id.endsWith('mundial') && !q.juv : q.name === WORLD);
 /** En cuántas temporadas vuelve el Mundial de selecciones: cero si es este año. La primera temporada es la de 2027. */
 export function mundialIn(sport: Sport, gender: Gender, season: number): number { let n = 0; while ((2026 + season + n) % 4 !== CYCLE[sport][gender].mod) n++; return n; }
+/** Los torneos de selecciones mayores de este año, sin las copas de clubes ni el seven. */
+export const seleccionesDe = (y: Ano): Copa[] => copasDe({ ...y, cupos: undefined, euro: undefined }, undefined, true).filter((t) => t.sel && !t.juv);
 /** Los torneos de selecciones y las copas de clubes de este año. `skip`: las que juega tu club, que ya se ven en Copas. */
-export function copasDe(y: Ano, skip: (name: string) => boolean = () => false): Copa[] {
+export function copasDe(y: Ano, skip: (name: string) => boolean = () => false, solo = false): Copa[] {
     const sels = nations(y.sport, y.gender), by = new Map(sels.map((c) => [codeOf(c.id), c.id])), has = new Set(CLUBS[y.sport].map((c) => c.id)), leagues = new Set(LEAGUES[y.sport].filter((l) => l.gender === y.gender).map((l) => l.name));
     const world = !mundialIn(y.sport, y.gender, y.season), year = 2026 + y.season;
     const paises = compsFor(y.sport, y.gender).filter((q) => (!q.id.endsWith('mundial') || world) && (!q.cada || year % q.cada[0] === q.cada[1])).map((q): Forma => ({ ...q, name: q.id.endsWith('mundial') ? 'Mundial de selecciones' : q.name, zone: q.zone ?? '', sel: true, teams: q.teams.length ? q.teams.flatMap((t) => by.get(t) ?? []) : sels.slice(0, q.size).map((c) => c.id) }));
-    const clubes = clubCups(y.sport, y.gender).filter((q) => !leagues.has(q.name) && !skip(q.name)).map((q): Forma => ({ ...q, zone: q.zone ?? '', teams: [...new Set(q.teams)].filter((id) => has.has(id) && id !== y.off) }));
+    const clubes = (solo ? [] : clubCups(y.sport, y.gender)).filter((q) => !leagues.has(q.name) && !skip(q.name)).map((q): Forma => ({ ...q, zone: q.zone ?? '', teams: [...new Set(q.teams)].filter((id) => has.has(id) && id !== y.off) }));
     const lib = y.cupos && yearCups(y.cupos, y.season, y.key ?? '', y.off), eu = y.euro && euroYear(y.euro, y.season, y.key ?? '', y.off).cups;
     const hecha = new Map<string, Played>([...(lib ? (['lib', 'sud'] as const).map((k): [string, Played] => [SIDE_NAME[k], lib[k]]) : []), ...(eu ? EURO_SIDES.map((k): [string, Played] => [EURO_NAME[k], eu[k]]) : [])]);
     return [...paises, ...clubes].filter((q) => q.teams.length >= Math.max(q.sel ? 3 : 4, q.groups * 2)).map((q) => { const p = q.sel ? undefined : hecha.get(q.name); if (!aparte(q)) return p ? verCopa(q, y, p) : playCopa(q, y);
         // Los dos Mundiales van aparte: no empiezan hasta que terminan las ligas.
         const fin = y.done >= 1, t = playCopa(q, { ...y, done: fin ? 1 : 0 }); return fin ? t : { ...t, espera: true as const, hint: 'Se juega en seis semanas, cuando terminan las ligas.' };
-    }).concat(sietesDe(y));
+    }).concat(solo ? [] : sietesDe(y));
 }
 
 /** Un lugar donde buscar: adentro, los torneos por grupo. `code`: el del país, para la bandera. */

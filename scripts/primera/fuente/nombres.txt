@@ -638,3 +638,148 @@ NSA Sofia>Sofía; Balkanski Kotki>Sofía; Yantra Gabrovo>Gabrovo; Lokomotiv Sofi
 
 [gt es solo]
 Búfalos>Ciudad de Guatemala; Quetzales>Ciudad de Guatemala; Legendarios>Ciudad de Guatemala; Santa Rosa>Cuilapa
+
+# LAS LIGAS FEMENINAS DE ligas-femeninas.txt. El + es solo para los clubes de mujeres: se mira antes que la lista del país, y no toca a los de hombres.
+
+[ffr+ fr]
+AC Bobigny 93 Rugby>Bobigny; Stade Rochelais>La Rochelle; Valkyries Normandie Rugby Clubs>Rouen; Racing Club de France Rugby>Paris; Stade Français Paris>Paris; USAP XV Féminin Roussillon>Perpignan; US Colomiers>Colomiers; CR Illkirch-Graffenstaden>Illkirch-Graffenstaden
+CS Bourgoin-Jallieu>Bourgoin-Jallieu; EMS Bron/Réel XV>Bron; Nancy Seichamps Rugby>Nancy; Olympique de Besançon>Besançon; Rugby Féminin Dijon Bourgogne>Dijon; Rumilly/Le Môle>Rumilly; AS Béziers Hérault>Béziers; Blacks Simones Stade Aurillacois>Aurillac
+Grenoble Université Club - Saint-Martin-d'Hères>Grenoble; Phénix AS Grâne-VRDR>Valence; Racing Club Narbonnais>Narbonne; SO Millavois>Millau; UA Gaillacoise>Gaillac; Entente SP Bruges-Blanquefort>Bruges; RAS Toulouse Cheminots MS / Balma>Toulouse; RC Libournais>Libourne
+Toulouse UC>Toulouse; US Dax Rugby>Dax; Coyotes 94>Val-de-Marne; Paris Olympique>Paris; RC Paris 15>Paris; RST Breizh'Barians Morbihan>Morbihan; RC Courbevoie>Courbevoie; US Joué>Joué-lès-Tours
+
+[fen+ en solo]
+Exeter>Exeter University; Old Albanian Saints>St Albans; North Bristol>Bristol; Ivybridge>Ivybridge; Beckenham>Beckenham; London Irish>Sunbury; Trojans>Eastleigh; Thurrock>Grays
+West Park Leeds>Leeds; Buckingham Swans>Buckingham; Sale FC 1861>Sale; Kenilworth>Kenilworth; Barnsley>Barnsley; Bury St Edmunds>Bury St Edmunds; Shelford>Great Shelford; Driffield RUFC>Driffield
+Finchley Phoenix>Finchley; East London Vixens>East London; Reading Kites>Reading; Reading Abbey>Reading; Fullerians>Watford; Bec Belles>Bromley
+
+[ef+ es]
+Pingüinas Rugby Burgos>Burgos; AVR FC Barcelona>Barcelona
+
+[itf+ it]
+Volvera Rugby>Volvera; Forum Iulii>Udine; CUS Genova>Genova; Rugby Riviera 1975>Mira; Romagna>Cesena; Roma Women Rugby>Roma; Rugby Calvisano>Calvisano; CUS Piemonte Orientale>Novara
+Highlanders Formigine>Formigine; Ivrea Rugby>Ivrea; Linci Rugby>Milano; Amatori Catania>Catania; Unione Rugbistica Anconitana>Ancona; Bisceglie Rugby>Bisceglie; Le Brigantesse>Catania; CUS L'Aquila>L'Aquila
+Scandicci Rugby>Scandicci
+
+[ief+ en solo]
+MU Barnhall>Leixlip; Enniskillen>Enniskillen
+
+[scf+ en solo]
+Biggar>Biggar; Cartha Queens Park>Dumbreck; Corstorphine>Corstorphine; Garioch>Kemnay; Heriot's Rugby>Edinburgh; Hillhead Jordanhill>Hughenden; Stirling County>Stirling; Watsonians>Edinburgh
+Ayr>Ayr; Dundee Valkyries>Dundee; Highland>Inverness; Greenock Wanderers>Greenock; West of Scotland>Milngavie; Wigtownshire>Stranraer; Broughton>Edinburgh; Dundee Valkyries 2>Dundee
+Grangemouth Stags>Grangemouth; Hillfoots Vixens>Tillicoultry; Howe of Fife>Cupar; Lismore>Edinburgh; Dalkeith>Dalkeith; Falkirk>Falkirk; Gala>Galashiels; Kirkcaldy>Kirkcaldy
+Leith>Leith; Livingston>Livingston; Musselburgh>Musselburgh; Perthshire>Perth; Aberdeenshire Quines>Aberdeen; Caithness Krakens>Thurso; Lochaber>Fort William; Shetland Valkyries>Lerwick
+Annan>Annan; Bishopton>Bishopton; Hillhead Jordanhill 2>Glasgow; Lenzie>Lenzie; Oban Lorne>Oban; Stewartry>Castle Douglas; Irvine>Irvine; Marr>Troon
+Strathaven>Strathaven; Uddingston>Uddingston; Carrick>Maybole; East Kilbride>East Kilbride; Mid Argyll>Lochgilphead; Paisley>Paisley; Whitecraigs>Newton Mearns
+
+[waf+ en solo]
+Bonymaen>Bonymaen; Burry Port>Burry Port; Clwb Rygbi Cymry Caerdydd>Cardiff; Llandaff North>Llandaff North; Pontyclun>Pontyclun; Senghenydd Sirens>Senghenydd; Seven Sisters>Seven Sisters; Ynysddu>Ynysddu
+Abercynon>Abercynon; Gwernyfed>Talgarth; Haverfordwest>Haverfordwest; Lampeter Town>Lampeter; Old Penarthians>Penarth; Pembroke>Pembroke; Treorchy>Treorchy; West Swansea Hawks>Swansea
+Ynysybwl>Ynysybwl; Blackwood>Blackwood; Ebbw Vale>Ebbw Vale; Newport HSOB>Newport; Whitchurch>Whitchurch; Taffs Well>Taffs Well; Dowlais>Dowlais; Llantwit Fardre>Llantwit Fardre
+Penygraig>Penygraig; Porthcawl>Porthcawl; Tondu>Tondu; Aberystwyth>Aberystwyth; Ammanford>Ammanford; Carmarthen Athletic>Carmarthen; Morriston>Morriston; Newcastle Emlyn>Newcastle Emlyn
+Tumble>Tumble; Tycroes>Tycroes; Whitland>Whitland; Abergele>Abergele; Bala>Bala; Caernarfon>Caernarfon; COBRA>Meifod; Holyhead>Holyhead
+Llanidloes>Llanidloes; Machynlleth>Machynlleth; Wrexham>Wrexham
+
+[nlf+ nl solo]
+Waterland>Purmerend; RUS>Utrecht; AAC>Amsterdam; Lady Wasps>Nijmegen; DIOK>Leiden; BRC>Breda; URC>Utrecht; Delft>Delft
+Tets>Tilburg; Wageningen>Wageningen; The Bassets>Sassenheim; RCA Rugbeez / Magrieten>Aachen; Foeste Zaanse Fazanten>Zaandam; Lady Bears>Groningen; Eindhoven Lions>Eindhoven; L.S.R.G.>Leiden
+Rotterdames / Hook>Rotterdam; AMazones>Amsterdam; Greate Tryn>Leeuwarden; Scrumbelix>Nijmegen; Mokum Cheetahs>Amsterdam; Haagsche RC Xtreme>Den Haag; Brabant>'s-Hertogenbosch; Blue Beez>Delft
+Drentse Deernes>Meppel; Pickwick>Deventer; Rams / Zwolle / Wageningen>Zwolle; Twente>Almelo; Fryske Rugby Famkes 2>Leeuwarden; Lady Wasps / Pigs 2>Nijmegen; Cross Country Ladies 2>Utrecht; Oemoemenoe / Tovaal>Middelburg
+Spakenburg>Spakenburg
+
+[bef+ fr solo]
+Dendermonde>Dendermonde; Boitsfort>Boitsfort; Soignies>Soignies; Gent>Gent; Frameries>Frameries; Kituro / BUC>Bruxelles; Namur>Namur; ASUB>Waterloo
+Liégeois>Liège; RC9 Heusden>Heusden-Zolder; Mechelen>Mechelen; Anderlecht / Pajot>Anderlecht; Antwerpen>Antwerpen; Dendermonde 3>Dendermonde; Visé / Coq Mosan>Visé; Curtrycke>Kortrijk
+Oudenaarde>Oudenaarde; Leuven>Leuven; Celtic>Bruxelles; Brigandze>Ingelmunster; Ottignies>Ottignies; Schilde>Schilde; Standard Chaudfontaine>Chaudfontaine; Black Star-RUSH>Bruxelles
+Brugge>Brugge; Tournai-Saint-Ghislain>Tournai; Mons>Mons; RC9 Heusden 2>Heusden-Zolder; Haspinga>Sint-Truiden; Antwerpen-Arendonk>Antwerpen; Kibubu>Bruxelles; Binche-Nivelles>Binche
+Celtic 2>Bruxelles; Laakdal-Hasselt>Laakdal
+
+[def+ de solo]
+Heidelberger>Heidelberg; Germania List>List; SC Neuenheim>Neuenheim; Lionesses>Hannover; Eintracht Frankfurt>Frankfurt; Bayern>München
+
+[sef+ en solo]
+Stockholm Exiles>Stockholm; Enköpings>Enköping; Uppsala>Uppsala; Stockholm Berserkers>Stockholm; Göteborg>Göteborg; LUGI Lions>Lund; Vänersborg / Malmö>Vänersborg; Wexiö / Kalmar>Växjö
+
+[chf+ fr solo]
+Switzers / Palézieux>Palézieux; Albaladejo>Lausanne; RC Luzern Dangels>Luzern; RFC Basel>Basel; Entente Red Wolves>Bern; Grasshopper Club Zürich Valkyries>Zürich; Nyon Mermigans>Nyon; RC CERN Meyrin St. Genis Wildcats>Meyrin
+RC Würenlos>Würenlos; Lausanne University Club>Lausanne; Rugby TV Thun>Thun; Union Jura Rugby Féminine>Delémont; St. Gallen / Konstanz>St. Gallen; RC Winterthur>Winterthur
+
+[ptf+ pt solo]
+Sport CP / CRAV>Arcos de Valdevez; Sporting CP>Lisboa; SL Benfica>Lisboa; RC Bairrada / RC Tondela>Anadia; CR São Miguel>Lisboa; ES Agrária de Coimbra>Coimbra; GD Direito>Lisboa; RC Loulé>Loulé
+Ubuntu Rugby>Lisboa; AA Coimbra>Coimbra; Equipa Alentejo>Évora
+
+[plf+ en solo]
+Legia Warszawa>Warszawa; Biało-Zielone Ladies Gdańsk>Gdańsk; Arka Gdynia>Gdynia; Black Roses Posnania Poznań>Poznań; Mazovia Mińsk Mazowiecki>Mińsk Mazowiecki; AZS AWF Warszawa>Warszawa; Budowlani Łódź>Łódź; Atomówki Łódź>Łódź
+Bestie Rugby Kraków>Kraków; Szeptuchy Białystok>Białystok; Diablice Ruda Śląska>Ruda Śląska; Częstochowa>Częstochowa; RzKS Juvenia Kraków>Kraków; Rugby Biesal>Biesal
+
+[czf+ en solo]
+RC Mountfield Říčany / RK Petrovice>Říčany; Moravia Rugby>Brno; RC Tatra Smíchov>Praga; RC Sparta Praha>Praga; RU Donau Vienna>Wien; Rugby Babice>Babice
+
+[dkf+ en solo]
+CSR-Nanok>København; Exiles>København; RK Speed>København; Frederiksberg>Frederiksberg; Aarhus>Aarhus; RC Odense>Odense; Aalborg Lynet>Aalborg; Erritsø>Fredericia
+
+[nof+ en solo]
+Sagene IF>Oslo; Stavanger Rugbyklubb>Stavanger; NTNUI>Trondheim; BSI>Bergen
+
+[ruf+ en solo]
+CSKA>Moscow; VVA-Podmoskovie>Monino; Vityaz>Perm; Sokol>Krasnodar; Rostov-DGTU>Rostov-on-Don; Yenisey-STM>Krasnoyarsk; Krasny Yar>Krasnoyarsk
+
+[jpf+ en solo]
+Yokogawa Musashino Artemi-Stars>Musashino; Tokyo Sankyu Phoenix>Tokyo; Yokohama TKM>Yokohama; Nippon Sport Science University>Yokohama; Rissho University Arukas>Kumagaya; BLOW>Tokyo; PETAL Barbarians>Chiba; PEARLS>Yokkaichi
+GYRETS>Kobe; Kyushu / Nagato>Nagato; Nihon Keizai University>Fukuoka; RISE>Osaka; SHOI>Ibaraki
+
+[hkf+ en solo]
+USRC Tigers>King’s Park; Sandy Bay>Pok Fu Lam; Gai Wu Falcons>Kwun Tong; Kowloon Rugby>Kowloon; HKFC Ice>Happy Valley; Valley>Aberdeen Harbour; Sandy Bay 2>Hong Kong; Kowloon 2>Hong Kong
+Gai Wu Fawkes>Hong Kong; USRC Tigers 2>Hong Kong; HKFC Fire>Hong Kong; Valley Red>Hong Kong; Tin Shui Wai>Tin Shui Wai; University Unicorns>Hong Kong; Valley Gold>Hong Kong; Taipo Dragon>Tai Po
+City Revolution Azure>Hong Kong; Hong Kong Disciplined Services>Hong Kong
+
+[aef+ en solo]
+UUDS Tuskers>Dubai; Abu Dhabi Quins>Abu Dhabi; Dubai Hurricanes 1>Dubai; Abu Dhabi Bats>Abu Dhabi; Al Maha>Abu Dhabi; Dubai Exiles>Dubai; Dubai Sharks>Dubai; Muscat Desert Roses>Muscat
+Dubai Phoenix>Dubai; Doha>Doha
+
+[auf+ en solo]
+Sunnybank>Sunnybank; Bond University>Robina; GPS>Ashgrove; Easts>Coorparoo; Norths>Nundah; Souths>Annerley; University of Queensland>St Lucia; Wests>Toowong
+Brothers>Albion; Wests Scarborough>Scarborough; Wanneroo>Wanneroo; Perth Bayswater>Bayswater; Palmyra>Palmyra; Southern Lions>Cockburn; Kalamunda>Kalamunda; Cottesloe>Cottesloe
+
+[nzf+ en solo]
+Petone>Petone; Avalon>Avalon; Northern United>Porirua; Old Boys University>Kelburn; Oriental Rongotai>Kilbirnie; Paremata-Plimmerton>Plimmerton; Pōneke>Kilbirnie; Stokes Valley>Stokes Valley
+Wainuiomata>Wainuiomata; Wellington FC>Wellington
+
+[usf+ en solo]
+Army West Point>West Point; Brown University>Providence; Dartmouth College>Hanover; Harvard University>Cambridge; La Salle University>Philadelphia; Lindenwood University>St. Charles; Long Island University>Brooklyn; Mount St. Mary's University>Emmitsburg
+Navy>Annapolis; Princeton University>Princeton; Queens University of Charlotte>Charlotte; Quinnipiac University>Hamden; Sacred Heart University>Fairfield; American International College>Springfield; Davenport University>Grand Rapids; Emory & Henry University>Emory
+Frostburg State University>Frostburg; University of New Haven>West Haven; West Chester University>West Chester; Bowdoin College>Brunswick; Guilford College>Greensboro; Thomas College>Waterville; University of New England>Biddeford; Warren Wilson College>Swannanoa
+Pittsburgh Forge>Pittsburgh; Columbus Squirrels>Columbus; Grand Rapids Growlers>Grand Rapids; Detroit>Detroit; Cincinnati Kelts>Cincinnati; Chicago North Shore>Chicago; Chicago Lions>Chicago; Metropolis Valkyries>Minneapolis
+Twin Cities Amazons>Minneapolis; Philadelphia>Philadelphia; NOVA>Alexandria; New York>New York; D.C. Furies>Washington; Boston>Boston; Raleigh Venom>Raleigh; Atlanta Harlequins>Atlanta
+San Diego Surfers>San Diego; Belmont Shore>Long Beach; Tempe>Tempe; Santa Monica>Santa Monica; Life University Running Eagles>Marietta; Austin Valkyries>Austin; Dallas Harlequins>Dallas; Houston sHARCs>Houston
+Buffalo>Buffalo; North Buffalo Ninjas>Buffalo; Rochester Renegades>Rochester; South Buffalo>Buffalo; Uticuse>Syracuse; Milwaukee Scylla>Milwaukee; Minneapolis Menagerie>Minneapolis; Oconomowoc>Oconomowoc
+Palmer College>Davenport; Wisconsin>Madison; Chicago Sirens>Chicago; County Will Morrigans>Joliet; Fort Wayne>Fort Wayne; Toledo>Toledo; St. Louis Sabres>St. Louis; Omaha Goats>Omaha
+Kansas City Jazz>Kansas City; Kansas City Patriots>Kansas City; Denver Black Ice>Denver; Salt Lake City Slugs>Salt Lake City; Boulder Babes>Boulder; Laramie Cold Front Coyotes>Laramie; Beantown>Boston; Burlington>Burlington
+Albany Knickerbockers>Albany; Hartford Wild Roses>Hartford; Providence>Providence; Worcester Shamrocks>Worcester; Charles River>Cambridge; Doylestown>Doylestown; Harrisburg>Harrisburg; Monmouth>Monmouth
+Northeast Philadelphia>Philadelphia; Phoenixville White Horse>Phoenixville; Portland Pigs>Portland; Stellar Sea Lions>Seattle; Bend Lady Roughriders>Bend; Emerald City Mudhens>Seattle; Tacoma Sirens>Tacoma; Chuckanut Mussels>Bellingham
+Eugene Reign>Eugene; Empire Monarchs>Riverside; Fullerton Wolfpack>Fullerton; Los Angeles>Los Angeles; Mermaids>San Diego; Pasadena Royals>Pasadena; San Luis Obispo>San Luis Obispo; San Fernando>San Fernando
+Ventura County>Ventura; West Coast Marines>Camp Pendleton; Albuquerque Atomic Sisters>Albuquerque; Northern Arizona Lady Landsharks>Flagstaff; Las Vegas>Las Vegas; Old Pueblo>Tucson; Phoenix>Phoenix; Charlotte>Charlotte
+Eno River>Durham; Fayetteville Valkyries>Fayetteville; Fear the Maniacs>Wilmington; Birmingham Steel>Birmingham; Chattanooga Queens>Chattanooga; Nashville Stone Lions>Nashville; Knoxville Minx>Knoxville; Fort Miami>Miami
+Jacksonville>Jacksonville; Orlando>Orlando; Tampa Bay Krewe>Tampa; Hammerheads>West Palm Beach; Lewis & Clark College>Portland; Reed College>Portland; University of Puget Sound>Tacoma; Western Oregon University>Monmouth
+Willamette University>Salem; Columbia University>New York; Drew University>Madison; Fairfield University>Fairfield; Fordham University>New York; Hofstra University>Hempstead; Marist University>Poughkeepsie; Molloy University>Rockville Centre
+Montclair State University>Montclair; Rensselaer Polytechnic Institute>Troy; Rutgers University>New Brunswick; Siena College>Loudonville; Stony Brook University>Stony Brook; SUNY Maritime College>New York; SUNY New Paltz>New Paltz; The College of New Jersey>Ewing
+US Merchant Marine Academy>Kings Point; Vassar College>Poughkeepsie; Angelo State University>San Angelo; Baylor University>Waco; LeTourneau University>Longview; Louisiana State University>Baton Rouge; Oklahoma State University>Stillwater; University of Oklahoma>Norman
+Rice University>Houston; Sam Houston State University>Huntsville; Southern Nazarene University>Bethany; Texas A&M Corpus Christi>Corpus Christi; Texas A&M University>College Station; Texas State University>San Marcos; Texas Tech University>Lubbock; Tulane University>New Orleans
+University of Houston>Houston; University of North Texas>Denton; University of Texas>Austin; University of Texas San Antonio>San Antonio; Claremont Colleges>Claremont; Grand Canyon University>Phoenix; Arizona State University>Tempe; University of Arizona>Tucson
+UC Santa Barbara>Santa Barbara; UCLA>Los Angeles; UC San Diego>San Diego; San Diego State University>San Diego
+
+[caf+ en solo]
+Burnaby Lake>Burnaby; Westshore>Victoria; Meralomas>Vancouver; Castaway Wanderers>Victoria; Vancouver Thunderbirds>Vancouver; UBC Old Boys Ravens>Vancouver; Comox Valley Kickers>Comox; Abbotsford>Abbotsford
+Kamloops>Kamloops; Bayside Sharks>Surrey; Capilano>West Vancouver; James Bay>Victoria; Nanaimo Hornets>Nanaimo; Kelowna>Kelowna; United>Coquitlam; Langley>Langley
+Chilliwack Crusaders>Chilliwack; Simon Fraser>Burnaby; Vancouver Rowing Club>Vancouver; Ridge Meadows Bruins>Maple Ridge; Richmond>Richmond; Scribes>Vancouver; Cowichan>Duncan; Guelph>Guelph
+Brantford Harlequins>Brantford; Aurora Barbarians>Aurora; Oshawa Vikings>Oshawa; Toronto Nomads>Toronto; Scarborough Aces>Scarborough; Queen's Gaels>Kingston; Guelph Gryphons>Guelph; Laurier Golden Hawks>Waterloo
+Brock Badgers>St. Catharines; McMaster Marauders>Hamilton; Western Mustangs>London; York Lions>Toronto; Toronto Varsity Blues>Toronto; Waterloo Warriors>Waterloo; Trent Excalibur>Peterborough
+
+[zaf+ en solo]
+Kwaru>Gqeberha; Harlequins>Pretoria; Collegians Valkyries>Bloemfontein; Busy Bees>Gugulethu; Pirates>Johannesburg; Walker Babes>Wellington; Mqanduli Sharks>Mqanduli; Durban University of Technology>Durban
+Welkom>Welkom; Nelspruit>Mbombela; Sol Plaatje University>Kimberley; University of Limpopo>Polokwane; Potch Dorp>Potchefstroom; NWU Vaal>Vanderbijlpark; Titans>George; Middelburg Stormers>Middelburg
+
+[ugf+ en solo]
+Nile Rapids>Jinja; Thunderbirds>Kampala; Avengers>Kampala; Ewes>Kampala; She Wolves>Mbale; Panthers>Kampala
+
+[mgf+ fr]
+SC Besarety>Antananarivo; FTF Antohomadinika>Antananarivo; FT Manjakaray>Antananarivo; RCT Soavimasoandro>Antananarivo

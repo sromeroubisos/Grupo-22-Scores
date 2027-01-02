@@ -198,6 +198,7 @@
 @container (max-height: 460px) and (min-width: 561px) { header > .partes { display: flex; } header > .partes button { padding: 0 14px; font-size: 15px; box-shadow: none; white-space: nowrap; } .found { gap: 16px; overflow: visible; } .found > div { gap: 8px 8px; } .found[data-parte='club'] .parte:last-child, .found[data-parte='ropa'] .parte:first-child, .found[data-parte='club'] > span > :last-child, .found[data-parte='ropa'] > span > :first-child { display: none; } .found > span { height: min(100%, 210px); grid-template-rows: minmax(0, 1fr); } .found .parte:last-child > :nth-child(4) { grid-column: span 2; } .match:has(.found) { gap: 8px; } .match:has(.found) .play button { min-height: 46px; padding-block: 4px; } }
 
 /* Barra de arriba: ajustes y guardar. */
+.hubBar h2 small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gear { width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: var(--card); border: 0; border-radius: 9px; } .gear[data-texto] { width: auto; grid-auto-flow: column; gap: 8px; padding: 0 14px; font-size: 15px; font-weight: 700; }
 @container (max-height: 460px) and (max-width: 720px) { .gear[data-texto] { grid-auto-flow: row; align-content: center; gap: 1px; padding: 0 8px; font-size: 12px; line-height: 1.1; } }
 .hubBar .save { margin-left: auto; min-height: 44px; padding: 0 24px; font-size: 17px; }
@@ -411,3 +412,7 @@
 /* El alta de una franquicia, acostada: el torneo lleva dos lugares, que su nombre es largo, y los dos botones van abajo. */
 @container (max-height: 400px) and (min-width: 561px) { .found[data-fran] .parte:first-child > :is(:nth-child(4), :nth-child(6):nth-last-child(2)) { grid-column: span 2; } }
 @container (max-height: 340px) { .found[data-fran] > div { gap: 7px 8px; } .found[data-fran] .parte :is(input, button) { min-height: 42px; } .match:has(.found[data-fran]) > header { min-height: 0; } }
+
+/* El título de la otra rama, con su vuelta. */
+.rama { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.rama h3 { margin: 0; }

@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FORMATIONS, leido, nameOf, SEVEN, type Kit, type MatchTeam, type Player, type Sport } from '@/features/primera/data/model';
+import { FORMATIONS, leido, nameOf, SEVEN, type Kit, type MatchTeam, type Player, type Sport, esCorta, slotsOf } from '@/features/primera/data/model';
 import { flagOf } from '@/features/primera/data/flags';
 import { contrast } from '@/features/primera/render/figure';
 import { linesOf } from '@/features/primera/data/lines';
@@ -21,7 +21,7 @@ export default function Lineup(p: Show) {
 }
 /** La presentación de la formación: cada línea pasa al frente, se da vuelta y vuelve a su lugar. */
 function One({ sport, female, team, rival, kits: [worn, theirs], title, onDone, onRival }: Side) {
-    const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), after = onRival ?? onDone, end = useRef(after), go = useRef<HTMLButtonElement>(null);
+    const F = team.tactics.formation, shape = F === SEVEN ? 'Seven' : esCorta(F) ? String(slotsOf(sport, F).length) : (FORMATIONS[sport].find((f) => f.id === F) ?? FORMATIONS[sport][0]).label, lines = linesOf(sport, F), [at, setAt] = useState(-1), [out, setOut] = useState(false), after = onRival ?? onDone, end = useRef(after), go = useRef<HTMLButtonElement>(null);
     useEffect(() => { end.current = after; });
     useEffect(() => { go.current?.focus({ preventScroll: true }); }, []);
     // -1: las fichas entran boca abajo. Después una línea por vez y, al final, el equipo entero.

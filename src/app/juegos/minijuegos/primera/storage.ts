@@ -18,7 +18,8 @@ export const MAX_PROS = 4;
 export interface Prefs { difficulty: Difficulty; seconds: number; /** Duración del seven, que es más corto. */ seven?: number; /** El partido rápido se juega con lluvia. */ lluvia?: boolean; /** Ya jugó su primer partido. */ met?: boolean }
 export interface Save {
     v: number; sport: Sport;
-    /** Mi Club: el que fundaste. */ career: Career | null;
+    /** Mi Club: el que fundaste y estás jugando. */ career: Career | null;
+    /** El de la otra rama, que espera: se pasa de uno a otro sin perder nada. */ otro?: Career | null;
     /** Modo carrera, con un club real: hasta MAX_PROS. */ pros: Career[];
     /** Donde iba la única carrera antes de las ranuras. Al abrir pasa a `pros`. */ pro: Career | null;
     /** Copas relámpago, torneos de selecciones y carreras internacionales. */ cups: Cup[];
@@ -54,16 +55,16 @@ function read(sport: Sport): Loaded {
         const ok = s?.v === SCHEMA && s.sport === sport && Array.isArray(s.leagues) && Array.isArray(s.teams) && Array.isArray(s.cups) && Array.isArray(s.edits) && !!s.prefs;
         if (!ok) return { kind: 'outdated' };
         // La carrera tiene su propia versión: la vieja se pone al día sin perder las ligas ni los equipos.
-        const career = s.career ? migrateCareer(s.career) : null, was = [...(Array.isArray(s.pros) ? s.pros : []), ...(s.pro ? [s.pro] : [])], pros = was.map(migrateCareer).filter((c) => c !== null);
+        const career = s.career ? migrateCareer(s.career) : null, otro = s.otro ? migrateCareer(s.otro) : null, was = [...(Array.isArray(s.pros) ? s.pros : []), ...(s.pro ? [s.pro] : [])], pros = was.map(migrateCareer).filter((c) => c !== null);
         for (const c of pros) c.ut = null; // Los sobres son de Mi Club.
-        if ((s.career && !career) || pros.length < was.length) return { kind: 'outdated' };
+        if ((s.career && !career) || (s.otro && !otro) || pros.length < was.length) return { kind: 'outdated' };
         const feet = (l: Club[]) => (s.foot || sport !== 'rugby' ? l : l.map((q) => (q.squad ? { ...q, squad: q.squad.map(feetOf) } : q)));
         const hoy = <T,>(v: T): T => (s.nom ? v : rebautizar(sport, v));
-        return { kind: 'ok', save: { ...s, ...(s.pateador === undefined ? {} : { pateador: leerAvance(s.pateador) }), teams: feet(s.teams), edits: hoy(feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)))), ...(s.base ? { base: { ...s.base, antes: hoy(s.base.antes) } } : {}), leagues: rebautizar(sport, s.leagues), esc: 1, foot: 1, nom: 1, career, pros, pro: null, cups: rebautizar(sport, s.cups.map(migrateCup).filter((c) => c !== null)), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
+        return { kind: 'ok', save: { ...s, ...(s.pateador === undefined ? {} : { pateador: leerAvance(s.pateador) }), teams: feet(s.teams), edits: hoy(feet(s.esc ? s.edits : s.edits.map((q) => editToWorld(sport, q)))), ...(s.base ? { base: { ...s.base, antes: hoy(s.base.antes) } } : {}), leagues: rebautizar(sport, s.leagues), esc: 1, foot: 1, nom: 1, career, ...(otro ? { otro } : { otro: null }), pros, pro: null, cups: rebautizar(sport, s.cups.map(migrateCup).filter((c) => c !== null)), divisions: Array.isArray(s.divisions) ? s.divisions : [] } };
     } catch { return { kind: 'outdated' }; }
 }
 /** Lo guardado, con cada club como se llama ahora. `antes`: los nombres que se acaban de sacar. */
-export const conNombres = ({ career, pros, ...rest }: Save, antes: Nombres): Save => ({ ...rebautizar(rest.sport, rest, antes), career: career && bautizar(career, antes), pros: pros.map((c) => bautizar(c, antes)) });
+export const conNombres = ({ career, otro, pros, ...rest }: Save, antes: Nombres): Save => ({ ...rebautizar(rest.sport, rest, antes), career: career && bautizar(career, antes), ...(otro ? { otro: bautizar(otro, antes) } : {}), pros: pros.map((c) => bautizar(c, antes)) });
 /** Devuelve si pudo guardar: sin acceso o con la cuota llena, la partida sigue en memoria. */
 export function store(s: Save): boolean {
     try { localStorage.setItem(key(s.sport), JSON.stringify(s)); return true; } catch { return false; }

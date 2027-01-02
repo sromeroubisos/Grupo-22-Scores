@@ -121,7 +121,7 @@ export function siglas(filas: { id: string; name: string; short: string; cambio:
     return new Map(filas.filter((q) => q.cambio).map((q) => [q.id, tiene.get(clave(q))!]));
 }
 /** Los del mismo país comparten lista: los de mujeres llevan el nombre del club, y los de hockey argentinos, el del de rugby. */
-const PAIS: Record<string, string> = { af: 'ar', auf: 'au', nzf: 'nz', usf: 'us', zaf: 'za', itf: 'it', ief: 'ie', brf: 'br', clf: 'cl', fen: 'en', ffr: 'fr', ef: 'es', c: 'ar', d: 'ar', club: 'pro', vint: 'ar' };
+const PAIS: Record<string, string> = { af: 'ar', auf: 'au', nzf: 'nz', usf: 'us', zaf: 'za', itf: 'it', ief: 'ie', brf: 'br', clf: 'cl', fen: 'en', ffr: 'fr', ef: 'es', scf: 'sc', waf: 'wa', nlf: 'nl', bef: 'be', def: 'de', sef: 'se', chf: 'ch', ptf: 'pt', plf: 'pl', czf: 'cz', dkf: 'dk', nof: 'no', ruf: 'ru', jpf: 'jp', hkf: 'hk', aef: 'ae', caf: 'ca', ugf: 'ug', mgf: 'mg', c: 'ar', d: 'ar', club: 'pro', vint: 'ar' };
 /** Las ligas de mujeres donde juegan las franquicias. */
 const FRANQUICIAS = new Set(['auf', 'nzf', 'cef', 'zaf', 'itf', 'fen', 'ffr']);
 const SOBRA = / (B|C|D|II|Blanco y Negro|Azulgrana|Blanco|Blanca|Rojo|Azul|Negro|Amarillo|Verde|Celeste|Gris|Bordó|Naranja)$/;
@@ -136,7 +136,7 @@ export function cambios(rows: string[], kitOf: (id: string) => Kit | undefined, 
     const filas = rows.map((r) => { const [id, name, , a, b, shorts, pattern, , gender, group, was] = r.split('|'), pre = id.split('-')[0]; return { id, name, group, was, pre, juega: `${/^[cd]$/.test(pre) ? 'h' : 'r'}${gender}`, pais: PAIS[pre] ?? pre, kit: kitOf(id) ?? ({ a, b, shorts, pattern: pattern || 'liso' } as Kit) }; }).filter((q) => q.group !== 'sel');
     // Primero la lista de su zona, después la del país, y al final la de los profesionales: ahí están los de mujeres de las franquicias.
     const buscar = (f: { id: string; pre: string; pais: string }, name: string) => {
-        for (const k of [/^[cd]$/.test(f.pre) ? f.id.split('-')[1] : f.pre, f.pais, ...(FRANQUICIAS.has(f.pre) ? ['pro'] : []), ...(f.pre === 'vint' ? ['en'] : [])]) {
+        for (const k of [`${f.pre}+`, /^[cd]$/.test(f.pre) ? f.id.split('-')[1] : f.pre, f.pais, ...(FRANQUICIAS.has(f.pre) ? ['pro'] : []), ...(f.pre === 'vint' ? ['en'] : [])]) {
             const z = zonas.get(k); let a = z?.a.get(name); if (!z || a === undefined) continue;
             tocados.add(`${k}>${name}`); let de = name, en = z;
             for (let n = 0; a.startsWith('@'); n++) { de = a.slice(1); const y = [z, zonas.get(f.pais), zonas.get('pro')].find((q) => q?.a.has(de) && (q !== z || q.a.get(de) !== a)); if (!y || n > 3) throw Error(`${name}: no está ${de}`); a = y.a.get(de)!; en = y; }

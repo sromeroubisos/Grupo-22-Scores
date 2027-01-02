@@ -1,0 +1,866 @@
+# LAS LIGAS FEMENINAS DE CLUBES DEL MUNDO, con sus divisiones en orden. Mismo formato que ligas-mundo.txt; las lee scripts/gen-primera-clubs.ts.
+# Los clubes salen de la página que figura en cada liga. Los niveles están puestos a ojo en la escala del juego y casi todos los colores son
+# aproximados. Sin segundos equipos, sin patrocinadores y sin escudos.
+
+L|ffr-elite14|Élite 1|Francia||75|63|club|aprox|2026-27|https://www.rugbypass.com/news/axa-elite-1-2026-27-season-preview/
+C|ffr-stade-bordelais|Stade Bordelais|STA|#1b2a5c|#ffffff|#f4f4f4|liso
+C|ffr-romagnat|ASM Romagnat|ASM|#ffd200|#0b2a5b|#f4f4f4|liso
+C|ffr-stade-toulousain|Stade Toulousain|STA|#e3001b|#000000|#f4f4f4|aros
+C|ffr-blagnac|Blagnac Sporting Club Rugby|BLA|#0057a8|#ffffff|#0057a8|liso
+C|ffr-montpellier|Montpellier Hérault Rugby|MON|#0a2a66|#ffffff|#f4f4f4|aros
+C|ffr-lyon|Lyon OU|LYO|#d50032|#000000|#000000|banda
+C|ffr-grenoble|FC Grenoble Amazones|FCG|#c8102e|#1d3c8f|#1d3c8f|banda
+C|ffr-ac-bobigny-93-rugby|AC Bobigny 93 Rugby|ACB|#003da5|#ffffff|#003da5|liso
+C|ffr-toulon|RC Toulon Provence Méditerranée|RCT|#c8102e|#000000|#f4f4f4|aros
+C|ffr-stade-rochelais|Stade Rochelais|STA|#ffd100|#000000|#14234a|liso
+
+L|ffr-elite2|Élite 2|Francia|ffr-elite14|63|55|club|aprox|2025-26|https://api.www.ffr.fr/wp-content/uploads/2025/07/competitions_feminines_2025.pdf
+C|ffr-villeneuve-d-ascq|Stade Villeneuvois Lille Métropole|STA|#c8102e|#ffffff|#f4f4f4|aros
+C|ffr-valkyries-normandie-rugby-clubs|Valkyries Normandie Rugby Clubs|VAL|#c8102e|#ffd100|#ffd100|banda
+C|ffr-bayonne|AS Bayonnaise|ASB|#8ec6ea|#ffffff|#8ec6ea|liso
+C|ffr-brive|CA Brive Corrèze|CAB|#000000|#ffffff|#000000|mitades
+C|ffr-lons|Lons Section Paloise Rugby Féminin|LON|#006b3f|#ffffff|#006b3f|banda
+C|ffr-racing-club-de-france-rugby|Racing Club de France Rugby|RAC|#8ec6ea|#ffffff|#f4f4f4|aros
+C|ffr-stade-francais-paris|Stade Français Paris|STA|#e6007e|#1b2a5c|#1b2a5c|aros
+C|ffr-stade-rennais|Stade Rennais Rugby|STA|#c8102e|#000000|#000000|banda
+C|ffr-usap-xv-feminin-roussillon|USAP XV Féminin Roussillon|USA|#c8102e|#ffd100|#ffd100|banda
+C|ffr-us-colomiers|US Colomiers|USC|#1e5aa8|#ffffff|#1e5aa8|mitades
+
+L|ffr-federal|Fédérale 1 Poule 1|Francia|ffr-elite2|54|46|club|aprox|2025-26|https://api.www.ffr.fr/wp-content/uploads/2025/07/competitions_feminines_2025.pdf
+C|ffr-cr-illkirch-graffenstaden|CR Illkirch-Graffenstaden|CRI|#c8102e|#ffffff|#f4f4f4|aros
+C|ffr-cs-bourgoin-jallieu|CS Bourgoin-Jallieu|CSB|#87ceeb|#7a1f3d|#f4f4f4|aros
+C|ffr-ems-bron-reel-xv|EMS Bron/Réel XV|EMS|#1b3a7a|#ffffff|#f4f4f4|aros
+C|ffr-nancy-seichamps-rugby|Nancy Seichamps Rugby|NAN|#c8102e|#ffffff|#f4f4f4|aros
+C|ffr-olympique-de-besancon|Olympique de Besançon|OLY|#c8102e|#1b3a7a|#f4f4f4|liso
+C|ffr-chambery|Pays de Savoie|PAY|#c8102e|#ffffff|#f4f4f4|aros
+C|ffr-rugby-feminin-dijon-bourgogne|Rugby Féminin Dijon Bourgogne|RUG|#7a1f3d|#ffd100|#7a1f3d|mitades
+C|ffr-rumilly-le-mole|Rumilly/Le Môle|RUM|#006b3f|#ffffff|#006b3f|liso
+
+L|ffr-federal-2|Fédérale 1 Poule 2|Francia|ffr-elite2|54|46|club|aprox|2025-26|https://api.www.ffr.fr/wp-content/uploads/2025/07/competitions_feminines_2025.pdf
+C|ffr-as-beziers-herault|AS Béziers Hérault|ASB|#c8102e|#003da5|#003da5|aros
+C|ffr-blacks-simones-stade-aurillacois|Blacks Simones Stade Aurillacois|BLA|#c8102e|#003da5|#c8102e|mitades
+C|ffr-grenoble-universite-club-saint-martin-dheres|Grenoble Université Club - Saint-Martin-d'Hères|GRE|#1b3a7a|#ffffff|#1b3a7a|mitades
+C|ffr-phenix-as-grane-vrdr|Phénix AS Grâne-VRDR|PHE|#f28c00|#000000|#f28c00|mitades
+C|ffr-racing-club-narbonnais|Racing Club Narbonnais|RAC|#f28c00|#000000|#f4f4f4|liso
+C|ffr-nice|RAS Stade Niçois 06|RAS|#c8102e|#000000|#f4f4f4|aros
+C|ffr-so-millavois|SO Millavois|SOM|#c8102e|#000000|#f4f4f4|liso
+C|ffr-ua-gaillacoise|UA Gaillacoise|UAG|#7a1f3d|#ffffff|#7a1f3d|liso
+
+L|ffr-federal-3|Fédérale 1 Poule 3|Francia|ffr-elite2|54|46|club|aprox|2025-26|https://api.www.ffr.fr/wp-content/uploads/2025/07/competitions_feminines_2025.pdf
+C|ffr-entente-sp-bruges-blanquefort|Entente SP Bruges-Blanquefort|ENT|#003da5|#ffffff|#003da5|banda
+C|ffr-tarbes|RAS Stado TPR - Ibos|RAS|#c8102e|#ffffff|#f4f4f4|liso
+C|ffr-ras-toulouse-cheminots-ms-balma|RAS Toulouse Cheminots MS / Balma|RAS|#1b3a7a|#ffffff|#f4f4f4|aros
+C|ffr-rc-libournais|RC Libournais|RCL|#c8102e|#003da5|#003da5|banda
+C|ffr-toulouse-uc|Toulouse UC|TOU|#1b3a7a|#ffffff|#f4f4f4|liso
+C|ffr-us-dax-rugby|US Dax Rugby|USD|#c8102e|#ffffff|#c8102e|liso
+
+L|ffr-federal-4|Fédérale 1 Poule 4|Francia|ffr-elite2|54|46|club|aprox|2025-26|https://api.www.ffr.fr/wp-content/uploads/2025/07/competitions_feminines_2025.pdf
+C|ffr-coyotes-94|Coyotes 94|COY|#f28c00|#000000|#f28c00|liso
+C|ffr-paris-olympique|Paris Olympique|PAR|#1b3a7a|#c8102e|#f4f4f4|aros
+C|ffr-rc-paris-15|RC Paris 15|RCP|#006b3f|#ffffff|#006b3f|banda
+C|ffr-rst-breizhbarians-morbihan|RST Breizh'Barians Morbihan|RST|#000000|#ffffff|#f4f4f4|liso
+C|ffr-rc-courbevoie|RC Courbevoie|RCC|#c8102e|#ffffff|#f4f4f4|aros
+C|ffr-us-joue|US Joué|USJ|#006b3f|#ffffff|#006b3f|liso
+
+L|fen-premier-union|Premiership|Inglaterra||76|65|club|aprox|2026-27|https://www.rugbypass.com/news/pwr-fixtures-ellie-kildunne-to-make-twickenham-stoop-return-in-round-1-of-2026-27/
+C|fen-saracens|Saracens|SAR|#000000|#c8102e|#c8102e|aros
+C|fen-gloucester-hartpury|Gloucester-Hartpury|GLO|#c8102e|#ffffff|#c8102e|liso
+C|fen-harlequins|Harlequins|HAR|#8b1e3f|#6ec1e4|#f4f4f4|liso
+C|fen-ealing-trailfinders|Trailfinders|TRA|#006b3f|#ffffff|#f4f4f4|aros
+C|fen-bristol-bears|Bristol Bears|BRI|#0a2a5b|#ffffff|#0a2a5b|banda
+C|fen-exeter-chiefs|Exeter Chiefs|EXE|#000000|#ffffff|#f4f4f4|liso
+C|fen-loughborough-lightning|Loughborough Lightning|LOU|#5b2a86|#e6007e|#f4f4f4|aros
+C|fen-sale-sharks|Sale Sharks|SAL|#0a2a5b|#ffffff|#f4f4f4|aros
+C|fen-leicester-tigers|Leicester Tigers|LEI|#006b3f|#c8102e|#006b3f|liso
+
+L|fen-challenger|Championship Sur 1|Inglaterra|fen-premier-union|62|53|club|aprox|2026-27|https://www.richmondfc.co.uk/teams/254057/league-table
+C|fen-richmond|Richmond|RIC|#000000|#c8102e|#f4f4f4|aros
+C|fen-exeter|Exeter|EXE|#006b3f|#ffffff|#006b3f|banda
+C|fen-old-albanian-saints|Old Albanian Saints|OLD|#1b3a7a|#c8102e|#c8102e|banda
+C|fen-bath|Bath|BAT|#0057a8|#000000|#0057a8|mitades
+C|fen-north-bristol|North Bristol|NOR|#c8102e|#000000|#000000|banda
+C|fen-ivybridge|Ivybridge|IVY|#006b3f|#ffd100|#ffd100|banda
+C|fen-beckenham|Beckenham|BEC|#7a1f3d|#ffffff|#f4f4f4|aros
+C|fen-london-irish|London Irish|LON|#00843d|#ffffff|#f4f4f4|aros
+C|fen-trojans|Trojans|TRO|#003da5|#c8102e|#003da5|mitades
+C|fen-thurrock|Thurrock|THU|#000000|#ffffff|#f4f4f4|aros
+
+L|fen-challenger-norte|Championship Norte 1|Inglaterra|fen-premier-union|62|53|club|aprox|2026-27|https://driffieldrufc.com/women-xv-results/
+C|fen-lichfield|Lichfield|LIC|#c8102e|#006b3f|#006b3f|aros
+C|fen-west-park-leeds|West Park Leeds|WES|#1b3a7a|#ffd100|#ffd100|aros
+C|fen-buckingham-swans|Buckingham Swans|BUC|#006b3f|#ffffff|#f4f4f4|aros
+C|fen-sale-fc-1861|Sale FC 1861|SAL|#0057a8|#ffffff|#f4f4f4|aros
+C|fen-kenilworth|Kenilworth|KEN|#ffd100|#003da5|#14234a|liso
+C|fen-barnsley|Barnsley|BAR|#c8102e|#1b3a7a|#f4f4f4|aros
+C|fen-bury-st-edmunds|Bury St Edmunds|BUR|#006b3f|#ffd100|#ffd100|banda
+C|fen-shelford|Shelford|SHE|#7a1f3d|#ffffff|#7a1f3d|liso
+C|fen-cheltenham-tigers|Cheltenham Tigers|CHE|#c8102e|#000000|#000000|aros
+C|fen-driffield-rufc|Driffield RUFC|DRI|#1b3a7a|#8ec6ea|#f4f4f4|liso
+
+L|fen-nc1-sudeste-norte|National Challenge 1 Sudeste (Norte)|Inglaterra|fen-challenger|51|44|club|aprox|2026-27|https://www.richmondfc.co.uk/teams/242466/league-table
+C|fen-wasps-fc|Wasps|WAS|#000000|#ffd100|#f4f4f4|aros
+C|fen-finchley-phoenix|Finchley Phoenix|FIN|#c8102e|#ffffff|#f4f4f4|aros
+C|fen-east-london-vixens|East London Vixens|EAS|#1b3a7a|#8ec6ea|#8ec6ea|aros
+C|fen-reading-kites|Reading Kites|REA|#003da5|#ffffff|#003da5|banda
+C|fen-barnes|Barnes|BAR|#006b3f|#ffd100|#ffd100|banda
+C|fen-reading-abbey|Reading Abbey|REA|#006b3f|#ffffff|#f4f4f4|aros
+C|fen-fullerians|Fullerians|FUL|#c8102e|#000000|#c8102e|liso
+C|fen-bec-belles|Bec Belles|BEC|#1b3a7a|#ffd100|#ffd100|aros
+
+L|ef-iberdrola|División de Honor|España||64|56|club|aprox|2026-27|https://es.wikipedia.org/wiki/Liga_Iberdrola_de_Rugby
+C|ef-el-salvador|CR El Salvador|CRE|#ffffff|#000000|#000000|aros
+C|ef-majadahonda|CR Majadahonda|CRM|#c8102e|#ffffff|#f4f4f4|liso
+C|ef-crat-coruna|CRAT A Coruña|CRA|#0057a8|#ffffff|#0057a8|mitades
+C|ef-getxo|Getxo RT|GET|#ffd100|#000000|#14234a|liso
+C|ef-sant-cugat|CR Sant Cugat|CRS|#006b3f|#ffffff|#006b3f|banda
+C|ef-universitario-sevilla|Universitario de Sevilla|UNI|#006b3f|#ffffff|#006b3f|liso
+C|ef-olimpico-de-pozuelo|Olímpico de Pozuelo CR|OLI|#000000|#ffd100|#ffd100|banda
+C|ef-buc-barcelona|BUC Barcelona|BUC|#1b3a7a|#ffffff|#f4f4f4|aros
+C|ef-turia|Rugby Turia|RUG|#f28c00|#003da5|#f28c00|mitades
+
+L|ef-dhb|División de Honor B|España|ef-iberdrola|54|46|club|aprox|2025-26|https://ferugby.es/Descargar/1708/circulares-25-26/86717/circular-9-normativa-division-honor-b-femenina-2025-26-2.pdf
+C|ef-complutense-cisneros|CR Cisneros|CRC|#003da5|#ffffff|#f4f4f4|aros
+C|ef-ue-santboiana|UE Santboiana|UES|#003da5|#ffffff|#003da5|liso
+C|ef-universitario-bilbao|Universitario Bilbao|UNI|#c8102e|#ffffff|#f4f4f4|aros
+C|ef-pinguinas-rugby-burgos|Pingüinas Rugby Burgos|PIN|#000000|#ffffff|#000000|banda
+C|ef-avr-fc-barcelona|AVR FC Barcelona|AVR|#a50044|#004d98|#004d98|banda
+C|ef-eibar|Eibar RT|EIB|#1b3a7a|#7a1f3d|#1b3a7a|liso
+C|ef-atletico-portuense|CR Atlético Portuense|CRA|#c8102e|#ffffff|#c8102e|liso
+
+L|itf-elite|Serie A Élite|Italia||64|52|club|aprox|2026-27|https://www.oasport.it/2026/12/rugby-femminile-serie-a-elite-villorba-vince-il-big-match-contro-il-cus-milano/
+C|itf-valsugana|Valsugana Rugby Padova|VAL|#c8102e|#003da5|#f4f4f4|aros
+C|itf-villorba|Arredissima Villorba Rugby|ARR|#ffd100|#003da5|#003da5|banda
+C|itf-cus-milano|CUS Milano Rugby|CUS|#1b3a7a|#c8102e|#f4f4f4|aros
+C|itf-benetton-treviso|Benetton Rugby Treviso|BEN|#006b3f|#ffffff|#f4f4f4|aros
+C|itf-cus-torino|CUS Torino|CUS|#003da5|#ffffff|#003da5|liso
+C|itf-capitolina|Unione Rugby Capitolina|UNI|#1b3a7a|#c8102e|#c8102e|aros
+C|itf-volvera-rugby|Volvera Rugby|VOL|#ffd100|#000000|#14234a|mitades
+C|itf-forum-iulii|Forum Iulii|FOR|#000000|#ffffff|#f4f4f4|aros
+
+L|itf-serie-a-a|Serie A Grupo A|Italia|itf-elite|50|43|club|aprox|2025-26|https://en.wikipedia.org/wiki/Serie_A_(women's_rugby_union)
+C|itf-cus-genova|CUS Genova|CUS|#c8102e|#ffffff|#f4f4f4|aros
+C|itf-rugby-riviera-1975|Rugby Riviera 1975|RUG|#1b3a7a|#ffffff|#1b3a7a|mitades
+C|itf-romagna|Romagna|ROM|#c8102e|#ffd100|#c8102e|mitades
+C|itf-roma-women-rugby|Roma Women Rugby|ROM|#7a1f3d|#ffd100|#ffd100|aros
+
+L|itf-serie-a-b|Serie A Grupo B|Italia|itf-elite|50|43|club|aprox|2025-26|https://en.wikipedia.org/wiki/Serie_A_(women's_rugby_union)
+C|itf-rugby-calvisano|Rugby Calvisano|RUG|#ffd100|#000000|#000000|aros
+C|itf-cus-piemonte-orientale|CUS Piemonte Orientale|CUS|#1b3a7a|#ffffff|#1b3a7a|liso
+C|itf-highlanders-formigine|Highlanders Formigine|HIG|#006b3f|#ffd100|#f4f4f4|liso
+C|itf-ivrea-rugby|Ivrea Rugby|IVR|#f28c00|#000000|#f28c00|liso
+C|itf-linci-rugby|Linci Rugby|LIN|#f28c00|#000000|#f28c00|mitades
+
+L|itf-serie-a-c|Serie A Grupo C|Italia|itf-elite|50|43|club|aprox|2025-26|https://en.wikipedia.org/wiki/Serie_A_(women's_rugby_union)
+C|itf-amatori-catania|Amatori Catania|AMA|#c8102e|#ffffff|#c8102e|mitades
+C|itf-unione-rugbistica-anconitana|Unione Rugbistica Anconitana|UNI|#c8102e|#ffffff|#c8102e|mitades
+C|itf-bisceglie-rugby|Bisceglie Rugby|BIS|#1b3a7a|#ffffff|#1b3a7a|mitades
+C|itf-le-brigantesse|Le Brigantesse|LEB|#000000|#c8102e|#c8102e|banda
+C|itf-cus-laquila|CUS L'Aquila|CUS|#006b3f|#000000|#006b3f|liso
+C|itf-scandicci-rugby|Scandicci Rugby|SCA|#003da5|#ffffff|#003da5|mitades
+
+L|ief-liga|División 1A|Irlanda||64|57|club|aprox|2026-27|https://www.irishexaminer.com/sport/rugby/arid-41943753.html
+C|ief-blackrock-college|Blackrock College|BLA|#003da5|#ffffff|#003da5|mitades
+C|ief-ul-bohemian|UL Bohemian|ULB|#c8102e|#ffffff|#f4f4f4|aros
+C|ief-railway-union|Railway Union|RAI|#c8102e|#006b3f|#f4f4f4|liso
+C|ief-old-belvedere|Old Belvedere|OLD|#000000|#ffffff|#000000|banda
+C|ief-galwegians|Galwegians|GAL|#8ec6ea|#ffffff|#8ec6ea|liso
+C|ief-wicklow|Wicklow|WIC|#c8102e|#000000|#c8102e|mitades
+
+L|ief-liga-1b|División 1B|Irlanda|ief-liga|56|49|club|aprox|2026-27|https://www.irishexaminer.com/sport/rugby/arid-41943753.html
+C|ief-mu-barnhall|MU Barnhall|MUB|#003da5|#ffffff|#f4f4f4|liso
+C|ief-ballincollig|Ballincollig|BAL|#c8102e|#ffffff|#c8102e|mitades
+C|ief-ennis|Ennis|ENN|#000000|#ffffff|#f4f4f4|aros
+C|ief-enniskillen|Enniskillen|ENN|#6b2622|#003358|#003358|banda
+C|ief-tullow|Tullow|TUL|#000000|#f28c00|#f28c00|aros
+C|ief-cooke|Cooke|COO|#003da5|#ffffff|#f4f4f4|aros
+
+L|scf-premiership|Premiership|Escocia||57|50|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-biggar|Biggar|BIG|#111111|#c8102e|#c8102e|banda
+C|scf-cartha-queens-park|Cartha Queens Park|CAR|#111111|#ffffff|#111111|mitades
+C|scf-corstorphine|Corstorphine|COR|#14213d|#c8102e|#14213d|mitades
+C|scf-garioch|Garioch|GAR|#1d4ed8|#ffffff|#f4f4f4|liso
+C|scf-heriots-rugby|Heriot's Rugby|HER|#1d4ed8|#ffffff|#1d4ed8|banda
+C|scf-hillhead-jordanhill|Hillhead Jordanhill|HIL|#14213d|#006b3f|#f4f4f4|aros
+C|scf-stirling-county|Stirling County|STI|#c8102e|#111111|#111111|aros
+C|scf-watsonians|Watsonians|WAT|#7a1f3d|#ffffff|#f4f4f4|aros
+
+L|scf-national|National League|Escocia|scf-premiership|50|44|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-ayr|Ayr|AYR|#e6007e|#111111|#111111|banda
+C|scf-dundee-valkyries|Dundee Valkyries|DUN|#1d4ed8|#14213d|#1d4ed8|mitades
+C|scf-highland|Highland|HIG|#1d4ed8|#ffffff|#f4f4f4|aros
+C|scf-greenock-wanderers|Greenock Wanderers|GRE|#7a1f3d|#ffffff|#7a1f3d|banda
+C|scf-west-of-scotland|West of Scotland|WES|#c8102e|#f5c518|#f5c518|banda
+C|scf-wigtownshire|Wigtownshire|WIG|#1d4ed8|#14213d|#14213d|banda
+
+L|scf-este-1|Midlands y Este 1|Escocia|scf-national|44|40|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-broughton|Broughton|BRO|#c8102e|#111111|#c8102e|liso
+C|scf-dundee-valkyries-2|Dundee Valkyries 2|DUN|#1d4ed8|#14213d|#f4f4f4|aros
+C|scf-grangemouth-stags|Grangemouth Stags|GRA|#111111|#ffffff|#111111|liso
+C|scf-hillfoots-vixens|Hillfoots Vixens|HIL|#1d4ed8|#14213d|#14213d|banda
+C|scf-howe-of-fife|Howe of Fife|HOW|#111111|#f5c518|#f5c518|banda
+C|scf-lismore|Lismore|LIS|#14213d|#ffffff|#f4f4f4|liso
+
+L|scf-este-2|Midlands y Este 2|Escocia|scf-este-1|40|37|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-dalkeith|Dalkeith|DAL|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|scf-falkirk|Falkirk|FAL|#14213d|#f5c518|#f5c518|banda
+C|scf-gala|Gala|GAL|#7a1f3d|#ffffff|#f4f4f4|aros
+C|scf-kirkcaldy|Kirkcaldy|KIR|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|scf-leith|Leith|LEI|#7a1f3d|#111111|#7a1f3d|liso
+C|scf-livingston|Livingston|LIV|#1d4ed8|#111111|#f4f4f4|aros
+C|scf-musselburgh|Musselburgh|MUS|#14213d|#ffffff|#f4f4f4|liso
+C|scf-perthshire|Perthshire|PER|#c8102e|#14213d|#c8102e|liso
+
+L|scf-norte-1|Caledonia Norte 1|Escocia|scf-national|44|40|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-aberdeenshire-quines|Aberdeenshire Quines|ABE|#c8102e|#14213d|#f4f4f4|aros
+C|scf-caithness-krakens|Caithness Krakens|CAI|#006b3f|#ffffff|#006b3f|liso
+C|scf-lochaber|Lochaber|LOC|#c8102e|#111111|#c8102e|mitades
+C|scf-shetland-valkyries|Shetland Valkyries|SHE|#1d4ed8|#ffffff|#1d4ed8|mitades
+
+L|scf-oeste-1|Oeste 1|Escocia|scf-national|44|40|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-annan|Annan|ANN|#111111|#f5c518|#f5c518|banda
+C|scf-bishopton|Bishopton|BIS|#111111|#1d4ed8|#111111|mitades
+C|scf-hillhead-jordanhill-2|Hillhead Jordanhill 2|HIL|#14213d|#006b3f|#006b3f|banda
+C|scf-lenzie|Lenzie|LEN|#111111|#ffffff|#f4f4f4|aros
+C|scf-oban-lorne|Oban Lorne|OBA|#111111|#c8102e|#f4f4f4|aros
+C|scf-stewartry|Stewartry|STE|#111111|#c8102e|#c8102e|aros
+
+L|scf-oeste-2|Oeste 2|Escocia|scf-oeste-1|40|37|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-irvine|Irvine|IRV|#006b3f|#ffffff|#f4f4f4|aros
+C|scf-marr|Marr|MAR|#14213d|#f5c518|#f5c518|banda
+C|scf-strathaven|Strathaven|STR|#14213d|#f5c518|#f5c518|banda
+C|scf-uddingston|Uddingston|UDD|#14213d|#c8102e|#f4f4f4|liso
+
+L|scf-oeste-3|Oeste 3|Escocia|scf-oeste-2|38|36|club|aprox|2026-27|https://en.wikipedia.org/wiki/Women%27s_rugby_union_in_Scotland
+C|scf-carrick|Carrick|CAR|#c8102e|#ffffff|#f4f4f4|aros
+C|scf-east-kilbride|East Kilbride|EAS|#14213d|#ffffff|#14213d|mitades
+C|scf-mid-argyll|Mid Argyll|MID|#006b3f|#111111|#111111|banda
+C|scf-paisley|Paisley|PAI|#111111|#ffffff|#f4f4f4|aros
+C|scf-whitecraigs|Whitecraigs|WHI|#14213d|#c8102e|#c8102e|banda
+
+L|waf-premiership|Premiership|Gales||56|49|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-bonymaen|Bonymaen|BON|#1d4ed8|#ffffff|#f4f4f4|liso
+C|waf-burry-port|Burry Port|BUR|#111111|#c8102e|#c8102e|banda
+C|waf-clwb-rygbi-cymry-caerdydd|Clwb Rygbi Cymry Caerdydd|CLW|#c8102e|#006b3f|#006b3f|banda
+C|waf-llandaff-north|Llandaff North|LLA|#c8102e|#111111|#c8102e|mitades
+C|waf-pontyclun|Pontyclun|PON|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|waf-senghenydd-sirens|Senghenydd Sirens|SEN|#1d4ed8|#f5c518|#f5c518|banda
+C|waf-seven-sisters|Seven Sisters|SEV|#111111|#c8102e|#c8102e|aros
+C|waf-ynysddu|Ynysddu|YNY|#111111|#f5c518|#111111|liso
+
+L|waf-championship|Championship|Gales|waf-premiership|49|43|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-abercynon|Abercynon|ABE|#111111|#c8102e|#f4f4f4|aros
+C|waf-gwernyfed|Gwernyfed|GWE|#006b3f|#111111|#f4f4f4|liso
+C|waf-haverfordwest|Haverfordwest|HAV|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|waf-lampeter-town|Lampeter Town|LAM|#7a1f3d|#111111|#111111|aros
+C|waf-old-penarthians|Old Penarthians|OLD|#c8102e|#111111|#111111|aros
+C|waf-pembroke|Pembroke|PEM|#111111|#ffffff|#f4f4f4|aros
+C|waf-treorchy|Treorchy|TRE|#111111|#ffffff|#111111|liso
+C|waf-west-swansea-hawks|West Swansea Hawks|WES|#111111|#ffffff|#f4f4f4|aros
+C|waf-ynysybwl|Ynysybwl|YNY|#111111|#006b3f|#f4f4f4|aros
+
+L|waf-este|Este|Gales|waf-championship|43|38|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-blackwood|Blackwood|BLA|#c8102e|#111111|#c8102e|mitades
+C|waf-ebbw-vale|Ebbw Vale|EBB|#c8102e|#ffffff|#f4f4f4|aros
+C|waf-newport-hsob|Newport HSOB|NEW|#f5c518|#111111|#f5c518|mitades
+C|waf-whitchurch|Whitchurch|WHI|#c8102e|#111111|#f4f4f4|aros
+C|waf-taffs-well|Taffs Well|TAF|#111111|#ffffff|#f4f4f4|liso
+
+L|waf-central|Central|Gales|waf-championship|43|38|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-dowlais|Dowlais|DOW|#c8102e|#111111|#f4f4f4|liso
+C|waf-llantwit-fardre|Llantwit Fardre|LLA|#c8102e|#111111|#c8102e|liso
+C|waf-penygraig|Penygraig|PEN|#111111|#c8102e|#c8102e|banda
+C|waf-porthcawl|Porthcawl|POR|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|waf-tondu|Tondu|TON|#1d4ed8|#111111|#1d4ed8|mitades
+
+L|waf-oeste|Oeste|Gales|waf-championship|43|38|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-aberystwyth|Aberystwyth|ABE|#006b3f|#111111|#006b3f|liso
+C|waf-ammanford|Ammanford|AMM|#1d4ed8|#111111|#f4f4f4|aros
+C|waf-carmarthen-athletic|Carmarthen Athletic|CAR|#c8102e|#f5c518|#c8102e|mitades
+C|waf-morriston|Morriston|MOR|#c8102e|#111111|#111111|aros
+C|waf-newcastle-emlyn|Newcastle Emlyn|NEW|#111111|#ffffff|#111111|banda
+C|waf-tumble|Tumble|TUM|#c8102e|#111111|#f4f4f4|aros
+C|waf-tycroes|Tycroes|TYC|#1d4ed8|#ffffff|#f4f4f4|aros
+C|waf-whitland|Whitland|WHI|#111111|#c8102e|#f4f4f4|aros
+
+L|waf-norte|Norte|Gales|waf-championship|43|38|club|aprox|2026-27|https://www.wru.wales/2026/07/admiral-national-womens-leagues-continue-to-grow/
+C|waf-abergele|Abergele|ABE|#111111|#7fb2e5|#f4f4f4|aros
+C|waf-bala|Bala|BAL|#c8102e|#006b3f|#c8102e|liso
+C|waf-caernarfon|Caernarfon|CAE|#111111|#f5c518|#f4f4f4|liso
+C|waf-cobra|COBRA|COB|#c8102e|#111111|#111111|aros
+C|waf-holyhead|Holyhead|HOL|#006b3f|#ffffff|#006b3f|banda
+C|waf-llanidloes|Llanidloes|LLA|#1d4ed8|#f5c518|#f4f4f4|aros
+C|waf-machynlleth|Machynlleth|MAC|#c8102e|#111111|#f4f4f4|aros
+C|waf-wrexham|Wrexham|WRE|#c8102e|#ffffff|#c8102e|mitades
+
+L|nlf-ereklasse|Ereklasse|Países Bajos||56|48|club|aprox|2026-27|https://pr01.allunited.nl/x/competition/poule/RUGBYBOND/2026-2027/1992/ereklasse-dames-1e-fase
+C|nlf-waterland|Waterland|WAT|#006b3f|#ffffff|#006b3f|liso
+C|nlf-rus|RUS|RUS|#c8102e|#f5c518|#f5c518|banda
+C|nlf-aac|AAC|AAC|#c8102e|#111111|#f4f4f4|aros
+C|nlf-lady-wasps|Lady Wasps|LAD|#111111|#f5c518|#f4f4f4|liso
+C|nlf-diok|DIOK|DIO|#c8102e|#ffffff|#f4f4f4|liso
+C|nlf-brc|BRC|BRC|#111111|#f47b20|#f4f4f4|aros
+C|nlf-urc|URC|URC|#1d4ed8|#111111|#1d4ed8|mitades
+C|nlf-delft|Delft|DEL|#006b3f|#111111|#f4f4f4|aros
+
+L|nlf-1|Primera clase|Países Bajos|nlf-ereklasse|48|43|club|aprox|2026-27|https://pr01.allunited.nl/x/competition/poule/RUGBYBOND/2026-2027/1987/1e-klasse-dames-1e-fase
+C|nlf-tets|Tets|TET|#c8102e|#f47b20|#f47b20|banda
+C|nlf-wageningen|Wageningen|WAG|#006b3f|#111111|#f4f4f4|liso
+C|nlf-the-bassets|The Bassets|THE|#c8102e|#f5c518|#f5c518|aros
+C|nlf-rca-rugbeez-magrieten|RCA Rugbeez / Magrieten|RCA|#f5c518|#111111|#f5c518|mitades
+C|nlf-foeste-zaanse-fazanten|Foeste Zaanse Fazanten|FOE|#006b3f|#1d4ed8|#1d4ed8|aros
+C|nlf-lady-bears|Lady Bears|LAD|#14213d|#ffffff|#14213d|mitades
+C|nlf-eindhoven-lions|Eindhoven Lions|EIN|#1d4ed8|#f47b20|#1d4ed8|mitades
+C|nlf-lsrg|L.S.R.G.|LSR|#1d4ed8|#ffffff|#1d4ed8|liso
+
+L|nlf-2|Segunda clase|Países Bajos|nlf-1|43|39|club|aprox|2026-27|https://pr01.allunited.nl/x/competition/poule/RUGBYBOND/2026-2027/2001/2e-klasse-dames-1e-fase
+C|nlf-rotterdames-hook|Rotterdames / Hook|ROT|#006b3f|#ffffff|#006b3f|banda
+C|nlf-amazones|AMazones|AMA|#111111|#e6007e|#e6007e|banda
+C|nlf-greate-tryn|Greate Tryn|GRE|#1d4ed8|#ffffff|#1d4ed8|banda
+C|nlf-scrumbelix|Scrumbelix|SCR|#1d4ed8|#f47b20|#1d4ed8|mitades
+C|nlf-mokum-cheetahs|Mokum Cheetahs|MOK|#f5c518|#111111|#111111|aros
+C|nlf-haagsche-rc-xtreme|Haagsche RC Xtreme|HAA|#111111|#c8102e|#111111|liso
+C|nlf-brabant|Brabant|BRA|#c8102e|#ffffff|#c8102e|banda
+C|nlf-blue-beez|Blue Beez|BLU|#1d4ed8|#f5c518|#f4f4f4|liso
+
+L|nlf-3-norte|Tercera clase Norte|Países Bajos|nlf-2|39|36|club|aprox|2026-27|https://pr01.allunited.nl/x/competition/poule/RUGBYBOND/2026-2027/2008/3e-klasse-dames-noord-1e-fase
+C|nlf-drentse-deernes|Drentse Deernes|DRE|#c8102e|#14213d|#c8102e|liso
+C|nlf-pickwick|Pickwick|PIC|#006b3f|#111111|#111111|aros
+C|nlf-rams-zwolle-wageningen|Rams / Zwolle / Wageningen|RAM|#1d4ed8|#ffffff|#f4f4f4|liso
+C|nlf-twente|Twente|TWE|#c8102e|#111111|#f4f4f4|liso
+C|nlf-fryske-rugby-famkes-2|Fryske Rugby Famkes 2|FRY|#1d4ed8|#ffffff|#f4f4f4|aros
+
+L|nlf-3-sur|Tercera clase Sur|Países Bajos|nlf-2|39|36|club|aprox|2026-27|https://pr01.allunited.nl/x/competition/poule/RUGBYBOND/2026-2027/2147/3e-klasse-dames-zuid-1e-fase
+C|nlf-lady-wasps-pigs-2|Lady Wasps / Pigs 2|LAD|#111111|#f5c518|#111111|liso
+C|nlf-cross-country-ladies-2|Cross Country Ladies 2|CRO|#006b3f|#1d4ed8|#f4f4f4|aros
+C|nlf-oemoemenoe-tovaal|Oemoemenoe / Tovaal|OEM|#c8102e|#1d4ed8|#f4f4f4|aros
+C|nlf-spakenburg|Spakenburg|SPA|#1d4ed8|#ffffff|#1d4ed8|mitades
+
+L|bef-d1|División 1|Bélgica||52|45|club|aprox|2026-27|https://www.dhnet.be/sports/resultats/ladies-1-rugby-dames/7121-8-119/
+C|bef-dendermonde|Dendermonde|DEN|#1d4ed8|#ffffff|#1d4ed8|banda
+C|bef-boitsfort|Boitsfort|BOI|#111111|#ffffff|#f4f4f4|liso
+C|bef-soignies|Soignies|SOI|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|bef-gent|Gent|GEN|#111111|#1d4ed8|#f4f4f4|liso
+C|bef-frameries|Frameries|FRA|#111111|#c8102e|#f4f4f4|liso
+C|bef-kituro-buc|Kituro / BUC|KIT|#111111|#006b3f|#111111|liso
+C|bef-namur|Namur|NAM|#006b3f|#111111|#006b3f|mitades
+C|bef-asub|ASUB|ASU|#ffffff|#111111|#14234a|mitades
+
+L|bef-d2|División 2|Bélgica|bef-d1|45|41|club|aprox|2026-27|https://www.dhnet.be/sports/resultats/ladies-2-rugby-dames/66672-8-119/
+C|bef-liegeois|Liégeois|LIE|#c8102e|#1d4ed8|#c8102e|liso
+C|bef-rc9-heusden|RC9 Heusden|RCH|#006b3f|#111111|#006b3f|mitades
+C|bef-mechelen|Mechelen|MEC|#f5c518|#c8102e|#c8102e|banda
+C|bef-anderlecht-pajot|Anderlecht / Pajot|AND|#5b2a86|#ffffff|#5b2a86|banda
+C|bef-antwerpen|Antwerpen|ANT|#c8102e|#ffffff|#f4f4f4|aros
+C|bef-dendermonde-3|Dendermonde 3|DEN|#1d4ed8|#ffffff|#1d4ed8|banda
+C|bef-vise-coq-mosan|Visé / Coq Mosan|VIS|#c8102e|#f5c518|#f5c518|aros
+C|bef-curtrycke|Curtrycke|CUR|#c8102e|#ffffff|#f4f4f4|liso
+C|bef-oudenaarde|Oudenaarde|OUD|#111111|#f5c518|#f4f4f4|liso
+C|bef-leuven|Leuven|LEU|#006b3f|#ffffff|#006b3f|mitades
+C|bef-celtic|Celtic|CEL|#006b3f|#ffffff|#f4f4f4|liso
+C|bef-brigandze|Brigandze|BRI|#111111|#c8102e|#c8102e|aros
+
+L|bef-d3|División 3|Bélgica|bef-d2|41|38|club|aprox|2026-27|https://www.dhnet.be/sports/resultats/ladies-3-rugby-dames/59076-8-119/
+C|bef-ottignies|Ottignies|OTT|#1d4ed8|#ffffff|#f4f4f4|liso
+C|bef-schilde|Schilde|SCH|#006b3f|#ffffff|#f4f4f4|aros
+C|bef-standard-chaudfontaine|Standard Chaudfontaine|STA|#c8102e|#ffffff|#c8102e|mitades
+C|bef-black-star-rush|Black Star-RUSH|BLA|#111111|#f5c518|#111111|liso
+C|bef-brugge|Brugge|BRU|#1d4ed8|#111111|#f4f4f4|aros
+C|bef-tournai-saint-ghislain|Tournai-Saint-Ghislain|TOU|#c8102e|#ffffff|#f4f4f4|aros
+C|bef-mons|Mons|MON|#c8102e|#ffffff|#c8102e|mitades
+C|bef-rc9-heusden-2|RC9 Heusden 2|RCH|#006b3f|#111111|#f4f4f4|aros
+
+L|bef-d4|División 4|Bélgica|bef-d3|38|35|club|aprox|2026-27|https://www.dhnet.be/sports/resultats/ladies-4-rugby-dames/74742-8-119/
+C|bef-haspinga|Haspinga|HAS|#c8102e|#f5c518|#c8102e|liso
+C|bef-antwerpen-arendonk|Antwerpen-Arendonk|ANT|#c8102e|#ffffff|#c8102e|liso
+C|bef-kibubu|Kibubu|KIB|#006b3f|#111111|#f4f4f4|aros
+C|bef-binche-nivelles|Binche-Nivelles|BIN|#c8102e|#f5c518|#f4f4f4|liso
+C|bef-celtic-2|Celtic 2|CEL|#006b3f|#ffffff|#006b3f|liso
+C|bef-laakdal-hasselt|Laakdal-Hasselt|LAA|#1d4ed8|#f5c518|#1d4ed8|liso
+
+L|def-bundesliga|Bundesliga|Alemania||54|47|club|aprox|2026-27|https://www.hessenschau.de/sport/ergebnisse-tabellen/rugby-112.html
+C|def-heidelberger|Heidelberger|HEI|#c8102e|#ffffff|#f4f4f4|liso
+C|def-germania-list|Germania List|GER|#c8102e|#111111|#c8102e|mitades
+C|def-sc-neuenheim|SC Neuenheim|SCN|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|def-lionesses|Lionesses|LIO|#f5c518|#111111|#111111|banda
+C|def-eintracht-frankfurt|Eintracht Frankfurt|EIN|#111111|#c8102e|#c8102e|aros
+C|def-bayern|Bayern|BAY|#7fb2e5|#ffffff|#7fb2e5|mitades
+
+L|sef-allsvenskan-norte|Allsvenskan Norte|Suecia||48|42|club|aprox|2026|https://www.profixio.com/app/lx/competition/leagueid27950/category/1179137?matchgroup=3399821
+C|sef-stockholm-exiles|Stockholm Exiles|STO|#111111|#c8102e|#f4f4f4|aros
+C|sef-enkopings|Enköpings|ENK|#c8102e|#ffffff|#c8102e|mitades
+C|sef-uppsala|Uppsala|UPP|#1d4ed8|#f5c518|#1d4ed8|mitades
+C|sef-stockholm-berserkers|Stockholm Berserkers|STO|#111111|#ffffff|#f4f4f4|liso
+
+L|sef-allsvenskan-sur|Allsvenskan Sur|Suecia||48|42|club|aprox|2026|https://www.profixio.com/app/lx/competition/leagueid27950/category/1179137?matchgroup=3399667
+C|sef-goteborg|Göteborg|GOT|#1d4ed8|#ffffff|#f4f4f4|liso
+C|sef-lugi-lions|LUGI Lions|LUG|#c8102e|#ffffff|#f4f4f4|aros
+C|sef-vanersborg-malmo|Vänersborg / Malmö|VAN|#1d4ed8|#ffffff|#1d4ed8|liso
+C|sef-wexio-kalmar|Wexiö / Kalmar|WEX|#c8102e|#f5c518|#f5c518|aros
+
+L|chf-lnfa|Liga Nacional A|Suiza||48|42|club|aprox|2026-27|https://fsr.sportlomo.com/league/218704/
+C|chf-switzers-palezieux|Switzers / Palézieux|SWI|#c8102e|#111111|#c8102e|mitades
+C|chf-albaladejo|Albaladejo|ALB|#1d4ed8|#f5c518|#1d4ed8|mitades
+C|chf-rc-luzern-dangels|RC Luzern Dangels|RCL|#1d4ed8|#ffffff|#1d4ed8|liso
+C|chf-rfc-basel|RFC Basel|RFC|#c8102e|#1d4ed8|#c8102e|mitades
+C|chf-entente-red-wolves|Entente Red Wolves|ENT|#c8102e|#111111|#f4f4f4|aros
+C|chf-grasshopper-club-zurich-valkyries|Grasshopper Club Zürich Valkyries|GRA|#1d4ed8|#ffffff|#f4f4f4|liso
+C|chf-nyon-mermigans|Nyon Mermigans|NYO|#c8102e|#f5c518|#f4f4f4|aros
+C|chf-rc-cern-meyrin-st-genis-wildcats|RC CERN Meyrin St. Genis Wildcats|RCC|#1d4ed8|#ffffff|#f4f4f4|aros
+
+L|chf-lnfb|Liga Nacional B|Suiza|chf-lnfa|42|37|club|aprox|2026-27|https://fsr.sportlomo.com/league/218705/
+C|chf-rc-wurenlos|RC Würenlos|RCW|#111111|#006b3f|#006b3f|banda
+C|chf-lausanne-university-club|Lausanne University Club|LAU|#1d4ed8|#ffffff|#1d4ed8|liso
+C|chf-rugby-tv-thun|Rugby TV Thun|RUG|#c8102e|#111111|#111111|aros
+C|chf-union-jura-rugby-feminine|Union Jura Rugby Féminine|UNI|#c8102e|#ffffff|#f4f4f4|aros
+C|chf-st-gallen-konstanz|St. Gallen / Konstanz|STG|#006b3f|#ffffff|#f4f4f4|liso
+C|chf-rc-winterthur|RC Winterthur|RCW|#c8102e|#111111|#f4f4f4|liso
+
+L|ptf-honra|División de Honor|Portugal||50|44|club|aprox|2025-26|https://clubes.fpr.pt/galeria/documentacao/documentacao_68dd0f11c55eb_regulamentocndhfeminina20252026.pdf
+C|ptf-sport-cp-crav|Sport CP / CRAV|SPO|#c8102e|#111111|#f4f4f4|aros
+C|ptf-sporting-cp|Sporting CP|SPO|#006b3f|#ffffff|#006b3f|mitades
+C|ptf-sl-benfica|SL Benfica|SLB|#c8102e|#ffffff|#c8102e|mitades
+C|ptf-rc-bairrada-rc-tondela|RC Bairrada / RC Tondela|RCB|#f5c518|#111111|#f5c518|mitades
+C|ptf-cr-sao-miguel|CR São Miguel|CRS|#c8102e|#111111|#111111|aros
+
+L|ptf-1|Primera División|Portugal|ptf-honra|43|38|club|aprox|2025-26|https://clubes.fpr.pt/galeria/documentacao/documentacao_68dd67b18b807_regulamentocn1divisaofeminina20252026.pdf
+C|ptf-es-agraria-de-coimbra|ES Agrária de Coimbra|ESA|#006b3f|#111111|#006b3f|mitades
+C|ptf-gd-direito|GD Direito|GDD|#1d4ed8|#111111|#1d4ed8|liso
+C|ptf-rc-loule|RC Loulé|RCL|#c8102e|#ffffff|#f4f4f4|liso
+C|ptf-ubuntu-rugby|Ubuntu Rugby|UBU|#f5c518|#111111|#f4f4f4|aros
+C|ptf-aa-coimbra|AA Coimbra|AAC|#111111|#ffffff|#111111|banda
+C|ptf-equipa-alentejo|Equipa Alentejo|EQU|#006b3f|#f5c518|#006b3f|liso
+
+L|plf-seven|Campeonato de Polonia de Seven|Polonia||54|42|club|aprox|2026-27|https://polskie.rugby/sezon/42/mistrzostwa-polski-kobiet-rugby-7-20262027
+C|plf-legia-warszawa|Legia Warszawa|LEG|#006b3f|#ffffff|#f4f4f4|aros
+C|plf-bialo-zielone-ladies-gdansk|Biało-Zielone Ladies Gdańsk|BIA|#006b3f|#ffffff|#006b3f|liso
+C|plf-arka-gdynia|Arka Gdynia|ARK|#f5c518|#1d4ed8|#f5c518|mitades
+C|plf-black-roses-posnania-poznan|Black Roses Posnania Poznań|BLA|#111111|#c8102e|#f4f4f4|liso
+C|plf-mazovia-minsk-mazowiecki|Mazovia Mińsk Mazowiecki|MAZ|#c8102e|#ffffff|#c8102e|mitades
+C|plf-azs-awf-warszawa|AZS AWF Warszawa|AZS|#006b3f|#ffffff|#006b3f|banda
+C|plf-budowlani-lodz|Budowlani Łódź|BUD|#c8102e|#ffffff|#f4f4f4|aros
+C|plf-atomowki-lodz|Atomówki Łódź|ATO|#e6007e|#111111|#111111|aros
+C|plf-bestie-rugby-krakow|Bestie Rugby Kraków|BES|#111111|#5b2a86|#5b2a86|banda
+C|plf-szeptuchy-bialystok|Szeptuchy Białystok|SZE|#5b2a86|#111111|#111111|banda
+C|plf-diablice-ruda-slaska|Diablice Ruda Śląska|DIA|#c8102e|#111111|#111111|banda
+C|plf-czestochowa|Częstochowa|CZE|#1d4ed8|#ffffff|#1d4ed8|liso
+C|plf-rzks-juvenia-krakow|RzKS Juvenia Kraków|RZK|#1d4ed8|#ffffff|#f4f4f4|liso
+C|plf-rugby-biesal|Rugby Biesal|RUG|#006b3f|#111111|#006b3f|mitades
+
+L|czf-seven|Campeonato de Chequia de Seven|Chequia||48|41|club|aprox|2026|https://www.rugbyunion.cz/souteze?tab=results&competitionId=122
+C|czf-rc-mountfield-ricany-rk-petrovice|RC Mountfield Říčany / RK Petrovice|RCM|#006b3f|#f5c518|#f5c518|aros
+C|czf-moravia-rugby|Moravia Rugby|MOR|#c8102e|#f5c518|#c8102e|liso
+C|czf-rc-tatra-smichov|RC Tatra Smíchov|RCT|#1d4ed8|#ffffff|#f4f4f4|aros
+C|czf-rc-sparta-praha|RC Sparta Praha|RCS|#c8102e|#1d4ed8|#f4f4f4|aros
+C|czf-ru-donau-vienna|RU Donau Vienna|RUD|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|czf-rugby-babice|Rugby Babice|RUG|#006b3f|#111111|#f4f4f4|aros
+
+L|dkf-seven|Serie de Seven|Dinamarca||44|37|club|aprox|2026|https://rugby.dk/klub/rugby-danmark/sider/dm-sevens-serien-kvinder
+C|dkf-csr-nanok|CSR-Nanok|CSR|#c8102e|#ffffff|#f4f4f4|liso
+C|dkf-exiles|Exiles|EXI|#111111|#c8102e|#f4f4f4|liso
+C|dkf-rk-speed|RK Speed|RKS|#1d4ed8|#ffffff|#1d4ed8|banda
+C|dkf-frederiksberg|Frederiksberg|FRE|#ffffff|#1d4ed8|#14234a|liso
+C|dkf-aarhus|Aarhus|AAR|#1d4ed8|#ffffff|#f4f4f4|liso
+C|dkf-rc-odense|RC Odense|RCO|#c8102e|#111111|#f4f4f4|liso
+C|dkf-aalborg-lynet|Aalborg Lynet|AAL|#c8102e|#f5c518|#f5c518|banda
+C|dkf-errits|Erritsø|ERR|#006b3f|#ffffff|#006b3f|mitades
+
+L|nof-seven|Serie de Seven|Noruega||42|37|club|aprox|2026|https://rugby.no/turnering-og-serier/
+C|nof-sagene-if|Sagene IF|SAG|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|nof-stavanger-rugbyklubb|Stavanger Rugbyklubb|STA|#14213d|#ffffff|#14213d|mitades
+C|nof-ntnui|NTNUI|NTN|#111111|#f5c518|#f4f4f4|liso
+C|nof-bsi|BSI|BSI|#c8102e|#ffffff|#f4f4f4|liso
+
+L|ruf-seven|Campeonato de Rusia de Seven|Rusia||64|54|club|aprox|2026|https://www.mentoday.ru/sport/news/23-10-2026/jenskaya-komanda-rk-cska-stala-shestikratnym-pobeditelem-chempionata-rossii-po-regbi-7/
+C|ruf-cska|CSKA|CSK|#c8102e|#1d4ed8|#f4f4f4|aros
+C|ruf-vva-podmoskovie|VVA-Podmoskovie|VVA|#1d4ed8|#7fb2e5|#7fb2e5|aros
+C|ruf-vityaz|Vityaz|VIT|#c8102e|#111111|#c8102e|liso
+C|ruf-sokol|Sokol|SOK|#006b3f|#111111|#111111|aros
+C|ruf-rostov-dgtu|Rostov-DGTU|ROS|#1d4ed8|#f5c518|#f4f4f4|liso
+C|ruf-yenisey-stm|Yenisey-STM|YEN|#1d4ed8|#ffffff|#1d4ed8|liso
+C|ruf-krasny-yar|Krasny Yar|KRA|#c8102e|#ffffff|#c8102e|banda
+
+L|jpf-kanto|Liga de Kanto|Japón||63|54|club|aprox|2026-27|https://www.rugby.or.jp/women/result/3000/
+C|jpf-yokogawa-musashino-artemi-stars|Yokogawa Musashino Artemi-Stars|YOK|#f5c518|#1d4ed8|#f4f4f4|liso
+C|jpf-tokyo-sankyu-phoenix|Tokyo Sankyu Phoenix|TOK|#c8102e|#111111|#111111|banda
+C|jpf-yokohama-tkm|Yokohama TKM|YOK|#1d4ed8|#ffffff|#1d4ed8|banda
+C|jpf-nippon-sport-science-university|Nippon Sport Science University|NIP|#14213d|#ffffff|#f4f4f4|aros
+C|jpf-rissho-university-arukas|Rissho University Arukas|RIS|#5b2a86|#ffffff|#f4f4f4|liso
+C|jpf-blow|BLOW|BLO|#111111|#e6007e|#e6007e|banda
+C|jpf-petal-barbarians|PETAL Barbarians|PET|#e6007e|#ffffff|#e6007e|banda
+
+L|jpf-kansai|Liga de Kansai|Japón||60|52|club|aprox|2026-27|https://rugby-kansai.or.jp/schedule-womens-kansai-2026/?league=jyoshikansai2026&status=all&view=cards
+C|jpf-pearls|PEARLS|PEA|#c8102e|#ffffff|#f4f4f4|aros
+C|jpf-gyrets|GYRETS|GYR|#14213d|#c8102e|#c8102e|banda
+C|jpf-kyushu-nagato|Kyushu / Nagato|KYU|#1d4ed8|#ffffff|#1d4ed8|banda
+C|jpf-nihon-keizai-university|Nihon Keizai University|NIH|#1d4ed8|#111111|#111111|aros
+C|jpf-rise|RISE|RIS|#c8102e|#111111|#f4f4f4|liso
+C|jpf-shoi|SHOI|SHO|#006b3f|#ffffff|#f4f4f4|liso
+
+L|hkf-premiership|Premiership|Hong Kong||54|48|club|aprox|2026-27|https://hkrugby.com/match-centre/competition/rugby-for-good-womens-premiership
+C|hkf-usrc-tigers|USRC Tigers|USR|#f5c518|#111111|#f4f4f4|liso
+C|hkf-sandy-bay|Sandy Bay|SAN|#006b3f|#ffffff|#f4f4f4|liso
+C|hkf-gai-wu-falcons|Gai Wu Falcons|GAI|#111111|#c8102e|#c8102e|banda
+C|hkf-kowloon-rugby|Kowloon Rugby|KOW|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|hkf-hkfc-ice|HKFC Ice|HKF|#1d4ed8|#ffffff|#f4f4f4|aros
+C|hkf-valley|Valley|VAL|#111111|#c8102e|#c8102e|banda
+
+L|hkf-premiership-a|Premiership A|Hong Kong|hkf-premiership|47|42|club|aprox|2026-27|https://hkrugby.com/match-centre/competition/hkcr-womens-premiership-a
+C|hkf-sandy-bay-2|Sandy Bay 2|SAN|#006b3f|#ffffff|#006b3f|liso
+C|hkf-kowloon-2|Kowloon 2|KOW|#1d4ed8|#ffffff|#f4f4f4|aros
+C|hkf-gai-wu-fawkes|Gai Wu Fawkes|GAI|#111111|#c8102e|#f4f4f4|aros
+C|hkf-usrc-tigers-2|USRC Tigers 2|USR|#f5c518|#111111|#f5c518|liso
+C|hkf-hkfc-fire|HKFC Fire|HKF|#1d4ed8|#ffffff|#1d4ed8|liso
+C|hkf-valley-red|Valley Red|VAL|#c8102e|#111111|#111111|banda
+
+L|hkf-championship|Championship|Hong Kong|hkf-premiership-a|41|37|club|aprox|2026-27|https://hkrugby.com/match-centre/competition/hkcr-womens-championship
+C|hkf-tin-shui-wai|Tin Shui Wai|TIN|#1d4ed8|#f5c518|#1d4ed8|mitades
+C|hkf-university-unicorns|University Unicorns|UNI|#5b2a86|#ffffff|#f4f4f4|aros
+C|hkf-valley-gold|Valley Gold|VAL|#f5c518|#111111|#f4f4f4|liso
+C|hkf-taipo-dragon|Taipo Dragon|TAI|#c8102e|#111111|#c8102e|liso
+C|hkf-city-revolution-azure|City Revolution Azure|CIT|#7fb2e5|#111111|#7fb2e5|liso
+C|hkf-hong-kong-disciplined-services|Hong Kong Disciplined Services|HON|#14213d|#c8102e|#f4f4f4|liso
+
+L|aef-seven|Serie de Seven|Golfo||46|37|club|aprox|2026-27|https://uaerugby.ae/fixtures-results-standings/?league=women&view=standings
+C|aef-uuds-tuskers|UUDS Tuskers|UUD|#006b3f|#111111|#f4f4f4|aros
+C|aef-abu-dhabi-quins|Abu Dhabi Quins|ABU|#c8102e|#006b3f|#c8102e|mitades
+C|aef-dubai-hurricanes-1|Dubai Hurricanes 1|DUB|#c8102e|#111111|#c8102e|liso
+C|aef-abu-dhabi-bats|Abu Dhabi Bats|ABU|#111111|#ffffff|#111111|banda
+C|aef-al-maha|Al Maha|ALM|#7a1f3d|#ffffff|#f4f4f4|aros
+C|aef-dubai-exiles|Dubai Exiles|DUB|#c8102e|#111111|#111111|banda
+C|aef-dubai-sharks|Dubai Sharks|DUB|#1d4ed8|#ffffff|#1d4ed8|mitades
+C|aef-muscat-desert-roses|Muscat Desert Roses|MUS|#e6007e|#111111|#e6007e|mitades
+C|aef-dubai-phoenix|Dubai Phoenix|DUB|#f47b20|#111111|#f4f4f4|liso
+C|aef-doha|Doha|DOH|#7a1f3d|#ffffff|#7a1f3d|liso
+
+L|auf-brisbane|Founders Cup|Queensland||62|54|club|aprox|2026|https://www.rugby.com.au/news/2027-queensland-premier-rugby-draw-unveiled-20261124
+C|auf-sunnybank|Sunnybank|SUN|#7a1f2b|#ffd200|#f4f4f4|liso
+C|auf-bond-university|Bond University|BON|#0b1f4b|#c8a24a|#c8a24a|banda
+C|auf-gps|GPS|GPS|#0b2a6b|#d22630|#0b2a6b|liso
+C|auf-easts|Easts|EAS|#1b2a6b|#ffc72c|#1b2a6b|mitades
+C|auf-norths|Norths|NOR|#0a3d8f|#ffd200|#0a3d8f|mitades
+C|auf-souths|Souths|SOU|#111111|#ffffff|#111111|liso
+C|auf-university-of-queensland|University of Queensland|UNI|#b01c2e|#ffffff|#f4f4f4|liso
+C|auf-wests|Wests|WES|#0b5d3b|#d22630|#d22630|banda
+C|auf-brothers|Brothers|BRO|#0a2f7a|#7a1f2b|#f4f4f4|aros
+
+L|auf-perth|Fortescue Premier Grade|Perth||56|48|club|aprox|2026|https://www.rugby.com.au/news/womens-north-vs-south-series-return-2026819
+C|auf-wests-scarborough|Wests Scarborough|WES|#ffc72c|#7b1e4b|#ffc72c|liso
+C|auf-wanneroo|Wanneroo|WAN|#0b7a3b|#ffffff|#f4f4f4|aros
+C|auf-perth-bayswater|Perth Bayswater|PER|#111111|#ffc72c|#111111|mitades
+C|auf-palmyra|Palmyra|PAL|#0b1f4b|#ffc72c|#ffc72c|banda
+C|auf-southern-lions|Southern Lions|SOU|#b01c2e|#ffc72c|#b01c2e|liso
+C|auf-kalamunda|Kalamunda|KAL|#c8102e|#111111|#c8102e|liso
+C|auf-cottesloe|Cottesloe|COT|#0a3d8f|#8ec6e8|#0a3d8f|liso
+
+L|nzf-wellington-premier|Premier|Wellington||58|46|club|aprox|2026|http://www.wrfu.co.nz/community-resource-hub/womens-rugby
+C|nzf-petone|Petone|PET|#0a3d8f|#ffffff|#f4f4f4|aros
+C|nzf-avalon|Avalon|AVA|#111111|#ffc72c|#ffc72c|aros
+C|nzf-northern-united|Northern United|NOR|#0b1f4b|#ffc72c|#ffc72c|banda
+C|nzf-old-boys-university|Old Boys University|OLD|#0b5d3b|#ffc72c|#ffc72c|banda
+C|nzf-oriental-rongotai|Oriental Rongotai|ORI|#b01c2e|#111111|#b01c2e|mitades
+C|nzf-paremata-plimmerton|Paremata-Plimmerton|PAR|#0b1f4b|#ffffff|#f4f4f4|aros
+C|nzf-poneke|Pōneke|PON|#c8102e|#111111|#c8102e|liso
+C|nzf-stokes-valley|Stokes Valley|STO|#0b7a3b|#ffc72c|#f4f4f4|liso
+C|nzf-wainuiomata|Wainuiomata|WAI|#0b5d3b|#111111|#f4f4f4|liso
+C|nzf-wellington-club|Wellington FC|WEL|#111111|#ffffff|#111111|mitades
+
+L|usf-nira-uno|NIRA División I|Estados Unidos||62|52|club|aprox|2026|https://en.wikipedia.org/wiki/National_Intercollegiate_Rugby_Association
+C|usf-u-army-west-point|Army West Point|ARM|#111111|#d4bf91|#111111|liso
+C|usf-u-brown-university|Brown University|BRO|#4e3629|#c00404|#f4f4f4|aros
+C|usf-u-dartmouth-college|Dartmouth College|DAR|#00693e|#ffffff|#00693e|banda
+C|usf-u-harvard-university|Harvard University|HAR|#a51c30|#111111|#f4f4f4|aros
+C|usf-u-la-salle-university|La Salle University|LAS|#00316e|#ffc72c|#ffc72c|banda
+C|usf-u-lindenwood-university|Lindenwood University|LIN|#111111|#b5a36a|#111111|mitades
+C|usf-u-long-island-university|Long Island University|LON|#69b3e7|#ffc72c|#ffc72c|aros
+C|usf-u-mount-st-marys-university|Mount St. Mary's University|MOU|#005596|#8c2633|#f4f4f4|aros
+C|usf-u-navy|Navy|NAV|#00205b|#c5b783|#c5b783|banda
+C|usf-u-princeton-university|Princeton University|PRI|#f58025|#111111|#f4f4f4|aros
+C|usf-u-queens-university-of-charlotte|Queens University of Charlotte|QUE|#002649|#b4975a|#f4f4f4|aros
+C|usf-u-quinnipiac-university|Quinnipiac University|QUI|#0a2240|#ffb819|#ffb819|banda
+C|usf-u-sacred-heart-university|Sacred Heart University|SAC|#ce1141|#a4a9ad|#ce1141|liso
+
+L|usf-nira-dos|NIRA División II|Estados Unidos|usf-nira-uno|51|45|club|aprox|2026|https://en.wikipedia.org/wiki/National_Intercollegiate_Rugby_Association
+C|usf-u-american-international-college|American International College|AME|#111111|#ffc72c|#ffc72c|aros
+C|usf-u-davenport-university|Davenport University|DAV|#c8102e|#111111|#c8102e|mitades
+C|usf-u-emory-henry-university|Emory & Henry University|EMO|#003a70|#ffb81c|#ffb81c|banda
+C|usf-u-frostburg-state-university|Frostburg State University|FRO|#c8102e|#111111|#111111|aros
+C|usf-u-university-of-new-haven|University of New Haven|UNI|#00245d|#ffc72c|#ffc72c|banda
+C|usf-u-west-chester-university|West Chester University|WES|#582c83|#ffc72c|#f4f4f4|liso
+
+L|usf-nira-tres|NIRA División III|Estados Unidos|usf-nira-dos|44|40|club|aprox|2026|https://en.wikipedia.org/wiki/National_Intercollegiate_Rugby_Association
+C|usf-u-bowdoin-college|Bowdoin College|BOW|#111111|#ffffff|#111111|liso
+C|usf-u-guilford-college|Guilford College|GUI|#9e1b32|#a4a9ad|#9e1b32|mitades
+C|usf-u-thomas-college|Thomas College|THO|#111111|#c8102e|#111111|liso
+C|usf-u-university-of-new-england|University of New England|UNI|#003366|#69b3e7|#f4f4f4|aros
+C|usf-u-warren-wilson-college|Warren Wilson College|WAR|#0b5d3b|#c8a24a|#c8a24a|banda
+
+L|usf-d1-medio-este|D1 Medio Oeste, grupo Este|Estados Unidos||60|50|club|aprox|2025-26|https://pghrugby.com/womens-standings
+C|usf-pittsburgh-forge|Pittsburgh Forge|PIT|#111111|#ffb81c|#ffb81c|banda
+C|usf-columbus-squirrels|Columbus Squirrels|COL|#b01c2e|#a4a9ad|#f4f4f4|liso
+C|usf-grand-rapids-growlers|Grand Rapids Growlers|GRA|#0b5d3b|#111111|#0b5d3b|liso
+C|usf-detroit|Detroit|DET|#0a3d8f|#ffffff|#f4f4f4|liso
+C|usf-cincinnati-kelts|Cincinnati Kelts|CIN|#0b7a3b|#ffffff|#0b7a3b|mitades
+
+L|usf-d1-medio-oeste|D1 Medio Oeste, grupo Oeste|Estados Unidos||60|50|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-chicago-north-shore|Chicago North Shore|CHI|#0b1f4b|#8ec6e8|#0b1f4b|liso
+C|usf-chicago-lions|Chicago Lions|CHI|#0a3d8f|#ffc72c|#0a3d8f|mitades
+C|usf-metropolis-valkyries|Metropolis Valkyries|MET|#111111|#b01c2e|#f4f4f4|aros
+C|usf-twin-cities-amazons|Twin Cities Amazons|TWI|#582c83|#0b5d3b|#582c83|mitades
+
+L|usf-d1-atlantico|D1 Atlántico|Estados Unidos||60|50|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-philadelphia|Philadelphia|PHI|#0a3d8f|#ffc72c|#ffc72c|aros
+C|usf-nova|NOVA|NOV|#0b5d3b|#ffffff|#0b5d3b|mitades
+C|usf-new-york|New York|NEW|#c8102e|#0b1f4b|#c8102e|liso
+C|usf-dc-furies|D.C. Furies|DCF|#c8102e|#111111|#c8102e|mitades
+C|usf-boston|Boston|BOS|#111111|#c8102e|#f4f4f4|liso
+C|usf-raleigh-venom|Raleigh Venom|RAL|#0b7a3b|#111111|#0b7a3b|liso
+C|usf-atlanta-harlequins|Atlanta Harlequins|ATL|#7a1f2b|#0b5d3b|#7a1f2b|mitades
+
+L|usf-d1-california|D1 California Sur|Estados Unidos||60|50|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-san-diego-surfers|San Diego Surfers|SAN|#0a3d8f|#ffc72c|#0a3d8f|liso
+C|usf-belmont-shore|Belmont Shore|BEL|#111111|#ffc72c|#ffc72c|aros
+C|usf-tempe|Tempe|TEM|#7a1f2b|#ffc72c|#ffc72c|aros
+C|usf-santa-monica|Santa Monica|SAN|#0b1f4b|#c8102e|#c8102e|aros
+
+L|usf-d1-golfo|D1 Red River|Estados Unidos||60|50|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-u-life-university-running-eagles|Life University Running Eagles|LIF|#0b5d3b|#ffc72c|#f4f4f4|liso
+C|usf-austin-valkyries|Austin Valkyries|AUS|#582c83|#111111|#111111|aros
+C|usf-dallas-harlequins|Dallas Harlequins|DAL|#0a3d8f|#c8102e|#c8102e|banda
+C|usf-houston-sharcs|Houston sHARCs|HOU|#0a3d8f|#a4a9ad|#f4f4f4|aros
+
+L|usf-d2-mw-norte|D2 Medio Oeste, grupo Norte|Estados Unidos|usf-d1-medio-este|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-buffalo|Buffalo|BUF|#0a3d8f|#c8102e|#f4f4f4|aros
+C|usf-north-buffalo-ninjas|North Buffalo Ninjas|NOR|#111111|#c8102e|#f4f4f4|liso
+C|usf-rochester-renegades|Rochester Renegades|ROC|#582c83|#111111|#582c83|liso
+C|usf-south-buffalo|South Buffalo|SOU|#0b7a3b|#ffffff|#f4f4f4|aros
+C|usf-uticuse|Uticuse|UTI|#f58025|#0b1f4b|#0b1f4b|banda
+
+L|usf-d2-mw-oeste|D2 Medio Oeste, grupo Oeste|Estados Unidos|usf-d1-medio-oeste|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-milwaukee-scylla|Milwaukee Scylla|MIL|#0b5d3b|#111111|#f4f4f4|liso
+C|usf-minneapolis-menagerie|Minneapolis Menagerie|MIN|#f58025|#111111|#f4f4f4|aros
+C|usf-oconomowoc|Oconomowoc|OCO|#0a3d8f|#ffffff|#f4f4f4|aros
+C|usf-u-palmer-college|Palmer College|PAL|#582c83|#a4a9ad|#f4f4f4|liso
+C|usf-wisconsin|Wisconsin|WIS|#c8102e|#ffffff|#f4f4f4|aros
+
+L|usf-d2-mw-centro|D2 Medio Oeste, grupo Centro|Estados Unidos|usf-d1-medio-oeste|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-chicago-sirens|Chicago Sirens|CHI|#0b7a7a|#111111|#f4f4f4|liso
+C|usf-county-will-morrigans|County Will Morrigans|COU|#0b5d3b|#ffc72c|#0b5d3b|mitades
+C|usf-fort-wayne|Fort Wayne|FOR|#c8102e|#0b1f4b|#c8102e|mitades
+C|usf-toledo|Toledo|TOL|#0b1f4b|#ffc72c|#ffc72c|aros
+
+L|usf-d2-america|D2 América Central|Estados Unidos|usf-d1-medio-oeste|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-st-louis-sabres|St. Louis Sabres|STL|#0a3d8f|#ffc72c|#ffc72c|aros
+C|usf-omaha-goats|Omaha Goats|OMA|#111111|#ffffff|#f4f4f4|liso
+C|usf-kansas-city-jazz|Kansas City Jazz|KAN|#582c83|#ffc72c|#ffc72c|aros
+C|usf-kansas-city-patriots|Kansas City Patriots|KAN|#0b1f4b|#c8102e|#0b1f4b|liso
+
+L|usf-d2-rocosas|D2 Montañas Rocosas|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-denver-black-ice|Denver Black Ice|DEN|#111111|#8ec6e8|#111111|liso
+C|usf-salt-lake-city-slugs|Salt Lake City Slugs|SAL|#0b7a3b|#ffc72c|#f4f4f4|aros
+C|usf-boulder-babes|Boulder Babes|BOU|#ffc72c|#111111|#f4f4f4|liso
+C|usf-laramie-cold-front-coyotes|Laramie Cold Front Coyotes|LAR|#492f24|#ffc425|#f4f4f4|liso
+
+L|usf-d2-inglaterra|D2 Nueva Inglaterra|Estados Unidos|usf-d1-atlantico|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-beantown|Beantown|BEA|#c8102e|#111111|#c8102e|mitades
+C|usf-burlington|Burlington|BUR|#0b5d3b|#ffffff|#0b5d3b|liso
+C|usf-albany-knickerbockers|Albany Knickerbockers|ALB|#f58025|#0a3d8f|#f58025|mitades
+C|usf-hartford-wild-roses|Hartford Wild Roses|HAR|#c8102e|#0b5d3b|#c8102e|mitades
+C|usf-providence|Providence|PRO|#0b1f4b|#ffffff|#f4f4f4|aros
+C|usf-worcester-shamrocks|Worcester Shamrocks|WOR|#0b7a3b|#ffffff|#0b7a3b|banda
+C|usf-charles-river|Charles River|CHA|#0a3d8f|#c8102e|#f4f4f4|aros
+
+L|usf-d2-pensilvania|D2 Pensilvania Este|Estados Unidos|usf-d1-atlantico|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-doylestown|Doylestown|DOY|#0b5d3b|#ffc72c|#ffc72c|banda
+C|usf-harrisburg|Harrisburg|HAR|#7a1f2b|#ffffff|#f4f4f4|liso
+C|usf-monmouth|Monmouth|MON|#0a3d8f|#ffffff|#f4f4f4|aros
+C|usf-northeast-philadelphia|Northeast Philadelphia|NOR|#0b7a3b|#111111|#111111|banda
+C|usf-phoenixville-white-horse|Phoenixville White Horse|PHO|#111111|#ffffff|#f4f4f4|aros
+
+L|usf-d2-noroeste|D2 Noroeste del Pacífico|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-portland-pigs|Portland Pigs|POR|#e75480|#111111|#e75480|mitades
+C|usf-stellar-sea-lions|Stellar Sea Lions|STE|#0b7a7a|#ffffff|#f4f4f4|liso
+C|usf-bend-lady-roughriders|Bend Lady Roughriders|BEN|#c8102e|#111111|#111111|aros
+C|usf-emerald-city-mudhens|Emerald City Mudhens|EME|#0b5d3b|#492f24|#f4f4f4|liso
+C|usf-tacoma-sirens|Tacoma Sirens|TAC|#0a3d8f|#0b7a7a|#0b7a7a|banda
+C|usf-chuckanut-mussels|Chuckanut Mussels|CHU|#0b1f4b|#582c83|#f4f4f4|aros
+C|usf-eugene-reign|Eugene Reign|EUG|#582c83|#ffc72c|#ffc72c|aros
+
+L|usf-d2-california|D2 California Sur|Estados Unidos|usf-d1-california|47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-empire-monarchs|Empire Monarchs|EMP|#f58025|#111111|#f58025|mitades
+C|usf-fullerton-wolfpack|Fullerton Wolfpack|FUL|#0b1f4b|#f58025|#f4f4f4|aros
+C|usf-los-angeles|Los Angeles|LOS|#c8102e|#ffc72c|#c8102e|mitades
+C|usf-mermaids|Mermaids|MER|#0b7a7a|#582c83|#0b7a7a|mitades
+C|usf-pasadena-royals|Pasadena Royals|PAS|#1b2a9b|#ffc72c|#1b2a9b|mitades
+C|usf-san-luis-obispo|San Luis Obispo|SAN|#0b5d3b|#ffc72c|#f4f4f4|aros
+C|usf-san-fernando|San Fernando|SAN|#111111|#0a3d8f|#111111|liso
+C|usf-ventura-county|Ventura County|VEN|#0a3d8f|#ffffff|#0a3d8f|mitades
+C|usf-west-coast-marines|West Coast Marines|WES|#c8102e|#ffc72c|#c8102e|liso
+
+L|usf-d2-suroeste|D2 Suroeste|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-albuquerque-atomic-sisters|Albuquerque Atomic Sisters|ALB|#ffc72c|#c8102e|#ffc72c|mitades
+C|usf-northern-arizona-lady-landsharks|Northern Arizona Lady Landsharks|NOR|#0b1f4b|#8ec6e8|#0b1f4b|liso
+C|usf-las-vegas|Las Vegas|LAS|#111111|#c8102e|#c8102e|aros
+C|usf-old-pueblo|Old Pueblo|OLD|#0a3d8f|#c8102e|#f4f4f4|aros
+C|usf-phoenix|Phoenix|PHO|#f58025|#582c83|#f4f4f4|liso
+
+L|usf-d2-carolinas-este|D2 Carolinas, grupo Este|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-charlotte|Charlotte|CHA|#0b7a7a|#111111|#0b7a7a|liso
+C|usf-eno-river|Eno River|ENO|#0b5d3b|#8ec6e8|#f4f4f4|liso
+C|usf-fayetteville-valkyries|Fayetteville Valkyries|FAY|#111111|#ffc72c|#f4f4f4|aros
+C|usf-fear-the-maniacs|Fear the Maniacs|FEA|#0b1f4b|#c8102e|#f4f4f4|aros
+
+L|usf-d2-sur|D2 True South|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-birmingham-steel|Birmingham Steel|BIR|#a4a9ad|#111111|#111111|banda
+C|usf-chattanooga-queens|Chattanooga Queens|CHA|#582c83|#ffc72c|#f4f4f4|aros
+C|usf-nashville-stone-lions|Nashville Stone Lions|NAS|#0b1f4b|#a4a9ad|#0b1f4b|mitades
+C|usf-knoxville-minx|Knoxville Minx|KNO|#f58025|#111111|#f4f4f4|liso
+
+L|usf-d2-florida|D2 Florida|Estados Unidos||47|39|club|aprox|2025-26|https://yscrugby.com/2025/09/11/2025-26-usa-club-womens-rugby-leagues-playoffs-super-regionals-national-championships/
+C|usf-fort-miami|Fort Miami|FOR|#0b7a7a|#f58025|#f58025|aros
+C|usf-jacksonville|Jacksonville|JAC|#0b5d3b|#ffc72c|#f4f4f4|liso
+C|usf-orlando|Orlando|ORL|#582c83|#ffffff|#f4f4f4|liso
+C|usf-tampa-bay-krewe|Tampa Bay Krewe|TAM|#c8102e|#111111|#f4f4f4|aros
+C|usf-hammerheads|Hammerheads|HAM|#0a3d8f|#a4a9ad|#a4a9ad|aros
+
+L|caf-bc-premier|Premier de Columbia Británica|Columbia Británica||60|54|club|aprox|2026-27|https://en.wikipedia.org/wiki/British_Columbia_Rugby_Union
+C|caf-burnaby-lake|Burnaby Lake|BUR|#c8102e|#111111|#f4f4f4|liso
+C|caf-westshore|Westshore|WES|#0b1f4b|#0b7a3b|#0b1f4b|liso
+C|caf-meralomas|Meralomas|MER|#f58025|#111111|#f4f4f4|liso
+C|caf-castaway-wanderers|Castaway Wanderers|CAS|#c8102e|#ffffff|#f4f4f4|aros
+C|caf-vancouver-thunderbirds|Vancouver Thunderbirds|VAN|#0b1f4b|#ffc72c|#ffc72c|banda
+C|caf-ubc-old-boys-ravens|UBC Old Boys Ravens|UBC|#0a3d8f|#ffc72c|#ffc72c|banda
+
+L|caf-bc-uno|División 1 de Columbia Británica|Columbia Británica|caf-bc-premier|51|45|club|aprox|2026-27|https://en.wikipedia.org/wiki/British_Columbia_Rugby_Union
+C|caf-comox-valley-kickers|Comox Valley Kickers|COM|#0b7a3b|#ffc72c|#f4f4f4|liso
+C|caf-abbotsford|Abbotsford|ABB|#0b1f4b|#c8102e|#0b1f4b|liso
+C|caf-kamloops|Kamloops|KAM|#c8102e|#111111|#c8102e|liso
+C|caf-bayside-sharks|Bayside Sharks|BAY|#0a3d8f|#ffffff|#0a3d8f|liso
+C|caf-capilano|Capilano|CAP|#c8102e|#111111|#111111|aros
+C|caf-james-bay|James Bay|JAM|#0a3d8f|#ffffff|#f4f4f4|liso
+C|caf-nanaimo-hornets|Nanaimo Hornets|NAN|#ffc72c|#111111|#f4f4f4|liso
+C|caf-kelowna|Kelowna|KEL|#f58025|#0b1f4b|#f4f4f4|aros
+C|caf-united|United|UNI|#111111|#0b7a3b|#f4f4f4|liso
+C|caf-langley|Langley|LAN|#0b5d3b|#ffffff|#0b5d3b|mitades
+
+L|caf-bc-dos|División 2 de Columbia Británica|Columbia Británica|caf-bc-uno|44|39|club|aprox|2026-27|https://en.wikipedia.org/wiki/British_Columbia_Rugby_Union
+C|caf-chilliwack-crusaders|Chilliwack Crusaders|CHI|#c8102e|#ffc72c|#c8102e|mitades
+C|caf-simon-fraser|Simon Fraser|SIM|#a6192e|#0b1f4b|#0b1f4b|banda
+C|caf-vancouver-rowing-club|Vancouver Rowing Club|VAN|#c8102e|#0a3d8f|#0a3d8f|aros
+C|caf-ridge-meadows-bruins|Ridge Meadows Bruins|RID|#492f24|#ffc72c|#ffc72c|banda
+C|caf-richmond|Richmond|RIC|#0a3d8f|#c8102e|#0a3d8f|liso
+C|caf-scribes|Scribes|SCR|#111111|#ffffff|#f4f4f4|aros
+C|caf-cowichan|Cowichan|COW|#0b5d3b|#ffffff|#0b5d3b|mitades
+
+L|caf-ontario|OWL Premiership|Ontario||58|52|club|aprox|2026|https://www.rugbyontario.com/owl-championship-2
+C|caf-guelph|Guelph|GUE|#0b5d3b|#ffc72c|#f4f4f4|aros
+C|caf-brantford-harlequins|Brantford Harlequins|BRA|#8b1a3a|#0b7a3b|#f4f4f4|aros
+C|caf-aurora-barbarians|Aurora Barbarians|AUR|#111111|#ffffff|#111111|liso
+C|caf-oshawa-vikings|Oshawa Vikings|OSH|#0b7a3b|#111111|#111111|aros
+C|caf-toronto-nomads|Toronto Nomads|TOR|#c8102e|#0b5d3b|#c8102e|liso
+C|caf-scarborough-aces|Scarborough Aces|SCA|#0a3d8f|#ffc72c|#ffc72c|banda
+
+L|zaf-clubes-uno|Campeonato de Clubes, División Premier|Sudáfrica||52|45|club|aprox|2026|https://supersport.com/rugby/news/e1d21a01-f860-4e75-9788-c4a68b095138/betway-women-s-club-championships-ready-for-reload
+C|zaf-kwaru|Kwaru|KWA|#111111|#c8102e|#f4f4f4|liso
+C|zaf-harlequins|Harlequins|HAR|#8b1a3a|#8ec6e8|#f4f4f4|aros
+C|zaf-collegians-valkyries|Collegians Valkyries|COL|#0a3d8f|#ffc72c|#ffc72c|aros
+C|zaf-busy-bees|Busy Bees|BUS|#ffc72c|#111111|#ffc72c|mitades
+C|zaf-pirates|Pirates|PIR|#111111|#ffffff|#f4f4f4|aros
+C|zaf-walker-babes|Walker Babes|WAL|#0b5d3b|#ffc72c|#ffc72c|aros
+C|zaf-mqanduli-sharks|Mqanduli Sharks|MQA|#0b1f4b|#ffffff|#f4f4f4|liso
+C|zaf-durban-university-of-technology|Durban University of Technology|DUR|#0b1f4b|#00a3ad|#f4f4f4|aros
+
+L|zaf-clubes-dos|Campeonato de Clubes, Primera División|Sudáfrica|zaf-clubes-uno|44|38|club|aprox|2026|https://supersport.com/rugby/news/e1d21a01-f860-4e75-9788-c4a68b095138/betway-women-s-club-championships-ready-for-reload
+C|zaf-welkom|Welkom|WEL|#582c83|#ffffff|#582c83|liso
+C|zaf-nelspruit|Nelspruit|NEL|#c8102e|#111111|#f4f4f4|liso
+C|zaf-sol-plaatje-university|Sol Plaatje University|SOL|#f58025|#111111|#111111|banda
+C|zaf-university-of-limpopo|University of Limpopo|UNI|#0a3d8f|#ffc72c|#ffc72c|banda
+C|zaf-potch-dorp|Potch Dorp|POT|#0b7a3b|#c8102e|#f4f4f4|aros
+C|zaf-nwu-vaal|NWU Vaal|NWU|#582c83|#00a3ad|#582c83|liso
+C|zaf-titans|Titans|TIT|#0b5d3b|#ffffff|#0b5d3b|mitades
+C|zaf-middelburg-stormers|Middelburg Stormers|MID|#0a3d8f|#ffffff|#0a3d8f|banda
+
+L|ugf-premier|Women's Premiership|Uganda||48|42|club|aprox|2026|https://kawowo.com/?p=325347
+C|ugf-nile-rapids|Nile Rapids|NIL|#0a3d8f|#ffffff|#0a3d8f|banda
+C|ugf-thunderbirds|Thunderbirds|THU|#ffc72c|#111111|#ffc72c|mitades
+C|ugf-avengers|Avengers|AVE|#c8102e|#111111|#f4f4f4|liso
+C|ugf-ewes|Ewes|EWE|#ffffff|#0b5d3b|#14234a|mitades
+C|ugf-she-wolves|She Wolves|SHE|#a4a9ad|#111111|#111111|aros
+C|ugf-panthers|Panthers|PAN|#111111|#582c83|#582c83|aros
+
+L|mgf-primera|Primera división|Madagascar||46|40|club|aprox|2025-26|https://www.lexpress.mg/2026/02/dames-ft-manjakaray-ecrase-rct.html
+C|mgf-sc-besarety|SC Besarety|SCB|#c8102e|#ffffff|#c8102e|mitades
+C|mgf-ftf-antohomadinika|FTF Antohomadinika|FTF|#0b7a3b|#ffc72c|#0b7a3b|liso
+C|mgf-ft-manjakaray|FT Manjakaray|FTM|#0a3d8f|#ffffff|#0a3d8f|banda
+C|mgf-rct-soavimasoandro|RCT Soavimasoandro|RCT|#111111|#ffc72c|#111111|mitades
+
+L|usf-ncr-cascade|Conferencia Cascade (NCR)|Estados Unidos||46|38|club|aprox|2026|https://rugby.exposureevents.com/247949/cascade-collegiate-womens-rugby-conference/teams
+C|usf-u-lewis-clark-college|Lewis & Clark College|LEW|#f58025|#111111|#f58025|mitades
+C|usf-u-reed-college|Reed College|REE|#a6192e|#ffffff|#a6192e|mitades
+C|usf-u-university-of-puget-sound|University of Puget Sound|UNI|#7a1f2b|#ffffff|#7a1f2b|mitades
+C|usf-u-western-oregon-university|Western Oregon University|WES|#c8102e|#111111|#c8102e|mitades
+C|usf-u-willamette-university|Willamette University|WIL|#c8102e|#cfb53b|#f4f4f4|aros
+
+L|caf-oua|Universitario de Ontario (OUA)|Ontario||56|46|club|aprox|2026|https://gogaelsgo.com/news/2026/7/8/rugby-m-oua-releases-2026-rugby-schedules-womens-home-opener-on-sept-12-mens-home-opener-on-sept-26.aspx https://yorkulions.ca/news/2026/7/9/womens-rugby-lions-host-defending-oua-champion-gaels-to-kick-off-2026-womens-rugby-season.aspx https://laurierathletics.com/news/2026/7/8/womens-rugby-golden-hawks-look-to-build-on-historic-season-as-2026-schedule-is-released.aspx
+C|caf-u-queens-gaels|Queen's Gaels|QUE|#11335d|#fabd0f|#fabd0f|banda
+C|caf-u-guelph-gryphons|Guelph Gryphons|GUE|#c20430|#ffc72a|#ffc72a|banda
+C|caf-u-laurier-golden-hawks|Laurier Golden Hawks|LAU|#330072|#f2a900|#f2a900|aros
+C|caf-u-brock-badgers|Brock Badgers|BRO|#cc0000|#1b2a4a|#cc0000|liso
+C|caf-u-mcmaster-marauders|McMaster Marauders|MCM|#7a003c|#fdbf57|#f4f4f4|aros
+C|caf-u-western-mustangs|Western Mustangs|WES|#4f2683|#a4a9ad|#a4a9ad|aros
+C|caf-u-york-lions|York Lions|YOR|#e31837|#ffffff|#f4f4f4|aros
+C|caf-u-toronto-varsity-blues|Toronto Varsity Blues|TOR|#1e3765|#ffffff|#1e3765|banda
+C|caf-u-waterloo-warriors|Waterloo Warriors|WAT|#111111|#ffd54f|#ffd54f|aros
+C|caf-u-trent-excalibur|Trent Excalibur|TRE|#154734|#ffffff|#f4f4f4|liso
+
+L|usf-ncr-triestatal|Conferencia Tri-State (NCR)|Estados Unidos||46|38|club|aprox|2026|https://rugby.exposureevents.com/247985/tri-state-womens-collegiate-rugby-conference/teams
+C|usf-u-columbia-university|Columbia University|COL|#9bcbeb|#0b1f4b|#f4f4f4|liso
+C|usf-u-drew-university|Drew University|DRE|#1b2a6b|#0b7a3b|#0b7a3b|aros
+C|usf-u-fairfield-university|Fairfield University|FAI|#c8102e|#ffffff|#f4f4f4|liso
+C|usf-u-fordham-university|Fordham University|FOR|#7a1f2b|#ffffff|#7a1f2b|banda
+C|usf-u-hofstra-university|Hofstra University|HOF|#00306b|#ffc72c|#00306b|liso
+C|usf-u-marist-university|Marist University|MAR|#c8102e|#ffffff|#f4f4f4|aros
+C|usf-u-molloy-university|Molloy University|MOL|#7a1f2b|#ffffff|#f4f4f4|aros
+C|usf-u-montclair-state-university|Montclair State University|MON|#c8102e|#ffffff|#c8102e|banda
+C|usf-u-rensselaer-polytechnic-institute|Rensselaer Polytechnic Institute|REN|#d6001c|#ffffff|#f4f4f4|aros
+C|usf-u-rutgers-university|Rutgers University|RUT|#cc0033|#111111|#f4f4f4|aros
+C|usf-u-siena-college|Siena College|SIE|#006b54|#ffc72c|#ffc72c|banda
+C|usf-u-stony-brook-university|Stony Brook University|STO|#990000|#0b1f4b|#990000|mitades
+C|usf-u-suny-maritime-college|SUNY Maritime College|SUN|#0b1f4b|#c8102e|#0b1f4b|mitades
+C|usf-u-suny-new-paltz|SUNY New Paltz|SUN|#0b3d8f|#f58025|#0b3d8f|mitades
+C|usf-u-the-college-of-new-jersey|The College of New Jersey|THE|#0b1f4b|#ac8d3e|#f4f4f4|aros
+C|usf-u-us-merchant-marine-academy|US Merchant Marine Academy|USM|#0a3d8f|#a4a9ad|#f4f4f4|aros
+C|usf-u-vassar-college|Vassar College|VAS|#7a1f2b|#a4a9ad|#7a1f2b|mitades
+
+L|usf-ncr-lonestar|Conferencia Lonestar (NCR)|Estados Unidos||46|38|club|aprox|2026|https://rugby.exposureevents.com/247965/lonestar-womens-rugby-conference/teams
+C|usf-u-angelo-state-university|Angelo State University|ANG|#003366|#ffc72c|#ffc72c|aros
+C|usf-u-baylor-university|Baylor University|BAY|#154734|#ffb81c|#154734|mitades
+C|usf-u-letourneau-university|LeTourneau University|LET|#003b71|#ffc72c|#f4f4f4|aros
+C|usf-u-louisiana-state-university|Louisiana State University|LOU|#461d7c|#fdd023|#461d7c|mitades
+C|usf-u-oklahoma-state-university|Oklahoma State University|OKL|#fe5c00|#111111|#f4f4f4|aros
+C|usf-u-university-of-oklahoma|University of Oklahoma|UNI|#841617|#fdf9d8|#f4f4f4|liso
+C|usf-u-rice-university|Rice University|RIC|#00205b|#c1c6c8|#c1c6c8|banda
+C|usf-u-sam-houston-state-university|Sam Houston State University|SAM|#f56423|#ffffff|#f4f4f4|aros
+C|usf-u-southern-nazarene-university|Southern Nazarene University|SOU|#c8102e|#ffffff|#c8102e|liso
+C|usf-u-texas-a-m-corpus-christi|Texas A&M Corpus Christi|TEX|#0067c5|#007f3e|#f4f4f4|aros
+C|usf-u-texas-a-m-university|Texas A&M University|TEX|#500000|#ffffff|#500000|banda
+C|usf-u-texas-state-university|Texas State University|TEX|#501214|#8d734a|#8d734a|banda
+C|usf-u-texas-tech-university|Texas Tech University|TEX|#cc0000|#111111|#f4f4f4|aros
+C|usf-u-tulane-university|Tulane University|TUL|#006747|#418fde|#006747|mitades
+C|usf-u-university-of-houston|University of Houston|UNI|#c8102e|#ffffff|#f4f4f4|liso
+C|usf-u-university-of-north-texas|University of North Texas|UNI|#00853e|#ffffff|#00853e|liso
+C|usf-u-university-of-texas|University of Texas|UNI|#bf5700|#ffffff|#bf5700|liso
+C|usf-u-university-of-texas-san-antonio|University of Texas San Antonio|UNI|#0c2340|#f15a22|#f15a22|banda
+
+L|usf-d1-desierto|D1 Pacific Desert|Estados Unidos||60|50|club|aprox|2026|https://goffrugbyreport.com/news/womens-college-rugby-gets-going-west-coast https://therugbybreakdown.com/rugby-results-feb-28-mar-1-2026/ https://therugbybreakdown.com/the-shape-of-di-craa-15s/
+C|usf-u-claremont-colleges|Claremont Colleges|CLA|#7a1f2b|#ffc72c|#ffc72c|banda
+C|usf-u-grand-canyon-university|Grand Canyon University|GRA|#522398|#ffffff|#522398|banda
+C|usf-u-arizona-state-university|Arizona State University|ARI|#8c1d40|#ffc627|#ffc627|aros
+C|usf-u-university-of-arizona|University of Arizona|UNI|#cc0033|#003366|#f4f4f4|aros
+C|usf-uc-santa-barbara|UC Santa Barbara|UCS|#003660|#febc11|#febc11|banda
+C|usf-ucla|UCLA|UCL|#2774ae|#ffd100|#f4f4f4|liso
+C|usf-uc-san-diego|UC San Diego|UCS|#182b49|#ffcd00|#ffcd00|banda
+C|usf-u-san-diego-state-university|San Diego State University|SAN|#a6192e|#111111|#a6192e|mitades
+
+L|-itf-sueltos|Sueltos|Italia||58|50|club|aprox|2025-26|
+C|itf-colorno|Colorno|COL|#c8102e|#f4f4f4|#14234a|liso
+C|itf-neapolis|Neapolis|NEA|#4aa3d8|#f4f4f4|#14234a|liso

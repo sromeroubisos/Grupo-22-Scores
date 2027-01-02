@@ -28,8 +28,8 @@ test('Las mujeres no llevan barba ni salen rapadas', () => {
     for (const p of start('hockey', 'f', 'met-d').squad) { const f = faceOf(lookOf(p), true); assert.equal(f.beard, 0); assert.ok(f.hair < 3); }
 });
 test('La presentación nombra a cada titular una sola vez, en todas las formaciones', () => {
-    for (const sport of ['rugby', 'hockey'] as const) for (const id of [...FORMATIONS[sport].map((f) => f.id), ...(sport === 'rugby' ? [SEVEN] : [])]) {
-        const l = linesOf(sport, id), all = l.flatMap((q) => q.slots), n = id === SEVEN ? slotsOf(sport, id).length : STARTERS[sport];
+    for (const sport of ['rugby', 'hockey'] as const) for (const id of [...FORMATIONS[sport].map((f) => f.id), ...(sport === 'rugby' ? ['seven', 'ten', 'doce'] : [])]) {
+        const l = linesOf(sport, id), all = l.flatMap((q) => q.slots), n = slotsOf(sport, id).length;
         assert.equal(new Set(all).size, all.length); assert.deepEqual([...all].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), `${sport} ${id}`);
         assert.ok(l.every((q) => q.slots.length <= 5), `${sport} ${id}: entran en una fila`);
     }

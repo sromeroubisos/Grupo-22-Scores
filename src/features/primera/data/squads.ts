@@ -6,6 +6,7 @@
 import type { Pos } from './model.ts';
 import { SRA_LEVELS, SRA_SQUADS } from './sra2027.ts';
 import { CLUB_SQUADS } from './squads.clubs.generated.ts';
+import { FEM_SQUADS } from './squads.femeninos.generated.ts';
 import { PAST_SQUADS } from './squads.past.generated.ts';
 import { WORLD_LEVELS, WORLD_SQUADS } from './squads.generated.ts';
 
@@ -27,17 +28,19 @@ export function readRows(rows: string, order: Pos[], fixed?: Record<string, numb
     rows.split(';').forEach((row, i) => { l[order[i]] = row ? row.split(',').map((q) => { const [first, last, v, age, tag, from] = q.split('/'); return { first, last, ovr: fixed?.[`${first}/${last}`] ?? Number(v), age: Number(age), ...(tag ? { tag: tag as Known['tag'] } : {}), ...(from ? { from } : {}) }; }) : []; });
     return l;
 }
+/** La lista publicada por la liga o el club manda sobre la de las formaciones. */
+const deClub = (id: string): string | undefined => (Object.hasOwn(FEM_SQUADS, id) ? FEM_SQUADS[id] : Object.hasOwn(CLUB_SQUADS, id) ? CLUB_SQUADS[id] : undefined);
 export function squadOf(id: string): RealSquad | undefined {
     if (Object.hasOwn(SRA_SQUADS, id)) return SRA_SQUADS[id];
     const was = done.get(id);
-    const rows = was ? '' : Object.hasOwn(WORLD_SQUADS, id) ? WORLD_SQUADS[id] : Object.hasOwn(PAST_SQUADS, id) ? PAST_SQUADS[id] : Object.hasOwn(CLUB_SQUADS, id) ? CLUB_SQUADS[id].slice(CLUB_SQUADS[id].indexOf(':') + 1) : '';
+    const rows = was ? '' : Object.hasOwn(WORLD_SQUADS, id) ? WORLD_SQUADS[id] : Object.hasOwn(PAST_SQUADS, id) ? PAST_SQUADS[id] : (deClub(id) ?? '').replace(/^\d+:/, '');
     if (!rows) return was;
     const l = readRows(rows, RUGBY_ROWS, FIXED[id]);
     done.set(id, l);
     return l;
 }
 /** El nivel que sale del plantel. Sin plantel conocido, no hay. */
-export const levelFrom = (id: string): number | undefined => SRA_LEVELS[id] ?? WORLD_LEVELS[id] ?? (Object.hasOwn(CLUB_SQUADS, id) ? parseInt(CLUB_SQUADS[id], 10) : undefined);
+export const levelFrom = (id: string): number | undefined => SRA_LEVELS[id] ?? WORLD_LEVELS[id] ?? (deClub(id) ? parseInt(deClub(id)!, 10) : undefined);
 /** Todos los que están en algún plantel. */
 export const allSquads = (): Known[] => [...new Set([...Object.keys(SRA_SQUADS), ...Object.keys(WORLD_SQUADS), ...Object.keys(CLUB_SQUADS)])].flatMap((id) => Object.values(squadOf(id) ?? {}).flat());
 let clubs: Map<string, string> | null = null;

@@ -35,3 +35,17 @@ test('el ranking de copas suma las creadas a mano y dice quién ganó la última
     for (const sel of [true, false]) { const k = l.filter((q) => q.sel === sel); assert.ok(k.length > 3); assert.deepEqual(k.map((q) => q.pos), k.map((_, i) => i + 1)); assert.ok(k.every((q, i) => q.pts > 0 && (!i || k[i - 1].pts >= q.pts))); } assert.equal(new Set(l.map((q) => q.name)).size, l.length);
     for (let i = 0; i < 140 && !c.closed; i++) c = paso(c); assert.ok(c.closed); c = nextSeason(c); const despues = rankingCopas(c); assert.ok(despues.find((q) => q.name === 'Copa del Sol')?.campeon, 'no dice quién la ganó');
 });
+test('una liga armada a mano cambia de nivel con sus clubes, año a año, y siempre da lo mismo', () => {
+    const fr = leagueById('rugby', 'top14')!.clubs.slice(), otra = juntar('rugby', tops('rugby', 'm').filter((q) => partOf(q.zone) === 'Argentina').map((q) => q.id)).slice(0, 14);
+    for (const clubs of [fr, otra]) {
+        applyDivisions('rugby', [armada('a', 'Liga del Sol', clubs)]); const corre = () => { let c = nueva(clubs[0], 'mia-r-a'); const v: number[] = []; for (let y = 0; y < 3; y++) { v.push(enOrden(c).find((q) => q.mia)!.pts); for (let i = 0; i < 140 && !c.closed; i++) c = paso(c); c = nextSeason(c); } v.push(enOrden(c).find((q) => q.mia)!.pts); return { v, c }; };
+        const { v, c } = corre(); assert.ok(new Set(v).size > 2, `no se movió: ${v}`); assert.ok(v.every((x, i) => !i || Math.abs(x - v[i - 1]) <= 2.3), `salta de golpe: ${v}`); assert.deepEqual(corre().v, v);
+        const d = c.rk!.d['mia-r-a']; assert.ok(d >= -6 && d <= 12); assert.ok(c.rk!.p['mia-r-a'] > 0); assert.deepEqual(JSON.parse(JSON.stringify(c.rk)), c.rk);
+        // Si los clubes valen más, la liga vale más.
+        const sube = structuredClone(c); sube.rk!.d['mia-r-a'] = Math.min(12, d + 3); assert.ok(rankingLigas(sube).find((q) => q.mia)!.pts > rankingLigas(c).find((q) => q.mia)!.pts);
+    }
+});
+test('si entran clubes más flojos, la liga armada baja', () => {
+    const fr = leagueById('rugby', 'top14')!.clubs, flojos = leagueById('rugby', 'ar-urba-top14')!.clubs; const de = (clubs: string[]) => { applyDivisions('rugby', [armada('a', 'Liga del Sol', clubs)]); return enOrden(nueva(clubs[0], 'mia-r-a')).find((q) => q.mia)!.pts; };
+    assert.ok(de([...fr.slice(0, 9), ...flojos.slice(0, 5)]) < de(fr.slice()) - 1);
+});
