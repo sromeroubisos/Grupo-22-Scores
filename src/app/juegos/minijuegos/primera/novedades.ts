@@ -1,8 +1,10 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-02-b', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-02-c', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Mercado de pases con fechas', texto: 'En el Modo carrera se ficha al empezar el año, a mitad de temporada y cuando termina. Inicio te avisa cuándo abre y cuándo cierra.' },
+    { titulo: 'Joker médico', texto: 'Si uno se lesiona por más de cinco fechas, podés traer a otro de una o dos divisiones más abajo hasta que vuelva. Entra aunque el plantel esté completo.' },
     { titulo: 'El penal al touch, más claro', texto: 'El círculo marca por dónde se va la pelota y no salta al tocar «Patear». Cerca del ingoal podés apuntar de costado o para atrás.', solo: 'rugby' },
     { titulo: 'Salidas que se van afuera', texto: 'Si sacás y la pelota se va por el costado, ahora siempre es del rival, aunque uno de ellos la toque en la raya.', solo: 'rugby' },
     { titulo: 'Tackles que caen en el lugar', texto: 'El que lleva la pelota cae donde lo agarraron, y el que tacklea queda pegado a él.', solo: 'rugby' },

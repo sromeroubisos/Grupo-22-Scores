@@ -11,18 +11,19 @@ import { clubOf, conContrato, copy, drop, hasMarket, isAny, leagueOf, levelOf, m
 import { acepta, pactado, type Terminos } from './firma.ts';
 import { fresh } from './packs.ts';
 import { cinco, conAnios } from './trato.ts';
+import { pasesBlock } from './ventanas.ts';
 
 /** De quién es, con qué nombre figura allá, hasta qué temporada se queda y cuánto valía al llegar. `va`: ya se decidió devolverlo. */
-export interface Prestado { club: string; n: string; hasta: number; de: number; va?: 1 }
+export interface Prestado { club: string; n: string; hasta: number; de: number; va?: 1; /** Vino como joker médico por este lesionado, y se va cuando él vuelva (`joker.ts`). */ jk?: string }
 export interface Cedido { p: Player; club: string }
 export const MAX_PREST = 3, EDAD_PREST = 24, OFRECE = 8;
 /** Cuánto por encima de tu nivel acepta venir uno, y cada cuántas fechas cambia la lista. */
 const REACH = 5, CADA = 5;
-export const prestados = (c: Career): Player[] => c.squad.filter((p) => c.files[p.id]?.pr);
+export const prestados = (c: Career): Player[] => c.squad.filter((p) => c.files[p.id]?.pr && !c.files[p.id].pr!.jk);
 export const vaPrestamo = (c: Career): boolean => hasMarket(c) && !c.am && conContrato(c);
 const suerte = (c: Career, key: string) => createRng(hashSeed(`prestamo:${c.open?.seed ?? 0}:${c.season}:${key}`));
 /** Por qué hoy no se puede pedir a nadie, o null. */
-export const cupoBlock = (c: Career): string | null => (!vaPrestamo(c) ? 'En tu división no hay préstamos' : c.closed ? 'Terminó la temporada' : prestados(c).length >= MAX_PREST ? `Ya tenés ${MAX_PREST} a préstamo` : c.squad.length >= squadMax(c) ? 'Plantel completo' : null);
+export const cupoBlock = (c: Career): string | null => (!vaPrestamo(c) ? 'En tu división no hay préstamos' : c.closed ? 'Terminó la temporada' : pasesBlock(c) ? pasesBlock(c) : prestados(c).length >= MAX_PREST ? `Ya tenés ${MAX_PREST} a préstamo` : c.squad.length >= squadMax(c) ? 'Plantel completo' : null);
 /** Por qué el club no presta a ese, o null. `at`: su lugar en el plantel. */
 function noPresta(c: Career, club: string, p: Player, at: number): string | null {
     return club === ME ? 'Ya es tuyo' : CLUBS[c.sport].find((k) => k.id === club)?.group === 'sel' ? 'Está con su selección' : at < 0 ? 'Ya no está en ese club' : at < STARTERS[c.sport] ? 'Es titular: no lo prestan' : p.age < 18 ? 'Prestan desde los 18 años' : p.age > EDAD_PREST ? `Prestan hasta los ${EDAD_PREST} años` : ovr(p) > Math.max(levelOf(c, ME), rivalLevel(c)) + REACH ? 'Hoy tu club le queda chico' : suerte(c, `${club}|${nameOf(p)}`).chance(0.25) ? 'Este año no lo prestan' : null;
@@ -65,12 +66,22 @@ export function comprar(prev: Career, id: string, anios: number): Career {
 export function devolver(prev: Career, id: string): Career { if (!vencen(prev).some((q) => q.id === id)) return prev; const c = copy(prev); c.files[id].pr!.va = 1; return c; }
 /** Empieza otro año: vuelven a su club los que terminaron, como quedaron. Si el club pasó a ser amateur, vuelven todos. */
 export function vuelven(c: Career): void {
-    for (const p of prestados(c)) {
-        const q = c.files[p.id].pr!; if (q.hasta >= c.season && vaPrestamo(c)) continue;
-        const b = c.files[p.id], club = isAny(c, q.club) ? q.club : leagueOf(c).filter((id) => id !== ME).sort()[0];
-        drop(c, c.squad.indexOf(p)); delete c.files[p.id];
-        c.ex = [...c.ex, { p: { ...p, energy: 100, inj: 0, pj: 0, goals: 0 }, club, season: c.season - 1, pr: 1 as const, bio: { yrs: b.yrs, pj: b.pj, g: b.g, ...(b.st ? { st: b.st } : {}) } }].slice(-10);
-        c.news.push(`Terminó el préstamo de ${nameOf(p)}. Volvió a ${clubOf(c, club).name}.`);
+    for (const p of c.squad.filter((x) => c.files[x.id]?.pr)) {
+        const q = c.files[p.id].pr!; if (q.hasta >= c.season && vaPrestamo(c) && !q.jk) continue;
+        seVuelve(c, p); c.news.push(`Terminó el préstamo de ${nameOf(p)}. Volvió a ${clubOf(c, c.ex[c.ex.length - 1].club).name}.`);
     }
 }
-export const soundPrest = (q: unknown): boolean => { const v = q as Prestado | undefined; return v === undefined || (!!v && typeof v.club === 'string' && typeof v.n === 'string' && Number.isFinite(v.hasta) && Number.isFinite(v.de) && (v.va === undefined || v.va === 1)); };
+/** El lesionado volvió, o ya no está en el club: su joker vuelve al suyo. */
+export function cierraJokers(c: Career): void {
+    for (const p of c.squad.filter((x) => c.files[x.id]?.pr?.jk)) {
+        const roto = c.squad.find((q) => q.id === c.files[p.id].pr!.jk); if (roto && roto.inj > 0) continue;
+        seVuelve(c, p); const club = clubOf(c, c.ex[c.ex.length - 1].club).name; c.news.push(roto ? `${nameOf(roto)} se recuperó: ${nameOf(p)}, el joker médico, volvió a ${club}.` : `${nameOf(p)}, el joker médico, volvió a ${club}.`);
+    }
+}
+/** Vuelve a su club como quedó. */
+function seVuelve(c: Career, p: Player): void {
+    const q = c.files[p.id].pr!, b = c.files[p.id], club = q.jk || isAny(c, q.club) ? q.club : leagueOf(c).filter((id) => id !== ME).sort()[0];
+    drop(c, c.squad.indexOf(p)); delete c.files[p.id];
+    c.ex = [...c.ex, { p: { ...p, energy: 100, inj: 0, pj: 0, goals: 0 }, club, season: q.jk && !c.closed && c.day > 0 ? c.season : c.season - 1, pr: 1 as const, bio: { yrs: b.yrs, pj: b.pj, g: b.g, ...(b.st ? { st: b.st } : {}) } }].slice(-10);
+}
+export const soundPrest = (q: unknown): boolean => { const v = q as Prestado | undefined; return v === undefined || (!!v && typeof v.club === 'string' && typeof v.n === 'string' && Number.isFinite(v.hasta) && Number.isFinite(v.de) && (v.va === undefined || v.va === 1) && (v.jk === undefined || (typeof v.jk === 'string' && v.jk.length < 80))); };

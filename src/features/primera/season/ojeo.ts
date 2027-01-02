@@ -3,6 +3,7 @@
  * respuesta, ficharlo o regatear. Entran cinco a la vez. La respuesta tarda unas fechas y sale de la semilla: la misma
  * pregunta, el mismo día, contesta siempre igual. En Mi Club no va: ahí se ficha con sobres y entre usuarios. Puro.
  */
+import { pasesBlock, ventana } from './ventanas.ts';
 import { createRng, hashSeed } from '../../career/engine/random.ts';
 import { CLUBS, nameOf, ovr, STARTERS, type Player } from '../data/model.ts';
 import { countryOf } from '../data/names.ts';
@@ -61,7 +62,7 @@ export function stepEyes(c: Career): void {
             else if (rng.chance(0.15)) q.no = 'El club no lo vende este año.';
             else { q.ask = five(price(p) * (first ? 1.3 : 1.1) * (leagueOf(c).includes(q.club) ? 1.2 : 1) * (0.9 + rng.next() * 0.3)); q.till = ASK_DAYS; }
             c.news.push(`Te llegó un mail de ${club} por ${name}.`);
-        } else if (q.till && --q.till <= 0) { delete q.ask; delete q.till; delete q.cut; delete q.t; delete q.mail; c.news.push(`Venció el precio de ${name}. Podés volver a preguntar.`); }
+        } else if (q.till && ventana(c).abierta && --q.till <= 0) { delete q.ask; delete q.till; delete q.cut; delete q.t; delete q.mail; c.news.push(`Venció el precio de ${name}. Podés volver a preguntar.`); }
         return q;
     });
 }
@@ -70,7 +71,7 @@ export const newEyes = (l: Ojeado[] | undefined) => l?.map(({ id, club, f, l: la
 export const mails = (c: Career) => (c.am ? [] : eyesOf(c)).filter((x) => x.q.mail);
 export const openMail = (prev: Career, id: string): Career => (prev.eyes?.find((q) => q.id === id)?.mail ? edit(prev, id, (q) => { delete q.mail; }) : prev);
 /** Por qué no se puede firmar, o null. */
-export const signBlock = (c: Career, q: Ojeado, anios = 1): string | null => (c.am ? 'En un club amateur no se ficha' : !q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : conAnios(q.ask, anios) > c.credits ? `Faltan ${conAnios(q.ask, anios) - c.credits} créditos` : null);
+export const signBlock = (c: Career, q: Ojeado, anios = 1): string | null => (c.am ? 'En un club amateur no se ficha' : !q.ask || q.w ? 'Todavía no hay precio' : c.closed ? 'Terminó la temporada' : pasesBlock(c) ?? (c.squad.length >= squadMax(c) ? 'Plantel completo' : c.signed >= MAX_SIGN ? 'Sin fichajes este año' : conAnios(q.ask, anios) > c.credits ? `Faltan ${conAnios(q.ask, anios) - c.credits} créditos` : null));
 export function fichar(prev: Career, id: string, anios = 1, t?: Terminos): Career {
     const x = eyesOf(prev).find((q) => q.q.id === id); if (!x || anios < 1 || anios > maxYears(x.p) || signBlock(prev, x.q, anios) || (t && (pasaTope(prev, x.p, t) || !acepta(prev, x.p, x.q.club, t).ok))) return prev;
     const c = copy(prev), { q, p: was } = x, p = fresh(was, `yo-${c.nextId++}`), from = was.from ?? countryOf(q.club, CLUBS[c.sport].find((k) => k.id === q.club)?.group ?? 'club');

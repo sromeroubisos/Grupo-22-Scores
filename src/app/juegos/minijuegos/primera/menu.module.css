@@ -208,8 +208,9 @@
 .shop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
 * + .shop { margin-top: 8px; }
 .shop button { width: 100%; min-height: 62px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 12px; text-align: left; background: var(--card); border: 0; border-radius: 10px; }
-.shop b { font-size: 23px; font-weight: 900; } .shop span { font-weight: 700; line-height: 1.15; } .shop small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.shop b { font-size: 23px; font-weight: 900; } .shop span { min-width: 0; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; } .shop small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
 .shop em { padding: 5px 10px; font-style: normal; font-size: 16px; font-weight: 900; line-height: 1.1; text-align: center; background: var(--up); border-radius: 8px; } .shop em small { color: inherit; } .shop em[data-ok] { background: #ffe14d; color: #14201b; }
+@media (max-width: 720px) { .shop button { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; padding: 6px 10px; } .shop b { font-size: 20px; } .shop span { font-size: 14px; } .shop em { padding: 5px 8px; font-size: 14px; } .shop em small { font-size: 12px; } }
 .more { margin-top: 14px; } .more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .years { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .years small { display: block; font-size: 14px; font-weight: 600; } .years button { min-height: 84px; }
 

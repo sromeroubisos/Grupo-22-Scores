@@ -11,6 +11,7 @@ import Comparar from './Comparar';
 import Firma from './Firma';
 import { Sheet } from './menu';
 import { Crest } from './ui';
+import { pasesBlock, pasesTexto } from '@/features/primera/season/ventanas';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -44,10 +45,10 @@ export function Vencen({ c, onChange }: { c: Career; onChange: Change }) {
 export default function Prestamos({ c, onChange }: { c: Career; onChange: Change }) {
     const see = shownIn(c), mios = prestados(c), fin = vencen(c), no = cupoBlock(c), l = useMemo(() => ofrecidos(c), [c]), [on, setOn] = useState<string | null>(null), x = l.find((q) => q.p.id === on);
     return <>
-        <p className={k.top} role="status">{no ?? `Tenés ${mios.length} de ${MAX_PREST} a préstamo. Son jóvenes que su club casi no usa.`}</p>
+        <p className={k.top} role="status">{(!c.closed && pasesBlock(c) ? pasesTexto(c) : no) ?? `Tenés ${mios.length} de ${MAX_PREST} a préstamo. Son jóvenes que su club casi no usa.`}</p>
         <Vencen c={c} onChange={onChange} />
         {mios.length > fin.length && <ul className={m.people}>{mios.filter((p) => !fin.includes(p)).map((p) => { const f = c.files[p.id].pr!; return <li key={p.id}><span>{nameOf(p)}<small>{clubOf(c, f.club).name} · {POS_LABEL[p.pos]} · {f.va ? 'vuelve al empezar la próxima' : `hasta la temporada ${f.hasta}`}</small></span><b>{see(f.de) === see(ovr(p)) ? see(ovr(p)) : `${see(f.de)} → ${see(ovr(p))}`}</b></li>; })}</ul>}
-        <ul className={k.shop}>{l.map(({ p, club }) => <li key={`${club}-${p.id}`}><button type="button" disabled={!!no} onClick={() => setOn(p.id)}><b>{see(ovr(p))}</b><span>{nameOf(p)}<small>{POS_LABEL[p.pos]} · {p.age} · {clubOf(c, club).name}</small></span><em data-ok={cargo(p, 1) <= c.credits || undefined}>{`${cargo(p, 1)} créditos`}<small>{`llega a ${see(p.pot)}`}</small></em></button></li>)}</ul>
+        <ul className={k.shop}>{l.map(({ p, club }) => <li key={`${club}-${p.id}`}><button type="button" disabled={!!no} onClick={() => setOn(p.id)}><b>{see(ovr(p))}</b><span>{nameOf(p)}<small>{POS_LABEL[p.pos]} · {p.age} · {clubOf(c, club).name}</small></span><em data-ok={(cargo(p, 1) <= c.credits && !no) || undefined}>{`${cargo(p, 1)} créditos`}<small>{`llega a ${see(p.pot)}`}</small></em></button></li>)}</ul>
         {!no && !l.length && <p className={s.empty}>Hoy nadie ofrece jugadores. La lista cambia cada cinco fechas.</p>}
         {x && <Pedir c={c} club={x.club} p={x.p} onChange={onChange} onClose={() => setOn(null)} />}
     </>;

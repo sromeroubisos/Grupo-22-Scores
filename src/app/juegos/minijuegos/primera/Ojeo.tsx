@@ -11,6 +11,7 @@ import { conAnios } from '@/features/primera/season/trato';
 import Firma from './Firma';
 import Negociar from './Negociar';
 import { Crest } from './ui';
+import { pasesBlock, pasesTexto } from '@/features/primera/season/ventanas';
 import s from './game.module.css';
 import k from './menu.module.css';
 import m from './modes.module.css';
@@ -31,7 +32,7 @@ export default function Ojeados({ c, onChange, onTeam }: { c: Career; onChange: 
     const ficha = (y: number, t?: Terminos) => { const n = x ? fichar(c, x.q.id, y, t) : c; if (!x || n === c) return; onChange(n); setFirma(0); setOn(null); setSaid(`${nameOf(x.p)} firmó con tu club. Está en la reserva.`); };
     const text = ({ q }: (typeof l)[number]) => (q.w ? wait(q.w) : q.ask ? `Piden ${q.ask} créditos. Vale ${q.till === 1 ? 'una fecha más' : `${q.till ?? ASK_DAYS} fechas`}` : q.no ?? 'Lo estás siguiendo');
     return <>
-        <p className={k.top} role="status">{said || (l.length ? `Seguís a ${l.length} de ${EYES}.` : `Podés seguir hasta ${EYES} jugadores a la vez.`)}</p>
+        <p className={k.top} role="status">{said || (pasesBlock(c) && l.length ? <>{pasesTexto(c)} {'Los precios te esperan hasta que abra.'}</> : l.length ? `Seguís a ${l.length} de ${EYES}.` : `Podés seguir hasta ${EYES} jugadores a la vez.`)}</p>
         {!l.length && <p className={s.empty}>Tocá a un jugador de cualquier club, desde una tabla o desde Otros torneos, y poné Ojear.</p>}
         <ul className={m.deals} data-rango="">{l.map((q) => { const { p } = q, id = q.q.id, club = clubOf(c, q.q.club); return <li key={id} data-hot={q.q.mail || undefined}><b>{valeDe(c, q.q.club, p, see)}</b>
             <span><button type="button" className={m.link} onClick={() => onTeam(q.q.club, p.id)}>{nameOf(p)}</button><small><Crest id={club.id} name={club.name} kit={club.kit} size={18} /> {club.name} · {POS_LABEL[p.pos]} · {p.age} años</small><small>{q.q.mail && <b>Mail nuevo. </b>}{text(q)}</small>{!!q.q.d && <small>{informe(q.q.d)}</small>}</span>
