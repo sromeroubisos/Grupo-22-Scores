@@ -36,8 +36,8 @@ test('el Modo carrera con una franquicia arranca con 26 jugadores de verdad y se
     }
 });
 
-test('se nombra con el apellido, y con la inicial si el nombre lo puso alguien', () => {
-    assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel' }), 'Pérez Rachel'); assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel', ini: 1 }), 'J. Pérez Rachel'); assert.equal(nameOf({ first: '', last: 'Soler' }), 'Soler'); assert.equal(nameOf({ first: 'ángel', last: 'Ríos', ini: 1 }), 'Á. Ríos');
+test('los de los planteles se nombran con el apellido, y con la inicial los inventados y los que escribió alguien', () => {
+    for (const first of ['J', 'J2', 'Á', '']) assert.equal(nameOf({ first, last: 'Pérez Rachel' }), 'Pérez Rachel'); assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel' }), 'J. Pérez Rachel'); assert.equal(nameOf({ first: 'Juan Cruz', last: 'Pérez Rachel', ini: 1 }), 'J. Pérez Rachel'); assert.equal(nameOf({ first: '', last: 'Soler' }), 'Soler'); assert.equal(nameOf({ first: 'ángel', last: 'Ríos', ini: 1 }), 'Á. Ríos');
     assert.deepEqual([['Nicolás', 'Revol Pitt'], ['Gino', 'Di Capua'], ['Ana', 'De la Torre Gómez'], ['Mateo', 'Soler']].map(([first, last]) => boardName({ first, last, ini: 1 })), ['N. Revol', 'G. Di Capua', 'A. De la Torre', 'M. Soler']);
 });
 

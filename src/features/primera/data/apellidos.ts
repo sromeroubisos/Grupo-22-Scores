@@ -1,6 +1,6 @@
 /*
- * CÓMO SE LLAMAN LOS JUGADORES. El juego no usa el nombre de nadie: el apellido lleva una vocal cambiada y se muestra sin la
- * inicial, que queda en los datos solo para distinguir a dos personas. Quien quiera otros nombres los pone con un
+ * CÓMO SE LLAMAN LOS JUGADORES. El juego no usa el nombre de nadie. Los inventados se leen con su inicial. En los planteles, el
+ * apellido lleva una vocal cambiada y se muestra sin la inicial, que queda en los datos solo para distinguir a dos personas. Quien quiera otros nombres los pone con un
  * complemento, que vive en su dispositivo y cambia lo que se lee, no lo que se guarda. Puro.
  */
 /** Inicial y apellido como están en los planteles → inicial y apellido que se leen. */

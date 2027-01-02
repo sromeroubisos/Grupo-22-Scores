@@ -93,7 +93,7 @@ interface Hud {
     /** Ventaja que se está jugando, para que quede a la vista mientras dure. */ adv: { team: Side; what: string } | null; /** Qué se cobró, mientras se decide o se patea. */ asking: string;
     /** Los que cumplen una tarjeta. */ outs: { id: string; team: Side; name: string; card: Card; left: number }[];
     /** Serie de la definición mano a mano de hockey. */ series: { goals: [number, number]; taken: [number, number] } | null;
-    /** Hacia dónde sale cada pase en la pantalla, en grados. Solo en rugby y con la pelota. */ arrows: [number, number] | null; can: [boolean, boolean]; cooling: boolean; /** Falta que llegue el medio scrum: solo se suma gente. */ espera: boolean;
+    /** Hacia dónde sale cada pase en la pantalla, en grados. Solo en rugby y con la pelota. */ arrows: [number, number] | null; can: [boolean, boolean]; cooling: boolean; /** Falta que llegue el medio scrum: solo se suma gente. */ espera: boolean; /** Ya llegó y se lo está viendo: todo menos la patada. */ respiro: boolean;
     /** La arquera: 'fuera' si ya salió, 'ofrece' si conviene pensarlo. */ goalie: 'fuera' | 'ofrece' | null;
     /** La regla del aviso, explicada, si es la primera vez que aparece. */ why: string;
 }
@@ -111,7 +111,7 @@ const NEAR = 60;
 const DRAG = { free: 18, full: 74 };
 /** Cómo se reparten los botones: lo que más se usa en cada momento queda abajo, donde descansa el pulgar. */
 function gripOf(sport: Sport, h: Hud): string {
-    if (h.phase === 'ruck' && h.arrows) return 'mio';
+    if (h.arrows && (h.phase === 'ruck' || h.labels[0] === 'Sumar gente')) return 'mio';
     if (h.phase === 'ruck' || h.phase === 'maul') return h.labels[1] === 'Pescar' ? 'pesca' : 'ruck';
     if (h.labels.filter(Boolean).length === 1 && !h.arrows) return 'uno';
     if (h.labels[1] === 'Tackle' || h.labels[1] === 'Quite' || h.labels[1] === 'Barrer') return 'defensa';
@@ -288,7 +288,7 @@ function Pedido({ m, mio, seg }: { m: Match; mio: { id: string; entra?: number; 
     const c = llevaDe(m, mio.id), l = mio.metas ?? [];
     return <p className={s.pedido}><b>Tu puntaje <Nota v={Math.round(notaVivo(c, l, seg, mio.entra) * 10) / 10} /></b>{l.map((q) => { const n = Math.min(q.n, llevaQ(q, c.q, c.tries)); return <span key={q.id} data-ok={n >= q.n || undefined}>{pideMeta(q)}{q.n > 1 && <i>{`${n} de ${q.n}`}</i>}</span>; })}</p>;
 }
-type Extra = Match & { espera?: boolean; mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; kind?: 'conv' | 'pen'; stage: number; t: number; go?: number } | null };
+type Extra = Match & { espera?: boolean; respiro?: boolean; mio?: Match['bodies'][number] | null; entraEn?: (minuto: number) => boolean; relevo?: number; longest?: { x: number; z: number } | null; poss: Side; first?: number; held?: number; buttons: [string, string, string, string]; bump?: string; pideDibujada?: boolean; cooling: boolean; endPending?: boolean; adv?: { team: Side; kind: 'scrum' | 'penal'; why: string } | null; asking?: string; ruck?: { x: number; z: number } | null; maul?: { x: number; z: number } | null; duel?: { team: Side } | null; sides?: [boolean, boolean]; shootout?: Hud['series']; empty?: [boolean, boolean]; canSwapKeeper?: (t: Side) => boolean; swapKeeper?: (t: Side) => boolean; target?: { x: number; y: number; z: number } | null; lesson?: (k: Lesson) => void; placeKick?: { team: Side; kind?: 'conv' | 'pen'; stage: number; t: number; go?: number } | null };
 /** El botón de la arquera aparece solo sobre el final y sin ir ganando. Desde la pausa se puede siempre. */
 function goalieOf(m: Match): Hud['goalie'] {
     const h = m as Extra, t = m.human; if (t < 0 || !h.canSwapKeeper?.(t as Side)) return null;
@@ -758,14 +758,14 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 const up = String(timeUp(m)); if (clockEl.current && clockEl.current.parentElement!.dataset.up !== up) clockEl.current.parentElement!.dataset.up = up;
                 const deg = (q: number) => Math.round((Math.atan2(-fz * q, fx * q) * 180) / Math.PI);
                 const mio = m.phase === 'ruck' && (m as Extra).poss === m.human && !(dev.current === 'touch' && vid.current.pass === 'stick'); // en tu ruck ya se puede pedir el lado
-                const arrows: Hud['arrows'] = m.sport === 'rugby' && (mio || labels[0] === 'Pase' || labels[0] === 'Anular' || labels[0] === 'Maul') && !m.choices ? [deg(-z), deg(z)] : null, sd = arrows ? (m as Extra).sides ?? [true, true] : [true, true], can: Hud['can'] = z > 0 ? [sd[0], sd[1]] : [sd[1], sd[0]];
+                const arrows: Hud['arrows'] = m.sport === 'rugby' && (mio || (m as Extra).espera || labels[0] === 'Pase' || labels[0] === 'Anular' || labels[0] === 'Maul') && !m.choices ? [deg(-z), deg(z)] : null, sd = arrows ? (m as Extra).sides ?? [true, true] : [true, true], can: Hud['can'] = z > 0 ? [sd[0], sd[1]] : [sd[1], sd[0]];
                 const a = (m as Extra).adv, adv: Hud['adv'] = a ? { team: a.team, what: `${a.kind === 'penal' ? 'Penal' : 'Scrum'}: ${a.why}` } : null, q = seriesOf(m), series: Hud['series'] = q && { goals: [...q.goals], taken: [...q.taken] };
                 const outs = outsOf(m), llamar = dev.current === 'touch' && (m as Extra).pideDibujada ? 'Jugada' : ''; // solo si dibujó una, y solo mientras la puede pedir
                 // React solo se entera cuando cambia algo que se lee.
-                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, llamar, u?.i, m.phase, !!rp, m.over, !!m.fiesta, relator.linea?.id, (m as Extra).asking, arrows, can, (m as Extra).cooling, (m as Extra).espera, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), u && m.dorsal(u), JSON.stringify(outs)].join('|');
+                const sig = [m.score, period, m.notice?.id, m.meter && [m.meter.kind, m.meter.label, m.meter.alert, m.meter.left, m.meter.men, m.meter.lo?.toFixed(2), m.meter.hi?.toFixed(2)], m.choices?.map((c) => c.id + c.label), labels, momento(), (m as Extra).bump, llamar, u?.i, m.phase, !!rp, m.over, !!m.fiesta, relator.linea?.id, (m as Extra).asking, arrows, can, (m as Extra).cooling, (m as Extra).espera, (m as Extra).respiro, adv?.team, adv?.what, series?.goals, series?.taken, goalieOf(m), u && m.dorsal(u), JSON.stringify(outs)].join('|');
                 if (sig !== hudSig) { hudSig = sig;
                 if (m.notice && m.notice.id !== told.current.id) told.current = { id: m.notice.id, why: WHY[sport][m.notice.text] && human >= 0 && !seriesOf(m) && firstTime(sport, m.notice.text) ? reason(sport, m.notice) : '' };
-                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: llamar || ((m as Extra).bump ?? ''), arrows, can, cooling: (m as Extra).cooling, espera: !!(m as Extra).espera, who: u ? { n: String(m.dorsal(u)), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, relato: vid.current.relato && !rp ? relator.linea : null, autor: autorDe(m), over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
+                setHud({ sig, score: [...m.score], period, notice: m.notice, meter: m.meter ? { ...m.meter } : null, wind: sport === 'rugby' ? Math.round(Math.hypot(m.wind.x, m.wind.z) * 3.6) : 0, choices: m.choices, labels, bump: llamar || ((m as Extra).bump ?? ''), arrows, can, cooling: (m as Extra).cooling, espera: !!(m as Extra).espera && !(m as Extra).respiro, respiro: !!(m as Extra).respiro, who: u ? { n: String(m.dorsal(u)), name: nameOf(u.p), st: u.st } : null, phase: m.phase, en: momento(), replay: !!rp, relato: vid.current.relato && !rp ? relator.linea : null, autor: autorDe(m), over: m.over && !rp, asking: (m as Extra).asking ?? '', adv, series, goalie: goalieOf(m), outs, why: told.current.why }); }
             }
         };
         raf = requestAnimationFrame(frame);
@@ -840,14 +840,14 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
         return () => { removeEventListener('touchend', mira, true); removeEventListener('touchcancel', mira, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
     }, []);
     // Al abrirse el ruck los pases aparecen donde estaba 'Sumar gente': los toques que venían de antes no cuentan.
-    const ruckAt = useRef(0), /** El último toque de «Sumar gente», y hasta cuándo no se escucha al que sigue tocando. */ sumo = useRef(-9999), mudo = useRef(0), inRuck = hud?.phase === 'ruck' || hud?.phase === 'maul';
+    const ruckAt = useRef(0), /** El último toque de «Sumar gente», y hasta cuándo no se escucha al que sigue tocando. */ sumo = useRef(-9999), mudo = useRef(0), inRuck = hud?.phase === 'ruck' || hud?.phase === 'maul' || hud?.labels[0] === 'Sumar gente';
     useEffect(() => { if (inRuck) return () => { const t = performance.now(); ruckAt.current = t; mudo.current = t - sumo.current < 600 ? t + 350 : 0; }; }, [inRuck]);
     const hold = (k: string, el: HTMLElement, e: RPE) => {
         e.preventDefault(); sound.current?.start(); skip.current = true;
         if (inRuck && k === 'a') sumo.current = performance.now();
         // El que venía sumando gente sigue tocando un ratito: ningún botón de los que acaban de aparecer le hace caso.
         else if (e.pointerType !== 'mouse' && passing && !inRuck) {
-            const t = performance.now(), va = t - ruckAt.current; if (t < mudo.current) { if (va < 900) mudo.current = Math.max(mudo.current, t + 300); return; }
+            const t = performance.now(), va = t - ruckAt.current; if (t < mudo.current) { if (k === 'b' || va < 900) mudo.current = Math.max(mudo.current, t + 300); return; }
             if ((k === 'pl' || k === 'pr') && va < 220) return;
         }
         // Con un solo botón, el lado queda fijo al apretar: después se puede mover el stick.
@@ -1000,14 +1000,12 @@ function Partido(props: MatchProps & { /** Con qué sale cada uno. */ kits: [Kit
                 {human >= 0 && !hud.choices && !hud.over && !hud.replay && (hud.arrows || hud.labels.some(Boolean)) && <div ref={btnsEl} className={`${s.btns} ${coarse ? '' : s.keys}`} data-sport={sport} data-grip={coarse ? gripOf(sport, hud) : undefined} data-pass={coarse && passing ? video.pass : undefined} data-zurdo={(coarse && video.mano.zurdo) || undefined} style={coarse ? { '--pad': video.pad } as CSSProperties : undefined}>
                     {!coarse && (sport === 'hockey' ? hud.phase === 'play' : hud.phase === 'play' || hud.phase === 'base') && <span><Kbd>{device === 'pad' ? rotulo('RT', marca) : laTecla(sport, 'run')}</Kbd>Correr</span>}
                     {hud.arrows && !(coarse && video.pass === 'stick') && (['pl', 'pr'] as const).map((k, i) => <button key={k} type="button" className={s[coarse ? lugarDe(k, video.mano.zurdo) : k]} style={mov(k)} data-square={coarse && (video.pass === 'gatillos' || video.pass === 'paleta') ? '' : undefined} data-off={!hud.can[i] || hud.espera || undefined} aria-label={i ? 'Pase a la derecha' : 'Pase a la izquierda'} {...press(k)}><Kbd>{boton(k)}</Kbd><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style={{ transform: `rotate(${hud.arrows![i]}deg)` }}><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>{coarse ? 'Pase' : i ? 'Pase' : ''}</button>)}
-                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || (hud.espera && hud.labels[i] !== 'Sumar gente') || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.phase !== 'ruck' ? s.extra : ''}`} style={mov(k)} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
+                    {(['a', 'b', 'c'] as const).map((k, i) => hud.labels[i] && !(k === 'a' && hud.arrows && hud.labels[0] === 'Pase' && !(coarse && video.pass === 'stick')) && !(k === 'c' && coarse && (hud.labels[0] === 'Anular' || hud.labels[0] === 'Maul')) ? <button key={k} ref={k === 'b' ? kickEl : k === 'a' ? passEl : undefined} type="button" data-off={(k === 'c' && hud.cooling) || (hud.labels[i] === 'Sumar gente' ? hud.phase === 'base' : hud.espera) || undefined} className={`${s['k' + k]} ${k === 'a' && hud.arrows && hud.labels[0] !== 'Sumar gente' ? s.extra : ''}`} style={mov(k)} {...press(k)}><Kbd>{k === 'c' ? giro(k) : boton(k)}</Kbd>{hud.labels[i]}</button> : null)}
                     {device === 'pad' && (hud.en === 'ataque' || hud.en === 'armar') && ([['rastron', 'Rastrón'], ['globo', 'Globo']] as const).map(([id, label]) => <span key={id}><Kbd>{boton('b', id)}</Kbd>{label}</span>)}
                     {/* El lugar vacío de la finta. Con Anular no va: ese botón ocupa el mismo sitio y el hueco se quedaba con el toque. */}
                     {coarse && passing && !hud.labels[2] && hud.labels[0] === 'Pase' && <button key="hueco" type="button" className={s.kc} style={mov('c')} data-k="c" data-ghost="" data-off="true" disabled aria-hidden="true" />}
-                    {/* Donde estaba «Sumar gente», con la pelota recién afuera: el que sigue tocando ahí no aprieta el botón de al lado. */}
-                    {coarse && passing && hud.phase === 'base' && video.pass !== 'stick' && <button key="suma" type="button" className={s.suma} style={estiloDe(video.mano, 'mio', 'a')} data-k="a" data-ghost="" disabled aria-hidden="true" />}
                     {hud.bump && <button key="x3" type="button" data-off={hud.cooling || undefined} className={s.ke} style={mov('x3')} {...press('x3')}><Kbd>{giro('x3')}</Kbd>{hud.bump}</button>}
-                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" data-off={hud.espera || undefined} className={s.kd} style={mov('x2')} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
+                    {hud.labels[3] && <button key="x2" ref={altEl} type="button" data-off={hud.espera || hud.respiro || undefined} className={s.kd} style={mov('x2')} {...press('x2')}><Kbd>{boton('x2')}</Kbd>{hud.labels[3]}</button>}
                 </div>}
             </div>}
             {hud && <>

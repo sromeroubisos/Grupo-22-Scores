@@ -298,10 +298,34 @@ test('hasta que llega el medio scrum solo se suma gente, y el que sigue tocando 
         if (m.poss !== 0 || m.phase === 'dead' || m.phase === 'penalty') continue;
         assert.equal(m.phase, 'base', `${k}, semilla ${seed}: se jugó sola`); listas++;
         // Deja de tocar y, con un toque nuevo, sale enseguida.
-        for (let w = 0; w < 25; w++) { feed(i.a, false); feed(i.b, false); m.step(i); } assert.equal(m.espera, false); assert.equal(m.phase, 'base');
+        for (let w = 0; w < 40; w++) { feed(i.a, false); feed(i.b, false); m.step(i); } assert.equal(m.espera, false); assert.equal(m.phase, 'base');
         for (const on of [true, true, false, false]) { press(i, k, on); m.step(i); } assert.equal(m.phase, 'play', `${k}: el toque nuevo no salió`);
     }
     assert.ok(listas > 12, `solo ${listas}`);
+});
+
+test('cuando llega el medio scrum hay un respiro para verlo, y recién después aparece Patear', () => {
+    let n = 0, pedidas = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+        const { m } = ruck(seed, 0), i = emptyInput(), x = m as unknown as { vino: boolean }; let vio = 0, q = 0;
+        for (; q < 900 && (m.phase === 'ruck' || m.phase === 'base') && m.buttons[1] !== 'Patear'; q++) { if (x.vino && m.poss === 0) vio += DT; if (m.poss === 0) assert.equal(m.buttons[0], 'Sumar gente', `semilla ${seed}`); m.step(i); }
+        if (m.phase !== 'base' || m.poss !== 0) continue; n++; assert.ok(vio >= 0.55, `semilla ${seed}: se vio ${vio.toFixed(2)} s`);
+    }
+    // En ese respiro la pelota ya se juega: el pase sale aunque se venía sumando gente.
+    let pases = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+        const { m } = ruck(seed, 0), i = emptyInput(); for (let q = 0; q < 900 && !(m.respiro && m.phase === 'base') && (m.phase === 'ruck' || m.phase === 'base'); q++) { feed(i.a, q % 10 < 5); m.step(i); }
+        if (m.phase !== 'base' || m.poss !== 0) continue; for (let w = 0; w < 3; w++) { feed(i.a, false); m.step(i); } i.side = 1; i.pass = true; m.step(i); i.side = 0; i.pass = false;
+        for (let q = 0; q < 90 && m.phase === 'base'; q++) m.step(i); pases++; assert.ok(m.phase !== 'base', `semilla ${seed}: el pase no salió`);
+    }
+    assert.ok(pases > 8, `${pases}`);
+    // El que ya eligió un lado no espera nada.
+    for (let seed = 1; seed <= 30; seed++) {
+        const { m } = ruck(seed, 0), i = emptyInput(), x = m as unknown as { order: unknown }; for (let q = 0; q < 400 && m.phase === 'ruck' && (m.espera || m.pt <= 0.35); q++) m.step(i);
+        if (m.phase !== 'ruck' || m.poss !== 0) continue; i.side = 1; i.pass = true; m.step(i); i.side = 0; i.pass = false; if (!x.order) continue;
+        for (let q = 0; q < 400 && m.phase === 'ruck'; q++) m.step(i); if ((m.phase as string) !== 'base' || m.poss !== 0) continue; pedidas++; assert.equal(m.espera, false);
+    }
+    assert.ok(n > 10 && pedidas > 5, `${n} y ${pedidas}`);
 });
 
 test('con ventaja de penal se puede patear: si no la recupera, se vuelve al penal', () => {

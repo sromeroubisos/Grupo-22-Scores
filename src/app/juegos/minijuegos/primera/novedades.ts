@@ -1,8 +1,10 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-j', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-01-k', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Ves llegar al medio scrum', texto: '«Sumar gente» volvió a su lugar. Cuando llega el nueve hay un instante para verlo, y recién ahí aparece «Patear».', solo: 'rugby' },
+    { titulo: 'Jugadores con inicial', texto: 'Los que inventa el juego se leen con la inicial y el apellido.' },
     { titulo: 'Mi Club, también femenino', texto: 'En Mi Club, tocá «Femenino» y fundá tu club de 15 mujeres. Los dos quedan guardados, cada uno con sus sobres y su plantel.', solo: 'rugby' },
     { titulo: 'Ligas femeninas de todo el mundo', texto: 'Francia, Inglaterra, Italia, Irlanda, Gales, Escocia, Estados Unidos y más, con sus divisiones en orden. Podés dirigir en cualquiera.', solo: 'rugby' },
     { titulo: 'Cada selección, en su ranking', texto: 'En Ranking, tocá «Selecciones» y elegí masculino o femenino. Los puestos cambian con cada partido.', solo: 'rugby' },

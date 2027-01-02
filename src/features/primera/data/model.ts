@@ -112,7 +112,7 @@ export interface Player {
     leg?: 1;
     /** Carta especial: el regalo de Navidad, el de Año Nuevo, la figura del club o uno de lo mejor del año. No se vende ni se repite en los sobres, salvo la del equipo de la temporada (`tots.ts`), que se vende. */ esp?: Esp;
     /** Cómo se llamaba, si le cambiaron el nombre: nombre y apellido. */ aka?: [string, string];
-    /** El nombre lo escribió alguien: se muestra con la inicial. */ ini?: 1;
+    /** El nombre lo escribió alguien, o es un inventado que llegó por el mercado: se muestra con la inicial. */ ini?: 1;
     /** Temporada en curso. */
     pj: number;
     goals: number;
@@ -123,9 +123,11 @@ export const claveOf = (p: Pick<Player, 'first' | 'last'>) => { const i = initia
 type Nombrado = Pick<Player, 'first' | 'last'> & Partial<Pick<Player, 'id' | 'aka' | 'ini'>>;
 /** Si el nombre lo escribió una persona: ahí la inicial se ve. */
 const escrito = (p: Nombrado) => !!p.ini || !!p.aka || !!p.id?.startsWith('creado-');
-/** Inicial y apellido que se leen. La inicial falta si es uno del juego. */
-export function leido(p: Nombrado): readonly [string, string] { return escrito(p) ? [initialOf(p), p.last] : apodo(p.first, p.last) ?? ['', p.last]; }
-/** Cómo se lo nombra en todo el juego: el apellido. Con la inicial, si el nombre lo puso alguien. */
+/** Si es de los que arma el juego: tiene nombre de pila. Los de los planteles traen solo la inicial («J», «J2»), y esa no se muestra. */
+const inventado = (p: Nombrado) => !!p.first && !/^\p{L}\d*$/u.test(p.first.trim());
+/** Inicial y apellido que se leen. La inicial falta si es uno de los planteles. */
+export function leido(p: Nombrado): readonly [string, string] { return escrito(p) ? [initialOf(p), p.last] : apodo(p.first, p.last) ?? [inventado(p) ? initialOf(p) : '', p.last]; }
+/** Cómo se lo nombra en todo el juego: el apellido. Con la inicial, si lo inventó el juego o el nombre lo puso alguien. */
 export const nameOf = (p: Nombrado) => { const [i, last] = leido(p); return i ? `${i}. ${last}` : last; };
 /** Lo único del nombre de pila que se muestra. */
 export const initialOf = (p: Pick<Player, 'first'>) => ([...p.first.trim()][0] ?? '').toUpperCase();

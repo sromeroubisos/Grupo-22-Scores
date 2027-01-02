@@ -41,7 +41,7 @@ export function situacionDe(sport: Sport, q: { phase: string; labels: string[]; 
     switch (q.phase) {
         case 'play': return a === 'Cambiar' ? (b === 'Tackle' ? 'defensa' : 'suelta') : a === 'Apoyar' || a === 'Anular' ? 'ingoal' : a === 'Maul' ? 'armar' : 'ataque';
         case 'ruck': return q.mine ? 'ruck' : 'pesca';
-        case 'base': return q.mine ? 'salida' : 'defensa';
+        case 'base': return !q.mine ? 'defensa' : a === 'Sumar gente' ? 'ruck' : 'salida'; // recién llega el nueve: los botones todavía son los del ruck
         case 'maul': return 'maul';
         case 'restart': case 'touch': case 'place': return 'patear';
         default: return 'uno';

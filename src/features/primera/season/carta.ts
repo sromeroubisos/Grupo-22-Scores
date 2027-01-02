@@ -9,6 +9,7 @@ import { sinMejoras } from './mejoras.ts';
 import { COMPLEMENTOS, exact, findClub, initialOf, ovr, POSITIONS, SKILL_KEYS, worldly, type Gender, type Player, type Pos, type Skills, type Sport } from '../data/model.ts';
 import { toLocal } from '../data/scale.ts';
 import { allSquads } from '../data/squads.ts';
+import { todosLosDeAbajo } from '../data/bajo.ts';
 import { totOf } from '../data/tots.ts';
 import { homeOf, isFranchise } from '../data/origen.ts';
 
@@ -50,6 +51,12 @@ function isLast(l: string): boolean {
     if (!lasts) { lasts = new Set(); for (const code of CODES) for (const g of ['f', 'm'] as const) for (const q of moreLasts(code, g)) lasts.add(q); for (const q of allSquads()) lasts.add(q.last); }
     return lasts.has(l);
 }
+let gente: Set<string> | null = null;
+/** Si la carta es de uno de los planteles. De la inicial, el número no viaja. El que no está ahí lo inventó el juego. */
+function dePlantel(f: string, l: string): boolean {
+    if (!gente) { gente = new Set(); for (const q of allSquads()) gente.add(`${initialOf(q)}/${q.last}`); for (const [first, last] of todosLosDeAbajo()) gente.add(`${initialOf({ first })}/${last}`); }
+    return gente.has(`${f}/${l}`);
+}
 /** La carta de un jugador, con el nombre que tenía en el juego. Null si ese nombre lo escribió alguien. `local`: viene de una partida guardada en la escala de los clubes amateurs. */
 export function cardOf(was: Player, local = false): Card | null {
     // Las mejoras no se venden: la carta sale como vino en el sobre. Si viajaran, pasándola de mano en mano no tendría techo.
@@ -81,7 +88,7 @@ export function readCard(sport: Sport, gender: Gender, raw: unknown): Card | nul
 export function playerOf(c: Card, id: string): Player {
     // Una carta puesta en venta cuando el Super Rugby Américas estaba en Mi Club dice la franquicia: se lee con el club del que viene.
     const club = c.club && isFranchise(c.club) ? homeOf(c.club, `${c.f} ${c.l}`) : c.club;
-    return { id, first: c.f, last: c.l, pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(club ? { club } : {}), ...(c.from ? { from: c.from } : {}), ...(c.t ? { esp: 'tots' as const } : {}), ...(c.p2 ? { pos2: c.p2 } : {}), ...(c.p3 ? { pos3: c.p3 } : {}) };
+    return { id, first: c.f, last: c.l, ...(c.f && !c.t && !dePlantel(c.f, c.l) ? { ini: 1 as const } : {}), pos: c.pos, age: c.age, sk: Object.fromEntries(SKILL_KEYS.map((k, i) => [k, c.sk[i]])) as unknown as Skills, pot: c.pot, energy: 100, inj: 0, pj: 0, goals: 0, look: { skin: c.look[0], hair: c.look[1], style: c.look[2] as Player['look']['style'], f: c.look[3] }, ...(club ? { club } : {}), ...(c.from ? { from: c.from } : {}), ...(c.t ? { esp: 'tots' as const } : {}), ...(c.p2 ? { pos2: c.p2 } : {}), ...(c.p3 ? { pos3: c.p3 } : {}) };
 }
 
 /** La misma carta, medida con la vara de la partida que la mira. `hoy`: si esa partida ya está en la de hoy. */

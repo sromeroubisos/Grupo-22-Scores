@@ -56,8 +56,8 @@ const FULL = 1.05;
 /** Cuánto cuenta lo apretado según la patada pedida: el rastrón nunca se levanta y las otras dos, siempre. */
 /** A cuántos metros del ruck se da por llegado el medio scrum. */
 const LLEGA = 1.9;
-/** Después de sumar gente: cuánto dura el no escuchar, cuánto lo estira cada toque de más y hasta dónde, en segundos. */
-const SORDO = { rato: 0.35, otro: 0.3, tope: 0.9, antes: 0.6 };
+/** El respiro para ver que llegó el nueve, en segundos: `ver`, desde que llega; `rato`, si venías sumando gente; cuánto lo estira cada toque de más y hasta dónde. */
+const SORDO = { ver: 0.6, rato: 0.5, otro: 0.3, tope: 1.5, antes: 0.6 };
 const loadOf = (i: Input) => (i.pie === 'rastron' ? Math.min(TAP, (i.b.held * TAP) / FULL) : i.pie ? Math.max(TAP + 0.001, i.b.held) : i.b.held);
 const HIGH = (i: Input) => i.pie === 'globo';
 /**
@@ -646,7 +646,9 @@ export class RugbyMatch extends Match {
             case 'touch': return ['', this.pen?.team === this.human ? 'Patear' : '', ''];
             case 'place': return ['', this.placeKick?.team === this.human ? 'Patear' : '', ''];
             case 'maul': return ['Empujar', mine ? (this.hacia ? 'Por el costado' : 'Sacarla') : '', ''];
-            case 'base': return mine ? ['Pase', this.base?.top !== undefined ? '' : 'Patear', this.base?.kind === 'lineout' && !this.seven ? 'Maul' : this.base?.kind === 'scrum' && !this.seven ? (this.hacia ? 'Ocho y nueve' : 'Sale el ocho') : this.tres(this.hacia) ? 'Grupo de tres' : 'Entrar con ella'] : ['Cambiar', 'Tackle', 'Presionar'];
+            // El nueve recién llega: los botones siguen donde estaban hasta que se lo ve parado con la pelota.
+            case 'base': if (this.espera) return ['Sumar gente', '', this.tres(this.hacia) ? 'Grupo de tres' : 'Entrar con ella'];
+                return mine ? ['Pase', this.base?.top !== undefined ? '' : 'Patear', this.base?.kind === 'lineout' && !this.seven ? 'Maul' : this.base?.kind === 'scrum' && !this.seven ? (this.hacia ? 'Ocho y nueve' : 'Sale el ocho') : this.tres(this.hacia) ? 'Grupo de tres' : 'Entrar con ella'] : ['Cambiar', 'Tackle', 'Presionar'];
         }
         if (this.phase === 'play' && this.ball.holder < 0 && !this.pass) return ['Cambiar', this.canToe() ? 'Patear' : '', ''];
         if (mine && this.action?.id === 'apoyar') return ['Apoyar', '', '']; // en el ingoal no hay otra cosa para hacer
@@ -2062,7 +2064,7 @@ export class RugbyMatch extends Match {
 
     /* ================= ruck ================= */
     private setRuck(c: Body) {
-        this.go('ruck'); this.order = null; this.vino = false; this.toco = 9; this.sordo = 0; this.received = false; this.pocket = -1; this.prep = null;
+        this.go('ruck'); this.order = null; this.vino = false; this.llego = 0; this.toco = 9; this.sordo = 0; this.received = false; this.pocket = -1; this.prep = null;
         if (this.adv?.team === c.team) this.adv.rucks++;
         if (c.anim === 'fall') c.hug = 1; // en el dibujo la suelta recién cuando cae
         // Al que mete las manos en todos los rucks lo esperan; si deja pasar uno, se olvidan.
@@ -2123,14 +2125,16 @@ export class RugbyMatch extends Match {
     /** Cuánto empujan entre todos: con esto se decide el ruck y con esto se dibuja la barra. */
     private weight(l: Body[]) { return l.reduce((v, b) => v + 0.5 + b.fue * 0.5 + b.def * 0.3, 0); }
     /** Un intento de pesca por ruck: en la ventana se roba, fuera de la ventana es penal. */
-    /** Si ya llegó el medio scrum a este ruck. */ private vino = true;
+    /** Si ya llegó el medio scrum a este ruck, y hace cuánto. */ private vino = true; private llego = 9;
     /** Hace cuánto que no se toca nada en el ruck, cuánto falta para volver a escuchar y hasta cuándo se puede estirar. */ private toco = 9; private sordo = 0; private sordoMax = 0;
-    /** La pelota está en el ruck tuyo y todavía no se puede jugar: falta el medio scrum, o venías sumando gente y acaba de salir. */
+    /** La pelota está en el ruck tuyo y todavía no se puede jugar: falta el medio scrum, o recién llega. */
     get espera() { return this.human >= 0 && this.poss === this.human && this.base?.kind === 'ruck' && (this.phase === 'ruck' || this.phase === 'base') && (!this.vino || (this.phase === 'base' && this.sordo > 0)); }
+    /** El nueve ya está: se la puede pasar o salir con ella. Lo que todavía no aparece es la patada. */
+    get respiro() { return this.espera && this.vino; }
     /** Hasta que llega el medio scrum solo se suma gente. Lo que se apretó antes no queda anotado, tampoco si se suelta después: hace falta un toque nuevo. */
     private conNueve(inp: Input): Input {
         const b = this.base!, suelta = this.phase === 'base';
-        if (!this.vino) { const n = this.half9(); this.vino = Math.hypot(n.x - b.x, n.z - b.z) < LLEGA || (suelta && this.pt >= 3); }
+        if (!this.vino) { const n = this.half9(); this.vino = Math.hypot(n.x - b.x, n.z - b.z) < LLEGA || (suelta && this.pt >= 3); this.llego = 0; } else this.llego += DT;
         if (this.vino && suelta && this.sordo > 0) {
             this.sordo -= DT; this.sordoMax -= DT;
             if ((inp.a.hit || inp.b.hit) && this.sordoMax > 0) this.sordo = Math.max(this.sordo, SORDO.otro);
@@ -2360,12 +2364,14 @@ export class RugbyMatch extends Match {
     private order: Input | null = null;
     private toBase(kind: 'ruck' | 'scrum' | 'lineout', x: number, z: number, gap: number, top?: number) {
         const { x: fx, y: fy, z: fz } = this.ball;
+        const pedida = !!this.order || this.pocket >= 0;
         this.order = null; this.moved = false; this.pocket = -1; this.ritmo = 0; this.sale = -1; this.hueco = 0;
         if (kind !== 'ruck') this.solo = 0;
         this.go('base');
         // La pelota ya salió: el que todavía venía de lejos no entra más y vuelve a su línea.
         const r = this.ruck; if (!r || kind !== 'ruck') this.vino = true;
-        this.sordo = r && kind === 'ruck' && this.toco < SORDO.antes ? SORDO.rato : 0; this.sordoMax = SORDO.tope;
+        // Si ya elegiste para dónde sale, no hay nada que esperar.
+        this.sordo = r && kind === 'ruck' && !pedida ? Math.max(0, SORDO.ver - (this.vino ? this.llego : 0), this.toco < SORDO.antes ? SORDO.rato : 0) : 0; this.sordoMax = SORDO.tope;
         if (r) r.joined = r.joined.filter((i) => { const q = this.bodies[i]; return q.anim === 'bind' || Math.hypot(q.x - r.x, q.z - r.z) < 2.4; });
         this.chain = 0;
         this.cam = 'tv'; this.camAt = null; this.clear = false; this.dropAsked = false;
