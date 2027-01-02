@@ -10,7 +10,7 @@ import { countryOf } from '../data/names.ts';
 import { ENTRE } from '../data/paises.ts';
 import { landOf } from '../data/regions.ts';
 import { koDays, playTour, type Around, type Tour } from './around.ts';
-import { clubCups } from './clubcups.ts';
+import { clubCups, FINAL } from './clubcups.ts';
 import { compsFor, nations } from './cups.ts';
 import { SIDE_NAME, yearCups, type Cupos, type Played } from './cupos.ts';
 import { EURO_NAME, EURO_SIDES, euroYear, type Euro } from './eurocopas.ts';
@@ -82,7 +82,15 @@ export function copasDe(y: Ano, skip: (name: string) => boolean = () => false, s
 export interface Lugar { id: string; name: string; kind: 'tuya' | 'mundial' | 'mundo' | 'propios' | 'pais'; code?: string; parts: { title: string; l: Copa[] }[]; /** Por qué no hay nada para ver. */ off?: string }
 const WORLD = 'Mundial de Clubes';
 /** El país de una liga: el de la mayoría de sus clubes. */
-function landIn(t: Around): string { const n = new Map<string, number>(); for (const id of t.ids) { const k = landOf(id); n.set(k, (n.get(k) ?? 0) + 1); } return [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)! || a.localeCompare(b))[0] ?? 'ARG'; }
+function landIn(t: { ids: string[] }): string { const n = new Map<string, number>(); for (const id of t.ids) { const k = landOf(id); n.set(k, (n.get(k) ?? 0) + 1); } return [...n.keys()].sort((a, b) => n.get(b)! - n.get(a)! || a.localeCompare(b))[0] ?? 'ARG'; }
+/** Dónde se busca la copa que juega tu club, que no está en la lista porque la lleva la carrera: lo internacional, o el país si es de uno solo. Null: una que no es de las del juego. */
+export function lugarDe(sport: Sport, gender: Gender, name: string): string | null {
+    if (name === FINAL) return 'internacional';
+    const q = clubCups(sport, gender).find((k) => k.name === name); if (!q) return null;
+    const lands = new Set(q.teams.map(landOf)); return q.zone === 'De un país' || lands.size === 1 ? landIn({ ids: q.teams }) : 'internacional';
+}
+/** En qué parte de ese lugar va. */
+export const parteDe = (lugar: string) => (lugar === 'internacional' ? 'Copas de clubes' : 'Copas');
 /** Todo ordenado: tu pirámide, los mundiales, lo internacional y después país por país, con la Argentina primero. */
 export function lugares(sport: Sport, gender: Gender, season: number, list: Copa[]): Lugar[] {
     const parts = (...l: [string, Copa[]][]) => l.filter(([, q]) => q.length).map(([title, q]) => ({ title, l: q })), out: Lugar[] = [], used = new Set<Copa>(), take = (f: (t: Copa) => boolean) => { const l = list.filter((t) => !used.has(t) && f(t)); l.forEach((t) => used.add(t)); return l; };

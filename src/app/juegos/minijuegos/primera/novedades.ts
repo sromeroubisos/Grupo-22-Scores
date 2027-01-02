@@ -1,8 +1,9 @@
 /* «Qué hay de nuevo»: lo último que se sumó. Con cada tanda se cambian la fecha y la lista. */
 import type { Sport } from '@/features/primera/data/model';
 
-const EDICION = '2027-01-01-k', KEY = 'g22-primera-novedades';
+const EDICION = '2027-01-02-a', KEY = 'g22-primera-novedades';
 const LISTA: { titulo: string; texto: string; solo?: Sport }[] = [
+    { titulo: 'Tu copa, también en Torneos', texto: 'La copa internacional que juega tu club está en Torneos, en Internacional, con cómo venís. Tocala y se abre.', solo: 'rugby' },
     { titulo: 'Ves llegar al medio scrum', texto: '«Sumar gente» volvió a su lugar. Cuando llega el nueve hay un instante para verlo, y recién ahí aparece «Patear».', solo: 'rugby' },
     { titulo: 'Jugadores con inicial', texto: 'Los que inventa el juego se leen con la inicial y el apellido.' },
     { titulo: 'Mi Club, también femenino', texto: 'En Mi Club, tocá «Femenino» y fundá tu club de 15 mujeres. Los dos quedan guardados, cada uno con sus sobres y su plantel.', solo: 'rugby' },

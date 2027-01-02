@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import { leagueById } from '../data/leagues.ts';
 import { CLUBS, findClub, levelCargado, ovr, rawLevel } from '../data/model.ts';
 import { ajuste } from '../data/nivel-mundial.ts';
-import { advance, agruparCopa, aLaPar, cupStages, extraName, leagueOf, levelOf, ME, newCareer, nextMatch, nextSeason, simulateMine, type Career } from '../season/club.ts';
+import { advance, agruparCopa, aLaPar, cupStages, extraName, leagueOf, levelOf, ME, newCareer, nextMatch, nextSeason, simulateMine, yearOf, type Career } from '../season/club.ts';
 import { createRng } from '../../career/engine/random.ts';
 import { field, openCupos, playCopa } from '../season/cupos.ts';
+import { copasDe, lugarDe, lugares, parteDe } from '../season/copas.ts';
 import { ranking } from '../season/ligas.ts';
 
 const start = (league: string, seed = 5) => { const id = leagueById('rugby', league)!.clubs[0]; return newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', id)! }, from: id, league, seed }); };
@@ -56,4 +57,11 @@ test('en una carrera empezada, el plantel sube lo mismo que sus rivales, una sol
     assert.ok(Math.abs(levelOf(o, ME) - levelOf(c, ME) - sube) <= 1.2, `${levelOf(o, ME)} ${levelOf(c, ME)} ${sube}`); assert.equal(aLaPar(o), o); assert.equal(aLaPar(c), c); assert.equal(o.squad.length, c.squad.length);
     o.squad.forEach((p, i) => { assert.equal(p.id, c.squad[i].id); assert.ok(ovr(p) >= ovr(c.squad[i])); assert.ok(p.pot >= c.squad[i].pot); });
     const mio = newCareer({ sport: 'rugby', gender: 'm', club: { ...findClub('rugby', 'ar-casi')! }, from: 'ar-casi', seed: 3 }); assert.equal(aLaPar(mio), mio, 'Mi Club no cambia');
+});
+
+test('la copa que juega tu club tiene su lugar entre los torneos, aunque no esté en la lista', () => {
+    const c = conLibertadores(), name = extraName(c), list = copasDe(yearOf(c), (q) => q === name); assert.ok(!list.some((t) => t.name === name));
+    const en = lugarDe(c.sport, c.gender, name)!, q = lugares(c.sport, c.gender, c.season, list).find((l) => l.id === en)!; assert.equal(en, 'internacional'); assert.ok(q.parts.some((p) => p.title === parteDe(en)));
+    for (const n of ['Libertadores', 'Sudamericana', 'Champions Cup', 'Mundial de Clubes']) assert.equal(lugarDe('rugby', 'm', n), 'internacional', n);
+    assert.equal(lugarDe('rugby', 'm', 'Nacional de Clubes'), 'ARG'); assert.equal(lugarDe('rugby', 'f', 'Nacional de Clubes'), 'ARG'); assert.equal(lugarDe('rugby', 'm', 'Copa del Barrio'), null);
 });

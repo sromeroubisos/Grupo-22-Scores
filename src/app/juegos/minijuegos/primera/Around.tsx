@@ -10,7 +10,7 @@ import { blankBracket, type Around } from '@/features/primera/season/around';
 import { areasOf, leagueBracket } from '@/features/primera/season/custom';
 import { bracketOf } from '@/features/primera/season/bracket';
 import { jugado } from '@/features/primera/season/fotos';
-import { lugares, type Copa, type Lugar } from '@/features/primera/season/copas';
+import { lugares, parteDe, type Copa, type Lugar } from '@/features/primera/season/copas';
 import { soloGrupo } from '@/features/primera/season/palmares';
 import { roundName, table, winnerOf } from '@/features/primera/season/league';
 import { deOtros, leagueZone, titleZone, type Places, type Zone } from '@/features/primera/season/zones';
@@ -40,29 +40,32 @@ interface Teams { name: (id: string) => string; kit: (id: string) => Kit; onTeam
 let mirando = '';
 const state = (t: Copa, name: (id: string) => string) => (t.espera ? 'Empieza cuando terminan las ligas' : t.champion ? t.sub && !t.cut && !t.knockout ? <>Ganó el grupo: <b>{name(t.champion)}</b></> : <>Campeón: <b>{name(t.champion)}</b></> : inPlayoffs(t) ? (t.sube === 'espera' ? `Siguen ${t.cut - t.ko.flat().length} por el ascenso` : `Siguen ${t.cut - t.ko.flat().length} por el título`) : t.knockout ? (t.ko.length ? `Quedan ${t.ids.length - t.ko.flat().length}` : 'Todavía no empezó') : !t.now ? 'Todavía no empezó' : t.tables ? 'Fase de grupos' : <>Primero: <b>{name(t.rows[0].id)}</b>, {t.rows[0].pts} pts</>);
 /** Todos los torneos del año, en cartas: los tuyos, los mundiales, los internacionales y después país por país. `own`: lo que juega tu club, que se ve en su lugar. */
-export function AroundList({ sport, gender, season, list, own, at, crest, name, otra, onAt, onPick }: { /** La otra rama: se entra por una carta. */ otra?: { name: string; detail: string; onOpen: () => void }; sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void }) {
+export function AroundList({ sport, gender, season, list, own, at, crest, name, otra, onAt, onPick }: { /** La otra rama: se entra por una carta. */ otra?: { name: string; detail: string; onOpen: () => void }; sport: Sport; gender: Gender; season: number; list: Copa[]; own: { id: string; name: string; detail: string; /** Dónde más se la busca, además de tu pirámide. */ en?: string | null; onOpen: () => void }[]; /** La carta abierta. */ at: string | null; crest: { id: string; name: string; kit: Kit }; name: (id: string) => string; onAt: (id: string | null) => void; onPick: (id: string) => void }) {
     const ajena = !own.length, all = useMemo(() => lugares(sport, gender, season, list).filter((q) => !ajena || q.kind !== 'tuya'), [sport, gender, season, list, ajena]), here = all.find((q) => q.id === at), [parte, setParte] = useState(mirando), back = useRef<HTMLButtonElement>(null), was = useRef(at);
     useLayoutEffect(() => { if (at && was.current !== at) back.current?.focus({ preventScroll: true }); was.current = at; }, [at]);
     // eslint-disable-next-line @next/next/no-img-element -- SVG local estático
     const flag = (q: Lugar, h: number) => <img src={flagOf(q.code!) ?? ''} alt="" width={Math.round(h * 1.5)} height={h} style={{ height: h }} loading="lazy" decoding="async" className={s.flag} />;
     const mark = (t: Copa, size: number) => <EmblemMark emblem={emblemOf({ sport, name: t.name.replace(' · ', ' '), zone: t.zone || undefined, tier: Math.max(0, t.tier) })} size={size} />;
     const art = (q: Lugar, h: number) => (q.kind === 'tuya' ? <Crest {...crest} size={h} /> : q.kind === 'propios' ? <Icon name="ranking" size={h} /> : q.kind === 'mundo' ? <Icon name="mundo" size={h} /> : q.kind === 'mundial' ? <EmblemMark emblem={emblemOf({ sport, name: q.name })} size={h + 6} /> : flag(q, h));
+    const suyas = (id: string) => own.filter((q) => q.en === id);
     if (here) {
         const row = (t: Copa) => <li key={t.id}><button type="button" onClick={() => onPick(t.id)}>{mark(t, 44)}<span><strong>{t.name}</strong><small>{state(t, name)}</small></span><em>{t.espera ? 'Después' : t.champion ? 'Terminó' : t.knockout ? 'Mata-mata' : inPlayoffs(t) ? 'Playoffs' : t.etapas ? `Etapa ${t.now} de ${t.etapas.length}` : `Fecha ${t.now} de ${t.rounds.length}`}</em></button></li>;
         // Con muchos torneos, una parte por vez en lugar de una lista larga.
-        const ps = here.parts, solo = here.kind !== 'tuya' && ps.length > 1 && ps.reduce((v, q) => v + q.l.length, 0) > 6 ? ps.find((q) => q.title === parte) ?? ps[0] : null;
+        // La que juega tu club va primera en su parte, y se entra por ahí.
+        const mias = suyas(here.id), donde = parteDe(here.id), ps = mias.length && !here.parts.some((q) => q.title === donde) ? [...here.parts, { title: donde, l: [] }] : here.parts, solo = here.kind !== 'tuya' && ps.length > 1 && ps.reduce((v, q) => v + q.l.length, 0) > 6 ? ps.find((q) => q.title === parte) ?? (mias.length ? ps.find((q) => q.title === donde) : undefined) ?? ps[0] : null;
+        const propia = (title: string) => title === donde && mias.map((q) => <li key={q.id}><button type="button" onClick={q.onOpen}><EmblemMark emblem={emblemOf({ sport, name: q.name })} size={44} /><span><strong>{q.name}</strong><small>{q.detail}</small></span><em>La jugás</em></button></li>);
         if (solo) return <>
             <div className={p.head}><button ref={back} type="button" className={s.back} onClick={() => onAt(null)}>Volver</button>
                 <div className={p.partes} role="group" aria-label={here.name}>{ps.map((q) => <button key={q.title} type="button" aria-pressed={q === solo} onClick={() => { mirando = q.title; setParte(q.title); }}>{q.title || 'Ligas'}</button>)}</div></div>
-            <ul className={`${m.tours} ${p.juntos}`}>{solo.l.map(row)}</ul>
+            <ul className={`${m.tours} ${p.juntos}`}>{propia(solo.title)}{solo.l.map(row)}</ul>
         </>;
         return <>
             <div className={p.head}><button ref={back} type="button" className={s.back} onClick={() => onAt(null)}>Volver</button><h4>{art(here, 28)}<span>{here.name}</span></h4></div>
             {here.kind === 'tuya' && <div><h3>Los que jugás</h3><ul className={m.tours}>{own.map((q) => <li key={q.id}><button type="button" onClick={q.onOpen}><Crest {...crest} size={40} /><span><strong>{q.name}</strong><small>{q.detail}</small></span><em>Ver</em></button></li>)}</ul></div>}
-            {here.parts.map(({ title, l }) => <div key={title}>{title && <h3>{title}</h3>}<ul className={m.tours}>{l.map(row)}</ul></div>)}
+            {ps.map(({ title, l }) => <div key={title}>{title && <h3>{title}</h3>}<ul className={m.tours}>{propia(title)}{l.map(row)}</ul></div>)}
         </>;
     }
-    return <div className={p.box} style={{ height: 'auto' }}><ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{[...all.slice(0, 1), ...(otra ? [null] : []), ...all.slice(1)].map((q) => { if (!q) return <li key="otra"><button type="button" onClick={otra!.onOpen}><span className={p.art}><Icon name="mundo" size={44} /></span><strong>{otra!.name}</strong><small>{otra!.detail}</small></button></li>; const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : 0); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
+    return <div className={p.box} style={{ height: 'auto' }}><ul className={p.tiles} data-torneos="" aria-label="Torneos" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid' }}>{[...all.slice(0, 1), ...(otra ? [null] : []), ...all.slice(1)].map((q) => { if (!q) return <li key="otra"><button type="button" onClick={otra!.onOpen}><span className={p.art}><Icon name="mundo" size={44} /></span><strong>{otra!.name}</strong><small>{otra!.detail}</small></button></li>; const l = q.parts.flatMap((x) => x.l), n = l.length + (q.kind === 'tuya' ? own.length : suyas(q.id).length); return <li key={q.id}><button type="button" disabled={!!q.off} onClick={() => (q.kind === 'mundial' && n === 1 ? onPick(l[0].id) : onAt(q.id))}><span className={p.art}>{art(q, 44)}</span><strong>{q.name}</strong><small>{q.off ?? (q.kind === 'mundial' ? state(l[0], name) : n === 1 ? l[0]?.name ?? '1 torneo' : `${n} torneos`)}</small></button></li>; })}</ul></div>;
 }
 
 const ROUND = (n: number) => (n === 1 ? 'Final' : n === 2 ? 'Semifinales' : n === 4 ? 'Cuartos de final' : roundName(n * 2));

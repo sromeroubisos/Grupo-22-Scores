@@ -13,7 +13,7 @@ import { REGLA_NOMBRE, REGLA_ORDEN, reglaDe, UNIONES, type Regla } from '@/featu
 import { haySiete } from '@/features/primera/season/siete';
 import { cambiarCodigo, codigoBlock, setRegla } from '@/features/primera/season/club';
 import { abreSiete, sieteEn, sieteHoy, miosOn, mioNow, openMio, propiosDe, sealMios } from '@/features/primera/season/campeonatos';
-import { copasDe, type Copa } from '@/features/primera/season/copas';
+import { copasDe, lugarDe, type Copa } from '@/features/primera/season/copas';
 import { claveDe, palmaresDe, pasarDeAnio } from '@/features/primera/season/palmares';
 import Campeones, { Historial } from './Campeones';
 import Jefatura, { Aviso, Despedido, Ofertas, Presentacion, veredicto } from './Jefatura';
@@ -139,7 +139,7 @@ import { Numeros, Solapas } from './Numeros';
 import Puesto from './Puesto';
 import { AprendePuesto } from './Puestos';
 import Campeonato, { mioLabel } from './Campeonato';
-import Cups, { cupsOf } from './Cups';
+import Cups, { cupsOf, extraState } from './Cups';
 import TeamSheet from './TeamSheet';
 import s from './game.module.css';
 import k from './menu.module.css';
@@ -174,7 +174,7 @@ function Hub({ otro, onRama, onComunidad, abre, real = false, taller, sport, car
     /** El resultado de lo que se acaba de simular, a pantalla completa. La partida ya está guardada. */
     const [simulada, setSimulada] = useState<Simulada | null>(null);
     /** El equipo que se está mirando, el otro torneo abierto y qué parte. */
-    const [team, setTeamAt] = useState<string | null>(null), [pid, setPid] = useState<string | undefined>(), setTeam = (id: string | null, p?: string) => { setPid(p); setTeamAt(id); }, [lugar, setLugar] = useState<string | null>(null), [tour, setTour] = useState<string | null>(null), [view, setView] = useState<View>('tabla'), [past, setPast] = useState(false), [rank, setRank] = useState<Ver | null>(null), [libre, setLibre] = useState<string | null>(null), [ajeno, setAjeno] = useState<{ id: string; name: string } | null>(null), [nombrar, setNombrar] = useState<Around | null>(null);
+    const [team, setTeamAt] = useState<string | null>(null), [pid, setPid] = useState<string | undefined>(), setTeam = (id: string | null, p?: string) => { setPid(p); setTeamAt(id); }, [lugar, setLugar] = useState<string | null>(null), [copa, setCopa] = useState<string | null>(null), [tour, setTour] = useState<string | null>(null), [view, setView] = useState<View>('tabla'), [past, setPast] = useState(false), [rank, setRank] = useState<Ver | null>(null), [libre, setLibre] = useState<string | null>(null), [ajeno, setAjeno] = useState<{ id: string; name: string } | null>(null), [nombrar, setNombrar] = useState<Around | null>(null);
     const [otra, setOtra] = useState(false);
     useBack(career && tab === 'otros' && (tour || lugar || otra) && !team ? () => (tour ? setTour(null) : lugar ? setLugar(null) : setOtra(false)) : null);
     /** El partido que se cortó porque se cerró la página: se sigue desde ahí. */
@@ -270,7 +270,7 @@ function Hub({ otro, onRama, onComunidad, abre, real = false, taller, sport, car
         <Pane key={part.id} at={part.tabs.indexOf(tab) * 10 + (inTour ? 1 + VIEWS.indexOf(view) : 0)} data-fix={tab === 'inicio' || tab === 'plantel' || undefined} data-board={tab === 'liga' || tab === 'calendario' || tab === 'estadio' || tab === 'traspasos' || part.id === 'plantel' || (inTour && !inTour.knockout && view === 'tabla') || undefined} data-alto={part.id === 'liga' || tab === 'sumar' || undefined} data-tab={tab}>
             {inTour ? <nav className={k.sub} aria-label={inTour.name} data-many><button type="button" onClick={() => setTour(null)}><span>Otros torneos</span></button><strong className={m.tourBar}>{inTour.name}</strong>{!rama && !('mia' in inTour && inTour.mia) && !inTour.sub && <button type="button" onClick={() => setNombrar(inTour)}><span>Cambiar nombre</span></button>}{viewsOf(inTour).map((q) => <button key={q} type="button" aria-current={view === q ? 'page' : undefined} onClick={() => setView(q)}><span>{VIEW_NAME[q]}</span></button>)}{!rama && canAjeno(c, inTour) && <button type="button" onClick={() => pasar(() => setAjeno({ id: inTour.id, name: inTour.name }))}><span>Cambiar equipos</span></button>}</nav> : part.id === 'liga' ? <nav className={k.sub} aria-label={part.label}>
                 <Desplegable label="Liga" value={tab} items={deLiga4.map((id) => ({ id, label: nombreSub(id) }))} onPick={(id) => setTab(id as Tab)} />
-                {suyas.includes('copas') && <button type="button" aria-current={tab === 'copas' ? 'page' : undefined} onClick={() => setTab('copas')}><span>{SUB.copas}</span></button>}
+                {suyas.includes('copas') && <button type="button" aria-current={tab === 'copas' ? 'page' : undefined} onClick={() => { setCopa(null); setTab('copas'); }}><span>{SUB.copas}</span></button>}
                 <Desplegable label="Mundo" value={tab === 'otros' ? tab : ''} items={[{ id: 'otros', label: 'Torneos' }, ...(hayRanking(c) ? RANKINGS : []), ...(c.history.length || c.closed ? [{ id: 'past', label: 'Campeones' }] : [])]} onPick={(id) => { if (id === 'past') setPast(true); else if (id === 'otros') { setLugar(null); setTour(null); setOtra(false); setTab('otros'); } else setRank(id as Ver); }} />
                 {suyas.includes('editar') && <button type="button" aria-current={tab === 'editar' ? 'page' : undefined} onClick={() => setTab('editar')}><span>{SUB.editar}</span></button>}
             </nav> : tabs(part.tabs).length > 1 && <nav className={k.sub} aria-label={part.label} data-many={part.tabs.length > 5 || undefined}>{tabs(part.tabs).map((q) => <button key={q} type="button" aria-current={tab === q ? 'page' : undefined} onClick={() => setTab(q)}><span>{nombreSub(q)}</span></button>)}{part.id === 'fichajes' && packable(c) && <div className={k.ver}>{([['totw', 'Ver TOTW'], ['tots', 'Ver TOTS']] as const).map(([id, t]) => <button key={id} type="button" data-de={id} onClick={() => pasar(() => { setSaid(null); setAparte(id); })}><span>{t}</span></button>)}</div>}</nav>}
@@ -287,7 +287,7 @@ function Hub({ otro, onRama, onComunidad, abre, real = false, taller, sport, car
             }} />}
             {tab === 'goleo' && <ClubScorers c={c} onPlayer={setTeam} />}
             {nombrar && <Nombre c={c} name={nombrar.name} zone={nombrar.zone || undefined} tier={Math.max(0, nombrar.tier)} {...(c.real?.tiers.some((t) => t.id === nombrar.id) ? { division: nombrar.id } : {})} onChange={onChange} onClose={() => setNombrar(null)} />}
-            {tab === 'copas' && <Cups c={c} onTeam={setTeam} onChange={onChange} onEdit={c.real ? () => { setParteEd('copas'); setTab('editar'); } : undefined} />}
+            {tab === 'copas' && <Cups c={c} abre={copa} onTeam={setTeam} onChange={onChange} onEdit={c.real ? () => { setParteEd('copas'); setTab('editar'); } : undefined} />}
             {tab === 'editar' && c.real && <TourEditor key={`${c.season}-${c.div}`} start={parteEd} c={c} taller={taller} onChange={onChange} />}
             {tab === 'editar' && !c.real && <DevEditor key={`${c.season}-${c.dev ?? ''}`} c={c} taller={taller} onChange={onChange} />}
             {rank && <Ranking inicio={rank} c={c} onClose={() => setRank(null)} onTeam={(id, p) => { setRank(null); setTeam(id, p); }} onFichajes={!c.am && hasMarket(c) && ligaMia(c) ? () => { setRank(null); setTab('recomendados'); } : undefined} />}
@@ -296,7 +296,7 @@ function Hub({ otro, onRama, onComunidad, abre, real = false, taller, sport, car
                 {!lugar && <div className={k.rama}><button type="button" className={s.back} onClick={() => setOtra(false)}>Volver</button><h3>{rama.gender === 'f' ? 'Torneos femeninos' : 'Torneos masculinos'}</h3></div>}
                 <AroundList key={rama.gender} sport={sport} gender={rama.gender} season={c.season} list={suyos} own={[]} at={lugar} onAt={setLugar} crest={{ id: ME, name: c.you.name, kit: c.you.kit }} name={(id) => suClub(id).name} onPick={(id) => verTorneo(suyos, id)} /></>)}</Escala>}
             {tab === 'otros' && !rama && (inTour ? view === 'campeones' ? <Historial c={c} t={palmaresDe(c)[claveDe(inTour)]} /> : <AroundView places={placesOf(c)} ajusta={mueve && inTour.group === 'tuya' && inTour.tier !== undefined ? (id, z) => zonaCon(mueve, inTour.tier!, id, z, !!c.real?.destinos?.[id]) : undefined} sport={sport} t={inTour} part={view} female={c.gender === 'f'} seed={c.open?.seed ?? 0} squad={(id) => teamFor(c, id)} name={(id) => clubOf(c, id).name} kit={(id) => clubOf(c, id).kit} onTeam={setTeam} /> : <AroundList sport={sport} gender={c.gender} season={c.season} list={around} at={lugar} onAt={setLugar} crest={{ id: ME, name: c.you.name, kit: c.you.kit }} name={(id) => clubOf(c, id).name}
-                own={[{ id: 'liga', name: leagueName(c), detail: 'Tu liga', onOpen: () => setTab('liga') }, ...cupsOf(c).map((q) => ({ id: q.id, name: q.title, detail: q.state, onOpen: () => setTab('copas') })), ...(c.champs ? [{ id: 'extra', name: extraName(c), detail: 'Tu copa internacional', onOpen: () => setTab('copas') }] : [])]}
+                own={[{ id: 'liga', name: leagueName(c), detail: 'Tu liga', onOpen: () => setTab('liga') }, ...cupsOf(c).map((q) => ({ id: q.id, name: q.title, detail: q.state, onOpen: () => { setCopa(q.id); setTab('copas'); } })), ...(c.champs ? [{ id: 'extra', name: extraName(c), detail: extraState(c), en: lugarDe(sport, c.gender, extraName(c)), onOpen: () => { setCopa('extra'); setTab('copas'); } }] : [])]}
                 otra={c.real ? { name: c.gender === 'm' ? 'Femenino' : 'Masculino', detail: 'Ligas, copas y selecciones', onOpen: () => { setLugar(null); setOtra(true); } } : undefined} onPick={(id) => verTorneo(around, id)} />)}
             {tab === 'sumar' && c.am && <Acercan key={c.season} c={c} onChange={onChange} />}
             {tab === 'mercado' && !c.am && hasMarket(c) && <Market abre={libre} onCierra={() => setLibre(null)} c={c} onChange={onChange} />}
